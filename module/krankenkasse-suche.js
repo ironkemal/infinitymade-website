@@ -35,7 +35,7 @@
 
 'use strict';
 
-import { attachAutocomplete } from '../katalog-suche.js?v=20261224e6c';
+import { attachAutocomplete } from '../katalog-suche.js?v=20261225lg';
 
 /** @type {{ownerId: string, kassen: Array, haeufig: Map}|null} */
 let cache = null;

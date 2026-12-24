@@ -51,6 +51,7 @@ import { TOPF, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=202609
 // O-01, 11.09.2026: import statt eigenem Literal — top-level await in
 // supabase-config.js haelt diese Datei an, bis /api/config zurueck ist.
 import { API_BASE } from '../supabase-config.js';
+import { betragRueckfrage } from './absetzung-klaeren.js?v=20261225lg';
 
 const API = API_BASE;
 
@@ -476,6 +477,7 @@ export async function setzeStatus(verordnungId, ziel, opts = {}) {
       datum: opts.datum,
       meldepflichtBestaetigt: !!opts.meldepflichtBestaetigt,
       offeneEinheitenBestaetigt: opts.offeneEinheitenBestaetigt === true,
+      betragBestaetigt: opts.betragBestaetigt === true,
     }),
   });
 
@@ -485,6 +487,7 @@ export async function setzeStatus(verordnungId, ziel, opts = {}) {
   if (res.status === 428) {
     const e = new Error(json.error || 'Bestätigung erforderlich.');
     e.bestaetigungErforderlich = true;
+    e.code = json.code;
     e.hinweis = json.hinweis;
     e.offeneEinheiten = json.code === 'OFFENE_EINHEITEN' ? (json.offene || []) : null;
     throw e;
@@ -507,7 +510,7 @@ export function moeglicheZiele(aktuell) {
 /** Was der Server zusätzlich verlangt, bevor der Wechsel durchgeht. */
 export function bedarf(ziel) {
   if (ziel === 'teilabsetzung') return { grund: true, betrag: true };
-  if (ziel === 'abgesetzt')     return { grund: true, betrag: false };
+  if (ziel === 'abgesetzt')     return { grund: true, betrag: true };   // darf fehlen, dann bleibt die Korrektur gesperrt
   if (ziel === 'storniert')     return { grund: true, betrag: false };
   return { grund: false, betrag: false };
 }
@@ -573,9 +576,21 @@ export function oeffneStatusDialog(verordnung, opts = {}) {
       <p id="as-hilfe" style="margin:-6px 0 12px;color:var(--text-muted,#9ca3af);font-size:12px;"></p>
 
       <div id="as-betrag-feld" style="display:none;margin-bottom:12px;">
-        <label style="display:block;margin-bottom:6px;font-weight:600;">Gekürzter Betrag (€)</label>
+        <label for="as-betrag" style="display:block;margin-bottom:6px;font-weight:600;">Abgesetzter Betrag (€)</label>
         <input id="as-betrag" type="number" step="0.01" min="0.01" style="width:100%;padding:8px;border-radius:8px;
                border:1px solid var(--border,#374151);background:var(--bg-card,#111827);color:inherit;" />
+        <p id="as-betrag-hilfe" style="margin:6px 0 0;color:var(--text-muted,#9ca3af);font-size:12px;">Hat die Kasse nichts bezahlt, ist es der volle Kassenanteil. ${aktuell === 'teilabsetzung' ? 'Bitte neu eintragen, bisher ist nur ein Teil vermerkt.' : 'Noch unbekannt? Dann leer lassen. Die Korrektur bleibt gesperrt, bis der Betrag an der Abrechnung eingetragen ist.'}</p>
+      </div>
+
+      <div id="as-vkz01-feld" style="display:none;margin-bottom:12px;">
+        <label for="as-vkz01" style="display:block;margin-bottom:6px;font-weight:600;">Warum neu einreichen statt korrigieren?</label>
+        <select id="as-vkz01" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border,#374151);
+                background:var(--bg-card,#111827);color:inherit;">
+          <option value="">Grund wählen …</option>
+          <option value="urbelege_fehlten">Urbelege fehlten (Nr. 21)</option>
+          <option value="datei_abgewiesen">Datei abgewiesen (Nr. 22)</option>
+        </select>
+        <p style="margin:6px 0 0;color:var(--text-muted,#9ca3af);font-size:12px;">In allen anderen Fällen eine Korrekturrechnung (VKZ 04) an der Abrechnung erstellen.</p>
       </div>
 
       <div id="as-grund-feld" style="display:none;margin-bottom:12px;">
@@ -622,11 +637,16 @@ export function oeffneStatusDialog(verordnung, opts = {}) {
   const meldung        = overlay.querySelector('#as-meldung');
   const fehlerEl       = overlay.querySelector('#as-fehler');
 
+  // Von „Abgesetzt" zurück auf „In Behandlung" heißt: neue Erstrechnung (VKZ 01). Der Server verlangt dafür einen der zwei Gründe.
+  const neuEinreichen = () => aktuell === 'abgesetzt' && zielEl.value === 'aktiv';
+
   function zeichne() {
     const ziel = zielEl.value;
     const b = bedarf(ziel);
     grundFeld.style.display = b.grund ? '' : 'none';
     betrFeld.style.display  = b.betrag ? '' : 'none';
+    overlay.querySelector('#as-betrag-hilfe').style.display = ziel === 'abgesetzt' ? '' : 'none';
+    overlay.querySelector('#as-vkz01-feld').style.display = neuEinreichen() ? '' : 'none';
     if (abgesetztHilfe) {
       abgesetztHilfe.style.display = ziel === 'abgesetzt' ? '' : 'none';
     }
@@ -647,16 +667,25 @@ export function oeffneStatusDialog(verordnung, opts = {}) {
   overlay.querySelector('#as-ok').addEventListener('click', async () => {
     fehlerEl.style.display = 'none';
     try {
-      const senden = (offenOk) => setzeStatus(verordnung.id, zielEl.value, {
+      const senden = (offenOk, betragBestaetigt = false) => setzeStatus(verordnung.id, zielEl.value, {
         token:  opts.token,
-        grund:  overlay.querySelector('#as-grund')?.value || '',
-        betrag: overlay.querySelector('#as-betrag')?.value || undefined,
+        grund:  overlay.querySelector(neuEinreichen() ? '#as-vkz01' : '#as-grund')?.value || '',
+        betrag: bedarf(zielEl.value).betrag ? overlay.querySelector('#as-betrag')?.value || undefined : undefined,
         meldepflichtBestaetigt: overlay.querySelector('#as-meldepflicht')?.checked === true,
         offeneEinheitenBestaetigt: offenOk,
+        betragBestaetigt,
       });
       try {
         await senden(false);
       } catch (err) {
+        // SK0: Der gespeicherte Absetzungsbetrag könnte geraten sein. Nur bei „In Behandlung", dort gibt es keine offenen Einheiten zu klären.
+        if (err.code === 'ABSETZUNG_BETRAG_BESTAETIGEN') {
+          if (!await frageBestaetigung(betragRueckfrage(err.message))) return;
+          await senden(false, true);
+          schliessen();
+          opts.onFertig?.();
+          return;
+        }
         // Reform S2.3: „Bereit" mit offenen Einheiten beendet die Verordnung.
         // Der Server sagt, wie viele offen sind; erst nach Bestätigung erneut.
         if (!err.offeneEinheiten?.length) throw err;

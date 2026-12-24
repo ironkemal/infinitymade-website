@@ -49,8 +49,8 @@
  */
 
 import { emit } from './signal.js?v=20260813';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261224e6c';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225lg';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261225lg';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 

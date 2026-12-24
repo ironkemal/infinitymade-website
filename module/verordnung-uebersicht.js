@@ -1,5 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225lg';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -71,7 +71,7 @@ import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=202
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261214c1';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261225lg';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -84,8 +84,8 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261224e6c';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261224e6c';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225lg';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225lg';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261224ph3';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';

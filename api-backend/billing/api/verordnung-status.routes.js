@@ -39,6 +39,8 @@ import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { pruefePodologieEmpfangsnachweise } from '../utils/podo-empfangsnachweis.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { logAccess } from '../../_lib/access-log.js';
+import { VKZ01_GRUND_FEHLT, absetzungOhneBeleg, centAus, erledigeAeltereBelege, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, vkz01Grund } from '../utils/absetzung-sperre.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -201,7 +203,7 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
 
     const { data: vRoh, error: vErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, business_id, status, abrechnung_status, patient_name, abrechnung_id, extern_abgerechnet_am, rezeptart, therapie_bereich, diagnosegruppe, nagel, anzahl_einheiten, doctor_lanr, unterschrift_vorhanden, leitsymptomatik, pat_leitsymptomatik')
+      .select('id, owner_id, business_id, status, abrechnung_status, patient_name, abrechnung_id, belegnummer, ausstellungsdatum, absetzung_betrag, absetzung_grund, absetzung_am, abrechnung_status_manuell_am, abrechnung_status_manuell_von, extern_abgerechnet_am, rezeptart, therapie_bereich, diagnosegruppe, nagel, anzahl_einheiten, doctor_lanr, unterschrift_vorhanden, leitsymptomatik, pat_leitsymptomatik')
       .eq('id', req.params.id)
       .maybeSingle();
     if (vErr) return res.status(500).json({ error: vErr.message });
@@ -325,6 +327,20 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
       }
     }
 
+    // Der eingereichte Beleg dazu: an ihm stehen Kassenanteil und Absetzungsbetrag (SK0, 23.12.2026).
+    const wiederOeffnen = ziel === 'aktiv' && jetzt === 'abgesetzt';
+    /** @type {any} */
+    let zeile = null;
+    if ((ziel === 'teilabsetzung' || ziel === 'abgesetzt' || wiederOeffnen) && v.abrechnung_id) {
+      const { data, error: zeileErr } = await supabase
+        .from('abrechnung_zeile')
+        .select('id, abrechnung_id, status, belegnummer, patient_name, netto_eur, absetzung_eur, herkunft')
+        .eq('abrechnung_id', v.abrechnung_id).eq('prescription_id', v.id).eq('owner_id', tenantId)
+        .maybeSingle();
+      if (zeileErr) return res.status(500).json({ error: zeileErr.message });
+      zeile = data;
+    }
+
     // ── Absetzung / Teilabsetzung ────────────────────────────────────────
     if (ziel === 'teilabsetzung' || ziel === 'abgesetzt') {
       if (!grund) {
@@ -335,17 +351,28 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
       patch.absetzung_grund = grund.slice(0, 2000);
       patch.absetzung_am = req.body?.datum || new Date().toISOString().slice(0, 10);
 
-      if (ziel === 'teilabsetzung') {
-        const betrag = Number(betragRaw);
-        if (!Number.isFinite(betrag) || betrag <= 0) {
-          return res.status(422).json({
-            error: 'Gekürzter Betrag fehlt. Eine Teilabsetzung ohne Betrag lässt sich der Kasse gegenüber nicht nachfordern.',
-          });
-        }
-        patch.absetzung_betrag = +betrag.toFixed(2);
-      } else if (Number.isFinite(Number(betragRaw)) && Number(betragRaw) > 0) {
-        patch.absetzung_betrag = +Number(betragRaw).toFixed(2);
+      const cent = centAus(betragRaw);
+      if (ziel === 'teilabsetzung' && !cent) {
+        return res.status(422).json({
+          error: 'Gekürzter Betrag fehlt. Eine Teilabsetzung ohne Betrag lässt sich der Kasse gegenüber nicht nachfordern.',
+        });
       }
+      // „Abgesetzt" geht ohne Betrag, aber nur sichtbar ohne: nichts eintragen, was niemand gelesen hat.
+      if (cent === null && ![undefined, null, ''].includes(betragRaw)) {
+        return res.status(422).json({ error: 'Bitte einen Betrag in Euro und Cent eintragen (höchstens zwei Nachkommastellen).' });
+      }
+      const nettoCent = centAus(zeile?.netto_eur);
+      if (cent && nettoCent !== null && cent > nettoCent && zeile.herkunft !== 'rekonstruiert') {
+        return res.status(422).json({ error: `Der Betrag ist höher als der Kassenanteil des Belegs (${zeile.netto_eur} €). Bitte mit dem Absetzungsschreiben vergleichen.` });
+      }
+      // Der alte Teilbetrag darf nicht als Betrag der ganzen Absetzung stehen bleiben.
+      if (!cent && jetzt === 'teilabsetzung') {
+        return res.status(422).json({
+          code: 'ABSETZUNG_BETRAG_FEHLT',
+          error: 'Bitte den Betrag eintragen. Bisher ist nur ein Teil als abgesetzt vermerkt. Wurde nichts bezahlt, ist es der volle Kassenanteil dieses Belegs.',
+        });
+      }
+      if (cent) patch.absetzung_betrag = cent / 100;
     }
 
     // ── Storno ───────────────────────────────────────────────────────────
@@ -370,9 +397,25 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
     // Der alte Absetzungsgrund bleibt stehen, solange er nicht bearbeitet
     // wurde — er ist die Arbeitsanweisung für die Korrektur. Erst mit der
     // erneuten Einreichung wird er hinfällig.
-    if (ziel === 'aktiv' && jetzt === 'abgesetzt') {
+    //
+    // Danach folgt eine neue Erstrechnung (VKZ 01) über ALLE Termine. Das geht nur, wenn die Kasse nichts bezahlt hat und
+    // einer der zwei Gründe vorliegt, sonst ist es die Korrekturrechnung (VKZ 04) an der Abrechnung (SK0).
+    if (wiederOeffnen) {
+      const paare = [{ rx: v, zeile }];
+      const sperre = !zeile ? absetzungOhneBeleg(v)
+        : pruefeVolleAbsetzung(zeile) || await sperreSchonNeuEingereicht(supabase, { ownerId: tenantId, paare });
+      if (sperre) return res.status(sperre.status).json(sperre);
+      if (!vkz01Grund(grund)) return res.status(422).json(VKZ01_GRUND_FEHLT);
+      const rueckfrage = rueckfrageGeratenerBetrag(paare, req.body?.betragBestaetigt);
+      if (rueckfrage) return res.status(rueckfrage.status).json(rueckfrage);
+      const offen = await erledigeAeltereBelege(supabase, { ownerId: tenantId, rx: v, zeile });
+      if (offen) return res.status(offen.status).json(offen);
       patch.abrechnung_id = null;
+      // Die Belegnummer hält die Verordnung unlöschbar, sobald `abrechnung_id` leer ist. Altbestand trägt sie nur am Beleg.
+      patch.belegnummer = v.belegnummer ?? zeile.belegnummer;
     }
+    // CHECK prescriptions_absetzung_betrag_check: der Betrag ist nur bei Absetzung erlaubt. Die Geschichte steht im Beleg.
+    if (['teilabsetzung', 'abgesetzt'].includes(jetzt) && !['teilabsetzung', 'abgesetzt'].includes(ziel)) patch.absetzung_betrag = null;
 
     // `status` → `abrechnung_status` uebersetzen, den Rest unveraendert
     // durchreichen (absetzung_*, storno_*, abrechnung_id — gleiche Namen).
@@ -389,44 +432,50 @@ router.patch('/verordnung/:id/abrechnungsstatus', async (/** @type {import('expr
       abrechnung_status_manuell_von: auth.user.id,
     };
 
-    const { error: upErr } = await supabase
+    let schreiben = supabase
       .from('prescriptions').update(dbPatch)
       .eq('id', v.id).eq('owner_id', tenantId).eq('therapie_bereich', 'podo');
+    // Nur wenn sie noch abgesetzt am selben Beleg steht: eine gleichzeitige Korrektur gewinnt sonst doppelt (SK0).
+    if (wiederOeffnen) schreiben = schreiben.eq('abrechnung_status', vRoh.abrechnung_status).eq('abrechnung_id', zeile.abrechnung_id);
+    const { data: geschrieben, error: upErr } = await schreiben.select('id');
     if (upErr) return res.status(500).json({ error: upErr.message });
+    if (wiederOeffnen && !geschrieben?.length) {
+      return res.status(409).json({ code: 'BELEG_SCHON_NEU_EINGEREICHT', error: 'Diese Verordnung ist nicht mehr abgesetzt. Bitte die Ansicht neu laden.' });
+    }
 
     // F7: Absetzung / Teilabsetzung auch auf `abrechnung_zeile` synchronisieren,
     // damit die Korrekturrechnung (VKZ 04) die Zeile direkt als abgesetzt/teilabgesetzt erkennt.
-    if ((ziel === 'teilabsetzung' || ziel === 'abgesetzt') && v.abrechnung_id) {
-      try {
-        const { data: zeile } = await supabase
-          .from('abrechnung_zeile')
-          .select('id, netto_eur')
-          .eq('abrechnung_id', v.abrechnung_id)
-          .eq('prescription_id', v.id)
-          .maybeSingle();
-        if (zeile?.id) {
-          const netto = Number(zeile.netto_eur);
-          const rawBetrag = patch.absetzung_betrag != null
-            ? Number(patch.absetzung_betrag)
-            : (Number.isFinite(netto) && netto > 0 ? netto : 0);
-          const absetzungEur = (Number.isFinite(netto) && netto > 0)
-            ? +Math.min(Math.max(0, rawBetrag), netto).toFixed(2)
-            : +Math.max(0, rawBetrag).toFixed(2);
-          const zeilePatch = {
-            status: ziel === 'teilabsetzung' ? 'teilabgesetzt' : 'abgesetzt',
-            absetzung_eur: absetzungEur,
-            absetzung_grund: patch.absetzung_grund,
-            absetzung_am: patch.absetzung_am,
-          };
-          const { error: zErr } = await supabase
-            .from('abrechnung_zeile')
-            .update(zeilePatch)
-            .eq('id', zeile.id);
-          if (zErr) console.error('[verordnung/abrechnungsstatus] abrechnung_zeile Sync fehlgeschlagen:', zErr.message);
-        }
-      } catch (syncErr) {
-        console.error('[verordnung/abrechnungsstatus] abrechnung_zeile Sync Fehler:', syncErr instanceof Error ? syncErr.message : String(syncErr));
+    if ((ziel === 'teilabsetzung' || ziel === 'abgesetzt') && zeile) {
+      const { error: zErr } = await supabase
+        .from('abrechnung_zeile')
+        .update({
+          status: ziel === 'teilabsetzung' ? 'teilabgesetzt' : 'abgesetzt',
+          // Ohne Angabe bleibt der bisherige Stand (0 = unbekannt). Bis 23.12.2026 stand hier still der volle Kassenanteil.
+          ...(patch.absetzung_betrag ? { absetzung_eur: patch.absetzung_betrag } : {}),
+          absetzung_grund: patch.absetzung_grund,
+          absetzung_am: patch.absetzung_am,
+        })
+        .eq('id', zeile.id).eq('owner_id', tenantId);
+      if (zErr) {
+        // Verordnung und Beleg dürfen nicht auseinanderlaufen: zurück auf den alten Stand, Fehler zeigen (SK0).
+        console.error('[verordnung/abrechnungsstatus] abrechnung_zeile Sync fehlgeschlagen:', zErr.message);
+        const { error: rbErr } = await supabase.from('prescriptions')
+          .update(Object.fromEntries(Object.keys(dbPatch).map(k => [k, /** @type {any} */ (vRoh)[k] ?? null])))
+          .eq('id', v.id).eq('owner_id', tenantId).eq('therapie_bereich', 'podo');
+        if (rbErr) console.error('[verordnung/abrechnungsstatus] Ruecknahme fehlgeschlagen:', rbErr.message);
+        return res.status(500).json({
+          error: rbErr ? 'Der Status wurde nur an der Verordnung gespeichert, nicht am Beleg. Bitte den Vorgang wiederholen oder den Support informieren.'
+            : 'Der Status konnte nicht gespeichert werden. Es wurde nichts geändert. Bitte erneut versuchen.',
+        });
       }
+    }
+
+    if (wiederOeffnen) {
+      logAccess(supabase, {
+        userId: auth.user.id, ownerId: tenantId, ip: req.ip, userAgent: String(req.headers['user-agent'] || ''),
+        method: 'PATCH', path: req.path, resource: 'abrechnung_zeile', resourceId: zeile.id,
+        action: 'vkz01-ausnahme', statusCode: 200, metadata: { belegnummer: zeile.belegnummer, grund: vkz01Grund(grund) },
+      });
     }
 
     if (offenBestaetigt.length) {

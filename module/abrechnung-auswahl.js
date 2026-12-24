@@ -61,23 +61,25 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261224e6c';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225lg';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261224sp1';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225lg';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261224e6c';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
-import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261224e6c';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225lg';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225lg';
+import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225lg';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
+import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261225lg';
+import { waehle } from './abrechnung-verlauf.js?v=20261223kd1';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
 
@@ -484,7 +486,7 @@ const _st = {
   // dieses eine Exemplar") — für eine Inline-Vorschau in einer Auswahlliste
   // ungeeignet, deshalb eine eigene, bewusst schlanke Nur-Lese-Kachel hier.
   offenZeile: new Set(),
-  fehlerhaft: [],       // [{ bereich, zeile, gruende }]
+  fehlerhaft: [],       // [{ bereich, zeile, gruende, uebersteuerbar, absetzung? }]
   rxRoh: new Map(),     // id → rohe prescriptions-Zeile (für Freigabe + Position)
   busy: false,
   geladen: false,
@@ -563,7 +565,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const PHYSIO_BASE_SELECT = `
         id, patient_id, kostentraeger_ik, krankenkasse_ik, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten,
         zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, behandlungsbeginn, icd10, is_blanko, is_lhb_bvb,
-        bericht_angefordert, bericht_status, belegnummer, therapie_bereich,
+        bericht_angefordert, bericht_status, belegnummer, therapie_bereich, abrechnung_status,
         diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
         prescription_sessions (
@@ -775,7 +777,21 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     }
   }
 
-  _st.gruppen = baueGruppen(zeilen, (ik) => ctx.kassenName?.(ik) || (ik === '__unknown__' ? '⚠ Kostenträger oder Karten-IK fehlt' : ik));
+  // Gesperrte Absetzungen (SK0): sichtbar mit Grund, aber außerhalb von Gruppe, Summe und Lauf. Sonst hielte eine einzige die
+  // ganze Kasse auf. Was gesperrt ist, sagt der Server; beim Einreichen prüft er es noch einmal.
+  const sperren = await ladeAbsetzungSperren(ctx, [...zeilen, ...fehlerhaft.map(f => f.zeile)].map(z => z.id));
+  const sperreVon = (z) => sperreFuer(sperren, z.id, _st.rxRoh.get(z.id)?.abrechnung_status);
+  for (const f of fehlerhaft) {
+    const s = sperreVon(f.zeile);
+    if (s) { f.gruende.push(s.hinweis || s.error); f.uebersteuerbar = false; f.absetzung = s; }
+  }
+  const frei = zeilen.filter(z => !sperreVon(z));
+  for (const z of zeilen) {
+    const s = sperreVon(z);
+    if (s) fehlerhaft.push({ bereich: z.bereich, zeile: z, gruende: [s.hinweis || s.error], uebersteuerbar: false, absetzung: s });
+  }
+
+  _st.gruppen = baueGruppen(frei, (ik) => ctx.kassenName?.(ik) || (ik === '__unknown__' ? '⚠ Kostenträger oder Karten-IK fehlt' : ik));
   _st.fehlerhaft = fehlerhaft;
   _st.ausgefiltert = ausgefiltert;
   _st.geladen = true;
@@ -798,6 +814,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   }
 
   zeichne();
+  if (!sperren) _fehlerZeigen('Absetzungen konnten nicht geprüft werden. Bitte die Liste neu laden. Gesperrte Verordnungen weist der Server beim Erstellen ab.');
   _ladeDateieinheitenNach();
 }
 
@@ -1121,7 +1138,7 @@ function fehlerhaftHtml() {
       (GoBD-protokolliert).
     </p>
     <div style="display:flex;flex-direction:column;gap:10px;">
-      ${_st.fehlerhaft.map(({ zeile, gruende, uebersteuerbar = true }) => `
+      ${_st.fehlerhaft.map(({ zeile, gruende, uebersteuerbar = true, absetzung }) => `
         <div class="ab-fehler-row" data-id="${esc(zeile.id)}" data-ik="${esc(zeile.ik)}"
           style="padding:10px 12px;background:var(--bg-card-solid,#1f2937);border-radius:8px;border:1px solid var(--border);">
           <div style="font-size:13px;font-weight:600;color:var(--text-main);">
@@ -1137,7 +1154,9 @@ function fehlerhaftHtml() {
               style="flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:12px;">
             <button class="ab-fehler-btn btn-ghost" data-id="${esc(zeile.id)}" data-ik="${esc(zeile.ik)}"
               style="font-size:12px;padding:6px 12px;white-space:nowrap;border:1px solid var(--danger);color:var(--danger);">Trotzdem übernehmen</button>
-          </div>` : `
+          </div>` : absetzung ? (absetzung.abrechnungId ? `
+          <button type="button" class="ab-absetzung-klaeren btn-ghost" data-abrechnung="${esc(absetzung.abrechnungId)}"
+            aria-label="Absetzung klären: ${esc(zeile.patient)}" style="font-size:12px;padding:6px 12px;">Absetzung klären</button>` : '') : `
           <div style="font-size:12px;color:var(--text-muted);">
             Nicht übersteuerbar — der Server lehnt diese Verordnung aus den oben genannten Gründen immer ab. Bitte zuerst korrigieren.
           </div>`}
@@ -1277,6 +1296,8 @@ function _wireEinmal() {
 
     const zettel = e.target.closest('.ab-begleit-neu');
     if (zettel && !zettel.disabled) { _begleitzettelNeu(zettel); return; }
+    const klaeren = e.target.closest('.ab-absetzung-klaeren');
+    if (klaeren) { waehle(klaeren.dataset.abrechnung); return; }
 
     const fehler = e.target.closest('.ab-fehler-btn');
     if (fehler && !fehler.disabled) { _uebersteuere(fehler); return; }
@@ -1437,6 +1458,7 @@ async function _erstelleGruppen(keys, knopf) {
       const json = await _sendeGruppe(g, freigabe, offenBestaetigt);
       ok++;
       letzteDatei = json.dtaFilename || '';
+      if (altBelegWarnung(json)) ctx.showToast?.(altBelegWarnung(json));
       zeilen[zeilen.length - 1] = `<div style="padding:2px 0;color:#16a34a;">✓ ${esc(g.name)} — ${esc(json.sammelRechnungsnummer || json.rechnungsnummer || '')}
         · ${esc(String(json.prescriptionCount ?? json.sessionCount ?? ''))} Positionen</div>${begleitzettelHinweisHtml(json, esc)}`;
       if (json.begleitzettelFehler) ohneZettel++;
@@ -1512,11 +1534,12 @@ async function _sendeGruppe(g, freigabe, offenBestaetigt = []) {
     : `${ctx.apiBase}/billing/abrechnung/create`;
 
   let bestaetigt = [...offenBestaetigt];
-  // Zweiter Durchlauf nur, wenn der Server (z. B. wegen eines veralteten Tabs)
-  // offene Einheiten meldet, die hier nicht bestätigt wurden.
-  for (let versuch = 0; versuch < 2; versuch++) {
+  let betragBestaetigt = false, einheitenGefragt = false;
+  // Weitere Durchläufe nur, wenn der Server nachfragt, jede Frage höchstens einmal: offene Einheiten, die hier (z. B. wegen
+  // eines veralteten Tabs) nicht bestätigt wurden, und ein womöglich geratener Absetzungsbetrag (SK0).
+  for (let versuch = 0; versuch < 3; versuch++) {
     const body = g.bereich === 'podo'
-      ? { kostentraegerIk: g.ik, verordnungIds: ids, offeneEinheitenBestaetigt: bestaetigt }
+      ? { kostentraegerIk: g.ik, verordnungIds: ids, offeneEinheitenBestaetigt: bestaetigt, betragBestaetigt }
       : {
           ownerId: ctx.getOwnerId(),
           kostentraegerIk: g.ik,
@@ -1531,7 +1554,13 @@ async function _sendeGruppe(g, freigabe, offenBestaetigt = []) {
       body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (res.status === 428 && json?.code === 'OFFENE_EINHEITEN' && versuch === 0) {
+    if (json?.code === 'ABSETZUNG_BETRAG_BESTAETIGEN' && !betragBestaetigt) {
+      betragBestaetigt = await ctx.showConfirmModal(betragRueckfrage(json.error)) === true;
+      if (!betragBestaetigt) throw new Error('Nicht abgerechnet: Der Absetzungsbetrag wurde nicht bestätigt.');
+      continue;
+    }
+    if (res.status === 428 && json?.code === 'OFFENE_EINHEITEN' && !einheitenGefragt) {
+      einheitenGefragt = true;
       const zeilen = (json.offene || []).map(o => {
         const z = g.zeilen.find(x => x.id === o.id) || {};
         return { id: o.id, patient: z.patient, nummer: z.nummer, offen: o.offen, termine: z.termine, freigabeAm: z.freigabeAm, freigabeOffen: z.freigabeOffen };
@@ -1584,7 +1613,7 @@ function protokollFehlerHtml(name, err) {
 }
 
 /** „Trotzdem übernehmen" — eine EINZELNE gesperrte Verordnung mit Begründung. */
-async function _uebersteuere(btn) {
+async function _uebersteuere(btn, betragBestaetigt = false, schonBestaetigt = null) {
   const row = btn.closest('.ab-fehler-row');
   const grund = row?.querySelector('.ab-fehler-grund')?.value.trim() || '';
   if (!grund) {
@@ -1595,7 +1624,7 @@ async function _uebersteuere(btn) {
   // Reform S2.3: auch der Übersteuern-Weg beendet eine Verordnung mit offenen
   // Einheiten — dieselbe Bestätigung, dieselbe Protokollierung.
   const fz = _st.fehlerhaft.find(f => f.zeile?.id === btn.dataset.id)?.zeile;
-  const offenBestaetigt = await frageOffeneEinheiten(fz ? [fz] : [], ctx.showConfirmModal);
+  const offenBestaetigt = schonBestaetigt || await frageOffeneEinheiten(fz ? [fz] : [], ctx.showConfirmModal);
   if (!offenBestaetigt) return;
   btn.disabled = true;
   btn.textContent = 'Wird übernommen…';
@@ -1610,13 +1639,20 @@ async function _uebersteuere(btn) {
         sperrenIgnoriert: [btn.dataset.id],
         sperrenGrund: grund,
         offeneEinheitenBestaetigt: offenBestaetigt,
+        betragBestaetigt,
       }),
     });
     const json = await res.json().catch(() => ({}));
+    if (json?.code === 'ABSETZUNG_BETRAG_BESTAETIGEN' && !betragBestaetigt && await ctx.showConfirmModal(betragRueckfrage(json.error))) {
+      btn.disabled = false;
+      btn.textContent = 'Trotzdem übernehmen';
+      return await _uebersteuere(btn, true, offenBestaetigt);
+    }
     if (!res.ok) throw fehlerMitGruenden(json, res.status);
     ctx.showToast?.(json.dtaFilename
       ? `Abrechnungsdatei erstellt (übersteuert): ${json.dtaFilename} ✓`
       : `§302 DTA erstellt (übersteuert): ${json.rechnungsnummer || ''} ✓`);
+    if (altBelegWarnung(json)) ctx.showToast?.(altBelegWarnung(json));
     await ctx.nachErstellung?.();
     _st.protokollHtml = begleitzettelHinweisHtml(json, esc);
     await ladeAbrechnungAuswahl({ behalteProtokoll: true });

@@ -87,7 +87,7 @@ class RouteMockSupabase {
     /** @type {Map<string, any>} */
     this.abrechnungen = new Map(abrechnungen.map((a) => [a.id, { ...a }]));
     /** @type {Map<string, any>} */
-    this.prescriptions = new Map(prescriptions.map((p) => [p.id, { status: 'confirmed', ...p }]));
+    this.prescriptions = new Map(prescriptions.map((p) => [p.id, { status: 'confirmed', owner_id: 'tenant-test-001', ...p }]));
     /** @type {any[]} */
     this.prescriptionValidations = [];
     /** @type {Map<string, any>} */

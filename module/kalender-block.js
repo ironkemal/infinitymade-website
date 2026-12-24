@@ -28,7 +28,7 @@
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261224e6c';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225lg';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */
 export function anzeigeName(raw) {

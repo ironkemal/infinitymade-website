@@ -46,8 +46,8 @@
  */
 
 import { befundungFuerLeistung } from './eingangsbefundung-regel.js?v=20261003a';
-export { dgWurzel } from './verordnung-regeln.js?v=20261224e6c';
-import { dgWurzel } from './verordnung-regeln.js?v=20261224e6c';
+export { dgWurzel } from './verordnung-regeln.js?v=20261225lg';
+import { dgWurzel } from './verordnung-regeln.js?v=20261225lg';
 
 /**
  * Stellvertretende Behandlungsposition je Diagnosegruppe — nur, um

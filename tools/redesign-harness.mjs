@@ -94,6 +94,7 @@ export const API_ANTWORTEN = {
     ...FORDERUNGEN.map(([id, , vn, nn, rest, gezahlt, datum, mahnung]) => ({ art: 'zuzahlung', id, patient: { first_name: vn, last_name: nn }, zuzahlung_eur: rest, zuzahlung_gesamt: rest + gezahlt, bereits_gezahlt: gezahlt, ausstellungsdatum: datum, latest_mahnung: mahnung })),
     { art: 'ausfall', id: 'a1', patient: { first_name: 'Greta', last_name: 'Fiktiv' }, zuzahlung_eur: 42, zuzahlung_gesamt: 42, bereits_gezahlt: 0, rechnung_nr: 'AF-0007', leistung_datum: '2026-09-28', service_name: 'Hornhautabtragung', ausstellungsdatum: '2026-09-29T09:00:00Z', latest_mahnung: null },
   ]),
+  '/api/billing/abrechnung/absetzung-sperren': { ok: true, sperren: {} },   // SK0: keine gesperrte Absetzung
   '/api/billing/ausfall/list': (o) => (o.szenario === 'leer' ? [] : AUSFALL),
   // Ops #419: den gemischten Bestand mit Rechnungen prüft offene-posten-probe.mjs.
   '/api/billing/offene-posten': (o) => { const leer = o.szenario === 'leer', nichts = { anzahl: 0, summe: 0 };

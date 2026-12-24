@@ -1,5 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261224e6c';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261225lg';
 /**
  * rechnung-ansicht.js — Rechnungsliste + Druckansicht, und der Umschalter
  * zwischen Liste / Editor / Ansicht.
@@ -40,7 +40,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
-import { suchePasst } from './ueberblick-listen.js?v=20261224e6c';
+import { suchePasst } from './ueberblick-listen.js?v=20261225lg';
 
 let d = null;
 

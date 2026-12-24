@@ -9,9 +9,9 @@ import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261224e6c';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261224e6c';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261224e6c';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261225lg';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225lg';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261225lg';
 
 const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch';
 

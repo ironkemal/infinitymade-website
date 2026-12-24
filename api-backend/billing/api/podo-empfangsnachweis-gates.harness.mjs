@@ -62,6 +62,11 @@ class FakeQueryBuilder {
     return this;
   }
 
+  range(von, bis) {
+    this.filters.push({ type: 'range', von, bis });
+    return this;
+  }
+
   limit(n) {
     this.filters.push({ type: 'limit', n });
     return this;
@@ -94,6 +99,8 @@ class FakeQueryBuilder {
 
   async _resolve() {
     const { table, isSingle, isMaybeSingle, context } = this;
+    // Alle Antworten hier passen auf eine Seite
+    if (this.filters.some(f => f.type === 'range' && f.von > 0)) return { data: [], error: null };
 
     if (table === 'podologie_empfangsnachweise') {
       if (context.eventsMode === 'DBerror') {
@@ -169,6 +176,7 @@ class FakeQueryBuilder {
         id: 'vord-1',
         owner_id: context.tenantId,
         abrechnung_status: 'offen',
+        absetzung_betrag: 40,
         therapie_bereich: 'podo',
         rezeptart: 'kassen',
         diagnosegruppe: 'DF',
@@ -224,6 +232,10 @@ class FakeQueryBuilder {
         prescription_id: 'vord-1',
         belegnummer: '1-1',
         einzel_rechnungsnummer: '1',
+        abrechnung_id: 'abr-1',
+        herkunft: 'einreichung',
+        netto_eur: 40,
+        absetzung_eur: 40,
         kostentraeger_ik: '101010101',
         owner_id: context.tenantId,
         abrechnung: {

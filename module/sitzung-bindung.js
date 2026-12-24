@@ -34,7 +34,7 @@
  */
 
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261224e6c';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225lg';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.

@@ -52,8 +52,9 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { positionText } from './heilmittel-anzeige.js?v=20261224e6c';
-import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261224e6c';
+import { positionText } from './heilmittel-anzeige.js?v=20261225lg';
+import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225lg';
+import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225lg';
 
 let ctx = null;
 let _hoertZu = false;
@@ -65,7 +66,7 @@ let _mehr = null;
 
 /**
  * @param {object} deps supabase · apiBase · escapeHtml · showToast ·
- *   aktionen {signieren, zaaHochladen, zaaFehler, anleitung}
+ *   aktionen {signieren, zaaHochladen, zaaFehler, anleitung, verordnungStatus}
  */
 export function initAbrechnungDetail(deps) {
   ctx = deps;
@@ -248,6 +249,9 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
   _verdrahteAktionen(ab, gruppen);
 }
 
+/** Schlüssel wie `VKZ01_GRUENDE` im Backend (absetzung-sperre.js). */
+const VKZ01_GRUENDE = [['urbelege_fehlten', 'Urbelege fehlten (Nr. 21)'], ['datei_abgewiesen', 'Datei abgewiesen (Nr. 22)']];
+
 /** Wieviele Belege dieser Datei sind korrigierbar? */
 export function korrigierbareZeilen(zeilen) {
   return (zeilen || []).filter(z =>
@@ -379,13 +383,17 @@ function zeileHtml(z) {
       <span style="color:${st.farbe};font-weight:600;">${esc(st.text)}</span>
       ${Number(z.absetzung_eur) > 0 ? `<span style="color:var(--ga-absetzung, #be185d);"> −${esc(fmtEur(z.absetzung_eur))}</span>` : ''}
       ${z.absetzung_grund ? `<div style="font-size:11px;color:var(--text-muted);white-space:normal;max-width:280px;">${esc(z.absetzung_grund.split('\n')[0])}</div>` : ''}
-      ${(z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && !(Number(z.absetzung_eur) > 0)
-        ? `<button class="btn-ghost btn-sm" data-ab-akt="absetzung-erfassen" data-id="${esc(z.id)}"
-             style="font-size:10px;padding:1px 6px;margin-top:3px;color:var(--ga-absetzung, #be185d);border-color:var(--ga-absetzung, #be185d);">
-             Betrag erfassen</button>`
-        : ''}
+      ${z.status === 'abgesetzt' || z.status === 'teilabgesetzt' ? betragKnopfHtml(z) : ''}
     </td>
   </tr>`;
+}
+
+/** Auch bei schon eingetragenem Betrag: am Betrag hängt, ob der Beleg wieder eingereicht werden darf (SK0). */
+function betragKnopfHtml(z) {
+  return `<button type="button" class="btn-ghost btn-sm" data-ab-akt="absetzung-erfassen" data-id="${esc(z.id)}"
+    data-kassenanteil="${esc(String(z.netto_eur ?? ''))}" data-betrag="${Number(z.absetzung_eur) > 0 ? esc(String(z.absetzung_eur)) : ''}" aria-label="Absetzungsbetrag für Beleg ${esc(z.belegnummer || '')} eintragen"
+    style="font-size:11px;padding:2px 8px;margin-top:3px;color:var(--ga-absetzung, #be185d);border-color:var(--ga-absetzung, #be185d);">
+    ${Number(z.absetzung_eur) > 0 ? 'Betrag ändern' : 'Betrag erfassen'}</button>`;
 }
 
 /**
@@ -401,6 +409,9 @@ function zeileHtml(z) {
  */
 function korrekturHtml(zeilen) {
   const kandidaten = korrigierbareZeilen(zeilen);
+  // `korrektur_sperre` kommt vom Server, mit derselben Prüfung wie beim Einreichen (absetzung-sperre.js).
+  const frei = kandidaten.filter(z => !z.korrektur_sperre);
+  const gesperrt = kandidaten.filter(z => z.korrektur_sperre);
   const abgesetztOhneUri = (zeilen || []).filter(z =>
     (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && !kandidaten.includes(z));
   if (!kandidaten.length && !abgesetztOhneUri.length) return '';
@@ -414,9 +425,19 @@ function korrekturHtml(zeilen) {
       (Anlage 1 TP5 V21 Kap. 7.4.3, Korrekturverfahren Nr. 3). Korrigieren Sie zuerst die Verordnung, dann hier
       auswählen und erstellen.
     </p>
-    ${kandidaten.length ? `
+    ${gesperrt.length ? `
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
+        ${gesperrt.map(z => `
+          <div data-ab-gesperrt="${esc(z.id)}" style="font-size:12px;color:var(--text-main);line-height:1.5;max-width:72ch;">
+            <code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')} · Kassenanteil ${esc(fmtEur(z.netto_eur))}${
+              Number(z.absetzung_eur) > 0 ? ` · abgesetzt ${esc(fmtEur(z.absetzung_eur))}` : ''}
+            <p style="margin:2px 0 4px;"><strong>Korrektur gesperrt.</strong> ${esc(z.korrektur_sperre.hinweis || z.korrektur_sperre.error)}</p>
+            ${betragKnopfHtml(z)}
+          </div>`).join('')}
+      </div>` : ''}
+    ${frei.length ? `
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
-        ${kandidaten.map(z => `
+        ${frei.map(z => `
           <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-main);cursor:pointer;">
             <input type="checkbox" class="ab-kor-check" data-id="${esc(z.id)}" style="margin-top:2px;">
             <span><code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')} · ${esc(fmtEur(z.netto_eur))}
@@ -435,7 +456,7 @@ function korrekturHtml(zeilen) {
       <div style="margin-top:${kandidaten.length ? '12px' : '0'};padding:8px 10px;border:1px dashed var(--border);border-radius:6px;font-size:12px;color:var(--text-muted);">
         ${abgesetztOhneUri.length} abgesetzte${abgesetztOhneUri.length > 1 ? '' : 'r'} Beleg${abgesetztOhneUri.length > 1 ? 'e' : ''}
         ohne vollständige Ursprungsangaben — für sie lässt sich kein URI-Segment bauen. Das betrifft Dateien von vor
-        dem 09.09.2026; diese Korrektur läuft über das Kassenportal oder auf Papier.
+        dem 09.09.2026. Praxura kann diese Korrektur nicht erstellen. Bitte mit der Kasse klären, wie sie eingereicht werden kann.
       </div>` : ''}
     <p style="margin:10px 0 0;font-size:11px;color:var(--text-muted);">
       <strong>Nicht hier</strong>, sondern als neue Erstrechnung (VKZ 01): wenn die ganze Rechnung wegen
@@ -452,12 +473,14 @@ function korrekturHtml(zeilen) {
  * eine ganz normale neue Erstrechnung. Eigene Farbe (orange statt magenta),
  * eigener Knopf je Zeile, damit niemand die beiden Wege verwechselt.
  *
- * Nur Physio/Ergo/Logo: Podologie hat diesen Weg schon über den Statusdialog
- * an der Verordnung (PATCH /verordnung/:id/abrechnungsstatus, ziel „aktiv").
+ * Der Knopf „Als VKZ 01 vorbereiten" gilt nur für Physio/Ergo/Logo. Podologie hat
+ * diesen Weg im Statusdialog der Verordnung (PATCH /verordnung/:id/abrechnungsstatus,
+ * ziel „aktiv"); hier steht dafür der Knopf, der ihn öffnet. Ohne ihn endete
+ * „Absetzung klären" für die Podologie in einer Sackgasse (SK0, 24.12.2026).
  */
 function vkz01AusnahmeHtml(zeilen) {
   const kandidaten = (zeilen || []).filter(z =>
-    (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && z.therapie_bereich !== 'podo' && z.prescription_id);
+    (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && z.prescription_id);
   if (!kandidaten.length) return '';
 
   return `
@@ -466,7 +489,7 @@ function vkz01AusnahmeHtml(zeilen) {
     <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
       Nur für die zwei Ausnahmen Nr. 21 und Nr. 22 (Korrekturverfahren): die ganze Datei galt nie als eingereicht,
       eine Korrekturrechnung mit URI wäre hier falsch. Setzt die Verordnung zurück auf „bereit" für eine ganz normale
-      neue Erstrechnung.
+      neue Erstrechnung. Nur möglich, wenn der volle Kassenanteil als abgesetzt eingetragen ist.
     </p>
     <div style="display:flex;flex-direction:column;gap:8px;">
       ${kandidaten.map(z => `
@@ -474,10 +497,17 @@ function vkz01AusnahmeHtml(zeilen) {
           <span style="font-size:12px;color:var(--text-main);min-width:160px;">
             <code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')}
           </span>
-          <input type="text" class="vkz01-grund" placeholder="Grund (z. B. Urbelege fehlten)"
+          ${z.korrektur_sperre
+            ? `<span style="flex:1;min-width:180px;font-size:12px;color:var(--text-muted);">Gesperrt. Zuerst den abgesetzten Betrag prüfen.</span>${betragKnopfHtml(z)}`
+            : z.therapie_bereich === 'podo'
+            ? `<span style="flex:1;min-width:180px;font-size:12px;color:var(--text-muted);">${z.status === 'teilabgesetzt' ? 'Status zuerst auf „Absetzung" setzen, dann auf „In Behandlung"' : 'Status auf „In Behandlung" setzen'} und den Grund wählen, danach wieder auf „Bereit zur Abrechnung".</span>
+          <button class="btn-ghost btn-sm" data-ab-akt="verordnung-status" data-id="${esc(z.prescription_id)}"
+            style="color:var(--ga-abgewiesen, #c2410c);border-color:var(--ga-abgewiesen, #c2410c);">Status ändern</button>`
+            : `<select class="vkz01-grund" aria-label="Grund für die neue Erstrechnung"
             style="flex:1;min-width:180px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);font-size:12px;">
+            <option value="">Grund wählen …</option>${VKZ01_GRUENDE.map(([wert, text]) => `<option value="${wert}">${esc(text)}</option>`).join('')}</select>
           <button class="btn-ghost btn-sm" data-ab-akt="vkz01-ausnahme" data-id="${esc(z.id)}"
-            style="color:var(--ga-abgewiesen, #c2410c);border-color:var(--ga-abgewiesen, #c2410c);">Als VKZ 01 vorbereiten</button>
+            style="color:var(--ga-abgewiesen, #c2410c);border-color:var(--ga-abgewiesen, #c2410c);">Als VKZ 01 vorbereiten</button>`}
         </div>`).join('')}
     </div>
     <div id="abVkz01Fehler" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;"></div>
@@ -592,6 +622,7 @@ function _tue(akt, btn, ab, gruppen) {
     case 'versionen':  return zeigeDateiversionen(ctx, ab);
     case 'korrektur':  return _erstelleKorrektur(btn, ab);
     case 'vkz01-ausnahme':    return _vkz01Ausnahme(btn, ab);
+    case 'verordnung-status': return ctx.aktionen?.verordnungStatus?.(btn.dataset.id, () => _ladeNeu(ab.id));
     case 'zahlung-erfassen':  return _erfasseZahlung(ab, gruppen);
     case 'absetzung-erfassen': return _erfasseAbsetzung(btn, ab);
     case 'annahme-bestaetigen': return _bestaetigeAnnahme(btn, ab);
@@ -622,7 +653,7 @@ async function _begleitzettelNeu(btn, ab) {
   }
 }
 
-async function _erstelleKorrektur(btn, ab) {
+async function _erstelleKorrektur(btn, ab, betragBestaetigt = false) {
   if (btn.disabled) return;
   const fehlerEl = document.getElementById('abKorFehler');
   const zeigeFehler = (t) => { if (fehlerEl) { fehlerEl.textContent = t; fehlerEl.style.display = t ? 'block' : 'none'; } };
@@ -642,12 +673,20 @@ async function _erstelleKorrektur(btn, ab) {
     const res = await fetch(`${ctx.apiBase}/billing/abrechnung/korrektur`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
-      body: JSON.stringify({ zeilenIds, grund }),
+      body: JSON.stringify({ zeilenIds, grund, betragBestaetigt }),
     });
     const json = await res.json().catch(() => ({}));
+    if (json.code === 'ABSETZUNG_BETRAG_BESTAETIGEN') {
+      // Alter, nie bestätigter Betrag (Podologie). Der Fehlertext bleibt stehen, falls abgebrochen wird.
+      ctx.showHtmlModal({
+        ...betragRueckfrage(json.error),
+        html: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(json.error)}</p>`,
+        onConfirm: () => { _erstelleKorrektur(btn, ab, true); },
+      });
+    }
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
-    ctx.showToast?.(`Korrekturrechnung erstellt: ${json.sammelRechnungsnummer} · VKZ 04 ✓`);
+    ctx.showToast?.(altBelegWarnung(json) || `Korrekturrechnung erstellt: ${json.sammelRechnungsnummer} · VKZ 04 ✓`);
     if (json.begleitzettelFehler) ctx.showToast?.(`${BEGLEITZETTEL_FEHLT} In der neuen Datei „Neu erzeugen“ wählen.`, 'error');
     // Die neue Datei steht jetzt oben in der Liste; die alte zeigt ihre Zeilen
     // als „nachgereicht". Beide Hälften neu laden.
@@ -672,8 +711,8 @@ async function _vkz01Ausnahme(btn, ab) {
 
   const zeilenId = btn.dataset.id;
   const zeile = document.querySelector(`[data-vkz01-zeile="${CSS.escape(zeilenId)}"]`);
-  const grund = zeile?.querySelector('.vkz01-grund')?.value.trim() || '';
-  if (grund.length < 3) { zeigeFehler('Bitte eine Begründung eintragen (mind. 3 Zeichen).'); return; }
+  const grund = zeile?.querySelector('.vkz01-grund')?.value || '';
+  if (!grund) { zeigeFehler('Bitte den Grund wählen: Urbelege fehlten (Nr. 21) oder Datei abgewiesen (Nr. 22).'); return; }
 
   const altText = btn.textContent;
   btn.disabled = true;
@@ -773,8 +812,10 @@ function _erfasseAbsetzung(btn, ab) {
     html: `
       <div style="display:flex;flex-direction:column;gap:10px;">
         <label style="font-size:12px;color:var(--text-muted);">Absetzungsbetrag (€) — aus dem Absetzungsschreiben
-          <input type="number" id="abAbsBetrag" step="0.01" min="0.01" class="form-input" style="width:100%;margin-top:4px;">
+          <input type="number" id="abAbsBetrag" step="0.01" min="0.01" value="${esc(btn.dataset.betrag || '')}" aria-describedby="abAbsHilfe" class="form-input" style="width:100%;margin-top:4px;">
         </label>
+        ${btn.dataset.kassenanteil ? `<p id="abAbsHilfe" style="margin:0;font-size:12px;color:var(--text-muted);">Kassenanteil dieses Belegs: ${esc(fmtEur(btn.dataset.kassenanteil))}.
+          Hat die Kasse nichts bezahlt, ist das der Betrag.</p>` : ''}
         <label style="font-size:12px;color:var(--text-muted);">Begründung (Pflicht)
           <input type="text" id="abAbsGrund" class="form-input" maxlength="500" style="width:100%;margin-top:4px;">
         </label>

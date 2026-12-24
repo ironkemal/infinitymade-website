@@ -13,8 +13,8 @@
  * prüfbar, ohne einen Browser zu simulieren.
  */
 
-import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261224e6c';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261224e6c';
+import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261225lg';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225lg';
 
 /**
  * @param {{heilmittel?:?string, heilmittel_position?:?string}} rx  Verordnungszeile

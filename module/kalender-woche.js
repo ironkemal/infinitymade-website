@@ -40,7 +40,7 @@ import { mitDeckkraft } from './kalender-farben.js?v=20260914';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis } from './kalender-standort-hinweis.js?v=20261209sr1';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261224e6c';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225lg';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({

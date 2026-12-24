@@ -27,7 +27,7 @@
 
 'use strict';
 
-import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261224e6c';
+import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261225lg';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Fachbereiche

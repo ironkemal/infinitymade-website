@@ -11,7 +11,7 @@
  * Dieses Modul ergänzt nur, was dort fehlt: Wert laden, Validierung und die Kasse-ändert-sich-Regel.
  */
 
-import { kartenIkNormalisieren, HINWEISE } from './krankenkasse-suche.js?v=20261224e6c';
+import { kartenIkNormalisieren, HINWEISE } from './krankenkasse-suche.js?v=20261225lg';
 
 /**
  * Reine Validierung: liefert Fehlertext oder '' wenn gültig oder leer.

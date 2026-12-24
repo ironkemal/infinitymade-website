@@ -71,10 +71,11 @@ import {
 } from '../utils/einreichbar.js';
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
+import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, vkz01Grund } from '../utils/absetzung-sperre.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { ladeErhaltenenBetrag, KEINE_QUITTUNG } from '../zuzahlung/quittung-betrag.js';
 import { BEGLEITZETTEL_FEHLER, mountBegleitzettelNeuRoutes } from './begleitzettel-neu.routes.js';
-import { alleSeiten } from '../../lib/praxis-nutzung.js';
+import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
 import { kartenIkFehler } from '../utils/karten-ik.js';
@@ -889,7 +890,7 @@ router.post('/abrechnung/annahmestellen', async (req, res) => {
  * status/code); loescht nie. Legacy-Weg bleibt unveraendert.
  */
 async function physioPublikationV1Create({ req, res, userId, tenantId, profile, cert, kk, kostentraegerIk,
-  dasIk, dasName, das, rxRows, therapistCerts, tenantSector, berichtUebersteuert, berichtGrund, ktWarnungen }) {
+  dasIk, dasName, das, rxRows, therapistCerts, tenantSector, berichtUebersteuert, berichtGrund, ktWarnungen, alteBelege }) {
   const key = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '');
   const now = new Date();
   await haengeBefreiungenAn(supabase, tenantId, rxRows);
@@ -1012,6 +1013,7 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
     throw e;
   }
   const erg = lauf.ergebnis;
+  const warnungen = verordnungFestschreiben(betriebsart) ? await markiereNachgereicht(supabase, tenantId, alteBelege) : [];
   logAccess(supabase, {
     userId: userId || null, ownerId: tenantId, ip: req.ip, userAgent: req.headers['user-agent'],
     method: 'POST', path: req.path, resource: 'abrechnung', resourceId: erg.abrechnungId,
@@ -1023,8 +1025,83 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
     prescriptionCount: erg.prescriptionCount ?? rxRows.length, zeilenGespeichert: erg.zeilenGespeichert,
     ...(lauf.replay ? { sammelRechnungsnummer: erg.rechnungsnummer }
       : { ...lauf.antwort, totalBrutto: +(t.totalBrutto / 100).toFixed(2), totalZu: +(t.totalZu / 100).toFixed(2) }),
-    kostentraegerWarnungen: ktWarnungen,
+    kostentraegerWarnungen: ktWarnungen, warnungen,
   });
+}
+
+/**
+ * Den eigenen Entwurf verwerfen. Gelingt nur, solange er nachweislich nicht veröffentlicht ist (Versionsvergleich im Kopf).
+ * @param {{ ownerId: string, abrechnungId: string, verzeichnis: string, pfade: Array<string | null | undefined>, grund: string }} p
+ * @returns {Promise<boolean>}
+ */
+async function verwirfEntwurf({ ownerId, abrechnungId, verzeichnis, pfade, grund }) {
+  try {
+    const { data: vorher, error } = await supabase.from('abrechnung').select(ABRECHNUNG_VERSION_FELDER)
+      .eq('id', abrechnungId).eq('owner_id', ownerId).maybeSingle();
+    if (error) throw error;
+    return (await bereinigeUnveroeffentlichtenEntwurf({
+      db: supabase, vorher, pfade: /** @type {string[]} */ (pfade.filter(Boolean)), verzeichnis, grund,
+    })).verworfen;
+  } catch (e) { console.error('[abrechnung] Entwurf nicht verworfen:', grund, e?.code || e?.message); return false; }
+}
+
+/**
+ * Verordnungen an die neue Abrechnung hängen, aber nur, wenn sie noch dort stehen, wo sie beim Lesen standen. Von zwei
+ * gleichzeitigen Einreichungen gewinnt so genau eine; die andere gibt zurück, was sie schon hatte (SK0).
+ * @param {{ ownerId: string, abrechnungId: string, rxRows: any[], patch: Record<string, any> }} p
+ * @returns {Promise<boolean>}
+ */
+async function verknuepfeVerordnungen({ ownerId, abrechnungId, rxRows, patch }) {
+  const bisher = [...new Set(rxRows.map(r => r.abrechnung_id).filter(Boolean))];
+  const { data, error } = await supabase.from('prescriptions').update({ ...patch, abrechnung_id: abrechnungId })
+    .in('id', rxRows.map(r => r.id)).eq('owner_id', ownerId)
+    .or(`abrechnung_id.is.null${bisher.length ? `,abrechnung_id.in.(${bisher.join(',')})` : ''}`).select('id');
+  if (!error && data?.length === rxRows.length) return true;
+  console.error('[abrechnung] Verordnungen nicht verknüpft:', error?.code || `${data?.length} von ${rxRows.length}`);
+  if (data?.length) await loeseVerknuepfung({ ownerId, abrechnungId, rxRows: rxRows.filter(r => data.some(d => d.id === r.id)) });
+  return false;
+}
+
+/**
+ * Gegenstück: Verordnungen samt Absetzungsbetrag auf den Stand vor der Einreichung zurück, nur soweit sie noch an ihr hängen.
+ * @param {{ ownerId: string, abrechnungId: string, rxRows: any[] }} p @returns {Promise<boolean>} alle zurückgestellt
+ */
+async function loeseVerknuepfung({ ownerId, abrechnungId, rxRows }) {
+  let ok = true;
+  for (const r of rxRows) {
+    const { error } = await supabase.from('prescriptions').update({
+      abrechnung_id: r.abrechnung_id ?? null, abrechnung_status: r.abrechnung_status ?? null,
+      absetzung_betrag: r.absetzung_betrag ?? null, status: r.status,
+    }).eq('id', r.id).eq('owner_id', ownerId).eq('abrechnung_id', abrechnungId);
+    if (error) { ok = false; console.error('[abrechnung] Verordnung nicht zurückgestellt:', r.id, error.code || error.message); }
+  }
+  return ok;
+}
+
+/**
+ * Der Entwurf ist verworfen, aber nicht jede Verordnung ließ sich von ihm lösen. Eingereicht ist nichts; ein zweiter Versuch
+ * scheitert, weil die Verordnung noch als abgerechnet gilt. Kein Weg der Oberfläche löst sie wieder (geprüft 24.12.2026).
+ * @param {string} rechnungsnummer
+ */
+const haengenAmEntwurf = (rechnungsnummer) => ({
+  code: 'VERORDNUNGEN_HAENGEN_AM_ENTWURF',
+  error: `Die Abrechnung ${rechnungsnummer} konnte nicht gespeichert werden. Sie wurde verworfen und nicht eingereicht. `
+    + 'Die Verordnungen hängen aber zum Teil noch an ihr und lassen sich deshalb nicht neu abrechnen. '
+    + `Bitte den Support informieren und die Nummer ${rechnungsnummer} nennen.`,
+});
+
+/**
+ * Der Kopf der Abrechnung ließ sich nicht schreiben. Ist der Entwurf nachweislich unveröffentlicht, wird er verworfen und die
+ * Verordnungen stehen wieder wie vorher. Sonst bleibt alles stehen: die Datei könnte schon gelten. Deshalb auch die Reihenfolge:
+ * erst verwerfen, dann lösen.
+ * @param {{ ownerId: string, abrechnungId: string, rechnungsnummer: string, verzeichnis: string, pfade: Array<string | null | undefined>, rxRows: any[] }} p
+ */
+async function veroeffentlichungGescheitert(p) {
+  const verworfen = await verwirfEntwurf({ ...p, grund: 'VEROEFFENTLICHUNG_FEHLGESCHLAGEN' });
+  if (verworfen && !await loeseVerknuepfung(p)) return haengenAmEntwurf(p.rechnungsnummer);
+  return verworfen
+    ? { code: 'VEROEFFENTLICHUNG_FEHLGESCHLAGEN', error: 'Die Abrechnung konnte nicht gespeichert werden. Der Entwurf wurde verworfen und nicht eingereicht, die Verordnungen stehen wieder wie vorher. Bitte erneut versuchen.' }
+    : { code: 'ABRECHNUNG_STATUS_UNKLAR', error: 'Status der Abrechnung unklar. Verordnungen und Dateien wurden beibehalten. Bitte den Status prüfen, bevor Sie erneut abrechnen.' };
 }
 
 /**
@@ -1032,16 +1109,8 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
  * Nummern bleiben verbraucht und erklärbar (0033). Scheitert das Aufräumen, sagt die Meldung es.
  * @param {{ ownerId: string, abrechnungId: string, verzeichnis: string, pfade: Array<string | null | undefined> }} p
  */
-async function verwirfOhneVerordnungen({ ownerId, abrechnungId, verzeichnis, pfade }) {
-  let verworfen = false;
-  try {
-    const { data: vorher, error } = await supabase.from('abrechnung').select(ABRECHNUNG_VERSION_FELDER)
-      .eq('id', abrechnungId).eq('owner_id', ownerId).maybeSingle();
-    if (error) throw error;
-    ({ verworfen } = await bereinigeUnveroeffentlichtenEntwurf({
-      db: supabase, vorher, pfade: /** @type {string[]} */ (pfade.filter(Boolean)), verzeichnis, grund: 'VERORDNUNG_ANSPRUCH_KONFLIKT',
-    }));
-  } catch (e) { console.error('[abrechnung] Entwurf nach fehlender Verknüpfung nicht verworfen:', e?.code || e?.message); }
+async function verwirfOhneVerordnungen(p) {
+  const verworfen = await verwirfEntwurf({ ...p, grund: 'VERORDNUNG_ANSPRUCH_KONFLIKT' });
   return {
     code: 'VERORDNUNG_ANSPRUCH_KONFLIKT',
     error: 'Die Verordnungen wurden inzwischen geändert (z. B. als extern abgerechnet markiert). '
@@ -1177,7 +1246,7 @@ router.post('/abrechnung/create', async (req, res) => {
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
-        status, abrechnung_status, extern_abgerechnet_am, therapie_bereich, rezeptart,
+        status, abrechnung_status, abrechnung_id, absetzung_betrag, extern_abgerechnet_am, therapie_bereich, rezeptart,
         bericht_angefordert,
         bericht_status,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
@@ -1204,6 +1273,8 @@ router.post('/abrechnung/create', async (req, res) => {
     }
     const externKonflikt = externAbgerechnetKonflikt(rxRows);
     if (externKonflikt) return res.status(409).json(externKonflikt);
+    const { sperre, alteBelege } = await pruefeErneuteEinreichung(supabase, { ownerId: tenantId, verordnungen: rxRows });
+    if (sperre) return res.status(sperre.status).json(sperre);
     // Abrechnungscode und Annahmestelle folgen den Verordnungen, nicht der Praxis (Praxis mit zwei
     // Fachbereichen). Podologische Zeilen weist die Schleife unten mit eigener Meldung ab.
     const rechnungsSektor = gemeinsamerSektor(rxRows.filter(r => r.therapie_bereich !== 'podo'), tenantSector);
@@ -1277,7 +1348,7 @@ router.post('/abrechnung/create', async (req, res) => {
     if (physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(rechnungsSektor).toLowerCase())) {
       return await physioPublikationV1Create({
         req, res, userId: u.user.id, tenantId, profile, cert, kk, kostentraegerIk, dasIk, dasName, das, rxRows,
-        therapistCerts, tenantSector: rechnungsSektor, berichtUebersteuert, berichtGrund, ktWarnungen,
+        therapistCerts, tenantSector: rechnungsSektor, berichtUebersteuert, berichtGrund, ktWarnungen, alteBelege,
       });
     }
 
@@ -1492,20 +1563,15 @@ router.post('/abrechnung/create', async (req, res) => {
     // Ein UPDATE für alle: scheitert eine Zeile (z. B. CHECK „extern abgerechnet“, 0181), ist keine verknüpft. Bis
     // 14.12.2026 stand das nach der Veröffentlichung und der Fehler nur im Log — die Datei blieb ohne Verordnungen
     // stehen, dieselben Verordnungen blieben offen (guvenlik + onprem: Doppelabrechnung).
-    const { error: upRxErr } = await supabase.from('prescriptions').update({
-      abrechnung_id:     ab.id,
-      abrechnung_status: 'in_abrechnung',
-      status:            'billed',
-    }).in('id', prescriptionIds).eq('owner_id', tenantId);
-    if (upRxErr) {
-      console.error('[abrechnung] prescription link failed:', upRxErr.code || 'Fehler');
-      return res.status(409).json(await verwirfOhneVerordnungen({
-        ownerId: tenantId, abrechnungId: ab.id, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
-        pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath],
-      }));
+    const entwurf = {
+      ownerId: tenantId, abrechnungId: ab.id, rechnungsnummer: sammelRechnungsnummer, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
+      pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath], rxRows,
+    };
+    if (!await verknuepfeVerordnungen({ ...entwurf, patch: { abrechnung_status: 'in_abrechnung', status: 'billed' } })) {
+      return res.status(409).json(await verwirfOhneVerordnungen(entwurf));
     }
 
-    await supabase.from('abrechnung').update({
+    const { error: kopfErr } = await supabase.from('abrechnung').update({
       storage_path:       dtaPath,
       begleitzettel_path: upBeg.error ? null : begleitPath,
       auftragsdatei_path:   auftrag.pfad,
@@ -1513,6 +1579,7 @@ router.post('/abrechnung/create', async (req, res) => {
       auftragsdatei_sha256: auftrag.sha256,
       dta_sha256:           sha256Hex(dtaBuffer),   // Ö1
     }).eq('id', ab.id);
+    if (kopfErr) return res.status(500).json(await veroeffentlichungGescheitert(entwurf));
     await registriereVeroeffentlicht({
       db: supabase, ownerId: tenantId, abrechnungId: ab.id,
       dateien: [
@@ -1552,6 +1619,7 @@ router.post('/abrechnung/create', async (req, res) => {
       const { error: zErr } = await supabase.from('abrechnung_zeile').insert(zeilen);
       if (zErr) { zeilenGespeichert = 0; console.error('[abrechnung/create] abrechnung_zeile insert fehlgeschlagen', zErr); }
     }
+    const warnungen = verordnungFestschreiben(betriebsart) ? await markiereNachgereicht(supabase, tenantId, alteBelege) : [];
 
     logAccess(supabase, {
       userId: req.userId || null, ownerId: tenantId, ip: req.ip,
@@ -1578,6 +1646,7 @@ router.post('/abrechnung/create', async (req, res) => {
       ...(upBeg.error ? { begleitzettelFehler: BEGLEITZETTEL_FEHLER } : {}),
       zeilenGespeichert,
       kostentraegerWarnungen: ktWarnungen,
+      warnungen,
     });
   } catch (e) {
     console.error('[abrechnung/create]', e);
@@ -2955,7 +3024,9 @@ router.get('/abrechnung/:id/zeilen', async (req, res) => {
     ]);
     if (zeilenRes.error) return res.status(500).json({ error: zeilenRes.error.message });
 
-    const zeilen = zeilenRes.data || [];
+    // `korrektur_sperre`: dieselbe Prüfung wie beim Einreichen, damit die Oberfläche nicht selbst rechnet (SK0).
+    const zeilen = (zeilenRes.data || []).map(z =>
+      ABGESETZTE_ZEILEN.includes(z.status) ? { ...z, korrektur_sperre: pruefeVolleAbsetzung(z) } : z);
     // Je Karten-IK eine Gesamtrechnung — die Einheit, die die Kasse bezahlt
     // und für die ein eigener Begleitzettel gedruckt wird (Anlage 4 V2.0).
     const gruppen = [];
@@ -4733,6 +4804,9 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     }
     const externKonflikt = externAbgerechnetKonflikt(vordsRoh);
     if (externKonflikt) return res.status(409).json(externKonflikt);
+    const { sperre: absetzungSperre, paare, alteBelege } = await pruefeErneuteEinreichung(supabase, { ownerId: tenantId, verordnungen: vordsRoh });
+    const sperre = absetzungSperre || rueckfrageGeratenerBetrag(paare, req.body?.betragBestaetigt);
+    if (sperre) return res.status(sperre.status).json(sperre);
     const vords = vordsRoh.map(v => ({ ...v, status: statusAusAbrechnungStatus(v.abrechnung_status) }));
 
     // §302 SGB V gilt nur für Leistungen zulasten der GKV. Frühzeitige Prüfung
@@ -4833,9 +4907,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       // Zuhoerer-Fehler im Frontend (podologie-abrechnung.js), der pro Neu-
       // zeichnung einen weiteren Klick-Zuhoerer anhaengte.
       //
-      // 'abgesetzt' und 'teilabsetzung' stehen bewusst NICHT hier: das ist der
-      // Korrekturweg nach einer Kassenrueckmeldung, den die Arbeitsliste im
-      // Frontend absichtlich anbietet.
+      // 'abgesetzt' und 'teilabsetzung' kommen hier nicht mehr an: aus ihnen
+      // laesst schon `pruefeErneuteEinreichung()` oben nichts durch (SK0).
       if (!istEinreichbar(v.status)) {
         return res.status(409).json({
           error: `Verordnung ${v.id.slice(0,8)} (${v.patient_name}) ist bereits eingereicht (Status „${v.status}") und kann nicht erneut abgerechnet werden.`,
@@ -5174,6 +5247,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
         const resClaim = await supabase.from('prescriptions')
           .update({ abrechnung_status: abrechnungStatusAusStatus('abgerechnet'), abrechnung_id: ab.id })
           .in('id', verordnungIds)
+          .eq('owner_id', tenantId)
           .eq('therapie_bereich', 'podo')
           .neq('status', 'parsed')
           .or(einreichbarFilterAbrechnungStatus())
@@ -5228,7 +5302,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     } catch (err) {
       // 1. Zuerst nur die Verordnungen zurücknehmen, die dieser Versuch geholt hat
       let rollbackFehlgeschlagen = anspruchUnklar || publicationStarted;
-      if (!publicationStarted && festschreiben && Array.isArray(uebernommen) && uebernommen.length > 0) {
+      const nimmZurueck = async () => {
+        if (!festschreiben || !Array.isArray(uebernommen)) return;
         const vorherMap = new Map((vords || []).map(v => [v.id, v]));
         for (const row of uebernommen) {
           const v = vorherMap.get(row.id);
@@ -5239,6 +5314,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
                 abrechnung_id:     v ? (v.abrechnung_id ?? null) : null,
               })
               .eq('id', row.id)
+              .eq('owner_id', tenantId)
               .eq('abrechnung_id', ab.id);
             if (rbErr) {
               rollbackFehlgeschlagen = true;
@@ -5249,7 +5325,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
             console.error('[abrechnung-podo] Ruecknahme Exception:', row.id, rbCatchErr.message);
           }
         }
-      }
+      };
+      if (!publicationStarted) await nimmZurueck();
 
       // 2. Unveröffentlichten Entwurf bereinigen: Wenn ein Rollback fehlschlug, nur pfade: [] übergeben (Dateien behalten)
       let cleanupErr = null;
@@ -5285,6 +5362,17 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
         });
       }
 
+      // Der Entwurf ließ sich verwerfen, also ist der Kopf nachweislich nicht geschrieben: Die Verordnungen stehen samt
+      // Abrechnungsstatus wieder wie vorher (SK0). Sonst bleibt alles stehen, die Datei könnte schon gelten.
+      if (publicationStarted && cleanupRes?.verworfen) {
+        rollbackFehlgeschlagen = false;
+        await nimmZurueck();
+        if (rollbackFehlgeschlagen) return res.status(500).json(haengenAmEntwurf(sammelRechnungsnummer));
+        return res.status(500).json({
+          code: 'VEROEFFENTLICHUNG_FEHLGESCHLAGEN',
+          error: 'Die Abrechnung konnte nicht gespeichert werden. Der Entwurf wurde verworfen und nicht eingereicht, die Verordnungen stehen wieder wie vorher. Bitte erneut versuchen.',
+        });
+      }
       if (publicationStarted) return res.status(err.status || 500).json({
         error: 'Status der Abrechnung unklar. Verordnungen und Dateien wurden beibehalten. Bitte den Status prüfen, bevor Sie erneut abrechnen.',
       });
@@ -5347,6 +5435,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       const { error: zErr } = await supabase.from('abrechnung_zeile').insert(zeilen);
       if (zErr) { zeilenGespeichert = 0; console.error('[abrechnung-podo] abrechnung_zeile insert fehlgeschlagen', zErr); }
     }
+    const altWarnungen = festschreiben ? await markiereNachgereicht(supabase, tenantId, alteBelege) : [];
 
     return res.json({
       ok: true,
@@ -5362,6 +5451,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       warnungen: [
         ...(dta.preflightWarnings || []).filter(w => w.code === 'V:01016'),
         ...ktWarnungen,
+        ...altWarnungen,
       ],
     });
   } catch (e) {
@@ -5468,13 +5558,16 @@ router.post('/abrechnung/korrektur', async (req, res) => {
           error: `Beleg ${z.belegnummer || z.id.slice(0, 8)}: die Verordnung dazu existiert nicht mehr — eine Korrektur ist ohne sie nicht erzeugbar.`,
         });
       }
+      // SK0: vor jeder Nummernvergabe. Nur was die Kasse ganz abgesetzt hat, geht als Ganzes zurück.
+      const sperre = pruefeVolleAbsetzung(z);
+      if (sperre) return res.status(sperre.status).json(sperre);
       // Ohne diese vier gibt es kein URI-Segment, und ohne URI ist die
       // Korrekturrechnung nicht zuordenbar (Kap. 7.3).
       if (!z.belegnummer || !z.abrechnung?.rechnungsnummer || !z.abrechnung?.created_at || !z.einzel_rechnungsnummer) {
         return res.status(422).json({
           error: `Beleg ${z.belegnummer || z.id.slice(0, 8)}: die Ursprungsangaben für das URI-Segment sind unvollständig. `
                + `Für vor dem 09.09.2026 eingereichte Dateien ist das erwartbar (herkunft „${z.herkunft}") — `
-               + `diese Korrektur muss auf Papier bzw. über das Kassenportal laufen.`,
+               + `Praxura kann diese Korrektur nicht erstellen. Bitte mit der Kasse klären, wie sie eingereicht werden kann.`,
         });
       }
     }
@@ -5550,6 +5643,12 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     const externKonflikt = externAbgerechnetKonflikt(rxRows);
     if (externKonflikt) return res.status(409).json(externKonflikt);
     const rxById = new Map(rxRows.map(r => [r.id, r]));
+
+    // SK0: Schon mit einer anderen Datei neu eingereicht? Dann wäre die Korrektur dieselbe Forderung ein zweites Mal.
+    const paare = zeilen.map(z => ({ rx: rxById.get(z.prescription_id), zeile: z }));
+    const sperre = await sperreSchonNeuEingereicht(supabase, { ownerId: tenantId, paare })
+      || rueckfrageGeratenerBetrag(paare, req.body?.betragBestaetigt);
+    if (sperre) return res.status(sperre.status).json(sperre);
 
     let behByVord = {};
     if (istPodo) {
@@ -5746,25 +5845,25 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     // GERADE" — das ist ab jetzt die Korrekturdatei. Die alte Zeile bleibt in
     // `abrechnung_zeile` stehen (Geschichtsachse) und wird nur als
     // „nachgereicht" markiert; gelöscht wird nichts (GoBD).
-    const { error: rxUpdErr } = await supabase.from('prescriptions').update({
-      abrechnung_id:     ab.id,
+    const entwurf = {
+      ownerId: tenantId, abrechnungId: ab.id, rechnungsnummer: sammelRechnungsnummer, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
+      pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath], rxRows,
+    };
+    const verknuepft = await verknuepfeVerordnungen({ ...entwurf, patch: {
       abrechnung_status: istPodo ? abrechnungStatusAusStatus('abgerechnet') : 'in_abrechnung',
-    }).in('id', rxIds).eq('owner_id', tenantId);
-    if (rxUpdErr) {
-      console.error('[abrechnung/korrektur] Verordnungen umhaengen fehlgeschlagen', rxUpdErr.code || 'Fehler');
-      return res.status(409).json(await verwirfOhneVerordnungen({
-        ownerId: tenantId, abrechnungId: ab.id, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
-        pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath],
-      }));
-    }
+      // CHECK prescriptions_absetzung_betrag_check: nur bei Absetzung erlaubt. Die Geschichte steht in der Zeile.
+      absetzung_betrag:  null,
+    } });
+    if (!verknuepft) return res.status(409).json(await verwirfOhneVerordnungen(entwurf));
 
-    await supabase.from('abrechnung').update({
+    const { error: kopfErr } = await supabase.from('abrechnung').update({
       storage_path: dtaPath, begleitzettel_path: upBeg.error ? null : begleitPath,
       auftragsdatei_path:   auftrag.pfad,
       auftragsdatei_size:   auftrag.groesse,
       auftragsdatei_sha256: auftrag.sha256,
       dta_sha256:           sha256Hex(dtaBuffer),   // Ö1
     }).eq('id', ab.id);
+    if (kopfErr) return res.status(500).json(await veroeffentlichungGescheitert(entwurf));
     await registriereVeroeffentlicht({
       db: supabase, ownerId: tenantId, abrechnungId: ab.id,
       dateien: [
@@ -5774,10 +5873,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       ],
     });
 
-    const { error: altErr } = await supabase.from('abrechnung_zeile')
-      .update({ status: 'nachgereicht' })
-      .in('id', zeilenIds);
-    if (altErr) console.error('[abrechnung/korrektur] alte Zeilen markieren fehlgeschlagen', altErr);
+    const warnungen = await markiereNachgereicht(supabase, tenantId, zeilenIds);
 
     // ---- neue Zeilen einfrieren ----
     const neueZeilen = zeilenAusDta({
@@ -5815,10 +5911,47 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       begleitzettelPath: upBeg.error ? null : begleitPath,
       ...(upBeg.error ? { begleitzettelFehler: BEGLEITZETTEL_FEHLER } : {}),
       zeilenGespeichert,
+      warnungen,
     });
   } catch (e) {
     console.error('[abrechnung/korrektur]', e);
     return res.status(e.status || 500).json({ error: e.message });
+  }
+});
+
+// Welche dieser Verordnungen darf wegen einer Absetzung nicht in den nächsten Lauf? Die Auswahlliste fragt hier und rechnet
+// nichts selbst; dieselbe Prüfung läuft beim Einreichen noch einmal (SK0). Fremde und unbekannte Ids fehlen still.
+// Wie der Abrechnungsstatus (S-65) nur für Inhaber und Mitarbeiter mit dem Recht „Abrechnung"; die Seite selbst verlangt es auch.
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+router.post('/abrechnung/absetzung-sperren', async (req, res) => {
+  try {
+    const hdr = req.headers.authorization || '';
+    const token = hdr.startsWith('Bearer ') ? hdr.slice(7) : null;
+    if (!token) return res.status(401).json({ error: 'Missing bearer token' });
+    const { data: u, error: uErr } = await supabase.auth.getUser(token);
+    if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+
+    const praxen = profile.role === 'employee' ? await praxenFuerPruefung(supabase, { userId: u.user.id, ownerId: zugang.tenantId, businessId: null }) : [];
+    if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: zugang.tenantId, businessIds: praxen, token }))) {
+      return res.status(403).json({ code: 'KEINE_BERECHTIGUNG', error: 'Für die Abrechnung fehlt die Berechtigung „Abrechnung“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.' });
+    }
+
+    const ids = req.body?.verordnungIds;
+    if (!Array.isArray(ids) || ids.length > 5000 || ids.some(id => typeof id !== 'string' || !UUID.test(id))) return res.status(400).json({ error: 'verordnungIds required' });
+    const verordnungen = await inBloecken([...new Set(ids)], (teil, von, bis) => supabase.from('prescriptions')
+      .select('id, abrechnung_id, abrechnung_status, therapie_bereich, belegnummer, patient_name, ausstellungsdatum, leads:patient_id (first_name, last_name)')
+      .eq('owner_id', zugang.tenantId).in('id', teil).order('id').range(von, bis));
+    const { sperre, sperren } = await pruefeErneuteEinreichung(supabase, { ownerId: zugang.tenantId, verordnungen });
+    if (sperre?.status === 500) return res.status(500).json(sperre);
+    return res.json({ ok: true, sperren });
+  } catch (e) {
+    console.error('[abrechnung/absetzung-sperren]', e?.code || e?.message);
+    return res.status(500).json({ code: 'ABSETZUNG_NICHT_LESBAR', error: 'Absetzungen konnten nicht geprüft werden.' });
   }
 });
 
@@ -5853,16 +5986,12 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
     if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
     const tenantId = zugang.tenantId;
 
-    const { grund } = req.body || {};
-    if (typeof grund !== 'string' || grund.trim().length < 3) {
-      return res.status(422).json({
-        error: 'Begründung erforderlich (z. B. „Urbelege fehlten" oder „Datei war nicht TA-konform").',
-      });
-    }
+    const grund = vkz01Grund(req.body?.grund);
+    if (!grund) return res.status(422).json(VKZ01_GRUND_FEHLT);
 
     const { data: zeile, error: zErr } = await supabase
       .from('abrechnung_zeile')
-      .select('id, owner_id, prescription_id, therapie_bereich, status, belegnummer')
+      .select('id, owner_id, prescription_id, abrechnung_id, therapie_bereich, status, belegnummer, patient_name, netto_eur, absetzung_eur')
       .eq('id', req.params.id).eq('owner_id', tenantId).maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
     if (!zeile) return res.status(404).json({ error: 'Zeile nicht gefunden oder gehört nicht zu Ihnen.' });
@@ -5880,21 +6009,43 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
     if (!zeile.prescription_id) {
       return res.status(422).json({ error: 'Die Verordnung zu diesem Beleg existiert nicht mehr.' });
     }
+    const { data: rx, error: rxErr } = await supabase.from('prescriptions').select('id, abrechnung_id, abrechnung_status, belegnummer')
+      .eq('id', zeile.prescription_id).eq('owner_id', tenantId).maybeSingle();
+    if (rxErr) return res.status(500).json({ error: rxErr.message });
+    if (!rx) return res.status(404).json({ error: 'Verordnung nicht gefunden oder gehört nicht zu Ihnen.' });
+    const sperre = pruefeVolleAbsetzung(zeile) || await sperreSchonNeuEingereicht(supabase, { ownerId: tenantId, paare: [{ rx, zeile }] })
+      || await erledigeAeltereBelege(supabase, { ownerId: tenantId, rx, zeile });
+    if (sperre) return res.status(sperre.status).json(sperre);
 
     // Dieselbe Zuweisung wie im entfernten stillen Retry (upload-zaa) — nur
     // jetzt eine bewusste, protokollierte Handlung statt eines Automatismus.
-    const { error: upErr } = await supabase.from('prescriptions').update({
+    // Nur aus „abgesetzt" heraus: von zwei gleichzeitigen Aufrufen gewinnt einer. Der alte Beleg wird erst nach der
+    // neuen Einreichung „nachgereicht" (markiereNachgereicht in /abrechnung/create), bis dahin ist nichts hinausgegangen.
+    // `abrechnung_id` wird gelöst wie im Podologie-Statusdialog: Die Physio-Publikation reserviert nur Verordnungen ohne sie
+    // (abrechnung_idempotency_reserve). Der Bezug bleibt am Beleg, und die Belegnummer hält die Verordnung unlöschbar.
+    const { data: frei, error: upErr } = await supabase.from('prescriptions').update({
       abrechnung_status: 'bereit',
+      abrechnung_id: null, belegnummer: rx.belegnummer ?? zeile.belegnummer,
+      absetzung_betrag: null,   // CHECK: nur bei Absetzung erlaubt
       status: 'confirmed',
-    }).eq('id', zeile.prescription_id).eq('owner_id', tenantId);
+    }).eq('id', rx.id).eq('owner_id', tenantId)
+      .in('abrechnung_status', ['rejected', 'teilabsetzung'])
+      .or(rx.abrechnung_id ? `abrechnung_id.eq.${rx.abrechnung_id}` : 'abrechnung_id.is.null')
+      .select('id');
     if (upErr) return res.status(500).json({ error: upErr.message });
+    if (!frei?.length) {
+      return res.status(409).json({
+        code: 'BELEG_SCHON_NEU_EINGEREICHT',
+        error: 'Diese Verordnung ist nicht mehr abgesetzt, zum Beispiel weil sie schon für die neue Erstrechnung vorbereitet ist. Bitte die Ansicht neu laden.',
+      });
+    }
 
     logAccess(supabase, {
       userId: u.user.id, ownerId: tenantId, ip: req.ip,
       userAgent: req.headers['user-agent'],
       method: 'POST', path: req.path, resource: 'abrechnung_zeile', resourceId: zeile.id,
       action: 'vkz01-ausnahme', statusCode: 200,
-      metadata: { belegnummer: zeile.belegnummer, grund: grund.trim().slice(0, 500) },
+      metadata: { belegnummer: zeile.belegnummer, grund },
     });
 
     return res.json({ ok: true, prescriptionId: zeile.prescription_id });
@@ -5928,14 +6079,17 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
     if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
     const tenantId = zugang.tenantId;
 
-    const betrag = Math.round((Number(req.body?.betragEur) || 0) * 100) / 100;
+    // An diesem Betrag hängt, ob die Korrektur hinausgeht: krumme Werte abweisen statt runden (SK0).
+    const cent = centAus(req.body?.betragEur);
+    const betrag = (cent ?? 0) / 100;
     const grund = String(req.body?.grund || '').trim();
-    if (!betrag || betrag <= 0) return res.status(400).json({ error: 'Betrag fehlt oder ist 0.' });
+    if (cent === null && ![undefined, null, ''].includes(req.body?.betragEur)) return res.status(422).json({ error: 'Bitte einen Betrag in Euro und Cent eintragen (höchstens zwei Nachkommastellen).' });
+    if (!betrag) return res.status(400).json({ error: 'Betrag fehlt oder ist 0.' });
     if (grund.length < 3) return res.status(422).json({ error: 'Begründung erforderlich (mind. 3 Zeichen) — aus dem Absetzungsschreiben.' });
 
     const { data: zeile, error: zErr } = await supabase
       .from('abrechnung_zeile')
-      .select('id, owner_id, status, netto_eur, herkunft, belegnummer, absetzung_grund')
+      .select('id, owner_id, status, netto_eur, absetzung_eur, herkunft, belegnummer, absetzung_grund, therapie_bereich, abrechnung_id, prescription_id')
       .eq('id', req.params.id).eq('owner_id', tenantId).maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
     if (!zeile) return res.status(404).json({ error: 'Zeile nicht gefunden oder gehört nicht zu Ihnen.' });
@@ -5959,16 +6113,27 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
     // eingetragene menschliche Zusammenfassung. Die menschliche Zeile steht
     // ZUERST — die Zeilenansicht zeigt nur die erste Zeile (split('\n')[0]),
     // und genau die soll auf den ersten Blick lesbar sein.
-    const grundGesamt = zeile.absetzung_grund && zeile.absetzung_grund.trim()
-      ? `${grund}\n— ZAA-Meldung: ${zeile.absetzung_grund}`
-      : grund;
+    // Wird ein schon eingetragener Betrag berichtigt, bleibt nur der Kassenwortlaut stehen, nicht der eigene alte Text.
+    const marke = '\n— ZAA-Meldung: ';
+    const bisher = String(zeile.absetzung_grund || '').trim();
+    const zusatz = bisher.includes(marke) ? bisher.slice(bisher.indexOf(marke))
+      : bisher && !(Number(zeile.absetzung_eur) > 0) ? marke + bisher : '';
+    const grundGesamt = grund + zusatz;
 
+    // Podologie führt den Betrag auch an der Verordnung. Gleich heißt: von Hand eingetragen, keine Rückfrage vor der Korrektur.
+    // Zuerst dort: Scheitert danach der Beleg, bleibt er gesperrt, und erneutes Speichern holt beides nach.
+    if (zeile.therapie_bereich === 'podo' && zeile.prescription_id) {
+      const { error: rxErr } = await supabase.from('prescriptions').update({ absetzung_betrag: betrag })
+        .eq('id', zeile.prescription_id).eq('owner_id', tenantId).eq('abrechnung_id', zeile.abrechnung_id)
+        .in('abrechnung_status', ['rejected', 'teilabsetzung']);
+      if (rxErr) return res.status(500).json({ error: `Betrag nicht gespeichert: ${rxErr.message}` });
+    }
     const { error: upErr } = await supabase.from('abrechnung_zeile').update({
       absetzung_eur: betrag,
       absetzung_grund: grundGesamt,
       absetzung_am: new Date().toISOString().slice(0, 10),
-    }).eq('id', zeile.id);
-    if (upErr) return res.status(500).json({ error: upErr.message });
+    }).eq('id', zeile.id).eq('owner_id', tenantId);
+    if (upErr) return res.status(500).json({ error: `Betrag nicht gespeichert: ${upErr.message}` });
 
     logAccess(supabase, {
       userId: u.user.id, ownerId: tenantId, ip: req.ip,

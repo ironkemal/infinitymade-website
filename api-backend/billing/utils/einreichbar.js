@@ -21,10 +21,13 @@
 /**
  * Zustaende, aus denen heraus eingereicht werden darf.
  *
- * 'abgesetzt' und 'teilabsetzung' stehen bewusst DRIN: nach einer Kassen-
- * rueckmeldung ist die Korrektur und die erneute Einreichung der vorgesehene
- * Weg, und die Arbeitsliste im Frontend bietet ihn absichtlich an
- * (`.in('status', ['aktiv','abrechenbar','abgesetzt','teilabsetzung'])`).
+ * 'abgesetzt' und 'teilabsetzung' stehen nur noch wegen der Arbeitslisten DRIN: die zeigen abgesetzte
+ * Verordnungen absichtlich weiter an, und diese Liste ist ihr Spiegel (siehe unten).
+ *
+ * Eingereicht wird aus diesen beiden Zuständen NICHT mehr (gkv-302, 23.12.2026, SK0): der Regelfall ist die
+ * Korrekturrechnung (VKZ 04), eine neue Erstrechnung (VKZ 01) braucht einen Grund und steht danach auf
+ * „bereit" oder leer. Das und die Frage, ob die Kasse schon etwas bezahlt hat, prüft beim Einreichen
+ * `pruefeErneuteEinreichung()` in `absetzung-sperre.js`, vor dieser Liste.
  *
  * 'abgerechnet' steht bewusst DRAUSSEN: dieser Zustand bedeutet „liegt bereits
  * in einer DTA-Datei". Ein zweites Mal einreichen hiesse denselben Fall zweimal

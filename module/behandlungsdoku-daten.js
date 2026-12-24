@@ -12,7 +12,7 @@
 'use strict';
 
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
-import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261224e6c';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225lg';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261223kd1';
 

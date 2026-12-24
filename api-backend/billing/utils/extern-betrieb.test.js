@@ -131,7 +131,7 @@ test('Verdrahtung: Tor vor allen Billing-Routern, Prüfung in allen drei Erstell
 
 test('/create und /korrektur: erst verknüpfen, dann veröffentlichen; Fehler verwirft den Entwurf', () => {
   const routen = readFileSync(new URL('../api/abrechnung.routes.js', import.meta.url), 'utf8');
-  for (const [start, fehler] of [["router.post('/abrechnung/create',", 'if (upRxErr) {'], ["router.post('/abrechnung/korrektur',", 'if (rxUpdErr) {']]) {
+  for (const [start, fehler] of [["router.post('/abrechnung/create',", 'if (!await verknuepfeVerordnungen('], ["router.post('/abrechnung/korrektur',", 'await verknuepfeVerordnungen(']]) {
     const teil = routen.slice(routen.indexOf(start));
     const verknuepft = teil.indexOf(fehler);
     const veroeffentlicht = teil.indexOf('await registriereVeroeffentlicht(');
@@ -144,6 +144,7 @@ test('/create und /korrektur: erst verknüpfen, dann veröffentlichen; Fehler ve
 const FREI = /** @type {Record<string, string>} */ ({
   'POST /abrechnung/annahmestellen': 'nur lesend: Annahmestellen bestimmen',
   'POST /abrechnung/preflight': 'nur lesend: Prüfung ohne Datei',
+  'POST /abrechnung/absetzung-sperren': 'nur lesend: welche Absetzung ist noch zu klären',
   'POST /abrechnung/:id/artefakte/:versionId/ausmustern-wiederholen': 'räumt alte Dateien auf',
   'POST /abrechnung/:id/begleitzettel': 'fehlender Begleitzettel zu einer vorhandenen Datei, keine neue Abrechnung',
   'POST /abrechnung/:id/upload-zaa': 'hält Kassenantwort zu Altläufen fest',
