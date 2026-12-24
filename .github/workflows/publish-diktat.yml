@@ -1,0 +1,102 @@
+name: Build and Publish diktat image
+
+# Lokales Sprachdiktat der Box (onprem/diktat, optional). Eigenes Paket mit fester Version — kein :beta/:stable:
+# das Bundle (.env.template) nennt Version + Digest, damit wandert es mit dem Bundle durch die Freigabe
+# (onprem 24.12.2026). Eine veröffentlichte Version wird nie überschrieben: Änderung = neue Version in package.json.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'onprem/diktat/**'
+      - '.github/workflows/publish-diktat.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-diktat
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/diktat
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: onprem/diktat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: npm ci --ignore-scripts && npm test
+
+      - name: Version
+        id: v
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "ref=${IMAGE}:${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if docker buildx imagetools inspect "${IMAGE}:${VERSION}" >/dev/null 2>&1; then
+            echo "neu=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version ${VERSION} ist schon veröffentlicht — wird nicht überschrieben."
+          else
+            echo "neu=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bauen
+        if: steps.v.outputs.neu == '1'
+        run: |
+          set -euo pipefail
+          for versuch in 1 2 3; do
+            docker build --platform linux/amd64 -t "${{ steps.v.outputs.ref }}" \
+              --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+              --label "org.opencontainers.image.version=${{ steps.v.outputs.version }}" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" . && exit 0
+            echo "Versuch ${versuch} fehlgeschlagen (Modell-Download?)"; sleep 15
+          done
+          exit 1
+
+      - name: Probelauf wie in der Box (kein Internet, schreibgeschützt, 2 GB)
+        if: steps.v.outputs.neu == '1'
+        run: |
+          set -euo pipefail
+          docker network create --internal probe
+          docker run -d --name d --network probe --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --cpus 2 --memory 2g --memory-swap 2g --pids-limit 128 "${{ steps.v.outputs.ref }}"
+          for i in $(seq 1 40); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' d)" = healthy ] && break; sleep 3
+          done
+          docker logs d
+          # 20 s Stille durch das echte Modell: Antwort 200 mit Textfeld
+          docker exec d node -e "
+            const n=16000*20,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);
+            b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);
+            b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
+            fetch('http://127.0.0.1:8080/transkribieren',{method:'POST',headers:{'content-type':'audio/wav'},body:b})
+              .then(async r=>{const d=await r.json();console.log(r.status,d.sekunden,'s in',d.ms,'ms');process.exit(r.status===200&&typeof d.text==='string'?0:1)})"
+          ! docker exec d node -e "fetch('https://ghcr.io',{signal:AbortSignal.timeout(4000)}).then(()=>process.exit(0),()=>process.exit(1))"
+
+      - name: Veröffentlichen
+        if: steps.v.outputs.neu == '1'
+        run: docker push "${{ steps.v.outputs.ref }}"
+
+      # Die Boxen laden ohne Anmeldung. Ein privat angelegtes Paket fiele sonst erst beim Kunden auf.
+      - name: Abruf ohne Anmeldung prüfen
+        run: |
+          set -euo pipefail
+          NAME="${{ github.repository }}/diktat"
+          TOKEN="$(curl -fsS "https://ghcr.io/token?scope=repository:${NAME}:pull" | jq -r .token)"
+          curl -fsSI -H "Authorization: Bearer ${TOKEN}" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+            "https://ghcr.io/v2/${NAME}/manifests/${{ steps.v.outputs.version }}" | tee /tmp/kopf
+          echo "Digest für onprem/.env.template: $(grep -i '^docker-content-digest' /tmp/kopf | awk '{print $2}')" >> "$GITHUB_STEP_SUMMARY"

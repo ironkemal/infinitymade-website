@@ -1,0 +1,10 @@
+{
+  "name": "praxura-diktat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lokales Sprachdiktat der Praxura-Box (kein Netzwerkzugriff nach außen, keine Speicherung).",
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "dependencies": { "sherpa-onnx-node": "2.0.4" },
+  "engines": { "node": ">=22" }
+}
