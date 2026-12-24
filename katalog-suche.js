@@ -27,6 +27,8 @@
 
 'use strict';
 
+import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261224er1';
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Fachbereiche
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -70,9 +72,11 @@ export async function searchDiagnosen(sb, query, opts = {}) {
 export async function searchHeilmittel(sb, query, opts = {}) {
   const { bereich = null, diagnosegruppe = null, datum = null, limit = 100 } = opts;
   if (!sb) return [];
+  const fach = normalizeBereich(bereich);
+  const q = fach === 'ergotherapie' ? ergoSuchwort(query) : String(query || '').trim();
   const { data, error } = await sb.rpc('search_heilmittel', {
-    p_q: String(query || '').trim() || null,
-    p_bereich: normalizeBereich(bereich),
+    p_q: q || null,
+    p_bereich: fach,
     p_diagnosegruppe: diagnosegruppe || null,
     p_datum: datum || null,
     p_limit: limit,

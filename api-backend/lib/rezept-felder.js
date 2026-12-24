@@ -61,8 +61,16 @@ function positionscodes(rx) {
  */
 export function ergoGeldsperre(rx, sector = null) {
   if (fachbereichKanon(rx?.therapie_bereich || sector) !== 'ergo') return null;
-  for (const position of [null, ...positionscodes(rx).map((c) => findeBereichPosition('ergo', c))]) {
-    const sperre = ergoSperre({ position, blanko: !!rx.is_blanko });
+  const blanko = !!rx.is_blanko;
+  const ohnePosition = ergoSperre({ position: null, blanko });
+  if (ohnePosition) return ohnePosition;
+  for (const code of positionscodes(rx)) {
+    const position = findeBereichPosition('ergo', code);
+    // Altbestand mit fremder Nummer ('24102', '21302'): nicht umdeuten, die Praxis wählt neu.
+    if (!position) {
+      return { code: /^(\d{5}|X\d{4})$/.test(code) ? 'PREIS_POSITION_UNBEKANNT' : 'POSITIONSNUMMER_UNGUELTIG', message: `Position ${code} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen: Verordnung öffnen, Heilmittel aus der Liste wählen und speichern.` };
+    }
+    const sperre = ergoSperre({ position, blanko });
     if (sperre) return sperre;
   }
   return null;

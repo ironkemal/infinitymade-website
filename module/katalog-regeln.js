@@ -164,6 +164,18 @@ function positionsEndung(code, bezeichnung) {
 }
 
 /**
+ * Gespeicherte Nummer, die es in der Ergotherapie nicht gibt (z. B. 24102 oder 21302 aus einer alten Erfassung).
+ * @param {unknown} code
+ * @returns {string | null}  die Nummer oder null
+ */
+function fremdePosition(code) {
+  const c = text(code).toUpperCase();
+  if (!/^(?:\d{5}|X\d{4})$/.test(c)) return null;
+  const endung = ERGO_POSITION.exec(c)?.[1];
+  return endung && Object.values(ART_ENDUNGEN).some(liste => liste.includes(endung)) ? null : c;
+}
+
+/**
  * Art eines Ergotherapie-Heilmittels aus Positionsnummer oder Text.
  * @param {unknown} code
  * @param {unknown} bezeichnung
@@ -236,6 +248,13 @@ export function pruefeKatalog(dg, gruppe, angaben) {
     if (!text(z.code) && !text(z.name)) continue;
     const art = heilmittelArt(z.code, z.name);
     arten.push(art);
+    const fremd = fremdePosition(z.code);
+    if (fremd) {
+      warne('HM_POSITION_UNGUELTIG',
+        `Position ${fremd} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen, sonst lässt sich die Verordnung nicht abrechnen.`,
+        'heilmittel');
+      continue;
+    }
     if (!art) {
       notiere('HM_NICHT_ERKANNT',
         `„${text(z.name) || text(z.code)}“ wurde nicht erkannt und nicht geprüft. Bitte das Heilmittel aus dem Katalog wählen.`,

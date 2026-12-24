@@ -40,11 +40,12 @@
  * hat, bekommt eine leere Maske und keinen stillen Fehler.
  */
 
+import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261224er1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261224er1';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261222h1';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261224er1';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261224er1';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261224er1';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
@@ -523,6 +524,7 @@ export function fuelleMuster13(rx, opt = {}) {
   setz('rzAnzahlErg', rx.ergaenzend_einheiten || '');
   setz('rzHmErgPosition', rx.ergaenzend_position || '');
   setz('rzHbOrt', rx.hausbesuch_ort === 'haeuslich' ? '' : (rx.hausbesuch_ort || ''));
+  markiereOffenenOrt(rx, _bruecke?.bereich?.());
   haken('rzDoppel', rx.doppelbehandlung);
   if (Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.some(i => i && typeof i === 'object' && i.einheiten != null)) {
     fuelleHeilmittelZeilen(rx.heilmittel_items);
@@ -812,7 +814,7 @@ export function nutzlastAusMaske(v) {
     // Physio-Zusatzpositionen (0089). Position nur, solange das Heilmittel dasteht;
     // Ort nur bei „Hausbesuch: ja" — sonst rechnete der Mapper etwas Gelöschtes ab.
     ergaenzend_position: txt('rzHmErg') ? (txt('rzHmErgPosition') || null) : null,
-    hausbesuch_ort: an('rzHausbesuch') ? (txt('rzHbOrt') || 'haeuslich') : null,
+    hausbesuch_ort: an('rzHausbesuch') ? (hausbesuchOrtAusFeld(txt('rzHbOrt'))) : null,
     doppelbehandlung: spiegel.doppelbehandlung != null ? spiegel.doppelbehandlung : an('rzDoppel'),
     heilmittel_items: hmZeilen.items || null,
     therapie_bereich: txt('rzTherapieBereich') || null,

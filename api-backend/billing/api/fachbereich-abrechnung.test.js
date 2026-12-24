@@ -69,7 +69,7 @@ test('Kassendatei hält mit 422 an: unbekannter Bereich, fremde Position, kaputt
 test('Zuzahlungskorrektur: Ergo/Logo-Betrag aus der eigenen Liste, unbekannte Position 422 statt 0 €', () => {
   /** @param {string} bereich @param {string} code */
   const betrag = (bereich, code) => betragFuerEinheiten({
-    rx: rx({ therapie_bereich: bereich, heilmittel_position: code }), lead: LEAD, sector: 'physiotherapy', einheiten: 2, heute: '2026-09-20',
+    rx: rx({ therapie_bereich: bereich, heilmittel_position: code, anzahl_einheiten: 2 }), lead: LEAD, sector: 'physiotherapy', einheiten: 2, heute: '2026-09-20',
   });
   for (const [bereich, code, fenster] of /** @type {const} */ ([['ergo', 'X4102', ERGO_PREISFENSTER], ['stimme', 'X3103', LOGO_PREISFENSTER]])) {
     const erwartet = Math.round((2 * preis(fenster, code).zuzahlung + 10) * 100) / 100;

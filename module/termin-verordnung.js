@@ -400,6 +400,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         ...rx,
         heilmittel: it.bezeichnung || it.code || rx.heilmittel,
         heilmittel_position: it.code || rx.heilmittel_position,
+        doppelbehandlung: !!it.doppelbehandlung,
       } : rx;
 
       if (typeof aufDienstleistung === 'function') {

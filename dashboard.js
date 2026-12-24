@@ -85,7 +85,7 @@ import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.j
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261224er1'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261214jz1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
 import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261222h1'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261222h1';
-import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261222h1';
+import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261224er1';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261224ph3';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261021zd';
 import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261224ph3';
@@ -110,10 +110,10 @@ import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnT
 import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261224er1';
 import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261224er1';
 import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20261224sp1';
-import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261119physio';
+import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261224er1';
 import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261224er1';
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
-import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck } from './module/termin-dauer.js?v=20260903b';
+import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck, merkeDauerVerordnung, heilmittelDerVerordnung, ergoDauer } from './module/termin-dauer.js?v=20261224er1';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261214g3';
 import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261224ph1';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
@@ -135,7 +135,7 @@ import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=2026120
 import { istAusfallFreigeschaltet, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261221b1'; import { hatRecht, gesperrteAkteReiter, zeigeRechteFormular, berechneScopeOverrides } from './module/mitarbeiter-rechte.js?v=20261224bd1'; import { menueFuerPerson, GRUPPE_WEITERE } from './module/menue-mitarbeiter.js?v=20261224bd1';
 import { normalisiereTyp } from './module/leistungen-liste.js?v=20260903'; import { zeigeLeistungenLadefehler, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261223kd1'; import { loescheGeprueft, aendereMitGrund } from './module/loeschen-geprueft.js?v=20261224bd1';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
-import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261224bd1';
+import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261224er1';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261214c1';
 import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend, vermerkeKontakt } from './module/warteliste-nachruecker.js?v=20261212tc1';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261210m08';
@@ -151,7 +151,7 @@ import {
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
   verteileOffeneSitzungen, zeichneRezeptFortschritt, uebernimmSerienfrequenzAusRx, setFreqValue,
 } from './module/termin-aktionen.js?v=20261224er1';
-import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261224bd1'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel, darfNichtErschienen } from './module/termin-aktionsleiste.js?v=20261224bd1'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
+import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261224bd1'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel, darfNichtErschienen } from './module/termin-aktionsleiste.js?v=20261224er1'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
 import { gleicheSitzungenAb, terminZielToplam } from './module/sitzung-abgleich.js?v=20261103q';
 import { bindeSitzungenAnTermin } from './module/sitzung-bindung.js?v=20261224er1';
 import { letzterKmStand, startKmFehler, vorbelegeStartKm } from './module/fahrt-km.js?v=20261021m'; import { terminHinweiseHtml } from './module/termin-hinweise.js?v=20261214c1'; import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText, verdrahteSerienStarttag } from './module/serien-termine.js?v=20261214g3'; const resetSerienStarttag = verdrahteSerienStarttag();
@@ -2132,7 +2132,7 @@ async function handleRxSessionDropToModal(sessionData, timeStr, empId) {
   // nicht: es verknüpft nur die Sitzungszeile und wird von der Prüfung nicht
   // gelesen.
   const rxIdEl = document.getElementById('bkSelectedRxId');
-  if (rxIdEl) rxIdEl.value = sessionData.prescriptionId || '';
+  if (rxIdEl) rxIdEl.value = sessionData.prescriptionId || ''; merkeDauerVerordnung(sessionData.dauerRx);
 
   // Patient übernehmen
   const custIdEl = document.getElementById('bkCustomerId');
@@ -2788,7 +2788,7 @@ async function selectVerordnung(rx, sessions) {
 // zweites Mal auswaehlen muessen (Beta-2, 12.08.2026). Das Feld wird deshalb
 // ausgeblendet, aber WEITER GEFUELLT: bookings.service_id bleibt Pflicht.
 async function uebernehmeDienstleistungAusRx(rx) {
-  const srvSel = document.getElementById('bkService');
+  const srvSel = document.getElementById('bkService'); merkeDauerVerordnung(rx);
   if (!srvSel) return;
   const heilmittel = rx.heilmittel || rx.heilmittel_position || '';
   const srvId = await findMatchingServiceId(rx);
@@ -2830,7 +2830,7 @@ async function handleSessionDrop(sessionId, timeStr, empId) {
   try {
     const { data: sess, error: sessErr } = await supabase
       .from('prescription_sessions')
-      .select('*, prescriptions!prescription_id(id,patient_id,hausbesuch,heilmittel,heilmittel_position)')
+      .select('*, prescriptions!prescription_id(id,patient_id,hausbesuch,heilmittel,heilmittel_position,heilmittel_items,doppelbehandlung)')
       .eq('id', sessionId)
       .single();
 
@@ -2865,9 +2865,8 @@ async function handleSessionDrop(sessionId, timeStr, empId) {
     const isHausbesuch = sess.prescriptions.hausbesuch || false;
     let dur = 30;
     const srv = ownerServices.find(s => s.id === serviceId);
-    if (srv && srv.duration_minutes) {
-      dur = srv.duration_minutes;
-    }
+    if (srv && srv.duration_minutes) dur = srv.duration_minutes;
+    dur = (await ergoDauer({ supabase, ownerId: getOwnerId(), dienst: srv, rx: heilmittelDerVerordnung(sess.prescriptions, sess.heilmittel_index) }))?.minuten || dur;
 
     let totalBlockMin = dur;
     if (isHausbesuch && lead.duration_min != null) {
@@ -4256,9 +4255,9 @@ async function updateBkDuration(srvId, defaultValue = null) {
 
   // If not in cache or doesn't have price_config, fetch from database
   if (!srv || !srv.price_config) {
-    const { data } = await supabase.from('services').select('id,title,duration_minutes,price,price_config').eq('id', srvId).single();
+    const { data } = await supabase.from('services').select('id,title,duration_minutes,price,price_config,gkv_position_nr,code').eq('id', srvId).single();
     if (data) {
-      // Zusammenführen, nicht ersetzen — dieser Select hat nur 5 Spalten, ein Ersetzen löschte code/is_internal (Ops #195).
+      // Zusammenführen, nicht ersetzen — dieser Select hat nur 7 Spalten, ein Ersetzen löschte code/is_internal (Ops #195).
       const idx = ownerServices.findIndex(s => s.id === srvId);
       srv = idx >= 0 ? Object.assign(ownerServices[idx], data) : data;
     }
@@ -4270,12 +4269,11 @@ async function updateBkDuration(srvId, defaultValue = null) {
     return;
   }
 
-  const gelernte = await gelernteDauer({ supabase, ownerId: getOwnerId(), serviceId: srvId });
+  const ergo = await ergoDauer({ supabase, ownerId: getOwnerId(), dienst: srv }); // Ergotherapie: Regelleistungszeit der Position
+  const gelernte = ergo ? null : await gelernteDauer({ supabase, ownerId: getOwnerId(), serviceId: srvId });
   if (document.getElementById('bkService')?.value !== srvId || istKombinierterTermin()) return;
-  if (gelernte) {
-    setzeDauer(gelernte.minuten, `aus ${gelernte.anzahl} bisherigen Terminen`);
-    return;
-  }
+  if (ergo) { setzeDauer(ergo.minuten, ergo.hinweis); return; }
+  if (gelernte) { setzeDauer(gelernte.minuten, `aus ${gelernte.anzahl} bisherigen Terminen`); return; }
 
   // Keine Historie: aus price_config die erste aktive Dauer, sonst duration_minutes.
   let fallback = parseInt(srv?.duration_minutes) || STANDARD_DAUER_MIN;
@@ -5051,7 +5049,7 @@ async function loadRxSessionsPanel(booking, rxId = null, hatPatient = false) {
             sessionId: sessions[0].sessionId,
             sessionNum: sessions[0].sessionNum,
             heilmittelIdx: sessions[0].heilmittelIdx,
-            heilmittelName: sessions[0].heilmittelName,
+            heilmittelName: sessions[0].heilmittelName, dauerRx: heilmittelDerVerordnung(rx, sessions[0].heilmittelIdx),
           }));
           group.forEach(g => { g.style.opacity = '0.4'; });
         });

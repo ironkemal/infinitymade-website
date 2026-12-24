@@ -24,12 +24,13 @@ import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
 import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzErgoLogo, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
-import { ergoSperre, pruefeErgoSperre } from '../codes/ergo-125a.js';
+import { ergoSperre } from '../codes/ergo-125a.js';
+import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
 import {
-  FACHBEREICHE, fachbereichAusSektor, sektorDerVerordnung, gemeinsamerSektor,
+  FACHBEREICHE, fachbereichKanon, fachbereichAusSektor, sektorDerVerordnung, gemeinsamerSektor,
   positionsnummerFuer, preisfensterFuer, findeBereichPosition,
 } from '../codes/fachbereich.js';
 import { podoPositionsnummer } from '../codes/podo_positionsnummer.js';
@@ -43,7 +44,7 @@ import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { istPraxisPfad } from '../../lib/storage-pfad.js';
-import { geldsperreZurVerordnung, nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { ergoGeldsperre, geldsperreZurVerordnung, nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
@@ -456,6 +457,7 @@ async function baueBegleitzettel({
     const papierannahmestelle = await papierFuer(ktIk);
     return {
       praxis,
+      bereich: fachbereichKanon(bereich),
       papierannahmestelle: papierannahmestelle ?? undefined,
       abrechnung: {
         dateiname: dta.filename,
@@ -613,8 +615,9 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     const artMeldung = nichtGkvAbrechenbarMeldung(rx);
     if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
   }
-  // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt.
-  if (bereich === 'ergo') pruefeErgoSperre({ position: null, blanko: rx.is_blanko });
+  // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt, eine fremde Nummer braucht eine neue Auswahl.
+  const ergoGesperrt = bereich === 'ergo' ? ergoGeldsperre(rx, sector) : null;
+  if (ergoGesperrt) throw Object.assign(new Error(ergoGesperrt.message), { status: 422, code: ergoGesperrt.code });
   const tarif = tarifFuerVerordnung(rx, sector, legsOpts);
   const { abrechnungscode } = tarif;
 
@@ -1276,6 +1279,8 @@ router.post('/abrechnung/create', async (req, res) => {
 
     // ---- map prescriptions ---- (vor der Nummernvergabe: ein 422 darf keine Nummer verbrauchen)
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const [hbDoppelt] = (await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor })).values();
+    if (hbDoppelt) return res.status(422).json({ error: hbDoppelt.message, code: hbDoppelt.code });
     const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
 
     // ---- numbering ----
@@ -4372,9 +4377,12 @@ router.post('/abrechnung/preflight', async (req, res) => {
     // spezifischen 422-Status verschluckt.
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
     const prescriptions = [];
+    const hbDoppelt = await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor });
     for (const r of rxRows) {
       if (mapFehler.some(m => m.prescriptionId === r.id && m.severity === 'stop')) continue;
       try {
+        const konflikt = hbDoppelt.get(r.id);
+        if (konflikt) throw Object.assign(new Error(konflikt.message), konflikt);
         prescriptions.push(mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
       } catch (e) {
         if (!e.status) throw e;
@@ -5573,6 +5581,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
     // ---- abbilden, jede Zeile mit ihrem URI-Ursprung ----
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const [hbDoppelt] = istPodo ? [] : (await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: bereich })).values();
+    if (hbDoppelt) return res.status(422).json({ error: hbDoppelt.message, code: hbDoppelt.code });
     const quellen = [];
     const prescriptions = zeilen.map(z => {
       const rx = rxById.get(z.prescription_id);

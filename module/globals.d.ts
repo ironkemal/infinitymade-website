@@ -15,6 +15,7 @@ declare module './heilmittel-kuerzel.js?v=*';
 declare module './katalog-regeln.js?v=*';
 declare module './verordnung-regeln-ergo.js?v=*';
 declare module './lhb-bvb-liste.js?v=*';
+declare module './ergo-logo-gkv-katalog.js?v=*';
 declare module './datum.js?v=*';
 declare module './extern-betrieb.js?v=*';
 declare module './geld.js?v=*';

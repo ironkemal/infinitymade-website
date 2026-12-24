@@ -13,6 +13,7 @@
  * prüfbar, ohne einen Browser zu simulieren.
  */
 
+import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261224er1';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261224er1';
 
 /**
@@ -30,6 +31,13 @@ export function passendeLeistungId(rx, dienste) {
       String(s.gkv_position_nr || '').trim().toLowerCase() === hpnr ||
       String(s.code || '').trim().toLowerCase() === hpnr);
     if (byHpnr) return byHpnr.id;
+  }
+  // 1b) Ergotherapie: die Verordnung speichert „54102“, die Leistung heißt „X4102“ (Verordnungstext:
+  // „X4102 – Motorisch-funktionelle …“).
+  const ergo = ergoPosition(hpnr) || ergoPosition(String(rx?.heilmittel || '').trim().split(/[\s–]/)[0]);
+  if (ergo) {
+    const byErgo = dienste.find(s => (ergoPosition(s.gkv_position_nr) || ergoPosition(s.code)) === ergo);
+    if (byErgo) return byErgo.id;
   }
 
   // 2) Freitext, beidseitig geprüft: `heilmittel` ist der lange Verordnungstext

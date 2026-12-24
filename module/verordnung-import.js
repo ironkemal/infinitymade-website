@@ -35,6 +35,7 @@ import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a'
 import { sendeAnServer } from './verordnung-maske.js?v=20261224er1';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261224er1';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261224er1';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
@@ -330,6 +331,9 @@ export function loesePosition(roh, katalog = null) {
       return k === sUpper || norm(k) === sNorm;
     });
   }
+
+  // 3b. Ergotherapie: „HLT“ und „neuropsychologisch orientierte Behandlung“ sind Position 54104.
+  if (!t && ergoSuchwort(s) !== s) t = liste.find(e => (e.code || e.x) === 'X4104');
 
   // 4. Titel / Label Match (z. B. 'Krankengymnastik Einzel', 'Manuelle Therapie')
   if (!t) {

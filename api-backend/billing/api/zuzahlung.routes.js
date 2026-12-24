@@ -34,10 +34,11 @@ import {
   folgenDerKorrektur,
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
-import { ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/verordnung-soll.js';
+import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen } from '../zuzahlung/verordnung-soll.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
+import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
@@ -99,6 +100,42 @@ async function saldoFuerRezept(tenantId, rxId) {
 }
 
 /**
+ * Ergotherapie: die ersten `einheiten` Einheiten der Verordnung mit denselben Leistungszeilen wie Soll und
+ * Kassendatei, also samt Hausbesuch, ergänzendem Heilmittel und Doppelbehandlung. Erbrachtes zuerst.
+ * @param {{ rx: any, sector: string, einheiten: number, heute: string }} p
+ */
+function betragErgo({ rx, sector, einheiten, heute }) {
+  const sperre = ergoGeldsperre(rx, sector);
+  if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+  const plan = mitAusstehendenSitzungen(rx, heute);
+  if (einheiten > plan.verordneteEinheiten) {
+    throw Object.assign(new Error(`Verordnet sind ${plan.verordneteEinheiten} Einheiten. Mehr kann nicht berechnet werden.`),
+      { status: 422, code: 'MEHR_ALS_VERORDNET' });
+  }
+  let rest = einheiten;
+  let gehoertDazu = false;
+  /** @type {any[]} */
+  const sitzungen = [];
+  for (const z of physioLeistungszeilen(rx, plan.sitzungen, 'ergo')) {
+    let anzahl = z.anzahl;
+    if (z.art === 'vorrangig') {
+      anzahl = Math.min(z.anzahl, rest);
+      rest -= anzahl;
+      gehoertDazu = anzahl > 0;
+    }
+    if (!gehoertDazu) continue;
+    const geplant = !!(/** @type {any} */ (z.session).geplant);
+    for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant });
+  }
+  const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht: { podo: false, sitzungen }, sector, heute });
+  if (zeilen.some((/** @type {any} */ z) => !z.gefunden)) {
+    throw Object.assign(new Error('Für diese Verordnung fehlt ein Vertragspreis. Bitte das Heilmittel in der Verordnung prüfen.'),
+      { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
+  }
+  return { betrag: r2(live.gesZuzahlung ?? 0), preisProEinheit: zeilen[0]?.preis_eur ?? 0 };
+}
+
+/**
  * Betrag fuer eine gegebene Einheitenzahl — ueber den zentralen Calculator.
  * Dieselben Argumente, die auch die gedruckte Rechnung und die DTA-Datei
  * benutzen; deshalb kommt hier zwangslaeufig derselbe Betrag heraus.
@@ -121,6 +158,7 @@ async function saldoFuerRezept(tenantId, rxId) {
  */
 export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berlinHeute() }) {
   const bereich = fachbereichDerVerordnung(rx, sector);
+  if (bereich === 'ergo') return betragErgo({ rx: { ...rx, leads: lead }, sector, einheiten, heute });
   const abrechnungscode = abrechnungscodeFuerBereich(bereich);
 
   const hasItems = Array.isArray(rx.heilmittel_items) &&
@@ -167,9 +205,9 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       abrechnungscode,
       blanko: rx.is_blanko,
     });
-    // Ergo und Logo: unbekannte Position anhalten statt mit 0 € rechnen. Physio und Podologie rechnen
-    // hier wie bisher weiter.
-    if (!gefunden && (bereich === 'ergo' || bereich === 'logo')) {
+    // Logo: unbekannte Position anhalten statt mit 0 € rechnen (Ergo: betragErgo). Physio und Podologie
+    // rechnen hier wie bisher weiter.
+    if (!gefunden && bereich === 'logo') {
       throw Object.assign(new Error(`Position ${code || '(leer)'} ist in der Preisliste nicht bekannt. Bitte in der Verordnung prüfen.`),
         { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
     }
@@ -263,9 +301,10 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
     const { data: rxRaw, error: rxErr } = await supabase
       .from('prescriptions')
       .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
-        + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
+        + 'anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, '
+        + 'zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
         + 'leads:patient_id (geburtsdatum), '
-        + 'prescription_sessions (status, done_at, heilmittel_index)')
+        + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
       .eq('id', prescription_id)
       .maybeSingle();
     if (rxErr) return res.status(500).json({ error: rxErr.message });

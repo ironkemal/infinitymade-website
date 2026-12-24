@@ -215,3 +215,9 @@ test('T12i: kein papierannahmestelle-Feld → kein Adressblock (bisheriges Verha
   assert.ok(!html.includes('Urbelege senden an'), 'ohne Feld darf kein Papier-Block erscheinen');
   assert.ok(!html.includes('Papierannahmestelle'), 'ohne Feld kein Checklisten-Hinweis');
 });
+
+test('Hinweis zum Hausbesuchsnachweis nennt die Positionen des Fachbereichs', () => {
+  const blatt = blattFuer(1, '101000001', 100, [beleg('0000010', 'Schulz')]);
+  assert.match(renderBegleitzettel({ ...blatt, bereich: 'ergo' }), /Hausbesuch-Pauschalen \(X9952\/X9953\)/);
+  for (const bereich of ['physio', 'podo', undefined]) assert.match(renderBegleitzettel({ ...blatt, bereich }), /Hausbesuch-Pauschalen \(X9922\/X9950\/X9951\)/);
+});

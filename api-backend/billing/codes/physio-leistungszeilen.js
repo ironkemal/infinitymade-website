@@ -17,6 +17,10 @@
 //     (bookings.hausbesuch) UND die Verordnung „Hausbesuch: ja" trägt (Anlage 2
 //     B(4)/(5)). Ort → X9950 häuslich / X9951 soziale Einrichtung / X9922 Tages-,
 //     Kurzzeitpflege, betreutes Wohnen. Ohne Ort (Altbestand) häuslich.
+//   • Hausbesuch Ergotherapie (Anlage 2 zum Vertrag § 125, ab 01.07.2026, Teil B Abs. 5 und 6): X9952 im häuslichen
+//     Umfeld, X9953 in der sozialen Einrichtung, höchstens einer je Tag. Ohne Ort wird angehalten, nicht geraten.
+
+import { berlinHeute } from '../../lib/berlin-tag.js';
 
 export const HAUSBESUCH_POSITION = Object.freeze({
   haeuslich: 'X9950',
@@ -25,12 +29,21 @@ export const HAUSBESUCH_POSITION = Object.freeze({
 });
 
 /**
- * Hausbesuch-Positionen je Fachbereich. Ergo (X9952/X9953) und Logo (X9901) folgen mit den eigenen
- * Fachbereichs-Aufträgen; bis dahin hält die Physio-Position dort beim Preis mit 422 an, statt eine
- * falsche Zeile zu erzeugen.
+ * Ergotherapie kennt zwei Pauschalen. X9953 gilt laut Leistungsbeschreibung auch für Einrichtungen der Kurzzeit- und
+ * Tagespflege und für Wohnformen, die auf die Betreuung älterer oder pflegebedürftiger Personen ausgelegt sind.
+ */
+export const HAUSBESUCH_POSITION_ERGO = Object.freeze({
+  haeuslich: 'X9952',
+  soziale_einrichtung: 'X9953',
+  tagespflege_kurzzeit_betreut: 'X9953',
+});
+
+/**
+ * Hausbesuch-Positionen je Fachbereich. Logo (X9901) folgt mit dem eigenen Auftrag; bis dahin hält die
+ * Physio-Position dort beim Preis mit 422 an, statt eine falsche Zeile zu erzeugen.
  * @type {Record<string, Record<string, string>>}
  */
-const HAUSBESUCH_JE_BEREICH = { physio: HAUSBESUCH_POSITION };
+const HAUSBESUCH_JE_BEREICH = { physio: HAUSBESUCH_POSITION, ergo: HAUSBESUCH_POSITION_ERGO };
 
 /**
  * @param {string} msg
@@ -61,6 +74,7 @@ function fehler(msg, code) {
  *   ergaenzend_erbracht?: boolean | null,
  *   heilmittel_index?: number | null,
  *   bookings?: { hausbesuch?: boolean | null } | null,
+ *   ohneTermin?: boolean,
  * }} PhysioSessionInput
  */
 
@@ -91,8 +105,30 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;
   const hbMap = HAUSBESUCH_JE_BEREICH[bereich] || HAUSBESUCH_POSITION;
-  const hbOrt = (ortKey && Object.hasOwn(hbMap, ortKey) && hbMap[ortKey]) || hbMap.haeuslich;
+  const hbOrt = (ortKey && Object.hasOwn(hbMap, ortKey) && hbMap[ortKey]) || (bereich === 'ergo' ? null : hbMap.haeuslich);
   let ergAnzahl = 0;
+
+  /** @type {Set<string>} */
+  const hausbesuchTage = new Set();
+  /**
+   * Code der Hausbesuch-Pauschale für diese Sitzung oder null, wenn keine Zeile entsteht.
+   * Hausbesuch ohne „ja" auf der Verordnung ist nicht abrechenbar.
+   * @param {PhysioSessionInput} s
+   */
+  const hausbesuchCode = (s) => {
+    if (!rx?.hausbesuch || !s.bookings?.hausbesuch) return null;
+    if (!hbOrt) {
+      throw fehler('Ort des Hausbesuchs fehlt. Bitte in der Verordnung beim Hausbesuch „Wohnung“ oder „Heim / soziale Einrichtung“ wählen und speichern.',
+        'HAUSBESUCH_ORT_FEHLT');
+    }
+    // Ergotherapie: einmal je Tag. Verordnete Einheiten ohne Termin tragen alle dasselbe Ersatzdatum und zählen einzeln.
+    if (bereich === 'ergo' && s.done_at && !s.ohneTermin) {
+      const tag = berlinHeute(new Date(s.done_at));
+      if (hausbesuchTage.has(tag)) return null;
+      hausbesuchTage.add(tag);
+    }
+    return hbOrt;
+  };
 
   const itemsList = Array.isArray(rx?.heilmittel_items) ? rx.heilmittel_items : null;
   const istMulti = !!itemsList &&
@@ -148,9 +184,8 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
         zeilen.push({ ...basis, id: `${s.id}:erg`, code: rx.ergaenzend_position, anzahl: 1, art: 'ergaenzend' });
       }
 
-      if (rx?.hausbesuch && s.bookings?.hausbesuch) {
-        zeilen.push({ ...basis, id: `${s.id}:hb`, code: hbOrt, anzahl: 1, art: 'hausbesuch' });
-      }
+      const hb = hausbesuchCode(s);
+      if (hb) zeilen.push({ ...basis, id: `${s.id}:hb`, code: hb, anzahl: 1, art: 'hausbesuch' });
     }
 
     return zeilen;
@@ -185,10 +220,8 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
       zeilen.push({ ...basis, id: `${s.id}:erg`, code: rx.ergaenzend_position, anzahl: 1, art: 'ergaenzend' });
     }
 
-    // Hausbesuch ohne „ja" auf der Verordnung ist nicht abrechenbar — keine Zeile.
-    if (rx?.hausbesuch && s.bookings?.hausbesuch) {
-      zeilen.push({ ...basis, id: `${s.id}:hb`, code: hbOrt, anzahl: 1, art: 'hausbesuch' });
-    }
+    const hb = hausbesuchCode(s);
+    if (hb) zeilen.push({ ...basis, id: `${s.id}:hb`, code: hb, anzahl: 1, art: 'hausbesuch' });
   }
   return zeilen;
 }

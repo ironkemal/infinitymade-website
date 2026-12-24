@@ -64,6 +64,24 @@ function esc(s) {
 }
 
 /**
+ * Erbrachte Einheiten für die Vorbelegung. Ergotherapie: eine Doppelbehandlung ist ein Termin mit zwei
+ * Einheiten, höchstens so viele wie verordnet. Sonst zählt wie bisher jede erbrachte Sitzung als eine.
+ * @param {any} rx
+ * @returns {number}
+ */
+export function erbrachteEinheiten(rx) {
+  const fertig = (rx?.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
+  if (rx?.therapie_bereich !== 'ergo') return fertig.length;
+  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
+  const zeilen = items || [{ einheiten: rx.anzahl_einheiten, doppelbehandlung: rx.doppelbehandlung }];
+  return zeilen.reduce((/** @type {number} */ summe, /** @type {any} */ z, /** @type {number} */ i) => {
+    const n = items ? fertig.filter((/** @type {any} */ s) => (s.heilmittel_index ?? 0) === i).length : fertig.length;
+    const einheiten = z?.doppelbehandlung ? 2 * n : n;
+    return summe + Math.min(einheiten, Number(z?.einheiten) || einheiten);
+  }, 0);
+}
+
+/**
  * Oeffnet das Korrekturformular. Aufloesung: true, wenn gespeichert wurde.
  *
  * @param {object} opts
@@ -85,7 +103,7 @@ export async function oeffneZuzahlungKorrektur({
   const { data: rx } = await supabase
     .from('prescriptions')
     .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, extern_abgerechnet_am, '
-      + 'belegnummer, heilmittel_items, prescription_sessions(id, status, heilmittel_index)')
+      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, prescription_sessions(id, status, heilmittel_index)')
     .eq('id', prescriptionId)
     .maybeSingle();
 
@@ -94,6 +112,7 @@ export async function oeffneZuzahlungKorrektur({
 
   const erbracht = (rx.prescription_sessions || []).filter(s => s.status === 'done').length;
   const verordnet = Number(rx.anzahl_einheiten) || 0;
+  const einheiten = erbrachteEinheiten(rx);
   const altBetrag = Number(rx.zuzahlung_eur) || 0;
 
   const token = (await supabase.auth.getSession()).data?.session?.access_token || '';
@@ -145,9 +164,9 @@ export async function oeffneZuzahlungKorrektur({
           <label style="display:block;">
             <div style="${label}">Einheiten für die Berechnung</div>
             <input id="_zkEinheiten" type="number" min="0" step="1" max="${verordnet || 999}"
-                   value="${erbracht}" style="${feld}">
+                   value="${einheiten}" style="${feld}">
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              Vorbelegt mit den erbrachten Sitzungen. Die 10-€-Verordnungspauschale
+              ${einheiten === erbracht ? 'Vorbelegt mit den erbrachten Sitzungen.' : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht} Sitzungen (Doppelbehandlung).`} Die Verordnungspauschale
               bleibt dabei stehen — sie hängt an der Verordnung, nicht an der Sitzung.
             </div>
           </label>

@@ -40,6 +40,54 @@ export const ERGO_GKV_KATALOG = [
   eintrag('X4301', 'Wärme/Kälte', 'Thermische Anwendung (Wärme oder Kälte)', null, { '2026-07-01': 8.86 }),
 ];
 
+/**
+ * Regelleistungszeit der Parallel- (X4205–X4208) und Gruppenbehandlung (X4209–X4212) in Minuten.
+ * Keine Karten im Leistungskatalog, aber als Verordnungsposition möglich.
+ */
+const ERGO_MEHRERE_ZEIT = /** @type {Record<string, number>} */ ({
+  X4205: 45, X4206: 60, X4207: 45, X4208: 75, X4209: 45, X4210: 60, X4211: 60, X4212: 105,
+});
+
+/**
+ * Einheitliche Schreibweise einer Ergotherapie-Position: „54102“ und „X4102“ meinen dasselbe.
+ * @param {unknown} code
+ * @returns {string|null}  „X4…“ oder null, wenn es keine Ergotherapie-Position ist
+ */
+export function ergoPosition(code) {
+  const m = /^[5X]4(\d{3})$/.exec(String(code ?? '').trim().toUpperCase());
+  return m ? `X4${m[1]}` : null;
+}
+
+/**
+ * Regelleistungszeit einer Ergotherapie-Position laut Vertrag. Die telemedizinische Fassung
+ * (Endziffern + 20, z. B. X4122 zu X4102) dauert gleich lang.
+ * @param {unknown} code
+ * @returns {number|null|undefined}  Minuten · null = Analyse, ohne feste Zeit · undefined = keine Angabe
+ */
+export function ergoRegelzeit(code) {
+  const x = ergoPosition(code);
+  if (!x) return undefined;
+  if (x === 'X4002') return null;
+  const basis = /^X4[12][23]\d$/.test(x) ? `X${Number(x.slice(1)) - 20}` : x;
+  return ERGO_GKV_KATALOG.find(e => e.code === basis)?.duration ?? ERGO_MEHRERE_ZEIT[basis];
+}
+
+/**
+ * Suchwörter, die der Katalogtitel nicht enthält: „HLT“ und „neuropsychologisch orientierte Behandlung“
+ * stehen für dieselbe Position 54104. Die neuropsychologisch orientierte Behandlung gibt es nur einzeln.
+ * @param {unknown} suche
+ * @returns {string}  Suchtext, der die Position im Katalog findet — sonst die Eingabe unverändert
+ */
+export function ergoSuchwort(suche) {
+  const s = String(suche ?? '').trim();
+  if (/^hlt\b/i.test(s)) return 'Hirnleistungstraining';
+  const klein = s.toLowerCase();
+  if (/neuropsycholog/.test(klein) || (klein.length >= 3 && 'neuropsychologisch'.startsWith(klein))) {
+    return 'Hirnleistungstraining: Einzelbehandlung';
+  }
+  return s;
+}
+
 export const LOGO_GKV_KATALOG = [
   eintrag('X3010', 'Erstdiagnostik', 'Erstdiagnostik (60 Min)', 60, { '2026-07-01': 120.86 }),
   eintrag('X3011', 'Bedarfsdiagnostik', 'Bedarfsdiagnostik (30 Min)', 30, { '2026-07-01': 60.43 }),

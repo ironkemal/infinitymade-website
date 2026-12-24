@@ -162,3 +162,22 @@ test('Multi-Heilmittel: HEILMITTEL_INDEX_UNBEKANNT wenn Sitzungsindex außerhalb
     /** @param {unknown} e */ e => typeof e === 'object' && e !== null && 'code' in e && e.code === 'HEILMITTEL_INDEX_UNBEKANNT' && 'status' in e && e.status === 422
   );
 });
+
+test('Ergo-Hausbesuch: häuslich X9952, Einrichtung X9953, je Tag (Europe/Berlin) nur einer', () => {
+  const hb = { bookings: { hausbesuch: true } };
+  const codes = (/** @type {any} */ rx, /** @type {any[]} */ sitzungen) => physioLeistungszeilen({ heilmittel_position: '54102', anzahl_einheiten: 10, hausbesuch: true, ...rx }, sitzungen, 'ergo')
+    .filter(z => z.art === 'hausbesuch').map(z => [z.sessionId, z.code]);
+  for (const [ort, code] of [['haeuslich', 'X9952'], ['soziale_einrichtung', 'X9953'], ['tagespflege_kurzzeit_betreut', 'X9953']]) {
+    assert.deepEqual(codes({ hausbesuch_ort: ort }, [s('1', hb)]), [['1', code]]);
+  }
+  // 22:30 und 23:30 UTC liegen in Berlin am Folgetag (Sommerzeit: 00:30 und 01:30 Uhr).
+  const am = (/** @type {string} */ id, /** @type {string} */ done_at, extra = {}) => s(id, { ...hb, done_at, ...extra });
+  const ort = { hausbesuch_ort: 'haeuslich' };
+  assert.deepEqual(codes(ort, [am('1', '2026-07-06T07:00:00Z'), am('2', '2026-07-06T15:00:00Z'), am('3', '2026-07-06T22:30:00Z'), am('4', '2026-07-06T23:30:00Z')]).map(z => z[0]), ['1', '3']);
+  // Zwei Heilmittel an einem Tag: ebenfalls nur ein Hausbesuch. Verordnete Einheiten ohne Termin zählen einzeln.
+  const zwei = { ...ort, heilmittel_items: [{ code: '54102', einheiten: 5 }, { code: '54104', einheiten: 5 }] };
+  assert.deepEqual(codes(zwei, [am('1', '2026-07-06T07:00:00Z'), am('2', '2026-07-06T08:00:00Z', { heilmittel_index: 1 })]).map(z => z[0]), ['1']);
+  assert.equal(codes(ort, ['1', '2', '3'].map(id => am(id, '2026-07-06', { ohneTermin: true }))).length, 3);
+  // Physio: unverändert, auch zwei am selben Tag.
+  assert.equal(physioLeistungszeilen({ heilmittel_position: 'X0501', hausbesuch: true }, [am('1', '2026-07-06T07:00:00Z'), am('2', '2026-07-06T15:00:00Z')]).filter(z => z.code === 'X9950').length, 2);
+});

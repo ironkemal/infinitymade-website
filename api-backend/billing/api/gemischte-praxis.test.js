@@ -77,7 +77,10 @@ test('Podologie-Praxis: Physio-, Ergo- und Logo-Verordnung rechnen mit ihrer eig
 });
 
 test('Podologie-Praxis: ein Podologie-Code an einer fremden Verordnung bekommt keinen Podologie-Preis', async () => {
-  for (const bereich of ['physio', 'ergo', 'stimme']) {
+  // Ergotherapie: kein Soll, sondern der Hinweis, das Heilmittel neu zu wählen (E6a).
+  await assert.rejects(rechne(verordnung('ergo', '78010'), 'podologie'), { status: 422, message: /Heilmittel bitte neu wählen/ });
+  assert.equal((await drucke('rechnung?type=rzg_quittung')).status, 422, 'ergo');
+  for (const bereich of ['physio', 'stimme']) {
     const r = await rechne(verordnung(bereich, '78010'), 'podologie');
     assert.deepEqual([r.totals.brutto, r.unbekannt], [0, true], bereich);
     assert.equal(preisFehltErgoLogo(r, lage.rx, 'podologie'), bereich !== 'physio', bereich);

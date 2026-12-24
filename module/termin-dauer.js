@@ -40,6 +40,8 @@
  * fruehere `manuell`-Markierung nicht verliert.
  */
 
+import { ergoPosition, ergoRegelzeit } from './ergo-logo-gkv-katalog.js?v=20261224er1';
+
 /** Fallback-Dauer, wenn weder Historie noch price_config etwas hergeben. */
 export const STANDARD_DAUER_MIN = 30;
 
@@ -180,4 +182,76 @@ export async function gelernteDauer({ supabase, ownerId, serviceId }) {
   if (dauern.length < MINDEST_STICHPROBE) return null;
 
   return { minuten: median(dauern), anzahl: dauern.length };
+}
+
+// ── Ergotherapie: Regelleistungszeit der Position als Vorschlag ──────────────
+
+/** @typedef {{ id?: ?string, heilmittel_position?: ?string, doppelbehandlung?: ?boolean }} DauerVerordnung */
+
+/** Verordnung, aus der die Leistung in der offenen Maske stammt. @type {DauerVerordnung | null} */
+let _verordnung = null;
+
+/**
+ * Verordnung (bzw. das gewählte Heilmittel daraus) für den Dauer-Vorschlag merken.
+ * Gilt nur, solange dieselbe Verordnung in der Maske gewählt ist (`#bkSelectedRxId`).
+ * @param {DauerVerordnung | null | undefined} rx
+ */
+export function merkeDauerVerordnung(rx) {
+  _verordnung = rx || null;
+}
+
+/** @returns {DauerVerordnung | null} */
+function gewaehlteVerordnung() {
+  const el = /** @type {HTMLInputElement | null} */ (globalThis.document?.getElementById('bkSelectedRxId'));
+  return _verordnung?.id && el?.value === _verordnung.id ? _verordnung : null;
+}
+
+/**
+ * Position und Doppelbehandlung EINES Heilmittels einer Verordnung.
+ * @param {any} rx
+ * @param {number} [index]  `heilmittel_index` der Sitzung
+ * @returns {DauerVerordnung | null}
+ */
+export function heilmittelDerVerordnung(rx, index = 0) {
+  if (!rx) return null;
+  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
+  const it = items?.[index || 0];
+  return it
+    ? { id: rx.id, heilmittel_position: it.code || null, doppelbehandlung: !!it.doppelbehandlung }
+    : { id: rx.id, heilmittel_position: rx.heilmittel_position, doppelbehandlung: !!rx.doppelbehandlung };
+}
+
+/**
+ * Dauer-Vorschlag für eine Ergotherapie-Leistung; `null` für jeden anderen Fachbereich — dann gilt der
+ * bisherige Weg.
+ *
+ * Reihenfolge: von Hand gelernte Dauer, sonst Regelleistungszeit der Position. Die Position kommt aus der
+ * Verordnung; trägt die gewählte Leistung selbst eine andere Ergotherapie-Position, gilt die der Leistung.
+ * Doppelbehandlung ist ein Termin mit doppelter Dauer. Die Analyse hat keine feste Zeit: `minuten: 0`
+ * lässt das Feld leer.
+ *
+ * @param {{ supabase: any, ownerId: string, dienst: any, rx?: DauerVerordnung | null }} deps
+ * @returns {Promise<{ minuten: number, hinweis: string } | null>}
+ */
+export async function ergoDauer({ supabase, ownerId, dienst, rx = gewaehlteVerordnung() }) {
+  const ausRx = ergoPosition(rx?.heilmittel_position);
+  const ausDienst = ergoPosition(dienst?.gkv_position_nr) || ergoPosition(dienst?.code);
+  const position = ausDienst || ausRx;
+  const regel = ergoRegelzeit(position);
+  if (regel === undefined) return null;
+
+  const doppelt = !!rx?.doppelbehandlung && (!ausRx || ausRx === position);
+  const gelernt = await gelernteDauer({ supabase, ownerId, serviceId: dienst?.id });
+  if (gelernt) {
+    const woher = `aus ${gelernt.anzahl} bisherigen Terminen`;
+    // Hat die Praxis bisher Doppeltermine von Hand eingetragen, ist die Verdopplung schon enthalten.
+    if (!doppelt || (regel && gelernt.minuten >= 2 * regel)) return { minuten: gelernt.minuten, hinweis: woher };
+    return { minuten: 2 * gelernt.minuten, hinweis: `Doppelbehandlung: 2 × ${gelernt.minuten} Min. ${woher}` };
+  }
+  if (regel === null) {
+    return { minuten: 0, hinweis: `Für die Analyse gibt es keine feste Zeit. Bitte eintragen, sonst gelten ${STANDARD_DAUER_MIN} Min.` };
+  }
+  return doppelt
+    ? { minuten: 2 * regel, hinweis: `Doppelbehandlung: 2 × ${regel} Min. laut Vertrag` }
+    : { minuten: regel, hinweis: 'Regelzeit laut Vertrag' };
 }
