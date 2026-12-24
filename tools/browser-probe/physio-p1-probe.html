@@ -447,11 +447,13 @@
 
       oeffneVerordnungImport({
         supabase: {
+          // Kette wie in module/verordnung-import.js: select → eq(Inhaber) → in/eq(Bereich) → order('id') → range(von, bis)
           from: () => ({
             select: () => ({
-              eq: () => ({
-                eq: async () => ({ data: [], error: null }),
-              }),
+              eq: () => {
+                const nachBereich = () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }) });
+                return { in: nachBereich, eq: nachBereich };
+              },
             }),
           }),
         },
