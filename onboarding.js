@@ -119,7 +119,7 @@ function zeigeAnmeldungGeschlossen() {
   const schritt = document.querySelector('.ob-step[data-step="account"]');
   if (!schritt) return;
   schritt.querySelector('.ob-step-tag')?.remove();
-  document.querySelector('.ob-progress')?.setAttribute('hidden', '');
+  document.querySelector('.ob-progress')?.remove();
   const kopf = schritt.querySelector('.ob-step-header');
   const titel = kopf?.querySelector('h1');
   const text = kopf?.querySelector('p');
