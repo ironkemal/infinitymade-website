@@ -504372,8 +504372,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 240,
-   "end": 303,
+   "start": 244,
+   "end": 307,
    "lines": 64,
    "spiegelHinweis": null,
    "tables": [],
@@ -504397,8 +504397,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 313,
-   "end": 391,
+   "start": 317,
+   "end": 395,
    "lines": 79,
    "spiegelHinweis": null,
    "tables": [],
@@ -504429,8 +504429,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 394,
-   "end": 400,
+   "start": 398,
+   "end": 404,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -504452,8 +504452,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/check-security-definer-grants.mjs",
-   "start": 410,
-   "end": 433,
+   "start": 414,
+   "end": 437,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -543589,7 +543589,7 @@
     "module/patient-dokumente.js:81",
     "tools/check-anon-grants.mjs:29",
     "tools/check-secrets.mjs:257",
-    "tools/check-security-definer-grants.mjs:313"
+    "tools/check-security-definer-grants.mjs:317"
    ],
    "aynalar": []
   },
@@ -546331,7 +546331,7 @@
    "name": "pruefeDateien",
    "orte": [
     "tools/check-anon-grants.mjs:90",
-    "tools/check-security-definer-grants.mjs:410"
+    "tools/check-security-definer-grants.mjs:414"
    ],
    "aynalar": []
   },
@@ -546779,7 +546779,7 @@
    "name": "standardLeseFn",
    "orte": [
     "tools/check-anon-grants.mjs:78",
-    "tools/check-security-definer-grants.mjs:394"
+    "tools/check-security-definer-grants.mjs:398"
    ],
    "aynalar": []
   },

@@ -184,6 +184,9 @@ gefasste TOM-Zusage wäre eine Verletzung des AVV.
   (`trg_patient_consents_immutable`) blockiert Änderungen an Text, Unterschrift und
   Zeitstempel sowie das Löschen innerhalb der 10-Jahres-Frist (§ 630f Abs. 3 BGB).
   Änderbar sind nur die Widerrufsfelder.
+- Dasselbe gilt für die **Dateien**: Sobald ein Eintrag (Einwilligung, Aktendokument, Formular, Verordnungsnachweis,
+  Befreiungsbeleg) auf eine Datei in `patient-documents` zeigt, kann ein Browser-Konto sie weder ersetzen noch löschen
+  (Migration 0191, 24.12.2026). Die Fristlöschung läuft nur serverseitig.
 - Es werden **keine IP-Adressen** und **keine Signaturdynamik** erhoben (Art. 5 Abs. 1 lit. c;
   Vermeidung eines biometrischen Datums nach Art. 4 Nr. 14).
 

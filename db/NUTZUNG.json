@@ -1739,6 +1739,7 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "Claude outputs/2026-12-11-portale/_screenshot-skript.mjs",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "dashboard.html",
@@ -18250,7 +18251,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 49,
+   "sqlTreffer": 50,
    "codeStumm": false
   },
   {
@@ -18411,7 +18412,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 52,
+   "sqlTreffer": 53,
    "codeStumm": false
   },
   {
@@ -18675,7 +18676,7 @@
     {
      "name": "zeigeNotiz",
      "file": "module/patientenliste.js",
-     "start": 266,
+     "start": 267,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20655,7 +20656,7 @@
     "module/formular-unterschreiben.js"
    ],
    "module": [],
-   "sqlTreffer": 38,
+   "sqlTreffer": 39,
    "codeStumm": false
   },
   {
@@ -21005,7 +21006,7 @@
     "module/verordnung-nachweis.js"
    ],
    "module": [],
-   "sqlTreffer": 51,
+   "sqlTreffer": 52,
    "codeStumm": false
   },
   {
@@ -30758,6 +30759,7 @@
    "dsgvoLoeschung": true,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "Claude outputs/2026-12-11-portale/_screenshot-skript.mjs",
     "api-backend/billing/api/konto-zugang-routes.test.js",
     "api-backend/billing/api/warteliste-security.test.js",
     "api-backend/dsgvo/klassifikation.js",
@@ -32269,7 +32271,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 56,
+   "sqlTreffer": 57,
    "codeStumm": false
   },
   {
@@ -32296,7 +32298,7 @@
    "schreiber": [],
    "dateien": [],
    "module": [],
-   "sqlTreffer": 29,
+   "sqlTreffer": 30,
    "codeStumm": true
   },
   {
@@ -32495,7 +32497,7 @@
   },
   {
    "name": "zuzahlung_befreiung_historie",
-   "sql": 29,
+   "sql": 30,
    "status": "aktiv"
   }
  ],

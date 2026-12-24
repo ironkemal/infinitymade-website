@@ -7626,3 +7626,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Auflagen (umgesetzt)** | SaaS: erst Migration, dann Oberfläche; `NOTIFY pgrst` am Ende; mit `vollkette-box.sh` gemessen (187 Dateien, LEDGER == ORIGINAL). |
 | **Achtung** | Nach 0190 kein Rückweg auf ein altes Image: es zeigt Notizen aus dem Sitzungsabschluss nicht an. |
 | **Durum** | Offen; Abschluss nach Update, Start ohne Tabelle und Wiederherstellung auf einer echten Box. |
+
+### O-295 — `patientendatei_gesperrt()` + zwei RESTRICTIVE-Policies auf `storage.objects` (0191, Ön kontrol 24.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Dateien im Bucket `patient-documents`, auf die ein Eintrag zeigt, sind für `authenticated` unveränderlich, passend zur Aufbewahrung nach § 630f BGB. |
+| **Nerede** | `api-backend/db/migrations/0191_patientendateien_schutz.sql` |
+| **Tip** | D (şema) |
+| **Kutuda ne olur** | Kommt mit dem Image, läuft beim Start (Muster 0115/0170). Backend, Löschlauf, Export und Sicherung unverändert (service_role bzw. `pg_dump`). Kein Dienst, keine Env, kein Job. |
+| **Auflagen (umgesetzt)** | `OWNER TO postgres`, EXECUTE nur `authenticated`/`service_role`, Zähler `fonksiyon` 208, Test 0191 (77 Fälle). Gemessen mit `vollkette-box.sh` (188 Dateien, LEDGER == ORIGINAL), dazu gegen den echten Dienst `storage-api:v1.60.4` geprüft: Upsert, PUT, Löschen, Verschieben, Kopieren und Upsert-Token abgelehnt; Hochladen, Lesen und Aufräumen gehen. |
+| **Durum** | Offen; Abschluss nach Update auf einer echten Box. |

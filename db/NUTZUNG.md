@@ -38,7 +38,7 @@ içindeki geçiş sayısıdır: 0 ise gerçekten şüphelidir.
 | `trip_plans` | 39 | fremd |
 | `user_credits` | 43 | fremd |
 | `zaa_import` | 16 | geplant — Schema fertig und getestet, Backendpfad hinter Flag (Standard aus). |
-| `zuzahlung_befreiung_historie` | 29 | aktiv |
+| `zuzahlung_befreiung_historie` | 30 | aktiv |
 
 ## DSGVO-Abdeckung (`api-backend/dsgvo/klassifikation.js`)
 

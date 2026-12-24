@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0190_behandlungsnotizen
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 live 24.12.2026)
+-- LAST MIGRATION:     0191_patientendateien_schutz
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 und 0191 live 24.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -15,7 +15,7 @@
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        207
---   functions:           215
+--   functions:           216
 --   triggers:            289
 --   indexes:             411
 --   auth_triggers:       1
@@ -77,6 +77,11 @@
 --     WITH CHECK: (((bucket_id = 'patient-documents'::text) AND (((auth.uid())::text = (storage.foldername(name))[1]) OR (((storage.foldername(name))[1])::uuid IN ( SELECT profiles.owner_id
    FROM profiles
   WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id IS NOT NULL)))))))
+--   Policy: "patientendatei_schutz_delete" ON storage."objects" (cmd: DELETE, permissive: false, roles: [authenticated])
+--     USING: (((bucket_id IS DISTINCT FROM 'patient-documents'::text) OR (NOT patientendatei_gesperrt(name))))
+--   Policy: "patientendatei_schutz_update" ON storage."objects" (cmd: UPDATE, permissive: false, roles: [authenticated])
+--     USING: (((bucket_id IS DISTINCT FROM 'patient-documents'::text) OR (NOT patientendatei_gesperrt(name))))
+--     WITH CHECK: (((bucket_id IS DISTINCT FROM 'patient-documents'::text) OR (NOT patientendatei_gesperrt(name))))
 --   Policy: "praxis_stempel_owner_delete" ON storage."objects" (cmd: DELETE, permissive: true, roles: [authenticated])
 --     USING: (((bucket_id = 'praxis-stempel'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text) AND (EXISTS ( SELECT 1
    FROM profiles p
@@ -6547,6 +6552,26 @@ END;
 $function$
 ;
 ALTER FUNCTION public.patient_notes_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.patientendatei_gesperrt(p_pfad text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT p_pfad IS NULL
+      OR split_part(p_pfad, '/', 1) IS DISTINCT FROM m.id::text
+      OR EXISTS (SELECT 1 FROM public.patient_dokumente x WHERE x.owner_id = m.id AND x.storage_path = p_pfad)
+      OR EXISTS (SELECT 1 FROM public.patient_consents x WHERE x.owner_id = m.id AND x.signature_path = p_pfad)
+      OR EXISTS (SELECT 1 FROM public.praxis_formulare x WHERE x.owner_id = m.id AND x.storage_path = p_pfad)
+      OR EXISTS (SELECT 1 FROM public.prescription_documents x WHERE x.owner_id = m.id AND x.storage_path = p_pfad)
+      OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung x WHERE x.owner_id = m.id AND x.beleg_url = p_pfad)
+      OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung_historie x WHERE x.owner_id = m.id AND x.beleg_url = p_pfad)
+    FROM (SELECT public.auth_tenant_id() AS id) m;
+$function$
+;
+ALTER FUNCTION public.patientendatei_gesperrt(p_pfad text) OWNER TO postgres;
+COMMENT ON FUNCTION public.patientendatei_gesperrt(p_pfad text) IS '0191: true, wenn ein Eintrag der eigenen Praxis auf die Datei im Bucket patient-documents zeigt oder der Pfad nicht zur eigenen Praxis gehört. Genutzt von den storage-Policies patientendatei_schutz_update/_delete.';
 
 CREATE OR REPLACE FUNCTION public.patients_owner_id_unveraenderlich()
  RETURNS trigger
@@ -15758,6 +15783,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=patient_notes_historie_schreiben() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_notes_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patient_notes_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patients_owner_id_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO

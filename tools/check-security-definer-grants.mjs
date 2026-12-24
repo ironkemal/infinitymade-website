@@ -158,6 +158,10 @@ export const AUSNAHMEN = [
     grund: 'Nur-Lesen gekuendigter Praxen (0170): wird vom Invoker-Statement-Trigger nur_lesen_sperre mit den Rechten des Aufrufers ausgewertet, deshalb EXECUTE fuer authenticated, nie anon. Liefert nur ein Boolean ueber die eigene Praxis; ohne SaaS-Marker (Box) immer true.',
   },
   {
+    name: 'patientendatei_gesperrt',
+    grund: 'Helfer der RESTRICTIVE-Policies patientendatei_schutz_update/_delete auf storage.objects (0191): Policies laufen mit den Rechten des Aufrufers, deshalb EXECUTE fuer authenticated, nie anon. Nur Boolean; Pfade fremder Praxen ergeben immer true.',
+  },
+  {
     name: 'sitzung_ruecknahme_sperre',
     grund: 'Sperrauskunft fuer „Abschluss zuruecknehmen“ und „Nicht erschienen“ (0182, Ops #419): Therapeuten duerfen Rechnungen und Abrechnungsansprueche per RLS nicht lesen. Nur authenticated, nie anon; Termin nur im eigenen Mandanten (auth_tenant_id()), liefert nur einen Sperrcode, keine Betraege oder Rechnungsdaten.',
   },
