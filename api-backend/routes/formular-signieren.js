@@ -6,7 +6,7 @@
 //   1. Eingabeprüfung (UUIDs, max 10 Signaturen, Base64-PNG <= 400 KB, eindeutige Indizes)
 //   2. Formular (aktiv) und Patient laden (Mandantenprüfung owner_id=tenantId)
 //   3. Signaturfelder gegen Formular-Definition prüfen (alle müssen unterschrieben sein)
-//   4. Vorlagenpfad validieren (tenantId-Präfix, kein .., kein //), aus Bucket laden und SHA-256 prüfen
+//   4. Vorlagenpfad validieren (<tenantId>/formulare/, lib/storage-pfad.js), aus Bucket laden und SHA-256 prüfen
 //   5. Signaturen einbetten (lib/formular-pdf.js)
 //   6. Signiertes PDF im Bucket ablegen
 //   7. Eintrag in patient_dokumente anlegen (Rollback der Datei bei Fehler)
@@ -22,6 +22,7 @@ import {
   bettePdfSignaturen,
   saubererName,
 } from '../lib/formular-pdf.js';
+import { istPraxisPfad } from '../lib/storage-pfad.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -192,15 +193,9 @@ export function createFormularSignierenRouter(options = {}) {
         pngBuffers[sig.feld_index] = sig.buffer;
       }
 
-      // 4. Vorlagenpfad prüfen: muss mit tenantId/ beginnen, kein .. und kein //
+      // 4. Vorlagenpfad prüfen: nur <tenantId>/formulare/ (dorthin legt module/formular-editor.js ab)
       const storagePath = formular.storage_path;
-      if (
-        !storagePath ||
-        typeof storagePath !== 'string' ||
-        !storagePath.startsWith(`${tenantId}/`) ||
-        /(^|\/)\.\.(\/|$)/.test(storagePath) ||
-        storagePath.includes('//')
-      ) {
+      if (!istPraxisPfad(storagePath, tenantId, 'formulare')) {
         return res.status(400).json({ error: 'Ungültiger Vorlagenpfad.' });
       }
 

@@ -117,8 +117,10 @@ test('Download: Hashabweichung wird NICHT ausgeliefert (500)', async () => {
 
 test('Download: Fremd-Owner 403, Pfad ausserhalb des Owner-Ordners 403', async () => {
   await assert.rejects(ladeArtefaktVersion({ db: db({ header: hdr({ owner_id: 'o2' }), rows: [reg()] }), ownerId: O, abrechnungId: A, versionId: 'r1' }), (/** @type {any} */ e) => e.status === 403);
-  const d = db({ header: hdr(), rows: [reg({ storage_path: 'o2/ab1/s' })], files: { 'o2/ab1/s': 'inhalt' } });
-  await assert.rejects(ladeArtefaktVersion({ db: d, ownerId: O, abrechnungId: A, versionId: 'r1' }), (/** @type {any} */ e) => e.status === 403);
+  for (const storage_path of ['o2/ab1/s', 'o1/../o2/s', 'o1/%2e%2e/s', 'o1/.\t./s']) {
+    const d = db({ header: hdr(), rows: [reg({ storage_path })], files: { [storage_path]: 'inhalt' } });
+    await assert.rejects(ladeArtefaktVersion({ db: d, ownerId: O, abrechnungId: A, versionId: 'r1' }), (/** @type {any} */ e) => e.status === 403, storage_path);
+  }
 });
 
 test('Download: Bestandsdatei ohne Hash wird ausgeliefert', async () => {

@@ -45,6 +45,7 @@
  * befreit markiert hat.
  */
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
+import { dateiEndung } from './datei-endung.js?v=20261224sp1';
 import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261224bd1';
 
 const HEUTE = () => alsISODatum(new Date());
@@ -357,7 +358,7 @@ export async function oeffneBefreiungsFormular({
 
       let belegPfad = row?.beleg_url || null;
       if (file) {
-        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
+        const ext = dateiEndung(file.name);
         // Eindeutiger Name je Upload: der bisherige Beleg bleibt erhalten, die Historie (0166) zeigt auf ihn.
         belegPfad = `${ownerId}/${patientId}/befreiung_${jahrAusAb}_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage

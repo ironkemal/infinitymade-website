@@ -25,6 +25,9 @@
  * `prescription_id`, an der das Dokument haengen koennte.
  */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { dateiEndung } from './datei-endung.js?v=20261224sp1';
+
 /** @param {string} id @returns {HTMLElement | null} */
 const g = (id) => document.getElementById(id);
 
@@ -119,7 +122,7 @@ export async function ladeLhbNachweisHoch(supabase, { ownerId, patientId, prescr
     return { ok: false, fehler: 'Verordnung oder Patient fehlt' };
   }
   const datei = _datei;
-  const endung = (datei.name.split('.').pop() || 'pdf').toLowerCase();
+  const endung = dateiEndung(datei.name);
   const pfad = `${ownerId}/${patientId}/rezept/${prescriptionId}/lhb_genehmigung_${Date.now()}.${endung}`;
 
   try {

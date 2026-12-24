@@ -38,6 +38,7 @@ import { renderBegleitzettelBundle } from '../pdf/begleitzettel.template.js';
 import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '../kostentraeger/annahmestelle.js';
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
+import { istPraxisPfad } from '../../lib/storage-pfad.js';
 import { nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
@@ -1918,6 +1919,7 @@ async function berechneVerschluesselung({
     let auftragsdateiSha256 = null;
     if (vorher.auftragsdatei_path && typeof db?.storage?.from === 'function') {
       try {
+        if (!istPraxisPfad(vorher.auftragsdatei_path, vorher.owner_id)) throw new Error('Ungültiger Dateipfad der Auftragsdatei');
         const dlAuf = await db.storage.from('abrechnungen').download(vorher.auftragsdatei_path);
         if (!dlAuf?.data || dlAuf.error) {
           throw new Error(dlAuf?.error?.message || 'Bisherige Auftragsdatei konnte nicht geladen werden');

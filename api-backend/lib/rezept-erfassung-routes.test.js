@@ -11,13 +11,14 @@ import { heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
+import { istPraxisPfad } from './storage-pfad.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const provenance = { quelle:'barcode', format:'PDF417', parser_version:'KBV-BFB-4.80-M13-10', bestaetigt:true };
 const freshComputed = { gueltig_bis:'2026-12-01', total_bonuses_eur:0 };
 
 /**
- * @param {'post' | 'patch'} method
+ * @param {'post' | 'patch' | 'get'} method
  * @param {string} route
  * @param {Record<string, unknown>} dependencies
  * @returns {(req: any, res: any) => Promise<void>}
@@ -31,10 +32,11 @@ function productionHandler(method, route, dependencies) {
   let captured;
   const bindings = {
     ...dependencies,
-    app:{ [method]:(/** @type {string} */ registeredRoute, /** @type {unknown} */ middleware, /** @type {(req: any, res: any) => Promise<void>} */ handler) => {
+    app:{ [method]:(/** @type {string} */ registeredRoute, /** @type {any[]} */ ...handlers) => {
       assert.equal(registeredRoute, route);
-      assert.equal(typeof middleware, 'function');
-      captured = handler;
+      for (const h of handlers) assert.equal(typeof h, 'function');
+      assert.ok(handlers.length >= 2, 'Auth middleware missing');
+      captured = handlers[handlers.length - 1];
     } },
     requireAuthAI:() => {},
   };
@@ -97,7 +99,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
     return chain;
   } };
   const dependencies = {
-    supabase, validiereBarcodeErfassung, computedMitErfassung,
+    supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung,
     heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis,
@@ -148,6 +150,38 @@ test('Production POST rejects unconfirmed or excessive provenance before any wri
     assert.equal(res.statusCode,400);assert.match(res.body.error,/Papier/);
     assert.deepEqual(f.writes,[]);assert.deepEqual(f.doctors,[]);assert.deepEqual(f.reads,[]);
     assert.deepEqual(f.validationInputs,[]);
+  }
+});
+
+test('Production POST rejects an invalid image path before any read or write', async () => {
+  for (const storage_path of ['another-tenant/r.jpg', 'synthetic-tenant/../another-tenant/r.jpg', 'synthetic-tenant/a%2f.jpg', 'https://example.org/r.jpg', { a:1 }]) {
+    const f=fixture();const res=await f.invoke('post',{...body(),storage_path});
+    assert.equal(res.statusCode,400);assert.match(res.body.error,/Dateipfad/);
+    assert.deepEqual(f.writes,[]);assert.deepEqual(f.doctors,[]);assert.deepEqual(f.reads,[]);
+  }
+});
+
+test('Production POST keeps a valid image path', async () => {
+  const f=fixture();const res=await f.invoke('post',{...body(),storage_path:'synthetic-tenant/r.jpg'});
+  assert.equal(res.statusCode,200);
+  assert.equal(f.writes.find(q=>q.table==='prescriptions')?.value?.image_storage_path,'synthetic-tenant/r.jpg');
+});
+
+test('Production GET booking request document signs only paths in the own anfragen folder', async () => {
+  for (const [dokument_pfad, status] of /** @type {Array<[string | null, number]>} */ ([
+    ['synthetic-tenant/anfragen/r.pdf',200],[null,404],['another-tenant/anfragen/r.pdf',404],['synthetic-tenant/p/r.pdf',404],
+    ['synthetic-tenant/anfragen/../../another-tenant/r.pdf',404],['synthetic-tenant/anfragen/%2e%2e/r.pdf',404]])) {
+    /** @type {string[]} */ const signed=[];
+    const supabase={
+      from:(/** @type {string} */ table)=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({error:null,data:table==='profiles'
+        ? {id:'synthetic-user',owner_id:'synthetic-tenant'} : {id:'r',owner_id:'synthetic-tenant',dokument_pfad,dokument_name:null}})};return q;},
+      storage:{from:()=>({createSignedUrl:async(/** @type {string} */ p)=>{signed.push(p);return {data:{signedUrl:'signed'},error:null};}})},
+    };
+    const handler=productionHandler('get','/api/booking-request/:id/dokument',{supabase,istPraxisPfad,DOKUMENT_BUCKET:'patient-documents',bookingRequestApprovalLimiter:()=>{},console});
+    /** @type {any} */ const res={statusCode:200,body:null,status(/** @type {number} */ c){this.statusCode=c;return this;},json(/** @type {any} */ v){this.body=v;return this;}};
+    await handler({auth:{userId:'synthetic-user'},params:{id:'11111111-1111-4111-8111-111111111111'}},res);
+    assert.equal(res.statusCode,status,String(dokument_pfad));
+    assert.deepEqual(signed,status===200?[dokument_pfad]:[]);
   }
 });
 

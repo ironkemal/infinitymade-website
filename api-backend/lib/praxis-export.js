@@ -8,6 +8,7 @@
 import { TABELLEN, BUCKETS } from '../dsgvo/klassifikation.js';
 import { ladeTabelle } from '../dsgvo/export.js';
 import { createZip, ZIP_MAX_EINTRAEGE } from './zip.js';
+import { istPraxisPfad } from './storage-pfad.js';
 
 /** Technische/fremde Tabellen, die nicht zu den Praxisdaten gehören (mit Begründung im Manifest). */
 export const AUSGESCHLOSSEN = Object.freeze({
@@ -52,6 +53,11 @@ export function archivPfad(p) {
   return String(p).split('/').filter((s) => s && s !== '.' && s !== '..').map((s) => s.replace(/[\\:*?"<>|\u0000-\u001f]/g, '_')).join('/');
 }
 
+/** Abgelehnten Pfad gefahrlos in FEHLER.txt nennen: einzeilig, gekürzt, ohne Query (könnte ein Token sein). @param {string} p */
+function pfadLesbar(p) {
+  return p.split('?')[0].replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, '_').slice(0, 200);
+}
+
 /** Tabellen, die der Inhaber exportieren darf (in der Box ohne SaaS-eigene). @param {boolean} istKutu */
 export function exportTabellen(istKutu) {
   return TABELLEN.filter((t) => t.export && !(istKutu && t.nurSaas) && !Object.hasOwn(AUSGESCHLOSSEN, t.table));
@@ -76,9 +82,13 @@ async function sammlePfade(supabase, ownerId) {
           if (error) throw new Error(error.message);
           for (const r of data || []) {
             const p = r[spalte];
-            if (typeof p !== 'string' || !p || /^https?:/i.test(p)) continue;
+            if (typeof p !== 'string' || !p) continue;
             const k = b.bucket + '\u0000' + p;
-            if (!gesehen.has(k)) { gesehen.add(k); pfade.push({ bucket: b.bucket, pfad: p }); }
+            if (gesehen.has(k)) continue;
+            gesehen.add(k);
+            // service_role umgeht die Storage-Policies: nur Pfade im Ordner dieser Praxis laden, den Rest melden.
+            if (istPraxisPfad(p, ownerId)) pfade.push({ bucket: b.bucket, pfad: p });
+            else fehler.push(`Dokument ${b.bucket}/${pfadLesbar(p)}: ungültiger Dateipfad in ${tabelle}.${spalte}, nicht geladen`);
           }
           if (!data || data.length < 1000) break;
         }

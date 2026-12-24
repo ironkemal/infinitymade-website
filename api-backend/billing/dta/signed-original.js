@@ -1,6 +1,7 @@
 import { webcrypto, createHash } from 'node:crypto';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
+import { istPraxisPfad } from '../../lib/storage-pfad.js';
 
 const MAX_DTA_BYTES = 20 * 1024 * 1024; // 20 MiB
 const SHA256_HEX_REGEX = /^[0-9a-fA-F]{64}$/;
@@ -87,6 +88,10 @@ function validateTenantStoragePath(path, ownerId) {
     if (segment === '.' || segment === '..') {
       throw new DtaVerificationError('Speicherpfad enthält unzulässige Traversierungssegmente', 422, 'PATH_TRAVERSAL_DETECTED');
     }
+  }
+  // Gemeinsame Regel zuletzt (Steuerzeichen, ? und #); die Prüfungen oben liefern die genaueren Codes.
+  if (!istPraxisPfad(path, String(ownerId))) {
+    throw new DtaVerificationError('Speicherpfad enthält unzulässige Zeichen', 422, 'INVALID_PATH_FORMAT');
   }
 }
 

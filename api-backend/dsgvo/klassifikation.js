@@ -735,9 +735,13 @@ export const BUCKETS = [
     pfadQuellen: [
       ['patient_consents', 'signature_path'],
       ['zuzahlung_befreiung', 'beleg_url'],
+      // Überschriebene Fassung: Zeile bleibt als Beleg gesperrt, ihre Datei also auch (legal-de 24.12.2026).
+      ['zuzahlung_befreiung_historie', 'beleg_url'],
       ['prescription_documents', 'storage_path'],
       ['patient_dokumente', 'storage_path'],
       ['praxis_formulare', 'storage_path'],
+      // Beilage zur Online-Terminanfrage. Die Zeilen löscht loeschen.js vor dem Storage, die Datei geht dann mit.
+      ['booking_requests', 'dokument_pfad'],
     ],
   },
   {

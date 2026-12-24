@@ -114,6 +114,46 @@ test('Export: nur Zeilen des Inhabers (Mandantengrenze), Dokumente enthalten, fe
   assert.ok(db.filter.every(([, , v]) => v === 'O1'), JSON.stringify(db.filter.filter(([, , v]) => v !== 'O1')));
 });
 
+test('Export: ungültiger Dateipfad wird nicht geladen, sondern gemeldet', async () => {
+  const db = fakeDb({
+    prescription_documents: [
+      { owner_id: 'O1', storage_path: 'O1/gut.pdf' }, { owner_id: 'O1', storage_path: 'O1/../O2/fremd.pdf' },
+      { owner_id: 'O1', storage_path: 'O2/fremd.pdf' }, { owner_id: 'O1', storage_path: 'https://example.org/x.pdf?token=GEHEIM' },
+      { owner_id: 'O1', storage_path: 'O1/a\r\nb.pdf' },
+    ],
+  });
+  /** @type {string[]} */ const geladen = [];
+  db.storage.from = (/** @type {string} */ b) => ({ download: async (/** @type {string} */ p) => { geladen.push(`${b}/${p}`); return { data: new Blob(['x']), error: null }; } });
+  /** @type {Buffer[]} */ const teile = [];
+  const m = await praxisExportSchreiben(db, { ownerId: 'O1', istKutu: true, schreibe: (b) => { teile.push(b); } });
+  assert.deepEqual(geladen, ['patient-documents/O1/gut.pdf']);
+  assert.equal(m.vollstaendig, false);
+  assert.equal(m.fehler.length, 4);
+  for (const f of m.fehler) assert.match(f, /ungültiger Dateipfad in prescription_documents\.storage_path, nicht geladen$/);
+  const txt = zipLesen(Buffer.concat(teile))['FEHLER.txt'].toString();
+  assert.ok(!txt.includes('GEHEIM') && !JSON.stringify(m).includes('GEHEIM'), 'Query-Teil nicht ausgeben');
+  assert.ok(txt.includes('O1/../O2/fremd.pdf') && txt.includes('O1/a__b.pdf'));
+});
+
+test('Export: Beilage der Terminanfrage und Beleg aus der Befreiungshistorie sind enthalten', async () => {
+  const db = fakeDb({
+    booking_requests: [{ owner_id: 'O1', dokument_pfad: 'O1/anfragen/r1.pdf' }, { owner_id: 'O2', dokument_pfad: 'O2/anfragen/r2.pdf' }],
+    zuzahlung_befreiung: [{ owner_id: 'O1', beleg_url: 'O1/p1/befreiung_neu.pdf' }],
+    zuzahlung_befreiung_historie: [{ owner_id: 'O1', beleg_url: 'O1/p1/befreiung_alt.pdf' }, { owner_id: 'O1', beleg_url: 'O1/p1/befreiung_neu.pdf' }],
+  }, {
+    'patient-documents/O1/anfragen/r1.pdf': Buffer.from('anfrage'),
+    'patient-documents/O1/p1/befreiung_neu.pdf': Buffer.from('neu'),
+    'patient-documents/O1/p1/befreiung_alt.pdf': Buffer.from('alt'),
+  });
+  /** @type {Buffer[]} */ const teile = [];
+  const m = await praxisExportSchreiben(db, { ownerId: 'O1', istKutu: true, schreibe: (b) => { teile.push(b); } });
+  const zip = zipLesen(Buffer.concat(teile));
+  assert.equal(zip['dokumente/patient-documents/O1/anfragen/r1.pdf'].toString(), 'anfrage');
+  assert.equal(zip['dokumente/patient-documents/O1/p1/befreiung_alt.pdf'].toString(), 'alt');
+  assert.equal(m.dokumente.length, 3, 'gleicher Beleg in Fassung und Historie nur einmal');
+  assert.equal(m.vollstaendig, true);
+});
+
 /** Router über echtes HTTP prüfen. */
 async function anfrage(/** @type {any} */ rolle, /** @type {any} */ db) {
   const app = express();

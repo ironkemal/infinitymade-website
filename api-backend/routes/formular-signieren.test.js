@@ -432,13 +432,15 @@ test('POST /api/dokument/formular-signieren: 400 wenn Signaturen nicht exakt zu 
   });
 });
 
-test('POST /api/dokument/formular-signieren: 400 bei unzulässigem Vorlagenpfad (tenantId, .., //)', async () => {
+test('POST /api/dokument/formular-signieren: 400 bei unzulässigem Vorlagenpfad (tenantId, .., //, anderer Ordner)', async () => {
+  for (const storage_path of ['fremder-tenant/formulare/test.pdf', `${TENANT_ID}/formulare/../x/test.pdf`, `${TENANT_ID}//formulare/test.pdf`,
+    `${TENANT_ID}/${GUELTIGE_LEAD_ID}/dokumente/test.pdf`, `${TENANT_ID}/formulare/%2e%2e/test.pdf`, null]) {
   const supabaseFalscherTenant = erstelleMockSupabase({
     formular: {
       id: GUELTIGE_FORMULAR_ID,
       owner_id: TENANT_ID,
       aktiv: true,
-      storage_path: 'fremder-tenant/formulare/test.pdf',
+      storage_path,
       signatur_felder: [{ seite: 1, x: 10, y: 10, w: 20, h: 10 }],
     },
     lead: { id: GUELTIGE_LEAD_ID, owner_id: TENANT_ID },
@@ -464,6 +466,7 @@ test('POST /api/dokument/formular-signieren: 400 bei unzulässigem Vorlagenpfad 
     const json = await res.json();
     assert.equal(json.error, 'Ungültiger Vorlagenpfad.');
   });
+  }
 });
 
 test('POST /api/dokument/formular-signieren: 409 wenn Vorlagen-PDF modifiziert wurde (SHA-256 Abweichung)', async () => {

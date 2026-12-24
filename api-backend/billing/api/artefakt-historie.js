@@ -3,6 +3,7 @@
 // die Oberflaeche kennt nur Registry-IDs; der Download prueft Owner, Abrechnung,
 // Lebenszyklus und (soweit vorhanden) den gespeicherten SHA-256.
 import { createHash } from 'node:crypto';
+import { istPraxisPfad } from '../../lib/storage-pfad.js';
 
 const SPALTEN = 'id,role,kind,state,sha256,legacy,created_at,published_at,retired_at,storage_path';
 const HEADER_PFADE = ['storage_path', 'auftragsdatei_path', 'begleitzettel_path', 'signed_storage_path', 'encrypted_storage_path'];
@@ -104,7 +105,7 @@ export async function ladeArtefaktVersion({ db, ownerId, abrechnungId, versionId
   if (reg.state !== 'published' && reg.state !== 'retire_pending') {
     throw fehler(409, 'VERSION_NICHT_VERFUEGBAR', 'Diese Dateiversion ist nicht verfügbar.');
   }
-  if (!String(reg.storage_path).startsWith(ownerId + '/')) {
+  if (!istPraxisPfad(reg.storage_path, ownerId)) {
     throw fehler(403, 'FORBIDDEN', 'Forbidden');
   }
   const dl = await db.storage.from('abrechnungen').download(reg.storage_path);

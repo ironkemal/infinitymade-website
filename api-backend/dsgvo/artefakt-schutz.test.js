@@ -404,6 +404,30 @@ describe('DSGVO K4 Artefakt-Schutz', () => {
     });
   });
 
+  describe('Behalten-Liste für patient-documents (S-97)', () => {
+    it('Beleg aus der Befreiungshistorie bleibt; Anfrage-Beilage geht, sobald ihre Zeile gelöscht ist', async () => {
+      const o = 'own-s97';
+      /** @param {Record<string, any[]>} zeilen */
+      const lauf = async (zeilen) => {
+        const { client, calls } = buildSupabaseMock({
+          zeilen,
+          storageListImpl: (/** @type {string} */ bucket, /** @type {string} */ prefix) => ({ error: null, data: bucket !== 'patient-documents' ? []
+            : prefix === o ? [{ name: 'anfragen', id: null }, { name: 'p1', id: null }]
+              : prefix === `${o}/anfragen` ? [{ name: 'r1.pdf', id: '1' }]
+                : [{ name: 'befreiung_alt.pdf', id: '2' }, { name: 'lose.pdf', id: '3' }] }),
+        });
+        /** @type {string[]} */ const unerwartet = [];
+        await bereinigeStorage(client, o, unerwartet, []);
+        assert.deepEqual(unerwartet, []);
+        return calls.storageRemove.flatMap((/** @type {any} */ r) => r.paths).sort();
+      };
+      const historie = [{ beleg_url: `${o}/p1/befreiung_alt.pdf` }];
+      assert.deepEqual(await lauf({ zuzahlung_befreiung_historie: historie }), [`${o}/anfragen/r1.pdf`, `${o}/p1/lose.pdf`]);
+      // Zeile noch da (Löschen gescheitert): Datei bleibt, damit kein Eintrag ins Leere zeigt.
+      assert.deepEqual(await lauf({ zuzahlung_befreiung_historie: historie, booking_requests: [{ dokument_pfad: `${o}/anfragen/r1.pdf` }] }), [`${o}/p1/lose.pdf`]);
+    });
+  });
+
   describe('Registry metadata classification', () => {
     it('TABELLEN contains abrechnung_artefakt_version with correct metadata and no invented categories', () => {
       const entry = TABELLEN.find((t) => t.table === 'abrechnung_artefakt_version');

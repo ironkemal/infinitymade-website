@@ -322,6 +322,15 @@ describe('ladeDtaOriginalbytes', () => {
     }));
   });
 
+  it('rejects control and query characters before any download', async () => {
+    for (const storage_path of ['owner123/.\t./fremd/a.dta', 'owner123/a.dta?x', 'owner123/a.dta#x', 'owner123/a\n.dta']) {
+      const db = createMockDb({ files: { [storage_path]: syntheticOriginal } });
+      await assert.rejects(async () => ladeDtaOriginalbytes({ db, abrechnung: { ...baseAbrechnung, storage_path } }),
+        (/** @type {any} */ e) => e.code === 'INVALID_PATH_FORMAT', JSON.stringify(storage_path));
+      assert.deepEqual(db.downloadCalls, []);
+    }
+  });
+
   it('rejects when downloaded signed storage bytes do not match expected signed hash', async () => {
     const db = createMockDb({
       files: { 'owner123/signature.p7m': Buffer.from('corrupted signed bytes') }

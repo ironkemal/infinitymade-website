@@ -371,6 +371,29 @@ test('Fall C (Erfolg): Voller Erfolg -> verschluesselt: true, encryptedPath und 
   assert.equal(res.empfaengerFingerprint, undefined);
 });
 
+test('Auftragsdatei mit ungültigem Pfad wird nicht geladen -> verschluesselt: false mit Hinweis', async () => {
+  for (const [auftragsdatei_path, ungueltig] of [['fremd/x.auf', true], ['123e4567/../fremd/x.auf', true], ['123e4567/x.auf', false]]) {
+    const basePath = '123e4567/test-ab-7p/ESOL0001.dta';
+    const vorher = createVorherSnapshot({ abrechnungId: 'test-ab-7p', basePath, overrides: { auftragsdatei_path } });
+    const db = createMockDb({ certRow: { zertifikat_der: '\\x308201', fingerprint_sha256: 'aa:bb:cc' }, abrechnungRow: vorher });
+    const geladen = [];
+    const from = db.storage.from;
+    db.storage.from = (bucket) => {
+      const b = from(bucket);
+      return { ...b, download: async (p) => { geladen.push(p); return b.download(p); } };
+    };
+    const res = await verarbeiteVerschluesselungsSchritt({
+      vorher, abrechnungId: 'test-ab-7p', empfaengerIk: '108310400', basePath, signedBytes: DUMMY_SIGNED_BYTES, db,
+      ladeAnchors: () => ({ anchors: [Buffer.from('3082', 'hex')], meta: { zertifikate: [{ notAfter: '2030-01-01' }] } }),
+      pruefeFrische: () => ({ ok: true, warnung: null }),
+      verschluessele: () => Buffer.from('synthetic'),
+    });
+    assert.equal(res.verschluesselt, false); // im gültigen Fall fehlt die Datei nur in der Attrappe
+    assert.equal(/Ungültiger Dateipfad/.test(res.verschluesselungHinweis), ungueltig, auftragsdatei_path);
+    assert.equal(geladen.includes(auftragsdatei_path), !ungueltig, auftragsdatei_path);
+  }
+});
+
 test('O-131: Fehlschlag löscht alte Verschlüsselungsspalten (kein Stand von einem früheren erfolgreichen Lauf bleibt stehen)', async () => {
   let persistedPatch = null;
 

@@ -66,6 +66,7 @@ import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGe
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
 import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
@@ -2543,6 +2544,10 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     } = req.body || {};
 
     if (!parsed) return res.status(400).json({ error: 'parsed required' });
+    // Vor jedem Schreiben: der CHECK aus 0192 griffe erst nach der Patientenanlage.
+    if (storage_path && !istPraxisPfad(storage_path, tenantId)) {
+      return res.status(400).json({ error: 'Ungültiger Dateipfad für das Verordnungsbild.' });
+    }
 
     let erfassung;
     try { erfassung = validiereBarcodeErfassung(req.body?.erfassung); }
@@ -4733,7 +4738,7 @@ app.get('/api/booking-request/:id/dokument', requireAuthAI, bookingRequestApprov
     if (profile?.id !== row.owner_id && profile?.owner_id !== row.owner_id) {
       return res.status(403).json({ error: 'Zugriff verweigert' });
     }
-    if (!row.dokument_pfad || !row.dokument_pfad.startsWith(`${row.owner_id}/anfragen/`)) {
+    if (!istPraxisPfad(row.dokument_pfad, row.owner_id, 'anfragen')) {
       return res.status(404).json({ error: 'Kein Dokument hinterlegt' });
     }
     const { data: signed, error: signErr } = await supabase.storage
