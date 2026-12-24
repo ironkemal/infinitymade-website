@@ -437,10 +437,10 @@
 
       // 3 Zeilen: Zeile 1 ok (grün), Zeile 2 dublette (gelb), Zeile 3 erbracht>0 (rot)
       const importCsvText = [
-        'Nachname;Vorname;Geburtsdatum;Versichertennummer;Versichertenstatus;Krankenkasse;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Arzt;Arztstempel/Unterschrift vorhanden;Diagnosegruppe;ICD-10;Diagnose;Heilmittel;Anzahl Einheiten;Heilmittel 2;Anzahl Einheiten 2;Ergänzendes Heilmittel;Ergänzende Einheiten;Frequenz;Hausbesuch;Doppelbehandlung;Dringlich;Therapiebericht angefordert;Zuzahlungsbefreit;Einheiten schon erbracht;Im Altsystem abgerechnet;VO-Nr',
-        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;0;nein;4711`,
-        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;0;nein;4711`,
-        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;2;nein;4713`,
+        'Nachname;Vorname;Geburtsdatum;Versichertennummer;Versichertenstatus;Krankenkasse;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Arzt;Arztstempel/Unterschrift vorhanden;Diagnosegruppe;Leitsymptomatik;ICD-10;Diagnose;Heilmittel;Anzahl Einheiten;Heilmittel 2;Anzahl Einheiten 2;Ergänzendes Heilmittel;Ergänzende Einheiten;Frequenz;Hausbesuch;Doppelbehandlung;Dringlich;Therapiebericht angefordert;Zuzahlungsbefreit;Einheiten schon erbracht;Im Altsystem abgerechnet;VO-Nr',
+        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;a;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;0;nein;4711`,
+        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;a;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;0;nein;4711`,
+        `Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;${ausstDe};123456601;123456700;Dr. Beispiel;ja;WS;a;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;2;nein;4713`,
       ].join('\n');
 
       const bestehendePat = [{ id: 'pat-probe-1', first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1950-02-01' }];
