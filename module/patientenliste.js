@@ -26,6 +26,7 @@ import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.j
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224ph3';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261224bd1';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
@@ -265,11 +266,16 @@ async function zeigeZeiten(r, v) {
 /** @param {Patient} r */
 async function zeigeNotiz(r) {
   const meiner = lauf, { supabase, ownerId } = ctx.helfer;
-  const { data, error } = await supabase.from('patient_notes').select('therapist_notes, updated_at').eq('lead_id', r.id).eq('owner_id', ownerId).maybeSingle();
+  // Physio/Ergo/Logo: zuerst die Zeitleiste (0190), sonst stünde hier „Keine Notiz“, obwohl dokumentiert ist.
+  const [{ data, error }, doku] = await Promise.all([
+    supabase.from('patient_notes').select('therapist_notes, updated_at').eq('lead_id', r.id).eq('owner_id', ownerId).maybeSingle(),
+    ctx.helfer.mitDoku ? ladeDoku(supabase, { ownerId, leadId: r.id }) : null,
+  ]);
   if (meiner !== lauf || gewaehlt !== r.id) return;
-  const text = String(data?.therapist_notes || '').trim(), stand = alsBerlinDatum(data?.updated_at);
-  notiz = { id: r.id, text: error ? NICHT_GELADEN : !text ? 'Keine Notiz vorhanden'
-    : `${text.length > NOTIZ_ZEICHEN ? `${text.slice(0, NOTIZ_ZEICHEN).trimEnd()} …` : text}${stand ? `\nNotizen geändert am ${datumDe(stand)}` : ''}` };
+  const kurz = kurzfassung(doku?.gruppen || []), eintrag = kurz.wichtig[0] || kurz.letzte[0];
+  const text = String(eintrag?.text || data?.therapist_notes || '').trim(), stand = eintrag ? eintrag.datum : alsBerlinDatum(data?.updated_at);
+  notiz = { id: r.id, text: doku?.fehler || (!eintrag && error) ? NICHT_GELADEN : !text ? 'Keine Notiz vorhanden'
+    : `${text.length > NOTIZ_ZEICHEN ? `${text.slice(0, NOTIZ_ZEICHEN).trimEnd()} …` : text}${stand ? `\n${eintrag ? `${eintrag.wichtig ? 'Wichtig, ' : ''}dokumentiert am` : 'Notizen geändert am'} ${datumDe(stand)}` : ''}` };
   const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd');
   if (dd) dd.textContent = notiz.text;   // nur diese Zeile: Kacheln und Auswahl bleiben stehen
 }

@@ -196,6 +196,11 @@ async function terminkarte() {
   await page.locator(`${F} [data-speichern]`).click();
   await page.locator(F).waitFor({ state: 'detached' });
   await page.locator('#patientDetailModal .modal-close').click();
+  await wechsle(page, 'kunden');
+  await page.locator('#leadTableBody .ga-e', { hasText: 'Erika' }).first().click();
+  await page.locator('#patDetail [data-ga-akt="notiz-zeigen"]').click();
+  await page.locator('#patDetail').getByText(/Marcumar, keine tiefe Massage\s*Wichtig, dokumentiert am 23\.10\.2026/).waitFor();
+  ok('1024: Patientenliste zeigt den wichtigen Eintrag statt „Keine Notiz vorhanden“');
   await wechsle(page, 'calendar');
   await page.locator('.cal-view-btn[data-view="day"]').click();
   await ruhe(page, 400);
