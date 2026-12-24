@@ -4587,6 +4587,9 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
           .eq('id', request.id);
         if (updDokErr) {
           console.warn('[booking-request/create] dokument metadata:', updDokErr.message);
+          // Ohne Eintrag fände keine Löschfrist die Datei wieder.
+          const { error: remErr } = await supabase.storage.from(DOKUMENT_BUCKET).remove([pfad]);
+          if (remErr) console.error('[booking-request/create] dokument aufräumen:', remErr.message);
         }
       }
     }

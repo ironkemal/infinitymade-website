@@ -16,6 +16,9 @@ function fakeSupabase(daten = {}) {
       delete(/** @type {any} */ opt) { q.op = 'delete'; q.opt = opt; return api; },
       lt(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['lt', f, v]); return api; },
       in(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['in', f, v]); return api; },
+      is(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['is', f, v]); return api; },
+      not() { return api; },
+      limit() { q.range = [1, 0]; return api; }, // Zeilen mit Datei: siehe blaettern.test.js
       order() { return api; },
       range(/** @type {number} */ a, /** @type {number} */ b) { q.range = [a, b]; return api; },
       then(/** @type {any} */ res, /** @type {any} */ rej) {

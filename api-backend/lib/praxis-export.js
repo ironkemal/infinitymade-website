@@ -9,6 +9,7 @@ import { TABELLEN, BUCKETS } from '../dsgvo/klassifikation.js';
 import { ladeTabelle } from '../dsgvo/export.js';
 import { createZip, ZIP_MAX_EINTRAEGE } from './zip.js';
 import { istPraxisPfad } from './storage-pfad.js';
+import { alleSeiten } from './praxis-nutzung.js';
 
 /** Technische/fremde Tabellen, die nicht zu den Praxisdaten gehören (mit Begründung im Manifest). */
 export const AUSGESCHLOSSEN = Object.freeze({
@@ -77,20 +78,18 @@ async function sammlePfade(supabase, ownerId) {
   for (const b of BUCKETS) {
     for (const [tabelle, spalte] of b.pfadQuellen) {
       try {
-        for (let von = 0; ; von += 1000) {
-          const { data, error } = await supabase.from(tabelle).select(spalte).eq('owner_id', ownerId).not(spalte, 'is', null).range(von, von + 999);
-          if (error) throw new Error(error.message);
-          for (const r of data || []) {
-            const p = r[spalte];
-            if (typeof p !== 'string' || !p) continue;
-            const k = b.bucket + '\u0000' + p;
-            if (gesehen.has(k)) continue;
-            gesehen.add(k);
-            // service_role umgeht die Storage-Policies: nur Pfade im Ordner dieser Praxis laden, den Rest melden.
-            if (istPraxisPfad(p, ownerId)) pfade.push({ bucket: b.bucket, pfad: p });
-            else fehler.push(`Dokument ${b.bucket}/${pfadLesbar(p)}: ungültiger Dateipfad in ${tabelle}.${spalte}, nicht geladen`);
-          }
-          if (!data || data.length < 1000) break;
+        // Sortiert nach id: ohne feste Reihenfolge überspringt oder doppelt .range() Zeilen ab 1000.
+        const rows = await alleSeiten((von, bis) => supabase.from(tabelle).select(spalte)
+          .eq('owner_id', ownerId).not(spalte, 'is', null).order('id').range(von, bis));
+        for (const r of rows) {
+          const p = r[spalte];
+          if (typeof p !== 'string' || !p) continue;
+          const k = b.bucket + '\u0000' + p;
+          if (gesehen.has(k)) continue;
+          gesehen.add(k);
+          // service_role umgeht die Storage-Policies: nur Pfade im Ordner dieser Praxis laden, den Rest melden.
+          if (istPraxisPfad(p, ownerId)) pfade.push({ bucket: b.bucket, pfad: p });
+          else fehler.push(`Dokument ${b.bucket}/${pfadLesbar(p)}: ungültiger Dateipfad in ${tabelle}.${spalte}, nicht geladen`);
         }
       } catch (e) {
         fehler.push(`${tabelle}.${spalte}: ${/** @type {Error} */ (e).message}`);

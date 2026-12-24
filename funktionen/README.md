@@ -117,6 +117,11 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 25.12.2026 · Löschen über 1000 Zeilen, Beilagen abgelaufener Terminanfragen
+
+- Neu `alleNachId` in `api-backend/dsgvo/loeschen.js` (intern). Niye: silme/saklama kararını veren listeler eksiksiz okunur, `id` üzerinden ilerler; silme sırasında ekip yazabildiği için offset'li `alleSeiten` satır atlayabilirdi. İlk kullanım: `kontoLoeschenIntern`, `bereinigeStorage`. Kopya sanma: silme yoksa `lib/praxis-nutzung.js` → `alleSeiten`.
+- Neu `loescheMitDatei` in `api-backend/dsgvo/fristen.js` (intern). Niye: süresi dolan satırın dosyası satırdan önce silinir. İlk kullanım: `loescheEintrag`, ayar `loeschfrist.datei` (`dsgvo/klassifikation.js`, bugün yalnız `booking_requests`).
+
 ### 24.12.2026 · Lokales Sprachdiktat der Box (Commit `757cfff6`, yalnız kutu, varsayılan kapalı)
 
 - Neu `api-backend/ai/diktat-lokal.js`: `lokalesDiktatAktiv`, `wavSekunden`, `sendeImKutuNetz`, `transkribiereLokal`. Niye: sesi yalnız kutudaki `diktat` konteynerine gönderir; Azure'a kaçış yok. İlk kullanım: `api-backend/ai/router.js` → `lokalTranskribieren` (`POST /transkribieren`). `sendeImKutuNetz` haritada `calledBy: []` görünür ama ölü değildir: `transkribiereLokal`'in `fetchImpl` varsayılanıdır.

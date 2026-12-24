@@ -78,13 +78,14 @@ function fakeDb(/** @type {Record<string, any[]>} */ tabellen, /** @type {Record
     filter,
     from(/** @type {string} */ t) {
       let f = null;
+      let bereich = [0, 999];
       const q = {
         select: () => q, order: () => q, not: () => q,
         eq(/** @type {string} */ k, /** @type {unknown} */ v) { filter.push([t, k, v]); f = [k, v]; return q; },
-        range: () => q,
+        range: (/** @type {number} */ von, /** @type {number} */ bis) => { bereich = [von, bis]; return q; },
         then(/** @type {any} */ ok) {
           const rows = (tabellen[t] || []).filter((r) => !f || r[/** @type {string} */ (f[0])] === f[1] || f[0].includes('.'));
-          return Promise.resolve({ data: rows, error: null }).then(ok);
+          return Promise.resolve({ data: rows.slice(bereich[0], bereich[1] + 1), error: null }).then(ok);
         },
       };
       return q;

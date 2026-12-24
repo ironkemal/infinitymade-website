@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-24",
- "dateien": 970,
- "funktionen": 8237,
+ "dateien": 971,
+ "funktionen": 8251,
  "module": [
   "abrechnung",
   "anamnese",
@@ -13388,7 +13388,6 @@
     "lesen",
     "letztePreiseAusRechnungen",
     "letzter",
-    "listRekursiv",
     "liste",
     "listeArtefaktVersionen",
     "listeTeamfotoDateien",
@@ -14603,7 +14602,6 @@
     "lesen",
     "letztePreiseAusRechnungen",
     "letzter",
-    "listRekursiv",
     "liste",
     "listeArtefaktVersionen",
     "listeTeamfotoDateien",
@@ -21202,6 +21200,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "ladeEmpfaengerZertifikat",
     "sha256Hex"
    ],
@@ -24002,6 +24001,7 @@
     "zeile"
    ],
    "calledBy": [
+    "alleNachId",
     "alleSeiten",
     "alleZeilen",
     "inBloecken",
@@ -29131,6 +29131,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "b",
     "find",
     "push",
@@ -29941,6 +29942,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "min",
     "nichts"
    ],
@@ -33865,6 +33867,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "find",
     "update",
     "validateSha256Hex",
@@ -52779,8 +52782,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 39,
-   "end": 43,
+   "start": 41,
+   "end": 45,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -52805,8 +52808,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 51,
-   "end": 58,
+   "start": 53,
+   "end": 60,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -52832,8 +52835,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 65,
-   "end": 69,
+   "start": 67,
+   "end": 71,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -52853,13 +52856,13 @@
    "uiPfad": []
   },
   {
-   "name": "loescheEintrag",
+   "name": "loescheMitDatei",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 77,
-   "end": 110,
-   "lines": 34,
+   "start": 84,
+   "end": 116,
+   "lines": 33,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -52870,7 +52873,37 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "has"
+    "abgelaufen",
+    "istPraxisPfad"
+   ],
+   "calledBy": [
+    "loescheEintrag"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "loescheEintrag",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/dsgvo/fristen.js",
+   "start": 124,
+   "end": 162,
+   "lines": 39,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "abgelaufen",
+    "has",
+    "loescheMitDatei"
    ],
    "calledBy": [
     "fristenSchritt"
@@ -52880,12 +52913,90 @@
    "uiPfad": []
   },
   {
+   "name": "abgelaufen",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/dsgvo/fristen.js",
+   "start": 152,
+   "end": 155,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/billing/api/abrechnung.routes.js",
+    "(datei) module/behandlungsbeginn.js",
+    "computeRxDeadlineAlerts",
+    "entschluesseleP12UndSigniere",
+    "ermittleEmpfaengerZertifikatStatus",
+    "loadPodologieBilling",
+    "loescheEintrag",
+    "loescheMitDatei",
+    "pruefeEmpfaengerZertifikat",
+    "pruefeSignedDta",
+    "pruefeTrustAnchorFrische",
+    "renderOwnerCertExpiryBanner",
+    "vordAlerts",
+    "w",
+    "zeileZuVerordnung"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "fristenSchritt",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 118,
-   "end": 128,
+   "start": 170,
+   "end": 180,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -52915,8 +53026,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 139,
-   "end": 161,
+   "start": 191,
+   "end": 213,
    "lines": 23,
    "spiegelHinweis": null,
    "tables": [
@@ -52945,8 +53056,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 172,
-   "end": 193,
+   "start": 224,
+   "end": 245,
    "lines": 22,
    "spiegelHinweis": null,
    "tables": [
@@ -52976,9 +53087,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 206,
-   "end": 250,
-   "lines": 45,
+   "start": 258,
+   "end": 304,
+   "lines": 47,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53008,9 +53119,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/dsgvo/fristen.js",
-   "start": 220,
-   "end": 244,
-   "lines": 25,
+   "start": 273,
+   "end": 298,
+   "lines": 26,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53104,8 +53215,8 @@
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
    "start": 115,
-   "end": 845,
-   "lines": 731,
+   "end": 841,
+   "lines": 727,
    "spiegelHinweis": null,
    "tables": [
     "abrechnung_artefakt_version",
@@ -53152,6 +53263,7 @@
    "domRender": false,
    "calls": [
     "add",
+    "alleNachId",
     "bereinigeStorage",
     "bezug",
     "error",
@@ -53178,8 +53290,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 318,
-   "end": 338,
+   "start": 316,
+   "end": 336,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [],
@@ -53192,6 +53304,7 @@
    "domRender": false,
    "calls": [
     "add",
+    "alleNachId",
     "error"
    ],
    "calledBy": [
@@ -53206,8 +53319,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 380,
-   "end": 387,
+   "start": 378,
+   "end": 385,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -53233,9 +53346,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 459,
+   "start": 460,
    "end": 464,
-   "lines": 6,
+   "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53246,7 +53359,8 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "add"
+    "add",
+    "alleNachId"
    ],
    "calledBy": [
     "kontoLoeschenIntern"
@@ -53392,13 +53506,44 @@
    ]
   },
   {
+   "name": "alleNachId",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/dsgvo/loeschen.js",
+   "start": 851,
+   "end": 867,
+   "lines": 17,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "baue",
+    "push"
+   ],
+   "calledBy": [
+    "bereinigeStorage",
+    "bezug",
+    "kontoLoeschenIntern",
+    "pruefeRelation"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "bereinigeStorage",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 855,
-   "end": 928,
-   "lines": 74,
+   "start": 877,
+   "end": 947,
+   "lines": 71,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53410,6 +53555,7 @@
    "domRender": false,
    "calls": [
     "add",
+    "alleNachId",
     "error",
     "has",
     "listRekursiv",
@@ -53427,9 +53573,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/dsgvo/loeschen.js",
-   "start": 893,
-   "end": 908,
-   "lines": 16,
+   "start": 900,
+   "end": 916,
+   "lines": 17,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -53440,7 +53586,6 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "has",
     "push"
    ],
    "calledBy": [
@@ -58170,6 +58315,7 @@
     "alintiSatirlari",
     "alleBilder",
     "alleDateien",
+    "alleNachId",
     "alleSeiten",
     "anW",
     "analysiere",
@@ -64812,8 +64958,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 32,
-   "end": 38,
+   "start": 33,
+   "end": 39,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -64881,8 +65027,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 41,
-   "end": 49,
+   "start": 42,
+   "end": 50,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -64911,8 +65057,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 52,
-   "end": 54,
+   "start": 53,
+   "end": 55,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -64936,8 +65082,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 57,
-   "end": 59,
+   "start": 58,
+   "end": 60,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -64961,8 +65107,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 62,
-   "end": 64,
+   "start": 63,
+   "end": 65,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -64988,9 +65134,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 71,
-   "end": 101,
-   "lines": 31,
+   "start": 72,
+   "end": 100,
+   "lines": 29,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -65002,6 +65148,7 @@
    "domRender": false,
    "calls": [
     "add",
+    "alleSeiten",
     "has",
     "istPraxisPfad",
     "pfadLesbar",
@@ -65019,8 +65166,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 109,
-   "end": 164,
+   "start": 108,
+   "end": 163,
    "lines": 56,
    "spiegelHinweis": null,
    "tables": [],
@@ -65056,8 +65203,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/praxis-export.js",
-   "start": 167,
-   "end": 185,
+   "start": 166,
+   "end": 184,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
@@ -65449,7 +65596,8 @@
     "ladeNutzung",
     "ladeOffenePosten",
     "offenRoh",
-    "podoBehandlungen"
+    "podoBehandlungen",
+    "sammlePfade"
    ],
    "modules": [
     "abrechnung",
@@ -70120,6 +70268,7 @@
     "berechneVerschluesselung",
     "createFormularSignierenRouter",
     "ladeArtefaktVersion",
+    "loescheMitDatei",
     "noopMiddleware",
     "sammlePfade",
     "validateTenantStoragePath"
@@ -75703,6 +75852,7 @@
     "baueBegleitzettel",
     "beantworteAltbestand",
     "berechneVerschluesselung",
+    "bereiteBelegVor",
     "betragNullsetzen",
     "bindBusiness",
     "bindShellEvents",
@@ -75728,6 +75878,7 @@
     "erzeugeLizenzDienst",
     "formExpense",
     "fuelleTherapeuten",
+    "haengeBelegAn",
     "handleReportOutcome",
     "handler",
     "heuteAktualisieren",
@@ -86068,8 +86219,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4771,
-   "end": 4825,
+   "start": 4774,
+   "end": 4828,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [
@@ -86098,8 +86249,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4773,
-   "end": 4773,
+   "start": 4776,
+   "end": 4776,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -90443,6 +90594,7 @@
     "baueZuBelegZeile",
     "beZieleSpalte",
     "begrenzeFeld",
+    "belegMass",
     "berechneAnamneseFortschritt",
     "berechneJournalSummen",
     "berechneRasterScrollTop",
@@ -103980,6 +104132,7 @@
     "balkenHtml",
     "begrenzeAnzahl",
     "begrenzeFeld",
+    "belegMass",
     "berechneAngebot",
     "berechneAusfallTage",
     "berechneKiKostenEur",
@@ -112608,6 +112761,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "behandlungsbeginnFrist",
     "find",
     "push",
@@ -148851,6 +149005,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "erneuern"
    ],
    "calledBy": [
@@ -190636,7 +190791,8 @@
     "ladeNutzung",
     "ladeOffenePosten",
     "offenRoh",
-    "podoBehandlungen"
+    "podoBehandlungen",
+    "sammlePfade"
    ],
    "modules": [
     "abrechnung",
@@ -203794,6 +203950,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "binStrToUint8",
     "create",
     "extrahiereRohCertDerAusForgeBag",
@@ -238451,6 +238608,7 @@
    ],
    "calledBy": [
     "(datei) ops/vendor/supabase-js.js",
+    "bereiteBelegVor",
     "dekodiere",
     "dekodiereDateiText",
     "dekodiereKostentraegerDatei",
@@ -284045,6 +284203,7 @@
     "oeffneBefreiungsFormular",
     "reserviereUndLadeHoch",
     "speichereAuftragsdatei",
+    "speichereBeleg",
     "speichereEinwilligung",
     "stempelHochladen",
     "uploadPicked",
@@ -307323,6 +307482,7 @@
    "domRender": true,
    "calls": [
     "_icdMatchesDgRule",
+    "abgelaufen",
     "abrechenbareBehandlungstage",
     "all",
     "alsISODatum",
@@ -307486,6 +307646,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "behandlungsbeginnFrist",
     "bgKostenzusageHinweis",
     "push",
@@ -330833,6 +330994,291 @@
    "calledBy": [
     "scanneRezeptLokal"
    ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "merkeBeleg",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 28,
+   "end": 28,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "verwerfeBeleg",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 29,
+   "end": 29,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "belegVorgemerkt",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 30,
+   "end": 30,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "belegMass",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 36,
+   "end": 39,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "min",
+    "round"
+   ],
+   "calledBy": [
+    "bereiteBelegVor"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "neueKennung",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 41,
+   "end": 43,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "bereiteBelegVor"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "alsJpeg",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 46,
+   "end": 52,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "bereiteBelegVor"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "bereiteBelegVor",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 55,
+   "end": 89,
+   "lines": 35,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "alsJpeg",
+    "belegMass",
+    "decode",
+    "neueKennung",
+    "warn"
+   ],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "belegPfad",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 92,
+   "end": 94,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "speichereBeleg"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "istSchonDa",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 97,
+   "end": 100,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "speichereBeleg"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "speichereBeleg",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 110,
+   "end": 135,
+   "lines": 26,
+   "spiegelHinweis": null,
+   "tables": [
+    "prescription_documents"
+   ],
+   "rpcs": [],
+   "writes": [
+    "prescription_documents:insert"
+   ],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "belegPfad",
+    "istSchonDa",
+    "upload"
+   ],
+   "calledBy": [
+    "haengeBelegAn"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "haengeBelegAn",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/rezept-beleg.js",
+   "start": 146,
+   "end": 162,
+   "lines": 17,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "speichereBeleg",
+    "warn"
+   ],
+   "calledBy": [],
    "modules": [],
    "gemeinsam": false,
    "uiPfad": []
@@ -398663,6 +399109,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "behandlungsbeginnFrist",
     "has",
     "isValidLanr",
@@ -398757,6 +399204,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "abgelaufen",
     "add",
     "alsBerlinDatum",
     "anlegen",
@@ -536374,8 +536822,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "profiles:update"
        ],
@@ -537413,8 +537861,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "bookings:delete"
        ],
@@ -538156,8 +538604,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "prescriptions:delete"
        ],
@@ -538726,8 +539174,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "leads:delete",
         "leads:update"
@@ -539106,8 +539554,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "businesses:update"
        ],
@@ -540588,8 +541036,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "employee_business_assignments:delete"
        ],
@@ -540719,8 +541167,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "employee_services:delete"
        ],
@@ -541972,6 +542420,63 @@
    ]
   },
   {
+   "tabelle": "prescription_documents",
+   "anzahl": 3,
+   "pfade": [
+    {
+     "leitfunktion": "kontoLoeschenIntern",
+     "funktionen": [
+      {
+       "name": "kontoLoeschenIntern",
+       "file": "api-backend/dsgvo/loeschen.js",
+       "start": 115,
+       "end": 841,
+       "lines": 727,
+       "writes": [
+        "prescription_documents:delete"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "speichereBeleg",
+     "funktionen": [
+      {
+       "name": "speichereBeleg",
+       "file": "module/rezept-beleg.js",
+       "start": 110,
+       "end": 135,
+       "lines": 26,
+       "writes": [
+        "prescription_documents:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "ladeLhbNachweisHoch",
+     "funktionen": [
+      {
+       "name": "ladeLhbNachweisHoch",
+       "file": "module/verordnung-nachweis.js",
+       "start": 119,
+       "end": 158,
+       "lines": 40,
+       "writes": [
+        "prescription_documents:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "tabelle": "rooms",
    "anzahl": 3,
    "pfade": [
@@ -542584,8 +543089,8 @@
        "name": "kontoLoeschenIntern",
        "file": "api-backend/dsgvo/loeschen.js",
        "start": 115,
-       "end": 845,
-       "lines": 731,
+       "end": 841,
+       "lines": 727,
        "writes": [
         "employee_scope_overrides:delete"
        ],
@@ -544849,46 +545354,6 @@
    ]
   },
   {
-   "tabelle": "prescription_documents",
-   "anzahl": 2,
-   "pfade": [
-    {
-     "leitfunktion": "kontoLoeschenIntern",
-     "funktionen": [
-      {
-       "name": "kontoLoeschenIntern",
-       "file": "api-backend/dsgvo/loeschen.js",
-       "start": 115,
-       "end": 845,
-       "lines": 731,
-       "writes": [
-        "prescription_documents:delete"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "ladeLhbNachweisHoch",
-     "funktionen": [
-      {
-       "name": "ladeLhbNachweisHoch",
-       "file": "module/verordnung-nachweis.js",
-       "start": 119,
-       "end": 158,
-       "lines": 40,
-       "writes": [
-        "prescription_documents:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    }
-   ]
-  },
-  {
    "tabelle": "user_preferences",
    "anzahl": 2,
    "pfade": [
@@ -546307,7 +546772,7 @@
   {
    "name": "tick",
    "orte": [
-    "api-backend/dsgvo/fristen.js:220",
+    "api-backend/dsgvo/fristen.js:273",
     "api-backend/lib/terminerinnerung-job.js:220",
     "api-backend/merkez-istemci/ip-abgleich.js:290",
     "api-backend/merkez-istemci/lizenz.js:493",
@@ -547351,7 +547816,7 @@
    "name": "csvZelle",
    "orte": [
     "api-backend/billing/api/artefakt-export.js:18",
-    "api-backend/lib/praxis-export.js:32",
+    "api-backend/lib/praxis-export.js:33",
     "module/fahrtenbuch-regeln.js:104"
    ],
    "aynalar": []
@@ -550152,7 +550617,7 @@
   {
    "name": "setzen",
    "orte": [
-    "api-backend/server.js:4773",
+    "api-backend/server.js:4776",
     "module/rechnung-druck.js:118"
    ],
    "aynalar": []

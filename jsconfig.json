@@ -543,6 +543,7 @@
     "api-backend/db/tests/0080-concurrency-proof.mjs",
     "api-backend/db/tests/0082-concurrency-proof.mjs",
     "api-backend/db/urlaub-datum.integration.test.js",
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/export.js",
     "api-backend/dsgvo/fristen.js",
     "api-backend/dsgvo/fristen.test.js",

@@ -49,6 +49,8 @@ function buildSupabaseMock({
           return this;
         },
         order: function () { return this; },
+        gt: function () { this._weiter = true; return this; },
+        limit: function () { return this; },
         in: function () { return this; },
         upsert: async () => ({ data: null, error: null }),
         not: function (col, op, val) {
@@ -97,7 +99,7 @@ function buildSupabaseMock({
             calls.stripeReads.push({ filters: { ...this._filters } });
             resolve({ data: { stripe_subscription_id: null, stripe_customer_id: null }, error: null });
           } else {
-            resolve({ data: zeilen[table] || [], error: null });
+            resolve({ data: this._weiter ? [] : (zeilen[table] || []).map((z, i) => ({ id: i + 1, ...z })), error: null });
           }
         },
       };
@@ -337,14 +339,15 @@ describe('DSGVO K4 Artefakt-Schutz', () => {
 
       await kontoLoeschen(client, { ownerId, ownerEmail: 'p@test.de' });
 
-      assert.equal(calls.rangeCalls.length, 2);
-      assert.deepEqual(calls.rangeCalls[0], {
+      const registryCalls = calls.rangeCalls.filter((r) => r.table === 'abrechnung_artefakt_version');
+      assert.equal(registryCalls.length, 2);
+      assert.deepEqual(registryCalls[0], {
         table: 'abrechnung_artefakt_version',
         from: 0,
         to: 999,
         filters: { owner_id: ownerId },
       });
-      assert.deepEqual(calls.rangeCalls[1], {
+      assert.deepEqual(registryCalls[1], {
         table: 'abrechnung_artefakt_version',
         from: 1000,
         to: 1999,

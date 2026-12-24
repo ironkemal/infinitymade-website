@@ -3,7 +3,7 @@
 > Üretim: 2026-12-24 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**8237 fonksiyon** (8097 JS · 113 bash · 27 ps1) · 970 dosya · 41 sidebar modülü
+**8251 fonksiyon** (8111 JS · 113 bash · 27 ps1) · 971 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -13,7 +13,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `profiles` — 28 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · profiles:update
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · profiles:update
 
 **Yol 2 — `zaehlerAbgleichen()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `zaehlerAbgleichen()` — [api-backend/merkez-istemci/lizenz-zaehler.js:54](api-backend/merkez-istemci/lizenz-zaehler.js#L54-L79) · 26 satır · profiles:update
@@ -116,7 +116,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `akteNachAnnahme()` — [api-backend/booking/lead-aus-anfrage.js:126](api-backend/booking/lead-aus-anfrage.js#L126-L140) · 15 satır · bookings:update
 
 **Yol 3 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · bookings:delete
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · bookings:delete
 
 **Yol 4 — `openBookingActionModal()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `openBookingActionModal()` — [dashboard.js:2354](dashboard.js#L2354-L2732) · 379 satır · bookings:update
@@ -169,7 +169,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kostentraegerIkZurueckschreiben()` — [api-backend/billing/utils/kostentraeger-frisch.js:154](api-backend/billing/utils/kostentraeger-frisch.js#L154-L177) · 24 satır · prescriptions:update
 
 **Yol 3 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · prescriptions:delete
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · prescriptions:delete
 
 **Yol 4 — `createDokumentMailRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createDokumentMailRouter()` — [api-backend/routes/dokument-mail.js:126](api-backend/routes/dokument-mail.js#L126-L516) · 391 satır · prescriptions:update
@@ -211,7 +211,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `leadAlsGebuchtMarkieren()` — [api-backend/booking/lead-aus-anfrage.js:95](api-backend/booking/lead-aus-anfrage.js#L95-L101) · 7 satır · leads:update
 
 **Yol 3 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · leads:delete, leads:update
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · leads:delete, leads:update
 
 **Yol 4 — `handleDirectAusfallrechnung()`** · Ekran: _UI yolu çözülemedi_
 - `handleDirectAusfallrechnung()` — [dashboard.js:3372](dashboard.js#L3372-L3518) · 147 satır · leads:update
@@ -242,7 +242,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `businesses` — 7 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · businesses:update
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · businesses:update
 
 **Yol 2 — `createCockpitSalesRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createCockpitSalesRouter()` — [api-backend/routes/cockpit-sales.js:355](api-backend/routes/cockpit-sales.js#L355-L1211) · 857 satır · businesses:insert
@@ -361,7 +361,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `employee_business_assignments` — 5 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · employee_business_assignments:delete
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · employee_business_assignments:delete
 
 **Yol 2 — `renderOtherStandortEmps()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `renderOtherStandortEmps()` — [dashboard.js:8621](dashboard.js#L8621-L8706) · 86 satır · employee_business_assignments:upsert
@@ -378,7 +378,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `employee_services` — 4 bağımsız yazma yolu
 
 **Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · employee_services:delete
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · employee_services:delete
 
 **Yol 2 — `loadEmpServices()`** · Ekran: _UI yolu çözülemedi_
 - `loadEmpServices()` — [dashboard.js:9226](dashboard.js#L9226-L9315) · 90 satır · employee_services:insert, employee_services:delete
@@ -533,6 +533,17 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 3 — `createMailversandRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createMailversandRouter()` — [api-backend/routes/mailversand.js:141](api-backend/routes/mailversand.js#L141-L365) · 225 satır · praxis_mailversand:upsert, praxis_mailversand:update
 
+### `prescription_documents` — 3 bağımsız yazma yolu
+
+**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · prescription_documents:delete
+
+**Yol 2 — `speichereBeleg()`** · Ekran: _UI yolu çözülemedi_
+- `speichereBeleg()` — [module/rezept-beleg.js:110](module/rezept-beleg.js#L110-L135) · 26 satır · prescription_documents:insert
+
+**Yol 3 — `ladeLhbNachweisHoch()`** · Ekran: _UI yolu çözülemedi_
+- `ladeLhbNachweisHoch()` — [module/verordnung-nachweis.js:119](module/verordnung-nachweis.js#L119-L158) · 40 satır · prescription_documents:insert
+
 ### `rooms` — 3 bağımsız yazma yolu
 
 **Yol 1 — `speichereRaum()`** · Ekran: _UI yolu çözülemedi_
@@ -595,14 +606,6 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 2 — `feiertageKnopf()`** · Ekran: _UI yolu çözülemedi_
 - `feiertageKnopf()` — [module/feiertage-knopf.js:39](module/feiertage-knopf.js#L39-L102) · 64 satır · custom_days:upsert
-
-### `employee_scope_overrides` — 2 bağımsız yazma yolu
-
-**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · employee_scope_overrides:delete
-
-**Yol 2 — `saveEmpPermissions()`** · Ekran: _UI yolu çözülemedi_
-- `saveEmpPermissions()` — [dashboard.js:8845](dashboard.js#L8845-L8886) · 42 satır · employee_scope_overrides:delete, employee_scope_overrides:insert
 
 ## Çift render adayları — aynı DOM id'ye HTML basan, birbirini çağırmayan fonksiyonlar
 

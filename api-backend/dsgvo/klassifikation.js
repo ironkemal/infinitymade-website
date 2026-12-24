@@ -362,7 +362,11 @@ export const TABELLEN = [
     anmerkung: 'Terminanfragen aus Online-Buchung',
     // legal-de 09.10.2026 / onprem O-182: nicht angenommene Anfragen nach 6 Monaten weg
     // (dsgvo/fristen.js). approved bleibt — der Termin steht in bookings.
-    loeschfrist: { monate: 6, feld: 'created_at', status: ['declined', 'cancelled', 'pending'] },
+    loeschfrist: {
+      monate: 6, feld: 'created_at', status: ['declined', 'cancelled', 'pending'],
+      // Beilage `<owner_id>/anfragen/<id>.<endung>` geht vor ihrer Zeile (Art. 5 Abs. 1 lit. e DSGVO, guvenlik S-99).
+      datei: { bucket: 'patient-documents', spalte: 'dokument_pfad', ordner: 'anfragen' },
+    },
   },
   {
     table: 'patients',

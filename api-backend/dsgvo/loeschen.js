@@ -288,16 +288,14 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   const unbehandelteVoIds = new Set();
 
   try {
-    const { data: vos, error: voErr } = await supabase
+    const vos = await alleNachId(() => supabase
       .from('prescriptions')
       .select('id, belegnummer, abrechnung_id, abrechnung_status, extern_abgerechnet_am, zuzahlung_kassiert_am, zuzahlung_kassiert_eur, status')
-      .eq('owner_id', ownerId);
-
-    if (voErr) throw voErr;
+      .eq('owner_id', ownerId));
 
     /** @type {string[]} */
     const kandidaten = [];
-    for (const vo of vos || []) {
+    for (const vo of vos) {
       // Kassierte Zuzahlung = Beleg; in_therapy/completed/billed = Behandlung begonnen/abgerechnet.
       if (vo.belegnummer || vo.abrechnung_id || vo.abrechnung_status || vo.extern_abgerechnet_am
         || vo.zuzahlung_kassiert_am || Number(vo.zuzahlung_kassiert_eur || 0) > 0
@@ -317,15 +315,15 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
        */
       async function pruefeRelation(tabelle, spalte, filterExtra = null) {
         try {
-          let q = supabase.from(tabelle).select(spalte).in(spalte, kandidaten);
-          if (filterExtra) {
-            for (const [k, v] of Object.entries(filterExtra)) q = q.eq(k, v);
-          }
-          const { data: rows, error } = await q;
-          // supabase-js wirft nicht, es liefert { error } — ein Fehler darf NIE zu
-          // „unbehandelt → löschen" führen. Fail-closed: alle Kandidaten gelten als behandelt.
-          if (error) throw error;
-          if (rows) {
+          // Ein Fehler darf NIE zu „unbehandelt → löschen" führen. Fail-closed: alleNachId wirft beim
+          // ersten Lesefehler, dann gelten alle Kandidaten als behandelt.
+          for (let i = 0; i < kandidaten.length; i += 100) {
+            const teil = kandidaten.slice(i, i + 100);
+            const rows = await alleNachId(() => {
+              let q = supabase.from(tabelle).select(`id, ${spalte}`).in(spalte, teil);
+              for (const [k, v] of Object.entries(filterExtra || {})) q = q.eq(k, v);
+              return q;
+            });
             for (const r of rows) {
               const val = r[spalte];
               if (val) behandelteVoIds.add(val);
@@ -437,9 +435,12 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   if (unbehandelteVoIds.size > 0) {
     const unbIds = Array.from(unbehandelteVoIds);
     try {
-      await supabase.from('prescription_documents').delete().in('prescription_id', unbIds);
-      const { error: voDelErr } = await supabase.from('prescriptions').delete().in('id', unbIds);
-      if (voDelErr) throw voDelErr;
+      for (let i = 0; i < unbIds.length; i += 100) {
+        const teil = unbIds.slice(i, i + 100);
+        await supabase.from('prescription_documents').delete().in('prescription_id', teil);
+        const { error: voDelErr } = await supabase.from('prescriptions').delete().in('id', teil);
+        if (voDelErr) throw voDelErr;
+      }
       log.push({ step: 'delete:prescriptions:unbehandelt', ok: true, anzahl: unbIds.length });
     } catch (err) {
       console.error('[dsgvo-loeschen] Loeschen unbehandelter Rezepte fehlgeschlagen:', /** @type {Error} */ (err).message);
@@ -456,37 +457,36 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   //     Scheitert eine Bezugsabfrage: KEIN Termin wird gelöscht.
   try {
     const geschuetzt = new Set();
-    const bezug = async (/** @type {string} */ tbl, select = 'booking_id', filter = 'owner_id') => {
-      const { data, error } = await supabase.from(tbl).select(select)
-        .eq(filter, ownerId).not('booking_id', 'is', null);
-      if (error) throw new Error(`${tbl}: ${error.message}`);
-      for (const r of data || []) geschuetzt.add(r.booking_id);
+    const bezug = async (/** @type {string} */ tbl, select = 'id, booking_id', filter = 'owner_id') => {
+      const rows = await alleNachId(() => supabase.from(tbl).select(select)
+        .eq(filter, ownerId).not('booking_id', 'is', null));
+      for (const r of rows) geschuetzt.add(r.booking_id);
     };
     await bezug('booking_status_korrekturen');
     await bezug('fahrten');
     await bezug('ausfallrechnungen');
     await bezug('pat_fussbefund');
     await bezug('behandlungsnotizen');
-    await bezug('prescription_sessions', 'booking_id,prescriptions!inner(owner_id)', 'prescriptions.owner_id');
+    await bezug('prescription_sessions', 'id,booking_id,prescriptions!inner(owner_id)', 'prescriptions.owner_id');
 
-    const { data: termine, error: tErr } = await supabase
-      .from('bookings').select('id, group_parent_id, verordnung_id').eq('owner_id', ownerId);
-    if (tErr) throw new Error(`bookings: ${tErr.message}`);
-    for (const t of termine || []) {
-      if (t.verordnung_id && behandelteVoIds.has(t.verordnung_id)) geschuetzt.add(t.id);
+    const termine = await alleNachId(() => supabase
+      .from('bookings').select('id, group_parent_id, verordnung_id').eq('owner_id', ownerId));
+    for (const t of termine) {
+      // Auch eine Verordnung, die erst nach der Einstufung dazukam, schützt ihren Termin.
+      if (t.verordnung_id && !unbehandelteVoIds.has(t.verordnung_id)) geschuetzt.add(t.id);
     }
     // Eltern geschützter Kinder schützen, sonst nimmt CASCADE das Kind mit.
     let gewachsen = true;
     while (gewachsen) {
       gewachsen = false;
-      for (const t of termine || []) {
+      for (const t of termine) {
         if (geschuetzt.has(t.id) && t.group_parent_id && !geschuetzt.has(t.group_parent_id)) {
           geschuetzt.add(t.group_parent_id);
           gewachsen = true;
         }
       }
     }
-    const zuLoeschen = (termine || []).map((/** @type {{ id: string }} */ t) => t.id).filter((/** @type {string} */ id) => !geschuetzt.has(id));
+    const zuLoeschen = termine.map((/** @type {{ id: string }} */ t) => t.id).filter((/** @type {string} */ id) => !geschuetzt.has(id));
     for (let i = 0; i < zuLoeschen.length; i += 200) {
       const { error: bErr } = await supabase.from('bookings').delete().in('id', zuLoeschen.slice(i, i + 200));
       if (bErr) throw new Error(`bookings delete: ${bErr.message}`);
@@ -612,14 +612,10 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
   // ── 5. leads (Patientenstamm) ───────────────────────────────────────────────
   // Ohne jeden Bezug loeschen; mit verbliebenem Bezug minimieren (reine Personenmerkmale NULLen)
   try {
-    const { data: leadRows, error: lErr } = await supabase
-      .from('leads')
-      .select('id')
-      .eq('owner_id', ownerId);
+    const leadRows = await alleNachId(() => supabase
+      .from('leads').select('id').eq('owner_id', ownerId));
 
-    if (lErr) throw lErr;
-
-    for (const lead of leadRows || []) {
+    for (const lead of leadRows) {
       let hatBezug = false;
 
       for (const [tbl, col] of LEAD_BEZUEGE) {
@@ -845,6 +841,32 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
 }
 
 /**
+ * Alle Zeilen einer Abfrage, die über Behalten oder Löschen entscheidet (guvenlik S-98). PostgREST endet still bei
+ * 1000 Zeilen. Geblättert wird über die letzte `id`, nicht über den Versatz (`alleSeiten`): das Team kann während
+ * der Löschung noch schreiben, und eine gelöschte Zeile ließe sonst eine andere überspringen.
+ * Wirft beim ersten Lesefehler: nie eine Teilmenge.
+ * @param {() => any} baue Abfrage mit `id` in der Auswahl, ohne Sortierung und Bereich
+ * @returns {Promise<any[]>}
+ */
+async function alleNachId(baue) {
+  /** @type {any[]} */
+  const zeilen = [];
+  /** @type {string | number | null} */
+  let nach = null;
+  while (true) {
+    /** @type {any} */
+    const seite = nach === null ? baue() : baue().gt('id', nach);
+    const { data, error } = await seite.order('id').limit(1000);
+    if (error) throw error;
+    if (!data?.length) return zeilen;
+    const letzte = data[data.length - 1].id;
+    if (letzte == null || letzte === nach) throw new Error('Blättern ohne eindeutige id');
+    zeilen.push(...data);
+    nach = letzte;
+  }
+}
+
+/**
  * Raeumt Storage-Objekte fuer einen geloeschten Mandanten auf.
  * @param {any} supabase
  * @param {string} ownerId
@@ -869,45 +891,42 @@ export async function bereinigeStorage(supabase, ownerId, unerwartet, log, nonRe
         continue;
       }
 
-      const behaltenePfade = new Set();
-
-      for (const [tabelle, spalte] of b.pfadQuellen) {
-        const { data: rows, error: qErr } = await supabase
-          .from(tabelle)
-          .select(spalte)
-          .eq('owner_id', ownerId)
-          .not(spalte, 'is', null);
-        // Unvollständige Behalten-Liste = im Zweifel liegen lassen (guvenlik S-32).
-        if (qErr) throw new Error(`${tabelle}.${spalte}: ${qErr.message}`);
-        for (const r of rows || []) {
-          if (r[spalte]) behaltenePfade.add(r[spalte]);
-        }
-      }
-
       if (supabase.storage?.from) {
         const bucketClient = supabase.storage.from(b.bucket);
         /** @type {string[]} */
-        const zuLoeschendeDateien = [];
+        const vorhandene = [];
 
         /** @param {string} prefix */
         async function listRekursiv(prefix) {
-          const { data: items, error } = await bucketClient.list(prefix, { limit: 1000 });
-          if (error) throw new Error(`list ${prefix}: ${error.message}`);
-          if (!items) return;
+          // Erst alles auflisten, gelöscht wird danach: der Versatz bleibt stabil.
+          for (let offset = 0; ; offset += 1000) {
+            const { data: items, error } = await bucketClient.list(prefix, { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } });
+            if (error) throw new Error(`list: ${error.message}`);
 
-          for (const item of items) {
-            const itemPath = prefix ? `${prefix}/${item.name}` : item.name;
-            if (item.id === null) {
-              await listRekursiv(itemPath);
-            } else {
-              if (b.bucket === 'avatars' || !behaltenePfade.has(itemPath)) {
-                zuLoeschendeDateien.push(itemPath);
+            for (const item of items || []) {
+              const itemPath = prefix ? `${prefix}/${item.name}` : item.name;
+              if (item.id === null) {
+                await listRekursiv(itemPath);
+              } else {
+                vorhandene.push(itemPath);
               }
             }
+            if (!items || items.length < 1000) return;
           }
         }
 
         await listRekursiv(ownerId);
+
+        // Behalten-Liste erst NACH dem Auflisten lesen: Eine Datei, die das Team währenddessen hochlädt, hat dann
+        // ihren Eintrag schon oder steht nicht in `vorhandene`. Unvollständige Liste = im Zweifel liegen lassen
+        // (guvenlik S-32, S-98): ein Lesefehler wirft.
+        const behaltenePfade = new Set();
+        for (const [tabelle, spalte] of b.pfadQuellen) {
+          const rows = await alleNachId(() => supabase
+            .from(tabelle).select(`id, ${spalte}`).eq('owner_id', ownerId).not(spalte, 'is', null));
+          for (const r of rows) behaltenePfade.add(r[spalte]);
+        }
+        const zuLoeschendeDateien = vorhandene.filter((p) => b.bucket === 'avatars' || !behaltenePfade.has(p));
 
         for (let i = 0; i < zuLoeschendeDateien.length; i += 100) {
           const chunk = zuLoeschendeDateien.slice(i, i + 100);
