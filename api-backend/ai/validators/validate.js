@@ -18,6 +18,7 @@ import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules } from './catalog.js'
 
 /**
  * @typedef {object} RezeptEingabe
+ * @property {string | null} [frequenz]
  * @property {string | ReadonlyArray<unknown> | null} [icd10]
  * @property {string | null} [diagnosegruppe]
  * @property {number | string | null} [anzahl_einheiten]
@@ -50,6 +51,7 @@ import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules } from './catalog.js'
  * @property {number} [heuristic_max]
  * @property {string[]} [allowed]
  * @property {string} [hinweis]
+ * @property {boolean} [nur_hinweis]  Bedingung zur Kenntnis, macht keinen Entwurf
  * @property {string} [diagnosegruppe]
  * @property {string[]} [affected_codes]
  * @property {string[]} [hints]

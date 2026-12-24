@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beginRezeptSpeicherlauf } from './rezept-speicher-riegel.js';
 import { zeigeBestaetigungsDialog } from './bestaetigungs-dialog.js';
+import { entwurfMeldung } from './verordnung-maske.js';
 
 // A minimal DOM contract keeps these race tests below the browser layer. No
 // timers, network, global document changes or data shared between tests.
@@ -80,7 +81,7 @@ function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfi
     showToast:(text,kind)=>toasts.push({text,kind}),
     resolveArzt:async()=>{counts.doctor++;onDoctor?.(m);return {arzt_id:'synthetic-doctor'};},
     toastArztErgebnis:()=>{},nurIcdKode:value=>value,
-    behandlungsbeginnFrist:()=> '2026-12-01',bgHinweiseAusMaske:()=>[],maskeIstKasse:()=>true,
+    behandlungsbeginnFrist:()=> '2026-12-01',bgHinweiseAusMaske:()=>[],maskeIstKasse:()=>true,entwurfMeldung,
     podoArztHinweise:()=>({hinweise:[],satz:''}),kartenIkHinweise:()=>[],
     icdSpeicherHinweise:async()=>{entered.resolve();return delayWarnings?warnings.promise:[];},
     icdMehrAlsEinKodeJeFeld:()=>false,t:key=>key,showConfirmModal:showConfirmation || (async()=>true),

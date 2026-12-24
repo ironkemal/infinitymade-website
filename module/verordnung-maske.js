@@ -924,7 +924,7 @@ export async function schreibeVerordnung(supabase, v) {
       sitzungen: [],
       veraendert: false,
     };
-    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, items: nutzlast.heilmittel_items || null };
+    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], items: nutzlast.heilmittel_items || null };
   }
 
   // AENDERN laeuft seit Ops #289 auch ueber den Server — derselbe Grund wie
@@ -963,7 +963,7 @@ export async function schreibeVerordnung(supabase, v) {
     }
   }
 
-  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, items: nutzlast.heilmittel_items || null };
+  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], items: nutzlast.heilmittel_items || null };
 }
 
 /**
@@ -1002,4 +1002,18 @@ export function pruefeSertHeilmittelFehler({ istEntwurf = false } = {}) {
     istEntwurf,
   });
   return res.fehler;
+}
+
+/**
+ * Satz nach dem Speichern als Entwurf. Hat der Server die Verordnung von sich
+ * aus zum Entwurf gemacht (die Maske hatte nichts zu beanstanden), muss der
+ * Grund dastehen — sonst sucht die Praxis vergeblich, was fehlt.
+ *
+ * @param {{entwurfGruende?: string[]}|null} rx  Ergebnis von `schreibeVerordnung`
+ * @param {boolean} [bekannt=false]  true: die Lücken standen schon im Dialog davor
+ * @returns {string}
+ */
+export function entwurfMeldung(rx, bekannt = false) {
+  const gruende = bekannt ? [] : (rx?.entwurfGruende || []);
+  return gruende.length ? `Als Entwurf gespeichert: ${gruende.join(' ')}` : 'Verordnung als Entwurf gespeichert — bitte ergänzen und erneut prüfen.';
 }

@@ -435,3 +435,21 @@ export function entlassFelderAusRezept(rezept = {}) {
 export function ermittleGueltigBis(computed) {
   return computed?.gueltig_bis || computed?.latest_start_date || null;
 }
+
+/** Warnungen, die nur eine Bedingung in Erinnerung rufen. Sie lassen sich in
+ *  der Maske durch keine Eingabe ausräumen — würden sie die Verordnung zum
+ *  Entwurf machen, käme sie aus diesem Stand nie wieder heraus. */
+const NUR_HINWEIS = new Set(['LHB_HINT', 'BLANKO_HINT', 'ZUZAHLUNG_BEFREIT']);
+
+/**
+ * Entwurf oder bestätigt? Eine Regel für ANLEGEN (`POST /api/rezept/confirm`)
+ * und ÄNDERN (`PATCH /api/rezept/:id`). Lücken dürfen gespeichert werden,
+ * gelten aber nie als Bestätigung.
+ *
+ * @param {{proceedAnyway?: unknown, validation: {ok: boolean, blockers?: Array<{code: string, msg: string}>, warnings?: Array<{code: string, msg: string, nur_hinweis?: boolean}>}}} p
+ * @returns {{entwurf: boolean, gruende: string[]}} `gruende` in Worten für die Oberfläche
+ */
+export function entwurfStand({ proceedAnyway, validation }) {
+  const offen = [...(validation.blockers || []), ...(validation.warnings || []).filter(w => !w.nur_hinweis && !NUR_HINWEIS.has(w.code))];
+  return { entwurf: !!proceedAnyway || !validation.ok || offen.length > 0, gruende: offen.map(b => b.msg) };
+}

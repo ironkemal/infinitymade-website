@@ -17,6 +17,38 @@ import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
 /**
+ * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
+ * „alle 2 Wochen" → 0,5). `null` heißt nicht lesbar — dann wird nicht geraten.
+ * @param {string|null|undefined} text
+ * @returns {number|null}
+ */
+export function hoechsteFrequenzProWoche(text) {
+  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').trim();
+  const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/);
+  if (span) return Number(span[1]) > 0 ? 1 / Number(span[1]) : null;
+  const m = t.match(/(\d+)\s*(?:(?:-|bis)\s*(\d+))?\s*(?:x|mal)?\s*(pro woche|in der woche|w[oö]chentl|\/\s*woche|w\b|pro monat|im monat|monatl)/);
+  if (!m) return /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
+  const n = Math.max(Number(m[1]), Number(m[2]) || 0);
+  if (!n) return null;
+  return /monat/.test(m[3]) ? n / 4 : n;
+}
+
+/**
+ * Altersgrenze aus dem Hinweistext der Diagnoseliste gegen den Ausstellungstag.
+ * @param {string|null|undefined} hinweis
+ * @param {string|null|undefined} geburt  JJJJ-MM-TT
+ * @param {string|null|undefined} ausgestellt  JJJJ-MM-TT
+ * @returns {boolean|null} `null`: keine Altersgrenze im Text oder Datum fehlt
+ */
+export function altersKriteriumErfuellt(hinweis, geburt, ausgestellt) {
+  const m = String(hinweis || '').match(/(bis zum|ab) vollendete[nm] (\d+)\. Lebensjahr/i);
+  const g = String(geburt || '').slice(0, 10), a = String(ausgestellt || '').slice(0, 10);
+  if (!m || !/^\d{4}-\d\d-\d\d$/.test(g) || !/^\d{4}-\d\d-\d\d$/.test(a)) return null;
+  const alter = Number(a.slice(0, 4)) - Number(g.slice(0, 4)) - (a.slice(5) < g.slice(5) ? 1 : 0);
+  return m[1].toLowerCase() === 'ab' ? alter >= Number(m[2]) : alter < Number(m[2]);
+}
+
+/**
  * @typedef {import('./validate.js').RezeptEingabe} RezeptEingabe
  * @typedef {import('./validate.js').ValidatorBefund} ValidatorBefund
  */
@@ -69,12 +101,26 @@ export function validateLhbBvb(rezept) {
       code: 'LHB_BVB_HINWEIS',
       msg: `Bedingung der LHB/BVB-Anerkennung für ${rezept.icd10}: "${entry.hinweis}". Bitte sicherstellen, dass diese Bedingung erfüllt ist (z. B. Akutereignis-Datum prüfen).`,
       field: 'icd10',
-      hinweis: entry.hinweis
+      hinweis: entry.hinweis,
+      nur_hinweis: true
     });
   }
 
   const dgMeta = getDiagnosegruppe(rezept.diagnosegruppe || entry.diagnosegruppen[0]);
   const anzahl = Number(rezept.anzahl_einheiten) || 0;
+
+  // Das Alterskriterium ist als einziger Teil des Hinweises bindend und aus dem Geburtsdatum
+  // berechenbar (HeilM-RL § 7 Abs. 7 S. 2–3, maßgeblich ist der Ausstellungstag).
+  if (!hasDgMismatch && dgMeta?.hoechstmenge != null && anzahl > dgMeta.hoechstmenge
+      && altersKriteriumErfuellt(entry.hinweis, rezept.patient_geburtsdatum, rezept.ausstellungsdatum) === false) {
+    warnings.push({
+      code: 'LHB_BVB_ALTER',
+      msg: `${rezept.icd10} gilt nur unter der Altersbedingung „${entry.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${dgMeta.hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
+      field: 'anzahl_einheiten',
+      max_allowed: dgMeta.hoechstmenge,
+      regulation: 'HeilM-RL § 7 Abs. 7 S. 2–3'
+    });
+  }
   let maxSessions = null;
 
   if (hasDgMismatch) {
@@ -98,23 +144,25 @@ export function validateLhbBvb(rezept) {
       });
     }
   } else {
-    // Compute max sessions: 12 weeks × frequency hint upper bound from DG metadata
-    if (dgMeta?.frequency_hint) {
-      const m = dgMeta.frequency_hint.match(/(\d+)\s*-\s*(\d+)\s*x\s*w/i);
-      if (m) {
-        const maxFreqPerWeek = parseInt(m[2], 10);
-        maxSessions = MAX_WEEKS_PER_VERORDNUNG * maxFreqPerWeek;
-      }
-    }
-    maxSessions = maxSessions || (dgMeta?.orientierende_menge ?? 36);
+    // HeilM-RL § 7 Abs. 6 S. 3–4: 12 Wochen × höchste VERORDNETE Frequenz. Bis 24.12.2026
+    // stand hier die Frequenzempfehlung des Katalogs — „1x pro Woche, 30 Einheiten" ging
+    // ohne Wort durch. Unter die Regelhöchstmenge sinkt die Grenze nie: die gilt auch ohne LHB/BVB.
+    const proWoche = hoechsteFrequenzProWoche(rezept.frequenz);
+    const regelMenge = dgMeta?.hoechstmenge ?? 0;
+    maxSessions = proWoche ? Math.max(Math.ceil(MAX_WEEKS_PER_VERORDNUNG * proWoche), regelMenge) : null;
+    const katalogFreq = hoechsteFrequenzProWoche(dgMeta?.frequency_hint);
+    if (maxSessions === null && katalogFreq) maxSessions = Math.max(MAX_WEEKS_PER_VERORDNUNG * katalogFreq, regelMenge);
 
-    if (anzahl > maxSessions) {
+    if (maxSessions !== null && anzahl > maxSessions) {
       warnings.push({
         code: 'OVER_12_WEEKS_HEURISTIC',
-        msg: `Bei LHB/BVB sind bis zu 12 Wochen Behandlungsmenge je Verordnung zulässig. Bei der hinterlegten Frequenz ergibt das ca. ${maxSessions} Einheiten. Angegeben: ${anzahl}. Bitte ärztliche Bestätigung sichern.`,
-        field: 'anzahl_einheiten',
+        msg: proWoche
+          ? `Bei langfristigem Heilmittelbedarf und besonderem Verordnungsbedarf ist je Verordnung höchstens die Menge für 12 Wochen zulässig. Bei der verordneten Frequenz sind das ${maxSessions} Einheiten, angegeben sind ${anzahl}.`
+          : `Die Frequenz der Verordnung fehlt oder ist nicht lesbar. Je Verordnung ist höchstens die Menge für 12 Wochen zulässig, nach der Empfehlung des Heilmittelkatalogs ${maxSessions} Einheiten (angegeben: ${anzahl}).`,
+        field: proWoche ? 'anzahl_einheiten' : 'frequenz',
         heuristic_max: maxSessions,
-        regulation: 'KBV PraxisWissen Heilmittel 2026 — LHB/BVB-Regel'
+        regulation: 'HeilM-RL § 7 Abs. 6 S. 3–4',
+        ...(proWoche ? {} : { nur_hinweis: true })
       });
     } else if (anzahl <= 0) {
       blockers.push({

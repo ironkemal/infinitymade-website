@@ -5,7 +5,7 @@ import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mo
 import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261223kd1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261010zc';
-import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261223kd1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261123rt1';
+import { mountKiEinstellungen } from './module/ki-einstellungen.js?v=20261223kd1'; import { mountSystemstatus } from './module/systemstatus.js?v=20261124st1'; import { kanalStatusBehandler } from './module/realtime-status.js?v=20261224ph1';
 import { runMailDraftInUi, requestKiTask, makeKiUiDependencies, refreshKiControls } from './module/ki-client.js?v=20261222ki1'; import { mountComposeMailKi } from './module/mail-ki.js?v=20261223kb1';
 import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261223kd1';
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
@@ -65,13 +65,13 @@ import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
 import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261117p33';
-import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261222h1';
+import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261224ph1';
 import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261214p1';
 import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261214p1';
 import { montiereVerordnungPruefen, pruefeMaske } from './module/verordnung-pruefen-knopf.js?v=20261021f';
 // Die Muster-13-Maske gibt es genau EINMAL. Sie wohnt im Rezept-Modal und zieht in die untere Hälfte der Seite „Verordnungen" um, wenn dort eine gespeicherte Verordnung aufgeschlagen wird (module/verordnung-maske.js).
-import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, istVeraendert, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse }
-  from './module/verordnung-maske.js?v=20261222h1'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
+import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, istVeraendert, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse, entwurfMeldung }
+  from './module/verordnung-maske.js?v=20261224ph1'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
 import { behandlungsbeginnFrist } from './module/heilmittel-fristen.js?v=20261121f01';
 import { istLokalerRezepttextAktiv, pruefeBarcodeBestaetigung } from './module/rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { beginRezeptSpeicherlauf } from './module/rezept-speicher-riegel.js?v=20261214b1';
@@ -115,7 +115,7 @@ import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from 
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck } from './module/termin-dauer.js?v=20260903b';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261214g3';
-import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261214g8';
+import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261224ph1';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
 import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
@@ -12253,13 +12253,13 @@ async function saveRezept() {
       // steht dort und würde beim Neuzeichnen umziehen — sichtbar als
       // Aufblitzen, und der Cursor wäre weg. Die Liste oben zieht über das
       // Signal nach, die Markierungen an den Feldern über die Nachprüfung.
-      if (sitzAbgl?.fehler) showToast('Verordnung gespeichert, aber Sitzungen konnten nicht angelegt werden. Bitte erneut öffnen und speichern.', 'warning', 10000); else showToast(entwurf ? 'Verordnung als Entwurf gespeichert — bitte ergänzen und erneut prüfen.' : 'Verordnung aktualisiert ✓', 'success');
+      if (sitzAbgl?.fehler) showToast('Verordnung gespeichert, aber Sitzungen konnten nicht angelegt werden. Bitte erneut öffnen und speichern.', 'warning', 10000); else showToast(entwurf ? entwurfMeldung(rx, overridden) : 'Verordnung aktualisiert ✓', 'success');
       emit('verordnungen:changed', { id: editId });
       pruefeMaske(supabase, 'muster13').catch(() => {});
     } else {
       const warScan = !!scanHerkunft(); closeModal('rezeptModal');
       const tb = entwurf ? null : await bindeAnTerminNachAnlage(supabase, { ownerId, rxId: rx.id, patientId: patId, emit });
-      if (sitzAbgl?.fehler) showToast('Verordnung gespeichert, aber Sitzungen konnten nicht angelegt werden. Bitte erneut öffnen und speichern.', 'warning', 10000); else showToast(entwurf ? 'Verordnung als Entwurf gespeichert — bitte ergänzen und erneut prüfen.' : tb?.meldung ? 'Verordnung gespeichert ✓ · ' + tb.meldung : 'Verordnung gespeichert ✓', tb?.warnung ? 'warning' : 'success');
+      if (sitzAbgl?.fehler) showToast('Verordnung gespeichert, aber Sitzungen konnten nicht angelegt werden. Bitte erneut öffnen und speichern.', 'warning', 10000); else showToast(entwurf ? entwurfMeldung(rx, overridden) : tb?.meldung ? 'Verordnung gespeichert ✓ · ' + tb.meldung : 'Verordnung gespeichert ✓', tb?.warnung ? 'warning' : 'success');
       if (!entwurf && warScan && !tb?.podo) {
         const vorgabe = terminVorgabeAusMaske({ prescriptionId: rx.id, patientId: patId });
         window._physioFlow = vorgabe;

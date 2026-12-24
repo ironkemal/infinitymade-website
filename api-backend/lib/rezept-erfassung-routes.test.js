@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
-  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch,
+  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand,
   ermittleGueltigBis } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
@@ -99,7 +99,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
   const dependencies = {
     supabase, validiereBarcodeErfassung, computedMitErfassung,
     heilmittelPositionAufloesen, kartenIkNormalisieren, artFelderAusRezept,
-    rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch,
+    rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand,
     ermittleGueltigBis,
     statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems,
     kostentraegerIkAufloesen:async()=>null,

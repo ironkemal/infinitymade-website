@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { validateRezept } from '../ai/validators/validate.js';
 import {
   heilmittelPositionAufloesen,
   kostentraegerIkAufloesen,
@@ -15,6 +16,7 @@ import {
   hatGesetzlicheZuzahlung,
   ermittleGueltigBis,
   behandlungsbeginnFuerPatch,
+  entwurfStand,
 } from './rezept-felder.js';
 
 test('behandlungsbeginnFuerPatch: leeres Feld löscht den Altsystem-Beginn nicht (H2)', () => {
@@ -564,5 +566,30 @@ test('hatGesetzlicheZuzahlung: nur Kasse/NULL/gkv, nie privat/selbstzahler/bg (g
   // Dieselbe Regel wie der §302-Riegel: was die Kasse nicht abrechnet, trägt keine gesetzliche Zuzahlung.
   for (const art of [null, 'kassen', 'gkv', 'privat', 'selbstzahler', 'bg']) {
     assert.equal(hatGesetzlicheZuzahlung({ rezeptart: art }), nichtGkvAbrechenbarMeldung({ id: 'abcdef12', rezeptart: art }) === null, String(art));
+  }
+});
+
+test('entwurfStand: LHB/BVB-Bedingung ist Hinweis, kein Entwurf; echte Warnungen und Lücken bleiben Entwurf', () => {
+  const hinweis = { code: 'LHB_BVB_HINWEIS', msg: 'Bedingung …', nur_hinweis: true };
+  const menge = { code: 'OVER_HOECHSTMENGE', msg: 'Höchstmenge überschritten.' };
+  assert.deepEqual(entwurfStand({ validation: { ok: true, warnings: [hinweis] } }), { entwurf: false, gruende: [] });
+  assert.deepEqual(entwurfStand({ validation: { ok: true, warnings: [hinweis, menge] } }), { entwurf: true, gruende: [menge.msg] });
+  assert.equal(entwurfStand({ validation: { ok: false, blockers: [{ code: 'X', msg: 'Lücke' }] } }).gruende[0], 'Lücke');
+  assert.equal(entwurfStand({ proceedAnyway: true, validation: { ok: true } }).entwurf, true);
+  assert.equal(entwurfStand({ validation: { ok: true } }).entwurf, false);
+});
+
+test('entwurfStand mit dem echten Validator: Kind, Schulter und Langfristbedarf werden bestätigt', () => {
+  const basis = { therapiebereich: 'physio', ausstellungsdatum: '2026-12-21', anzahl_einheiten: 6, frequenz: '1x pro Woche', heilmittel: 'KG' };
+  /** @type {Array<[string, string, object]>} */
+  const faelle = [
+    ['Kind', 'ZUZAHLUNG_BEFREIT', { icd10: 'M54.5', diagnosegruppe: 'WS', patient_geburtsdatum: '2016-05-05' }],
+    ['Schulter', 'BLANKO_HINT', { icd10: 'M75.1', diagnosegruppe: 'EX', patient_geburtsdatum: '1970-05-05' }],
+    ['Skoliose', 'LHB_BVB_HINWEIS', { icd10: 'M41.12', diagnosegruppe: 'WS', is_lhb_bvb: true, patient_geburtsdatum: '2016-05-05' }],
+  ];
+  for (const [name, code, extra] of faelle) {
+    const validation = validateRezept({ ...basis, ...extra });
+    assert.ok(validation.warnings.some(w => w.code === code), `${name}: ${code} erwartet, war ${validation.warnings.map(w => w.code)}`);
+    assert.deepEqual(entwurfStand({ validation }), { entwurf: false, gruende: [] }, name);
   }
 });

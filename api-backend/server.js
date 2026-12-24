@@ -65,7 +65,7 @@ import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
-import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand } from './lib/rezept-felder.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
@@ -2690,8 +2690,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     const validation = validateRezept(rezeptForValidator);
 
     const rezeptTyp = rezept.is_blanko ? 'blanko' : (rezept.is_lhb_bvb ? 'lhb_bvb' : 'standard');
-    // Lücken dürfen gespeichert werden, gelten aber nie als Bestätigung.
-    const entwurf = !!proceed_anyway || !validation.ok || !!validation.warnings?.length;
+    const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
 
     // --- Kostenträger-IK und Heilmittel-Position: seit Ops #289 in
     // ./lib/rezept-felder.js, weil `PATCH /api/rezept/:id` (ÄNDERN) dieselbe
@@ -2793,6 +2792,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
       arzt_id: arztId,
       rezept_typ: rezeptTyp,
       status: entwurf ? 'parsed' : 'confirmed',
+      entwurf_gruende: entwurfGruende,
       validation
     });
   } catch (err) {
@@ -2991,7 +2991,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
     const arztId = arztResult.id;
 
-    const entwurf = !!proceed_anyway || !validation.ok || !!validation.warnings?.length;
+    const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
     const status = entwurf ? 'parsed' : (bestehend.status === 'parsed' ? 'confirmed' : bestehend.status);
     const patch = {
       ...(status ? { status } : {}),
@@ -3082,6 +3082,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       arzt_id: arztId,
       status,
       updated_at: patch.updated_at,
+      entwurf_gruende: entwurfGruende,
       validation
     });
   } catch (err) {

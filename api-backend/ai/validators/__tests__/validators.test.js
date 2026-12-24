@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { validateRezept } from '../validate.js';
 import { validateStandard } from '../standardRules.js';
 import { validateBlanko } from '../blankoRules.js';
-import { validateLhbBvb } from '../lhbBvbRules.js';
+import { validateLhbBvb, hoechsteFrequenzProWoche, altersKriteriumErfuellt } from '../lhbBvbRules.js';
 import { lookupLhbBvb, lookupBlankoShoulder, heilmittelCatalog, getDiagnosegruppe } from '../catalog.js';
 import {
   FRIST_TAGE,
@@ -928,5 +928,32 @@ test('standard (Paket D): amtliche frequency_hint und orientierende_menge Werte 
   assert.equal(/** @type {Record<string, any>} */ (getDiagnosegruppe('SO5')).orientierende_menge, 18);
 });
 
+test('lhbBvb: 12-Wochen-Grenze folgt der verordneten Frequenz (HeilM-RL § 7 Abs. 6 S. 3–4)', () => {
+  const g10 = (/** @type {number} */ anzahl_einheiten, /** @type {string} */ frequenz) => validateLhbBvb({ icd10: 'G10', diagnosegruppe: 'ZN', anzahl_einheiten, frequenz, ausstellungsdatum: '2026-12-02' })
+    .warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
+  assert.equal(g10(12, '1x pro Woche'), undefined);
+  assert.equal(g10(30, '1x pro Woche')?.heuristic_max, 12);
+  assert.ok(!g10(30, '1x pro Woche')?.nur_hinweis);
+  assert.equal(g10(24, '1-2x wöchentlich'), undefined);
+  assert.equal(g10(10, 'alle 4 Wochen'), undefined, 'nie unter die Regelhöchstmenge');
+  assert.equal(g10(40, '')?.nur_hinweis, true, 'ohne lesbare Frequenz nur Hinweis');
+});
 
+test('lhbBvb: hoechsteFrequenzProWoche liest die Schreibweisen der Maske und des Katalogs', () => {
+  /** @type {Array<[string | null, number | null]>} */
+  const faelle = [['1x pro Woche', 1], ['1-3 x wöchentlich', 3], ['2–3x/Woche', 3], ['1-3xw', 3], ['1 bis 2 mal pro Woche', 2], ['alle 2 Wochen', 0.5], ['alle 4 bis 6 Wochen', 0.25], ['2x im Monat', 0.5], ['täglich', 5], ['nach Bedarf', null], ['', null]];
+  for (const [t, n] of faelle)
+    assert.equal(hoechsteFrequenzProWoche(t), n, String(t));
+});
 
+test('lhbBvb: Alterskriterium wird aus dem Geburtsdatum geprüft (HeilM-RL § 7 Abs. 7 S. 2–3)', () => {
+  const kind = 'Skoliose über 20° nach Cobb bei Kindern bis zum vollendeten 18. Lebensjahr';
+  assert.equal(altersKriteriumErfuellt(kind, '2008-12-03', '2026-12-02'), true);
+  assert.equal(altersKriteriumErfuellt(kind, '2008-12-02', '2026-12-02'), false);
+  assert.equal(altersKriteriumErfuellt('ab vollendetem 70. Lebensjahr', '1956-12-02', '2026-12-02'), true);
+  assert.equal(altersKriteriumErfuellt('ab vollendetem 70. Lebensjahr', '1970-01-01', '2026-12-02'), false);
+  assert.equal(altersKriteriumErfuellt('längstens 1 Jahr nach Akutereignis', '1970-01-01', '2026-12-02'), null);
+  const vo = (/** @type {number} */ anzahl_einheiten) => validateLhbBvb({ icd10: 'M41.12', diagnosegruppe: 'WS', anzahl_einheiten, frequenz: '1x pro Woche', patient_geburtsdatum: '1990-01-01', ausstellungsdatum: '2026-12-02' }).warnings.map(w => w.code);
+  assert.ok(vo(12).includes('LHB_BVB_ALTER'));
+  assert.ok(!vo(6).includes('LHB_BVB_ALTER'));
+});

@@ -66,3 +66,10 @@ test('schreibeVerordnung setzt nach insert _bearbeitung.id, sodass zweiter Klick
   assert.equal(calls[1].methode, 'PATCH');
   assert.equal(calls[1].pfad, '/rezept/rx-neu-123');
 });
+
+test('Entwurf vom Server nennt seinen Grund; nach dem Dialog reicht der kurze Satz', async () => {
+  const { entwurfMeldung } = await import('./verordnung-maske.js');
+  assert.match(entwurfMeldung({ entwurfGruende: ['Höchstmenge überschritten.'] }), /Höchstmenge überschritten/);
+  assert.match(entwurfMeldung({ entwurfGruende: ['Höchstmenge überschritten.'] }, true), /bitte ergänzen/);
+  assert.match(entwurfMeldung(null), /bitte ergänzen/);
+});
