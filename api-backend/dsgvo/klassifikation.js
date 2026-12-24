@@ -41,6 +41,20 @@ export const KATEGORIEN = {
 /**
  * Vollstaendige Klassifikation aller mandantenbezogenen Tabellen.
  * Jede Tabelle in public mit Personenbezug muss hier aufgefuehrt sein.
+ *
+ * `mitarbeiterFilter` und `mitarbeiterUmfang` gehoeren zusammen: Der Filter sagt, WELCHE Zeilen zu
+ * einer angestellten Person gehoeren, der Umfang, WAS davon in ihre Auskunft kommt. Rechte Dritter
+ * begrenzen die Kopie (Art. 15 Abs. 4 DSGVO). Ohne Umfang laesst der Export die Tabelle weg.
+ *   inhalt  'alles'    ganze Zeile, nur bei Tabellen ohne Patientenbezug
+ *           'spalten'  nur die Liste in `spalten`
+ *           'anzahl'   nur Anzahl, erster und letzter Tag nach der Spalte `datum`
+ *   bezeichnung  Name in der Aufzaehlung, was wegen Patientenbezug fehlt
+ *   hinweis      [Schluessel, Text] fuer Tabellen, bei denen aus anderem Grund etwas fehlt
+ *   praxis  'pflicht'     owner_id ist Pflicht: nur die jetzige Praxis
+ *           'oder_leer'   owner_id darf leer sein: jetzige Praxis oder leer, nie eine andere
+ *           'nur_person'  Tabelle hat keine owner_id
+ * `export` gilt nur fuer die Inhabung und das Praxis-ZIP (lib/praxis-export.js): Spaltenlisten fuer
+ * Mitarbeitende gehoeren nie dorthin.
  */
 export const TABELLEN = [
   // ── Behandlungsdokumentation (§ 630f Abs. 3 BGB: 10 Jahre) ─────────────────
@@ -49,6 +63,7 @@ export const TABELLEN = [
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'behandlungsdatum', praxis: 'oder_leer', bezeichnung: 'Ihnen zugeordnete Behandlungen' },
     anmerkung: 'Behandlungsdokumentation, Trigger blockt DELETE bedingungslos',
   },
   {
@@ -56,6 +71,7 @@ export const TABELLEN = [
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'geprueft_von',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'behandlungsdatum', praxis: 'pflicht', bezeichnung: 'von Ihnen geprüfte Empfangsnachweise' },
     anmerkung: 'Podologischer Empfangsnachweis (Papierbeleg-Prüfung § 302 SGB V), append-only',
   },
   {
@@ -75,6 +91,7 @@ export const TABELLEN = [
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'versendet_von',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'versendet_am', praxis: 'pflicht', bezeichnung: 'von Ihnen versendete Therapieberichte' },
     anmerkung: 'Versandter Therapiebericht an den Arzt, festgeschrieben (§ 630f BGB), Passwort nie gespeichert',
   },
   {
@@ -100,6 +117,7 @@ export const TABELLEN = [
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'therapeut_id',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'befund_datum', praxis: 'pflicht', bezeichnung: 'Ihnen zugeordnete Befunde' },
     anmerkung: 'Physio-Befund (Erst/Zwischen/Abschluss), versioniert und unveraenderlich; Messwerte liegen in messreihen',
   },
   {
@@ -107,6 +125,7 @@ export const TABELLEN = [
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'verfasst_von',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'datum', praxis: 'pflicht', bezeichnung: 'von Ihnen verfasste Behandlungsnotizen' },
     anmerkung: 'Behandlungsdokumentation als Zeitleiste, versioniert, Storno mit Grund, fuer Clients unveraenderlich und unloeschbar (0190)',
   },
   {
@@ -288,6 +307,12 @@ export const TABELLEN = [
     kategorie: 'grundaufzeichnung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: {
+      inhalt: 'spalten',
+      spalten: ['fahrt_started_at', 'fahrt_arrived_at', 'fahrt_ended_at', 'start_km', 'end_km', 'distance_km', 'vehicle_id', 'kennzeichen_snapshot', 'kind_snapshot'],
+      praxis: 'pflicht',
+      bezeichnung: 'Fahrten (nur Zeiten, Kilometer und Fahrzeug)',
+    },
     anmerkung: 'Fahrtenbuch fuer Hausbesuche (§ 147 Abs. 1 Nr. 1 AO)',
   },
   {
@@ -301,6 +326,7 @@ export const TABELLEN = [
     kategorie: 'grundaufzeichnung',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'created_by',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'pflicht' },
     anmerkung: 'Fahrzeuge zum Fahrtenbuch',
   },
 
@@ -346,6 +372,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'spalten', spalten: ['start_time', 'end_time', 'status'], praxis: 'oder_leer', bezeichnung: 'Termine (nur Beginn, Ende und Status)' },
     anmerkung: 'Termine; Sonderregel: fahrten.booking_id=null vor Loeschung, BSK ausnehmen',
   },
   {
@@ -359,6 +386,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'created_at', praxis: 'pflicht', bezeichnung: 'Ihnen zugeordnete Terminanfragen' },
     anmerkung: 'Terminanfragen aus Online-Buchung',
     // legal-de 09.10.2026 / onprem O-182: nicht angenommene Anfragen nach 6 Monaten weg
     // (dsgvo/fristen.js). approved bleibt — der Termin steht in bookings.
@@ -422,6 +450,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'oder_leer' },
     anmerkung: 'Arbeitszeiten',
   },
   {
@@ -429,6 +458,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'Pausenzeiten',
   },
   {
@@ -448,6 +478,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'erstellt_von',
+    mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'created_at', praxis: 'pflicht', bezeichnung: 'von Ihnen angelegte Aufgaben' },
     anmerkung: 'Praxisinterne Aufgaben, Freitext kann Patientenbezug haben',
   },
   {
@@ -455,6 +486,13 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    // Ohne approved_by und gemeldet_von: Kennungen anderer Personen (legal-de 24.12.2026).
+    mitarbeiterUmfang: {
+      inhalt: 'spalten',
+      spalten: ['id', 'employee_id', 'start_date', 'end_date', 'reason', 'created_at', 'business_id', 'type', 'owner_id', 'note', 'approved_at', 'gemeldet_am'],
+      praxis: 'oder_leer',
+      hinweis: ['abwesenheiten', 'Ist bei einer Abwesenheit „gemeldet_am“ ausgefüllt, wurde sie von einer anderen Person aus dem Team gemeldet. Wer das war, können Sie in der Praxis erfragen, solange es noch gespeichert ist. Die Praxis wägt dabei Ihre Interessen und die der meldenden Person ab.'],
+    },
     anmerkung: 'Abwesenheiten/Urlaub Mitarbeiter inkl. kurzfristige Ausfallmeldungen (gemeldet_von wird bei Prüfung oder nach 12 Monaten geleert)',
   },
   {
@@ -462,6 +500,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'employee_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'Mitarbeiter-Leistungszuordnung',
   },
   // 0101_termin_mitteilungen (M6b/S8, 02.11.2026): Versandprotokoll Terminabsage, keine Adresse, kein lead_id.
@@ -480,6 +519,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'pflicht' },
     anmerkung: 'Anstellung Mitarbeiter (Vollzeit/Teilzeit, Wochenstunden, Urlaubsanspruch), nur Inhaber und Betroffener lesen',
   },
   // 0097_employee_standort_plan (db-ustasi 01.11.2026, SaaS live 01.11.2026). Kategorie 'loeschen' wie time_offs:
@@ -491,6 +531,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'pflicht' },
     anmerkung: 'Standortplan Mitarbeiter (Wochenmuster/Einzeltag je Standort), nur Inhaber und Betroffener lesen',
   },
   {
@@ -498,6 +539,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'Google/Apple Kalendersynchronisation',
   },
   {
@@ -517,6 +559,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'pflicht' },
     anmerkung: 'Anwesenheitserfassung/Check-in',
   },
   {
@@ -524,6 +567,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'profile_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'pflicht' },
     anmerkung: 'Zertifikate (MT, MLD, KGG, KG-ZNS je Methode) von Therapeuten',
   },
   {
@@ -556,6 +600,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'UI-Einstellungen des Nutzers',
   },
   {
@@ -575,6 +620,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'employee_id' },
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'Standortzuordnung der Mitarbeiter',
   },
   {
@@ -582,6 +628,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: null,
     mitarbeiterFilter: 'employee_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'Individuelle Rechteuebersteuerungen',
   },
   {
@@ -601,6 +648,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'oder_leer' },
     anmerkung: 'Feedback-Einsendungen des Nutzers',
   },
   {
@@ -608,6 +656,7 @@ export const TABELLEN = [
     kategorie: 'loeschen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'KI-Aufrufprotokoll',
   },
   {
@@ -624,6 +673,7 @@ export const TABELLEN = [
     kategorie: 'praxura_eigen',
     export: { filter: 'user_id' },
     mitarbeiterFilter: 'user_id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'nur_person' },
     anmerkung: 'B2B AVV/AGB-Zustimmungsnachweis',
   },
   {
@@ -659,6 +709,7 @@ export const TABELLEN = [
     kategorie: 'konto',
     export: { filter: 'id' },
     mitarbeiterFilter: 'id',
+    mitarbeiterUmfang: { inhalt: 'alles', praxis: 'oder_leer' },
     anmerkung: 'Benutzerprofil; wird anonymisiert und plan_status=deleted gesetzt',
   },
 ];

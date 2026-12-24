@@ -154,6 +154,22 @@ test('Export: Beilage der Terminanfrage und Beleg aus der Befreiungshistorie sin
   assert.equal(m.vollstaendig, true);
 });
 
+test('Export: Antwort ohne Liste bricht nicht ab, die Tabelle steht in FEHLER.txt', async () => {
+  const db = fakeDb({ leads: [{ owner_id: 'O1', name: 'Eigen' }], bookings: [{ owner_id: 'O1' }] });
+  const from = db.from;
+  db.from = (t) => {
+    const q = from(t);
+    if (t === 'bookings') q.then = (/** @type {any} */ ok) => Promise.resolve({ data: null, error: null }).then(ok);
+    return q;
+  };
+  /** @type {Buffer[]} */ const teile = [];
+  const m = await praxisExportSchreiben(db, { ownerId: 'O1', istKutu: true, schreibe: (b) => { teile.push(b); } });
+  const zip = zipLesen(Buffer.concat(teile));
+  assert.ok(zip['daten/leads.csv'].toString('utf8').includes('Eigen'));
+  assert.equal(m.vollstaendig, false);
+  assert.match(zip['FEHLER.txt'].toString(), /Tabelle bookings/);
+});
+
 /** Router über echtes HTTP prüfen. */
 async function anfrage(/** @type {any} */ rolle, /** @type {any} */ db) {
   const app = express();

@@ -2,11 +2,16 @@
 //
 // Liest fuer Inhaber alle exportierbaren Tabellen (owner_id/user_id = userId).
 // Liest fuer Mitarbeiter STRENG NUR Tabellen mit mitarbeiterFilter (user_id/employee_id = userId),
-// um einen unbefugten Abzug des Praxis-Mandanten zu verhindern (guvenlik).
+// um einen unbefugten Abzug des Praxis-Mandanten zu verhindern (guvenlik). Was davon in die Datei
+// kommt, legt mitarbeiterUmfang je Tabelle fest (klassifikation.js).
 
 import { TABELLEN, KATEGORIEN } from './klassifikation.js';
+import { berlinHeute } from '../lib/berlin-tag.js';
 
 const PAGE_SIZE = 1000;
+
+// In der Datei einer angestellten Person; der Wortlaut der Datenbank steht nur im Serverprotokoll.
+const NICHT_LESBAR = 'Dieser Bereich konnte nicht gelesen werden.';
 
 // Zugangsgeheimnisse gehören nicht in eine Datei, die in Downloads/Mail/Cloud landet
 // (guvenlik S-42: profiles.b2b_gmail_refresh_token, calendar_integrations.*_token).
@@ -33,8 +38,9 @@ export function geheimnisseAusblenden(row) {
  * @param {string} select
  * @param {string} filterCol
  * @param {string} filterVal
+ * @param {{ ownerId: string, oderLeer: boolean } | null} [praxis] zusaetzlich nur diese Praxis (owner_id)
  */
-export async function ladeTabelle(supabase, table, select, filterCol, filterVal) {
+export async function ladeTabelle(supabase, table, select, filterCol, filterVal, praxis = null) {
   let from = 0;
   let mitId = true;
   const allRows = [];
@@ -42,6 +48,11 @@ export async function ladeTabelle(supabase, table, select, filterCol, filterVal)
   while (true) {
     let query = supabase.from(table).select(select);
     query = query.eq(filterCol, filterVal);
+    if (praxis) {
+      query = praxis.oderLeer
+        ? query.or(`owner_id.eq.${praxis.ownerId},owner_id.is.null`)
+        : query.eq('owner_id', praxis.ownerId);
+    }
     // Feste Reihenfolge, sonst überspringt/doppelt .range() Zeilen ab 1000. Tabellen ohne
     // `id` (zusammengesetzte Schlüssel) laufen ohne Sortierung — dort bleibt es bei < 1000.
     if (mitId && typeof query.order === 'function') query = query.order('id', { ascending: true });
@@ -56,7 +67,9 @@ export async function ladeTabelle(supabase, table, select, filterCol, filterVal)
       continue;
     }
     if (error) throw error;
-    if (!rows || rows.length === 0) break;
+    // Eine leere Antwort des Servers ergibt null ohne Fehler: Das heisst nicht "keine Zeilen".
+    if (!Array.isArray(rows)) throw new Error('Antwort der Datenbank ohne Liste');
+    if (rows.length === 0) break;
 
     allRows.push(...rows);
     if (rows.length < PAGE_SIZE || typeof query.range !== 'function') break;
@@ -77,7 +90,69 @@ export async function ladeTabelle(supabase, table, select, filterCol, filterVal)
 }
 
 /**
- * Erstellt den vollstaendigen DSGVO Art. 15 Auskunfts-Export.
+ * Liest eine Tabelle fuer die Auskunft einer angestellten Person, im Umfang aus `mitarbeiterUmfang`.
+ * Warum: Rechte Dritter begrenzen die Kopie (Art. 15 Abs. 4 DSGVO). Schon die Abfrage holt deshalb
+ * nur die erlaubten Spalten. Fehlt die Festlegung oder ist sie unbekannt, wird nichts gelesen.
+ * Zuerst benutzt: exportErstellen.
+ *
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ table: string, mitarbeiterFilter?: string, mitarbeiterUmfang?: { inhalt: string, praxis: string, spalten?: string[], datum?: string, bezeichnung?: string } }} t
+ * @param {{ userId: string, tenantId: string }} person
+ * @returns {Promise<unknown>} Zeilen, bei 'anzahl' ein Objekt mit Anzahl und Zeitraum
+ */
+async function ladeFuerMitarbeiter(supabase, t, { userId, tenantId }) {
+  const u = t.mitarbeiterUmfang;
+  const select = u?.inhalt === 'alles' ? '*'
+    : u?.inhalt === 'spalten' ? u.spalten?.join(',')
+    : u?.inhalt === 'anzahl' ? u.datum
+    : undefined;
+  if (!u || !select || !['pflicht', 'oder_leer', 'nur_person'].includes(u.praxis)) {
+    throw new Error('Umfang für Mitarbeitende nicht festgelegt, Bereich deshalb weggelassen');
+  }
+  const praxis = u.praxis === 'nur_person' ? null : { ownerId: tenantId, oderLeer: u.praxis === 'oder_leer' };
+  const rows = await ladeTabelle(supabase, t.table, select, /** @type {string} */ (t.mitarbeiterFilter), userId, praxis);
+  if (u.inhalt !== 'anzahl') return rows;
+
+  // Zeilen ohne Datum zaehlen mit, verschieben aber den Zeitraum nicht.
+  const tage = rows.map((r) => /** @type {Record<string, any>} */ (r)[select]).filter(Boolean).map((wert) => berlinHeute(new Date(wert))).sort();
+  return {
+    bezeichnung: u.bezeichnung,
+    anzahl: rows.length,
+    erster_tag: tage[0] ?? null,
+    letzter_tag: tage.at(-1) ?? null,
+  };
+}
+
+/**
+ * Sagt der angestellten Person, was in ihrer Datei fehlt, warum, und wer weiterhilft.
+ * Warum: Die Aufzaehlung kommt aus `mitarbeiterUmfang`, damit Text und Inhalt nicht auseinanderlaufen.
+ * Wortlaut von legal-de (24.12.2026). Zuerst benutzt: exportErstellen.
+ *
+ * @param {boolean} mitFehlern
+ */
+function hinweiseFuerMitarbeiter(mitFehlern) {
+  const umfaenge = TABELLEN.flatMap((t) => (t.mitarbeiterFilter && t.mitarbeiterUmfang ? [t.mitarbeiterUmfang] : []));
+  const namen = (/** @type {string} */ inhalt) => umfaenge
+    .flatMap((u) => (u.inhalt === inhalt && u.bezeichnung ? [u.bezeichnung] : [])).join(', ');
+  return {
+    was_fehlt: [
+      `Nur Anzahl, erster und letzter Tag, ohne Inhalt: ${namen('anzahl')}. Gezählt wird jeder gespeicherte Eintrag, auch stornierte Behandlungen und Notizen und frühere Fassungen eines Befunds oder einer Notiz.`,
+      `Nur einzelne Angaben: ${namen('spalten')}.`,
+      'Falls Sie mit diesem Konto früher in einer anderen Praxis gearbeitet haben: Termine, Behandlungen, Arbeitszeiten und ähnliche Einträge von dort sind nicht enthalten. Bitte fragen Sie dort nach. Pausenzeiten, Einstellungen und Einträge ohne gespeicherte Praxis können auch aus dieser Zeit stammen.',
+      'Ihr Name oder Ihre Kennung kann auch an anderen Stellen gespeichert sein, zum Beispiel in Zugriffs- und Änderungsprotokollen oder als Vermerk, wer etwas erfasst hat. Diese Stellen sind hier nicht einzeln aufgeführt.',
+      'Nicht enthalten sind Angaben zu Zwecken, Empfängern, Speicherdauer und Herkunft der Daten und zu Ihren weiteren Rechten (Art. 15 Abs. 1 DSGVO). Bitte fragen Sie danach in der Praxis.',
+    ],
+    ...Object.fromEntries(umfaenge.flatMap((u) => (u.hinweis ? [u.hinweis] : []))),
+    warum: 'Unterlagen, von denen Sie nur die Anzahl oder einzelne Angaben sehen, enthalten Daten von Patientinnen und Patienten oder können sie enthalten, zum Beispiel Namen, Diagnosen und Adressen. Diese Daten unterliegen der Schweigepflicht, und Ihre Kopie darf die Rechte anderer Personen nicht beeinträchtigen (Art. 15 Abs. 4 DSGVO, § 29 Abs. 1 Satz 2 BDSG).',
+    an_wen_wenden: 'Wenn Sie mehr wissen möchten, wenden Sie sich bitte an die Praxisinhaberin oder den Praxisinhaber. Für die Unterlagen der Praxis und Ihre Beschäftigtendaten ist die Praxis verantwortlich. Bei technischen Fragen zur Datei oder zu Daten, die Praxura selbst verarbeitet: support@praxura.de. Bitte schicken Sie die Datei dabei nicht mit.',
+    beschwerde: 'Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel in dem Bundesland, in dem die Praxis liegt (Art. 77 DSGVO). Sie können Ihr Auskunftsrecht auch gerichtlich geltend machen (Art. 79 DSGVO).',
+    ...(mitFehlern ? { nicht_lesbar: 'Einige Bereiche konnten nicht gelesen werden und fehlen in dieser Datei. Sie stehen unter „errors_per_table“. Bitte laden Sie die Datei später noch einmal herunter.' } : {}),
+  };
+}
+
+/**
+ * Erstellt den DSGVO Art. 15 Auskunfts-Export: fuer die Inhabung vollstaendig, fuer Mitarbeiter im
+ * Umfang aus `mitarbeiterUmfang`.
  *
  * @param {{ from: (table: string) => any }} supabase
  * @param {object} params
@@ -89,37 +164,31 @@ export async function ladeTabelle(supabase, table, select, filterCol, filterVal)
  * @returns {Promise<object>} Export-Payload
  */
 export async function exportErstellen(supabase, { userId, tenantId, role, authUser, istKutu = false }) {
-  /** @type {Record<string, unknown[]>} */
+  /** @type {Record<string, unknown>} */
   const data = {};
   /** @type {Record<string, string>} */
   const errors = {};
 
   const istMitarbeiter = role === 'employee';
+  // Person und Praxis tragen jeden Filter: Fehlt eine Kennung, geht keine Abfrage hinaus.
+  if (istMitarbeiter && ![userId, tenantId].every((id) => typeof id === 'string' && id.trim())) {
+    throw new Error('Auskunft ohne Person oder Praxis nicht möglich');
+  }
 
   for (const t of TABELLEN) {
     // In der Box SaaS-eigene Tabellen ueberspringen
     if (istKutu && t.nurSaas) continue;
 
-    let filterCol = null;
-    let filterVal = userId;
-
-    if (istMitarbeiter) {
-      // Mitarbeiter duerfen nur eigene Zeilen exportieren
-      if (!t.mitarbeiterFilter) continue;
-      filterCol = t.mitarbeiterFilter;
-    } else {
-      // Inhaber: alle Tabellen mit export-Konfiguration
-      if (!t.export) continue;
-      filterCol = t.export.filter;
-    }
-
-    const select = t.export?.select || '*';
+    // Mitarbeiter duerfen nur eigene Zeilen exportieren; Inhaber alle Tabellen mit export-Konfiguration
+    const filterCol = istMitarbeiter ? t.mitarbeiterFilter : t.export?.filter;
+    if (!filterCol) continue;
 
     try {
-      const rows = await ladeTabelle(supabase, t.table, select, filterCol, filterVal);
-      data[t.table] = rows || [];
+      data[t.table] = istMitarbeiter
+        ? await ladeFuerMitarbeiter(supabase, t, { userId, tenantId })
+        : await ladeTabelle(supabase, t.table, t.export?.select || '*', filterCol, userId);
     } catch (err) {
-      errors[t.table] = /** @type {Error} */ (err).message || `status ${/** @type {{ status?: number }} */ (err).status || 500}`;
+      errors[t.table] = istMitarbeiter ? NICHT_LESBAR : /** @type {Error} */ (err).message || `status ${/** @type {{ status?: number }} */ (err).status || 500}`;
       console.error(`[dsgvo-export] Auskunft unvollstaendig: ${t.table} (${filterCol}) ->`, /** @type {Error} */ (err).message || err);
     }
   }
@@ -140,15 +209,15 @@ export async function exportErstellen(supabase, { userId, tenantId, role, authUs
         .eq('owner_id', tenantId)
         .eq('resource', 'ausfall_melden')
         .eq('metadata->>betroffener_id', userId);
-      const [rM, rB] = await Promise.all([
-        Promise.resolve(qMelder).catch(() => ({ data: [], error: null })),
-        Promise.resolve(qBetroffener).catch(() => ({ data: [], error: null })),
-      ]);
+      const [rM, rB] = await Promise.all([qMelder, qBetroffener]);
+      // Ein halbes Protokoll saehe vollstaendig aus: lieber keines und den Fehler nennen.
+      if (rM.error || rB.error) throw rM.error || rB.error;
+      if (!Array.isArray(rM.data) || !Array.isArray(rB.data)) throw new Error('Antwort der Datenbank ohne Liste');
       /** @type {Map<string, Record<string, unknown>>} */
       const eintraege = new Map();
       for (const [rolle, rows] of /** @type {Array<[string, any[]]>} */ ([
-        ['melder', Array.isArray(rM?.data) ? rM.data : []],
-        ['betroffener', Array.isArray(rB?.data) ? rB.data : []],
+        ['melder', rM.data],
+        ['betroffener', rB.data],
       ])) {
         for (const r of rows) {
           const key = `${r.id ?? `${r.occurred_at}-${r.action}`}:${rolle}`;
@@ -164,6 +233,7 @@ export async function exportErstellen(supabase, { userId, tenantId, role, authUs
         data.ausfall_meldungen_protokoll = [...eintraege.values()];
       }
     } catch (err) {
+      errors.ausfall_meldungen_protokoll = NICHT_LESBAR;
       console.error('[dsgvo-export] ausfall_meldungen_protokoll Fehler:', /** @type {Error} */ (err).message || err);
     }
   }
@@ -205,14 +275,18 @@ export async function exportErstellen(supabase, { userId, tenantId, role, authUs
     user_metadata: authUser.user_metadata || null,
   } : null;
 
+  const mitFehlern = Object.keys(errors).length > 0;
   const payload = {
     generated_at: new Date().toISOString(),
     user_id: userId,
     legal_basis: 'DSGVO Art. 15 (Recht auf Auskunft)',
-    note: 'Vollständige Kopie der zu Ihrer Person gespeicherten Daten. Bei Fragen: support@praxura.de',
+    note: istMitarbeiter
+      ? 'Kopie von Daten, die zu Ihrem Konto und Ihrer Beschäftigung gespeichert sind (Art. 15 Abs. 3 DSGVO). Die Datei enthält nicht alles: Was fehlt, warum, und an wen Sie sich wenden können, steht unter „hinweise“.'
+      : 'Vollständige Kopie der zu Ihrer Person gespeicherten Daten. Bei Fragen: support@praxura.de',
+    ...(istMitarbeiter ? { hinweise: hinweiseFuerMitarbeiter(mitFehlern) } : {}),
     auth: auth_meta,
     data,
-    errors_per_table: Object.keys(errors).length > 0 ? errors : undefined,
+    errors_per_table: mitFehlern ? errors : undefined,
     gesperrt,
   };
 

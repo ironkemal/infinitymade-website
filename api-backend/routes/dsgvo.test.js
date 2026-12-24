@@ -400,6 +400,30 @@ test('DSGVO Route: GET /dsgvo/export liefert 200, Content-Disposition und protok
   });
 });
 
+test('DSGVO Route: GET /dsgvo/export ohne Praxis oder Person endet mit neutralem Fehler, ohne Datei und ohne Abfrage', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  for (const auth of [{ userId: 'emp-1', tenantId: '' }, { userId: 'emp-1' }, { userId: '', tenantId: 'owner-1' }]) {
+    const mockSupabase = createMockSupabase();
+    const from = t.mock.method(mockSupabase, 'from');
+    const router = createDsgvoRouter({
+      istKutu: () => false,
+      supabase: mockSupabase,
+      requireAuth: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => {
+        req.auth = { ...auth, role: 'employee' };
+        next();
+      },
+      skipRateLimit: true,
+    });
+    await withServer(router, async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/dsgvo/export`);
+      assert.equal(res.status, 500);
+      assert.equal(res.headers.get('content-disposition'), null, 'keine Datei');
+      assert.deepEqual(await res.json(), { error: 'Export konnte nicht erstellt werden' });
+    });
+    assert.equal(from.mock.callCount(), 0, JSON.stringify(auth));
+  }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. Antworttext-Format (antworttextFallB)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -586,6 +610,7 @@ test('erstelleExport (Mitarbeiter Art. 15): enthält eigene Ausfallmeldungen als
         filters.push({ col, val });
         return q;
       },
+      or: () => q,
       order: () => q,
       range: async () => ({ data: evalData(), error: null }),
       then: (/** @type {(v: any) => any} */ resolve, /** @type {(e: any) => any} */ reject) =>
@@ -599,6 +624,7 @@ test('erstelleExport (Mitarbeiter Art. 15): enthält eigene Ausfallmeldungen als
     { userId: 'emp-1', tenantId: 'owner-1', role: 'employee', authUser: { id: 'emp-1', email: 'emp@praxis-test.de' } }
   ));
 
+  assert.equal(payload.errors_per_table, undefined, 'Alle Tabellen der angestellten Person sind lesbar');
   const eintraege = /** @type {Array<Record<string, unknown>>} */ (payload.data.ausfall_meldungen_protokoll || []);
   assert.equal(eintraege.length, 2, 'Melder- und Betroffenen-Eintrag desselben Mandanten');
   assert.deepEqual(
