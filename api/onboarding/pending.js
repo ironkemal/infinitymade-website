@@ -5,6 +5,7 @@ import { withServerlessTelemetry } from '../_lib/telemetry.js';
 // Returns: { pending_id }
 
 import { adminFetch, adminRpc, json } from '../_lib/auth.js';
+import { neuanmeldungGesperrt } from '../_lib/neuanmeldung.js';
 
 /**
  * @param {import('../_lib/auth.js').VercelRequest} req
@@ -12,6 +13,8 @@ import { adminFetch, adminRpc, json } from '../_lib/auth.js';
  */
 async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' });
+
+  if (neuanmeldungGesperrt(res)) return;
 
   const { email, password, onboarding_data } = req.body || {};
   if (!email || !password) {

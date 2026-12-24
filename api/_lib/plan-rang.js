@@ -5,7 +5,7 @@
 // (create-checkout-session legte bisher ein neues Abo an, das alte lief weiter).
 // Höherer Plan = Anfrage im Dashboard („Plan erweitern anfragen“) → Ops gibt frei.
 //
-// Erlaubt bleiben: Neuanmeldung (Flow 2, eigener Weg) und die Reaktivierung eines beendeten
+// Erlaubt bleiben: Neuanmeldung (Flow 2, eigener Weg; seit 23.12.2026 zu, siehe neuanmeldung.js) und die Reaktivierung eines beendeten
 // Kontos auf denselben oder einen niedrigeren Plan.
 //
 // Spiegel der Planliste in api-backend/lib/entitlements.js (SAAS_MITARBEITER_LIMITS); die

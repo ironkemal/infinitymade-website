@@ -8,6 +8,7 @@ import { withServerlessTelemetry } from '../_lib/telemetry.js';
 import { getAuthedUser, adminFetch, json } from '../_lib/auth.js';
 import { stripeRequest, priceIdFor, publicBaseUrl } from '../_lib/stripe.js';
 import { bestandsCheckoutErlaubt } from '../_lib/plan-rang.js';
+import { neuanmeldungGesperrt } from '../_lib/neuanmeldung.js';
 
 const PUBLIC_URL = publicBaseUrl();
 
@@ -102,6 +103,7 @@ async function handler(req, res) {
   }
 
   // ── Flow 2: New user via pending signup ──────────────────────────────────
+  if (neuanmeldungGesperrt(res)) return;
   if (!pending_id) return json(res, 400, { error: 'pending_id fehlt.' });
 
   // Load pending signup

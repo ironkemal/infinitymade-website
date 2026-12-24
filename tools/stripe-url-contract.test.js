@@ -146,6 +146,7 @@ function runFlow(flow, base) {
     STRIPE_SECRET_KEY: 'sk_test_synthetic_not_a_key',
     STRIPE_PRICE_STARTER_MONTHLY: 'price_synthetic',
     SENTRY_SERVERLESS_ENABLED: '0',
+    SAAS_NEUANMELDUNG: 'an', // Default ist geschlossen (api/_lib/neuanmeldung.js)
     ...(base === undefined ? {} : { NEXT_PUBLIC_URL: base }),
   };
   return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',

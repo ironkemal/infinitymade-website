@@ -108,10 +108,38 @@ async function init() {
     }
     goToStep(STEPS.indexOf(stepName));
   } else {
-    // New onboarding flow: no auth yet, load from sessionStorage
+    // Selbstanmeldung ist geschlossen (api/_lib/neuanmeldung.js): nur noch der Weg mit bestehendem Konto.
     loadSessionProfile();
     goToStep(STEPS.indexOf('account'));
+    zeigeAnmeldungGeschlossen();
   }
+}
+
+function zeigeAnmeldungGeschlossen() {
+  const schritt = document.querySelector('.ob-step[data-step="account"]');
+  if (!schritt) return;
+  schritt.querySelector('.ob-step-tag')?.remove();
+  document.querySelector('.ob-progress')?.setAttribute('hidden', '');
+  const kopf = schritt.querySelector('.ob-step-header');
+  const titel = kopf?.querySelector('h1');
+  const text = kopf?.querySelector('p');
+  if (titel) titel.textContent = 'Keine Online-Registrierung';
+  if (text) text.textContent = 'Praxura richten wir persönlich mit Ihnen ein. Eine Registrierung über diese Seite gibt es derzeit nicht.';
+  const formular = document.getElementById('accountForm');
+  if (!formular) return;
+  const wege = document.createElement('p');
+  for (const [href, beschriftung] of [
+    ['https://praxura.de/kontakt.html', 'Kontakt aufnehmen'],
+    ['https://praxura.de/demo-dashboard.html', 'Demo ansehen'],
+    ['/login.html', 'Zum Login'],
+  ]) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = beschriftung;
+    a.style.marginRight = '20px';
+    wege.append(a);
+  }
+  formular.replaceWith(wege);
 }
 
 async function loadProfile() {

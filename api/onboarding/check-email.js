@@ -5,6 +5,7 @@ import { withServerlessTelemetry } from '../_lib/telemetry.js';
 // Uses service-role to query profiles.email (avoids leaking auth internals).
 
 import { adminFetch, json } from '../_lib/auth.js';
+import { neuanmeldungGesperrt } from '../_lib/neuanmeldung.js';
 
 /**
  * @param {import('../_lib/auth.js').VercelRequest} req
@@ -12,6 +13,9 @@ import { adminFetch, json } from '../_lib/auth.js';
  */
 async function handler(req, res) {
   if (req.method !== 'POST' && req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
+
+  // Ohne offene Anmeldung verrät dieser Weg nur, ob eine Adresse bei uns registriert ist.
+  if (neuanmeldungGesperrt(res)) return;
 
   const rawEmail = req.method === 'POST' ? req.body?.email : req.query?.email;
   const email = String(rawEmail || '').trim().toLowerCase();

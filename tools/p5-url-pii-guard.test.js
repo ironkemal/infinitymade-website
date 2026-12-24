@@ -98,6 +98,7 @@ test('P5: api/onboarding/check-email.js akzeptiert POST mit JSON-Body { email }'
   const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   process.env.SUPABASE_URL = 'https://synthetic.supabase.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-service-key';
+  process.env.SAAS_NEUANMELDUNG = 'an'; // Default ist geschlossen (api/_lib/neuanmeldung.js)
 
   /** @type {string[]} */
   const upstreamUrls = [];
@@ -143,6 +144,7 @@ test('P5: api/onboarding/check-email.js akzeptiert POST mit JSON-Body { email }'
     const wrongMethod = await call({ method: 'DELETE', body: {}, query: {} });
     assert.equal(wrongMethod.statusCode, 405);
   } finally {
+    delete process.env.SAAS_NEUANMELDUNG;
     globalThis.fetch = origFetch;
     if (origUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = origUrl;
     if (origKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
