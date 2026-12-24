@@ -82,7 +82,8 @@ SELECT pg_temp.fall('24 nicht in anderen Bucket verschieben', pg_temp.tu(format(
 SELECT pg_temp.fall('25 fremder und leerer Pfad gelten als gesperrt', concat_ws('/', public.patientendatei_gesperrt(pg_temp.pfad('x.pdf','b')), public.patientendatei_gesperrt(NULL)), 't/t');
 
 -- Weiter erlaubt: lesen, nicht eingetragene Datei ersetzen und aufräumen
-SELECT pg_temp.fall('30 Lesen', (SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'patient-documents'), '10');
+-- e hat kein Recht 'notes': seit 0192 fehlt genau der Notizanhang
+SELECT pg_temp.fall('30 Lesen', (SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'patient-documents'), '9');
 SELECT pg_temp.fall('31 ohne Eintrag: ersetzen', pg_temp.ersetzen(pg_temp.pfad('ohne-eintrag.pdf')), 'zeilen=1');
 SELECT pg_temp.fall('32 ohne Eintrag: umbenennen', pg_temp.umbenennen(pg_temp.pfad('ohne-eintrag2.pdf'), pg_temp.pfad('neu.pdf')), 'zeilen=1');
 SELECT pg_temp.fall('33 nicht auf eingetragenen Pfad umbenennen', pg_temp.umbenennen(pg_temp.pfad('neu.pdf'), pg_temp.pfad('akte.pdf')), '42501');
@@ -92,6 +93,10 @@ SELECT pg_temp.fall('34 Aufräumen nach gescheitertem Eintrag', pg_temp.weg(pg_t
 SELECT pg_temp.als('b');
 SELECT pg_temp.fall('40 fremde Praxis löscht nichts', pg_temp.weg(pg_temp.pfad('neu.pdf')), 'zeilen=0');
 SELECT pg_temp.fall('41 eigener Bereich geht', pg_temp.hoch(pg_temp.pfad('b.pdf','b')) || pg_temp.weg(pg_temp.pfad('b.pdf','b')), 'zeilen=1zeilen=1');
+-- Seit 0192 lehnt schon der CHECK einen solchen Eintrag ab; ein Altbestand (NOT VALID) darf trotzdem nichts sperren.
+RESET ROLE;
+ALTER TABLE public.patient_consents DROP CONSTRAINT IF EXISTS patient_consents_signature_path_ordner_check;
+SET LOCAL ROLE authenticated;
 INSERT INTO public.patient_consents(owner_id, patient_id, consent_type, text_version, text_sha256, text_snapshot, signature_path)
   VALUES (pg_temp.k('b'), '91200000-0000-4000-8000-000000000002', 'datenschutz', 'v1', repeat('a',64), 'x', pg_temp.pfad('neu.pdf'));
 SELECT pg_temp.als('c');

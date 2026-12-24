@@ -1,6 +1,6 @@
 # Rechtekonzept — Tabelle × Recht × Personenkreis (erzeugt)
 
-**Erzeugt aus** `db/SCHEMA-RLS.sql` (0191_patientendateien_schutz) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
+**Erzeugt aus** `db/SCHEMA-RLS.sql` (0192_verordnungsanlagen_und_notizanhaenge) mit `node tools/rechtekonzept.mjs`. **Nicht von Hand bearbeiten.**
 Quelle: DSGVO-Gesamtaudit B-12 (Art. 5 Abs. 2, Art. 32 DSGVO). Maßgeblich ist `db/SCHEMA-RLS.sql`; die Spalte
 „Kreis“ ist eine **Heuristik** über den Policy-Text (Inhaber:in = `auth.uid() = owner_id`; Team = Abgleich über
 `profiles.owner_id`; „Sonderregel“ = im Dump nachlesen). Server (`service_role`) umgeht RLS; dort prüft der Code.
@@ -97,7 +97,7 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `praxura_betrieb` | an | — | — | — | — | — |
 | `praxura_migrations` | an | — | — | — | — | — |
 | `praxura_setup` | an | — | — | — | — | — |
-| `prescription_documents` | an | Inhaber:in / Team derselben Praxis (`prescription_documents_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_documents_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_documents_owner_all`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_documents_owner_all`, PUBLIC) | nur_lesen_sperre (insert or delete or update)<br>physio_v1_no_truncate (truncate) |
+| `prescription_documents` | an | Inhaber:in / Team derselben Praxis (`prescription_documents_team_lesen`) | Inhaber:in / Team derselben Praxis (`prescription_documents_team_anlegen`) | — | — | nur_lesen_sperre (insert or delete or update)<br>physio_v1_no_truncate (truncate)<br>prescription_documents_schutz_trg (delete or update) |
 | `prescription_session_abrechnungsanspruch` | an | — | — | — | — | — |
 | `prescription_sessions` | an | Inhaber:in / Team derselben Praxis (`prescription_sessions_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_sessions_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_sessions_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_sessions_via_prescription`, PUBLIC) | nur_lesen_sperre (insert or delete or update)<br>physio_v1_no_truncate (truncate) |
 | `prescription_validations` | an | Inhaber:in / Team derselben Praxis (`prescription_validations_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_validations_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_validations_via_prescription`, PUBLIC) | Inhaber:in / Team derselben Praxis (`prescription_validations_via_prescription`, PUBLIC) | nur_lesen_sperre (insert or delete or update) |
@@ -129,4 +129,4 @@ sofern RLS an ist. Trigger-Sperren schränken zusätzlich ein, unabhängig von d
 | `zuzahlung_guthaben` | an | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Guthaben owner scoping`, PUBLIC) | nur_lesen_sperre (insert or delete or update) |
 | `zuzahlung_korrekturen` | an | Inhaber:in / Team derselben Praxis (`Korrekturen select scoping`, PUBLIC) | Inhaber:in / Team derselben Praxis (`Korrekturen insert scoping`, PUBLIC) | — | — | nur_lesen_sperre (insert or delete or update) |
 
-Tabellen: 119 · Policies: 207
+Tabellen: 119 · Policies: 208

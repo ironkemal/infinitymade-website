@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0191_patientendateien_schutz
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 und 0191 live 24.12.2026)
+-- LAST MIGRATION:     0192_verordnungsanlagen_und_notizanhaenge
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,10 +14,10 @@
 --   table_columns:       1738
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        207
---   functions:           216
---   triggers:            289
---   indexes:             411
+--   rls_policies:        208
+--   functions:           218
+--   triggers:            290
+--   indexes:             412
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -77,6 +77,8 @@
 --     WITH CHECK: (((bucket_id = 'patient-documents'::text) AND (((auth.uid())::text = (storage.foldername(name))[1]) OR (((storage.foldername(name))[1])::uuid IN ( SELECT profiles.owner_id
    FROM profiles
   WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id IS NOT NULL)))))))
+--   Policy: "patientendatei_notizrecht_lesen" ON storage."objects" (cmd: SELECT, permissive: false, roles: [authenticated])
+--     USING: (((bucket_id IS DISTINCT FROM 'patient-documents'::text) OR patientendatei_lesbar(name)))
 --   Policy: "patientendatei_schutz_delete" ON storage."objects" (cmd: DELETE, permissive: false, roles: [authenticated])
 --     USING: (((bucket_id IS DISTINCT FROM 'patient-documents'::text) OR (NOT patientendatei_gesperrt(name))))
 --   Policy: "patientendatei_schutz_update" ON storage."objects" (cmd: UPDATE, permissive: false, roles: [authenticated])
@@ -1526,16 +1528,23 @@ CREATE POLICY praxis_formulare_owner_and_team_update ON public.praxis_formulare
    FROM profiles p
   WHERE (p.id = auth.uid())))));
 
-CREATE POLICY prescription_documents_owner_all ON public.prescription_documents
+CREATE POLICY prescription_documents_team_anlegen ON public.prescription_documents
   AS PERMISSIVE
-  FOR ALL
-  TO PUBLIC
-  USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = prescription_documents.owner_id)))))
-  WITH CHECK (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
-   FROM profiles
-  WHERE (profiles.owner_id = prescription_documents.owner_id)))));
+  FOR INSERT
+  TO authenticated
+  WITH CHECK ((((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT p.id
+   FROM profiles p
+  WHERE (p.owner_id = prescription_documents.owner_id)))) AND (EXISTS ( SELECT 1
+   FROM prescriptions r
+  WHERE ((r.id = prescription_documents.prescription_id) AND (r.owner_id = prescription_documents.owner_id))))));
+
+CREATE POLICY prescription_documents_team_lesen ON public.prescription_documents
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT p.id
+   FROM profiles p
+  WHERE (p.owner_id = prescription_documents.owner_id)))));
 
 CREATE POLICY prescription_sessions_via_prescription ON public.prescription_sessions
   AS PERMISSIVE
@@ -6573,6 +6582,24 @@ $function$
 ALTER FUNCTION public.patientendatei_gesperrt(p_pfad text) OWNER TO postgres;
 COMMENT ON FUNCTION public.patientendatei_gesperrt(p_pfad text) IS '0191: true, wenn ein Eintrag der eigenen Praxis auf die Datei im Bucket patient-documents zeigt oder der Pfad nicht zur eigenen Praxis gehört. Genutzt von den storage-Policies patientendatei_schutz_update/_delete.';
 
+CREATE OR REPLACE FUNCTION public.patientendatei_lesbar(p_pfad text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT split_part(p_pfad, '/', 1) IS DISTINCT FROM m.id::text
+      OR m.id = (SELECT auth.uid())
+      OR (split_part(p_pfad, '/', 3) <> 'notizen'
+          AND NOT EXISTS (SELECT 1 FROM public.patient_dokumente x
+                           WHERE x.storage_path = p_pfad AND x.owner_id = m.id AND x.notiz_id IS NOT NULL))
+      OR public.modulzugriff_erlaubt('notes', NULL)
+    FROM (SELECT public.auth_tenant_id() AS id) m;
+$function$
+;
+ALTER FUNCTION public.patientendatei_lesbar(p_pfad text) OWNER TO postgres;
+COMMENT ON FUNCTION public.patientendatei_lesbar(p_pfad text) IS '0192: false nur für Anhänge der Behandlungsdokumentation der eigenen Praxis, wenn dem Aufrufer das Recht notes fehlt. Genutzt von der storage-Policy patientendatei_notizrecht_lesen.';
+
 CREATE OR REPLACE FUNCTION public.patients_owner_id_unveraenderlich()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7657,6 +7684,24 @@ END;
 $function$
 ;
 ALTER FUNCTION public.praxis_formulare_pdf_fest() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescription_documents_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- Wie 0165/0166: bei ON DELETE CASCADE läuft der Trigger als Tabelleneigentümer, die Rolle der Sitzung bleibt.
+  IF current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon') THEN
+    RAISE EXCEPTION '%', CASE TG_OP WHEN 'DELETE' THEN 'BELEG_UNLOESCHBAR' ELSE 'BELEG_UNVERAENDERBAR' END USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_documents_schutz() OWNER TO postgres;
+COMMENT ON FUNCTION public.prescription_documents_schutz() IS '0192: Anlagen zur Verordnung ändert oder löscht nur das Backend, auch nicht über das Löschen der Verordnung.';
 
 CREATE OR REPLACE FUNCTION public.prescriptions_festschreibung()
  RETURNS trigger
@@ -11751,6 +11796,8 @@ CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON prescriptio
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON prescription_documents FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
+CREATE TRIGGER prescription_documents_schutz_trg BEFORE DELETE OR UPDATE ON prescription_documents FOR EACH ROW EXECUTE FUNCTION prescription_documents_schutz();
+
 CREATE TRIGGER physio_v1_claim BEFORE INSERT OR DELETE OR UPDATE ON prescription_session_abrechnungsanspruch FOR EACH ROW EXECUTE FUNCTION physio_v1_guard();
 
 CREATE TRIGGER codex_192_session_booking_guard BEFORE INSERT OR UPDATE OF booking_id, status ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION codex_192_session_booking_guard();
@@ -12552,6 +12599,8 @@ CREATE INDEX idx_patient_dokumente_formular ON patient_dokumente USING btree (fo
 CREATE INDEX idx_patient_dokumente_lead ON patient_dokumente USING btree (owner_id, lead_id) WHERE geloescht_at IS NULL;
 
 CREATE INDEX idx_patient_dokumente_notiz ON patient_dokumente USING btree (notiz_id) WHERE notiz_id IS NOT NULL;
+
+CREATE INDEX idx_patient_dokumente_notiz_pfad ON patient_dokumente USING btree (storage_path) WHERE notiz_id IS NOT NULL;
 
 -- Index patient_dokumente_pkey ON public.patient_dokumente is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX patient_dokumente_pkey ON patient_dokumente USING btree (id);
@@ -15786,6 +15835,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patientendatei_gesperrt(p_pfad text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_lesbar(p_pfad text) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_lesbar(p_pfad text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=patientendatei_lesbar(p_pfad text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=patients_owner_id_unveraenderlich() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=pending_signup_consume(p_pending_id uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
@@ -16252,6 +16304,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=postgis_wagyu_version() column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=praxis_formulare_pdf_fest() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=praxis_formulare_pdf_fest() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_documents_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_documents_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -21722,22 +21776,11 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=REFERENCES grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=SELECT grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=anon privilege=UPDATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=TRIGGER grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=TRUNCATE grantor=postgres grantable=NO
--- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO

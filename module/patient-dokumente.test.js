@@ -71,6 +71,9 @@ test('bauePfad: fuegt ownerId, leadId, uuid und sauberen Dateinamen zusammen', (
   });
   assert.equal(pfadMitUuid, 'own-123/lead-456/dokumente/uuid-789-Befund__Kopie_.pdf');
 
+  // Anhang der Behandlungsdokumentation: eigener Ordner (Leserecht, Migration 0192)
+  assert.equal(bauePfad({ ownerId: 'o', leadId: 'l', name: 'a.png', uuid: 'u', notiz: true }), 'o/l/notizen/u-a.png');
+
   // Ohne uebergebene uuid wird globalThis.crypto genutzt
   const pfadAutoUuid = bauePfad({
     ownerId: 'own-123',

@@ -7637,3 +7637,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Kommt mit dem Image, läuft beim Start (Muster 0115/0170). Backend, Löschlauf, Export und Sicherung unverändert (service_role bzw. `pg_dump`). Kein Dienst, keine Env, kein Job. |
 | **Auflagen (umgesetzt)** | `OWNER TO postgres`, EXECUTE nur `authenticated`/`service_role`, Zähler `fonksiyon` 208, Test 0191 (77 Fälle). Gemessen mit `vollkette-box.sh` (188 Dateien, LEDGER == ORIGINAL), dazu gegen den echten Dienst `storage-api:v1.60.4` geprüft: Upsert, PUT, Löschen, Verschieben, Kopieren und Upsert-Token abgelehnt; Hochladen, Lesen und Aufräumen gehen. |
 | **Durum** | Offen; Abschluss nach Update auf einer echten Box. |
+
+### O-296 — Anlagen zur Verordnung fest, Notizanhänge nach Recht, Pfad-CHECKs (0192, 24.12.2026) **KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | `prescription_documents` für Browser-Konten nur Lesen und Anlegen; Leseregel für Anhänge der Behandlungsdokumentation auf `storage.objects`; CHECK für Dateipfade in sieben Tabellen. |
+| **Nerede** | `api-backend/db/migrations/0192_verordnungsanlagen_und_notizanhaenge.sql` |
+| **Tip** | D (şema) |
+| **Kutuda ne olur** | Kommt mit dem Image, läuft beim Start (Muster 0191/O-295). Kein Dienst, keine Env, kein Job. Die CHECKs sind `NOT VALID`: Ein Altbestand hält die Migration nicht an, eine alte Zeile mit abweichendem Pfad lässt sich danach aber erst nach Korrektur des Pfads ändern. |
+| **Auflagen (umgesetzt)** | `OWNER TO postgres`, EXECUTE nur `authenticated`/`service_role`, Zähler nachgezogen, Test 0192 (51 Fälle). Gemessen mit `vollkette-box.sh` (189 Dateien, LEDGER == ORIGINAL) und gegen `storage-api:v1.60.4`. Der Ajan `onprem` wurde zu 0192 nicht eigens gefragt (gleiches Muster wie O-295). |
+| **Durum** | Offen; Abschluss nach Update auf einer echten Box. |

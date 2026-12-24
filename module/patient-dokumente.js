@@ -61,15 +61,15 @@ export function saubererName(name) {
 
 /**
  * Berechnet den eindeutigen Storage-Pfad für ein Dokument.
- * Schema: `${ownerId}/${leadId}/dokumente/${uuid}-${saubererName}`
+ * Schema: `${ownerId}/${leadId}/dokumente/${uuid}-${saubererName}`, Anhänge der Behandlungsdokumentation in `notizen/`.
  *
- * @param {{ownerId:string, leadId:string, name:string, uuid?:string}} opts
+ * @param {{ownerId:string, leadId:string, name:string, uuid?:string, notiz?:boolean}} opts
  * @returns {string}
  */
-export function bauePfad({ ownerId, leadId, name, uuid }) {
+export function bauePfad({ ownerId, leadId, name, uuid, notiz = false }) {
   const u = uuid || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'id');
   const dateiname = saubererName(name);
-  return `${ownerId}/${leadId}/dokumente/${u}-${dateiname}`;
+  return `${ownerId}/${leadId}/${notiz ? 'notizen' : 'dokumente'}/${u}-${dateiname}`;   // notizen/: Leserecht wie die Behandlungsdokumentation (0192)
 }
 
 /**
@@ -144,7 +144,7 @@ export function formatiereGroesse(bytes) {
  * @param {{ supabase: any, ownerId: string, leadId: string, datei: File, kategorie: string, notiz?: string|null, userId: string|null, notizId?: string|null }} o
  */
 export async function ladeDateiHoch({ supabase, ownerId, leadId, datei, kategorie, notiz = null, userId, notizId = null }) {
-  const pfad = bauePfad({ ownerId, leadId, name: datei.name });
+  const pfad = bauePfad({ ownerId, leadId, name: datei.name, notiz: !!notizId });
   const contentType = datei.type || 'application/octet-stream';
   const sha256 = await hexSha256(await datei.arrayBuffer());
   const { error: storageError } = await supabase.storage.from('patient-documents').upload(pfad, datei, { contentType, upsert: false });

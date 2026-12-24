@@ -18412,7 +18412,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 53,
+   "sqlTreffer": 55,
    "codeStumm": false
   },
   {
@@ -21006,7 +21006,7 @@
     "module/verordnung-nachweis.js"
    ],
    "module": [],
-   "sqlTreffer": 52,
+   "sqlTreffer": 45,
    "codeStumm": false
   },
   {
@@ -24961,7 +24961,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 146,
+   "sqlTreffer": 147,
    "codeStumm": false
   },
   {
@@ -27431,7 +27431,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 411,
+   "sqlTreffer": 407,
    "codeStumm": false
   },
   {

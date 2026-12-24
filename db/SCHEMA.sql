@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0191_patientendateien_schutz
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql)
+-- LAST MIGRATION:     0192_verordnungsanlagen_und_notizanhaenge
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -14,10 +14,10 @@
 --   table_columns:       1738
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        207
---   functions:           216
---   triggers:            289
---   indexes:             411
+--   rls_policies:        208
+--   functions:           218
+--   triggers:            290
+--   indexes:             412
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -1181,6 +1181,9 @@ COMMENT ON COLUMN public.booking_requests.alternativ_angeboten_at IS 'Wann das G
 COMMENT ON COLUMN public.booking_requests.booking_ids IS 'Alle aus dieser Anfrage entstandenen Termine (auch die Folgetermine einer Serie). Wird beim Stornieren gebraucht.';
 COMMENT ON COLUMN public.booking_requests.dokument_pfad IS 'Privater Storage-Pfad im Bucket patient-documents (${owner_id}/anfragen/${id}.${ext}) für freiwillig hochgeladene Arztmeldung/Verordnung. Optional.';
 COMMENT ON COLUMN public.booking_requests.dokument_name IS 'Bereinigter Anzeigename der freiwillig hochgeladenen Arztmeldung/Verordnung (max. 120 Zeichen). Optional.';
+
+ALTER TABLE ONLY public.booking_requests
+  ADD CONSTRAINT booking_requests_dokument_pfad_ordner_check CHECK (dokument_pfad ~~ (owner_id::text || '/%'::text) AND dokument_pfad !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 ALTER TABLE ONLY public.booking_requests
   ADD CONSTRAINT booking_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES profiles(id);
@@ -2883,6 +2886,9 @@ ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_sha_chk CHECK (text_sha256 ~ '^[0-9a-f]{64}$'::text);
 
 ALTER TABLE ONLY public.patient_consents
+  ADD CONSTRAINT patient_consents_signature_path_ordner_check CHECK (signature_path ~~ (owner_id::text || '/%'::text) AND signature_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
+
+ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_type_chk CHECK (consent_type = ANY (ARRAY['behandlungsvertrag'::text, 'datenschutz'::text, 'selbstzahler'::text, 'foto'::text, 'praxis_formular'::text]));
 
 CREATE TABLE public.patient_dokumente (
@@ -2953,6 +2959,9 @@ ALTER TABLE ONLY public.patient_dokumente
 
 ALTER TABLE ONLY public.patient_dokumente
   ADD CONSTRAINT patient_dokumente_storage_path_check CHECK (storage_path ~~ (owner_id::text || '/%'::text) AND storage_path !~ '(^|/)\.\.(/|$)'::text AND storage_path !~ '//'::text);
+
+ALTER TABLE ONLY public.patient_dokumente
+  ADD CONSTRAINT patient_dokumente_storage_path_ordner_check CHECK (storage_path ~~ (owner_id::text || '/%'::text) AND storage_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 CREATE TABLE public.patient_notes (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -3320,6 +3329,9 @@ ALTER TABLE ONLY public.praxis_formulare
   ADD CONSTRAINT praxis_formulare_storage_path_check CHECK (storage_path ~~ (owner_id::text || '/%'::text) AND storage_path !~ '(^|/)\.\.(/|$)'::text AND storage_path !~ '//'::text);
 
 ALTER TABLE ONLY public.praxis_formulare
+  ADD CONSTRAINT praxis_formulare_storage_path_ordner_check CHECK (storage_path ~~ (owner_id::text || '/%'::text) AND storage_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
+
+ALTER TABLE ONLY public.praxis_formulare
   ADD CONSTRAINT praxis_formulare_titel_check CHECK (length(btrim(titel)) > 0);
 
 CREATE TABLE public.praxis_mailversand (
@@ -3501,6 +3513,9 @@ ALTER TABLE ONLY public.prescription_documents
 
 ALTER TABLE ONLY public.prescription_documents
   ADD CONSTRAINT prescription_documents_prescription_id_fkey FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.prescription_documents
+  ADD CONSTRAINT prescription_documents_storage_path_ordner_check CHECK (storage_path ~~ (owner_id::text || '/%'::text) AND storage_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 ALTER TABLE ONLY public.prescription_documents
   ADD CONSTRAINT prescription_documents_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES auth.users(id) ON DELETE SET NULL;
@@ -3787,6 +3802,9 @@ ALTER TABLE ONLY public.prescriptions
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_heilmittel_items_check CHECK (heilmittel_items IS NULL OR jsonb_typeof(heilmittel_items) = 'array'::text AND (jsonb_array_length(heilmittel_items) <= 3 OR NOT jsonb_path_exists(heilmittel_items, '$[*]?(exists (@."einheiten"))'::jsonpath)));
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_image_storage_path_ordner_check CHECK (image_storage_path ~~ (owner_id::text || '/%'::text) AND image_storage_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_kostentraeger_ik_fkey FOREIGN KEY (kostentraeger_ik) REFERENCES kostentraeger(ik);
@@ -4831,6 +4849,9 @@ COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_am IS 'Aufheben statt Lo
 COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_von IS 'Wer aufgehoben hat (auth.uid()), ohne Fremdschluessel. 0166.';
 COMMENT ON COLUMN public.zuzahlung_befreiung.aufgehoben_grund IS 'Pflichtangabe beim Aufheben. 0166.';
 COMMENT ON COLUMN public.zuzahlung_befreiung.geaendert_von IS 'Wer zuletzt geschrieben hat (auth.uid(), vom Trigger zuzahlung_befreiung_schutz gesetzt), ohne Fremdschluessel. 0166.';
+
+ALTER TABLE ONLY public.zuzahlung_befreiung
+  ADD CONSTRAINT zuzahlung_befreiung_beleg_url_ordner_check CHECK (beleg_url ~~ (owner_id::text || '/%'::text) AND beleg_url !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 ALTER TABLE ONLY public.zuzahlung_befreiung
   ADD CONSTRAINT zuzahlung_befreiung_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;

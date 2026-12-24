@@ -187,6 +187,9 @@ gefasste TOM-Zusage wäre eine Verletzung des AVV.
 - Dasselbe gilt für die **Dateien**: Sobald ein Eintrag (Einwilligung, Aktendokument, Formular, Verordnungsnachweis,
   Befreiungsbeleg) auf eine Datei in `patient-documents` zeigt, kann ein Browser-Konto sie weder ersetzen noch löschen
   (Migration 0191, 24.12.2026). Die Fristlöschung läuft nur serverseitig.
+- Einträge zu Verordnungsnachweisen kann ein Browser-Konto anlegen und lesen, nicht ändern oder löschen. Anhänge der
+  Behandlungsdokumentation öffnen nur Konten mit dem Recht auf Behandlungsnotizen. Dateipfade in Einträgen müssen im
+  Ordner der eigenen Praxis liegen (Migration 0192, 24.12.2026).
 - Es werden **keine IP-Adressen** und **keine Signaturdynamik** erhoben (Art. 5 Abs. 1 lit. c;
   Vermeidung eines biometrischen Datums nach Art. 4 Nr. 14).
 

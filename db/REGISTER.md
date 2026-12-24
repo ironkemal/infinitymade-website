@@ -497,7 +497,8 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Seit:** 31.10.2026 · `0093_physio_akte_dokumente`
 - **Status:** aktiv
 - **Wer:** Akte / Dokumente-Tab (`module/patienten-dokumente.js`), Upload-Handler; RLS für Inhaber und Team.
-- **Datei:** Seit `0191_patientendateien_schutz` ist auch die Datei im Bucket `patient-documents` fest, sobald ein Eintrag auf sie zeigt: `patientendatei_gesperrt(pfad)` prüft `patient_dokumente`, `patient_consents`, `praxis_formulare`, `prescription_documents`, `zuzahlung_befreiung` und deren Historie. Nur Dateien ohne Eintrag kann der Browser entfernen (Aufräumen nach gescheitertem Eintrag). Neue Tabelle mit Pfad in diesen Bucket → Funktion in derselben Migration erweitern.
+- **Datei:** Seit `0191_patientendateien_schutz` ist auch die Datei im Bucket `patient-documents` fest, sobald ein Eintrag auf sie zeigt: `patientendatei_gesperrt(pfad)` prüft `patient_dokumente`, `patient_consents`, `praxis_formulare`, `prescription_documents`, `zuzahlung_befreiung` und deren Historie. Nur Dateien ohne Eintrag kann der Browser entfernen (Aufräumen nach gescheitertem Eintrag). Neue Tabelle mit Pfad in diesen Bucket → Funktion in derselben Migration erweitern, dazu den CHECK `…_ordner_check` (0192: Pfad nur im Ordner der eigenen Praxis, ohne Sonderzeichen).
+- **Anhänge der Behandlungsdokumentation** (`notiz_id`, Ordner `notizen/`): Die Datei liest seit `0192_verordnungsanlagen_und_notizanhaenge` nur, wer das Recht `notes` hat (`patientendatei_lesbar(pfad)`), gleiche Regel wie für die Zeile (0190).
 
 ### `praxis_formulare`
 - **Warum:** K6 Eigene Formulare & Signatur: Praxiseigene PDF-Vorlagen mit Signaturfeldern (z. B. Behandlungsvertrag, DSGVO, Aufklärungsbogen). PDF-Datei und Identitätsmetadaten sind nach dem Upload fest (`praxis_formulare_pdf_fest`); eine geänderte Vorlage ist immer eine neue Zeile (`version`). Nach Verwendung in der Akte sind auch Signaturfelder und Einwilligungs-Flags gesperrt.
@@ -537,7 +538,8 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Warum:** Nachweise und Anhänge zu einer Verordnung — Befreiungsausweis, LHB-Genehmigung, korrigierte Verordnung, Therapiebericht. Als Spalten in `prescriptions` wären es beliebig viele.
 - **Seit:** 25.07.2026 · `create_prescription_documents`
 - **Status:** aktiv
-- **Wer:** `uploadRxNachweise()` im Dashboard; die Datei selbst liegt im Storage-Bucket.
+- **Wer:** `ladeLhbNachweisHoch()` (`module/verordnung-nachweis.js`) legt an; die Datei selbst liegt im Bucket `patient-documents`.
+- **Fest:** Seit `0192_verordnungsanlagen_und_notizanhaenge` legt der Browser nur an und liest; Ändern und Löschen lehnt `prescription_documents_schutz` ab, auch über das Löschen der Verordnung (CASCADE). Fristlöschung nur im Backend.
 - **Neuer `art`-Wert `berichtsanforderung` (27.10.2026, Migration `0089_physio_zusatzpositionen`):** die schriftliche Therapiebericht-Anforderung des Arztes (Abrechnungsposition X1906) ist ein Dokument zur Verordnung → neuer CHECK-Wert statt neuer Spalte/Tabelle. CHECK jetzt: `befreiungsausweis|lhb_genehmigung|korrigierte_verordnung|therapiebericht|sonstiges|berichtsanforderung`.
 
 ---
