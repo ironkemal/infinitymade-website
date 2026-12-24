@@ -65,7 +65,7 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225lg';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225lg';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225lg';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';

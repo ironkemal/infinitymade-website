@@ -36,6 +36,16 @@ test('blockInhalt: Name, Leistung, Zeit, Therapiezeit, DG und Zähler', () => {
   assert.doesNotMatch(html, /1951/);
 });
 
+test('blockInhalt: Ersatz über der verordneten Menge zeigt nur die Nummer', () => {
+  const zaehler = (nr, menge) => blockInhalt({
+    customer_name: 'Erika Muster', start_time: '2026-10-20T09:30:00', end_time: '2026-10-20T10:20:00', services: { title: 'KG' },
+    prescription_sessions: [{ session_number: nr, prescriptions: { anzahl_einheiten: menge } }],
+  }, [], { escapeHtml }).match(/class="kb-zaehler">([^<]*)</)?.[1];
+  assert.equal(zaehler(5, 5), '5/5');
+  assert.equal(zaehler(6, 5), 'Nr. 6');
+  assert.equal(zaehler(6, null), undefined, 'ohne Menge weiterhin kein Zähler');
+});
+
 test('blockInhalt: Namen werden maskiert', () => {
   const html = blockInhalt({ customer_name: '<b>x</b> y', services: { title: 'T' } }, [], { escapeHtml });
   assert.doesNotMatch(html, /<b>x/);

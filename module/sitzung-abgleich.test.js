@@ -257,3 +257,24 @@ test('Altbestand heilmittel_items ohne einheiten: Kapazität und Sitzungen laufe
   assert.equal(r.ergaenzt, 6);
   assert.ok(geschrieben.every(z => z.heilmittel_index === 0));
 });
+
+// Verordnung mit EINEM Heilmittel: `heilmittel_items` bleibt NULL (Maske, Beschluss 02.11.2026). Hier wurden
+// nur fehlende NUMMERN ergänzt: eine abgesagte Sitzung hielt ihre Nummer besetzt, der Ersatz kam nie.
+test('ein Heilmittel ohne items: für eine abgesagte Sitzung kommt genau ein Ersatz mit der nächsten Nummer', async () => {
+  const fall = async (/** @type {string[]} */ stati, /** @type {Record<string, any>} */ opt) => {
+    const { supabase, geschrieben } = supabaseDoppel({ vorhandene: stati.map((status, i) => ({ session_number: i + 1, status, heilmittel_index: 0 })) });
+    const r = await gleicheSitzungenAb({ supabase, prescriptionId: 'rx-1', status: 'in_therapy', ...opt });
+    const nummern = geschrieben.flatMap(g => g.zeilen.map(z => z.session_number));
+    assert.equal(r.ergaenzt, nummern.length);
+    return nummern;
+  };
+  const [p, d, c] = ['planned', 'done', 'cancelled'];
+  assert.deepEqual(await fall([d, p, p, p, c], { anzahlEinheiten: 5 }), [6]);
+  assert.deepEqual(await fall([c, p, p, p, p], { anzahlEinheiten: 5 }), [6]);
+  assert.deepEqual(await fall([p, c, p, c], { anzahlEinheiten: 5 }), [5, 6, 7], 'fehlende Nummer und zwei Ersatzzeilen');
+  assert.deepEqual(await fall([p, p, c], { anzahlEinheiten: 6, doppelbehandlung: true }), [4], 'Doppelbehandlung: drei Termine');
+  // Ersatz ist da, oder die Menge wurde auf 4 gesenkt: nichts anlegen.
+  assert.deepEqual(await fall([p, p, p, p, c, p], { anzahlEinheiten: 5 }), []);
+  assert.deepEqual(await fall([p, p, p, p, c], { anzahlEinheiten: 4 }), []);
+  assert.deepEqual(await fall([c, c, p, p, p, p, p, p], { anzahlEinheiten: 5 }), [], 'mehr als verordnet: nichts anlegen');
+});

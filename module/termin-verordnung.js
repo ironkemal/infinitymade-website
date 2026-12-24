@@ -29,7 +29,9 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225lg';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
+import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
+import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
+import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225lg';
 
 const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
 
@@ -327,7 +329,9 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
   } else {
     const currentBookingId = deps?.bookingId || (typeof document !== 'undefined' ? document.getElementById('bk-id')?.value : null) || null;
     const sitzungsZiel = terminZielToplam(rx);
-    let sitzungenFehlen = (sessions?.length || 0) < sitzungsZiel;
+    // Abgesagte belegen keinen Platz: sie verhindern den Ersatz nicht und sind nicht wählbar.
+    sessions = aktiveSitzungszeilen(sessions || []);
+    let sitzungenFehlen = sessions.length < sitzungsZiel;
     if (sb && !currentBookingId && sitzungenFehlen && !rxGeschlossen(rx) && rx.status !== 'parsed') {
       setzeWert('bkSelectedSessionId', '');
       window._pendingRxSession = null;
@@ -340,8 +344,8 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       });
       if (!fehler) {
         const { data } = await sb.from('prescription_sessions').select(TERMIN_SITZUNGSFELDER).eq('prescription_id', rx.id);
-        sessions = data || sessions;
-        sitzungenFehlen = (sessions?.length || 0) < sitzungsZiel;
+        sessions = aktiveSitzungszeilen(data || sessions);
+        sitzungenFehlen = sessions.length < sitzungsZiel;
       }
       if (document.getElementById('bkSelectedRxId')?.value !== rx.id) return;
     }
@@ -384,12 +388,13 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       const k = hmKuerzelFuerSitzung(s);
       const kZusatz = k ? ` (${k})` : '';
       if (infoEl) {
+        const nr = sitzungVonMenge(s.session_number, total, ' von ');
         if (istInit && !eigeneSession) {
-          infoEl.textContent = `Nächste: Sitzung ${s.session_number} von ${total}${kZusatz}`;
+          infoEl.textContent = `Nächste: Sitzung ${nr}${kZusatz}`;
         } else if (istInit && eigeneSession && s.id === eigeneSession.id) {
-          infoEl.textContent = `Sitzung ${s.session_number} von ${total}${kZusatz}`;
+          infoEl.textContent = `Sitzung ${nr}${kZusatz}`;
         } else {
-          infoEl.textContent = `Sitzung ${s.session_number} von ${total} ausgewählt${kZusatz}`;
+          infoEl.textContent = `Sitzung ${nr} ausgewählt${kZusatz}`;
         }
       }
       const punkt = dotsEl.querySelector(`.bk-sess-dot[data-sess-id="${s.id}"]`);

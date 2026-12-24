@@ -11,7 +11,7 @@ import { zeigeKiRueckfrageDialog } from './module/ki-rueckfrage.js?v=20261223kd1
 import { dsgvoVerdrahten } from './module/dsgvo-client.js?v=20261002';
 import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einrichtungscodeKnopfHtml, verdrahteEinrichtungscodeKnoepfe, mitarbeiterEntfernen, behandlerKnopfHtml, verdrahteBehandlerKnoepfe, standortZuordnen, kioskPinResetKnopfHtml, verdrahteKioskPinResetKnoepfe } from './module/mitarbeiter-zugang.js?v=20261221pa1'; import { rechteReiterVorbereiten, standortAnlegenOeffnen } from './module/rechte-ohne-standort.js?v=20261123sp1'; import { erstCheckinAnbieten } from './module/erst-checkin.js?v=20261123ec2'; import { entitlementsLaden, entitlements as entitlementsStand, mehrereStandorteErlaubt, standortFehlerText, abrechnung302Erlaubt } from './module/entitlements.js?v=20261209a7';
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20260929';
-import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914';
+import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914'; import { sitzungVonMenge } from './module/sitzung-nummer.js?v=20261225lg';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
 import { zeigePatientTermine, ladeTermineJePatient } from './module/patient-termine.js?v=20261202p5';
 import { erstelleRezeptPatientenkopf } from './module/rezept-patientenkopf.js?v=20261130tx1';
@@ -42,7 +42,7 @@ import { initTerminModalPicker } from './module/termin-modal-picker.js?v=2026112
 import { openBusinessModal } from './module/standort-verwaltung.js?v=20261207sv1';
 import { rendereArbeitszeitenKalender } from './module/arbeitszeiten-kalender.js?v=20261127tpk1';
 import { oeffneAnfrageNachricht, ergaenzeNachrueckerKi } from './module/anfrage-nachricht.js?v=20261223kd1';
-import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20261213f419';
+import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freigabe.js?v=20261225lg';
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
 import { zeigeAbrechnungAnsicht, wireAbrechnungAnsicht, aktuelleAbrechnungAnsicht } from './module/abrechnung-ansicht.js?v=20261223kd1';
@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261223kd1';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261225lg';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261206f2'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261225lg'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261225lg'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261225lg'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261201m1'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261201m1'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261223kd1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261225lg'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261220p1'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261225lg'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261225lg'; import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261214c1'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261225lg'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261225lg'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261223kd1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261225lg';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261225lg';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag } from './module/fussbefund.js?v=20261209f2';
@@ -66,8 +66,8 @@ import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverz
 import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261225lg';
 import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261225lg'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261225lg'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261225lg';
-import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261214p1';
-import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261214p1';
+import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261225lg';
+import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261225lg';
 import { montiereVerordnungPruefen, pruefeMaske } from './module/verordnung-pruefen-knopf.js?v=20261225lg';
 // Die Muster-13-Maske gibt es genau EINMAL. Sie wohnt im Rezept-Modal und zieht in die untere Hälfte der Seite „Verordnungen" um, wenn dort eine gespeicherte Verordnung aufgeschlagen wird (module/verordnung-maske.js).
 import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, istVeraendert, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse, entwurfMeldung }
@@ -152,7 +152,7 @@ import {
   verteileOffeneSitzungen, zeichneRezeptFortschritt, uebernimmSerienfrequenzAusRx, setFreqValue,
 } from './module/termin-aktionen.js?v=20261225lg';
 import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261224bd1'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel, darfNichtErschienen } from './module/termin-aktionsleiste.js?v=20261225lg'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
-import { gleicheSitzungenAb, terminZielToplam } from './module/sitzung-abgleich.js?v=20261103q';
+import { gleicheSitzungenAb, terminZielToplam } from './module/sitzung-abgleich.js?v=20261225lg';
 import { bindeSitzungenAnTermin } from './module/sitzung-bindung.js?v=20261225lg';
 import { letzterKmStand, startKmFehler, vorbelegeStartKm } from './module/fahrt-km.js?v=20261021m'; import { terminHinweiseHtml } from './module/termin-hinweise.js?v=20261214c1'; import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText, verdrahteSerienStarttag } from './module/serien-termine.js?v=20261214g3'; const resetSerienStarttag = verdrahteSerienStarttag();
 // Seit der Zusammenlegung der zwei Verordnungstöpfe (04.09.2026): Podologie
@@ -5917,7 +5917,7 @@ async function decorateBookingTitleWithSession(bookingId) {
   const total = sess.prescriptions?.anzahl_einheiten || '?';
   const hm = sess.prescriptions?.heilmittel ? ` · ${heilmittelText(sess.prescriptions.heilmittel)}` : '';
   const titleEl = document.getElementById('bookingModalTitle');
-  if (titleEl) titleEl.textContent = `${titleEl.textContent} — Sitzung ${sess.session_number}/${total}${hm}`;
+  if (titleEl) titleEl.textContent = `${titleEl.textContent} — Sitzung ${sitzungVonMenge(sess.session_number, total)}${hm}`;
 }
 
 async function linkBookingsToPrescriptionSessions(prescriptionId, created) {

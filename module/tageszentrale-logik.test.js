@@ -229,3 +229,17 @@ test('B4 terminStartFuerTag: heute geladen ohne Lücke -> morgen 09:00 mit Hinwe
   assert.equal(unbekannt.startIso, '2026-12-01T17:30');
   assert.equal(unbekannt.hinweis, null);
 });
+
+test('Verordnung am Termin: Ersatz über der verordneten Menge zeigt die Nummer, gezählter Fortschritt endet bei 100 %', () => {
+  const vo = (extra) => buchungenFuerTagAufbereiten([{
+    id: 'b1', start_time: '2026-11-20T09:00:00+01:00', end_time: '2026-11-20T09:30:00+01:00', customer_name: 'Erika Muster', status: 'confirmed', ...extra,
+  }], { heuteIso: '2026-11-20', zielIso: '2026-11-20', jetzt: new Date('2026-11-20T08:00:00+01:00') }).alle[0].vo;
+  const sitzung = (nr) => vo({ prescription_sessions: [{ session_number: nr, prescriptions: { anzahl_einheiten: 5, diagnosegruppe: 'WS' } }] });
+  assert.equal(sitzung(5), 'WS · VO 5/5');
+  assert.equal(sitzung(6), 'WS · VO Nr. 6');
+  // Ohne Nummer wird gezählt, wie viele erbracht sind. Das ist keine Nummer: höchstens 5/5, nie „Nr. 6“.
+  const erbracht = (n) => vo({ prescriptions: { anzahl_einheiten: 5, prescription_sessions: Array.from({ length: n }, () => ({ status: 'done' })) } });
+  assert.equal(erbracht(2), 'VO 2/5');
+  assert.equal(erbracht(6), 'VO 5/5');
+  assert.equal(vo({ prescriptions: { anzahl_einheiten: 5, erledigte_einheiten: 7 } }), 'VO 5/5');
+});

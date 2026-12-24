@@ -91,7 +91,7 @@ import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnu
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
 

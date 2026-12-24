@@ -33,7 +33,7 @@ import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225lg';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225lg';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
 import { sendeAnServer } from './verordnung-maske.js?v=20261225lg';
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225lg';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225lg';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225lg';
@@ -127,6 +127,9 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
 // ── Werte & Katalog ─────────────────────────────────────────────────────
 
 const DG_ERLAUBT = new Set(['DF', 'NF', 'QF', 'UI1', 'UI2']);
+/** Wo `prescriptions.therapie_bereich` anders heißt als normalizeBereich(): Spiegel von FACHBEREICHE in
+ *  api-backend/billing/codes/fachbereich.js (geht nicht in den Browser, Paritätstest). */
+const GESPEICHERT_ALS = { logo: 'stimme' };
 /** Höchstmenge je Verordnung (verordnung-regeln.js, [Q1]: UI2 = 4). */
 const HOECHSTMENGE = { DF: 6, NF: 6, QF: 6, UI1: 8, UI2: 4 };
 const LS_CODE = { a: '1000', b: '0100', c: '0010' };
@@ -600,7 +603,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   }
 
   // Schon vorhanden? (Dublettenprüfung)
-  const rowCodes = (normBereich === 'physio' || normBereich === 'ergo')
+  const rowCodes = (normBereich === 'physio' || normBereich === 'ergo' || normBereich === 'logo')
     ? [
         ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code) : [w('heilmittel_position') || w('heilmittel')]),
         ergaenzendPosition
@@ -639,7 +642,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     bericht: janein(w('bericht')) === true, befreit: janein(w('zuzahlung_befreit')) === true,
     nagel, wagner, ik, kasse, kvnr: kvnr.normalisiert || null, versichertenstatus: vsRoh || null,
     altNr: w('altsystem_vo_nr') || null,
-    therapieBereich: normBereich,
+    therapieBereich: GESPEICHERT_ALS[normBereich] || normBereich,
     heilmittel_items: items,
     heilmittel_position: items[0]?.code || null,
     doppelbehandlung,
@@ -821,7 +824,9 @@ export function oeffneVerordnungImport(d) {
     let q = d.supabase.from('prescriptions')
       .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, therapie_bereich')
       .eq('owner_id', d.ownerId);
-    if (normBereich) q = q.eq('therapie_bereich', normBereich);
+    // Bis 23.12.2026 speicherte der Import 'logo' statt 'stimme': beide Schreibweisen abgleichen.
+    if (GESPEICHERT_ALS[normBereich]) q = q.in('therapie_bereich', [GESPEICHERT_ALS[normBereich], normBereich]);
+    else if (normBereich) q = q.eq('therapie_bereich', normBereich);
     const { data: vorhanden, error } = await q;
     if (error) { d.showToast('Vorhandene Verordnungen konnten nicht geladen werden.', 'error'); zurZuordnung(); return; }
 

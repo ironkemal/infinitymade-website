@@ -64,7 +64,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
-import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -2559,6 +2559,9 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     let entlassFelder;
     try { entlassFelder = entlassFelderAusRezept(rezept); }
     catch (e) { return res.status(422).json({ code: e.code, error: e.message, field: 'entlassmanagement' }); }
+    let therapieBereich;
+    try { therapieBereich = therapieBereichAusRezept(rezept); }
+    catch (e) { return res.status(422).json({ code: e.code, error: e.message, field: 'therapiebereich' }); }
 
     // Reine Eingabeprüfungen VOR jedem Schreiben (Neutest Live-Gesamttest 10.12.2026):
     // vorher standen sie hinter Patientenanlage und Arzt-Register. Eine 422 (z. B. 136
@@ -2715,7 +2718,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
         leitsymptomatik: rezept.leitsymptomatik || null,
         pat_leitsymptomatik: rezept.pat_leitsymptomatik || null,
         hinweise: rezept.therapieziele || null,
-        therapie_bereich: rezept.therapiebereich || null,
+        therapie_bereich: therapieBereich,
         heilmittel: rezept.heilmittel || null,
         heilmittel_items: finalItems,
         vorrangig_einheiten: finalVorrangig,

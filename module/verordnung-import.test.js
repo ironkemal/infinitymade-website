@@ -15,8 +15,11 @@ import {
   normalizeVoCode,
   codesAusVerordnung,
   PHYSIO_FALLBACK_HOECHSTMENGE,
+  oeffneVerordnungImport,
 } from './verordnung-import.js';
 import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.js';
+import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225lg';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 
@@ -469,4 +472,81 @@ test('PHYSIO_FALLBACK_HOECHSTMENGE enthaelt exakt die 13 HeilM-RL-Physio-Gruppen
   const resUeber = pruefeVerordnungen(csvUeber, zuVon(csvUeber), k({ bereich: 'physio' }));
   assert.equal(resUeber.zeilen[0].istEntwurf, true);
   assert.match(resUeber.zeilen[0].hinweise.join(' '), /SO5: 7 statt max\. 6 Einheiten/);
+});
+
+// ── Logopädie: gespeichert wird 'stimme', nicht der interne Name 'logo' ──
+
+const CSV_LOGO = 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Frequenz;Unterschrift\n'
+  + 'Muster;Erika;01.02.1950;15.10.2026;123456601;123456700;SP1;F80.1;X3103;10;1x wöchentlich;ja\n';
+
+test('Import schreibt je Fachbereich den Wert, den der Server dafür speichert (Parität zu FACHBEREICHE)', () => {
+  for (const f of Object.values(FACHBEREICHE)) {
+    const v = pruefeVerordnungen(CSV_LOGO, zuVon(CSV_LOGO), k({ bereich: f.sektor })).zeilen[0].verordnung;
+    assert.equal(voRumpf(v, '2026-10-20').parsed.rezept.therapiebereich, f.therapieBereich, f.sektor);
+  }
+});
+
+/** So viel Browser, wie der Import-Dialog braucht: jeder Selektor liefert ein Element mit Listenern. */
+function dialogElement() {
+  const kinder = new Map(), hoerer = {};
+  return {
+    style: {}, dataset: {}, innerHTML: '',
+    querySelector(sel) { if (!kinder.has(sel)) kinder.set(sel, dialogElement()); return kinder.get(sel); },
+    querySelectorAll: () => [], appendChild() {}, remove() {},
+    addEventListener(typ, f) { hoerer[typ] = f; },
+    loese: (typ, ereignis = {}) => hoerer[typ](ereignis),
+  };
+}
+
+/** Öffnet den echten Dialog, wählt die Datei, klickt „Weiter zur Vorschau" und liefert deren HTML. */
+async function vorschauHtml({ csv, bereich, katalog, zeilen }) {
+  const supabase = {
+    from(tabelle) {
+      const filter = [];
+      const q = {
+        select: () => q, order: () => q,
+        eq(spalte, wert) { filter.push(z => z[spalte] === wert); return q; },
+        in(spalte, werte) { filter.push(z => werte.includes(z[spalte])); return q; },
+        then: (ok, fehler) => Promise.resolve({
+          data: tabelle === 'prescriptions' ? zeilen.filter(z => filter.every(f => f(z))) : [], error: null,
+        }).then(ok, fehler),
+      };
+      return q;
+    },
+  };
+  const modal = dialogElement(), vorher = globalThis.document;
+  globalThis.document = { getElementById: () => null, createElement: () => modal, body: dialogElement(), addEventListener() {}, removeEventListener() {} };
+  try {
+    oeffneVerordnungImport({ supabase, ownerId: 'praxis', apiBasis: '/api', bereich, katalog, bestehende: () => patienten, showToast: assert.fail, nachImport() {} });
+    const inhalt = modal.querySelector('[data-pi="inhalt"]');
+    await inhalt.querySelector('[data-pi="datei"]').loese('change', { target: { files: [new TextEncoder().encode(csv)] } });
+    modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="weiter"]').loese('click');
+    for (let i = 0; i < 50 && !inhalt.innerHTML.includes('<tbody>'); i++) await new Promise(r => setTimeout(r, 0));
+    assert.match(inhalt.innerHTML, /<tbody>/, 'Vorschau wurde gezeichnet');
+    return inhalt.innerHTML;
+  } finally { globalThis.document = vorher; }
+}
+
+test('Logo: die Vorschau findet die importierte Verordnung, auch eine früher als „logo" gespeicherte', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T10:00:00Z') });   // Beginnfrist läuft noch
+  // So legt der Server die Zeile ab: Position mit erster Ziffer 3, Zeilen mit X-Code.
+  const zeile = {
+    owner_id: 'praxis', patient_id: 'p1', ausstellungsdatum: '2026-10-15', doctor_lanr: '123456601', diagnosegruppe: 'SP1',
+    heilmittel: 'Sprachtherapie', heilmittel_position: '33103', heilmittel_items: [{ code: 'X3103', einheiten: 10 }],
+  };
+  const html = (extra) => vorschauHtml({ csv: CSV_LOGO, bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen: [{ ...zeile, ...extra }] });
+  assert.match(await html({ therapie_bereich: 'stimme' }), /schon in Praxura/);
+  assert.match(await html({ therapie_bereich: 'logo' }), /schon in Praxura/);
+  assert.doesNotMatch(await html({ therapie_bereich: 'stimme', ausstellungsdatum: '2026-10-14' }), /schon in Praxura/);
+  assert.doesNotMatch(await html({ therapie_bereich: 'stimme', owner_id: 'andere-praxis' }), /schon in Praxura/);
+});
+
+test('Physio: die Vorschau findet die importierte Verordnung wie bisher', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T10:00:00Z') });
+  const csv = CSV_LOGO.replace('SP1;F80.1;X3103;10', 'WS;M54.5;X0501;6');
+  const html = await vorschauHtml({ csv, bereich: 'physiotherapy', katalog: PHYSIO_POSITIONS, zeilen: [{
+    owner_id: 'praxis', patient_id: 'p1', ausstellungsdatum: '2026-10-15', heilmittel_position: '20501',
+    heilmittel_items: [{ code: 'X0501', einheiten: 6 }], therapie_bereich: 'physio',
+  }] });
+  assert.match(html, /bereits vorhanden/);
 });

@@ -18,7 +18,7 @@
 
 import { defaultPositionForHeilmittel, resolvePositionsnummer } from '../billing/codes/physio_positions.js';
 import { ergoSperre } from '../billing/codes/ergo-125a.js';
-import { fachbereichKanon, findeBereichPosition, positionsnummerFuer } from '../billing/codes/fachbereich.js';
+import { FACHBEREICHE, fachbereichAusSektor, fachbereichKanon, findeBereichPosition, normalizeBereich, positionsnummerFuer } from '../billing/codes/fachbereich.js';
 import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
@@ -518,6 +518,25 @@ export function nichtGkvAbrechenbarMeldung(rx) {
   if (hatGesetzlicheZuzahlung(rx)) return null;
   const art = String(rx?.rezeptart ?? '').trim().toLowerCase();
   return `Rezept ${String(rx.id).slice(0, 8)}: Rezeptart „${art}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`;
+}
+
+/**
+ * Wert für `prescriptions.therapie_bereich` beim ANLEGEN: physio|podo|stimme|ergo|ernaehrung (COMMENT in
+ * db/SCHEMA.sql). Andere Schreibweisen ('logo', 'physiotherapy') werden übersetzt, ohne Angabe bleibt es
+ * bei null. Ernährungstherapie hat keinen Eintrag in FACHBEREICHE, ist auf Muster 13 aber ankreuzbar.
+ * 'praxis' ist ein Alt-Sektor (`profiles.sector`), den der CSV-Import mitschickt: Physio wie überall.
+ * @param {{ therapiebereich?: unknown }} [rezept]
+ * @returns {string | null}
+ */
+export function therapieBereichAusRezept(rezept = {}) {
+  const roh = String(rezept.therapiebereich ?? '').trim();
+  if (!roh) return null;
+  const kanon = fachbereichKanon(roh) || (roh.toLowerCase() === 'praxis' ? fachbereichAusSektor(roh) : null);
+  if (kanon) return FACHBEREICHE[kanon].therapieBereich;
+  if (normalizeBereich(roh) === 'ernaehrung') return 'ernaehrung';
+  throw Object.assign(new Error('Der Therapiebereich der Verordnung ist nicht bekannt. Zulässig sind Physiotherapie, '
+    + 'Podologie, Ergotherapie, Stimm-, Sprech-, Sprach- und Schlucktherapie sowie Ernährungstherapie.'),
+  { code: 'THERAPIEBEREICH_UNBEKANNT' });
 }
 
 /**

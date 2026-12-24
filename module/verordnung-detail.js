@@ -96,7 +96,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261225lg';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261225lg';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225lg';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
 import { mountTherapiebericht } from './therapiebericht.js?v=20261225lg';
@@ -528,7 +528,9 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
         if (bisherigeItemSitzungen.length > itemZiel) istUeberzaehlig = true;
       } else {
         const gesamtZiel = rx.doppelbehandlung ? Math.ceil((Number(rx.anzahl_einheiten) || 0) / 2) : (Number(rx.anzahl_einheiten) || 0);
-        if ((s.session_number || 0) > gesamtZiel) istUeberzaehlig = true;
+        // Vergebene zählen, nicht die Nummer: der Ersatz für eine abgesagte Sitzung trägt die 6 von 5.
+        const vergebenBisHier = vergeben.filter(prev => (prev.session_number || 0) <= (s.session_number || 0));
+        if (vergebenBisHier.length > gesamtZiel) istUeberzaehlig = true;
       }
     }
 

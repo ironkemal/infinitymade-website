@@ -7,6 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setzeRezeptartInMaske, rezeptartAusMaske, waehleVerordnung, zeigeVerordnungenFuerTermin, ladeTerminVerordnungen, resetVerordnungFelder, aktualisiereBindungBeimSpeichern, rxGeschlossen, rendereVeroKarten, veroZaehlerText } from './termin-verordnung.js';
+import { bindeSitzungenAnTermin } from './sitzung-bindung.js';
+import { verordnungDetailHtml } from './verordnung-detail.js';
 
 /** Minimales DOM: nur das eine versteckte Feld, an dem alles haengt. */
 function mitFeld(startwert = '') {
@@ -806,4 +808,123 @@ test('V-09: VO-Karte zeigt „3 geplant · 0 erbracht“ statt „0/3“, wenn S
     assert.match(kinder[0].innerHTML, /3 geplant · 0 erbracht/);
     assert.doesNotMatch(kinder[0].innerHTML, />0\/3</);
   } finally { globalThis.document = doc; }
+});
+
+// ── Durchgehend: Maske → gleicheSitzungenAb → Bindung → Detailansicht ───────
+
+/** Eine kleine Tabelle im Speicher, die alle vier Schritte gemeinsam lesen und schreiben. */
+function sbMitSitzungen(/** @type {any} */ rx, /** @type {any[]} */ sitzungen) {
+  const stand = { angelegt: 0 };
+  const from = (/** @type {string} */ tabelle) => {
+    /** @type {Array<(z: any) => boolean>} */
+    const filter = [];
+    /** @type {any} */
+    let werte = null;
+    const treffer = () => (tabelle === 'prescriptions' ? [rx] : sitzungen).filter(z => filter.every(f => f(z)));
+    /** @type {any} */
+    const q = {
+      select: () => q,
+      eq(/** @type {string} */ spalte, /** @type {any} */ wert) { filter.push(z => z[spalte] === wert); return q; },
+      in(/** @type {string} */ spalte, /** @type {any[]} */ liste) { filter.push(z => liste.includes(z[spalte])); return q; },
+      update(/** @type {any} */ w) { werte = w; return q; },
+      maybeSingle: async () => ({ data: treffer()[0] || null, error: null }),
+      async upsert(/** @type {any[]} */ zeilen) {
+        for (const z of zeilen) {
+          if (sitzungen.some(s => s.session_number === z.session_number)) continue;
+          sitzungen.push({ id: `s${z.session_number}`, booking_id: null, ...z });
+          stand.angelegt++;
+        }
+        return { error: null };
+      },
+      then(/** @type {any} */ ok, /** @type {any} */ fehler) {
+        if (werte) for (const z of treffer()) Object.assign(z, werte);
+        return Promise.resolve({ data: treffer().map(z => ({ ...z })), error: null }).then(ok, fehler);
+      },
+    };
+    return q;
+  };
+  return { sb: { from }, stand };
+}
+
+test('nach einer Absage: Maske legt den Ersatz einmal an, bietet ihn an, er wird gebunden und gilt nicht als überzählig', async () => {
+  const kg = { code: 'X0501', einheiten: 5 };
+  for (const [was, heilmittel_items] of /** @type {Array<[string, any]>} */ ([
+    ['ein Heilmittel, items leer (Maske)', null],
+    ['ein Heilmittel mit items (Import)', [kg]],
+    ['zwei Heilmittel 5 + 5', [kg, { code: 'X1201', einheiten: 5 }]],
+  ])) {
+    const menge = heilmittel_items?.length === 2 ? 10 : 5;
+    const rx = {
+      id: 'rx-ersatz', therapie_bereich: 'physio', status: 'in_therapy', anzahl_einheiten: menge, ausstellungsdatum: '2026-10-05',
+      heilmittel: 'Krankengymnastik', heilmittel_position: 'X0501', heilmittel_items,
+    };
+    // Die letzte Einheit ist abgesagt und ohne Termin, wie es `einheiten_korrigieren` hinterlässt.
+    const sitzungen = Array.from({ length: menge }, (_, i) => ({
+      id: `s${i + 1}`, prescription_id: rx.id, session_number: i + 1, heilmittel_index: i < 5 ? 0 : 1,
+      status: i + 1 === menge ? 'cancelled' : 'planned', booking_id: i + 1 === menge ? null : `b${i + 1}`,
+    }));
+    const { sb, stand } = sbMitSitzungen(rx, sitzungen);
+    const oeffne = async () => {
+      const el = setupWaehleDom();
+      await waehleVerordnung(rx, sitzungen.map(s => ({ ...s })), { sb });
+      return el;
+    };
+
+    const ersatzId = `s${menge + 1}`;
+    let el = await oeffne();
+    assert.equal(stand.angelegt, 1, `${was}: Ersatz angelegt`);
+    assert.deepEqual(window._pendingRxSession, { sessionId: ersatzId, prescriptionId: rx.id }, `${was}: Ersatz angeboten`);
+    assert.doesNotMatch(el.bkSessionDots.innerHTML, new RegExp(`data-sess-id="s${menge}"`), `${was}: die abgesagte ist nicht wählbar`);
+    assert.match(el.bkSessionPickerInfo.textContent, new RegExp(`^Nächste: Sitzung Nr\\. ${menge + 1}(?! von)`), was);
+    await oeffne();
+    assert.equal(stand.angelegt, 1, `${was}: zweites Öffnen legt nichts an`);
+
+    const r = await bindeSitzungenAnTermin(sb, 'b-neu', [ersatzId], { terminZeit: '2026-10-12T09:00:00Z', ausstellungsdatum: rx.ausstellungsdatum });
+    assert.equal(r.meldung, '', was);
+
+    for (let i = 0; i < 2; i++) {
+      el = await oeffne();
+      assert.equal(el.bkSessionPickerInfo.textContent, 'Alle Sitzungen bereits vergeben.', was);
+      assert.equal(window._pendingRxSession, null, was);
+      assert.equal(stand.angelegt, 1, `${was}: alles vergeben, nichts Neues`);
+    }
+
+    const html = verordnungDetailHtml({ ...rx, prescription_sessions: sitzungen }, { escapeHtml: String, quelle: 'physio' });
+    assert.match(html, /vergeben/, was);
+    assert.doesNotMatch(html, /überzählig/, was);
+  }
+});
+
+test('Menge bewusst gesenkt: die abgesagte Einheit bekommt in der Maske keinen Ersatz', async () => {
+  const rx = { id: 'rx-weniger', therapie_bereich: 'physio', status: 'in_therapy', anzahl_einheiten: 4, heilmittel: 'Krankengymnastik' };
+  const sitzungen = [1, 2, 3, 4, 5].map(n => ({ id: `s${n}`, prescription_id: rx.id, session_number: n, heilmittel_index: 0,
+    status: n === 5 ? 'cancelled' : 'planned', booking_id: n === 5 ? null : `b${n}` }));
+  const { sb, stand } = sbMitSitzungen(rx, sitzungen);
+  const el = setupWaehleDom();
+  await waehleVerordnung(rx, sitzungen, { sb });
+  assert.equal(stand.angelegt, 0);
+  assert.equal(el.bkSessionPickerInfo.textContent, 'Alle Sitzungen bereits vergeben.');
+});
+
+test('Terminmaske: ein Ersatz Nr. 6 von 5 steht überall nur als „Nr. 6“', async () => {
+  const rx = { id: 'rx-nr', therapie_bereich: 'physio', status: 'in_therapy', anzahl_einheiten: 5, heilmittel: 'Krankengymnastik' };
+  const sitzungen = [1, 2, 3, 4, 5, 6].map(n => ({ id: `s${n}`, session_number: n, heilmittel_index: 0,
+    status: n === 5 ? 'cancelled' : 'planned', booking_id: n < 5 ? `b${n}` : null }));
+
+  let el = setupWaehleDom();
+  await waehleVerordnung(rx, sitzungen);
+  assert.match(el.bkSessionPickerInfo.textContent, /^Nächste: Sitzung Nr\. 6(?! von)/);
+
+  // Von Hand gewählt, erst Nr. 6, dann eine im Rahmen der Menge.
+  const klicke = (/** @type {number} */ n) => el.bkSessionDots.querySelectorAll('.bk-sess-dot').find((/** @type {any} */ d) => d.dataset.sessId === `s${n}`).click();
+  klicke(6);
+  assert.match(el.bkSessionPickerInfo.textContent, /^Sitzung Nr\. 6 ausgewählt/);
+  klicke(4);
+  assert.match(el.bkSessionPickerInfo.textContent, /^Sitzung 4 von 5 ausgewählt/);
+
+  // Beim Bearbeiten des Termins, an dem der Ersatz hängt.
+  el = setupWaehleDom();
+  sitzungen[5].booking_id = 'b6';
+  await waehleVerordnung(rx, sitzungen, { bookingId: 'b6' });
+  assert.match(el.bkSessionPickerInfo.textContent, /^Sitzung Nr\. 6(?! von)/);
 });

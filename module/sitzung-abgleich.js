@@ -34,6 +34,7 @@
  * ──────────────
  *     Sollzahl = `prescriptions.anzahl_einheiten`
  *     Fehlende Nummern aus 1…Soll werden ergänzt.
+ *     Abgesagte Sitzungen zählen nicht: für sie kommt ein Ersatz mit neuer Nummer.
  *     Es wird NIE etwas gelöscht.
  *     Abgeschlossene Verordnungen werden NICHT angefasst.
  *
@@ -250,6 +251,18 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
       zeilen.push({
         prescription_id: prescriptionId,
         session_number: n,
+        status: 'planned',
+        heilmittel_index: heilmittelIndex,
+      });
+      benutzte.add(n);
+    }
+    // Eine abgesagte Sitzung behält ihre Nummer, oben fehlt also nichts. Ersatz gibt es wie bei mehreren
+    // Heilmitteln mit der nächsten freien Nummer, bis die verordnete Zahl wieder erreicht ist.
+    const aktive = (vorhandene || []).filter(s => s.status !== 'cancelled').length;
+    for (let n = aktive + fehlt.length; n < Number(soll); n++) {
+      zeilen.push({
+        prescription_id: prescriptionId,
+        session_number: naechsteFreieNummer(),
         status: 'planned',
         heilmittel_index: heilmittelIndex,
       });

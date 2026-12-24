@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
-  ermittleGueltigBis } from './rezept-felder.js';
+  ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
@@ -103,7 +103,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung,
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
-    ermittleGueltigBis,
+    ermittleGueltigBis, therapieBereichAusRezept,
     statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
@@ -489,4 +489,85 @@ test('Ergo PATCH liest die gespeicherten Positionsfelder und den Blanko-Haken mi
   const route = source.slice(source.indexOf("app.patch('/api/rezept/:id'"));
   const select = route.match(/\.from\('prescriptions'\)\s*\.select\('([^']+)'\)/)?.[1] || '';
   for (const feld of ['heilmittel_position', 'ergaenzend_position', 'heilmittel_items', 'is_blanko', 'therapie_bereich']) assert.match(select, new RegExp(`\\b${feld}\\b`), feld);
+});
+
+// ── Therapiebereich: gespeichert wird physio|podo|stimme|ergo|ernaehrung (COMMENT in db/SCHEMA.sql) ──
+
+/** @param {Record<string, any>} rezept */
+const mitRezept = (rezept) => { const b = body(); Object.assign(b.parsed.rezept, rezept); return b; };
+
+test('Production POST übersetzt bekannte Schreibweisen des Therapiebereichs', async () => {
+  for (const [roh, erwartet] of [
+    ['physio', 'physio'], ['ergo', 'ergo'], ['podo', 'podo'], ['stimme', 'stimme'], ['ernaehrung', 'ernaehrung'],
+    ['logo', 'stimme'], ['logopaedie', 'stimme'], ['Logopädie', 'stimme'],
+    ['physiotherapy', 'physio'], ['ergotherapie', 'ergo'], ['podologie', 'podo'],
+    // Alt-Sektor der Praxis: der CSV-Import schickt ihn mit. Physio wie `fachbereichAusSektor('praxis')`.
+    ['praxis', 'physio'], ['Praxis', 'physio'],
+    [undefined, null], [null, null], ['', null],
+  ]) {
+    const f = fixture();
+    // Ohne Heilmittel fragt der Weg ohne Bereich nicht nach dem Sektor der Praxis.
+    const b = mitRezept({ therapiebereich: roh, heilmittel: null });
+    assert.equal((await f.invoke('post', b)).statusCode, 200, String(roh));
+    assert.equal(f.writes.find(q => q.table === 'prescriptions')?.value?.therapie_bereich, erwartet, String(roh));
+  }
+});
+
+test('Production POST lehnt einen unbekannten Therapiebereich ab, bevor etwas geschrieben wird', async () => {
+  for (const roh of ['quatsch', 'praxis2', 'constructor', 7, { a: 1 }]) {
+    const f = fixture();
+    const res = await f.invoke('post', mitRezept({ therapiebereich: roh }));
+    assert.equal(res.statusCode, 422, String(roh));
+    assert.equal(res.body.code, 'THERAPIEBEREICH_UNBEKANNT');
+    assert.match(res.body.error, /Therapiebereich/);
+    assert.deepEqual(f.writes, []); assert.deepEqual(f.doctors, []); assert.deepEqual(f.reads, []);
+  }
+});
+
+test('Logo-Import: von der CSV-Zeile bis zum gespeicherten Datensatz', async () => {
+  // Über den Pfad geladen, damit der Typecheck die Browserdateien nicht mitprüft.
+  const modul = (/** @type {string} */ name) => import(new URL(`../../module/${name}`, import.meta.url).href);
+  const { pruefeVerordnungen, voRumpf, voImportSchluessel, codesAusVerordnung, VO_SPALTEN } = await modul('verordnung-import.js');
+  const { leseCsv, ordneSpaltenZu } = await modul('patienten-import.js');
+  const { LOGO_GKV_KATALOG } = await modul('ergo-logo-gkv-katalog.js');
+  const csv = 'Nachname;Vorname;Geburtsdatum;Versichertennummer;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Frequenz\n'
+    + 'Muster;Erika;01.02.1950;A123456780;104212505;15.10.2026;123456601;123456700;SP1;F80.1;X3103;10;1x wöchentlich\n';
+  const [zeile] = pruefeVerordnungen(csv, ordneSpaltenZu(leseCsv(csv)[0], VO_SPALTEN), {
+    patienten: [{ id: 'synthetic-patient', first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1950-02-01' }],
+    heute: '2026-10-20', bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG,
+  }).zeilen;
+  assert.deepEqual(zeile.fehler, []);
+
+  const f = fixture();
+  const res = await f.invoke('post', voRumpf(zeile.verordnung, '2026-10-20'));
+  assert.equal(res.statusCode, 200);
+  const row = f.writes.find(q => q.table === 'prescriptions')?.value;
+  assert.ok(row);
+  assert.equal(row.therapie_bereich, 'stimme');
+  assert.equal(row.heilmittel_position, '33103');
+  assert.equal(row.anzahl_einheiten, 10);
+  // Der nächste Import erkennt genau diese Zeile wieder.
+  assert.equal(voImportSchluessel({
+    patientId: row.patient_id, ausstellungsdatum: row.ausstellungsdatum, codes: codesAusVerordnung(row),
+    lanr: row.doctor_lanr, dg: row.diagnosegruppe, bereich: row.therapie_bereich,
+  }), zeile.schluessel);
+});
+
+test('CSV-Import einer Praxis mit Alt-Sektor „praxis“ wird als Physio gespeichert statt mit 422 abgelehnt', async () => {
+  const modul = (/** @type {string} */ name) => import(new URL(`../../module/${name}`, import.meta.url).href);
+  const { pruefeVerordnungen, voRumpf, VO_SPALTEN } = await modul('verordnung-import.js');
+  const { leseCsv, ordneSpaltenZu } = await modul('patienten-import.js');
+  const csv = 'Nachname;Vorname;Geburtsdatum;Versichertennummer;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Frequenz\n'
+    + 'Muster;Erika;01.02.1950;A123456780;104212505;15.10.2026;123456601;123456700;WS;M54.5;X0501;6;1x wöchentlich\n';
+  const [zeile] = pruefeVerordnungen(csv, ordneSpaltenZu(leseCsv(csv)[0], VO_SPALTEN), {
+    patienten: [{ id: 'synthetic-patient', first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1950-02-01' }],
+    heute: '2026-10-20', bereich: 'praxis',
+  }).zeilen;
+  const rumpf = voRumpf(zeile.verordnung, '2026-10-20');
+  assert.equal(rumpf.parsed.rezept.therapiebereich, 'praxis', 'so kommt der Wert am Server an');
+  const f = fixture();
+  assert.equal((await f.invoke('post', rumpf)).statusCode, 200);
+  const row = f.writes.find(q => q.table === 'prescriptions')?.value;
+  assert.equal(row?.therapie_bereich, 'physio');
+  assert.equal(row?.anzahl_einheiten, 6);
 });

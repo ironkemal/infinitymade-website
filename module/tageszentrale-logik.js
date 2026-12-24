@@ -6,6 +6,8 @@
  * Keine Emojis; Zeitberechnung konsequent in Europe/Berlin.
  */
 
+import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225lg';
+
 const TZ = 'Europe/Berlin';
 
 /** @param {Date} [jetzt] */
@@ -231,6 +233,7 @@ export function datumLangDeutsch(datum = new Date()) {
 
 /**
  * Extrahiert Sitzungsfortschritt „VO 4/6“ falls am Termin eine Verordnung hängt.
+ * Ersatz über der verordneten Menge: „VO Nr. 6“. Ohne Nummer wird gezählt, höchstens bis zur Menge.
  * @param {any} b
  */
 function verordnungFortschritt(b) {
@@ -239,13 +242,13 @@ function verordnungFortschritt(b) {
   if (!rx || typeof rx !== 'object') return '';
   const gesamt = Number(rx.anzahl_einheiten || rx.verordnete_menge || rx.menge || 0);
   if (!Number.isFinite(gesamt) || gesamt <= 0) return rx.diagnosegruppe ? String(rx.diagnosegruppe) : '';
-  const erledigt = Number(sess?.session_number) > 0
-    ? Number(sess.session_number)
-    : Array.isArray(rx.prescription_sessions)
-      ? rx.prescription_sessions.filter((s) => s?.status === 'done').length
-      : Number(rx.erledigte_einheiten || 0);
   const dg = rx.diagnosegruppe ? `${rx.diagnosegruppe} · ` : '';
-  return `${dg}VO ${erledigt}/${gesamt}`;
+  const nummer = Number(sess?.session_number);
+  if (nummer > 0) return `${dg}VO ${sitzungVonMenge(nummer, gesamt)}`;
+  const erledigt = Array.isArray(rx.prescription_sessions)
+    ? rx.prescription_sessions.filter((s) => s?.status === 'done').length
+    : Number(rx.erledigte_einheiten || 0);
+  return `${dg}VO ${Math.min(erledigt, gesamt)}/${gesamt}`;
 }
 
 /**

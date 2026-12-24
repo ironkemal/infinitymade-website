@@ -5,7 +5,7 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225lg';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';

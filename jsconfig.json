@@ -226,6 +226,7 @@
     "module/sitzung-abgleich.js",
     "module/sitzung-abgleich.test.js",
     "module/sitzung-aktiv.js",
+    "module/sitzung-nummer.js",
     "module/sitzungen-ansicht.js",
     "module/standort-box.test.js",
     "module/standort-plan-laden.js",

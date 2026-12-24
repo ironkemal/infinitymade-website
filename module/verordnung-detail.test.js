@@ -305,6 +305,37 @@ test('Sitzung satırı überzählig: Warn-Badge wenn Sitzung über Soll an Termi
   assert.match(html, /überzählig – Termin absagen oder verschieben/);
 });
 
+// Umgestellt (SB, Korrektur 2): gezählt werden vergebene Einheiten, nicht die Nummer. Der Ersatz für eine
+// abgesagte Sitzung trägt die Nummer 6 von 5 und ist trotzdem nicht zu viel.
+const warnungen = (/** @type {Record<string, any>} */ rx, /** @type {string[]} */ stati, /** @type {(n: number) => number} */ index = () => 0) => {
+  const html = verordnungDetailHtml({ ...PHYSIO, ...rx, prescription_sessions: stati.map((status, i) => ({
+    id: `s${i + 1}`, session_number: i + 1, heilmittel_index: index(i + 1), status: status === 'offen' ? 'planned' : status,
+    booking_id: ['offen', 'cancelled'].includes(status) ? null : `b${i + 1}`,
+    bookings: ['offen', 'cancelled'].includes(status) ? null : { start_time: `2026-08-${String(i + 1).padStart(2, '0')}T09:00:00Z` },
+  })) }, { escapeHtml: esc, quelle: 'physio' });
+  return (html.match(/class="badge-ueberzaehlig"/g) || []).length;
+};
+
+test('überzählig bei einer Zeile: Ersatz Nr. 6 von 5 nicht, eine echte sechste vergebene Einheit schon', () => {
+  const [p, d, c, o] = ['planned', 'done', 'cancelled', 'offen'];
+  for (const heilmittel_items of [null, [{ code: 'X0501', einheiten: 5 }]]) {
+    const rx = { anzahl_einheiten: 5, heilmittel_items };
+    assert.equal(warnungen(rx, [p, p, p, p, c, p]), 0, 'Ersatz für die abgesagte Nr. 5');
+    assert.equal(warnungen(rx, [d, d, c, p, p, p]), 0, 'erbrachte zählen mit, abgesagte nicht');
+    assert.equal(warnungen(rx, [p, p, p, p, p, p]), 1, 'sechste vergebene');
+    assert.equal(warnungen(rx, [d, d, p, p, c, p, p]), 1, 'sechste vergebene trotz Absage');
+    assert.equal(warnungen(rx, [o, p, p, p, p, p]), 0, 'eine offene Zeile ist nicht vergeben');
+  }
+});
+
+test('überzählig bei mehreren Zeilen: abgesagte zählen nicht mit, eine echte sechste schon', () => {
+  const rx = { anzahl_einheiten: 10, heilmittel_items: [{ code: 'X0501', einheiten: 5 }, { code: 'X1201', einheiten: 5 }] };
+  const zeile = (/** @type {number} */ n) => (n <= 5 ? 0 : 1);
+  const p = 'planned', c = 'cancelled';
+  assert.equal(warnungen(rx, [p, p, p, p, p, p, p, p, p, c, p], zeile), 0, 'Ersatz Nr. 11 für die abgesagte Nr. 10');
+  assert.equal(warnungen(rx, [p, p, p, p, p, p, p, p, p, p, p], zeile), 1, 'sechste der zweiten Zeile');
+});
+
 test('sitzungZielZahl: liefert terminZielToplam als verlässliche Quelle für Gesamtmenge', () => {
   const rx = {
     anzahl_einheiten: 4,

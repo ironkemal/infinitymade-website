@@ -35,6 +35,7 @@
 
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225lg';
+import { istMehrfachItems } from './sitzung-abgleich.js?v=20261225lg';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -142,8 +143,20 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
 
         for (const s of gefundeneSess) {
           const itIdx = s.heilmittel_index ?? 0;
-          const multi = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 0;
-          const item = multi ? rx.heilmittel_items[itIdx] : null;
+          // Altbestand ohne `einheiten` je Heilmittel hat keine Zeilen: dort gilt die Menge der Verordnung.
+          const zeilen = istMehrfachItems(rx.heilmittel_items) ? rx.heilmittel_items : [];
+          const mehrereZeilen = zeilen.length > 1;
+          // Bei genau einer Zeile gilt immer sie, auch wenn der Index der Einheit nicht passt.
+          const item = mehrereZeilen ? zeilen[itIdx] : (zeilen[0] || null);
+          if (mehrereZeilen && !item) {
+            return {
+              ok: false,
+              gebunden: 0,
+              erwartet,
+              fehlend: ids,
+              meldung: `Einheit Nr. ${s.session_number} passt zu keinem Heilmittel der Verordnung und wurde nicht zugeordnet. Bitte die Heilmittel in der Verordnung prüfen.`,
+            };
+          }
           const einhRaw = item ? (item.einheiten ?? item.anzahl_einheiten) : rx.anzahl_einheiten;
           const doppel = item ? !!item.doppelbehandlung : !!rx.doppelbehandlung;
           const nEinheiten = parseInt(einhRaw, 10);
@@ -153,21 +166,16 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
           const kuerzel = item ? kuerzelAusKatalog(item) : (kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel) || 'Heilmittel');
 
           if (maxTermine !== null) {
-            if ((s.session_number || 0) > maxTermine) {
-              return {
-                ok: false,
-                gebunden: 0,
-                erwartet,
-                fehlend: ids,
-                meldung: `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`,
-              };
-            }
+            // Es zählen die vergebenen Einheiten, nie die Sitzungsnummer: sie läuft über alle Zeilen durch
+            // (bei 5 + 5 trägt Zeile 2 die 6 bis 10) und der Ersatz für eine abgesagte Einheit bekommt die
+            // nächste freie (gleicheSitzungenAb). Einheiten desselben Aufrufs sind gleich mit vergeben.
+            // Ohne weitere Zeilen zählt jede Einheit, auch eine mit übrig gebliebenem Index.
             if (alleSess.length > 0) {
               const belegt = alleSess.filter(other =>
-                (other.heilmittel_index ?? 0) === itIdx &&
+                (!mehrereZeilen || (other.heilmittel_index ?? 0) === itIdx) &&
                 other.id !== s.id &&
-                other.status !== 'cancelled' &&
-                (Boolean(other.booking_id && other.booking_id !== bookingId) || other.status === 'done' || other.status === 'completed')
+                (ids.includes(other.id) ||
+                  (other.status !== 'cancelled' && Boolean(other.booking_id || other.status === 'done' || other.status === 'completed')))
               ).length;
               if (belegt >= maxTermine) {
                 return {

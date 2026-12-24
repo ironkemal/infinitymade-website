@@ -76,7 +76,7 @@
  * auseinander.
  */
 
-import { terminZiel } from './sitzung-abgleich.js?v=20261103q';
+import { terminZiel } from './sitzung-abgleich.js?v=20261225lg';
 
 // Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
 const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });

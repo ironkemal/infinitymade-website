@@ -25,6 +25,8 @@
 // (§125 Physio Anlage 2). „Ignorieren" heisst also auch: diese Position wird
 // nicht abgerechnet.
 
+import { alsBerlinDatum } from './berlin-datum.js';
+
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?
  *
@@ -94,14 +96,15 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
   const doneSessions = /** @type {Array<Record<string, any>>} */ ((rx.prescription_sessions || []))
     .filter(s => s.status === 'done');
 
-  // Check 14-day gap
-  if (doneSessions.length > 1) {
-    const sorted = [...doneSessions].sort((a, b) => new Date(a.done_at).getTime() - new Date(b.done_at).getTime());
+  // Check 14-day gap. Ohne gültiges Datum keine Aussage: `new Date(null)` wäre 1970, Ungültiges NaN.
+  const datiert = doneSessions.filter(s => s.done_at && alsBerlinDatum(new Date(s.done_at)));
+  if (datiert.length > 1) {
+    const sorted = datiert.sort((a, b) => new Date(a.done_at).getTime() - new Date(b.done_at).getTime());
     for (let k = 1; k < sorted.length; k++) {
       const prevD = new Date(sorted[k - 1].done_at);
       const currD = new Date(sorted[k].done_at);
-      const diffTime = currD.getTime() - prevD.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      // Kalendertage in Berlin wie im Preflight: 14 Tage und 1 Stunde sind 14 Tage.
+      const diffDays = (Date.parse(alsBerlinDatum(currD)) - Date.parse(alsBerlinDatum(prevD))) / 86400000;
       if (diffDays > 14) {
         issues.has14DayGap = true;
         issues.gapDays = diffDays;
