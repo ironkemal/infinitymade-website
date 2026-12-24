@@ -30,9 +30,9 @@ import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, regelnFuerBereich } from './verordnung-regeln.js?v=20261119physio';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261124dg1';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261224ph1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261222h1';
+import { sendeAnServer } from './verordnung-maske.js?v=20261224ph1';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261103q';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js';
@@ -248,6 +248,14 @@ export function leseNagel(roh) {
   return m ? `U${m[1]} ${/^l/i.test(m[2]) ? 'links' : 'rechts'}` : null;
 }
 
+/** Physio/Ergo: „a“, „a, c“, „WS-a“ oder „1010“ → Bitmaske an4 (Muster 13 erlaubt mehrere Kreuze). Sonst null. */
+export function leitMaske(ls) {
+  const l = String(ls ?? '').trim().toLowerCase().replace(/^[a-z]{2}\d?[\s\-–—:.]+/, '');
+  if (/^[01]{4}$/.test(l)) return l === '0000' ? null : l;
+  if (!/^[abc](?:[\s,;+/)&]*[abc])*[\s)]*$/.test(l)) return null;
+  return ['a', 'b', 'c'].map(b => (l.includes(b) ? '1' : '0')).join('') + '0';
+}
+
 /** Buchstabe a/b/c aus Leitsymptomatik oder Heilmittel-Text. */
 function leitBuchstabe(ls, hm, dg) {
   const l = String(ls ?? '').trim().toLowerCase().replace(/^[a-z]{2}\d?[\s\-–—:.]+/, '');
@@ -384,6 +392,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   if (!icd10 && !diagnoseText) hinweise.push('Ohne ICD und Diagnosetext — vor der Abrechnung ergänzen');
 
   let nagel = null, wagner = null;
+  const leitsymptomatik = normBereich === 'podo' ? null : leitMaske(w('leitsymptomatik'));
 
   if (normBereich === 'podo') {
     // Podologie
@@ -544,12 +553,15 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       arztBsnr: bsnr,
       icd: [icd10, icd10_2].filter(Boolean),
       rezeptart: 'kassen',
+      leitsymptomatik: buchstabe || leitsymptomatik,
     };
     const res = pruefeVerordnung(pruefVo, regelsatz, { heute: k.heute });
     const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung');
     for (const wBefund of warnungen) {
       if (wBefund.code === 'PRUEFZIFFER_LANR' && hinweise.some(h => h.includes('LANR'))) continue;
       if (wBefund.code === 'PRUEFZIFFER_KVNR' && hinweise.some(h => h.includes('Versichertennummer'))) continue;
+      // Exporte aus Altsystemen führen sie oft nicht: Hinweis genügt, sonst wäre jede übernommene Verordnung ein Entwurf ohne Termine.
+      if (wBefund.code === 'LS_FEHLT') { hinweise.push('Leitsymptomatik (a/b/c) fehlt — vor der Abrechnung ergänzen'); continue; }
       istEntwurf = true;
       let grund = wBefund.text;
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
@@ -594,7 +606,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
 
   const verordnung = {
     patient, csvName: [nach, vor].filter(Boolean).join(', '), ausstellungsdatum, lanr, bsnr: bsnr || null, arztName: w('arztname') || null,
-    dg, buchstabe, heilmittel, icd10, icd10_2, diagnoseText,
+    dg, buchstabe, leitsymptomatik, heilmittel, icd10, icd10_2, diagnoseText,
     anzahl: Number.isInteger(anzahl) ? anzahl : null, frequenz: w('frequenz') || null,
     hausbesuch: janein(w('hausbesuch')) === true, dringlich, erbracht, ersterTag,
     zuzahlungAlt: Number.isFinite(zuzahlungAlt) ? Math.round(zuzahlungAlt * 100) / 100 : null, zuzahlungAltAm: leseDatum(w('zuzahlung_alt_am')), zuzahlungAltBeleg: w('zuzahlung_alt_beleg') || null,
@@ -659,7 +671,7 @@ export function voRumpf(v, heute) {
       icd10: v.icd10,
       icd10_2: v.icd10_2,
       diagnose_freitext: v.diagnoseText,
-      leitsymptomatik: v.buchstabe ? (LS_CODE[v.buchstabe] || null) : null,
+      leitsymptomatik: v.buchstabe ? (LS_CODE[v.buchstabe] || null) : (v.leitsymptomatik || null),
       heilmittel: v.heilmittel,
       heilmittel_feld_text: v.heilmittel,
       heilmittel_position: v.heilmittel_position || null,

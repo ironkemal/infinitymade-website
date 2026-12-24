@@ -29,7 +29,7 @@ test('lange Unterbrechung: Band nach Verzögerung, verschwindet bei SUBSCRIBED',
   const h = kanalStatusBehandler({ nachholen: () => { nach++; }, ...u });
   h('TIMED_OUT'); h('CHANNEL_ERROR'); assert.equal(u.uhren.length, 1, 'nur eine Uhr');
   u.uhren[0].fn();
-  assert.match(u.els.realtimeUnterbrochenBand.textContent, /wird wiederhergestellt/);
+  assert.match(u.els.realtimeUnterbrochenBand.textContent, /wird wiederhergestellt/); assert.match(u.els.realtimeUnterbrochenBand.style.cssText, /pointer-events:none/, 'Band verdeckt keine Klicks');
   h('SUBSCRIBED');
   assert.equal(u.els.realtimeUnterbrochenBand, undefined);
   assert.equal(nach, 1);

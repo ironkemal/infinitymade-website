@@ -759,3 +759,13 @@ test('regelsatzLaden trennt aktiv/inaktiv im Client: inaktive Gruppen nie in gru
   const bestandErg = pruefeVerordnung(bestandVo, physioSatz, HEUTE);
   assert.ok(codes(bestandErg).includes('DG_VERALTET'));
 });
+
+test('Physio: fehlende Leitsymptomatik wird vor dem Speichern gemeldet (24.12.2026)', () => {
+  const vo = { bereich: 'physiotherapy', icd: 'M54.5', diagnosegruppe: 'WS2', heilmittel: 'KG', anzahl: 6, rezeptart: 'kassen' };
+  const fehlt = (mehr) => pruefeVerordnung({ ...vo, ...mehr }, PHYSIO, HEUTE).befunde.filter(b => b.code === 'LS_FEHLT').map(b => b.schwere);
+  assert.deepEqual(fehlt({}), [SCHWERE.warnung]);
+  assert.deepEqual(fehlt({ leitsymptomatik: '0001' }), [SCHWERE.warnung], 'Feld d ohne Text ist keine Angabe');
+  assert.deepEqual(fehlt({ leitsymptomatik: '1000' }), []);
+  assert.deepEqual(fehlt({ leitsymptomatik: '0001', leitsymptomatikFreitext: 'Schmerz beim Treppensteigen' }), []);
+  assert.deepEqual(fehlt({ rezeptart: 'privat' }), [], 'nur Kasse');
+});

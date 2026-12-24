@@ -7,6 +7,7 @@
  * - CHANNEL_ERROR / TIMED_OUT → nach VERZOEGERUNG_MS ein kleines Band „wird wiederhergestellt“ (kein Flackern bei kurzen Aussetzern)
  * - SUBSCRIBED nach einer Unterbrechung → Band weg + einmal nachladen
  * - CLOSED bleibt still: das löst der Kiosk absichtlich aus (Kanal beim Patiententablett geschlossen).
+ * - Das Band nimmt keine Klicks an (24.12.2026): es lag über der Heilmittel-Vorschlagsliste der Verordnungsmaske.
  */
 
 export const VERZOEGERUNG_MS = 5000;
@@ -25,7 +26,7 @@ export function kanalStatusBehandler({ nachholen, doc = document, setTimeoutImpl
     const el = doc.createElement('div');
     el.id = BAND_ID;
     el.setAttribute('role', 'status');
-    el.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9998;padding:8px 14px;border-radius:8px;'
+    el.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9998;pointer-events:none;padding:8px 14px;border-radius:8px;'
       + 'background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px;';
     el.textContent = 'Live-Aktualisierung unterbrochen — wird wiederhergestellt …';
     doc.body.appendChild(el);

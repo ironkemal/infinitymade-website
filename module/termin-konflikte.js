@@ -148,11 +148,19 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
   const titel = document.createElement('h3'); titel.textContent = 'Serientermine prüfen'; dialog.append(titel);
   const abbrechen = document.createElement('button'); abbrechen.type = 'button'; abbrechen.className = 'btn-ghost'; abbrechen.textContent = 'Zurück';
   const speichern = document.createElement('button'); speichern.type = 'button'; speichern.className = 'btn-primary'; speichern.textContent = 'Auswahl übernehmen'; speichern.disabled = true;
-  const liste = document.createElement('div'); dialog.append(liste, abbrechen, speichern);
+  const liste = document.createElement('div');
+  // Derselbe Hinweis (z. B. fehlender Zertifikatsnachweis) trifft meist die ganze Serie: ein Haken statt je Termin einer.
+  const alle = document.createElement('input'); alle.type = 'checkbox';
+  const alleLabel = document.createElement('label'); alleLabel.className = 'serie-alle'; alleLabel.append(alle, ' Alle Termine mit Hinweis trotzdem eintragen'); alleLabel.hidden = true;
+  alle.addEventListener('change', () => { for (const z of zeilen) if (z.hinweis && !z.skip.checked) z.trotz.checked = alle.checked; gueltig(); });
+  dialog.append(alleLabel, liste, abbrechen, speichern);
   document.body.append(dialog); dialog.showModal();
   const zeilen = [];
   const gueltig = () => {
     const aktiv = zeilen.filter(z => !z.skip.checked);
+    const mitHinweis = aktiv.filter(z => z.hinweis);
+    alleLabel.hidden = mitHinweis.length < 2 || aktiv.some(z => z.laeuft);   // erst wenn alle Zeilen geprüft sind
+    alle.checked = mitHinweis.length > 1 && mitHinweis.every(z => z.trotz.checked);
     const doppelt = aktiv.some((z,i) => aktiv.slice(i+1).some(w =>
       (z.empId === w.empId || z.roomId && z.roomId === w.roomId)
       && Math.abs(Date.parse(z.input.value) - Date.parse(w.input.value)) < dauer * 60000));
@@ -161,12 +169,13 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
   };
   async function pruefeZeile(z) {
     const lauf = ++z.version;
-    z.frei = false; z.hinweis = false; z.trotz.checked = false; z.trotzLabel.hidden = true; gueltig();
+    z.laeuft = true; z.frei = false; z.hinweis = false; z.trotz.checked = false; z.trotzLabel.hidden = true; gueltig();
     z.status.textContent = 'Wird geprüft …'; z.vorschlag.hidden = true;
     try {
       const t = { ...basis, empId: z.empId, roomId: z.roomId, startIso: new Date(z.input.value).toISOString() };
       const { konflikte, vorschlaege } = await pruefen(t);
       if (lauf !== z.version || !dialog.open) return;
+      z.laeuft = false;
       ({ frei: z.frei, hinweis: z.hinweis } = zeilenStand(konflikte));
       z.trotzLabel.hidden = !z.hinweis;
       z.status.textContent = z.frei ? 'Frei' : konflikte.map(k => k.grund).join(' ');
@@ -180,7 +189,7 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
           pruefeZeile(z);
         };
       }
-    } catch { if (lauf === z.version) z.status.textContent = 'Prüfung fehlgeschlagen. Zeit ändern oder Datum überspringen.'; }
+    } catch { if (lauf === z.version) { z.laeuft = false; z.status.textContent = 'Prüfung fehlgeschlagen. Zeit ändern oder Datum überspringen.'; } }
     gueltig();
   }
   const datumText = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : d;
@@ -196,7 +205,7 @@ export async function serieFreigabe(slots, dauer, raumWahl) {
     const ersatz = document.createElement('button'); ersatz.type = 'button'; ersatz.className = 'btn-ghost'; ersatz.hidden = true;
     const trotz = document.createElement('input'); trotz.type = 'checkbox';
     const trotzLabel = document.createElement('label'); trotzLabel.append(trotz, ' Trotzdem eintragen'); trotzLabel.hidden = true;
-    const z = { row, input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, frei: false, hinweis: false, trotz, trotzLabel, ersatzZeile: null };
+    const z = { row, input, empId: slot.employeeId, roomId: basis.roomId, skip, status, vorschlag, version: 0, laeuft: true, frei: false, hinweis: false, trotz, trotzLabel, ersatzZeile: null };
     row.append(legend,input,status,vorschlag,trotzLabel,label,ersatz); liste.append(row); zeilen.push(z);
     trotz.addEventListener('change', gueltig);
     input.addEventListener('change', () => pruefeZeile(z));

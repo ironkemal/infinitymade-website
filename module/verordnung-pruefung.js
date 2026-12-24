@@ -367,6 +367,17 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
 
   // ── 5. Leitsymptomatik ⇄ verordnetes Heilmittel ──────────────────────────
   const katalog = regel?.leitsymptomatik || null;
+  if (!katalog && regel && istGkv) {
+    // Physio/Ergo/Logo: kein Abgleich mit dem Heilmittel, aber die Angabe selbst ist Pflicht
+    // (Vertrag § 125 Physio, Anlage 3a Buchst. l; HeilM-RL § 13 Abs. 2). Bis 24.12.2026 meldete
+    // das erst die §302-Prüfung (V:01006) — nach der Behandlung.
+    geprueft.push('Leitsymptomatik');
+    if (!leitsymptomatikListe(vo?.leitsymptomatik).some(l => l !== 'd') && leer(vo?.leitsymptomatikFreitext)) {
+      melde(SCHWERE.warnung, 'LS_FEHLT',
+        'Keine Leitsymptomatik (a, b, c oder patientenindividuell) angegeben. Sie gehört zu den notwendigen Angaben und darf in Absprache mit der Arztpraxis nachgetragen werden.',
+        'leitsymptomatik', 'HeilM-RL § 13 Abs. 2');
+    }
+  }
   if (katalog) {
     geprueft.push('Leitsymptomatik');
     const gewaehlt = leitsymptomatikListe(vo?.leitsymptomatik).filter(l => l !== 'd');
