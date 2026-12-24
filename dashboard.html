@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261223kd1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261224ph1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261223kd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
@@ -3544,7 +3544,7 @@
                 <input class="m13-v m13-uline" id="rzIcd" autocomplete="off" placeholder="">
                 <input class="m13-v m13-uline" id="rzDiagnoseText" placeholder="">
               </div>
-              <div id="rzIcdDgWarning" style="display:none;color:var(--warning);font-size:11px;margin-top:3px;"></div>
+              <div style="min-height:20px;"><div id="rzIcdDgWarning" style="display:none;color:var(--warning);font-size:11px;margin-top:3px;"></div></div><!-- feste Höhe: ohne sie rutscht das Formular beim Klick auf a/b/c weg und das Kreuz geht verloren -->
               <!-- Zweite Diagnose. Auf dem Papier steht „Diagnose(n)" — zwei Kodes sind der
                    Normalfall (z.B. E11.74 + I70.24 beim diabetischen Fusssyndrom). Ohne dieses
                    Feld liess sich der zweite Kode nur per Rezept-Scan erfassen; von Hand
@@ -5822,7 +5822,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261223kd2"></script>
+  <script type="module" src="dashboard.js?v=20261224ph1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

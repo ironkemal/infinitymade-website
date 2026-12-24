@@ -35,7 +35,7 @@
 export const BK_PANEL_OFFSET = '456px';
 
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261222h1';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261224ph1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261214g3';
