@@ -71,20 +71,22 @@ jobs:
         run: |
           set -euo pipefail
           docker network create --internal probe
-          docker run -d --name d --network probe --read-only --cap-drop ALL --security-opt no-new-privileges \
+          docker run -d --name diktat-probe --network probe --read-only --cap-drop ALL --security-opt no-new-privileges \
             --cpus 2 --memory 2g --memory-swap 2g --pids-limit 128 "${{ steps.v.outputs.ref }}"
           for i in $(seq 1 40); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' d)" = healthy ] && break; sleep 3
+            [ "$(docker inspect -f '{{.State.Health.Status}}' diktat-probe)" = healthy ] && break; sleep 3
           done
-          docker logs d
+          docker logs diktat-probe
           # 20 s Stille durch das echte Modell: Antwort 200 mit Textfeld
-          docker exec d node -e "
+          docker exec diktat-probe node -e "
             const n=16000*20,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);
             b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);
             b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
             fetch('http://127.0.0.1:8080/transkribieren',{method:'POST',headers:{'content-type':'audio/wav'},body:b})
               .then(async r=>{const d=await r.json();console.log(r.status,d.sekunden,'s in',d.ms,'ms');process.exit(r.status===200&&typeof d.text==='string'?0:1)})"
-          ! docker exec d node -e "fetch('https://ghcr.io',{signal:AbortSignal.timeout(4000)}).then(()=>process.exit(0),()=>process.exit(1))"
+          if docker exec diktat-probe node -e "fetch('https://ghcr.io',{signal:AbortSignal.timeout(4000)}).then(()=>process.exit(0),()=>process.exit(1))"; then
+            echo "✗ Der Container erreicht das Internet"; exit 1
+          fi
 
       - name: Veröffentlichen
         if: steps.v.outputs.neu == '1'
