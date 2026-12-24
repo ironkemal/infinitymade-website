@@ -1,6 +1,6 @@
 // Praxura Cockpit — Team & Rollenverwaltung (nur Founder)
-import { sb, state, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261221a';
+import { sb, state, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261224a';
+import { t, onLangChange } from './i18n.js?v=20261224a';
 
 const ROLES = ['founder', 'tech', 'support', 'sales'];
 

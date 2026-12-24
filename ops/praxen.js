@@ -1,9 +1,9 @@
 // Praxura Cockpit — Praxen: Plan, Grenzen, Einrichtungsstand und Standortverwaltung.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
-import { $, esc, toast, openModal, myRole } from './app.js?v=20261204b';
-import { t, onLangChange, extendDict } from './i18n.js?v=20261221a';
-import { cockpitFetch } from './cockpit-api.js?v=20261204b';
-import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261221a';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261224a';
+import { t, onLangChange, extendDict } from './i18n.js?v=20261224a';
+import { cockpitFetch } from './cockpit-api.js?v=20261224a';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261224a';
 
 const DE = {
   'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.ex.plusUnl': 'Erhöht die Grenze um eine Person. Bei „unbegrenzt“ zuerst eine Zahl eintragen.', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
@@ -97,8 +97,8 @@ Object.assign(EN, {
   'prx.site.err.generic': 'The change failed. Check the site and try again.',
 });
 const TR = {
-  ...EN, 'prx.saasTitle': 'SaaS pratikleri', 'prx.ex.plus': '+1 çalışan', 'prx.ex.plusUnl': 'Sınırı bir kişi artırır. Sınırsızsa önce bir sayı gir.', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
-  'prx.empty': 'Pratik bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
+  ...EN, 'prx.saasTitle': 'SaaS muayenehaneleri', 'prx.ex.plus': '+1 çalışan', 'prx.ex.plusUnl': 'Sınırı bir kişi artırır. Sınırsızsa önce bir sayı gir.', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
+  'prx.empty': 'Muayenehane bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
   'prx.sec.sites': 'Şubeler', 'prx.k.main': 'Ana şube', 'prx.ex.sites': 'Pakette birden fazla şubeye izin ver',
   'prx.site.add': 'Ek şube oluştur', 'prx.site.addTitle': '{name} için ek şube oluştur',
   'prx.site.name': 'Şube adı', 'prx.site.reason': 'Gerekçe (zorunlu, hasta bilgisi yazmayın)',

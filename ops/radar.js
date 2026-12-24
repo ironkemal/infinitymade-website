@@ -1,10 +1,10 @@
 // Praxura Cockpit — Onboarding & Fristen-Radar
-import { sb, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261221a';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261204b';
+import { sb, $, esc, toast, fail, fmtDate, showView, myRole } from './app.js?v=20261224a';
+import { t, onLangChange } from './i18n.js?v=20261224a';
+import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261224a';
 
-const PIPELINE_STAGES = ['lead', 'demo', 'onboarding', 'aktiv', 'risiko', 'gekuendigt'];
-const FOCUS_STAGES = new Set(['lead', 'demo', 'onboarding', 'risiko']);
+const PIPELINE_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv', 'risiko', 'gekuendigt'];
+const FOCUS_STAGES = new Set(['lead', 'demo', 'angebot', 'onboarding', 'risiko']);
 
 const ONBOARDING_STEPS = [
   { key: 'avv',       labelKey: 'radar.step.avv',       boxOnly: false },

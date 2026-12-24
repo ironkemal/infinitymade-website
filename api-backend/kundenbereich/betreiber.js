@@ -5,7 +5,7 @@
  */
 import express, { Router } from 'express';
 import { createHash, randomUUID } from 'node:crypto';
-import { Antwort, BUCKET, daten, huelle, neuerLink, normMail, protokoll } from './router.js';
+import { Antwort, BUCKET, daten, EINLADUNG_MS, huelle, LINK_VON_HAND_MS, neuerLink, normMail, protokoll } from './router.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,23 +29,34 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
   router.get('/:kunde', huelle(async (req, res) => {
     const kunde = id(req, 'kunde');
     const lies = async (/** @type {string} */ t, /** @type {string} */ s, /** @type {string} */ o) => daten(await ops().from(t).select(s).eq('customer_id', kunde).order(o, { ascending: false }).limit(200));
-    const [zugaenge, rechnungen, dokumente, kuendigungen] = await Promise.all([
+    const [zugaenge, rechnungen, dokumente, kuendigungen, passwort] = await Promise.all([
       lies('ops_kunden_zugaenge', 'id, email, name, status, letzter_login_at, created_at', 'created_at'),
-      lies('ops_kunden_rechnungen', 'id, art, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am, ausgeblendet_am', 'rechnungsdatum'),
+      lies('ops_kunden_rechnungen', 'id, art, storno_zu, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am, ausgeblendet_am', 'rechnungsdatum'),
       lies('ops_kunden_dokumente', 'id, art, titel, created_at, ausgeblendet_am', 'created_at'),
       lies('ops_kunden_kuendigungen', 'id, absender_name, absender_email, art, grund, wunsch_ende, berechnetes_ende, eingegangen_at, mail_gesendet_at, status', 'eingegangen_at'),
+      ops().from('ops_kunden_log').select('zugang_id, zeit').eq('customer_id', kunde).in('aktion', ['passwort_gesetzt', 'passwort_geaendert']).order('zeit', { ascending: false }).limit(200).then(daten),
     ]);
-    res.json({ zugaenge, rechnungen, dokumente, kuendigungen });
+    const zuletzt = (/** @type {string} */ z) => passwort.find((/** @type {any} */ p) => p.zugang_id === z)?.zeit ?? null;
+    res.json({ zugaenge: zugaenge.map((/** @type {any} */ z) => ({ ...z, passwort_at: zuletzt(z.id) })), rechnungen, dokumente, kuendigungen });
   }));
 
-  /** @param {any} z @param {string} praxis */
-  async function einladen(z, praxis) {
+  /**
+   * Link per E-Mail senden. Nur wenn das nicht klappt, geht er EINMAL an Ops zurück (guvenlik 24.12.2026): wer ihn hat, kann das
+   * Konto übernehmen, darum erst nach dem Eintrag, wer ihn gesehen hat. Ohne Eintrag kein Link.
+   * @param {any} req @param {string} kunde @param {any} z @param {string} geheim @param {number} dauer @param {any} inhalt
+   */
+  async function sendeLink(req, kunde, z, geheim, dauer, inhalt) {
+    const href = `${basisUrl}/kundenbereich#token=${geheim}`;
+    let gesendet = false;
+    try { gesendet = await mail({ an: z.email, anrede: `Guten Tag ${z.name},`, ...inhalt, aktion: { label: inhalt.knopf, href } }); } catch (e) { console.error('[kundenbereich] link', /** @type {any} */ (e)?.code || 'fehler'); }
+    if (gesendet || !(await protokoll(ops(), kunde, z.id, `ops_link_gezeigt:${req.cockpitUser.id}`))) return { gesendet };
+    return { gesendet, link: href, linkFuer: z.email, linkStunden: Math.round(dauer / 3600e3) };
+  }
+  /** @param {any} req @param {string} kunde @param {any} z @param {string} praxis */
+  async function einladen(req, kunde, z, praxis) {
     const geheim = await neuerLink(ops(), z.id, 'einladung', uhr());
-    try {
-      return await mail({ an: z.email, betreff: 'Ihr Zugang zum Praxura-Kundenbereich', titel: 'Willkommen im Kundenbereich', anrede: `Guten Tag ${z.name},`,
-        absaetze: [`für ${praxis} ist der Kundenbereich eingerichtet. Dort finden Sie Vertrag, Rechnungen und Dokumente und erreichen unseren Support.`, 'Legen Sie über den Link Ihr Passwort fest. Er gilt 7 Tage und nur einmal.', 'Der Kundenbereich ist getrennt von Ihrer Praxissoftware. Patientendaten gehören nicht hinein.'],
-        aktion: { label: 'Passwort festlegen', href: `${basisUrl}/kundenbereich#token=${geheim}` } });
-    } catch (e) { console.error('[kundenbereich] einladung', /** @type {any} */ (e)?.code || 'fehler'); return false; }
+    return sendeLink(req, kunde, z, geheim, EINLADUNG_MS, { an: z.email, betreff: 'Ihr Zugang zum Praxura-Kundenbereich', titel: 'Willkommen im Kundenbereich', knopf: 'Passwort festlegen',
+        absaetze: [`für ${praxis} ist der Kundenbereich eingerichtet. Dort finden Sie Vertrag, Rechnungen und Dokumente und erreichen unseren Support.`, 'Legen Sie über den Link Ihr Passwort fest. Er gilt 7 Tage und nur einmal.', 'Der Kundenbereich ist getrennt von Ihrer Praxissoftware. Patientendaten gehören nicht hinein.'] });
   }
   router.post('/:kunde/zugaenge', huelle(async (req, res) => {
     const kunde = id(req, 'kunde'), email = normMail(req.body?.email), name = pflicht(req.body?.name, 120);
@@ -55,15 +66,15 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     const neu = await ops().from('ops_kunden_zugaenge').insert({ customer_id: kunde, email, name, erstellt_von: req.cockpitUser.id }).select('id, email, name').single();
     if (neu.error?.code === '23505') throw new Antwort(409, 'EMAIL_VERGEBEN');
     const z = daten(neu);
-    const gesendet = await einladen(z, k.display_name);
+    const versand = await einladen(req, kunde, z, k.display_name);
     await protokoll(ops(), kunde, z.id, 'eingeladen');
-    res.status(201).json({ id: z.id, gesendet });
+    res.status(201).json({ id: z.id, ...versand });
   }));
   router.post('/:kunde/zugaenge/:id/:aktion', huelle(async (req, res) => {
     const kunde = id(req, 'kunde'), zid = id(req), aktion = req.params.aktion;
     const z = daten(await ops().from('ops_kunden_zugaenge').select('id, email, name, status, passwort_hash').eq('id', zid).eq('customer_id', kunde).maybeSingle());
     if (!z) throw new Antwort(404, 'NICHT_GEFUNDEN');
-    let gesendet;
+    let versand = {};
     if (aktion === 'sperren') {
       daten(await ops().from('ops_kunden_zugaenge').update({ status: 'gesperrt' }).eq('id', zid));
       daten(await ops().from('ops_kunden_sitzungen').delete().eq('zugang_id', zid));
@@ -74,10 +85,16 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     } else if (aktion === 'erneut-einladen') {
       if (z.status !== 'eingeladen') throw new Antwort(409, 'SCHON_AKTIV');
       const k = daten(await ops().from('ops_customers').select('display_name').eq('id', kunde).maybeSingle());
-      gesendet = await einladen(z, k?.display_name || 'Ihre Praxis');
+      versand = await einladen(req, kunde, z, k?.display_name || 'Ihre Praxis');
+    } else if (aktion === 'passwort-link') {
+      if (req.cockpitUser.role !== 'founder') throw new Antwort(403, 'NUR_GRUENDER'); // öffnet ein aktives Konto
+      if (z.status !== 'aktiv') throw new Antwort(409, 'NICHT_AKTIV');
+      const geheim = await neuerLink(ops(), zid, 'reset', uhr(), LINK_VON_HAND_MS); // das alte Passwort gilt, bis das neue gesetzt ist
+      versand = await sendeLink(req, kunde, z, geheim, LINK_VON_HAND_MS, { betreff: 'Neues Passwort für Ihren Praxura-Kundenbereich', titel: 'Passwort neu setzen', knopf: 'Neues Passwort festlegen',
+        absaetze: ['über den Link legen Sie ein neues Passwort fest. Er gilt 24 Stunden und nur einmal.', 'Ihr bisheriges Passwort bleibt gültig, bis Sie ein neues festlegen. Haben Sie keinen Link angefordert, müssen Sie nichts tun.'] });
     } else throw new Antwort(404, 'NICHT_GEFUNDEN');
     await protokoll(ops(), kunde, zid, `ops_${aktion}`);
-    res.json({ ok: true, ...(gesendet === undefined ? {} : { gesendet }) });
+    res.json({ ok: true, ...versand });
   }));
 
   /** PDF prüfen und unter servergewähltem Namen ablegen. @param {string} kunde @param {unknown} base64 */

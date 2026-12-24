@@ -16,6 +16,7 @@ export const BUCKET = 'kunden-dokumente';
 const SITZUNG_MS = 12 * 3600e3;
 const LEERLAUF_MS = 3600e3;
 const RESET_MS = 3600e3;
+export const LINK_VON_HAND_MS = 24 * 3600e3;
 export const EINLADUNG_MS = 7 * 86400e3;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,17 +56,18 @@ export const huelle = (fn) => async (/** @type {any} */ req, /** @type {any} */ 
 };
 export { Antwort };
 
-/** @param {any} ops @param {string | null} customerId @param {string | null} zugangId @param {string} aktion */
+/** @param {any} ops @param {string | null} customerId @param {string | null} zugangId @param {string} aktion @returns {Promise<boolean>} false = nicht geschrieben */
 export async function protokoll(ops, customerId, zugangId, aktion) {
   const { error } = await ops.from('ops_kunden_log').insert({ customer_id: customerId, zugang_id: zugangId, aktion });
   if (error) console.error('[kundenbereich] log', error.code);
+  return !error;
 }
 
-/** Neuen Einmal-Link anlegen; ältere offene Links dieses Zugangs verfallen. @param {any} ops @param {string} zugangId @param {'einladung'|'reset'} art @param {Date} jetzt */
-export async function neuerLink(ops, zugangId, art, jetzt) {
+/** Neuen Einmal-Link anlegen; ältere offene Links dieses Zugangs verfallen. @param {any} ops @param {string} zugangId @param {'einladung'|'reset'} art @param {Date} jetzt @param {number} [dauer] Millisekunden */
+export async function neuerLink(ops, zugangId, art, jetzt, dauer = art === 'reset' ? RESET_MS : EINLADUNG_MS) {
   daten(await ops.from('ops_kunden_tokens').update({ benutzt_at: jetzt.toISOString() }).eq('zugang_id', zugangId).is('benutzt_at', null));
   const geheim = neuesGeheimnis();
-  daten(await ops.from('ops_kunden_tokens').insert({ token_hash: sha256(geheim), zugang_id: zugangId, art, gueltig_bis: new Date(jetzt.getTime() + (art === 'reset' ? RESET_MS : EINLADUNG_MS)).toISOString() }));
+  daten(await ops.from('ops_kunden_tokens').insert({ token_hash: sha256(geheim), zugang_id: zugangId, art, gueltig_bis: new Date(jetzt.getTime() + dauer).toISOString() }));
   return geheim;
 }
 
@@ -82,10 +84,10 @@ async function sendePdf(ops, res, customerId, pfad, name) {
  * @param {{
  *   ops: () => any, basisUrl: string, uhr?: () => Date,
  *   mail: (m: { an: string, betreff: string, titel: string, anrede: string, absaetze: string[], zeilen?: Array<{label: string, wert: string}>, aktion?: {label: string, href: string} }) => Promise<boolean>,
- *   lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
+ *   mailAn?: () => boolean, lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
  * }} opt
  */
-export function createKundenRouter({ ops: holeOps, basisUrl, mail, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
+export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () => true, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
   const router = Router();
   const seite = `${basisUrl}/kundenbereich`;
   const ops = () => { const o = holeOps(); if (!o) throw new Antwort(503, 'DIENST_NICHT_VERFUEGBAR'); return o; };
@@ -153,10 +155,11 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, lizenzLesen =
   }));
   router.post('/passwort-vergessen', huelle(async (req, res) => {
     const email = normMail(req.body?.email);
-    res.json({ ok: true }); // immer gleich und sofort: verrät nicht, ob es das Konto gibt
-    if (!email) return;
+    const an = mailAn(); // allgemeine Einstellung, nie das Ergebnis für dieses eine Konto
+    res.json({ ok: true, mailAus: !an }); // immer gleich und sofort: verrät nicht, ob es das Konto gibt
+    if (!email || !an) return; // ohne Mail auch kein neuer Link: er würde den von Hand gesendeten entwerten
     const z = daten(await ops().from('ops_kunden_zugaenge').select('id, customer_id, name, status').eq('email', email).maybeSingle());
-    if (!z || z.status !== 'aktiv') return;
+    if (!z || z.status === 'gesperrt') return; // auch wer die Einladung verstreichen ließ, bekommt hier einen neuen Link
     const jetzt = uhr();
     const letzter = daten(await ops().from('ops_kunden_tokens').select('created_at').eq('zugang_id', z.id).order('created_at', { ascending: false }).limit(1));
     if (letzter?.[0] && jetzt.getTime() - new Date(letzter[0].created_at).getTime() < 120e3) return; // Mailflut bremsen
@@ -231,7 +234,7 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, lizenzLesen =
 
   // ── Rechnungen und Dokumente ─────────────────────────────────────────────
   router.get('/rechnungen', mitKonto(async (_req, res, z) => {
-    res.json({ rechnungen: daten(await ops().from('ops_kunden_rechnungen').select('id, art, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am').eq('customer_id', z.customer_id).is('ausgeblendet_am', null).order('rechnungsdatum', { ascending: false }).limit(500)) });
+    res.json({ rechnungen: daten(await ops().from('ops_kunden_rechnungen').select('id, art, storno_zu, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am').eq('customer_id', z.customer_id).is('ausgeblendet_am', null).order('rechnungsdatum', { ascending: false }).limit(500)) });
   }));
   router.get('/dokumente', mitKonto(async (_req, res, z) => {
     res.json({ dokumente: daten(await ops().from('ops_kunden_dokumente').select('id, art, titel, created_at').eq('customer_id', z.customer_id).is('ausgeblendet_am', null).order('created_at', { ascending: false }).limit(200)) });

@@ -1,12 +1,12 @@
 // Praxura Cockpit — Support-Tickets Desk (SaaS + Box + Manuell)
-import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261221a';
-import { cockpitApi } from './cockpit-api.js?v=20261204b';
-import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261208pa1';
+import { sb, state, $, esc, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261224a';
+import { t, onLangChange } from './i18n.js?v=20261224a';
+import { cockpitApi } from './cockpit-api.js?v=20261224a';
+import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261224a';
 
 const STATUSES = ['neu', 'in_arbeit', 'wartet', 'geloest'];
 const PRIORITIES = ['kritisch', 'hoch', 'normal', 'niedrig'];
-const SOURCES = ['saas', 'box', 'manual'];
+const SOURCES = ['portal', 'saas', 'box', 'manual'];
 const CATEGORIES = ['support', 'bug', 'abrechnung', 'box', 'feature', 'sonstiges'];
 
 const canManageTickets = (role = myRole()) => role === 'founder' || role === 'tech' || role === 'support';
@@ -27,6 +27,7 @@ let selectedTicketId = null;
 let pendingOpenTicketId = null;
 let ticketsLoaded = false;
 let replyMode = 'reply'; // 'reply' | 'internal'
+let entwurf = { id: '', reply: '', internal: '' }; // Umschalten zeichnet neu; der Text je Art bleibt (nie von intern nach „Antwort“)
 let drawerEscHandler = null;
 let unsubLang = null;
 
@@ -255,6 +256,9 @@ async function openTicketDrawer(ticketId) {
   if (!editable) replyMode = 'internal';
 
   const msgs = await loadTicketMessages(ticketId);
+  // Die Art gilt für genau diese Zeichnung: replyMode wechselt schon beim Klick, die alte Schublade steht aber noch, bis geladen ist.
+  // Sonst landet eine interne Notiz bei Doppelklick oder langsamem Netz in der Antwort an den Kunden.
+  const modus = replyMode;
   const linkedTodo = tkt.linked_todo_id ? todosMap.get(tkt.linked_todo_id) : null;
   const techEntries = Object.entries(tkt.tech_context && typeof tkt.tech_context === 'object' ? tkt.tech_context : {})
     .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
@@ -382,15 +386,15 @@ async function openTicketDrawer(ticketId) {
           <h4>${esc(t('tkt.replyTitle'))}</h4>
           <div class="tkt-mode-switch">
             ${editable ? `
-              <button type="button" class="fb-sub-tab-btn ${replyMode === 'reply' ? 'active' : ''}" data-tkt-mode="reply">${esc(t('tkt.modeReply'))}</button>
+              <button type="button" class="fb-sub-tab-btn ${modus === 'reply' ? 'active' : ''}" data-tkt-mode="reply">${esc(t('tkt.modeReply'))}</button>
             ` : ''}
-            <button type="button" class="fb-sub-tab-btn ${replyMode === 'internal' ? 'active' : ''}" data-tkt-mode="internal">${esc(t('tkt.modeInternal'))}</button>
+            <button type="button" class="fb-sub-tab-btn ${modus === 'internal' ? 'active' : ''}" data-tkt-mode="internal">${esc(t('tkt.modeInternal'))}</button>
           </div>
 
           <div class="tkt-reply-box">
-            <textarea id="tktReplyBody" rows="4" placeholder="${esc(t('tkt.replyPlaceholder'))}"></textarea>
+            <textarea id="tktReplyBody" rows="4" placeholder="${esc(t('tkt.replyPlaceholder'))}">${esc(entwurf.id === tkt.id ? entwurf[modus] : '')}</textarea>
 
-            ${replyMode === 'reply' && editable ? `
+            ${modus === 'reply' && editable ? `
               <div class="tkt-reply-options">
                 <label class="chk-inline">
                   <input type="checkbox" id="tktSendEmailChk" ${tkt.contact_email ? 'checked' : 'disabled'}>
@@ -398,7 +402,7 @@ async function openTicketDrawer(ticketId) {
                 </label>
                 <select id="tktReplyStatus" class="search f-filter-select" style="max-width:190px;">
                   <option value="">${esc(t('tkt.field.status'))}: ${esc(t(`tkt.status.${tkt.status}`))}</option>
-                  ${STATUSES.map((st) => `<option value="${esc(st)}" ${st === 'wartet' && tkt.status !== 'wartet' ? 'selected' : ''}>→ ${esc(t(`tkt.status.${st}`))}</option>`).join('')}
+                  ${STATUSES.map((st) => `<option value="${esc(st)}" ${st === 'wartet' && tkt.status !== 'wartet' ? 'selected' : ''}>${esc(t('tkt.then', { s: t(`tkt.status.${st}`) }))}</option>`).join('')}
                 </select>
               </div>
               ${!tkt.contact_email ? `<p class="hint" style="margin:0;">${esc(t('tkt.noContactEmail'))}</p>` : ''}
@@ -406,7 +410,7 @@ async function openTicketDrawer(ticketId) {
 
             <div style="display:flex;justify-content:flex-end;gap:8px;">
               <button type="button" class="btn btn-primary" id="tktSendReplyBtn">
-                ${esc(replyMode === 'internal' ? t('tkt.saveNoteBtn') : t('tkt.sendReplyBtn'))}
+                ${esc(modus === 'internal' ? t('tkt.saveNoteBtn') : t('tkt.sendReplyBtn'))}
               </button>
             </div>
           </div>
@@ -526,6 +530,8 @@ async function openTicketDrawer(ticketId) {
     btn.addEventListener('click', () => {
       const m = btn.getAttribute('data-tkt-mode');
       if (m === 'reply' && !editable) return;
+      if (entwurf.id !== tkt.id) entwurf = { id: tkt.id, reply: '', internal: '' };
+      entwurf[modus] = $('#tktReplyBody', back)?.value || '';
       replyMode = m === 'internal' ? 'internal' : 'reply';
       void openTicketDrawer(tkt.id);
     });
@@ -540,7 +546,8 @@ async function openTicketDrawer(ticketId) {
       return;
     }
 
-    const isInternal = replyMode === 'internal' || !editable;
+    const isInternal = modus === 'internal' || !editable;
+    if (entwurf.id === tkt.id) entwurf[modus] = body; // schlägt das Senden fehl, ist der Text noch da
     const sendEmail = !isInternal && Boolean($('#tktSendEmailChk', back)?.checked) && Boolean(tkt.contact_email);
     const newStatus = (!isInternal && $('#tktReplyStatus', back)?.value) || undefined;
 
@@ -605,6 +612,7 @@ async function openTicketDrawer(ticketId) {
         toast(isInternal ? t('tkt.noteSaved') : t('tkt.replySavedOffline'));
       }
 
+      if (entwurf.id === tkt.id) entwurf[modus] = '';
       await openTicketDrawer(tkt.id);
     } finally {
       btn.disabled = false;
