@@ -1,0 +1,373 @@
+/* ============================================================================
+   design/geteilte-praxis.css — Einheitliche Praxura-Arbeitsfläche für alle
+   geteilten Seiten (.ga: Verordnungen, Patienten, Warteliste, Mahnwesen,
+   Termin-Anfragen, Verfügbarkeit, Notizen, Vorlagen, Zuweiser, Patientenpost,
+   Fahrtenbuch, Anamnese, §302-Abrechnung).
+
+   Ausschließlich unter [data-design="neu"] und @media screen.
+   #leistungenGeteilt bleibt unberührt (eigene Praxisansicht in design/leistungen.css).
+   ========================================================================== */
+
+@media screen {
+  /* Kühler grauer Grund statt weißer Wand: gibt der geteilten Karte klaren Halt. */
+  [data-design="neu"] .main-area:has(> .panel.active > .ga:not(#leistungenGeteilt)) {
+    background: var(--bg-main);
+    padding: 20px 28px 28px;
+  }
+
+  [data-design="neu"] .main-area:has(> .panel.active > .ga:not(#leistungenGeteilt)) > .dash-banner:not([hidden]) {
+    margin: 0 0 16px;
+    border-radius: var(--radius-md);
+  }
+
+  [data-design="neu"] .main-area > .panel.active:has(> .ga:not(#leistungenGeteilt)) {
+    padding: 0;
+    background: transparent;
+  }
+
+  /* Einheitliche weiße Hauptkarte wie bei Leistungen, Einstellungen und Team. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) {
+    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-e1);
+    overflow: hidden;
+    max-height: calc(100vh - var(--topbar-h, 60px) - 48px);
+    min-height: 540px;
+  }
+
+  /* ── Linke Spalte: ruhige, klar strukturierte Liste ── */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-links {
+    border-right: 1px solid var(--border);
+    background: var(--bg-card-solid);
+    padding-bottom: 12px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-oben {
+    padding: 18px 18px 14px;
+    gap: 10px;
+    background: var(--bg-card-solid);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-kopf h2 {
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rund {
+    width: 40px;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rund:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-suche {
+    height: 42px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card-solid);
+    transition: border-color var(--dur-schnell) var(--ease-standard);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-suche:hover {
+    border-color: var(--border-strong);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-suche:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-halo);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-seg {
+    background: var(--bg-sunken);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-seg button {
+    min-height: 34px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-seg button:is(.active, [aria-pressed="true"]) {
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-info {
+    padding: 8px 18px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--bg-sunken);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e {
+    width: 100%;
+    margin: 0;
+    padding: 13px 18px;
+    min-height: 62px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    gap: 3px 12px;
+    transition: background var(--dur-schnell) var(--ease-standard);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:hover {
+    background: var(--bg-hover);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:is([aria-current="true"], [aria-pressed="true"]) {
+    background: var(--nav-active);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:is([aria-current="true"], [aria-pressed="true"]) .ga-e-name {
+    font-weight: 600;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e-rechts {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e-unten {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Echte Dringlichkeiten/Fristen behalten ihren Signalton (--danger) über dem gedämpften Zeilentext. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rot {
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  /* ── Rechte Spalte: ruhiger Praxis-Steckbrief statt weißer Leere ── */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rechts {
+    background: var(--bg-card-solid);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-detail {
+    max-width: 780px;
+    padding: 28px 34px 44px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-detail > h2 {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-unter {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Eckdaten als ruhige, sofort scanbare Info-Fläche. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-paare {
+    grid-template-columns: 156px minmax(0, 1fr);
+    gap: 12px 20px;
+    margin: 20px 0 24px;
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    background: var(--bg-sunken);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-paare dt {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-paare dd {
+    font-size: 14px;
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-alles .ga-paare {
+    background: transparent;
+    padding: 10px 0 0;
+    margin: 0;
+  }
+
+  /* Termin-/Auswahl-Kacheln */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-kacheln {
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-kacheln button {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-card-solid);
+    padding: 10px 14px;
+    transition: border-color var(--dur-schnell) var(--ease-standard), background var(--dur-schnell) var(--ease-standard);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-kacheln button:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+
+  /* Aktionszeile klar strukturiert, „Mehr“ als erkennbarer Knopf. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-knoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-btn {
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    border-color: var(--border);
+    padding: 0 18px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-btn:not(.ga-btn-haupt):hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-btn-haupt {
+    min-width: 180px;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--bg-card-solid);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-btn-haupt:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-mehr {
+    border: 1px solid var(--border);
+    background: var(--bg-card-solid);
+    color: var(--text-muted);
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-mehr:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-mehr-menue {
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-e2);
+    padding: 6px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-mehr-eintrag:hover {
+    background: var(--bg-hover);
+  }
+
+  /* Formularfelder in .ga klarer und kontraststärker */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-feld > :is(label, .ga-feld-titel) {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-feld :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) {
+    border-color: var(--border-input);
+    border-radius: var(--radius-sm);
+  }
+
+  /* Leerzustand rechts ruhig zentriert */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rechts > .ga-leer {
+    max-width: 420px;
+    margin: 72px auto;
+    padding: 28px 24px;
+    border-radius: var(--radius-md);
+    background: var(--bg-sunken);
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Verfügbarkeit: Spalte 2 wächst mit den breiteren Zeitfeldern, damit nichts „Pause hinzufügen“ überlappt. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .wz-tag {
+    grid-template-columns: 140px auto minmax(0, 1fr);
+    gap: 8px 18px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) :is(.wz-zeit, .wz-form) input {
+    width: auto;
+    min-width: 136px;
+    min-height: 42px;
+    padding: 0 10px;
+    border-color: var(--border-input);
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* ── Tablet & Mobil (< 900 px) ── */
+@media screen and (max-width: 900px) {
+  [data-design="neu"] .main-area:has(> .panel.active > .ga:not(#leistungenGeteilt)) {
+    padding: 12px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) {
+    max-height: none;
+    min-height: 0;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  [data-design="neu"] .main-area:has(> .panel.active > .ga:not(#leistungenGeteilt)) {
+    padding: 0;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) {
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-detail {
+    padding: 18px 16px 36px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-paare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 14px 16px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-paare dd {
+    margin-bottom: 10px;
+  }
+
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rund {
+    width: 44px;
+    min-height: 44px;
+  }
+}
