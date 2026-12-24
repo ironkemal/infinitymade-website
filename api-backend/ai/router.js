@@ -20,6 +20,7 @@ import { createAiConfig, healthSummary, EU_DATA_BOUNDARY_REGIONS, VERIFIED_AZURE
 import { chat as azureChat } from './azureClient.js';
 import { CURRENT_EINWILLIGUNG_VERSION } from './ki-einwilligung.js';
 import { getOwnerDecisionStore, invalidateTenantJeton } from './ki-gateway.js';
+import { lokalesDiktatAktiv, transkribiereLokal, wavSekunden, LOKALES_MODELL, MAX_SEKUNDEN } from './diktat-lokal.js';
 import { getAufgabenSperreStore, aufgabenListe, aufgabeErlaubt } from './ki-aufgaben-sperre.js';
 
 
@@ -49,6 +50,8 @@ export function anbieterAnzeige(cfg) {
   const name = eigener ? 'Eigener Azure-Zugang (Admin-Konfiguration)' : (NAMEN[String(cfg.provider || 'azure')] || 'Unbekannter Anbieter');
   return { name, region, euRegion: !!region && EU_DATA_BOUNDARY_REGIONS.includes(region), ...(eigener ? { eigener: true } : {}) };
 }
+
+const LOKALES_DIKTAT_LABEL = 'Sprachdiktat auf Ihrem Praxis-Server (ohne Cloud-Dienst)';
 
 export const TASKS = Object.freeze({
   'b2c-draft': b2cDraft,
@@ -244,6 +247,7 @@ export function aggregateNutzungRows(rows, extendedColumnsAvailable) {
  * @param {import('express').RequestHandler | null} [options.taskLimiter] optional rate limiter (POST /:task)
  * @param {ReturnType<typeof import('./ki-aufgaben-sperre.js').createAufgabenSperreStore>} [options.aufgabenStore] KI-Aufgaben-Sperre (Phase 7b)
  * @param {import('express').RequestHandler | null} [options.einstellungLimiter] Limit für PATCH /_config und /_aufgaben
+ * @param {typeof fetch} [options.lokalFetch] Transport zum lokalen Diktat-Dienst der Box (Tests)
  * @param {(opts: Record<string, unknown>) => Promise<unknown>} [options.pingTransport] Transport für POST /_verbindungstest (Tests)
  * @returns {ReturnType<typeof express.Router>}
  */
@@ -259,6 +263,7 @@ export function createAiRouter({
   taskLimiter = null,
   aufgabenStore = getAufgabenSperreStore(),
   einstellungLimiter = null,
+  lokalFetch = undefined,
   pingTransport = azureChat
 } = {}) {
   const router = express.Router();
@@ -279,7 +284,10 @@ export function createAiRouter({
     const mailErlaubt = aufgabeErlaubt('b2c-draft', sperre);
     const mailAssistErlaubt = aufgabeErlaubt('mail-assist', sperre);
     const diktatErlaubt = aufgabeErlaubt('transkribieren', sperre);
-    const diktatVerfuegbar = effectiveActive && mailReady && transcribeConfigured && diktatErlaubt;
+    // Lokales Diktat (Box): unabhängig von Cloud-KI und deren Einwilligung; nur die Sperre der Praxis gilt.
+    const lokal = lokalesDiktatAktiv();
+    const diktatLokal = lokal && diktatErlaubt;
+    const diktatVerfuegbar = lokal ? diktatLokal : (effectiveActive && mailReady && transcribeConfigured && diktatErlaubt);
 
     const capabilities = {
       freeText: effectiveActive && cfg.allowFreeText === true,
@@ -316,6 +324,8 @@ export function createAiRouter({
       neuzustimmungErforderlich,
       effectiveActive,
       diktatVerfuegbar,
+      diktatLokal,
+      lokal,
       capabilities,
       mailDisabledReason
     };
@@ -325,10 +335,12 @@ export function createAiRouter({
     windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false,
     message: { success: false, code: 'AI_RATE_LIMIT_EXCEEDED', error: 'Zu viele Änderungen. Bitte warten Sie eine Minute.' }
   });
-  const rawAudioParser = express.raw({
+  // Azure bekommt nur die Formate, die es kennt; WAV nimmt ausschließlich das lokale Diktat an (und nur WAV).
+  const cloudAudioParser = express.raw({
     type: ['audio/webm', 'audio/ogg', 'audio/mp4'],
     limit: '10mb'
   });
+  const lokalAudioParser = express.raw({ type: ['audio/wav'], limit: '6mb' });
 
   // GET /_health: try-safe, requires auth, returns task list and whitelisted config summary
   router.get('/_health', authMiddleware, (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
@@ -349,13 +361,14 @@ export function createAiRouter({
   // GET /_healthstate: employee-safe read (berücksichtigt Praxissperren fail-closed)
   router.get('/_healthstate', authMiddleware, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
     try {
-      const { cfg, effectiveActive, diktatVerfuegbar, capabilities, mailDisabledReason, neuzustimmungErforderlich } = await berechneStatus(/** @type {string} */ (req.auth?.tenantId));
+      const { cfg, effectiveActive, diktatVerfuegbar, diktatLokal, capabilities, mailDisabledReason, neuzustimmungErforderlich } = await berechneStatus(/** @type {string} */ (req.auth?.tenantId));
 
       res.json({
         ok: true,
         active: effectiveActive,
         mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         diktat_verfuegbar: diktatVerfuegbar,
+        diktat_lokal: diktatLokal,
         neuzustimmungErforderlich,
         mailDisabledReason,
         capabilities
@@ -385,6 +398,8 @@ export function createAiRouter({
         neuzustimmungErforderlich,
         effectiveActive,
         diktatVerfuegbar,
+        diktatLokal,
+        lokal,
         capabilities,
         mailDisabledReason
       } = await berechneStatus(/** @type {string} */ (req.auth.tenantId));
@@ -409,13 +424,16 @@ export function createAiRouter({
         mailReady,
         active: effectiveActive,
         diktat_verfuegbar: diktatVerfuegbar,
+        diktat_lokal: diktatLokal,
+        // Einbau vorhanden (auch wenn die Praxis das Diktat gesperrt hat) — steuert die Texte in den Einstellungen
+        diktat_lokal_eingebaut: lokal,
         capabilities,
         disabledReason,
         mailDisabledReason,
         // Phase 7b KI-Stufe 1: nur lesende Anzeige von Anbieter + Region (kein Host, kein Schlüssel; guvenlik/legal-de 23.11.2026)
         anbieter: anbieterAnzeige(cfg),
         // Aufgaben einzeln an/aus (ki-aufgaben-sperre.js): Sperre frisch gelesen, kaputt = alles gesperrt
-        aufgaben: aufgabenListe(sperre),
+        aufgaben: aufgabenListe(sperre).map((a) => (lokal && a.id === 'diktat' ? { ...a, label: LOKALES_DIKTAT_LABEL } : a)),
         optIn: {
           enabled: Boolean(decision.enabled),
           informationVersion: decision.informationVersion || null,
@@ -630,9 +648,43 @@ export function createAiRouter({
   });
   const transcribeLimiter = rateLimiter || defaultLimiter;
 
+  /**
+   * Lokales Diktat der Box. Eigener Weg ohne Azure: ist der Dienst nicht erreichbar, endet die Anfrage mit 503.
+   * @param {import('express').Request} req @param {import('express').Response} res
+   */
+  async function lokalTranskribieren(req, res) {
+    const t0 = Date.now();
+    const sekunden = wavSekunden(req.body);
+    if (sekunden === null) return res.status(400).json({ success: false, code: 'KI_SCHEMA', error: 'Ungültiges Audioformat' });
+    if (sekunden > MAX_SEKUNDEN) return res.status(413).json({ success: false, code: 'AI_PAYLOAD_TOO_LARGE', error: 'Audiodauer überschreitet das Limit von 3 Minuten' });
+    const abbruch = new AbortController();
+    const roh = /** @type {import('node:http').ServerResponse} */ (/** @type {unknown} */ (res));
+    roh.on('close', () => { if (!roh.writableFinished) abbruch.abort(); });
+    let status = 'ok';
+    /** @type {string | null} */
+    let code = null;
+    try {
+      // Sperre unmittelbar vor der Verarbeitung frisch lesen; unlesbar = gesperrt.
+      const sperre = await aufgabenStore.read(/** @type {string} */ (req.auth?.tenantId));
+      if (!aufgabeErlaubt('transkribieren', sperre)) throw Object.assign(new Error('gesperrt'), { code: 'AI_TASK_GESPERRT' });
+      const { text, korrekturen } = await transkribiereLokal(req.body, { signal: abbruch.signal, ...(lokalFetch ? { fetchImpl: lokalFetch } : {}) });
+      res.json({ success: true, text, korrekturen, lokal: true });
+    } catch (err) {
+      status = 'error';
+      const safe = safeAiError(err);
+      code = safe.code;
+      if (!roh.destroyed) res.status(safe.status || 503).json({ success: false, code: safe.code, error: safe.message });
+    } finally {
+      logCall({
+        tenantId: req.auth?.tenantId, userId: req.auth?.userId, task: 'transkribieren', model: LOKALES_MODELL, deployment: null,
+        usage: status === 'ok' ? { audio_seconds: sekunden } : {}, latencyMs: Date.now() - t0, status, error: code, dryRun: false, requestHash: null
+      }, supabase);
+    }
+  }
+
   // POST /transkribieren: audio speech-to-text with raw body parser
   router.post('/transkribieren', authMiddleware, transcribeLimiter, (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res, /** @type {import('express').NextFunction} */ next) => {
-    rawAudioParser(req, res, (/** @type {unknown} */ err) => {
+    (lokalesDiktatAktiv() ? lokalAudioParser : cloudAudioParser)(req, res, (/** @type {unknown} */ err) => {
       if (err) {
         const parseErr = /** @type {{ type?: string, status?: number }} */ (err);
         if (parseErr.type === 'entity.too.large' || parseErr.status === 413) {
@@ -643,6 +695,7 @@ export function createAiRouter({
       next();
     });
   }, async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
+    if (lokalesDiktatAktiv()) return lokalTranskribieren(req, res);
     const t0 = Date.now();
     let status = 'ok';
     let errorMsg = null;

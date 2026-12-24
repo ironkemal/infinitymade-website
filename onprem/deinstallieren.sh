@@ -137,12 +137,12 @@ main() {
   fi
 
   # ── 5. Container, Volumes, Images ──────────────────────────────────────────
-  if (cd "$SCRIPT_DIR" && env -u COMPOSE_PROJECT_NAME docker compose down -v --remove-orphans --rmi all) </dev/null; then
+  if (cd "$SCRIPT_DIR" && env -u COMPOSE_PROJECT_NAME docker compose --profile diktat down -v --remove-orphans --rmi all) </dev/null; then
     ok "Container, Daten-Volumes und Programmpakete entfernt"
   else
     # --rmi scheitert, wenn ein anderes Projekt dasselbe Image nutzt — dann ohne.
     warn "Programmpakete ließen sich nicht alle entfernen — entferne ohne sie"
-    (cd "$SCRIPT_DIR" && env -u COMPOSE_PROJECT_NAME docker compose down -v --remove-orphans) </dev/null \
+    (cd "$SCRIPT_DIR" && env -u COMPOSE_PROJECT_NAME docker compose --profile diktat down -v --remove-orphans) </dev/null \
       || fail "Container ließen sich nicht entfernen" "docker compose down fehlgeschlagen" \
            "'cd $SCRIPT_DIR && sudo docker compose down -v' von Hand ausführen, dann dieses Skript erneut starten."
     ok "Container und Daten-Volumes entfernt"

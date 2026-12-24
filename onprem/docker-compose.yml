@@ -440,6 +440,12 @@ services:
     # KEIN Swap — ein unbegrenzter Container kann bei Speicherdruck jeden
     # anderen Prozess auf der Box treffen, nicht nur sich selbst.
     mem_limit: 1200m
+    # Kein Speicherabzug mit Patientendaten; Grund für 1 siehe `diktat` (guvenlik S-101).
+    ulimits:
+      core: 1
+    networks:
+      - default
+      - diktat
     depends_on:
       db:
         condition: service_healthy
@@ -574,6 +580,9 @@ services:
       # AI_BYOK_ALLOWED=1 (Host <name>.(openai|cognitiveservices).azure.com, AI_REGION Pflicht/EU). Standard aus.
       AI_BYOK_ALLOWED: ${AI_BYOK_ALLOWED:-0}
       KI_EINWILLIGUNG_DIR: /var/lib/praxura/ki-freigaben
+      # Lokales Sprachdiktat (24.12.2026): 1 = Dienst `diktat` unten. Nur ein Schalter — die Adresse steht im Code,
+      # damit sich Patientensprache nicht umlenken lässt. Ist der Dienst weg, gibt es kein Diktat (nie ersatzweise Azure).
+      DIKTAT_LOKAL: ${DIKTAT_LOKAL:-0}
 
       # Einmal-Jeton fuer den Einrichtungsassistenten (Faz 2.2, O-62). Von
       # install.sh VOR "docker compose up" erzeugt und geschrieben — ein
@@ -583,6 +592,38 @@ services:
       SETUP_TOKEN_SEIT: ${SETUP_TOKEN_SEIT:-}
 
       TZ: ${TZ:-Europe/Berlin}
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # diktat — lokales Sprachdiktat, OPTIONAL (24.12.2026). Startet nie von selbst:
+  #          Einschalten mit `sudo bash diktat.sh an` (braucht 8 GB RAM). Modell im
+  #          Image, eigenes Netz ohne Internet, nur `api` erreicht es. Bewusst KEIN
+  #          depends_on bei api: ein kaputtes Diktat darf die Box nicht aufhalten.
+  #          Gemessen: 2 Kerne, 3 min Ton → 21 s, Spitze 1,4 GB.
+  # ─────────────────────────────────────────────────────────────────────────
+  diktat:
+    container_name: praxura-diktat
+    image: ${PRAXURA_DIKTAT_IMAGE:-ghcr.io/ironkemal/infinitymade-website/diktat:1.0.0@sha256:01359381a1d3a29e7b44c00cb3a5318c0df3f9765362d5f8d4bfd9c307bb62f2}
+    profiles: ["diktat"]
+    restart: unless-stopped
+    logging: *praxura-logging
+    networks:
+      - diktat
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    # Vorrang für Datenbank und Oberfläche, wenn alle Kerne beschäftigt sind (Standard 1024).
+    cpu_shares: 256
+    pids_limit: 128
+    # 1, nicht 0: unter WSL geht der Speicherabzug an ein Programm, das 0 übergeht (guvenlik S-101).
+    ulimits:
+      core: 1
+    environment:
+      DIKTAT_THREADS: "2"
 
   # ─────────────────────────────────────────────────────────────────────────
   # kayit — Einmalige Registrierung der Box-Identität beim Praxura-Namensdienst
@@ -678,6 +719,10 @@ services:
 networks:
   default:
     name: praxura
+  # Nur api ↔ diktat, ohne Weg nach außen.
+  diktat:
+    name: praxura-diktat
+    internal: true
 
 volumes:
   db-config:

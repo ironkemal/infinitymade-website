@@ -3,10 +3,25 @@
 //
 // Web Speech API ist KESINLIKLE YASAK (DSGVO / O-237).
 // Ablauf: MediaRecorder -> POST /api/ai/transkribieren -> Azure Audio -> Plain text in Textarea.
+//
+// Zweiter Weg seit 24.12.2026 (nur Praxis-Box, `diktat_lokal`): dieselbe Anfrage, aber als WAV und an den
+// Diktat-Dienst auf dem Server der Praxis — kein Cloud-Dienst, auch nicht ersatzweise (legal-de, guvenlik).
+// Nur auf diesem Weg gibt es das Mikrofon auch an Behandlungsnotizen.
 */
+import { wandleInWav } from './diktat-wav.js?v=20261224dl1';
 
 export const DIKTAT_LEGAL_NOTICE = 'Ausnahme ohne vorherige Text-Vorschau: Ihre Sprache wird zur Umschrift direkt an Microsoft Azure (EU, Schweden) übertragen und von Praxura nicht gespeichert. Bitte keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren.';
 const DIKTAT_BUTTON_HINWEIS = 'Sprachdiktat starten (Ausnahme ohne Text-Vorschau, Audio direkt an Azure EU — keine Namen oder Diagnosen diktieren)';
+
+export const DIKTAT_LOKAL_HINWEIS = 'Ihre Sprache wird auf dem Praxura-Server Ihrer Praxis in Text umgewandelt; die Aufnahme wird danach nicht aufbewahrt. Der Text kann Fehler enthalten – bitte vor dem Speichern prüfen. Bitte nur selbst diktieren, keine Gespräche mit Patienten aufnehmen.';
+const DIKTAT_LOKAL_MAIL_ZUSATZ = ' Nutzen Sie danach die E-Mail-KI, prüfen Sie in deren Vorschau Namen und Diagnosen.';
+const DIKTAT_LOKAL_BUTTON_HINWEIS = 'Sprachdiktat starten (wird auf dem Praxura-Server Ihrer Praxis umgewandelt)';
+/** Feste Texte je Fehlercode des lokalen Wegs; alles andere bekommt die allgemeine Meldung. @type {Record<string, string>} */
+const LOKAL_FEHLER = {
+  DIKTAT_LOKAL_BESETZT: 'Gerade laufen mehrere Diktate. Bitte in einer Minute noch einmal versuchen.',
+  DIKTAT_LOKAL_NICHT_BEREIT: 'Das Sprachdiktat auf Ihrem Praxis-Server antwortet gerade nicht. Bitte tippen Sie den Text.',
+  AI_TASK_GESPERRT: 'Das Sprachdiktat ist in den Praxiseinstellungen ausgeschaltet.'
+};
 
 export const MIME_CANDIDATES = Object.freeze([
   'audio/webm;codecs=opus',
@@ -100,14 +115,25 @@ const STOP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentC
  * @returns {Object|null}
  */
 export function attachDiktat(textarea, options = {}) {
-  if (!textarea || typeof textarea !== 'object' || textarea._diktatAttached) {
-    return textarea?._diktatController || null;
+  if (!textarea || typeof textarea !== 'object') return null;
+  if (textarea._diktatAttached) {
+    // Einstellung geändert (ein/aus, lokal/Cloud)? Dann neu aufbauen, sonst zeigt der Knopf einen falschen Hinweis.
+    const alt = textarea._diktatController;
+    const gleich = !alt?.stand || options.diktat_verfuegbar === undefined
+      || (alt.stand.verfuegbar === (options.diktat_verfuegbar !== false) && alt.stand.lokal === (options.diktat_lokal === true));
+    if (gleich) return alt || null;
+    alt.dispose();
   }
 
   const doc = textarea.ownerDocument || globalThis.document;
   if (!doc) return null;
 
   const diktatVerfuegbar = options.diktat_verfuegbar !== false;
+  const lokal = options.diktat_lokal === true;
+  const buttonHinweis = lokal ? DIKTAT_LOKAL_BUTTON_HINWEIS : DIKTAT_BUTTON_HINWEIS;
+  const hinweisText = lokal ? DIKTAT_LOKAL_HINWEIS + (options.mailFeld ? DIKTAT_LOKAL_MAIL_ZUSATZ : '') : DIKTAT_LEGAL_NOTICE;
+  /** Wohin der Text gehört (z. B. Patient). Ändert sich das während des Diktats, wird der Text verworfen. */
+  const zielSchluessel = typeof options.zielSchluessel === 'function' ? options.zielSchluessel : () => '';
   const getToken = options.getToken || (async () => null);
   const apiBase = options.apiBase || '/api/ai';
 
@@ -152,8 +178,8 @@ export function attachDiktat(textarea, options = {}) {
   const btn = doc.createElement('button');
   btn.type = 'button';
   btn.className = 'diktat-btn';
-  btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
-  btn.title = DIKTAT_BUTTON_HINWEIS;
+  btn.setAttribute('aria-label', buttonHinweis);
+  btn.title = buttonHinweis;
   btn.innerHTML = MIC_SVG;
 
   // DSGVO-Hinweis (bei jedem Aufnahmestart sichtbar, nicht dauerhaft über localStorage unterdrückbar)
@@ -161,12 +187,19 @@ export function attachDiktat(textarea, options = {}) {
   notice.className = 'diktat-notice';
   notice.setAttribute('role', 'note');
   notice.hidden = true;
-  notice.innerHTML = `<span class="diktat-notice-text">${DIKTAT_LEGAL_NOTICE}</span><button type="button" class="diktat-notice-close" aria-label="Hinweis für jetzt ausblenden">×</button>`;
+  notice.innerHTML = `<span class="diktat-notice-text">${hinweisText}</span><button type="button" class="diktat-notice-close" aria-label="Hinweis für jetzt ausblenden">×</button>`;
+
+  // Angeglichene Fachwörter (nur lokaler Weg) — jede Änderung am gehörten Text ist sichtbar (legal-de)
+  const korrekturEl = doc.createElement('div');
+  korrekturEl.className = 'diktat-notice diktat-korrekturen';
+  korrekturEl.setAttribute('role', 'status');
+  korrekturEl.hidden = true;
 
   controls.appendChild(statusOverlay);
   controls.appendChild(btn);
   wrapper.appendChild(controls);
   wrapper.appendChild(notice);
+  wrapper.appendChild(korrekturEl);
 
   const closeNotice = () => {
     notice.hidden = true;
@@ -186,7 +219,10 @@ export function attachDiktat(textarea, options = {}) {
   // Zustand
   let isRecording = false;
   let isProcessing = false;
-  let isCancelled = false;
+  /** Zählt Aufnahmen und Abbrüche: ein abgebrochener Lauf sendet nichts mehr und fügt nichts mehr ein. */
+  let lauf = 0;
+  /** @type {AbortController|null} */
+  let anfrage = null;
   let mediaRecorder = null;
   let stream = null;
   let audioContext = null;
@@ -213,11 +249,10 @@ export function attachDiktat(textarea, options = {}) {
   function resetToIdle() {
     isRecording = false;
     isProcessing = false;
-    isCancelled = false;
     btn.disabled = false;
     btn.classList.remove('is-recording', 'is-processing');
-    btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
-    btn.title = DIKTAT_BUTTON_HINWEIS;
+    btn.setAttribute('aria-label', buttonHinweis);
+    btn.title = buttonHinweis;
     btn.innerHTML = MIC_SVG;
     statusOverlay.hidden = true;
     statusText.textContent = '';
@@ -244,7 +279,8 @@ export function attachDiktat(textarea, options = {}) {
 
   function cancelRecording() {
     if (!isRecording && !isProcessing) return;
-    isCancelled = true;
+    lauf++;
+    anfrage?.abort();
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
       try { mediaRecorder.stop(); } catch {}
     }
@@ -266,10 +302,12 @@ export function attachDiktat(textarea, options = {}) {
   }
 
   async function startRecording() {
-    if (isRecording || isProcessing) return;
+    if (isRecording || isProcessing || textarea.disabled || textarea.readOnly) return;
 
     // Diktat-Ausnahmehinweis bei jedem Aufnahmestart einblenden (kein dauerhaftes Unterdrücken per localStorage).
     notice.hidden = false;
+    korrekturEl.hidden = true;
+    const ziel = zielSchluessel();
 
     try {
       stream = await globalThis.navigator.mediaDevices.getUserMedia({ audio: true });
@@ -279,7 +317,7 @@ export function attachDiktat(textarea, options = {}) {
     }
 
     isRecording = true;
-    isCancelled = false;
+    const meinLauf = ++lauf;
     chunks = [];
     seconds = 0;
 
@@ -326,17 +364,13 @@ export function attachDiktat(textarea, options = {}) {
     }
 
     mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
+      if (meinLauf === lauf && e.data && e.data.size > 0) chunks.push(e.data);
     };
 
     mediaRecorder.onstop = async () => {
+      if (meinLauf !== lauf) return; // abgebrochen: cancelRecording hat schon aufgeräumt
       const recordedSeconds = seconds;
       cleanupMedia();
-
-      if (isCancelled) {
-        resetToIdle();
-        return;
-      }
 
       isProcessing = true;
       btn.disabled = true;
@@ -360,6 +394,13 @@ export function attachDiktat(textarea, options = {}) {
 
       let fehlerGrund = null;
       try {
+        let typ = mimeType;
+        if (lokal) {
+          audioBlob = await wandleInWav(audioBlob);
+          typ = 'audio/wav';
+        }
+        if (meinLauf !== lauf) return;
+        anfrage = typeof AbortController === 'function' ? new AbortController() : null;
         const token = await getToken();
         if (!token) {
           fehlerGrund = 'Keine gültige Sitzung für das Diktat vorhanden.';
@@ -370,23 +411,32 @@ export function attachDiktat(textarea, options = {}) {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': mimeType,
+            'Content-Type': typ,
             'X-Audio-Duration': String(recordedSeconds)
           },
-          body: audioBlob
+          body: audioBlob,
+          ...(anfrage ? { signal: anfrage.signal } : {})
         });
 
         audioBlob = null; // Blob sofort freigeben
 
         if (!res.ok) {
+          const code = lokal ? (await res.json().catch(() => null))?.code : null;
           fehlerGrund = res.status === 413
             ? 'Audiodatei zu groß (max. 10 MB / 3 Min.).'
-            : 'Diktat derzeit nicht verfügbar.';
+            : (code && Object.hasOwn(LOKAL_FEHLER, code) ? LOKAL_FEHLER[code] : 'Diktat derzeit nicht verfügbar.');
           throw new Error(fehlerGrund);
         }
 
         const data = await res.json();
         const text = data?.text;
+        // Wird das Feld gerade gespeichert (gesperrt), kurz warten: der Text soll nicht verloren gehen.
+        for (let i = 0; i < 40 && textarea.disabled && meinLauf === lauf; i++) await new Promise((r) => setTimeout(r, 250));
+        if (meinLauf !== lauf || textarea.isConnected === false) return;
+        if (zielSchluessel() !== ziel || textarea.disabled || textarea.readOnly) {
+          fehlerGrund = 'Der Eintrag wurde gewechselt – das Diktat wurde nicht eingefügt.';
+          throw new Error(fehlerGrund);
+        }
 
         if (typeof text === 'string' && text.trim().length > 0) {
           const original = textarea.value;
@@ -413,12 +463,19 @@ export function attachDiktat(textarea, options = {}) {
           } catch {}
           textarea.dispatchEvent(new Event('input', { bubbles: true }));
           textarea.dispatchEvent(new Event('change', { bubbles: true }));
+          const geaendert = lokal && Array.isArray(data.korrekturen) ? data.korrekturen : [];
+          if (geaendert.length) {
+            korrekturEl.textContent = `Schreibweise angepasst: ${geaendert.map((k) => `„${k.gehoert}“ → „${k.ersetzt}“`).join(', ')}. Bitte prüfen.`;
+            korrekturEl.hidden = false;
+          }
+        } else if (lokal) {
+          fehlerGrund = 'Es wurde keine Sprache erkannt. Bitte näher am Mikrofon sprechen.';
         }
       } catch {
         // Mail-Schreiben wird nicht beeinträchtigt; feste Meldung ohne Rohfehler (M4 Privacy)
-        if (!fehlerGrund) fehlerGrund = 'Diktat derzeit nicht verfügbar.';
+        if (!fehlerGrund && meinLauf === lauf) fehlerGrund = 'Diktat derzeit nicht verfügbar.';
       } finally {
-        resetToIdle();
+        if (meinLauf === lauf) { anfrage = null; resetToIdle(); }
       }
 
       if (fehlerGrund) {
@@ -432,8 +489,8 @@ export function attachDiktat(textarea, options = {}) {
           toast.remove();
           btn.disabled = false;
           btn.classList.remove('is-unavailable');
-          btn.setAttribute('aria-label', DIKTAT_BUTTON_HINWEIS);
-          btn.title = DIKTAT_BUTTON_HINWEIS;
+          btn.setAttribute('aria-label', buttonHinweis);
+          btn.title = buttonHinweis;
         }, 3000);
       }
     };
@@ -442,6 +499,8 @@ export function attachDiktat(textarea, options = {}) {
 
     // 3-Minuten Timer (180 Sekunden)
     timerInterval = setInterval(() => {
+      // Fenster geschlossen oder anderer Patient: Mikrofon sofort aus, nichts senden.
+      if (textarea.isConnected === false || zielSchluessel() !== ziel) { cancelRecording(); return; }
       seconds++;
       timerEl.textContent = formatDuration(seconds);
       if (seconds >= 180) {
@@ -476,6 +535,7 @@ export function attachDiktat(textarea, options = {}) {
   });
 
   const controller = {
+    stand: { verfuegbar: diktatVerfuegbar, lokal },
     start: startRecording,
     stop: stopRecording,
     cancel: cancelRecording,
@@ -484,6 +544,7 @@ export function attachDiktat(textarea, options = {}) {
       observer?.disconnect();
       controls.remove();
       notice.remove();
+      korrekturEl.remove();
       textarea._diktatAttached = false;
       delete textarea._diktatController;
     }
@@ -515,7 +576,33 @@ export function attachDiktatToMailInputs(deps = {}) {
   for (const id of mailInputIds) {
     const textarea = doc.getElementById(id);
     if (textarea && textarea.tagName === 'TEXTAREA') {
-      attachDiktat(textarea, deps);
+      attachDiktat(textarea, { ...deps, mailFeld: true });
     }
   }
+}
+
+/** Zuletzt gemeldeter Stand des lokalen Diktats; Notizfelder entstehen teils erst mit ihrem Fenster. @type {any} */
+let lokalStand = null;
+
+/**
+ * Stand aus ki-client.js übernehmen und das feste Notizfeld (Behandlungsnotizen je Patient) verbinden.
+ * @param {any} [deps] wie attachDiktat, zusätzlich diktat_lokal
+ */
+export function setzeDiktatLokal(deps = {}) {
+  lokalStand = deps;
+  const doc = deps.document || globalThis.document;
+  verdrahteNotizDiktat('notesTherapist', () => String(/** @type {any} */ (doc?.getElementById('notesPatient'))?.value || ''));
+}
+
+/**
+ * Mikrofon an einem Notizfeld — NUR mit lokalem Diktat. Über die Cloud dürfen hier keine Diagnosen laufen,
+ * deshalb gibt es auf jenem Weg an Notizen keinen Knopf.
+ * @param {string} id
+ * @param {() => string} [zielSchluessel]
+ */
+export function verdrahteNotizDiktat(id, zielSchluessel) {
+  const feld = /** @type {any} */ ((lokalStand?.document || globalThis.document)?.getElementById(id));
+  if (!feld || feld.tagName !== 'TEXTAREA') return;
+  if (lokalStand?.diktat_lokal !== true) { feld._diktatController?.dispose(); return; }
+  attachDiktat(feld, { ...lokalStand, diktat_verfuegbar: true, zielSchluessel });
 }

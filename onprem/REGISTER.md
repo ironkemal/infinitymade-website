@@ -7648,3 +7648,15 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Kommt mit dem Image, läuft beim Start (Muster 0191/O-295). Kein Dienst, keine Env, kein Job. Die CHECKs sind `NOT VALID`: Ein Altbestand hält die Migration nicht an, eine alte Zeile mit abweichendem Pfad lässt sich danach aber erst nach Korrektur des Pfads ändern. |
 | **Auflagen (umgesetzt)** | `OWNER TO postgres`, EXECUTE nur `authenticated`/`service_role`, Zähler nachgezogen, Test 0192 (51 Fälle). Gemessen mit `vollkette-box.sh` (189 Dateien, LEDGER == ORIGINAL) und gegen `storage-api:v1.60.4`. Der Ajan `onprem` wurde zu 0192 nicht eigens gefragt (gleiches Muster wie O-295). |
 | **Durum** | Offen; Abschluss nach Update auf einer echten Box. |
+
+### O-297 — Optionaler Dienst `diktat`: lokales Sprachdiktat (24.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Zehntes Image, eigenes Paket `…/diktat` (Version + Digest in `.env.template`, kein `:beta`/`:stable`), Compose-Profil `diktat`, Netz `praxura-diktat` (`internal`), Schalter `DIKTAT_LOKAL`, Skript `diktat.sh an/aus/status`. |
+| **Nerede** | `onprem/diktat/`, `onprem/diktat.sh`, `onprem/docker-compose.yml`, `onprem/lib-health.sh` (`diktat_abgleichen`), `api-backend/ai/diktat-lokal.js`, `.github/workflows/publish-diktat.yml` |
+| **Tip** | B (Dienst) · C (Env) |
+| **Kutuda ne olur** | Ohne Schalter nichts: kein Container, kein Download, nur ein leeres Netz und ein kurzer Neustart von `api`. Eingeschaltet rund 600 MB Download und bis 2 GB RAM; unter 7 GB lehnt `diktat.sh` ab. |
+| **Auflagen (umgesetzt)** | Kein `COMPOSE_PROFILES`; Gesundheitsprüfung zählt den Dienst nicht, sein Ausfall ändert das Updateergebnis nie; Angleichen erst nach `ok`; kein `depends_on`; Deinstallation und `--neu` nehmen ihn mit; altes Image wird aufgeräumt; `onprem_image` 9→10; `tools/onprem-diktat.test.js`. |
+| **Merkezden kutuya yol** | Neue Version in `onprem/diktat/package.json` → Workflow veröffentlicht (überschreibt nie) → Digest in `.env.template` → Bundle → `update.sh` zieht nach `ok` nach. |
+| **Durum** | Offen; Abschluss nach Einschalten und Update auf einer echten Box. |

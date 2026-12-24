@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { createAiConfig } from './ki-config.js';
 import { hashRequest, safeAiError, KNOWN_AI_TASKS } from './ki-privacy.js';
 import { normalisiereKiModell } from './ki-preise.js';
+import { LOKALES_MODELL } from './diktat-lokal.js';
 
 export { hashRequest, safeAiError };
 
@@ -28,10 +29,11 @@ const ALLOWED_AUDIT_MODELS = new Set([
   'whisper',
   'gpt-4o-transcribe',
   'gpt-4o-mini-transcribe',
+  LOKALES_MODELL,
 ]);
 const ALLOWED_AUDIT_STATUSES = new Set(['ok', 'success', 'error', 'blocked', 'rueckfrage', 'vorschau']);
-const EXTENDED_AUDIT_SELECT = 'task, prompt_tokens, completion_tokens, total_tokens, reasoning_tokens, audio_seconds';
-const LEGACY_AUDIT_SELECT = 'task, prompt_tokens, completion_tokens, total_tokens';
+const EXTENDED_AUDIT_SELECT = 'task, model, prompt_tokens, completion_tokens, total_tokens, reasoning_tokens, audio_seconds';
+const LEGACY_AUDIT_SELECT = 'task, model, prompt_tokens, completion_tokens, total_tokens';
 
 /**
  * Detects Postgres `42703` (`undefined_column`) or schema-cache errors when
@@ -284,6 +286,9 @@ export function makeUsageAggregateSupplier(supabase, tenantId, options = {}) {
         if (typeof task !== 'string' || !knownTasks.has(task)) {
           throw createAuditError('Unbekannter Task im Audit-Log', 'AI_AGGREGATE_MALFORMED_TASK');
         }
+
+        // Lokales Diktat läuft auf dem Server der Praxis: kostet Praxura nichts und geht die Zentrale nichts an.
+        if (row.model === LOKALES_MODELL) continue;
 
         const pt = row.prompt_tokens == null ? 0 : Number(row.prompt_tokens);
         const ct = row.completion_tokens == null ? 0 : Number(row.completion_tokens);

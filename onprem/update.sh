@@ -689,6 +689,8 @@ aktuelle_images_sammeln() {
   v="$(env_wert VERSION_KONG)";           [ -n "$v" ] && printf 'kong/kong:%s\n' "$v"
   v="$(env_wert PRAXURA_API_IMAGE)";      [ -n "$v" ] && printf '%s\n' "$v"
   v="$(env_wert PRAXURA_FRONTEND_IMAGE)"; [ -n "$v" ] && printf '%s\n' "$v"
+  # Nur wenn eingeschaltet — sonst liegt das Image gar nicht auf der Box.
+  v="$(env_wert PRAXURA_DIKTAT_IMAGE)";   [ -n "$v" ] && [ "$(env_wert DIKTAT_LOKAL)" = "1" ] && printf '%s\n' "$v"
   return 0
 }
 VORHER_IMAGES="$(aktuelle_images_sammeln || true)"
@@ -1108,6 +1110,9 @@ if [ "$sonuc" = "ok" ] || [ "$sonuc" = "schema_fehler" ]; then
   cp "$BIZIM_ENV" "$TABAN_ENV"
 fi
 if [ "$sonuc" = "ok" ]; then
+  # Optionales lokales Diktat erst NACH grünem Ergebnis nachziehen: sein Ausfall ändert `sonuc` nie.
+  # Vor dem Aufräumen, damit das ersetzte alte Image nicht mehr benutzt wird.
+  if declare -F diktat_abgleichen >/dev/null 2>&1; then diktat_abgleichen || true; fi
   # O-213 (b) (23.11.2026): Ersetzte alte Images + dangling-Schichten aufräumen —
   # ausschließlich nach grüner Gesundheit + Bereitschaft (sonuc=ok). Kein -a,
   # kein --filter until= (schützt fremde Container/Images auf dem Host).

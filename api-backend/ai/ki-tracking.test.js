@@ -606,9 +606,9 @@ test('audit.makeUsageAggregateSupplier: 42703-Fallback waehlt Alt-Spalten und bl
 
   const report = await supplier();
   assert.deepEqual(selects, [
-    'task, prompt_tokens, completion_tokens, total_tokens, reasoning_tokens, audio_seconds',
-    'task, prompt_tokens, completion_tokens, total_tokens',
-    'task, prompt_tokens, completion_tokens, total_tokens',
+    'task, model, prompt_tokens, completion_tokens, total_tokens, reasoning_tokens, audio_seconds',
+    'task, model, prompt_tokens, completion_tokens, total_tokens',
+    'task, model, prompt_tokens, completion_tokens, total_tokens',
   ]);
   assert.deepEqual(report.taskTotals['b2c-draft'], {
     calls: 2,

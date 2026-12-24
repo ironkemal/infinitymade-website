@@ -428,6 +428,15 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Falls Anwalt abweicht:** Bestandskundenwerbung mit Widerspruchshinweis möglich.
 - **Ergebnis Anwalt:**
 
+### AF-27 — Lokales Sprachdiktat: kein Medizinprodukt, kein Auftragsverarbeiter?
+- **Frage:** Bleibt ein Diktat, das auf dem Server der Praxis Sprache in Text umwandelt und Schreibweisen von Fachwörtern angleicht, außerhalb der MDR? Trifft es zu, dass Praxura dafür kein Auftragsverarbeiter ist?
+- **Kontext:** Optionaler Teil der Box, Standard aus. Kein Empfänger außerhalb der Praxis, keine Speicherung des Tons; der Text muss vor dem Speichern gelesen werden. Korrekturen sind sichtbar und ändern nie Zahlen, Seiten, Verneinungen oder Diagnosen.
+- **Unsere Prognose:** ja, beides (reine Texterfassung ohne medizinische Zweckbestimmung; Verarbeitung allein durch die Praxis). Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Anbieten, als Beta gekennzeichnet; keine Aussage wie „verlässt die Praxis nicht“ und keine medizinische Auswertung des Textes.
+- **Umsetzung:** umgesetzt (24.12.2026), Standard aus.
+- **Falls Anwalt abweicht:** Fachwort-Korrektur abschalten bzw. Teil nicht mehr anbieten.
+- **Ergebnis Anwalt:**
+
 ---
 
 ## Für Steuerberater

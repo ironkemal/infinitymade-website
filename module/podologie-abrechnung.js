@@ -120,9 +120,10 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261209f2';
+import { mountFussbefund } from './fussbefund.js?v=20261224dl1';
 import { on } from './signal.js?v=20260813';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261214g3';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */
@@ -1050,6 +1051,7 @@ async function loadPodologieBilling() {
     montiereVorgeschichte({ sb: ctx.supabase, ownerId: ctx.getOwnerId(), leadId: vgVord?.lead_id, nagel: vgVord?.nagel, immer: istAltsystemVerordnung(vgVord), wrap: document.getElementById('podVgWrap') }).catch(() => {}); }
 
   verdrahteTextbausteine();   // Phase F: Knopf „Textbaustein“ an der Behandlungsnotiz
+  verdrahteNotizDiktat('podBehNotizen', () => String(_podState.selectedVordId || ''));
   document.getElementById('podSaveBehBtn')?.addEventListener('click', async () => {
     const datum   = document.getElementById('podBehDatum').value;
     const checks  = [...document.querySelectorAll('.pod-hpnr-cb:checked')].map(cb => cb.value);

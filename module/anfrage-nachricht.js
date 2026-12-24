@@ -9,11 +9,11 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261223kd1';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261224dl1';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261222ki1';
-import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261223kd1';
-import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261223kb1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261224dl1';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261224dl1';
+import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261224dl1';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261223kd1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';

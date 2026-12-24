@@ -99,6 +99,7 @@ import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formu
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 // ── Legende ────────────────────────────────────────────────────────────────
@@ -1494,6 +1495,7 @@ function verdrahte(wurzel) {
   el('fbpNewBtn')?.addEventListener('click', neuerBefund);
   el('fbpSaveBtn')?.addEventListener('click', speichern);
   verdrahteTextbausteine();   // Phase F: Textbausteine an den Bemerkungen
+  verdrahteNotizDiktat('fbpNotiz', () => `${el('fbpPatient')?.value || ''}|${currentEintragId || ''}`);
 
   wurzel.querySelectorAll('.fbp-toe-btn').forEach(btn => {
     btn.addEventListener('click', e => { e.preventDefault(); btn.classList.toggle('active'); });

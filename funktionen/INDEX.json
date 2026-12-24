@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-24",
- "dateien": 969,
- "funktionen": 8227,
+ "dateien": 970,
+ "funktionen": 8237,
  "module": [
   "abrechnung",
   "anamnese",
@@ -3439,8 +3439,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/diktat-lokal.js",
-   "start": 22,
-   "end": 27,
+   "start": 25,
+   "end": 30,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -3468,8 +3468,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/diktat-lokal.js",
-   "start": 30,
-   "end": 35,
+   "start": 33,
+   "end": 38,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -3503,6 +3503,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -3559,8 +3560,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/diktat-lokal.js",
-   "start": 37,
-   "end": 40,
+   "start": 40,
+   "end": 43,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -3583,12 +3584,66 @@
    "uiPfad": []
   },
   {
+   "name": "imEigenenNetz",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/ai/diktat-lokal.js",
+   "start": 49,
+   "end": 55,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "check"
+   ],
+   "calledBy": [
+    "sendeImKutuNetz"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "sendeImKutuNetz",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/ai/diktat-lokal.js",
+   "start": 64,
+   "end": 70,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "fehler",
+    "imEigenenNetz",
+    "senden"
+   ],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "transkribiereLokal",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/diktat-lokal.js",
-   "start": 47,
-   "end": 66,
+   "start": 77,
+   "end": 96,
    "lines": 20,
    "spiegelHinweis": null,
    "tables": [],
@@ -15645,8 +15700,8 @@
    "lang": "js",
    "file": "api-backend/ai/router.js",
    "start": 254,
-   "end": 921,
-   "lines": 668,
+   "end": 922,
+   "lines": 669,
    "spiegelHinweis": null,
    "tables": [
     "ai_audit_log"
@@ -15772,8 +15827,8 @@
    "lang": "js",
    "file": "api-backend/ai/router.js",
    "start": 655,
-   "end": 682,
-   "lines": 28,
+   "end": 683,
+   "lines": 29,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -21997,6 +22052,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -22350,6 +22406,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -24407,6 +24464,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -27421,6 +27479,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -60557,6 +60616,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -154117,6 +154177,7 @@
     "oeffneStatusDialog",
     "oeffneVerordnungImport",
     "oeffnen",
+    "sendeImKutuNetz",
     "vorschau",
     "w",
     "zeit"
@@ -211194,6 +211255,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -322125,6 +322187,7 @@
     "oeffneStatusDialog",
     "oeffneVerordnungImport",
     "oeffnen",
+    "sendeImKutuNetz",
     "vorschau",
     "w",
     "zeit"
@@ -328821,6 +328884,7 @@
     "getPreferredMimeType",
     "hinweis",
     "ids",
+    "imEigenenNetz",
     "ladeHandlungsbedarfInput",
     "lauf",
     "leistungen",
@@ -382110,6 +382174,7 @@
     "reserviereUndLadeHoch",
     "rpc",
     "schliesseSitzungAb",
+    "sendeImKutuNetz",
     "sendeUeberGmail",
     "tabelleHtml",
     "transkribiereLokal",
@@ -399670,6 +399735,7 @@
     "oeffneStatusDialog",
     "oeffneVerordnungImport",
     "oeffnen",
+    "sendeImKutuNetz",
     "vorschau",
     "w",
     "zeit"
@@ -424700,6 +424766,144 @@
    "name": "log",
    "kind": "bash-function",
    "lang": "bash",
+   "file": "onprem/diktat.sh",
+   "start": 16,
+   "end": 16,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [
+    "lib-health.sh"
+   ],
+   "calls": [],
+   "calledBy": [
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "ok",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/diktat.sh",
+   "start": 17,
+   "end": 17,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [
+    "lib-health.sh"
+   ],
+   "calls": [],
+   "calledBy": [
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "warn",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/diktat.sh",
+   "start": 18,
+   "end": 18,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [
+    "lib-health.sh"
+   ],
+   "calls": [],
+   "calledBy": []
+  },
+  {
+   "name": "fail",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/diktat.sh",
+   "start": 19,
+   "end": 19,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [
+    "lib-health.sh"
+   ],
+   "calls": [],
+   "calledBy": [
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "setze_schalter",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/diktat.sh",
+   "start": 39,
+   "end": 44,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [
+    "lib-health.sh"
+   ],
+   "calls": [],
+   "calledBy": [
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "log",
+   "kind": "bash-function",
+   "lang": "bash",
    "file": "onprem/install.sh",
    "start": 68,
    "end": 68,
@@ -425236,12 +425440,96 @@
    ]
   },
   {
+   "name": "diktat_gewuenscht",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/lib-health.sh",
+   "start": 74,
+   "end": 76,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [],
+   "calls": [],
+   "calledBy": [
+    "diktat_abgleichen",
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "diktat_zustand",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/lib-health.sh",
+   "start": 79,
+   "end": 84,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [],
+   "calls": [],
+   "calledBy": [
+    "diktat_abgleichen",
+    "onprem/diktat.sh"
+   ]
+  },
+  {
+   "name": "diktat_abgleichen",
+   "kind": "bash-function",
+   "lang": "bash",
+   "file": "onprem/lib-health.sh",
+   "start": 87,
+   "end": 98,
+   "lines": 12,
+   "spiegelHinweis": null,
+   "tables": [],
+   "writes": [],
+   "rpcs": [],
+   "storage": [],
+   "domIds": [],
+   "domRender": false,
+   "domRenderIds": [],
+   "endpoints": [],
+   "modules": [],
+   "uiPfad": [],
+   "gemeinsam": false,
+   "sources": [],
+   "calls": [
+    "diktat_gewuenscht",
+    "diktat_zustand"
+   ],
+   "calledBy": [
+    "onprem/diktat.sh",
+    "onprem/update.sh"
+   ]
+  },
+  {
    "name": "bereitschaft_einordnen",
    "kind": "bash-function",
    "lang": "bash",
    "file": "onprem/lib-health.sh",
-   "start": 83,
-   "end": 93,
+   "start": 114,
+   "end": 124,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -425266,8 +425554,8 @@
    "kind": "bash-function",
    "lang": "bash",
    "file": "onprem/lib-health.sh",
-   "start": 103,
-   "end": 115,
+   "start": 134,
+   "end": 146,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -426761,8 +427049,8 @@
    "lang": "bash",
    "file": "onprem/update.sh",
    "start": 682,
-   "end": 693,
-   "lines": 12,
+   "end": 695,
+   "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
    "writes": [],
@@ -426792,8 +427080,8 @@
    "kind": "bash-function",
    "lang": "bash",
    "file": "onprem/update.sh",
-   "start": 702,
-   "end": 705,
+   "start": 704,
+   "end": 707,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -426822,8 +427110,8 @@
    "kind": "bash-function",
    "lang": "bash",
    "file": "onprem/update.sh",
-   "start": 706,
-   "end": 714,
+   "start": 708,
+   "end": 716,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -522948,8 +523236,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/onprem-manifest.mjs",
-   "start": 62,
-   "end": 64,
+   "start": 63,
+   "end": 65,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -523029,8 +523317,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/onprem-manifest.mjs",
-   "start": 87,
-   "end": 93,
+   "start": 88,
+   "end": 94,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -545723,7 +546011,7 @@
   {
    "name": "fehler",
    "orte": [
-    "api-backend/ai/diktat-lokal.js:30",
+    "api-backend/ai/diktat-lokal.js:33",
     "api-backend/billing/api/artefakt-historie.js:38",
     "api-backend/billing/api/artefakt-registry.js:21",
     "api-backend/billing/api/physio-publikation-ablauf.js:23",
@@ -545896,6 +546184,32 @@
     "module/vorlagen-ansicht.js:47",
     "tools/browser-probe/v301-bausteine.mjs:89",
     "tools/daten-seiten/quellen.mjs:3346"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "log",
+   "orte": [
+    "installieren/install.sh:22",
+    "onprem/backup.sh:47",
+    "onprem/deinstallieren.sh:37",
+    "onprem/diktat.sh:16",
+    "onprem/install.sh:68",
+    "onprem/restore.sh:44",
+    "onprem/update.sh:59"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "ok",
+   "orte": [
+    "installieren/install.sh:23",
+    "onprem/backup.sh:48",
+    "onprem/deinstallieren.sh:38",
+    "onprem/diktat.sh:17",
+    "onprem/install.sh:69",
+    "onprem/restore.sh:45",
+    "onprem/update.sh:60"
    ],
    "aynalar": []
   },
@@ -546101,18 +546415,6 @@
    "aynalar": []
   },
   {
-   "name": "log",
-   "orte": [
-    "installieren/install.sh:22",
-    "onprem/backup.sh:47",
-    "onprem/deinstallieren.sh:37",
-    "onprem/install.sh:68",
-    "onprem/restore.sh:44",
-    "onprem/update.sh:59"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "merke",
    "orte": [
     "api-backend/billing/offene-posten/offene-posten.js:95",
@@ -546145,18 +546447,6 @@
     "tools/browser-probe/physio-ablauf-fixture.mjs:101",
     "tools/browser-probe/widget-probe.mjs:30",
     "tools/lizenz-race-test.mjs:22"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "ok",
-   "orte": [
-    "installieren/install.sh:23",
-    "onprem/backup.sh:48",
-    "onprem/deinstallieren.sh:38",
-    "onprem/install.sh:69",
-    "onprem/restore.sh:45",
-    "onprem/update.sh:60"
    ],
    "aynalar": []
   },
@@ -546205,6 +546495,18 @@
     "api-backend/billing/dta/zuzahlungsforderung-ursprung.js:146",
     "api-backend/merkez-istemci/signatur.js:26",
     "module/einwilligung-texte.js:440"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "warn",
+   "orte": [
+    "onprem/backup.sh:49",
+    "onprem/deinstallieren.sh:39",
+    "onprem/diktat.sh:18",
+    "onprem/install.sh:70",
+    "onprem/restore.sh:46",
+    "onprem/update.sh:61"
    ],
    "aynalar": []
   },
@@ -546331,6 +546633,17 @@
    "aynalar": []
   },
   {
+   "name": "fail",
+   "orte": [
+    "onprem/deinstallieren.sh:40",
+    "onprem/diktat.sh:19",
+    "onprem/install.sh:97",
+    "onprem/reset-owner-passwort.sh:22",
+    "onprem/update.sh:79"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "fmtInt",
    "orte": [
     "admin.js:55",
@@ -546425,7 +546738,7 @@
     "api-backend/lib/anfrage-pow.js:29",
     "tools/bekci-ajan/dogrula.mjs:12",
     "tools/bekci-ajan/kostentraeger-bewerten.mjs:19",
-    "tools/onprem-manifest.mjs:62"
+    "tools/onprem-manifest.mjs:63"
    ],
    "aynalar": []
   },
@@ -546459,17 +546772,6 @@
     "module/notizen-ansicht.js:115",
     "module/verfuegbarkeit-ansicht.js:106",
     "module/verordnung-liste.js:200"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "warn",
-   "orte": [
-    "onprem/backup.sh:49",
-    "onprem/deinstallieren.sh:39",
-    "onprem/install.sh:70",
-    "onprem/restore.sh:46",
-    "onprem/update.sh:61"
    ],
    "aynalar": []
   },
@@ -546634,16 +546936,6 @@
     "ops/ekip-ajan.js:50",
     "ops/ekip.js:74",
     "ops/kundenbereich.js:9"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "fail",
-   "orte": [
-    "onprem/deinstallieren.sh:40",
-    "onprem/install.sh:97",
-    "onprem/reset-owner-passwort.sh:22",
-    "onprem/update.sh:79"
    ],
    "aynalar": []
   },

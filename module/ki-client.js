@@ -1,5 +1,5 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
-import { attachDiktatToMailInputs } from './diktat.js?v=20261213b3';
+import { attachDiktatToMailInputs, setzeDiktatLokal } from './diktat.js?v=20261224dl1';
 import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261222ki1';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
@@ -7,7 +7,7 @@ const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'm
 const MAIL = new Set(['b2c-draft', 'b2b-draft', 'mail-assist']);
 const DEFAULT_AI_BASE = '/api/ai';
 const fail = (code, message, status = 400) => Object.assign(new Error(message), { code, status, kiClientError:true });
-const offline = () => ({ effective:false, mode:'aus', operatorReady:false, ownerActive:false, neuzustimmungErforderlich:false, mailReady:false, freeText:false, diktat_verfuegbar:false,
+const offline = () => ({ effective:false, mode:'aus', operatorReady:false, ownerActive:false, neuzustimmungErforderlich:false, mailReady:false, freeText:false, diktat_verfuegbar:false, diktat_lokal:false, diktat_lokal_eingebaut:false,
   capabilities:{mailDraft:false,mailAssist:false,appointmentDraft:false,freeText:false}, disabledReason:'KI_DEAKTIVIERT',
   disabledReasonText:'KI-Unterstützung ist deaktiviert oder derzeit nicht erreichbar.', informationVersion:null, decidedAt:null });
 
@@ -38,7 +38,9 @@ export async function getKiConfig(deps = {}) {
     const mode = ['aus','direkt','jeton'].includes(data.mode) ? data.mode : 'aus';
     const valid = (employee ? data.ok === true : data.success === true) && ['direkt','jeton'].includes(mode);
     const effective = valid && data.active === true && (employee || (data.operatorReady === true && data.ownerActive === true));
-    const diktat_verfuegbar = effective && (data.diktat_verfuegbar === true);
+    // Lokales Diktat der Box hängt nicht an der Cloud-KI; der Server hat die Sperre der Praxis schon eingerechnet.
+    const diktat_lokal = data.diktat_lokal === true;
+    const diktat_verfuegbar = diktat_lokal || (effective && data.diktat_verfuegbar === true);
     const capabilities = {
       freeText:effective && data.capabilities?.freeText === true,
       mailDraft:effective && data.capabilities?.freeText === true && data.capabilities?.mailDraft === true,
@@ -48,7 +50,7 @@ export async function getKiConfig(deps = {}) {
     const config = { ...offline(), mode,effective,operatorReady:data.operatorReady === true,ownerActive:data.ownerActive === true,
       neuzustimmungErforderlich:data.neuzustimmungErforderlich === true,
       mailReady:data.mailReady === true || (employee && capabilities.appointmentDraft),freeText:capabilities.freeText,capabilities,
-      diktat_verfuegbar,
+      diktat_verfuegbar, diktat_lokal, diktat_lokal_eingebaut: data.diktat_lokal_eingebaut === true,
       aufgaben: Array.isArray(data.aufgaben) ? data.aufgaben.filter(a => a && /^[a-z]{2,20}$/.test(a.id) && typeof a.label === 'string').slice(0, 10).map(a => ({ id: a.id, label: a.label.slice(0, 80), gesperrt: a.gesperrt === true })) : [],
       anbieter: data.anbieter && typeof data.anbieter.name === 'string' ? { name: data.anbieter.name.slice(0, 60), region: typeof data.anbieter.region === 'string' ? data.anbieter.region.slice(0, 40) : null, euRegion: data.anbieter.euRegion === true, eigener: data.anbieter.eigener === true } : null,
       informationVersion:typeof data.optIn?.informationVersion === 'string' ? data.optIn.informationVersion : null,
@@ -335,6 +337,7 @@ export async function refreshKiControls(deps = {}) {
       status.appendChild(button);
     }
   }
-  try { attachDiktatToMailInputs({ ...deps, diktat_verfuegbar: cfg.diktat_verfuegbar }); } catch {}
+  const diktat = { ...deps, diktat_verfuegbar: cfg.diktat_verfuegbar, diktat_lokal: cfg.diktat_lokal };
+  try { attachDiktatToMailInputs(diktat); setzeDiktatLokal(diktat); } catch {}
   return cfg;
 }

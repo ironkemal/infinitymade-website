@@ -27,7 +27,7 @@ test('Reihenfolge: Sperre → Sicherung → Rettung → ENTFERNEN → Timer → 
   const rettung = pos('praxura-sicherung-');
   const bestaetigung = pos('genau tippen: ENTFERNEN');
   const timer = pos('systemctl disable --now "$u.timer"');
-  const down = pos('docker compose down -v --remove-orphans --rmi all');
+  const down = pos('docker compose --profile diktat down -v --remove-orphans --rmi all');
   const rm = pos('rm -rf -- "$SCRIPT_DIR"');
   assert.ok(sperre < sicherung && sicherung < rettung && rettung < bestaetigung
     && bestaetigung < timer && timer < down && down < rm);
@@ -39,7 +39,7 @@ test('Timer UND Dienste aller drei Units werden gestoppt', () => {
 });
 
 test('nur Projekt praxura: kein -p, COMPOSE_PROJECT_NAME entfernt, name: praxura geprüft', () => {
-  assert.match(s, /env -u COMPOSE_PROJECT_NAME docker compose down/);
+  assert.match(s, /env -u COMPOSE_PROJECT_NAME docker compose --profile diktat down/);
   assert.ok(!/docker compose -p /.test(s));
   assert.match(s, /grep -q '\^name: praxura\$'/);
 });

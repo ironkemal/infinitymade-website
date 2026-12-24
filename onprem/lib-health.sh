@@ -66,6 +66,37 @@ warte_auf_gesundheit() {
   return 1
 }
 
+# ── Lokales Sprachdiktat (optional, 24.12.2026) ─────────────────────────────
+# Der Dienst `diktat` steht hinter einem Compose-Profil und zählt NICHT zu den
+# Diensten oben: fällt er aus oder fehlt sein Image, darf weder ein Update
+# zurückgerollt noch die Box als krank gemeldet werden (onprem 24.12.2026).
+# Deshalb steht auch kein COMPOSE_PROFILES in .env, sondern DIKTAT_LOKAL.
+diktat_gewuenscht() {
+  [ "$(awk -F= '$1=="DIKTAT_LOKAL"{v=$2} END{gsub(/[\r" ]/,"",v); print v}' .env 2>/dev/null || true)" = "1" ]
+}
+
+# → healthy | starting | unhealthy | fehlt | …
+diktat_zustand() {
+  local z
+  # Ohne Container gibt `docker inspect` trotzdem eine leere Zeile aus.
+  z="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' praxura-diktat 2>/dev/null || true)"
+  echo "${z:-fehlt}"
+}
+
+# Container an den Schalter angleichen. Scheitert nie nach außen (nur Warnung).
+diktat_abgleichen() {
+  if diktat_gewuenscht; then
+    if docker compose --profile diktat up -d --no-deps diktat >/dev/null 2>&1; then
+      ok "Lokales Diktat gestartet"
+    else
+      warn "Lokales Diktat ließ sich nicht starten — Praxura läuft ohne Diktat weiter ('sudo bash diktat.sh an' versucht es erneut)"
+    fi
+  elif [ "$(diktat_zustand)" != "fehlt" ]; then
+    docker compose --profile diktat rm -sf diktat >/dev/null 2>&1 || warn "Der Diktat-Container ließ sich nicht entfernen"
+  fi
+  return 0
+}
+
 # ── O-193 (0.6.0): "gesund" heisst nicht "bereit" ───────────────────────────
 # Seit O-190 (c) zählt der Wartungsmodus im api-Healthcheck als gesund (sonst
 # startet caddy nicht und der Kunde sieht nicht einmal die Wartungsmeldung).

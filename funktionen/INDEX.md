@@ -3,7 +3,7 @@
 > Üretim: 2026-12-24 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**8227 fonksiyon** (8095 JS · 105 bash · 27 ps1) · 969 dosya · 41 sidebar modülü
+**8237 fonksiyon** (8097 JS · 113 bash · 27 ps1) · 970 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -704,7 +704,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `datumDe` — api-backend/lib/mail-entwurf.js:29 · api-backend/lib/system-mails.js:62 · module/ausfall-melden.js:73 · module/datum.js:78 · module/ehemalige-mitarbeiter.js:29 · module/kopf-dokumente.js:36 · module/paket-abo.js:16 · module/standort-plan.js:394 · tools/blog/render.mjs:35
 - `liste` — api-backend/routes/design.js:21 · ops/ekip-ajan.js:179 · tools/browser-probe/v805-fingerziele.mjs:29 · tools/pruefstand-zitate.mjs:130 · tools/quellen-waechter.mjs:227 · tools/redesign-geometrie.mjs:25 · tools/redesign-shots.mjs:34 · tools/redesign-smoke.mjs:34 · tools/redesign-zustaende.mjs:27
 - `schluessel` — api-backend/ai/diktat-fachwoerter.js:41 · api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/anfrage-bearbeiten.js:242 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
-- `fehler` — api-backend/ai/diktat-lokal.js:30 · api-backend/billing/api/artefakt-historie.js:38 · api-backend/billing/api/artefakt-registry.js:21 · api-backend/billing/api/physio-publikation-ablauf.js:23 · api-backend/billing/codes/physio-leistungszeilen.js:32 · api-backend/lib/gmail-senden.js:66 · module/extern-abgerechnet.js:124 · module/therapiebericht.js:257
+- `fehler` — api-backend/ai/diktat-lokal.js:33 · api-backend/billing/api/artefakt-historie.js:38 · api-backend/billing/api/artefakt-registry.js:21 · api-backend/billing/api/physio-publikation-ablauf.js:23 · api-backend/billing/codes/physio-leistungszeilen.js:32 · api-backend/lib/gmail-senden.js:66 · module/extern-abgerechnet.js:124 · module/therapiebericht.js:257
 - `lies` — api-backend/kundenbereich/betreiber.js:31 · module/erst-checkin.js:26 · tools/blog/freigabe.mjs:22 · tools/box-abnahme-mail/abnahme.mjs:51 · tools/browser-probe/v209b-dokumente.mjs:12 · tools/fremde-hosts.mjs:142 · tools/funktionskarte.mjs:728 · tools/redesign-wachen.mjs:193
 - `markiere` — module/einstellungen-nav.js:40 · module/freie-zeiten-wahl.js:55 · module/geteilte-ansicht.js:136 · module/kalender-auswahl.js:46 · module/leistung-farbwahl.js:51 · module/planung-bruecke.js:157 · module/verordnung-liste.js:305 · widget/booking-widget.js:116
 
@@ -780,6 +780,14 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `env_get()` — Zeile 50 · calledBy: main
 - `main()` — Zeile 54 · calledBy: onprem/deinstallieren.sh
 
+### `onprem/diktat.sh`
+- sources: `lib-health.sh`
+- `log()` — Zeile 16 · calledBy: onprem/diktat.sh
+- `ok()` — Zeile 17 · calledBy: onprem/diktat.sh
+- `warn()` — Zeile 18
+- `fail()` — Zeile 19 · calledBy: onprem/diktat.sh
+- `setze_schalter()` — Zeile 39 · calledBy: onprem/diktat.sh
+
 ### `onprem/install.sh`
 - sources: `lib-ip.sh`, `lib-setup-jeton.sh`, `||`, `lib-health.sh`
 - `log()` — Zeile 68 · calledBy: fail, onprem/install.sh
@@ -804,8 +812,11 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 
 ### `onprem/lib-health.sh`
 - `warte_auf_gesundheit()` — Zeile 21 · calledBy: onprem/install.sh, onprem/update.sh
-- `bereitschaft_einordnen()` — Zeile 83 · calledBy: bereitschaft_pruefen
-- `bereitschaft_pruefen()` — Zeile 103 · calledBy: onprem/install.sh, onprem/update.sh
+- `diktat_gewuenscht()` — Zeile 74 · calledBy: diktat_abgleichen, onprem/diktat.sh
+- `diktat_zustand()` — Zeile 79 · calledBy: diktat_abgleichen, onprem/diktat.sh
+- `diktat_abgleichen()` — Zeile 87 · calledBy: onprem/diktat.sh, onprem/update.sh
+- `bereitschaft_einordnen()` — Zeile 114 · calledBy: bereitschaft_pruefen
+- `bereitschaft_pruefen()` — Zeile 134 · calledBy: onprem/install.sh, onprem/update.sh
 
 ### `onprem/lib-ip.sh`
 - `lan_ip_ermitteln()` — Zeile 22 · calledBy: onprem/install.sh, onprem/ip-melden.sh, onprem/update.sh
@@ -868,5 +879,5 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `bildirim_degerlendir()` — Zeile 493 · calledBy: durumu_yaz
 - `geri_yukle()` — Zeile 666 · calledBy: onprem/update.sh
 - `aktuelle_images_sammeln()` — Zeile 682 · calledBy: onprem/update.sh
-- `anahtarlari_oku()` — Zeile 702 · calledBy: onprem/update.sh
-- `deger_oku()` — Zeile 706 · calledBy: onprem/update.sh
+- `anahtarlari_oku()` — Zeile 704 · calledBy: onprem/update.sh
+- `deger_oku()` — Zeile 708 · calledBy: onprem/update.sh
