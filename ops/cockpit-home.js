@@ -1,11 +1,11 @@
 // Praxura Cockpit — Heute: Was steht an? Wen anrufen, welche Demo, was brennt.
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261224b';
-import { t, onLangChange, getLang } from './i18n.js?v=20261224b';
-import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261224b';
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261224c';
+import { t, onLangChange, getLang } from './i18n.js?v=20261224c';
+import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261224c';
 import {
   PIPE_STAGES, icon, fmtEur0, relDay, relTime, followupState, todayIso, addDays,
   openLeadDrawer, openLogModal, openLeadModal, onCrmChange, activityText,
-} from './crm.js?v=20261224b';
+} from './crm.js?v=20261224c';
 
 let lastData = null;
 let wired = false;
@@ -240,7 +240,7 @@ function wire(root) {
   const byId = (id) => lastData.customers.find((c) => c.id === id);
   root.querySelectorAll('[data-log]').forEach((b) => b.addEventListener('click', () => { const c = byId(b.dataset.log); if (c) openLogModal(c, 'anruf'); }));
   root.querySelectorAll('[data-call]').forEach((a) => a.addEventListener('click', () => { const c = byId(a.dataset.call); if (c) setTimeout(() => openLogModal(c, 'anruf'), 500); }));
-  root.querySelectorAll('[data-kunde]').forEach((b) => b.addEventListener('click', async () => { (await import('./customers.js?v=20261224b')).openCustomerById(b.dataset.kunde, { tab: 'kundenbereich' }); }));
+  root.querySelectorAll('[data-kunde]').forEach((b) => b.addEventListener('click', async () => { (await import('./customers.js?v=20261224c')).openCustomerById(b.dataset.kunde, { tab: 'kundenbereich' }); }));
   root.querySelectorAll('[data-open-ticket-id]').forEach((b) => b.addEventListener('click', () => {
     if (window.__praxuraOpenTicket) window.__praxuraOpenTicket(b.dataset.openTicketId); else showView('tickets');
   }));

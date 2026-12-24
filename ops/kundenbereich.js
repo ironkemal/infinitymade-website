@@ -1,9 +1,9 @@
 // Praxura Cockpit — Tab „Kundenbereich“ in der Praxis-Schublade (founder, sales).
 // Zugänge einladen/sperren, Rechnungen und Dokumente ablegen, Kündigungen bearbeiten.
 // Alles über /api/cockpit/kunden/* (api-backend/kundenbereich/betreiber.js), nie direkt auf die Tabellen.
-import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261224b';
-import { t } from './i18n.js?v=20261224b';
-import { cockpitFetch } from './cockpit-api.js?v=20261224b';
+import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261224c';
+import { t } from './i18n.js?v=20261224c';
+import { cockpitFetch } from './cockpit-api.js?v=20261224c';
 
 const MAX_PDF = 5 * 1024 * 1024;
 const euro = (cent) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cent / 100);
@@ -45,15 +45,19 @@ function zeigeLink(d) {
     } }] });
 }
 
+let lauf = 0;   // nur der jüngste Ladevorgang darf zeichnen
 /** @param {HTMLElement} el @param {any} crm Zeile aus ops_customers */
 export async function mountKundenbereich(el, crm) {
+  const mein = ++lauf;
+  el.dataset.kunde = crm.id;
   el.innerHTML = `<p class="hint">${esc(t('kb.loading'))}</p>`;
   const basis = `/api/cockpit/kunden/${crm.id}`;
   const r = await cockpitFetch(basis);
-  if (!el.isConnected) return;
+  if (!el.isConnected || mein !== lauf) return;
   if (!r.ok) { el.innerHTML = `<section class="ck-drawer-sec"><p class="hint">${esc(fehlertext(r))}</p></section>`; return; }
   const { zugaenge, rechnungen, dokumente, kuendigungen } = r.data;
-  const neuLaden = () => mountKundenbereich(el, crm);
+  // Wurde der Tab inzwischen neu gezeichnet, gehört das Ergebnis in das neue Element, sonst fehlt der frische Eintrag.
+  const neuLaden = async () => { const ziel = el.isConnected ? el : document.querySelector(`#dKundenbereich[data-kunde="${crm.id}"]`); if (ziel) await mountKundenbereich(ziel, crm); };
   const sende = async (weg, method, body, ok = 'cust.saved') => {
     const a = await cockpitFetch(`${basis}${weg}`, { method, body: body ?? {} });
     if (!a.ok) { toast(fehlertext(a), true); return false; }

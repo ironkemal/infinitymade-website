@@ -64982,7 +64982,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -65753,7 +65752,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -70967,7 +70965,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -84738,7 +84735,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -99454,7 +99450,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -170786,7 +170781,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -189380,7 +189374,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -191569,7 +191562,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -237028,7 +237020,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -254751,7 +254742,6 @@
     "mahne",
     "main",
     "mountKundenbereich",
-    "neuLaden",
     "sende"
    ],
    "modules": [
@@ -369052,7 +369042,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -419339,7 +419328,6 @@
     "mountFinance",
     "mountKundenbereich",
     "moveTo",
-    "neuLaden",
     "newTodo",
     "oeffneBefreiungsFormular",
     "oeffnePhysioEinheitenDialog",
@@ -420721,9 +420709,9 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 358,
-   "end": 362,
-   "lines": 5,
+   "start": 359,
+   "end": 366,
+   "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -420787,8 +420775,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 366,
-   "end": 431,
+   "start": 370,
+   "end": 435,
    "lines": 66,
    "spiegelHinweis": null,
    "tables": [
@@ -420864,8 +420852,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 370,
-   "end": 431,
+   "start": 374,
+   "end": 435,
    "lines": 62,
    "spiegelHinweis": null,
    "tables": [
@@ -420940,8 +420928,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 373,
-   "end": 431,
+   "start": 377,
+   "end": 435,
    "lines": 59,
    "spiegelHinweis": null,
    "tables": [
@@ -421018,8 +421006,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 376,
-   "end": 431,
+   "start": 380,
+   "end": 435,
    "lines": 56,
    "spiegelHinweis": null,
    "tables": [
@@ -421097,8 +421085,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 433,
-   "end": 439,
+   "start": 437,
+   "end": 443,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -421166,8 +421154,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 442,
-   "end": 494,
+   "start": 446,
+   "end": 498,
    "lines": 53,
    "spiegelHinweis": null,
    "tables": [],
@@ -421248,8 +421236,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 445,
-   "end": 494,
+   "start": 449,
+   "end": 498,
    "lines": 50,
    "spiegelHinweis": null,
    "tables": [],
@@ -421328,8 +421316,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 496,
-   "end": 580,
+   "start": 500,
+   "end": 584,
    "lines": 85,
    "spiegelHinweis": null,
    "tables": [
@@ -421415,8 +421403,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 582,
-   "end": 593,
+   "start": 586,
+   "end": 597,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [
@@ -421486,8 +421474,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 595,
-   "end": 597,
+   "start": 599,
+   "end": 601,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -421550,8 +421538,8 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/app.js",
-   "start": 599,
-   "end": 632,
+   "start": 603,
+   "end": 636,
    "lines": 34,
    "spiegelHinweis": null,
    "tables": [],
@@ -428107,7 +428095,6 @@
     "merkezUpdateBoxKi",
     "mountKundenbereich",
     "mountPraxen",
-    "neuLaden",
     "openAusnahme",
     "openDetail",
     "openEdit",
@@ -443679,7 +443666,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -444660,7 +444646,6 @@
     "mahne",
     "main",
     "mountKundenbereich",
-    "neuLaden",
     "sende"
    ],
    "modules": [
@@ -445344,7 +445329,6 @@
    ],
    "calledBy": [
     "mountKundenbereich",
-    "neuLaden",
     "sende"
    ],
    "modules": [
@@ -445395,9 +445379,9 @@
    "kind": "function",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 49,
-   "end": 136,
-   "lines": 88,
+   "start": 50,
+   "end": 140,
+   "lines": 91,
    "spiegelHinweis": null,
    "tables": [
     "ops_customers"
@@ -445495,9 +445479,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 56,
-   "end": 65,
-   "lines": 10,
+   "start": 60,
+   "end": 60,
+   "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -445508,12 +445492,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "cockpitFetch",
-    "fehlertext",
-    "mountKundenbereich",
-    "t",
-    "toast",
-    "zeigeLink"
+    "mountKundenbereich"
    ],
    "calledBy": [
     "(datei) tools/browser-probe/kiosk-pin-einstellungen-probe.mjs",
@@ -445578,8 +445557,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 57,
-   "end": 65,
+   "start": 61,
+   "end": 69,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -445662,8 +445641,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 68,
-   "end": 80,
+   "start": 72,
+   "end": 84,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -445695,8 +445674,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 71,
-   "end": 80,
+   "start": 75,
+   "end": 84,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -445728,8 +445707,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 74,
-   "end": 80,
+   "start": 78,
+   "end": 84,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -445759,8 +445738,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 81,
-   "end": 88,
+   "start": 85,
+   "end": 92,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -445850,8 +445829,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 95,
-   "end": 105,
+   "start": 99,
+   "end": 109,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -445927,8 +445906,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 96,
-   "end": 105,
+   "start": 100,
+   "end": 109,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -446001,8 +445980,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "ops/kundenbereich.js",
-   "start": 105,
-   "end": 105,
+   "start": 109,
+   "end": 109,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -514991,7 +514970,6 @@
     "mahne",
     "main",
     "mountKundenbereich",
-    "neuLaden",
     "sende"
    ],
    "modules": [
@@ -516061,7 +516039,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -519339,7 +519316,6 @@
     "n",
     "navigation",
     "neu",
-    "neuLaden",
     "nochNicht",
     "num",
     "oeffneKioskPinAktion",
@@ -530562,9 +530538,9 @@
       {
        "name": "mountKundenbereich",
        "file": "ops/kundenbereich.js",
-       "start": 49,
-       "end": 136,
-       "lines": 88,
+       "start": 50,
+       "end": 140,
+       "lines": 91,
        "writes": [
         "ops_customers:update"
        ],
@@ -534175,8 +534151,8 @@
       {
        "name": "bindShellEvents",
        "file": "ops/app.js",
-       "start": 496,
-       "end": 580,
+       "start": 500,
+       "end": 584,
        "lines": 85,
        "writes": [
         "ops_members:update"
@@ -537764,7 +537740,7 @@
    "name": "isUndefinedColumnError",
    "orte": [
     "api-backend/routes/cockpit.js:104",
-    "ops/app.js:373",
+    "ops/app.js:377",
     "ops/team.js:49"
    ],
    "aynalar": []
@@ -537962,7 +537938,7 @@
    "name": "person",
    "orte": [
     "module/fahrtenbuch-regeln.js:284",
-    "ops/kundenbereich.js:105",
+    "ops/kundenbereich.js:109",
     "tools/redesign-harness.mjs:35"
    ],
    "aynalar": []
@@ -538107,7 +538083,7 @@
    "orte": [
     "api-backend/kundenbereich/router.js:95",
     "api-backend/routes/kundenbereich.js:18",
-    "ops/kundenbereich.js:57"
+    "ops/kundenbereich.js:61"
    ],
    "aynalar": []
   },
@@ -538151,7 +538127,7 @@
    "name": "start",
    "orte": [
     "module/app-installieren.js:102",
-    "ops/app.js:599",
+    "ops/app.js:603",
     "widget/booking-widget.js:566"
    ],
    "aynalar": []
@@ -538804,7 +538780,7 @@
    "name": "dialog",
    "orte": [
     "module/erst-checkin.js:107",
-    "ops/kundenbereich.js:95"
+    "ops/kundenbereich.js:99"
    ],
    "aynalar": []
   },
@@ -539803,7 +539779,7 @@
    "name": "neu",
    "orte": [
     "module/einstellungen-nav.js:276",
-    "ops/kundenbereich.js:81"
+    "ops/kundenbereich.js:85"
    ],
    "aynalar": []
   },
@@ -539818,7 +539794,7 @@
   {
    "name": "neuLaden",
    "orte": [
-    "ops/kundenbereich.js:56",
+    "ops/kundenbereich.js:60",
     "tools/browser-probe/kiosk-pin-einstellungen-probe.mjs:7"
    ],
    "aynalar": []
@@ -540914,7 +540890,7 @@
   {
    "name": "withTimeout",
    "orte": [
-    "ops/app.js:442",
+    "ops/app.js:446",
     "ops/board.js:92"
    ],
    "aynalar": []

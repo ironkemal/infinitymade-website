@@ -1,9 +1,9 @@
 // Praxura Ops-Dashboard — Finanzen, Anlage EÜR & GoBD Modul v2.0
 // Rechtsträger: Einzelunternehmen Yavuz Kemal Demir (EÜR nach § 4 Abs. 3 EStG)
-import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261224b';
-import { INVOICE_FOLDER_URL } from './config.js?v=20261224b';
-import { t as tr, onLangChange } from './i18n.js?v=20261224b';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261224b';
+import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261224c';
+import { INVOICE_FOLDER_URL } from './config.js?v=20261224c';
+import { t as tr, onLangChange } from './i18n.js?v=20261224c';
+import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261224c';
 
 let expenses = [];
 let query = '';

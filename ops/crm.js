@@ -1,8 +1,8 @@
 // Praxura Cockpit — Vertriebskern: Leads, Kontaktverlauf, Stufen, Wiedervorlage.
 // Genutzt von pipeline.js, cockpit-home.js (Heute), cmdk.js (Schnellerfassung).
 // Daten: ops_customers (+ Vertriebsfelder) und ops_activities — schema-crm.sql.
-import { sb, state, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261224b';
-import { t, getLang } from './i18n.js?v=20261224b';
+import { sb, state, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261224c';
+import { t, getLang } from './i18n.js?v=20261224c';
 
 export const PIPE_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv'];
 export const ALL_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv', 'risiko', 'gekuendigt', 'verloren'];
@@ -455,11 +455,11 @@ function renderDrawer(c, acts) {
   body.querySelector('[data-act="open360"]')?.addEventListener('click', async () => {
     closeLeadDrawer();
     showView('customers');
-    const mod = await import('./customers.js?v=20261224b');
+    const mod = await import('./customers.js?v=20261224c');
     setTimeout(() => mod.openCustomerById?.(c.id), 80);
   });
   body.querySelector('[data-act="quote"]')?.addEventListener('click', async () => {
-    const mod = await import('./quotes.js?v=20261224b');
+    const mod = await import('./quotes.js?v=20261224c');
     mod.openQuoteModal?.(c, null, async () => {
       if (PIPE_STAGES.indexOf(c.lifecycle_stage) < PIPE_STAGES.indexOf('angebot')) await setStage(c, 'angebot');
       reload();

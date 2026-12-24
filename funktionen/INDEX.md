@@ -327,7 +327,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `openCreateTrialModal()` — [ops/customers.js:514](ops/customers.js#L514-L636) · 123 satır · ops_customers:update
 - `openExtendTrialModal()` — [ops/customers.js:702](ops/customers.js#L702-L741) · 40 satır · ops_customers:update
 - `renderDrawer()` — [ops/customers.js:1287](ops/customers.js#L1287-L1659) · 373 satır · ops_customers:update, ops_customers:delete
-- `mountKundenbereich()` — [ops/kundenbereich.js:49](ops/kundenbereich.js#L49-L136) · 88 satır · ops_customers:update
+- `mountKundenbereich()` — [ops/kundenbereich.js:50](ops/kundenbereich.js#L50-L140) · 91 satır · ops_customers:update
 - `openQuoteModal()` — [ops/quotes.js:167](ops/quotes.js#L167-L707) · 541 satır · ops_customers:update
 
 **Yol 5 — `syncUnlinkedSaas()`** · Ekran: _UI yolu çözülemedi_
