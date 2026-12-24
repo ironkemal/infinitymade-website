@@ -35,6 +35,7 @@ test('Rückfrage nennt kassierte Zuzahlung und bleibende Notiz nur, wenn vorhand
   const voll = rueckfrage({ kassiert_eur: 18.88, notiz_bleibt: true, rechnung_entwurf: true, verordnungen: [] }, { datum: '14.12.2026', formatEur });
   assert.match(voll.text, /18,88 € sind kassiert und bleiben gebucht/);
   assert.match(voll.text, /Sitzungsnotiz bleibt/);
+  assert.match(rueckfrage({ doku_bleibt: true }, { datum: '24.12.2026', formatEur: String }).text, /Dokumentation zu diesem Termin bleibt/);
   assert.match(voll.text, /offenen Rechnungsentwurf/);
   assert.equal(voll.warnung, false);
   const leer = rueckfrage({ kassiert_eur: 0, notiz_bleibt: false, verordnungen: [] }, { datum: '14.12.2026', formatEur });

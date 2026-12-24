@@ -24,6 +24,7 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
+import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261224bd1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 
 'use strict';
@@ -156,7 +157,7 @@ export async function schliesseMitRueckfrage({ geaendert, frage, zu }) {
  * Der Dialog. Eigenes Overlay (Klassen aus dashboard.css), damit dashboard.html
  * nicht wächst und der Dialog überall aufgehen kann, wo eine Verordnung steht.
  */
-export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null, frage = null }) {
+export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null, frage = null, mitNotizen = false }) {
   let arzt = null;
   if (arztId) {
     const { data } = await supabase.from('aerzte').select('arzt_name, email, fax, telefon').eq('id', arztId).maybeSingle();
@@ -188,7 +189,7 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
         <label style="font-size:12px;color:var(--text-muted);">Verlauf / Besonderheiten
           <textarea class="form-input" data-tb-verlauf rows="3" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
         </label>
-        <button type="button" class="btn-ghost" data-tb-notizen style="font-size:12px;margin:0 0 10px;" hidden>Sitzungsnotizen einfügen</button>
+        <button type="button" class="btn-ghost" data-tb-notizen style="font-size:12px;margin:0 0 10px;" hidden>Dokumentation einfügen</button>
         <label style="font-size:12px;color:var(--text-muted);">Empfehlung (Ergänzung)
           <textarea class="form-input" data-tb-empf rows="2" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
         </label>
@@ -208,9 +209,11 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
 
   // Was beim Abschließen der Sitzungen notiert wurde, muss niemand abtippen. Eingefügt wird nur auf
   // Klick: interne Bemerkungen gehen sonst ungelesen an die Arztpraxis.
-  Promise.resolve(supabase.from('prescription_sessions').select('done_at, notes').eq('prescription_id', rxId)
-    .not('notes', 'is', null).order('session_number', { ascending: true })).then(({ data }) => {
-    const text = notizenText(data), knopf = ov.querySelector('[data-tb-notizen]');
+  // Nur mit Recht „Notizen“. Fehlt die neue Tabelle noch (Box vor 0190), kommen die alten Sitzungsnotizen.
+  const alteNotizen = async () => notizenText((await supabase.from('prescription_sessions').select('done_at, notes').eq('prescription_id', rxId)
+    .not('notes', 'is', null).order('session_number', { ascending: true })).data);
+  if (mitNotizen) berichtTextFuer(supabase, rxId).then((neu) => neu || alteNotizen()).then((text) => {
+    const knopf = ov.querySelector('[data-tb-notizen]');
     if (!text || !knopf) return;
     knopf.hidden = false;
     knopf.onclick = () => {

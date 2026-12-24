@@ -95,6 +95,8 @@ export function setzeAkteReiter(f, doc = document) {
   }
   const rez = doc.querySelector('.pd-tab[data-tab="rezepte"]');
   if (rez) rez.textContent = plan.rezepteText;
+  const doku = doc.querySelector('.pd-tab[data-tab="notes"]');   // Zeitleiste: module/behandlungsdoku.js
+  if (doku) doku.textContent = f.isPodo ? 'Notizen' : 'Dokumentation';
 
   // canli-test P1 30.09: `isPhysio` ist in der Podologie ebenfalls wahr (PRAXIS_SECTORS),
   // `loadPatientDetailRezepte` zeichnete deshalb die Physio-Liste unter die Karten —

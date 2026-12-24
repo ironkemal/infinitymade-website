@@ -691,6 +691,8 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 #bkActionModal #bkPatientCard      { order: 7; }
 #bkActionModal #bkAnamneseCard     { order: 8; }
 #bkActionModal #bkPatNotesCard     { order: 9; }
+/* Zeitleiste (module/behandlungsdoku.js, nicht Podologie): „Was war beim letzten Mal?“ steht direkt beim Termin. */
+#bkActionModal #bkPatNotesCard.ist-doku { order: 3; }
 #bkActionModal #bkVerlaufCard      { order: 10; }
 #bkActionModal #bkFuss             { order: 99; }
 

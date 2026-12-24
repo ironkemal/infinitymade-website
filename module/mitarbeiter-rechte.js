@@ -74,13 +74,15 @@ export function hatRecht(rechte, id) {
 }
 
 /**
- * Reiter der Patientenakte, die ein ausdrücklich abgewähltes Unterrecht ausblendet. Bewusst nur das ausdrückliche
- * „aus“: Wer nie angepasst wurde, sieht die Akte unverändert.
+ * Reiter der Patientenakte, die ein fehlendes Recht ausblendet. Bei Unterrechten nur das ausdrückliche „aus“:
+ * Wer nie angepasst wurde, sieht sie unverändert.
  * @param {Record<string, boolean> | null | undefined} rechte
  * @returns {string[]}
  */
 export function gesperrteAkteReiter(rechte) {
-  return ['rechnungen', 'fussbefund'].filter((id) => rechte?.[id] === false);
+  const gesperrt = ['rechnungen', 'fussbefund'].filter((id) => rechte?.[id] === false);
+  // Behandlungsdokumentation: Ohne Recht „Notizen“ liefert die Datenbank nichts (0190); ein leerer Reiter wäre irreführend.
+  return rechte && !hatRecht(rechte, 'notes') ? [...gesperrt, 'notes'] : gesperrt;
 }
 
 /** Vorgabe der Gruppe für die Checkbox. @param {Recht} m @param {Record<string, boolean>} groupAccess */

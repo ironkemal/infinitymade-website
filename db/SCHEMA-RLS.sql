@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0189_lesemodus_box
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026)
+-- LAST MIGRATION:     0190_behandlungsnotizen
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 live 24.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       119
---   table_columns:       1719
+--   public_tables:       120
+--   table_columns:       1738
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        203
---   functions:           211
---   triggers:            283
---   indexes:             404
+--   rls_policies:        207
+--   functions:           215
+--   triggers:            289
+--   indexes:             411
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -145,6 +145,8 @@ ALTER TABLE public.aufbewahrung_sperre ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ausfallrechnungen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.b2b_contacts ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.behandlungsnotizen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.belegliste ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -606,6 +608,33 @@ CREATE POLICY owner_crud_b2b_contacts ON public.b2b_contacts
   WITH CHECK (((auth.uid() = owner_id) OR (EXISTS ( SELECT 1
    FROM profiles
   WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id = b2b_contacts.owner_id))))));
+
+CREATE POLICY behandlungsnotizen_abloesen ON public.behandlungsnotizen
+  AS PERMISSIVE
+  FOR UPDATE
+  TO authenticated
+  USING (((owner_id = ( SELECT auth.uid() AS uid)) OR ((owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid)))) AND modulzugriff_erlaubt('notes'::text, business_id))))
+  WITH CHECK (((owner_id = ( SELECT auth.uid() AS uid)) OR ((owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid)))) AND modulzugriff_erlaubt('notes'::text, business_id))));
+
+CREATE POLICY behandlungsnotizen_anlegen ON public.behandlungsnotizen
+  AS PERMISSIVE
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (((owner_id = ( SELECT auth.uid() AS uid)) OR ((owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid)))) AND modulzugriff_erlaubt('notes'::text, business_id))));
+
+CREATE POLICY behandlungsnotizen_lesen ON public.behandlungsnotizen
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (((owner_id = ( SELECT auth.uid() AS uid)) OR ((owner_id = ( SELECT p.owner_id
+   FROM profiles p
+  WHERE (p.id = ( SELECT auth.uid() AS uid)))) AND ( SELECT modulzugriff_erlaubt('notes'::text, NULL::uuid) AS modulzugriff_erlaubt))));
 
 CREATE POLICY "Belegliste select scoping" ON public.belegliste
   AS PERMISSIVE
@@ -1322,6 +1351,13 @@ CREATE POLICY patient_consents_owner_select ON public.patient_consents
   USING (((auth.uid() = owner_id) OR (auth.uid() IN ( SELECT profiles.id
    FROM profiles
   WHERE (profiles.owner_id = patient_consents.owner_id)))));
+
+CREATE POLICY patient_dokumente_notizrecht ON public.patient_dokumente
+  AS RESTRICTIVE
+  FOR ALL
+  TO authenticated
+  USING (((notiz_id IS NULL) OR (owner_id = ( SELECT auth.uid() AS uid)) OR ( SELECT modulzugriff_erlaubt('notes'::text, NULL::uuid) AS modulzugriff_erlaubt)))
+  WITH CHECK (((notiz_id IS NULL) OR (owner_id = ( SELECT auth.uid() AS uid)) OR ( SELECT modulzugriff_erlaubt('notes'::text, NULL::uuid) AS modulzugriff_erlaubt)));
 
 CREATE POLICY patient_dokumente_owner_and_team_insert ON public.patient_dokumente
   AS PERMISSIVE
@@ -3611,6 +3647,130 @@ $function$
 ;
 ALTER FUNCTION public.behandler_zahl(p_owner uuid, p_ohne uuid) OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.behandlungsnotizen_fassung()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  alt public.behandlungsnotizen%ROWTYPE;
+  verfasser uuid;
+  client boolean := current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon');
+BEGIN
+  NEW.eintrag_id := coalesce(NEW.eintrag_id, NEW.id);
+  -- Wiederholter Versuch mit derselben id: der Primärschlüssel meldet 23505, der Client erkennt „schon gespeichert“.
+  IF EXISTS (SELECT FROM public.behandlungsnotizen WHERE id = NEW.id) THEN RETURN NEW; END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('behandlungsnotizen'), pg_catalog.hashtext(NEW.eintrag_id::text));
+  SELECT * INTO alt FROM public.behandlungsnotizen WHERE eintrag_id = NEW.eintrag_id AND ist_aktuell;
+  IF FOUND THEN
+    IF alt.owner_id IS DISTINCT FROM NEW.owner_id OR alt.lead_id IS DISTINCT FROM NEW.lead_id THEN
+      RAISE EXCEPTION 'NOTIZ_FREMDER_EINTRAG' USING ERRCODE = '42501';
+    END IF;
+    IF alt.storniert_am IS NOT NULL THEN RAISE EXCEPTION 'DOKUMENTATION_STORNIERT' USING ERRCODE = '42501'; END IF;
+    IF client THEN
+      SELECT verfasst_von INTO verfasser FROM public.behandlungsnotizen WHERE eintrag_id = NEW.eintrag_id AND version = 1;
+      IF auth.uid() IS DISTINCT FROM NEW.owner_id AND auth.uid() IS DISTINCT FROM verfasser THEN
+        RAISE EXCEPTION 'NOTIZ_NUR_VERFASSER' USING ERRCODE = '42501';
+      END IF;
+      -- Der Client nennt die Fassung, die er schreiben will. Hat inzwischen jemand anders korrigiert, geht nichts still verloren.
+      IF NEW.version IS DISTINCT FROM alt.version + 1 THEN RAISE EXCEPTION 'NOTIZ_VERALTET' USING ERRCODE = '23514'; END IF;
+    END IF;
+    UPDATE public.behandlungsnotizen SET ist_aktuell = false WHERE id = alt.id;
+    NEW.version := alt.version + 1;
+    NEW.business_id := alt.business_id;
+    NEW.booking_id := alt.booking_id;
+    NEW.prescription_id := alt.prescription_id;
+    IF alt.booking_id IS NOT NULL THEN NEW.datum := alt.datum; END IF;
+  ELSE
+    NEW.version := 1;
+    IF NEW.booking_id IS NOT NULL THEN
+      SELECT (b.start_time AT TIME ZONE 'Europe/Berlin')::date, coalesce(b.business_id, NEW.business_id)
+        INTO NEW.datum, NEW.business_id FROM public.bookings b WHERE b.id = NEW.booking_id;
+    END IF;
+  END IF;
+  IF NEW.datum > (statement_timestamp() AT TIME ZONE 'Europe/Berlin')::date THEN
+    RAISE EXCEPTION 'NOTIZ_ZUKUNFT' USING ERRCODE = '23514';
+  END IF;
+  NEW.ist_aktuell := true;
+  IF client THEN
+    NEW.verfasst_von := auth.uid();
+    NEW.created_at := pg_catalog.now();
+    NEW.storniert_am := NULL; NEW.storniert_von := NULL; NEW.storno_grund := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.behandlungsnotizen_fassung() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.behandlungsnotizen_mandant_pruefen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NOT EXISTS (SELECT FROM public.leads l WHERE l.id = NEW.lead_id AND l.owner_id = NEW.owner_id) THEN
+    RAISE EXCEPTION 'behandlungsnotizen: lead_id gehoert nicht zum Mandanten' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.prescription_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.prescriptions r
+      WHERE r.id = NEW.prescription_id AND r.owner_id = NEW.owner_id AND r.patient_id = NEW.lead_id) THEN
+    RAISE EXCEPTION 'behandlungsnotizen: prescription_id gehoert nicht zu Mandant und Patient' USING ERRCODE = '23514';
+  END IF;
+  -- Termine ohne verknüpften Patienten gehören zum Patienten ihrer Verordnung.
+  IF NEW.booking_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.bookings b
+      WHERE b.id = NEW.booking_id AND b.owner_id = NEW.owner_id AND (b.lead_id = NEW.lead_id
+        OR (b.lead_id IS NULL AND EXISTS (SELECT FROM public.prescription_sessions s JOIN public.prescriptions r ON r.id = s.prescription_id
+              WHERE s.booking_id = b.id AND r.owner_id = NEW.owner_id AND r.patient_id = NEW.lead_id)))) THEN
+    RAISE EXCEPTION 'behandlungsnotizen: booking_id gehoert nicht zu Mandant und Patient' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.business_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.businesses b
+      WHERE b.id = NEW.business_id AND b.owner_id = NEW.owner_id) THEN
+    RAISE EXCEPTION 'behandlungsnotizen: business_id gehoert nicht zum Mandanten' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.behandlungsnotizen_mandant_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.behandlungsnotizen_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  verfasser uuid;
+BEGIN
+  IF current_setting('role') NOT IN ('authenticated', 'anon') AND session_user NOT IN ('authenticated', 'anon') THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'DOKUMENTATION_UNLOESCHBAR' USING ERRCODE = '42501'; END IF;
+
+  IF pg_trigger_depth() > 1 AND OLD.ist_aktuell AND NOT NEW.ist_aktuell AND OLD.storniert_am IS NULL
+    AND (to_jsonb(NEW) - 'ist_aktuell') = (to_jsonb(OLD) - 'ist_aktuell') THEN
+    RETURN NEW;
+  END IF;
+
+  IF pg_trigger_depth() = 1 AND OLD.ist_aktuell AND OLD.storniert_am IS NULL AND NEW.storno_grund IS NOT NULL
+    AND (to_jsonb(NEW) - ARRAY['storniert_am', 'storniert_von', 'storno_grund'])
+      = (to_jsonb(OLD) - ARRAY['storniert_am', 'storniert_von', 'storno_grund']) THEN
+    SELECT verfasst_von INTO verfasser FROM public.behandlungsnotizen WHERE eintrag_id = OLD.eintrag_id AND version = 1;
+    IF auth.uid() IS DISTINCT FROM OLD.owner_id AND auth.uid() IS DISTINCT FROM verfasser THEN
+      RAISE EXCEPTION 'NOTIZ_NUR_VERFASSER' USING ERRCODE = '42501';
+    END IF;
+    NEW.storniert_am := pg_catalog.now();
+    NEW.storniert_von := auth.uid();
+    NEW.storno_grund := pg_catalog.btrim(NEW.storno_grund);
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'DOKUMENTATION_UNVERAENDERBAR' USING ERRCODE = '42501';
+END;
+$function$
+;
+ALTER FUNCTION public.behandlungsnotizen_schutz() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.belegliste_storno_pruefen()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4139,6 +4299,7 @@ BEGIN
     OR EXISTS (SELECT 1 FROM public.patient_notes WHERE business_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.patient_dokumente WHERE business_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.physio_befunde WHERE business_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.behandlungsnotizen WHERE business_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.fahrten WHERE business_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.ueberweisungen WHERE business_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung WHERE business_id = OLD.id)
@@ -5510,6 +5671,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.patient_notes WHERE owner_id = OLD.owner_id AND lead_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.patient_notes_historie WHERE lead_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.pat_fussbefund WHERE lead_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.behandlungsnotizen WHERE lead_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.messreihen WHERE lead_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.zuzahlung_befreiung WHERE patient_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.zuzahlung_guthaben WHERE patient_id = OLD.id)
@@ -5744,6 +5906,32 @@ END;
 $function$
 ;
 ALTER FUNCTION public.mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit integer, p_ist_behandler boolean) OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.modulzugriff_erlaubt(p_modul text, p_business uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  -- p_business NULL = Recht an irgendeinem Standort der Praxis. Einzelfreigabe schlägt Gruppe, Doppelzeile: strengere gilt (0121).
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.profiles p
+      JOIN public.businesses b ON b.owner_id = p.owner_id AND (p_business IS NULL OR b.id = p_business)
+     WHERE p.id = (SELECT auth.uid())
+       AND p.is_active IS TRUE
+       AND COALESCE(
+             (SELECT bool_and(o.has_access) FROM public.employee_scope_overrides o
+               WHERE o.employee_id = p.id AND o.business_id = b.id AND o.module = p_modul),
+             (SELECT bool_or(gs.has_access)
+                FROM public.employee_business_assignments eba
+                JOIN public.group_scopes gs ON gs.group_id = eba.group_id
+               WHERE eba.employee_id = p.id AND eba.business_id = b.id AND gs.module = p_modul),
+             false));
+$function$
+;
+ALTER FUNCTION public.modulzugriff_erlaubt(p_modul text, p_business uuid) OWNER TO postgres;
+COMMENT ON FUNCTION public.modulzugriff_erlaubt(p_modul text, p_business uuid) IS '0190: Modulrecht des Aufrufers (nie eines anderen Kontos) an einem Standort; NULL = irgendein Standort der Praxis. Inhaber deckt die Policy selbst ab.';
 
 CREATE OR REPLACE FUNCTION public.naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik text, p_empfaenger_ik text)
  RETURNS integer
@@ -6250,6 +6438,11 @@ BEGIN
       RAISE EXCEPTION 'patient_dokumente: business_id gehoert nicht zum Mandanten'
         USING ERRCODE = 'check_violation';
     END IF;
+  END IF;
+
+  IF NEW.notiz_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.behandlungsnotizen n
+      WHERE n.id = NEW.notiz_id AND n.owner_id = NEW.owner_id AND n.lead_id = NEW.lead_id) THEN
+    RAISE EXCEPTION 'patient_dokumente: notiz_id gehoert nicht zu Mandant und Patient' USING ERRCODE = 'check_violation';
   END IF;
 
   RETURN NEW;
@@ -10161,6 +10354,8 @@ DECLARE
   notiz text := nullif(btrim(coalesce(p_notiz,'')),'');
   zeitpunkt text := to_char(statement_timestamp() AT TIME ZONE 'Europe/Berlin','DD.MM.YYYY HH24:MI');
   ergaenzt boolean := false;
+  patient uuid;
+  eintrag text;
 BEGIN
   IF mandant IS NULL OR auth.uid() IS NULL THEN
     RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG';
@@ -10183,6 +10378,18 @@ BEGIN
   SELECT array_agg(DISTINCT prescription_id ORDER BY prescription_id) INTO rx_ids
     FROM public.prescription_sessions WHERE booking_id=termin.id;
   IF rx_ids IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
+
+  -- 0190: Die Notiz wird ein Eintrag der Behandlungsdokumentation. Ohne Recht 'notes' oder ohne eindeutigen Patienten
+  -- bleibt der bisherige Weg (prescription_sessions.notes), damit der Abschluss nie an der Notiz scheitert.
+  IF notiz IS NOT NULL AND char_length(notiz) <= 8000 AND termin.owner_id=mandant
+    AND (auth.uid()=mandant OR public.modulzugriff_erlaubt('notes', coalesce(termin.business_id,
+      (SELECT b.id FROM public.businesses b WHERE b.owner_id=mandant AND b.is_default LIMIT 1)))) THEN
+    SELECT CASE WHEN count(DISTINCT r.patient_id)=1 AND count(r.patient_id)=count(*) THEN min(r.patient_id::text)::uuid END INTO patient
+      FROM public.prescriptions r WHERE r.id=ANY(rx_ids) AND r.owner_id=mandant;
+    IF patient IS NOT NULL AND (termin.lead_id IS NULL OR termin.lead_id=patient) THEN
+      eintrag := notiz; notiz := NULL;
+    END IF;
+  END IF;
 
   FOREACH rx_id IN ARRAY rx_ids LOOP
     SELECT * INTO rx FROM public.prescriptions WHERE id=rx_id AND owner_id=mandant FOR UPDATE;
@@ -10251,6 +10458,13 @@ BEGIN
   IF ergaenzt THEN
     INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
       VALUES (mandant,termin.id,termin.status,'completed','Sitzungsnotiz beim Abschluss ergänzt',auth.uid());
+  END IF;
+  -- 0190: Wiederholter Aufruf mit demselben Text (Verbindung abgebrochen) legt keinen zweiten Eintrag an.
+  IF eintrag IS NOT NULL AND NOT EXISTS (SELECT FROM public.behandlungsnotizen n WHERE n.booking_id=termin.id
+      AND n.verfasst_von=auth.uid() AND n.text=eintrag AND n.storniert_am IS NULL) THEN
+    INSERT INTO public.behandlungsnotizen(owner_id,business_id,lead_id,booking_id,prescription_id,datum,kategorie,text)
+      VALUES (mandant,termin.business_id,patient,termin.id,CASE WHEN cardinality(rx_ids)=1 THEN rx_ids[1] END,
+        (termin.start_time AT TIME ZONE 'Europe/Berlin')::date,'behandlung',eintrag);
   END IF;
   RETURN verarbeitet;
 END;
@@ -11200,6 +11414,18 @@ CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON b2b_contact
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON b2b_contacts FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
+CREATE TRIGGER behandlungsnotizen_fassung_trg BEFORE INSERT ON behandlungsnotizen FOR EACH ROW EXECUTE FUNCTION behandlungsnotizen_fassung();
+
+CREATE TRIGGER behandlungsnotizen_schutz_trg BEFORE DELETE OR UPDATE ON behandlungsnotizen FOR EACH ROW EXECUTE FUNCTION behandlungsnotizen_schutz();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON behandlungsnotizen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER trg_audit_write_behandlungsnotizen AFTER INSERT OR DELETE OR UPDATE ON behandlungsnotizen FOR EACH ROW EXECUTE FUNCTION audit_write_log();
+
+CREATE TRIGGER trg_set_business_id BEFORE INSERT ON behandlungsnotizen FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
+
+CREATE TRIGGER trg_zz_behandlungsnotizen_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, booking_id, prescription_id, business_id ON behandlungsnotizen FOR EACH ROW EXECUTE FUNCTION behandlungsnotizen_mandant_pruefen();
+
 CREATE TRIGGER trg_belegliste_storno_pruefen BEFORE INSERT ON belegliste FOR EACH ROW EXECUTE FUNCTION belegliste_storno_pruefen();
 
 CREATE TRIGGER trg_prevent_belegliste_mod BEFORE DELETE OR UPDATE ON belegliste FOR EACH ROW EXECUTE FUNCTION prevent_belegliste_mod();
@@ -11438,7 +11664,7 @@ CREATE TRIGGER patient_dokumente_unveraenderlich_trg BEFORE UPDATE ON patient_do
 
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
-CREATE TRIGGER trg_zz_patient_dokumente_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, formular_id, business_id ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_mandant_pruefen();
+CREATE TRIGGER trg_zz_patient_dokumente_mandant BEFORE INSERT OR UPDATE OF owner_id, lead_id, formular_id, business_id, notiz_id ON patient_dokumente FOR EACH ROW EXECUTE FUNCTION patient_dokumente_mandant_pruefen();
 
 CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_notes FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
@@ -11823,6 +12049,20 @@ CREATE INDEX idx_ausfallrechnungen_owner ON ausfallrechnungen USING btree (owner
 CREATE INDEX idx_b2b_contacts_business ON b2b_contacts USING btree (business_id);
 
 CREATE INDEX idx_b2b_contacts_owner ON b2b_contacts USING btree (owner_id);
+
+CREATE UNIQUE INDEX behandlungsnotizen_aktuell_uidx ON behandlungsnotizen USING btree (eintrag_id) WHERE ist_aktuell;
+
+-- Index behandlungsnotizen_eintrag_version_uq ON public.behandlungsnotizen is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX behandlungsnotizen_eintrag_version_uq ON behandlungsnotizen USING btree (eintrag_id, version);
+
+-- Index behandlungsnotizen_pkey ON public.behandlungsnotizen is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX behandlungsnotizen_pkey ON behandlungsnotizen USING btree (id);
+
+CREATE INDEX idx_behandlungsnotizen_booking ON behandlungsnotizen USING btree (booking_id) WHERE booking_id IS NOT NULL;
+
+CREATE INDEX idx_behandlungsnotizen_lead ON behandlungsnotizen USING btree (owner_id, lead_id, datum DESC) WHERE ist_aktuell;
+
+CREATE INDEX idx_behandlungsnotizen_prescription ON behandlungsnotizen USING btree (prescription_id) WHERE prescription_id IS NOT NULL;
 
 -- Index belegliste_owner_id_beleg_nr_key ON public.belegliste is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX belegliste_owner_id_beleg_nr_key ON belegliste USING btree (owner_id, beleg_nr);
@@ -12285,6 +12525,8 @@ CREATE INDEX idx_patient_dokumente_business ON patient_dokumente USING btree (bu
 CREATE INDEX idx_patient_dokumente_formular ON patient_dokumente USING btree (formular_id) WHERE formular_id IS NOT NULL;
 
 CREATE INDEX idx_patient_dokumente_lead ON patient_dokumente USING btree (owner_id, lead_id) WHERE geloescht_at IS NULL;
+
+CREATE INDEX idx_patient_dokumente_notiz ON patient_dokumente USING btree (notiz_id) WHERE notiz_id IS NOT NULL;
 
 -- Index patient_dokumente_pkey ON public.patient_dokumente is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX patient_dokumente_pkey ON patient_dokumente USING btree (id);
@@ -13055,6 +13297,12 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=behandler_merkmal_setzen(p_owner uuid, p_konto uuid, p_wert boo column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=behandler_zahl(p_owner uuid, p_ohne uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=behandler_zahl(p_owner uuid, p_ohne uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_fassung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_fassung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=behandlungsnotizen_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_gruppe_raum_nachziehen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -15400,6 +15648,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=mitarbeiter_zuordnen(p_owner uuid, p_mitarbeiter uuid, p_limit  column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=modulzugriff_erlaubt(p_modul text, p_business uuid) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=modulzugriff_erlaubt(p_modul text, p_business uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=modulzugriff_erlaubt(p_modul text, p_business uuid) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik tex column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=naechste_datenaustauschreferenz(p_owner uuid, p_absender_ik tex column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=naechste_nummer(p_owner uuid, p_kreis text, p_jahr integer) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -19522,6 +19773,25 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=b2b_contacts column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=behandlungsnotizen column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=belegliste column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
@@ -22370,6 +22640,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_ausfallrechnungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_b2b_contacts column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_b2b_contacts column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_behandlungsnotizen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_behandlungsnotizen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_belegliste column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_belegliste column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_betriebsart_empfaenger column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -22650,6 +22922,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=ausfallrechnungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=b2b_contacts column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=b2b_contacts column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=behandlungsnotizen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=behandlungsnotizen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=belegliste column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=belegliste column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=betriebsart_empfaenger column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

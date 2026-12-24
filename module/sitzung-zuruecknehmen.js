@@ -39,13 +39,14 @@ export function zeigeRuecknahme(termin, opts) {
 
 /**
  * Was die Praxis vor der Rücknahme wissen muss.
- * @param {{kassiert_eur?: number, notiz_bleibt?: boolean, rechnung_entwurf?: boolean, verordnungen?: Array<any>}} a  Antwort von `nurPruefen`
+ * @param {{kassiert_eur?: number, notiz_bleibt?: boolean, doku_bleibt?: boolean, rechnung_entwurf?: boolean, verordnungen?: Array<any>}} a  Antwort von `nurPruefen`
  * @param {{datum: string, formatEur: (n: number) => string}} deps
  */
 export function rueckfrage(a, { datum, formatEur }) {
   const teile = [`Die Sitzung vom ${datum} ist danach wieder offen. Die Einheit zählt nicht mehr als erbracht.`];
   if (Number(a.kassiert_eur) > 0) teile.push(`Zuzahlung: ${formatEur(Number(a.kassiert_eur))} sind kassiert und bleiben gebucht.`);
   if (a.notiz_bleibt) teile.push('Die Sitzungsnotiz bleibt erhalten und bekommt einen Vermerk mit Datum und Uhrzeit.');
+  if (a.doku_bleibt) teile.push('Die Dokumentation zu diesem Termin bleibt in der Patientenakte stehen.');
   if (a.rechnung_entwurf) teile.push('Zu dieser Verordnung gibt es einen offenen Rechnungsentwurf. Bitte die Sitzung dort entfernen.');
   let warnung = false;
   for (const v of a.verordnungen || []) {
@@ -84,6 +85,11 @@ export async function nimmAbschlussZurueck(ctx, termin) {
     };
 
     const angaben = await ruf({ nurPruefen: true });
+    // Einträge der Zeitleiste (0190). Scheitert die Abfrage, fehlt nur der Hinweis.
+    try {
+      const { data } = await ctx.supabase.from('behandlungsnotizen').select('id').eq('booking_id', termin.id).eq('ist_aktuell', true).is('storniert_am', null).limit(1);
+      angaben.doku_bleibt = !!data?.length;
+    } catch { /* ohne Hinweis weiter */ }
     const datum = new Date(termin.start_time).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
     const { text, warnung } = rueckfrage(angaben, { datum, formatEur: ctx.formatEur });
     const dialog = { title: 'Abschluss zurücknehmen', confirmText: 'Zurücknehmen', variant: warnung ? 'danger' : 'primary' };

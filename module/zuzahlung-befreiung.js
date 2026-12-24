@@ -45,7 +45,7 @@
  * befreit markiert hat.
  */
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261209b02';
+import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261224bd1';
 
 const HEUTE = () => alsISODatum(new Date());
 

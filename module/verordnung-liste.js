@@ -16,7 +16,7 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261224ph3';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261224bd1';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261224ph1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
@@ -275,6 +275,7 @@ function zeigeDetail() {
     escapeHtml: _ctx.escapeHtml,
     rolle: _ctx.rolle,
     apiBase: _ctx.apiBase,
+    mitNotizen: _ctx.mitNotizen,
     frage: _ctx.frage || null,   // F12: Rückfrage im Therapiebericht
     bearbeitbar: true,           // in der Patientenakte bleibt es bei der Leseansicht — es gibt nur EIN Exemplar der Maske
   });

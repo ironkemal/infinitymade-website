@@ -72,6 +72,10 @@ Anhang 2 zum Auftragsverarbeitungsvertrag (AVV) zwischen InfinityMade und den Au
     (Storno mit Grund statt Löschen) und Zuzahlungsbefreiungen (Aufheben mit Grund, jede alte Fassung
     in `zuzahlung_befreiung_historie`). Wartelisteneinträge werden
     über `status = 'cancelled'` storniert statt gelöscht (Art. 5 Abs. 1 lit. d)
+  - Behandlungsdokumentation (`behandlungsnotizen`, Migration 0190, 24.12.2026): Lesen und Schreiben nur mit dem
+    Modulrecht `notes`, von der Datenbank geprüft (RLS), ebenso die Anhänge (`patient_dokumente.notiz_id`). Jede Änderung
+    ist eine neue Fassung mit Verfasser und Zeitpunkt, Löschen aus dem Browser ist gesperrt, Storno braucht einen Grund
+    (§ 630f Abs. 1 S. 2 BGB). Korrigieren und stornieren dürfen nur Erstverfasser und Inhaber
   - ⚠️ Wo eine Backend-Route mit `service_role` arbeitet, sieht sie RLS nicht — dort steht
     die Rollenprüfung im Code (z. B. `DELETE /api/warteliste/:id`). Neue Routen dieser Art
     prüfen die Rolle selbst, sonst hängt die Zusicherung in der Luft

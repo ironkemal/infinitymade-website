@@ -51,8 +51,9 @@ test('jedes Panel-Recht aus dashboard.js steht im Katalog', () => {
   for (const z of ziele) assert.ok(RBAC_MODULES.some((m) => m.id === z), z);
 });
 
-test('Akte: nur ausdrücklich abgewählte Unterrechte blenden Reiter aus', () => {
+test('Akte: abgewählte Unterrechte und fehlendes Recht „Notizen“ blenden Reiter aus', () => {
   assert.deepEqual(gesperrteAkteReiter(null), []);
-  assert.deepEqual(gesperrteAkteReiter({ abrechnung: false, anamnese: false }), []);
-  assert.deepEqual(gesperrteAkteReiter({ abrechnung: true, rechnungen: false, fussbefund: false }), ['rechnungen', 'fussbefund']);
+  assert.deepEqual(gesperrteAkteReiter({ notes: true, abrechnung: false, anamnese: false }), []);
+  assert.deepEqual(gesperrteAkteReiter({ anamnese: true }), ['notes']);
+  assert.deepEqual(gesperrteAkteReiter({ notes: true, abrechnung: true, rechnungen: false, fussbefund: false }), ['rechnungen', 'fussbefund']);
 });

@@ -139,6 +139,40 @@ export function formatiereGroesse(bytes) {
 }
 
 /**
+ * Datei prüfsummengesichert ablegen und in `patient_dokumente` eintragen. Scheitert der Eintrag, wird die Datei wieder entfernt.
+ * Auch für Anhänge der Behandlungsdokumentation (behandlungsdoku.js): dann mit `notizId`.
+ * @param {{ supabase: any, ownerId: string, leadId: string, datei: File, kategorie: string, notiz?: string|null, userId: string|null, notizId?: string|null }} o
+ */
+export async function ladeDateiHoch({ supabase, ownerId, leadId, datei, kategorie, notiz = null, userId, notizId = null }) {
+  const pfad = bauePfad({ ownerId, leadId, name: datei.name });
+  const contentType = datei.type || 'application/octet-stream';
+  const sha256 = await hexSha256(await datei.arrayBuffer());
+  const { error: storageError } = await supabase.storage.from('patient-documents').upload(pfad, datei, { contentType, upsert: false });
+  if (storageError) throw storageError;
+  const { error } = await supabase.from('patient_dokumente').insert({
+    owner_id: ownerId, lead_id: leadId, kategorie, storage_path: pfad, dateiname: datei.name, mime_type: contentType,
+    groesse_bytes: datei.size, datei_sha256: sha256, notiz, created_by: userId,
+    ...(notizId ? { notiz_id: notizId } : {}),   // nur bei Anhängen: Eine Box ohne 0190 kennt die Spalte nicht
+  });
+  if (!error) return;
+  try { await supabase.storage.from('patient-documents').remove([pfad]); } catch (_) {}
+  throw error;
+}
+
+/**
+ * Datei in neuem Fenster öffnen (Link gilt 2 Minuten). Das Fenster geht SOFORT im Klick auf — nach dem Warten blockt Safari.
+ * @param {any} supabase @param {string} pfad
+ */
+export async function oeffneDatei(supabase, pfad) {
+  const fenster = window.open('', '_blank');
+  if (fenster) fenster.opener = null;
+  const { data, error } = await supabase.storage.from('patient-documents').createSignedUrl(pfad, 120);
+  if (error || !data?.signedUrl) { fenster?.close(); throw error || new Error('URL konnte nicht erzeugt werden'); }
+  if (fenster) fenster.location.href = data.signedUrl;
+  else window.open(data.signedUrl, '_blank', 'noopener');
+}
+
+/**
  * Verdrahtet die Dokumentenverwaltung in der Patientenakte.
  *
  * @param {{
@@ -273,42 +307,9 @@ function montiereHost(host, deps) {
     uploadBtn.style.opacity = '0.7';
     uploadText.textContent = 'Wird hochgeladen...';
 
-    const pfad = bauePfad({ ownerId, leadId, name: file.name });
-    const contentType = file.type || 'application/octet-stream';
-
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const sha256 = await hexSha256(arrayBuffer);
-
-      const { error: storageError } = await deps.supabase.storage
-        .from('patient-documents')
-        .upload(pfad, file, { contentType, upsert: false });
-      if (storageError) throw storageError;
-
       const uid = typeof deps.userId === 'function' ? deps.userId() : deps.userId;
-      const notiz = (notizInput.value || '').trim() || null;
-
-      const { error: dbError } = await deps.supabase
-        .from('patient_dokumente')
-        .insert({
-          owner_id: ownerId,
-          lead_id: leadId,
-          kategorie,
-          storage_path: pfad,
-          dateiname: file.name,
-          mime_type: contentType,
-          groesse_bytes: file.size,
-          datei_sha256: sha256,
-          notiz,
-          created_by: uid || null,
-        });
-
-      if (dbError) {
-        try {
-          await deps.supabase.storage.from('patient-documents').remove([pfad]);
-        } catch (_) {}
-        throw dbError;
-      }
+      await ladeDateiHoch({ supabase: deps.supabase, ownerId, leadId, datei: file, kategorie, notiz: (notizInput.value || '').trim() || null, userId: uid || null });
 
       deps.showToast('Dokument hochgeladen.');
       katSelect.value = '';
@@ -388,13 +389,7 @@ async function ladeDokumente(host, deps, { ownerId, leadId }) {
       oeffnenBtn.addEventListener('click', async () => {
         try {
           oeffnenBtn.disabled = true;
-          const { data: urlData, error: urlError } = await deps.supabase.storage
-            .from('patient-documents')
-            .createSignedUrl(doc.storage_path, 120);
-          if (urlError || !urlData?.signedUrl) {
-            throw urlError || new Error('URL konnte nicht erzeugt werden');
-          }
-          window.open(urlData.signedUrl, '_blank', 'noopener');
+          await oeffneDatei(deps.supabase, doc.storage_path);
         } catch (err) {
           deps.showToast('Fehler beim Öffnen: ' + (err?.message || err), 'error');
         } finally {

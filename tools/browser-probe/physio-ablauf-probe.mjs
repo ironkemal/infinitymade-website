@@ -213,11 +213,15 @@ async function terminAbsagen(page, bookingId) {
 }
 
 async function sitzungAbschliessen(page, bookingId, status) {
-  await page.locator('#bkActionStartBtn').click();
-  await page.locator('#inputModalField').fill(notiz);
+  // Nach einem Fehler steht das Fenster noch offen, mit dem Text darin.
+  if (!await page.locator('#dokuFenster').count()) {
+    await page.locator('#bkActionStartBtn').click();
+    await page.locator('#dokuFenster [data-text]').fill(notiz);
+  }
+  assert.equal(await page.locator('#dokuFenster [data-text]').inputValue(), notiz);
   const passt = r => r.method() === 'POST' && r.url().endsWith(`/api/booking/${bookingId}/sitzung-abschliessen`);
   const warteAntwort = page.waitForResponse(r => passt(r.request()));
-  const ok = page.locator('#inputModalOk');
+  const ok = page.locator('#dokuFenster [data-abschliessen]');
   const [antwort] = await Promise.all([warteAntwort, status === 200 ? zweimalAbschliessen() : ok.click()]);
   assert.equal(antwort.status(), status);
 
@@ -226,9 +230,10 @@ async function sitzungAbschliessen(page, bookingId, status) {
     abschlussFreigabe = freigabe.promise;
     try {
       await Promise.all([page.waitForRequest(passt), ok.click()]);
-      // Zweiter Klick auf dieselbe Aktion, solange der erste POST offen ist.
-      await page.locator('#bkActionStartBtn').click();
-      assert.equal(await page.locator('#inputModal').isVisible(), false, 'Kein zweiter Abschlussdialog');
+      // Solange der erste POST offen ist, löst nichts einen zweiten aus.
+      assert.equal(await ok.isDisabled(), true, 'Abschließen gesperrt');
+      await page.evaluate(() => document.getElementById('bkActionStartBtn').click());
+      assert.equal(await page.locator('#dokuFenster').count(), 1, 'Kein zweiter Abschlussdialog');
     } finally {
       freigabe.resolve();
       abschlussFreigabe = undefined;

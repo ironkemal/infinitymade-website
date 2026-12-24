@@ -1,6 +1,6 @@
 /** Physio-390px-Probe (A1):
  *  Prüft bei exakt 390 × 844 px (Smartphone):
- *   1) Physio-Therapeutenweg im echten Dashboard (Kalender, #bkActionModal, .bk-akt-leiste, #inputModal Notiz, #bkActionMehrBtn → Rücknahme)
+ *   1) Physio-Therapeutenweg im echten Dashboard (Kalender, #bkActionModal, .bk-akt-leiste, #dokuFenster, #bkActionMehrBtn → Rücknahme)
  *   2) Öffentliche Buchungsseite (booking.html) über alle Schritte (Behandler, Leistung, Kalender/Slots, Formular)
  *  Hartes Gate: kein Querscrollen (scrollWidth <= clientWidth) und kein Button-Überlauf über den Modal-/Kartenrand. */
 import assert from 'node:assert/strict';
@@ -89,13 +89,13 @@ try {
   await ruhe(app.page, 400);
   erg.terminModal390 = await pruefeUeberlauf(app.page, 'Terminpanel 390px', '#bkActionModal .modal');
 
-  // Sitzung abschließen öffnet #inputModal (Notiz)
+  // Sitzung abschließen öffnet das Abschlussfenster (module/behandlungsdoku.js)
   await app.page.locator('#bkActionStartBtn').click();
-  await app.page.locator('#inputModal').waitFor({ state: 'visible' });
+  await app.page.locator('#dokuFenster').waitFor({ state: 'visible' });
   await ruhe(app.page, 300);
-  erg.notizModal390 = await pruefeUeberlauf(app.page, 'Notiz-Modal 390px', '#inputModal .modal');
-  await app.page.locator('#inputModalCancel').click();
-  await app.page.locator('#inputModal').waitFor({ state: 'hidden' });
+  erg.notizModal390 = await pruefeUeberlauf(app.page, 'Abschlussfenster 390px', '#dokuFenster .modal');
+  await app.page.locator('#dokuFenster .modal-footer [data-zu]').click();
+  await app.page.locator('#dokuFenster').waitFor({ state: 'detached' });
   await app.page.locator('#bkActionModal').getByRole('button', { name: '✕' }).first().click();
   await app.page.locator('#bkActionModal').waitFor({ state: 'hidden' });
 

@@ -153,7 +153,7 @@ export async function ladeVerlauf(sb, ownerId, leadId, { mitNotizen = false } = 
   // Zwei Abfragen auf dieselbe Tabelle hätten dieselbe podologische Zeile
   // zweimal in den Verlauf gesetzt — einmal als „Verordnung", einmal als
   // „Rezept". `therapie_bereich` trennt die beiden Zweige unten.
-  const [termine, alleRx, befunde] = await Promise.all([
+  const [termine, alleRx, befunde, doku] = await Promise.all([
     frag(sb.from('bookings')
       // `cancellation_reason` traegt beim no_show den Grund, den der Anwender im
       // Absagegrund-Dialog eingetippt hat (dieselbe Spalte wie bei der Absage —
@@ -177,7 +177,15 @@ export async function ladeVerlauf(sb, ownerId, leadId, { mitNotizen = false } = 
       .eq('owner_id', ownerId).eq('lead_id', leadId)
       .eq('ist_aktuell', true).is('storniert_am', null)   // 0168: Storno ist kein Ereignis
       .order('erstellt_am', { ascending: false }).limit(50)),
+    // Zeitleiste „Dokumentation“ (0190). Einträge mit Termin stehen beim Termin, die übrigen als eigene Zeile.
+    mitNotizen ? frag(sb.from('behandlungsnotizen')
+      .select('id, booking_id, datum, text')
+      .eq('owner_id', ownerId).eq('lead_id', leadId)
+      .eq('ist_aktuell', true).is('storniert_am', null)
+      .order('created_at', { ascending: false }).limit(200)) : [],
   ]);
+  const beimTermin = (id) => doku.filter(n => n.booking_id === id).reverse().map(n => n.text.trim());
+  const terminIds = new Set(termine.map(t => t.id));
 
   const verordnungen = alleRx.filter(r => r.therapie_bereich === 'podo');
   const rezepte = alleRx.filter(r => r.therapie_bereich !== 'podo');
@@ -204,7 +212,7 @@ export async function ladeVerlauf(sb, ownerId, leadId, { mitNotizen = false } = 
       // aufschlaegt, nicht eine Fussnote am Termin (Ops-Karte a8186cb8).
       text: [t.services?.title, STATUS_TERMIN[t.status], t.status === 'no_show' ? t.cancellation_reason : null]
         .filter(Boolean).join(' · ') || 'Termin',
-      notiz: [...new Set((t.prescription_sessions || []).map(s => (s.notes || '').trim()).filter(Boolean))].join('\n'),
+      notiz: [...new Set([...(t.prescription_sessions || []).map(s => (s.notes || '').trim()), ...beimTermin(t.id)].filter(Boolean))].join('\n'),
       farbe: t.status === 'no_show' ? AUSFALL_ROT : null,
     })),
     ...verordnungen.map(v => ({
@@ -226,6 +234,7 @@ export async function ladeVerlauf(sb, ownerId, leadId, { mitNotizen = false } = 
       datum: f.erstellt_am, art: 'Fußbefund', ziel: 'fussbefund', id: f.id,
       text: 'Fußbefund erhoben',
     })),
+    ...doku.filter(n => !terminIds.has(n.booking_id)).map(n => ({ datum: n.datum, art: 'Dokumentation', ziel: 'doku', id: n.id, text: n.text })),
   ].filter(z => z.datum);
 
   zeilen.sort((a, b) => String(b.datum).localeCompare(String(a.datum)));

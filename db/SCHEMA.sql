@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0189_lesemodus_box
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql)
+-- LAST MIGRATION:     0190_behandlungsnotizen
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       119
---   table_columns:       1719
+--   public_tables:       120
+--   table_columns:       1738
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        203
---   functions:           211
---   triggers:            283
---   indexes:             404
+--   rls_policies:        207
+--   functions:           215
+--   triggers:            289
+--   indexes:             411
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -938,6 +938,65 @@ ALTER TABLE ONLY public.b2b_contacts
 
 ALTER TABLE ONLY public.b2b_contacts
   ADD CONSTRAINT b2b_contacts_status_check CHECK (status = ANY (ARRAY['prospect'::text, 'contacted'::text, 'partner'::text, 'inactive'::text]));
+
+CREATE TABLE public.behandlungsnotizen (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  owner_id uuid NOT NULL,
+  business_id uuid,
+  lead_id uuid NOT NULL,
+  booking_id uuid,
+  prescription_id uuid,
+  eintrag_id uuid NOT NULL,
+  version integer DEFAULT 1 NOT NULL,
+  ist_aktuell boolean DEFAULT true NOT NULL,
+  datum date NOT NULL,
+  kategorie text DEFAULT 'behandlung'::text NOT NULL,
+  text text NOT NULL,
+  wichtig boolean DEFAULT false NOT NULL,
+  verfasst_von uuid,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  storniert_am timestamp with time zone,
+  storniert_von uuid,
+  storno_grund text
+);
+--   FK booking_id -> bookings(id)
+--   FK business_id -> businesses(id)
+--   FK lead_id -> leads(id)
+--   FK owner_id -> profiles(id)
+--   FK prescription_id -> prescriptions(id)
+ALTER TABLE ONLY public.behandlungsnotizen OWNER TO postgres;
+COMMENT ON TABLE public.behandlungsnotizen IS '0190: Behandlungsdokumentation, ein Eintrag je Zeile und Fassung (§ 630f BGB). Ändern = neue Fassung, Löschen = Storno mit Grund.';
+COMMENT ON COLUMN public.behandlungsnotizen.prescription_id IS 'Nur gesetzt, wenn eindeutig. Trägt ein Termin mehrere Verordnungen, bleibt es NULL; Zuordnung dann über booking_id → prescription_sessions.';
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_eintrag_version_uq UNIQUE (eintrag_id, version);
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_kategorie_check CHECK (kategorie = ANY (ARRAY['behandlung'::text, 'befund'::text, 'ziel'::text, 'eigenuebung'::text, 'besonderheit'::text, 'absprache'::text]));
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_prescription_id_fkey FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_storno_check CHECK (storniert_am IS NULL AND storniert_von IS NULL AND storno_grund IS NULL OR storniert_am IS NOT NULL AND storno_grund IS NOT NULL AND char_length(btrim(storno_grund)) >= 3 AND char_length(btrim(storno_grund)) <= 500);
+
+ALTER TABLE ONLY public.behandlungsnotizen
+  ADD CONSTRAINT behandlungsnotizen_text_check CHECK (btrim(text) <> ''::text AND char_length(text) <= 8000);
 
 CREATE TABLE public.belegliste (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -2843,15 +2902,18 @@ CREATE TABLE public.patient_dokumente (
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   geloescht_at timestamp with time zone,
   geloescht_von uuid,
-  loeschgrund text
+  loeschgrund text,
+  notiz_id uuid
 );
 --   FK business_id -> businesses(id)
 --   FK created_by -> profiles(id)
 --   FK formular_id -> praxis_formulare(id)
 --   FK geloescht_von -> profiles(id)
 --   FK lead_id -> leads(id)
+--   FK notiz_id -> behandlungsnotizen(id)
 --   FK owner_id -> profiles(id)
 ALTER TABLE ONLY public.patient_dokumente OWNER TO postgres;
+COMMENT ON COLUMN public.patient_dokumente.notiz_id IS '0190: Anhang zu einem Eintrag in behandlungsnotizen (Fassung beim Hochladen; aktuelle Fassung über eintrag_id). Nur beim Anlegen setzbar.';
 
 ALTER TABLE ONLY public.patient_dokumente
   ADD CONSTRAINT patient_dokumente_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
@@ -2879,6 +2941,9 @@ ALTER TABLE ONLY public.patient_dokumente
 
 ALTER TABLE ONLY public.patient_dokumente
   ADD CONSTRAINT patient_dokumente_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.patient_dokumente
+  ADD CONSTRAINT patient_dokumente_notiz_id_fkey FOREIGN KEY (notiz_id) REFERENCES behandlungsnotizen(id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.patient_dokumente
   ADD CONSTRAINT patient_dokumente_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;

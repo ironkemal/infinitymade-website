@@ -103,6 +103,13 @@ export const TABELLEN = [
     anmerkung: 'Physio-Befund (Erst/Zwischen/Abschluss), versioniert und unveraenderlich; Messwerte liegen in messreihen',
   },
   {
+    table: 'behandlungsnotizen',
+    kategorie: 'behandlung',
+    export: { filter: 'owner_id' },
+    mitarbeiterFilter: 'verfasst_von',
+    anmerkung: 'Behandlungsdokumentation als Zeitleiste, versioniert, Storno mit Grund, fuer Clients unveraenderlich und unloeschbar (0190)',
+  },
+  {
     table: 'patient_notes',
     kategorie: 'behandlung',
     export: { filter: 'owner_id' },
@@ -774,6 +781,7 @@ export const LEAD_BEZUEGE = [
   ['messreihen', 'lead_id'],
   ['patient_dokumente', 'lead_id'],
   ['physio_befunde', 'lead_id'],
+  ['behandlungsnotizen', 'lead_id'],
   ['anamnese_beschwerden', 'lead_id'],
   ['mahnungen', 'patient_id'],
   ['fahrten', 'lead_id'],

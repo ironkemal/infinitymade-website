@@ -6131,6 +6131,54 @@ textarea {
   font-size: 14px;
 }
 
+/* Behandlungsdokumentation (module/behandlungsdoku.js): Zeitleiste, Terminkarte, Eintrags- und Abschlussfenster. */
+.doku-kopf { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.doku-kopf .form-input { flex: 1; min-width: 180px; }
+.doku-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.doku-filter legend { font-size: 12px; color: var(--text-muted); padding: 0; margin-bottom: 4px; }
+.doku-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-card-solid); color: var(--text-main); font-size: 13px; cursor: pointer; }
+.doku-chip[aria-pressed="true"], .doku-chip:has(input:checked) { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.doku-chip input { accent-color: var(--primary); margin: 0; }
+.doku-gruppe { margin-bottom: 18px; }
+.doku-gruppe h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-main); }
+.doku-eintrag { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); }
+.doku-eintrag.ist-wichtig { border-color: var(--warning); background: var(--warning-dim); }
+.doku-zeile { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.doku-kat { font-size: 12px; font-weight: 600; color: var(--text-main); }
+.doku-kat-wichtig { color: var(--warning-text); }
+.doku-meta { font-size: 12px; color: var(--text-muted); }
+.doku-text { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
+.ist-storniert .doku-text { text-decoration: line-through; color: var(--text-muted); }
+.doku-storno { margin: 4px 0 0; }
+.doku-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.doku-anhang { margin: 6px 6px 0 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.doku-frueher { margin-top: 6px; font-size: 13px; }
+.doku-frueher > summary, #pdNotesAlt > summary { cursor: pointer; color: var(--text-muted); padding: 6px 0; font-size: 13px; }
+.doku-fassung { padding: 6px 0 6px 10px; border-left: 2px solid var(--border); margin-bottom: 6px; }
+.doku-mehr { width: 100%; }
+#bkPatNotesContent .doku-eintrag { padding: 8px 10px; margin: 0; }
+#bkPatNotesContent .doku-text { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+/* Nur der Inhalt rollt: Speichern bleibt auch am Telefon sichtbar. */
+.doku-fenster { max-width: 620px; display: flex; flex-direction: column; overflow: hidden; }
+.doku-fenster .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.doku-fenster .modal-body > label, .doku-felder label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.doku-fenster .form-input { display: block; width: 100%; margin-top: 4px; font-size: 16px; }
+.doku-felder { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.doku-felder label { flex: 1; min-width: 180px; }
+.doku-felder label[hidden] { display: none; }
+.doku-fenster .modal-body > label.doku-haken { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--text-main); }
+.doku-fenster .modal-body > label.doku-datei { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text-main); cursor: pointer; }
+.doku-dateien li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+/* „Notiz schreiben“ (module/akte-aktionen.js) führt zum alten Sammeltext; neben „+ Eintrag“ wäre das ein zweiter Weg. */
+#pdPanelNotes:has(> #pdDokuHost:not([hidden])) > .px-akte-aktionen { display: none; }
+.doku-datei input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.doku-datei:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.doku-dateien { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--text-main); overflow-wrap: anywhere; }
+.doku-letzter { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.doku-letzter .doku-text { max-height: 9em; overflow-y: auto; }
+.doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
+@media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
+
 /* Patientenakte Podologie (module/akte-podo.js, S4 P3): Kopf-Knöpfe und eingezogene Reiter als Abschnitte. */
 #pdKopfAktionen:not([hidden]) { display: inline-flex; gap: 6px; }
 .pd-abschnitt { border-bottom: 1px solid var(--border); }

@@ -23,8 +23,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261224d1" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224d1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261224bd1" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
   <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
   <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
@@ -4111,10 +4111,14 @@
             <details id="pdVerlaufNotizenBox" hidden class="pd-abschnitt"><summary>Notizen</summary><div id="pdVerlaufNotizenHost"></div></details>
           </div>
           <div class="pd-panel" id="pdPanelNotes">
-            <div class="pd-loading" id="pdNotesLoading">
-              <div class="spinner-sm"></div>
-            </div>
-            <div id="pdNotesContent"></div>
+            <!-- Zeitleiste (module/behandlungsdoku.js). Darunter der alte Sammeltext; die Podologie sieht nur ihn. -->
+            <div id="pdDokuHost" hidden></div>
+            <details id="pdNotesAlt" open><summary hidden>Allgemeine Notizen</summary>
+              <div class="pd-loading" id="pdNotesLoading">
+                <div class="spinner-sm"></div>
+              </div>
+              <div id="pdNotesContent"></div>
+            </details>
           </div>
           <div class="pd-panel" id="pdPanelAnamnese">
             <div class="pd-loading" id="pdAnamLoading">
@@ -4888,7 +4892,7 @@
         <!-- Therapeuten-/Arztnotizen -->
         <div id="bkPatNotesCard" hidden style="border:1px solid var(--border,#374151);border-radius:8px;margin-bottom:12px;overflow:hidden;">
           <div style="padding:7px 12px;background:rgba(255,255,255,0.04);border-bottom:1px solid var(--border);">
-            <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Notizen</div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;" id="bkPatNotesTitel">Notizen</div>
           </div>
           <div id="bkPatNotesContent" style="padding:10px 12px;font-size:12px;display:flex;flex-direction:column;gap:8px;"></div>
         </div>
@@ -5822,7 +5826,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261224d1"></script>
+  <script type="module" src="dashboard.js?v=20261224bd1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

@@ -37,6 +37,8 @@ export function loeschFehlerText(error, texte = {}) {
   if (msg === 'PATIENT_HAT_DOKUMENTATION') return 'Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.';
   if (msg === 'DOKUMENTATION_UNLOESCHBAR') return 'Behandlungsdokumentation muss aufbewahrt werden und kann nicht gelöscht werden (§ 630f BGB). Bitte stattdessen korrigieren — der Verlauf bleibt erhalten.';
   if (msg === 'DOKUMENTATION_UNVERAENDERBAR') return 'Behandlungsdokumentation kann nicht nachträglich verändert werden. Bitte die Korrektur als neue Fassung speichern.';
+  if (msg === 'NOTIZ_NUR_VERFASSER') return 'Nur wer den Eintrag geschrieben hat oder die Praxisleitung kann ihn ändern.';
+  if (msg.includes('PRAXIS_NUR_LESEN')) return 'Die Praxis ist auf „Nur Lesen“ gestellt. Es wurde nichts geändert.';
   if (msg === 'BELEG_UNLOESCHBAR') return 'Belege müssen aufbewahrt werden und können nicht gelöscht werden. Bitte stattdessen mit Grund aufheben — der Verlauf bleibt erhalten.';
   if (msg === 'BELEG_UNVERAENDERBAR') return 'Ein Beleg kann keinem anderen Patienten oder keiner anderen Praxis zugeordnet werden.';
   if (msg === 'STORNO_GRUND_FEHLT' || msg === 'AUFHEBUNG_GRUND_FEHLT') return 'Bitte einen Grund angeben (mindestens 3 Zeichen).';

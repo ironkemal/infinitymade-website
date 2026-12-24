@@ -33,6 +33,7 @@ export const KATEGORIE_TABELLEN = {
     'podologie_empfangsnachweise',
     'patient_dokumente',
     'physio_befunde',
+    'behandlungsnotizen',
     'anamnese_beschwerden',
   ],
   einwilligung: ['patient_consents'],
@@ -347,6 +348,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
       await pruefeRelation('zuzahlung_korrekturen', 'verordnung_id');
       await pruefeRelation('einheiten_korrekturen', 'prescription_id');
       await pruefeRelation('messreihen', 'prescription_id');
+      await pruefeRelation('behandlungsnotizen', 'prescription_id');
       // guvenlik S-61, CLAUDE_SYNC_AUDIT_REPORT §1.3: Therapiebericht = Behandlungsdokumentation (§ 630f BGB), FK RESTRICT — ohne diese Prüfung bricht 4a mit 23503 ab.
       await pruefeRelation('therapieberichte', 'prescription_id');
       // Diese hängen per CASCADE/SET NULL an der VO (FKs live 02.10.2026) — ohne sie verlöre
@@ -464,6 +466,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
     await bezug('fahrten');
     await bezug('ausfallrechnungen');
     await bezug('pat_fussbefund');
+    await bezug('behandlungsnotizen');
     await bezug('prescription_sessions', 'booking_id,prescriptions!inner(owner_id)', 'prescriptions.owner_id');
 
     const { data: termine, error: tErr } = await supabase

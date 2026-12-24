@@ -1,0 +1,445 @@
+/**
+ * behandlungsdoku.js — Behandlungsdokumentation: Zeitleiste in der Akte, Karte im Termin-Panel, Eintrags- und Abschlussfenster.
+ *
+ * Warum (24.12.2026): Im Vergleich mit einem Mitbewerber fehlte genau das, was Behandelnde zwischen zwei Patienten brauchen —
+ * „Was war beim letzten Mal?“ ohne Sucherei und „schnell etwas dazuschreiben“ ohne Umweg über den Sitzungsabschluss.
+ * Daten, Regeln und Speichern: behandlungsdoku-daten.js. Für Physio, Ergo und Logo; die Podologie dokumentiert im
+ * Fußbefund und in der Tagesdokumentation und behält ihre Notizen.
+ *
+ * Eigene Fenster (Klassen aus dashboard.css), damit dashboard.html und dashboard.js nicht wachsen. Kein Schließen per Klick
+ * daneben (Kundenwunsch); ✕, „Abbrechen“ und Esc fragen, sobald etwas eingetippt ist.
+ * Erste Verwendung: dashboard.js (Patientenakte, Termin-Panel, handleTerminStarten).
+ */
+'use strict';
+
+import {
+  KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
+} from './behandlungsdoku-daten.js?v=20261224bd1';
+import { alsBerlinDatum } from './berlin-datum.js';
+import { fokusHinein } from './fokus-falle.js?v=20261214b1';
+import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
+import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261224bd1';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
+
+/** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
+/** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
+/**
+ * @typedef {{ supabase: any, getOwnerId: () => string, userId: () => string|null, getBusinessId: () => string|null,
+ *   showToast: (text: string, art?: string) => void, frage: any, frageGrund: any, darf: () => boolean }} Ctx
+ */
+
+const GRUPPEN_JE_SEITE = 30;
+const LADEFEHLER = 'Dokumentation konnte nicht geladen werden.';
+const LEER = 'Noch nichts dokumentiert. Einträge entstehen beim Abschließen einer Sitzung oder über „+ Eintrag“.';
+
+const tag = (/** @type {string|null|undefined} */ datum) => String(datum || '').split('-').reverse().join('.');
+const tagVon = (/** @type {string|null} */ iso) => tag(iso ? alsBerlinDatum(iso) : '');
+const uhr = (/** @type {string} */ iso) => new Date(iso).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+const katName = (/** @type {string} */ k) => /** @type {Record<string, string>} */ (KATEGORIEN)[k] || k;
+
+/* ── Zeichnen ─────────────────────────────────────────────────────────────── */
+
+/**
+ * Ein Eintrag als HTML. Alles aus der Datenbank läuft durch escapeHtml.
+ * @param {Eintrag} e
+ * @param {{ namen: Record<string, string>, datum: string, aendern?: boolean, knapp?: boolean }} o
+ */
+export function eintragHtml(e, { namen, datum, aendern = false, knapp = false }) {
+  const wer = (/** @type {string|null} */ id) => escapeHtml((id && namen[id]) || 'unbekannt');
+  const meta = [];
+  if (e.alt) meta.push('Sitzungsnotiz (früher erfasst, ohne Verfasser)');
+  else {
+    meta.push(wer(e.verfasser));
+    if (alsBerlinDatum(e.angelegt) !== datum) meta.push(`nachgetragen am ${tagVon(e.angelegt)}`);
+    if (e.geaendertAm) meta.push(`korrigiert am ${tagVon(e.geaendertAm)}${e.geaendertVon !== e.verfasser ? ` von ${wer(e.geaendertVon)}` : ''}`);
+  }
+  const id = escapeHtml(e.eintragId);
+  const anhaenge = knapp ? (e.anhaenge.length ? `<span class="doku-meta">${e.anhaenge.length === 1 ? '1 Anhang' : `${e.anhaenge.length} Anhänge`}</span>` : '')
+    : e.anhaenge.map((d) => `<button type="button" class="btn-ghost btn-sm doku-anhang" data-doku="anhang" data-id="${escapeHtml(d.id)}">${d.mime_type === 'application/pdf' ? 'PDF' : 'Foto'}: ${escapeHtml(d.dateiname)}</button>`).join('');
+  const frueher = !knapp && e.fassungen.length
+    ? `<details class="doku-frueher"><summary>Frühere Fassungen (${e.fassungen.length})</summary>${e.fassungen.map((f) => `
+        <div class="doku-fassung"><span class="doku-meta">${tagVon(f.am)}, ${uhr(f.am)} Uhr · ${wer(f.von)} · ${escapeHtml(katName(f.kategorie))}</span><p class="doku-text">${escapeHtml(f.text)}</p></div>`).join('')}</details>` : '';
+  const knoepfe = aendern ? `<span class="doku-aktionen"><button type="button" class="btn-ghost btn-sm" data-doku="korrigieren" data-id="${id}">Korrigieren</button><button type="button" class="btn-ghost btn-sm" data-doku="stornieren" data-id="${id}">Stornieren</button></span>` : '';
+  return `<article class="doku-eintrag${e.wichtig && !e.storno ? ' ist-wichtig' : ''}${e.storno ? ' ist-storniert' : ''}">
+    <div class="doku-zeile"><span class="doku-kat">${escapeHtml(katName(e.kategorie))}</span>${e.wichtig ? '<span class="doku-kat doku-kat-wichtig">Wichtig</span>' : ''}${knapp ? `<span class="doku-meta">${tag(datum)}</span>` : ''}<span class="doku-meta">${meta.join(' · ')}</span></div>
+    <p class="doku-text">${escapeHtml(e.text)}</p>
+    ${e.storno ? `<p class="doku-meta doku-storno">storniert am ${tagVon(e.storno.am)} von ${wer(e.storno.von)} · Grund: ${escapeHtml(e.storno.grund)}</p>` : ''}
+    ${anhaenge}${frueher}${knoepfe}</article>`;
+}
+
+/** Filterknöpfe: nur, was es bei diesem Patienten auch gibt. @param {Gruppe[]} gruppen */
+export function filterAuswahl(gruppen) {
+  const alle = gruppen.flatMap((g) => g.eintraege);
+  const wahl = [
+    ...(alle.some((e) => e.wichtig && !e.storno) ? [['wichtig', 'Wichtig']] : []),
+    ...Object.entries(KATEGORIEN).filter(([k]) => alle.some((e) => e.kategorie === k)),
+    ...(alle.some((e) => e.anhaenge.length) ? [['anhang', 'Mit Anhang']] : []),
+  ];
+  return wahl.length > 1 ? [['alle', 'Alle'], ...wahl] : [];
+}
+
+/* ── Zeitleiste in der Akte ───────────────────────────────────────────────── */
+
+/** @type {{ leadId: string|null, daten: Awaited<ReturnType<typeof ladeDoku>>|null, filter: string, suche: string, grenze: number, lauf: number }} */
+const akte = { leadId: null, daten: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE, lauf: 0 };
+
+/** @param {HTMLElement} host @param {Ctx} ctx */
+function zeichneListe(host, ctx) {
+  const liste = host.querySelector('[data-doku-liste]');
+  const { daten } = akte;
+  if (!liste || !daten) return;
+  const treffer = filtere(daten.gruppen, akte);
+  const wer = { userId: ctx.userId(), ownerId: ctx.getOwnerId() };
+  liste.innerHTML = treffer.length
+    ? treffer.slice(0, akte.grenze).map((g) => `<section class="doku-gruppe"><h4>${escapeHtml([tag(g.datum), g.titel].join(' · '))}</h4>
+        ${g.eintraege.map((e) => eintragHtml(e, { namen: daten.namen, datum: g.datum, aendern: darfAendern(e, wer) })).join('')}</section>`).join('')
+      + (treffer.length > akte.grenze ? '<button type="button" class="btn-ghost doku-mehr" data-doku="mehr">Ältere Einträge anzeigen</button>' : '')
+    : `<div class="pd-empty">${daten.gruppen.length ? 'Kein Eintrag passt zu Filter oder Suche.' : LEER}</div>`;
+  host.querySelectorAll('[data-doku="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.id === akte.filter)));
+}
+
+/** @param {HTMLElement} host @param {Ctx} ctx */
+function zeichneAkte(host, ctx) {
+  const daten = akte.daten;
+  if (!daten) return;
+  const wahl = filterAuswahl(daten.gruppen);
+  if (!wahl.some(([k]) => k === akte.filter)) akte.filter = 'alle';
+  host.innerHTML = `
+    <div class="doku-kopf"><button type="button" class="btn-primary" data-doku="neu">+ Eintrag</button>
+      ${daten.gruppen.length ? `<input type="search" class="form-input" data-doku-suche placeholder="In der Dokumentation suchen" aria-label="In der Dokumentation suchen" value="${escapeHtml(akte.suche)}">` : ''}</div>
+    ${wahl.length ? `<div class="doku-filter" role="group" aria-label="Einträge filtern">${wahl.map(([k, l]) => `<button type="button" class="doku-chip" data-doku="filter" data-id="${k}">${escapeHtml(l)}</button>`).join('')}</div>` : ''}
+    ${daten.anhangFehler ? '<p class="doku-meta">Fotos und PDFs konnten nicht geladen werden.</p>' : ''}
+    <div data-doku-liste></div>`;
+  zeichneListe(host, ctx);
+}
+
+/** Alte Sammelnotizen darunter: zugeklappt, sobald die Zeitleiste steht; sonst offen wie früher. @param {boolean} zeitleiste */
+function stelleAltnotizen(zeitleiste) {
+  const alt = /** @type {HTMLDetailsElement|null} */ (document.getElementById('pdNotesAlt'));
+  if (!alt) return;
+  alt.open = !zeitleiste;
+  const kopf = alt.querySelector('summary');
+  if (kopf) kopf.hidden = !zeitleiste;
+}
+
+/** @param {Ctx} ctx @param {string|null} leadId */
+async function ladeAkte(ctx, leadId) {
+  const host = document.getElementById('pdDokuHost');
+  if (!host || !leadId) return;
+  if (akte.leadId !== leadId) Object.assign(akte, { leadId, daten: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE });
+  const lauf = ++akte.lauf;
+  host.hidden = false;
+  if (!akte.daten) host.innerHTML = '<div class="pd-loading"><div class="spinner-sm"></div></div>';
+  const daten = await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId });
+  if (lauf !== akte.lauf) return;   // inzwischen ein anderer Patient
+  stelleAltnotizen(daten.verfuegbar);
+  if (!daten.verfuegbar) { host.hidden = true; host.innerHTML = ''; return; }
+  if (daten.fehler) {
+    akte.daten = null;
+    host.innerHTML = `<div class="pd-empty">${LADEFEHLER}<br><button type="button" class="btn-ghost" data-doku="laden">Erneut versuchen</button></div>`;
+    return;
+  }
+  akte.daten = daten;
+  zeichneAkte(host, ctx);
+}
+
+/** @param {string} eintragId */
+const findeEintrag = (eintragId) => akte.daten?.gruppen.flatMap((g) => g.eintraege).find((e) => e.eintragId === eintragId) || null;
+
+/** @param {Ctx} ctx @param {any} anhang */
+async function zeigeAnhang(ctx, anhang) {
+  try { await oeffneDatei(ctx.supabase, anhang.storage_path); }
+  catch { ctx.showToast('Die Datei konnte nicht geöffnet werden. Bitte erneut versuchen.', 'error'); }
+}
+
+/**
+ * Reiter „Dokumentation“ der Akte verdrahten (einmal, beim Start). Geladen wird erst beim Klick auf den Reiter.
+ * @param {Ctx & { getLeadId: () => string|null, aktiv: () => boolean }} ctx  aktiv: Fachbereich mit Zeitleiste (nicht Podologie)
+ */
+export function verdrahteBehandlungsdoku(ctx) {
+  const reiter = document.querySelector('.pd-tab[data-tab="notes"]');
+  const host = document.getElementById('pdDokuHost');
+  if (!reiter || !host) return;
+  const lade = () => ladeAkte(ctx, ctx.getLeadId());
+  reiter.addEventListener('click', () => {
+    if (ctx.aktiv() && ctx.darf()) return lade();
+    host.hidden = true; host.innerHTML = ''; stelleAltnotizen(false);
+  });
+  host.addEventListener('input', (e) => {
+    const feld = /** @type {HTMLInputElement} */ (e.target);
+    if (!feld.matches('[data-doku-suche]')) return;
+    akte.suche = feld.value; akte.grenze = GRUPPEN_JE_SEITE;
+    zeichneListe(host, ctx);
+  });
+  host.addEventListener('click', async (e) => {
+    const knopf = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-doku]'));
+    if (!knopf) return;
+    const { doku, id = '' } = knopf.dataset;
+    if (doku === 'laden') return lade();
+    if (doku === 'mehr') { akte.grenze += GRUPPEN_JE_SEITE; return zeichneListe(host, ctx); }
+    if (doku === 'filter') { akte.filter = id; akte.grenze = GRUPPEN_JE_SEITE; return zeichneListe(host, ctx); }
+    const leadId = akte.leadId, termine = akte.daten?.termine || [];
+    if (!leadId) return;
+    if (doku === 'neu') return oeffneEintrag(ctx, { leadId, termine, bookingId: laufenderTermin(termine), nachher: lade });
+    if (doku === 'anhang') {
+      const anhang = akte.daten?.gruppen.flatMap((g) => g.eintraege).flatMap((x) => x.anhaenge).find((d) => d.id === id);
+      return anhang && zeigeAnhang(ctx, anhang);
+    }
+    const eintrag = findeEintrag(id);
+    if (!eintrag) return;
+    if (doku === 'korrigieren') return oeffneEintrag(ctx, { leadId, termine, basis: eintrag, nachher: lade });
+    if (doku === 'stornieren' && await aendereMitGrund({
+      frageGrund: ctx.frageGrund, titel: 'Eintrag stornieren', showToast: ctx.showToast, erfolg: 'Eintrag storniert.',
+      text: 'Der Eintrag wird durchgestrichen und bleibt in der Akte sichtbar. Bitte den Grund angeben, z. B. „falscher Patient“.',
+      abfrage: stornoAbfrage(ctx.supabase, eintrag),
+    })) return lade();
+  });
+}
+
+/** Heutiger, schon begonnener Termin als Vorgabe. Mehrere: der zuletzt begonnene. @param {any[]} termine */
+export function laufenderTermin(termine) {
+  const heute = heuteBerlin();
+  return termine.find((t) => t.status !== 'no_show' && alsBerlinDatum(t.start_time) === heute && Date.parse(t.start_time) <= Date.now())?.id || null;
+}
+
+/* ── Karte im Termin-Panel ────────────────────────────────────────────────── */
+
+let kartenLauf = 0;
+
+/**
+ * „Was war beim letzten Mal?“ — Wichtiges zuerst, dann die zwei neuesten Einträge.
+ * @param {Ctx} ctx
+ * @param {{ karte: HTMLElement, inhalt: HTMLElement, leadId: string, booking: any, zeichneAlt: () => void, aufAlle: () => void }} o
+ *   zeichneAlt: bisherige Notizen-Karte (Tabelle fehlt, Podologie oder kein Recht)
+ */
+export async function zeichneDokuKarte(ctx, { karte, inhalt, leadId, booking, zeichneAlt, aufAlle }) {
+  const lauf = ++kartenLauf;
+  const titel = document.getElementById('bkPatNotesTitel');
+  const beschrifte = (/** @type {string} */ t) => { if (titel) titel.textContent = t; karte.classList.toggle('ist-doku', t === 'Dokumentation'); };
+  if (!ctx.darf()) { beschrifte('Notizen'); zeichneAlt(); return; }
+  beschrifte('Dokumentation');
+  inhalt.innerHTML = '<span class="doku-meta">Wird geladen …</span>';
+  karte.hidden = false;
+  const neu = () => zeichneDokuKarte(ctx, { karte, inhalt, leadId, booking, zeichneAlt, aufAlle });
+  const daten = await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId });
+  if (lauf !== kartenLauf) return;
+  if (!daten.verfuegbar) { beschrifte('Notizen'); zeichneAlt(); return; }
+  if (daten.fehler) {
+    inhalt.innerHTML = `<span>${LADEFEHLER}</span><button type="button" class="btn-ghost btn-sm" data-doku="laden">Erneut versuchen</button>`;
+  } else {
+    const { wichtig, letzte, gesamt } = kurzfassung(daten.gruppen);
+    inhalt.innerHTML = `${[...wichtig, ...letzte].map((e) => eintragHtml(e, { namen: daten.namen, datum: e.datum, knapp: true })).join('') || '<span class="doku-meta">Noch nichts dokumentiert.</span>'}
+      <span class="doku-aktionen"><button type="button" class="btn-primary btn-sm" data-doku="neu">+ Eintrag</button><button type="button" class="btn-ghost btn-sm" data-doku="alle">${gesamt ? `Alle anzeigen (${gesamt})` : 'Akte öffnen'}</button></span>`;
+  }
+  inhalt.onclick = (e) => {
+    const doku = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-doku]'))?.dataset.doku;
+    if (doku === 'laden') neu();
+    else if (doku === 'alle') aufAlle();
+    else if (doku === 'neu') {
+      const passt = booking?.id && booking.status !== 'cancelled' && alsBerlinDatum(booking.start_time) <= heuteBerlin();
+      const termine = passt && !daten.termine.some((t) => t.id === booking.id) ? [booking, ...daten.termine] : daten.termine;
+      oeffneEintrag(ctx, { leadId, termine, bookingId: passt ? booking.id : laufenderTermin(termine), nachher: neu });
+    }
+  };
+}
+
+/* ── Fenster ──────────────────────────────────────────────────────────────── */
+
+/**
+ * @param {{ titel: string, inhalt: string, fuss: string, was: string, geaendert: () => boolean, frage: any, zu?: () => void }} o
+ */
+function baueFenster({ titel, inhalt, fuss, was, geaendert, frage, zu }) {
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'dokuFenster';
+  ov.innerHTML = `<div class="modal doku-fenster"><div class="modal-header"><span class="modal-title">${escapeHtml(titel)}</span><button type="button" class="modal-close" data-zu aria-label="Schließen">✕</button></div>
+    <div class="modal-body">${inhalt}<p class="doku-fehler" data-fehler role="alert" hidden></p></div>
+    <div class="modal-footer"><button type="button" class="btn-ghost" data-zu>Abbrechen</button>${fuss}</div></div>`;
+  let gesperrt = false, fragt = false;
+  const schliesse = () => { document.removeEventListener('keydown', taste); ov.hidden = true; ov.remove(); zu?.(); };
+  const versuche = async () => {
+    if (gesperrt || fragt) return;
+    fragt = true;
+    try { if (!geaendert() || await darfVerwerfen(frage, was)) schliesse(); } finally { fragt = false; }
+  };
+  const taste = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape' && !fragt) { e.preventDefault(); versuche(); } };
+  document.addEventListener('keydown', taste);
+  ov.querySelectorAll('[data-zu]').forEach((b) => b.addEventListener('click', versuche));
+  document.body.appendChild(ov);
+  fokusHinein(ov);
+  return {
+    ov, schliesse,
+    fehler: (/** @type {string} */ text) => { const f = /** @type {HTMLElement} */ (ov.querySelector('[data-fehler]')); f.textContent = text; f.hidden = !text; },
+    sperre: (/** @type {boolean} */ an) => { gesperrt = an; ov.querySelectorAll('button, textarea, select, input').forEach((b) => { /** @type {any} */ (b).disabled = an; }); },
+  };
+}
+
+/** @param {any} t */
+const terminText = (t) => `${tagVon(t.start_time)}, ${uhr(t.start_time)} Uhr${t.services?.title ? ` · ${t.services.title}` : ''}`;
+
+/**
+ * Neuer Eintrag oder Korrektur. Der Text bleibt bei jedem Fehler stehen; Anhänge werden erst nach dem Eintrag hochgeladen
+ * und lassen sich einzeln wiederholen.
+ * @param {Ctx} ctx
+ * @param {{ leadId: string, termine: any[], bookingId?: string|null, basis?: Eintrag|null, nachher: () => any }} o
+ */
+export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = null, nachher }) {
+  if (document.getElementById('dokuFenster')) return;
+  const heute = heuteBerlin();
+  const id = crypto.randomUUID();
+  /** @type {File[]} */
+  let dateien = [];
+  let notizId = '';   // gesetzt, sobald der Eintrag steht und nur noch Anhänge fehlen
+  const start = { text: basis?.text || '', kategorie: basis?.kategorie || 'behandlung', wichtig: !!basis?.wichtig };
+  const { ov, schliesse, fehler, sperre } = baueFenster({
+    titel: basis ? 'Eintrag korrigieren' : 'Neuer Eintrag', was: 'Der Eintrag', frage: ctx.frage,
+    inhalt: `${basis ? '<p class="doku-meta">Die bisherige Fassung bleibt erhalten und ist weiter einsehbar.</p>' : `
+        <div class="doku-felder"><label>Termin<select class="form-input" data-termin>${termine.map((t) => `<option value="${escapeHtml(t.id)}"${t.id === bookingId ? ' selected' : ''}>${escapeHtml(terminText(t))}</option>`).join('')}<option value=""${bookingId ? '' : ' selected'}>Ohne Termin</option></select></label>
+        <label data-datumfeld>Datum<input type="date" class="form-input" data-datum max="${heute}" value="${heute}"></label></div>`}
+      <fieldset class="doku-filter"><legend>Kategorie</legend>${Object.entries(KATEGORIEN).map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuKategorie" value="${k}"${k === start.kategorie ? ' checked' : ''}>${l}</label>`).join('')}</fieldset>
+      <label>Eintrag<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?">${escapeHtml(start.text)}</textarea></label>
+      <label class="doku-haken"><input type="checkbox" data-wichtig${start.wichtig ? ' checked' : ''}> Als wichtig markieren</label>
+      <label class="doku-datei">Foto oder PDF anhängen<input type="file" data-datei multiple accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"></label>
+      <ul class="doku-dateien" data-dateien></ul>`,
+    fuss: `<button type="button" class="btn-primary" data-speichern>${basis ? 'Korrektur speichern' : 'Speichern'}</button>`,
+    geaendert: () => dateien.length > 0 || (!notizId && textAnders()),
+    zu: () => { if (notizId) nachher(); },
+  });
+  const feld = (/** @type {string} */ s) => /** @type {any} */ (ov.querySelector(s));
+  const stand = () => ({ text: feld('[data-text]').value, kategorie: feld('[name="dokuKategorie"]:checked').value, wichtig: feld('[data-wichtig]').checked });
+  const textAnders = () => { const s = stand(); return s.text.trim() !== start.text.trim() || s.kategorie !== start.kategorie || s.wichtig !== start.wichtig; };
+  const zeigeDatum = () => { if (feld('[data-datumfeld]')) feld('[data-datumfeld]').hidden = !!feld('[data-termin]').value; };
+  const zeigeDateien = () => {
+    feld('[data-dateien]').innerHTML = dateien.map((d, i) => `<li>${escapeHtml(d.name)} (${formatiereGroesse(d.size)}) <button type="button" class="btn-ghost btn-sm" data-weg="${i}">Entfernen</button></li>`).join('');
+  };
+  zeigeDatum();
+  feld('[data-termin]')?.addEventListener('change', zeigeDatum);
+  feld('[data-datei]').addEventListener('change', (/** @type {any} */ e) => {
+    const abgelehnt = [];
+    for (const d of e.target.files) {
+      const p = pruefeDatei(d);
+      if (p.ok) dateien.push(d); else abgelehnt.push(`${d.name}: ${p.fehler}`);
+    }
+    e.target.value = '';
+    fehler(abgelehnt.join(' '));
+    zeigeDateien();
+  });
+  feld('[data-dateien]').addEventListener('click', (/** @type {any} */ e) => {
+    const i = e.target.closest('[data-weg]')?.dataset.weg;
+    if (i !== undefined) { dateien.splice(Number(i), 1); zeigeDateien(); }
+  });
+  feld('[data-speichern]').addEventListener('click', async () => {
+    fehler('');
+    const s = stand(), ownerId = ctx.getOwnerId(), termin = feld('[data-termin]')?.value || null;
+    sperre(true);
+    try {
+      if (!notizId) {
+        if (basis && !textAnders()) {
+          if (!dateien.length) { fehler('Es wurde nichts geändert.'); return; }
+          notizId = basis.id;   // nur ein Anhang dazu: keine neue Fassung mit gleichem Text
+        } else {
+          const datum = basis ? basis.datum : feld('[data-datum]').value || heute;
+          const r = await speichereEintrag(ctx.supabase, { ...s, id, ownerId, leadId, businessId: ctx.getBusinessId(), bookingId: termin, datum, basis });
+          if (!r.ok) { fehler(r.error); return; }
+          notizId = id;
+        }
+      }
+      const offen = [];
+      for (const datei of dateien) {
+        try {
+          await ladeDateiHoch({ supabase: ctx.supabase, ownerId, leadId, datei, kategorie: datei.type === 'application/pdf' ? 'sonstiges' : 'foto', userId: ctx.userId(), notizId });
+        } catch { offen.push(datei); }
+      }
+      dateien = offen;
+      if (offen.length) {
+        zeigeDateien();
+        fehler(`Der Eintrag ist gespeichert, aber ${offen.length === 1 ? 'eine Datei wurde' : `${offen.length} Dateien wurden`} nicht hochgeladen. Bitte erneut versuchen.`);
+        feld('[data-speichern]').textContent = 'Anhang erneut hochladen';
+        return;
+      }
+      ctx.showToast(basis ? 'Korrektur gespeichert.' : 'Eintrag gespeichert.');
+      schliesse();
+    } finally {
+      sperre(false);
+      // Der Eintrag steht schon: Nur noch die Anhänge sind offen.
+      if (notizId) ov.querySelectorAll('[data-text], [data-termin], [data-datum], [data-wichtig], [name="dokuKategorie"]').forEach((f) => { /** @type {any} */ (f).disabled = true; });
+    }
+  });
+  setTimeout(() => feld('[data-text]')?.focus(), 50);
+}
+
+/** Neuester Behandlungseintrag eines anderen Termins, als Vorlage beim Abschließen. @param {Gruppe[]} gruppen @param {string} bookingId */
+export function letzterEintrag(gruppen, bookingId) {
+  for (const g of gruppen) {
+    if (g.bookingId === bookingId) continue;
+    const e = [...g.eintraege].reverse().find((x) => !x.storno && x.kategorie === 'behandlung');
+    if (e) return { datum: g.datum, text: e.text };
+  }
+  return null;
+}
+
+/**
+ * „Sitzung abschließen“ mit mehrzeiligem Dokumentationsfeld. Bleibt bei einem Fehler offen, damit kein Text verloren geht.
+ * @param {Ctx} ctx
+ * @param {{ booking: any, apiBase: string, findeLead: () => Promise<string|null> }} o
+ * @returns {Promise<{ prescriptionIds: string[], notiz: string } | null>}  null = abgebrochen
+ */
+export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
+  if (document.getElementById('dokuFenster')) return Promise.resolve(null);
+  const mitNotiz = ctx.darf();
+  return new Promise((fertig) => {
+    /** @type {{ prescriptionIds: string[], notiz: string } | null} */
+    let ergebnis = null;
+    const { ov, schliesse, fehler, sperre } = baueFenster({
+      titel: 'Sitzung abschließen', was: 'Die Dokumentation', frage: ctx.frage,
+      inhalt: `${mitNotiz ? `<label>Dokumentation (optional)<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></label>
+        <div data-letzter hidden></div>` : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
+      fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
+      geaendert: () => !!text(), zu: () => fertig(ergebnis),
+    });
+    const feld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-text]'));
+    const text = () => feld?.value.trim() || '';
+    const knopf = /** @type {HTMLButtonElement} */ (ov.querySelector('[data-abschliessen]'));
+    knopf.addEventListener('click', async () => {
+      fehler('');
+      const notiz = text();
+      sperre(true);
+      try {
+        const { data: { session } } = await ctx.supabase.auth.getSession();
+        if (!session?.access_token) { fehler('Bitte erneut anmelden.'); return; }
+        const res = await fetch(`${apiBase}/booking/${encodeURIComponent(booking.id)}/sitzung-abschliessen`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ startzeit: booking.start_time, notiz }),
+          signal: AbortSignal.timeout(30000),   // wiederholen ist gefahrlos: Die Datenbank erkennt den zweiten Versuch
+        });
+        const antwort = await res.json().catch(() => null);
+        if (!res.ok || !Array.isArray(antwort?.prescriptionIds)) {
+          fehler(antwort?.error || 'Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.');
+          return;
+        }
+        ergebnis = { prescriptionIds: antwort.prescriptionIds, notiz };
+        schliesse();
+      } catch {
+        fehler('Der Sitzungsabschluss konnte nicht bestätigt werden. Ihr Text ist noch da, bitte erneut versuchen.');
+      } finally { sperre(false); }
+    });
+    setTimeout(() => (feld || knopf).focus(), 50);
+    if (mitNotiz) zeigeLetzten().catch(() => {});
+
+    async function zeigeLetzten() {
+      const leadId = await findeLead();
+      if (!leadId) return;
+      const letzter = letzterEintrag((await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId })).gruppen, booking.id);
+      const platz = /** @type {HTMLElement|null} */ (ov.querySelector('[data-letzter]'));
+      if (!letzter || !platz || !feld) return;
+      platz.className = 'doku-letzter';
+      platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">Letzten Eintrag übernehmen</button>`;
+      platz.hidden = false;
+      /** @type {HTMLButtonElement} */ (platz.querySelector('button')).onclick = () => {
+        feld.value = [feld.value.trim(), letzter.text].filter(Boolean).join('\n').slice(0, MAX_TEXT);
+        feld.focus();
+      };
+    }
+  });
+}

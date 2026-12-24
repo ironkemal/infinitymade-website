@@ -64,7 +64,7 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
 
   // Legitimate unused relations on the three screens (dashboard, calendar, prescription).
   for (const table of [
-    'admin_users', 'anamnese', 'anamnese_beschwerden', 'ausfallrechnungen', 'belegliste', 'billing_entitlements', 'booking_requests', 'cancellation_requests', 'custom_days',
+    'admin_users', 'anamnese', 'anamnese_beschwerden', 'ausfallrechnungen', 'behandlungsnotizen', 'patient_dokumente', 'belegliste', 'billing_entitlements', 'booking_requests', 'cancellation_requests', 'custom_days',
     'email_logs', 'employee_permissions', 'employee_services', 'employee_standort_plan', 'feedbacks', 'fahrten',
     'heilmittel_katalog', 'ki_einwilligungen', 'kiosk_pins', 'messreihen', 'patient_consents', 'patient_documents',
     'pat_fussbefund', 'patient_notes', 'podologie_behandlungen', 'praxis_aufgaben', 'praxis_formulare', 'prescription_photos', 'rooms', 'service_prices', 'team_absences',

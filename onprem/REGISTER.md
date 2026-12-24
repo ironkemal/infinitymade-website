@@ -7616,3 +7616,13 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Auflagen (umgesetzt)** | (1) Nachricht sagt "Testversion", nicht "Boxen"; (2) alter Stand bleibt, datierte Tabelle, Auswahl nach Verordnungsdatum, drei Pflichtbeispiele; (3) Auszug schneidet das Werkzeug, Auszug + Beispiele + Code im selben Commit; (4) Regeln mit zweiter Kopie nur von Hand (`ELLE_MODULLER`, `IKIZLI_ADLAR` in `tools/bekci-ajan/mevzuat-kapi.mjs`). |
 | **Offen** | Warnung bei weniger als 14 Tagen bis zum Inkrafttreten; nächste veröffentlichte Version nach einer Regeländerung mindestens MINOR (heute von Hand). |
 | **Durum** | Live seit 23.12.2026; Leseweg auf GitHub gelaufen (HeilM-RL 2027), Schreib- und Freigabeweg noch nicht mit echter Änderung |
+
+### O-294 — `behandlungsnotizen` + `patient_dokumente.notiz_id` (0190, Ön kontrol 24.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Tip** | D (şema) |
+| **Was die Box davon merkt** | Migration kommt mit dem Image und läuft beim Start. Fällt sie aus, kann die neue Oberfläche ohne Tabelle öffnen (`/api/config` liegt vor der Wartungssperre in `api-backend/server.js`); deshalb fällt die Akte dann auf die alte Notizansicht zurück (`tabelleFehlt()` in `module/behandlungsdoku-daten.js`). |
+| **Auflagen (umgesetzt)** | SaaS: erst Migration, dann Oberfläche; `NOTIFY pgrst` am Ende; mit `vollkette-box.sh` gemessen (187 Dateien, LEDGER == ORIGINAL). |
+| **Achtung** | Nach 0190 kein Rückweg auf ein altes Image: es zeigt Notizen aus dem Sitzungsabschluss nicht an. |
+| **Durum** | Offen; Abschluss nach Update, Start ohne Tabelle und Wiederherstellung auf einer echten Box. |
