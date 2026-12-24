@@ -20,8 +20,10 @@ const S2 = '22222222-2222-4222-8222-222222222222';
 function fakeSupabase(tabellen, { fehler } = {}) {
   /** @type {string[]} */
   const gelesen = [];
+  /** @type {Record<string, string>} */
+  const spalten = {};
   return {
-    gelesen,
+    gelesen, spalten,
     /** @param {string} tabelle */
     from(tabelle) {
       gelesen.push(tabelle);
@@ -33,7 +35,7 @@ function fakeSupabase(tabellen, { fehler } = {}) {
       let ende = Infinity;
       let zuLang = false;
       const q = {
-        select() { return q; },
+        select(/** @type {string} */ s) { spalten[tabelle] = s; return q; },
         /** @param {string} k @param {any} v */
         eq(k, v) { f.push(r => r[k] === v); return q; },
         /** @param {string} k @param {any[]} v */
@@ -115,6 +117,21 @@ test('DATEV-Export: Standort → KOST1 aus Verordnung, Rechnung und GKV-Zahlung;
   assert.equal(k.get('2'), '"200"');
   assert.equal(k.get('3'), '');
   assert.equal(k.get('A1'), '"200"');
+});
+
+test('DATEV-Export: Zahlungen auf zwei Rechnungen derselben Datei sind am Belegfeld zu unterscheiden', async () => {
+  const d = daten(undefined);
+  d.belegliste = [];
+  d.abrechnung_zahlung = /** @type {any[]} */ (['1', '2'].map(nr => ({ owner_id: T, art: 'zahlung', betrag_eur: 100 * Number(nr), datum: '2026-04-10',
+    einzel_rechnungsnummer: nr, business_id: null, abrechnung: { rechnungsnummer: 'R2026-W15-007' } })));
+  const sb = fakeSupabase(d);
+  const { status, body } = await export_(sb);
+  assert.equal(status, 200);
+  assert.deepEqual(buchungsZeilen(body).map(f => [f[0], f[10], f[13]]), [
+    ['100,00', '"R2026-W15-007/1"', '"GKV-Zahlung RE R2026-W15-007:1"'],
+    ['200,00', '"R2026-W15-007/2"', '"GKV-Zahlung RE R2026-W15-007:2"'],
+  ]);
+  assert.match(sb.spalten.abrechnung_zahlung, /abrechnung:abrechnung_id\s*\(rechnungsnummer\)/, 'die Sammelnummer wird mitgelesen');
 });
 
 test('DATEV-Export: ohne eingetragene Kostenstellen KOST1 leer und keine Verordnungsabfrage', async () => {

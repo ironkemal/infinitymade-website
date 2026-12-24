@@ -241,6 +241,48 @@ test('2. Roundtrip Builder -> Parser -> VKZ03 Builder mit allen Snapshot-Pflicht
   assert.ok(vkz03.content.includes("GZF+12,89+2,89+10,00'"));
 });
 
+test('2b. Sammelrechnung: der Ursprungsbeleg wird unter seiner Einzelnummer :2 gefunden, unter :1 nicht', () => {
+  const f = cloneFixture(podoFixture);
+  f.absender.ik = '800000000';
+  f.prescriptions = ['101000001', '101000002'].map((karte, i) => {
+    const p = structuredClone(f.prescriptions[0]);
+    p.patient.belegnummer = `000003${i}`;
+    p.verordnung.krankenkasseIk = karte;
+    return p;
+  });
+  const built = buildDtaFile(f);
+  assert.deepEqual(built.gruppen.map(g => g.einzelRechnungsnummer), ['1', '2']);
+  const hash = sha256Hex(Buffer.from(built.content, 'latin1'));
+  const kostentraegerIk = String(f.prescriptions[1].verordnung.kostentraegerIk);
+  const lies = (/** @type {string} */ einzel) => parseOriginalDtaMessage({
+    dtaContent: Buffer.from(built.content, 'latin1'),
+    expectedSha256: hash,
+    sourceHeader: { rechnungsnummer: f.rechnung.sammelRechnungsnummer, rechnungsdatum: f.rechnung.datum, kostentraeger_ik: kostentraegerIk, dta_sha256: hash, owner_id: TEST_OWNER_ID },
+    sourceZeile: {
+      einzel_rechnungsnummer: einzel, belegnummer: '0000031', versichertennummer: f.prescriptions[1].patient.kvnr,
+      verordnungsdatum: f.prescriptions[1].verordnung.ausstellungsdatum, kostentraeger_ik: kostentraegerIk,
+      brutto_eur: 28.90, zuzahlung_eur: 12.89, netto_eur: 16.01, patient_id: TEST_PATIENT_ID, owner_id: TEST_OWNER_ID,
+    },
+    reason: 'KZ2',
+    currentSenderIk: String(f.absender.ik),
+    nachweisPruefung: makeValidProofKZ2({ kostentraegerIk }),
+    verifiedSourcePatientId: TEST_PATIENT_ID,
+  });
+  const parsed = lies('2');
+  assert.equal(parsed.ursprung.belegnummer, '0000031');
+  assert.equal(parsed.ursprung.einzelRechnungsnummer, '2');
+  assert.throws(() => lies('1'), (/** @type {TestError} */ err) => err.code === 'ORIGINAL_LINE_NOT_FOUND');
+
+  // Die Forderung selbst betrifft einen Beleg, bleibt also ohne Sammelrechnung und nennt den Ursprung mit :2.
+  const vkz03 = buildDtaFile({
+    preflight: false, absender: f.absender, empfaenger: f.empfaenger, kind: 'echt', vkz: '03', transfernummer: 1,
+    rechnung: { sammelRechnungsnummer: 'R2026-W40-001', einzelRechnungsnummer: '0', datum: new Date('2026-10-02'), datennummer: 1, rechnungsart: '1' },
+    prescriptions: [parsed.prescription], rechnungssteller: { name: String(f.absender.name), telefon: '0224112345' },
+  });
+  assert.equal(vkz03.messageCount, 2);
+  assert.match(vkz03.content, new RegExp(`URI\\+${f.absender.ik}\\+${f.rechnung.sammelRechnungsnummer}:2\\+`));
+});
+
 test('3. Negativtest optionalhash: Fehlende oder ungültige SHA-256 Prüfsumme wird abgewiesen', () => {
   const f = cloneFixture(podoFixture);
   const built = buildDtaFile(f);

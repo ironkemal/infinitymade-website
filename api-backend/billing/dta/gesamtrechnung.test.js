@@ -65,6 +65,12 @@ const recVon    = (nachricht) => {
   assert.ok(seg);
   return felder(seg);
 };
+/** Sammelrechnungs-SLGA: FKT Feld 2 = J. @param {{ art: string, segmente: string[] }} m */
+const istSammelSlga = (m) => m.art === 'SLGA' && fktVon(m)[2] === 'J';
+/** @param {string} s */
+const cent = (s) => Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100);
+/** Rechnungsnummern der Nachrichten in Dateireihenfolge. @param {string} inhalt */
+const nummern = (inhalt) => nachrichten(inhalt).map(m => `${istSammelSlga(m) ? 'Sammel-' : ''}${m.art} ${recVon(m)[1].split(':')[1]}`);
 
 // Zwei Rezepte, EIN Kostenträger, ZWEI Karten-IK. Unterschiedliche Betraege,
 // damit eine Vermischung der Summen sofort sichtbar wird (100,00 vs. 40,00 —
@@ -117,25 +123,30 @@ test('T8b: der Ein-Kassen-Fall meldet genau eine Gesamtrechnung', () => {
   assert.equal(r.gruppen[0].prescriptionCount, 1);
 });
 
-// --- T1: zwei Karten-IK, ohne Sammelrechnung ------------------------------
+// --- T1: zwei Karten-IK unter einem Kostenträger --------------------------
+//
+// Bis 24.12.2026 erwartete T1 hier zweimal die Rechnungsnummer „…:0". Genau das ist unzulässig: Die Rechnungsnummer muss für
+// die Krankenkasse ohne weitere Merkmale eindeutig sein (Anlage 1 TP5 V21, Kap. 5.5.2). Werden Gesamtrechnungen verschiedener
+// Krankenkassen-IK unter einer Kostenträger-IK zusammengefasst, gehört eine Sammelrechnung dazu (Kap. 5.3.2), und erst mit ihr
+// darf die Einzelrechnungsnummer gefüllt sein.
 
-test('T1: zwei Karten-IK ergeben zwei SLGA + zwei SLLA, jede GES nur ihre eigene Gruppe', () => {
+test('T1: zwei Karten-IK ergeben ohne Vorgabe Sammel-SLGA + zwei Gesamtrechnungen, jede GES nur ihre eigene Gruppe', () => {
   const r = buildDtaFile(zweiKartenIk());
   const msgs = nachrichten(r.content);
 
-  assert.deepEqual(msgs.map(m => m.art), ['SLGA', 'SLLA', 'SLGA', 'SLLA'],
-    'Reihenfolge muss SLGA + zugehoerige SLLA je Gesamtrechnung sein');
-  assert.equal(r.messageCount, 4);
-  assert.ok(r.content.endsWith("UNZ+000004+00024'"), 'UNZ zaehlt alle vier Nachrichten: ' + r.content.slice(-20));
+  assert.deepEqual(msgs.map(m => m.art), ['SLGA', 'SLGA', 'SLLA', 'SLGA', 'SLLA'],
+    'Sammel-SLGA zuerst, dann SLGA + zugehoerige SLLA je Gesamtrechnung');
+  assert.equal(r.messageCount, 5);
+  assert.ok(r.content.endsWith("UNZ+000005+00024'"), 'UNZ zaehlt alle fuenf Nachrichten: ' + r.content.slice(-20));
 
-  const slgaA = msgs[0], slgaB = msgs[2];
+  const [sammel, slgaA, sllaA, slgaB, sllaB] = msgs;
+  assert.deepEqual(msgs.map(istSammelSlga), [true, false, false, false, false]);
 
   // FKT Feld 5 traegt die Karten-IK der jeweiligen Gruppe.
   assert.equal(fktVon(slgaA)[5], '101000001');
   assert.equal(fktVon(slgaB)[5], '101000002');
-  // Feld 4 bleibt bei beiden der gemeinsame Kostenträger.
-  assert.equal(fktVon(slgaA)[4], '101000000');
-  assert.equal(fktVon(slgaB)[4], '101000000');
+  // Feld 4 bleibt ueberall der gemeinsame Kostenträger.
+  for (const m of [sammel, slgaA, slgaB]) assert.equal(fktVon(m)[4], '101000000');
 
   // Der Kern: die GES-Summen duerfen sich nicht vermischen.
   // GES+<Status>+<Rechnungsbetrag>+<Brutto>+<Zuzahlung>
@@ -154,31 +165,108 @@ test('T1: zwei Karten-IK ergeben zwei SLGA + zwei SLLA, jede GES nur ihre eigene
   // B: 40,00 - (4,00 + 10,00 Pauschale) = 26,00
   assert.equal(gesB[2], '26,00');
 
-  // Die Dateisumme steht in KEINEM GES-Segment.
-  for (const m of msgs.filter(m => m.art === 'SLGA')) {
+  // Die Dateisumme steht in keiner Gesamtrechnung, nur in der Sammel-SLGA und im Rueckgabewert.
+  for (const m of [slgaA, slgaB]) {
     for (const f of gesZeilen(m)) {
-      assert.notEqual(f[3], '140,00', 'Dateisumme darf in keiner GES-Zeile auftauchen');
+      assert.notEqual(f[3], '140,00', 'Dateisumme darf in keiner Gesamtrechnung auftauchen');
     }
   }
-  // ... sondern nur im Rueckgabewert, fuer abrechnung-Zeile und Begleitzettel.
+  assert.deepEqual(gesZeilen(sammel).find(f => f[1] === '00')?.slice(2, 4), ['106,00', '140,00']);
   assert.equal(r.totals.brutto, 140.00);
 
-  // Ohne Sammelrechnung bleibt die Einzelrechnungsnummer '0'.
-  assert.equal(recVon(slgaA)[1], 'R2026-W35-002:0');
-  assert.equal(recVon(slgaB)[1], 'R2026-W35-002:0');
+  // Jede Gesamtrechnung hat ihre eigene Nummer, die SLLA traegt die ihrer SLGA; Rechnungsart 1 bleibt ueberall.
+  assert.deepEqual(msgs.map(m => recVon(m)[1]),
+    ['R2026-W35-002:0', 'R2026-W35-002:1', 'R2026-W35-002:1', 'R2026-W35-002:2', 'R2026-W35-002:2']);
+  assert.ok([sammel, slgaA, sllaA, slgaB, sllaB].every(m => recVon(m)[3] === '1'), 'Rechnungsart 1: Selbstabrechner');
+  assert.equal(r.sammelrechnung, true);
+  assert.deepEqual(r.gruppen.map(g => g.einzelRechnungsnummer), ['1', '2']);
 });
 
-// --- T2 / T6: Sammelrechnung ----------------------------------------------
+test('T1b: auch ein ausdrueckliches sammelrechnung:false erzeugt nie zweimal dieselbe Rechnungsnummer', () => {
+  assert.deepEqual(nummern(buildDtaFile({ ...zweiKartenIk(), sammelrechnung: false }).content),
+    ['Sammel-SLGA 0', 'SLGA 1', 'SLLA 1', 'SLGA 2', 'SLLA 2']);
+});
+
+test('T1c: die Sammel-SLGA traegt immer die Einzelnummer 0, auch wenn der Aufrufer 1 vorgibt', () => {
+  const f = zweiKartenIk();
+  f.rechnung.einzelRechnungsnummer = '1';
+  assert.deepEqual(nummern(buildDtaFile(f).content), ['Sammel-SLGA 0', 'SLGA 1', 'SLLA 1', 'SLGA 2', 'SLLA 2']);
+});
+
+for (const [version, datum] of [['21', '2026-08-31'], ['22', '2027-02-01']]) {
+  test(`T1d: dieselbe Gliederung in Version ${version}`, () => {
+    const f = zweiKartenIk();
+    f.rechnung.datum = new Date(`${datum}T10:00:00Z`);
+    const { content } = buildDtaFile(f);
+    const unh = segmente(content).filter(s => s.startsWith('UNH+'));
+    assert.equal(unh.length, 5);
+    assert.ok(unh.every(s => felder(s)[2].split(':')[1] === version), unh.join(' '));
+    assert.deepEqual(nummern(content), ['Sammel-SLGA 0', 'SLGA 1', 'SLLA 1', 'SLGA 2', 'SLLA 2']);
+  });
+}
+
+// --- T9: mehrere Kostenträger in einer Datei ------------------------------
+
+/** Kostenträger 101000000 mit einer Karten-IK, 102000000 mit zweien; krumme Beträge und zwei Versichertenstatus.
+ * @param {boolean} zweite Karten-IK beim zweiten Kostenträger @returns {import('./preflight.js').DtaInput} */
+function zweiKostentraeger(zweite) {
+  const f = zweiKartenIk();
+  const vorlage = f.prescriptions[0];
+  const fall = (/** @type {number} */ nr, /** @type {string} */ kt, /** @type {string} */ karte, /** @type {number} */ betrag, status = '10000') => {
+    const p = structuredClone(vorlage);
+    p.patient.belegnummer = `000002${nr}`;
+    p.patient.versichertenstatus = status;
+    p.verordnung.kostentraegerIk = kt;
+    p.verordnung.krankenkasseIk = karte;
+    p.sessions = [{ positionsnummer: '78010', datumLeistung: '2026-08-28', anzahl: 1, einzelbetrag: betrag }];
+    return p;
+  };
+  f.prescriptions = [
+    fall(1, '101000000', '101000001', 33.33),
+    fall(2, '102000000', '102000001', 47.17, '50000'),
+    fall(3, '102000000', zweite ? '102000002' : '102000001', 28.95),
+    fall(4, '102000000', '102000001', 19.99),
+  ];
+  return f;
+}
+
+test('T9: hat ein Kostentraeger zwei Karten-IK, ist die ganze Datei Sammelrechnung; Nummern laufen durch, Summen stimmen auf den Cent', () => {
+  const r = buildDtaFile(zweiKostentraeger(true));
+  const msgs = nachrichten(r.content);
+  assert.deepEqual(nummern(r.content), [
+    'Sammel-SLGA 0', 'SLGA 1', 'SLLA 1',
+    'Sammel-SLGA 0', 'SLGA 2', 'SLLA 2', 'SLLA 2', 'SLGA 3', 'SLLA 3',
+  ], 'Einzel- und Sammelrechnungen duerfen nicht gemischt sein (Kap. 5.3.2)');
+  assert.deepEqual(msgs.filter(istSammelSlga).map(m => fktVon(m)[4]), ['101000000', '102000000']);
+
+  let brutto = 0;
+  for (const sammel of msgs.filter(istSammelSlga)) {
+    const teile = msgs.filter(m => m.art === 'SLGA' && !istSammelSlga(m) && fktVon(m)[4] === fktVon(sammel)[4]);
+    /** @type {Record<string, number[]>} */ const summe = {};
+    for (const f of teile.flatMap(gesZeilen)) summe[f[1]] = [2, 3, 4].map((i, n) => (summe[f[1]]?.[n] ?? 0) + cent(f[i]));
+    assert.deepEqual(Object.fromEntries(gesZeilen(sammel).map(f => [f[1], [2, 3, 4].map(i => cent(f[i]))])), summe);
+    brutto += summe['00'][1];
+  }
+  assert.equal(brutto, 12944);
+  assert.equal(Math.round(r.totals.brutto * 100), 12944);
+});
+
+test('T9b: mehrere Kostentraeger mit je einer Karten-IK bleiben Einzelrechnungen ohne Sammel-SLGA', () => {
+  const r = buildDtaFile(zweiKostentraeger(false));
+  assert.deepEqual(nummern(r.content), ['SLGA 0', 'SLLA 0', 'SLGA 0', 'SLLA 0', 'SLLA 0', 'SLLA 0']);
+  assert.equal(r.sammelrechnung, false);
+});
+
+// --- T2 / T6: Sammelrechnung ausdruecklich vorgegeben ----------------------
 //
-// Der Weg ist gebaut, aber im Produktivpfad abgeschaltet. Getestet wird er
-// trotzdem: ungetesteter schlafender Code ist beim Aufwecken kaputt.
+// Rechnungsart bleibt 1 (Selbstabrechner). 3 hiesse Abrechnungsstelle mit Inkassovollmacht und hat mit der Sammelrechnung nichts
+// zu tun; bis 24.12.2026 stand sie hier als Testdatum.
 
 test('T2: Sammelrechnung — Sammel-SLGA ohne UST, FKT Feld2=J und Feld5 leer, Einzelnummern 1,2', () => {
   const r = buildDtaFile({
     ...zweiKartenIk(),
     transfernummer: 24,
     sammelrechnung: true,
-    rechnung: { ...zweiKartenIk().rechnung, rechnungsart: '3' },
     ust: { steuernummer: 'DE123456789', ustBefreit: true },
   });
   const msgs = nachrichten(r.content);
@@ -196,6 +284,8 @@ test('T2: Sammelrechnung — Sammel-SLGA ohne UST, FKT Feld2=J und Feld5 leer, E
 
   // Die Gesamtrechnungs-SLGA darf das UST dagegen fuehren.
   assert.ok(msgs[1].segmente.some(s => s.startsWith('UST+')));
+
+  assert.ok(msgs.every(m => recVon(m)[3] === '1'), 'Rechnungsart 1');
 
   // Einzelrechnungsnummern zaehlen je Gesamtrechnung hoch ...
   assert.equal(recVon(msgs[1])[1], 'R2026-W35-002:1');
@@ -290,7 +380,7 @@ test('T5c: ein Rezept, das der uebergebenen Dateieinheit widerspricht, wird abge
 
 test('T7: gruppen liefert eine Zeile je Gesamtrechnung mit korrekter Karten-IK', () => {
   const r = buildDtaFile(zweiKartenIk());
-  const anzahlSlga = nachrichten(r.content).filter(m => m.art === 'SLGA').length;
+  const anzahlSlga = nachrichten(r.content).filter(m => m.art === 'SLGA' && !istSammelSlga(m)).length;
 
   assert.equal(r.gruppen.length, anzahlSlga);
   assert.deepEqual(r.gruppen.map(g => g.kartenIk), ['101000001', '101000002']);
@@ -318,7 +408,7 @@ test('T7b: Rezepte derselben Karten-IK bleiben in Eingabereihenfolge in einer Gr
   assert.equal(r.gruppen[0].totals.brutto, 110.00);
   assert.equal(r.gruppen[1].totals.brutto, 40.00);
   assert.equal(r.totals.brutto, 150.00);
-  assert.equal(r.messageCount, 5);   // 2 SLGA + 3 SLLA
+  assert.equal(r.messageCount, 6);   // Sammel-SLGA + 2 SLGA + 3 SLLA
 });
 
 // --- Karten-IK vs. Kostenträger-IK Pflicht & Trennung (gkv-302, 30.09.2026) ---

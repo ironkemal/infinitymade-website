@@ -884,11 +884,8 @@ export function buildDtaFile({
   // ersatzlos entfernt, da die Spezifikation ausdrücklich untersagt, die
   // Transfernummer aus der Vorlaufsatz-Nummer abzuleiten.
   transfernummer: transfernummerVorgabe,
-  // Sammelrechnung (Rechnungsart 3). Der Weg ist gebaut, aber bewusst
-  // ABGESCHALTET: heute ruft ihn kein Produktivpfad auf. Er steht hier, damit
-  // die Struktur beim ersten echten Sammelrechnungs-Fall nicht neu erfunden
-  // werden muss. Einzel- und Sammelrechnung duerfen nicht in derselben Datei
-  // stehen (Kap. 5.3.2) — deshalb ein Schalter fuer die ganze Datei, nicht je Gruppe.
+  // Sammelrechnung vorgeben. Ohne Vorgabe entscheidet der Builder (`istSammel` unten). Mit der Rechnungsart hat das nichts zu tun:
+  // Sie bleibt 1 (Selbstabrechner), 3 hiesse Abrechnungsstelle mit Inkassovollmacht (Anlage 3 § 8.1.4).
   sammelrechnung = false,
   // Optional: { 'E11.7': false, … } — nur `false` erzeugt die Warnung V:01016
   // (nicht endständiger ICD). Ohne Angabe ändert sich nichts.
@@ -1089,6 +1086,12 @@ export function buildDtaFile({
     /** @type {number[]} */ (nachKarte.get(kartenIk)).push(i);
   });
 
+  // Die Rechnungsnummer muss fuer die Krankenkasse ohne weitere Merkmale eindeutig sein (Anlage 1 TP5 V21, Kap. 5.5.2). Rechnet ein
+  // Kostentraeger fuer mehrere Krankenkassen-IK ab, braucht es deshalb je Gesamtrechnung eine Einzelnummer, und die gibt es nur mit
+  // Sammelrechnung. Einzel- und Sammelrechnungen duerfen nicht in einer Datei gemischt sein (Kap. 5.3.2): Es gilt fuer die GANZE
+  // Datei. `sammelrechnung: false` kann das nicht abwaehlen, sonst entstuende wieder zweimal dieselbe Nummer.
+  const istSammel = sammelrechnung || [...nachKostentraeger.values()].some(nachKarte => nachKarte.size > 1);
+
   let nachrRef = 0;
   let einzelZaehler = 0;
   /** @type {string[]} */
@@ -1105,7 +1108,7 @@ export function buildDtaFile({
       kartenIk, indizes, ...summenFuer(indizes),
     }));
 
-    if (sammelrechnung) {
+    if (istSammel) {
       /** @type {Map<string, { brutto: number, gesZuzahlung: number, netto: number }>} */
       const sammelPerStatus = new Map();
       let sBrutto = 0, sGesZ = 0, sNetto = 0;
@@ -1123,7 +1126,7 @@ export function buildDtaFile({
       }
       nachrRef += 1;
       allLines.push(...buildSLGAMessage({
-        rechnung, absender, empfaenger,
+        rechnung: { ...rechnung, einzelRechnungsnummer: '0' }, absender, empfaenger,
         kostentraegerIk: ktIk,
         krankenkasseIk:  '',            // Mussfeld-Verbot in der Sammel-SLGA
         vkz,
@@ -1142,7 +1145,7 @@ export function buildDtaFile({
       // Ohne Sammelrechnung bleibt die Einzelrechnungsnummer, was sie heute
       // ist ('0'); mit Sammelrechnung zaehlt sie je Gesamtrechnung hoch und
       // muss in SLGA und den zugehoerigen SLLA gleich lauten.
-      const einzelNr = sammelrechnung
+      const einzelNr = istSammel
         ? String(++einzelZaehler)
         : (rechnung.einzelRechnungsnummer || '0');
       const rechnungFuerGruppe = { ...rechnung, einzelRechnungsnummer: einzelNr };
@@ -1260,7 +1263,7 @@ export function buildDtaFile({
     gruppen,
     davIk:     davIk     || null,
     kassenart: kassenart || null,
-    sammelrechnung: !!sammelrechnung,
+    sammelrechnung: istSammel,
     preflightWarnings,
   };
 }

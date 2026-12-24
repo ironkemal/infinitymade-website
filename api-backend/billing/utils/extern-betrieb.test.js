@@ -151,6 +151,7 @@ const FREI = /** @type {Record<string, string>} */ ({
   'POST /abrechnung/:id/mark-sent': 'hält Versand zu Altläufen fest',
   'POST /abrechnung/:id/annahme-bestaetigen': 'hält Annahme zu Altläufen fest',
   'POST /abrechnung/:id/zahlung': 'hält Zahlung der Kasse zu Altläufen fest',
+  'POST /abrechnung/:id/belegnummern-nachtragen': 'schreibt nur die schon eingereichte Belegnummer fest, erzeugt keine Datei',
   'PATCH /abrechnung/zeile/:id/absetzung': 'hält Absetzung zu Altläufen fest',
   'PATCH /prescription/:id/position': 'Stammdaten der Verordnung',
   'PATCH /verordnung/:id/abrechnungsstatus': 'nur offen/bereit, erzeugt keine Datei',

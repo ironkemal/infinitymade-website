@@ -97,6 +97,21 @@ test('Kostenstellen: Rechnung, Verordnung, Storno, GKV je Standort; ohne Verweis
   assert.equal(ohne[0].kost1, '', 'ohne eingetragene Kostenstellen nie gefüllt');
 });
 
+test('GKV-Zahlung nennt Sammel- und Einzelnummer; ohne Einzelnummer wie bisher', () => {
+  const gkv = (/** @type {any} */ mehr) => buchungenAus({ gkv: [{ art: 'zahlung', betrag_eur: 500, datum: '2026-04-10', business_id: null, ...mehr }] }, E)[0];
+  const sammel = { abrechnung: { rechnungsnummer: 'R2026-W35-002' } };
+  const mit = gkv({ einzel_rechnungsnummer: '2', ...sammel });
+  assert.equal(belegfeld(mit.belegfeld1), 'R2026-W35-002/2', 'im erlaubten Zeichensatz, unverändert in der Datei');
+  assert.equal(mit.text, 'GKV-Zahlung RE R2026-W35-002:2', 'Schreibweise der Abrechnungsdatei');
+  assert.notEqual(mit.belegfeld1, gkv({ einzel_rechnungsnummer: '1', ...sammel }).belegfeld1);
+  const ohne = gkv({ einzel_rechnungsnummer: null, ...sammel });
+  assert.deepEqual([ohne.belegfeld1, ohne.text], ['', 'GKV-Zahlung']);
+  // Längste zulässige Nummern (Anlage 1 TP5 V21, Kap. 5.5.2: 14 und 6 Stellen) passen in Belegfeld 1 (36) und den Buchungstext (60).
+  const lang = gkv({ art: 'ruecklastschrift', betrag_eur: -1, einzel_rechnungsnummer: '9'.repeat(6), abrechnung: { rechnungsnummer: 'R'.repeat(14) } });
+  assert.equal(belegfeld(lang.belegfeld1), lang.belegfeld1);
+  assert.ok(lang.text.length <= 60);
+});
+
 test('EXTF: KOST1 steht in Feld #37, leer bleibt leer', () => {
   assert.equal(EXTF_SPALTEN.indexOf('KOST1 - Kostenstelle'), 36);
   const zeile = (/** @type {string} */ kost1) => erzeugeExtfCsv(

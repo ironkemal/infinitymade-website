@@ -238,7 +238,7 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
     if (slot && info?.aufloesbar) slot.textContent = `${info.davName || info.davIk}${info.kassenart ? ' · Kassenart ' + info.kassenart : ''}`;
   });
 
-  inhalt.innerHTML = kopfHtml(ab) + geldHtml(geld, ab) + aktionenHtml(ab)
+  inhalt.innerHTML = kopfHtml(ab) + belegnummernHtml(json.belegnummernOffen) + geldHtml(geld, ab) + aktionenHtml(ab)
     + (gruppen.length ? gruppen.map(g => gruppeHtml(g, gruppen.length > 1)).join('') : leerHtml(ab))
     + korrekturHtml(zeilen)
     + angabenHtml(ab, zeilen);
@@ -291,6 +291,16 @@ function kopfHtml(ab) {
   ${et.testHinweis ? `<p class="ga-unter">${esc(et.testHinweis)}</p>` : ''}
   ${info.key === 'ungeklaert' ? `<p class="ga-unter">${esc(info.hilfe)}</p>` : ''}
   ${verwerfungHtml(ab)}`;
+}
+
+/** Verordnungen ohne gespeicherte Belegnummer: nachtragen, solange die eingereichte Zeile sie kennt, sonst Support.
+ * @param {{ nachholbar: number, ohneZeile: number } | null | undefined} offen */
+function belegnummernHtml(offen) {
+  const { nachholbar = 0, ohneZeile = 0 } = offen || {};
+  const bei = (/** @type {number} */ n) => `Bei ${n} Verordnung${n > 1 ? 'en' : ''} wurde die Belegnummer noch nicht gespeichert.`;
+  return (nachholbar ? `<p class="ga-unter ga-abstand ga-rot">${bei(nachholbar)} Die Datei ist gültig. Bitte nachtragen, bevor Sie die Verordnung ändern.</p>
+  <div class="ga-knoepfe">${knopfHtml('belegnummern-nachtragen', 'Belegnummer nachtragen')}</div>` : '')
+    + (ohneZeile ? `<p class="ga-unter ga-abstand ga-rot">${bei(ohneZeile)} Bitte beim Support melden und die Verordnung bis dahin nicht ändern.</p>` : '');
 }
 
 function geldHtml(geld, ab) {
@@ -623,6 +633,7 @@ function _tue(akt, btn, ab, gruppen) {
     case 'korrektur':  return _erstelleKorrektur(btn, ab);
     case 'vkz01-ausnahme':    return _vkz01Ausnahme(btn, ab);
     case 'verordnung-status': return ctx.aktionen?.verordnungStatus?.(btn.dataset.id, () => _ladeNeu(ab.id));
+    case 'belegnummern-nachtragen': return _trageBelegnummernNach(btn, ab);
     case 'zahlung-erfassen':  return _erfasseZahlung(ab, gruppen);
     case 'absetzung-erfassen': return _erfasseAbsetzung(btn, ab);
     case 'annahme-bestaetigen': return _bestaetigeAnnahme(btn, ab);
@@ -633,6 +644,28 @@ function _tue(akt, btn, ab, gruppen) {
 async function _ladeNeu(id) {
   await ctx.nachDownload?.();
   if (_offeneId === id) await zeigeAbrechnungDetail(id);
+}
+
+/** @param {HTMLButtonElement} btn @param {any} ab */
+async function _trageBelegnummernNach(btn, ab) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const { data: { session } } = await ctx.supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Nicht angemeldet');
+    const res = await fetch(`${ctx.apiBase}/billing/abrechnung/${ab.id}/belegnummern-nachtragen`, {
+      method: 'POST', headers: { 'Authorization': 'Bearer ' + session.access_token },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+    if (json.offen) throw new Error('Die Belegnummer konnte noch nicht gespeichert werden. Bitte später noch einmal versuchen.');
+    ctx.showToast?.('Belegnummer nachgetragen ✓');
+    await _ladeNeu(ab.id);
+  } catch (e) {
+    console.error('[abrechnung/belegnummern-nachtragen]', e);
+    ctx.showToast?.(e.message || 'Nachtragen fehlgeschlagen.', 'error');
+    btn.disabled = false;
+  }
 }
 
 /**
@@ -747,9 +780,10 @@ async function _vkz01Ausnahme(btn, ab) {
  */
 function _erfasseZahlung(ab, gruppen) {
   const heute = alsISODatum(new Date());
+  // Der Wert ist die Stelle in der Liste, nicht die Nummer: In alten Dateien heißen mehrere Rechnungen „0".
   const rechnungsOptionen = gruppen.length > 1
-    ? `<option value="">Ganze Datei</option>` + gruppen.map(g =>
-        `<option value="${esc(g.einzel_rechnungsnummer)}">Gesamtrechnung ${esc(g.einzel_rechnungsnummer)}${g.karten_ik ? ' · ' + esc(g.karten_ik) : ''}</option>`).join('')
+    ? `<option value="">Ganze Datei</option>` + gruppen.map((g, i) =>
+        `<option value="${i}">Gesamtrechnung ${esc(g.einzel_rechnungsnummer)}${g.karten_ik ? ' · ' + esc(g.karten_ik) : ''}</option>`).join('')
     : '';
 
   ctx.showHtmlModal({
@@ -774,7 +808,8 @@ function _erfasseZahlung(ab, gruppen) {
     onConfirm: async () => {
       const betragEur = Number(document.getElementById('abZahlBetrag')?.value);
       const datum = document.getElementById('abZahlDatum')?.value || '';
-      const einzelRechnungsnummer = document.getElementById('abZahlRechnung')?.value || null;
+      const wahl = document.getElementById('abZahlRechnung')?.value;
+      const rechnung = wahl ? gruppen[Number(wahl)] : null;
       const notiz = document.getElementById('abZahlNotiz')?.value.trim() || null;
       if (!betragEur || betragEur <= 0) { ctx.showToast('Betrag fehlt oder ist 0.', 'error'); return false; }
       if (!datum) { ctx.showToast('Datum fehlt.', 'error'); return false; }
@@ -784,7 +819,7 @@ function _erfasseZahlung(ab, gruppen) {
         const res = await fetch(`${ctx.apiBase}/billing/abrechnung/${ab.id}/zahlung`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
-          body: JSON.stringify({ betragEur, datum, einzelRechnungsnummer, notiz }),
+          body: JSON.stringify({ betragEur, datum, einzelRechnungsnummer: rechnung?.einzel_rechnungsnummer ?? null, kartenIk: rechnung?.karten_ik, notiz }),
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);

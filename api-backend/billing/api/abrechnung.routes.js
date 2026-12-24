@@ -70,6 +70,7 @@ import {
   statusAusAbrechnungStatus, abrechnungStatusAusStatus,
 } from '../utils/einreichbar.js';
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
+import { belegnummerWarnung, offeneBelegnummern, schreibeBelegnummernFest } from '../utils/belegnummer-festschreiben.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, vkz01Grund } from '../utils/absetzung-sperre.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
@@ -1593,13 +1594,8 @@ router.post('/abrechnung/create', async (req, res) => {
     // wieder aendern (Anlage 1 TP5 V21, Kap. 7.3) — sonst laesst sich eine
     // spaetere Rueckmeldung (ZAA) oder eine Korrekturrechnung nicht mehr
     // zuordnen. Nur setzen, wenn die Zeile noch keine hat.
-    for (let i = 0; i < rxRows.length; i++) {
-      if (rxRows[i].belegnummer) continue;
-      const { error: bnErr } = await supabase.from('prescriptions')
-        .update({ belegnummer: prescriptions[i].patient.belegnummer })
-        .eq('id', rxRows[i].id);
-      if (bnErr) console.warn('[abrechnung] belegnummer persist failed:', rxRows[i].id, bnErr.message);
-    }
+    const belegnummerOffen = await schreibeBelegnummernFest(supabase, tenantId, rxRows.flatMap((r, i) =>
+      (r.belegnummer ? [] : [{ id: r.id, felder: { belegnummer: prescriptions[i].patient.belegnummer } }])));
 
     // ---- Zeilen einfrieren (abrechnung_zeile) ----
     // LETZTER Schritt, nach allen Ruecknahmepunkten. Was hier steht, gilt zehn
@@ -1619,7 +1615,10 @@ router.post('/abrechnung/create', async (req, res) => {
       const { error: zErr } = await supabase.from('abrechnung_zeile').insert(zeilen);
       if (zErr) { zeilenGespeichert = 0; console.error('[abrechnung/create] abrechnung_zeile insert fehlgeschlagen', zErr); }
     }
-    const warnungen = verordnungFestschreiben(betriebsart) ? await markiereNachgereicht(supabase, tenantId, alteBelege) : [];
+    const warnungen = [
+      ...belegnummerWarnung(belegnummerOffen, rxRows.length, zeilenGespeichert > 0),
+      ...(verordnungFestschreiben(betriebsart) ? await markiereNachgereicht(supabase, tenantId, alteBelege) : []),
+    ];
 
     logAccess(supabase, {
       userId: req.userId || null, ownerId: tenantId, ip: req.ip,
@@ -3029,12 +3028,14 @@ router.get('/abrechnung/:id/zeilen', async (req, res) => {
       ABGESETZTE_ZEILEN.includes(z.status) ? { ...z, korrektur_sperre: pruefeVolleAbsetzung(z) } : z);
     // Je Karten-IK eine Gesamtrechnung — die Einheit, die die Kasse bezahlt
     // und für die ein eigener Begleitzettel gedruckt wird (Anlage 4 V2.0).
+    // Schlüssel ist Nummer UND Karten-IK: Dateien von vor dem 24.12.2026 führen mehrere Gesamtrechnungen unter derselben „0".
     const gruppen = [];
     const nachNr = new Map();
     for (const z of zeilen) {
-      const key = z.einzel_rechnungsnummer || '0';
+      const nr = z.einzel_rechnungsnummer || '0';
+      const key = `${nr}|${z.karten_ik || ''}`;
       if (!nachNr.has(key)) {
-        const g = { einzel_rechnungsnummer: key, karten_ik: z.karten_ik,
+        const g = { einzel_rechnungsnummer: nr, karten_ik: z.karten_ik,
                     kostentraeger_ik: z.kostentraeger_ik, zeilen: [],
                     brutto_eur: 0, zuzahlung_eur: 0, netto_eur: 0, absetzung_eur: 0 };
         nachNr.set(key, g);
@@ -3046,17 +3047,45 @@ router.get('/abrechnung/:id/zeilen', async (req, res) => {
         g[f] = Math.round((g[f] + Number(z[f] || 0)) * 100) / 100;
       }
     }
+    gruppen.sort((a, b) => Number(a.einzel_rechnungsnummer) - Number(b.einzel_rechnungsnummer));   // die Datenbank sortiert als Text: 1, 10, 2
+
+    // Nur ein Hinweis: Ist er nicht prüfbar, bleibt die Ansicht trotzdem nutzbar.
+    const belegnummern = await offeneBelegnummern(supabase, ctx.tenantId, ctx.abrechnung.id, zeilen)
+      .catch((e) => { console.error('[abrechnung/zeilen] Belegnummern nicht prüfbar', e); return null; });
 
     return res.json({
       ok: true,
       abrechnung: ctx.abrechnung,
       gruppen,
       zeilen,
+      belegnummernOffen: belegnummern && { nachholbar: belegnummern.nachholbar.length, ohneZeile: belegnummern.ohneZeile },
       geld: geldstand(ctx.abrechnung, zeilen, zahlungRes.data || []),
     });
   } catch (e) {
     console.error('[abrechnung/zeilen]', e);
     return res.status(500).json({ error: e.message });
+  }
+});
+
+// Belegnummern nachtragen, die beim Erstellen nicht gespeichert werden konnten: die eingereichte Nummer aus der eingefrorenen Zeile.
+router.post('/abrechnung/:id/belegnummern-nachtragen', async (req, res) => {
+  try {
+    const ctx = await mandantUndAbrechnung(req, res);
+    if (!ctx) return;
+    const { data: zeilen, error } = await supabase.from('abrechnung_zeile')
+      .select('prescription_id, belegnummer, therapie_bereich, zuzahlung_eur').eq('abrechnung_id', ctx.abrechnung.id);
+    if (error) throw error;
+    const { nachholbar } = await offeneBelegnummern(supabase, ctx.tenantId, ctx.abrechnung.id, zeilen || []);
+    const offen = await schreibeBelegnummernFest(supabase, ctx.tenantId, nachholbar);
+    logAccess(supabase, {
+      userId: ctx.userId, ownerId: ctx.tenantId, ip: req.ip, userAgent: req.headers['user-agent'],
+      method: 'POST', path: req.path, resource: 'abrechnung', resourceId: ctx.abrechnung.id,
+      action: 'belegnummern-nachtragen', statusCode: 200, metadata: { nachgetragen: nachholbar.length - offen.length, offen: offen.length },
+    });
+    return res.json({ ok: true, nachgetragen: nachholbar.length - offen.length, offen: offen.length });
+  } catch (e) {
+    console.error('[abrechnung/belegnummern-nachtragen]', e);
+    return res.status(500).json({ error: 'Die Belegnummern konnten nicht nachgetragen werden. Bitte später noch einmal versuchen.' });
   }
 });
 
@@ -3099,7 +3128,7 @@ router.post('/abrechnung/:id/zahlung', async (req, res) => {
     const ctx = await mandantUndAbrechnung(req, res);
     if (!ctx) return;
 
-    const { betragEur, datum, art = 'zahlung', einzelRechnungsnummer = null,
+    const { betragEur, datum, art = 'zahlung', einzelRechnungsnummer = null, kartenIk = null,
             zahlungsavis = null, notiz = null } = req.body || {};
 
     const betrag = Math.round((Number(betragEur) || 0) * 100) / 100;
@@ -3118,6 +3147,20 @@ router.post('/abrechnung/:id/zahlung', async (req, res) => {
       return res.status(400).json({ error: 'Für „' + art + '" ist eine Begründung Pflicht (mind. 3 Zeichen).' });
     }
 
+    // Dateien von vor dem 24.12.2026 können mehrere Gesamtrechnungen „:0" enthalten. Dann hält die Notiz fest, welche Krankenkasse
+    // gezahlt hat; die Nummer allein sagt es nicht, und eine eigene Spalte gibt es nicht.
+    let krankenkasse = null;
+    if (einzelRechnungsnummer) {
+      const { data: gleiche, error: reErr } = await supabase.from('abrechnung_zeile').select('karten_ik')
+        .eq('abrechnung_id', ctx.abrechnung.id).eq('einzel_rechnungsnummer', String(einzelRechnungsnummer));
+      if (reErr) return res.status(500).json({ error: reErr.message });
+      const karten = new Set((gleiche || []).map(z => z.karten_ik));
+      if (kartenIk ? !karten.has(kartenIk) : karten.size > 1) {
+        return res.status(400).json({ error: 'Diese Rechnung lässt sich in der Datei nicht eindeutig zuordnen. Bitte die Seite neu laden und die Gesamtrechnung noch einmal wählen.' });
+      }
+      if (karten.size > 1) krankenkasse = `Krankenkasse ${kartenIk}`;
+    }
+
     const { data: neu, error } = await supabase.from('abrechnung_zahlung').insert({
       abrechnung_id:          ctx.abrechnung.id,
       owner_id:               ctx.tenantId,
@@ -3127,7 +3170,7 @@ router.post('/abrechnung/:id/zahlung', async (req, res) => {
       betrag_eur:             betrag,
       datum,
       zahlungsavis:           zahlungsavis || null,
-      notiz:                  notiz || null,
+      notiz:                  [krankenkasse, notiz].filter(Boolean).join(' · ') || null,
       created_by:             ctx.userId,
     }).select('*').single();
     if (error) return res.status(500).json({ error: error.message });
@@ -5412,15 +5455,9 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     // nie auf `prescriptions.zuzahlung_eur` — Mahnwesen/Kassenbuch lesen aber
     // genau diese Spalte und sahen die podologische Zuzahlung nie. Gleiche
     // Formel wie in den Totals oben (Zeile 2865-2867), nur pro Verordnung.
-    for (let i = 0; i < (vords || []).length; i++) {
-      if (!festschreiben) break;   // Testdatei: nichts auf die Verordnung schreiben (S2.1)
-      if (vords[i].belegnummer) continue;
-      const { zuzahlung: zuVerordnung } = betraegeFuerVerordnung(prescriptions[i]);
-      const { error: bnErr } = await supabase.from('prescriptions')
-        .update({ belegnummer: prescriptions[i].patient.belegnummer, zuzahlung_eur: zuVerordnung })
-        .eq('id', vords[i].id);
-      if (bnErr) console.warn('[abrechnung-podo] belegnummer persist failed:', vords[i].id, bnErr.message);
-    }
+    // Testdatei: nichts auf die Verordnung schreiben (S2.1).
+    const belegnummerOffen = await schreibeBelegnummernFest(supabase, tenantId, (festschreiben ? vords || [] : []).flatMap((v, i) =>
+      (v.belegnummer ? [] : [{ id: v.id, felder: { belegnummer: prescriptions[i].patient.belegnummer, zuzahlung_eur: betraegeFuerVerordnung(prescriptions[i]).zuzahlung } }])));
 
     // ---- Zeilen einfrieren (abrechnung_zeile) ----
     // Letzter Schritt, nach allen Ruecknahmepunkten — gleiche Begruendung wie
@@ -5451,6 +5488,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       warnungen: [
         ...(dta.preflightWarnings || []).filter(w => w.code === 'V:01016'),
         ...ktWarnungen,
+        ...belegnummerWarnung(belegnummerOffen, (vords || []).length, zeilenGespeichert > 0),
         ...altWarnungen,
       ],
     });

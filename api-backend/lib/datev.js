@@ -61,6 +61,7 @@ export const KONTENRAHMEN = Object.freeze({
  *   datum: string,
  *   einzel_rechnungsnummer?: string | null,
  *   business_id?: string | null,
+ *   abrechnung?: { rechnungsnummer?: string | null } | null,
  * }} DatevGkvInput
  *
  * @typedef {{
@@ -167,7 +168,7 @@ const datumBerlin = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europ
  * @param {Map<string, string>} [q.invoiceTypen]  invoice_id → invoice_type
  * @param {Map<string, string>} [q.invoiceNr]     invoice_id → invoice_number
  * @param {Map<string, { type?: string, invoice_id?: string | null, prescription_id?: string | null }>} [q.originale]     belegliste.id → {type, invoice_id, prescription_id} (für Storno-Zeilen)
- * @param {DatevGkvInput[]} [q.gkv]           abrechnung_zahlung-Zeilen (art, betrag_eur, datum, einzel_rechnungsnummer, business_id)
+ * @param {DatevGkvInput[]} [q.gkv]           abrechnung_zahlung-Zeilen (art, betrag_eur, datum, einzel_rechnungsnummer, business_id, abrechnung.rechnungsnummer)
  * @param {Map<string, string | null>} [q.invoiceStandort]  invoice_id → invoices.business_id
  * @param {Map<string, string | null>} [q.rezeptStandort]   prescription_id → prescriptions.business_id
  * @param {DatevEinstellungen} e              normalisierte Einstellungen
@@ -220,8 +221,11 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
   for (const z of gkv) {
     if (z.art === 'abschreibung') continue;
     const label = gkvLabels[z.art] || 'GKV';
+    // Die Einzelnummer allein (1, 2 …) gibt es in jeder Datei: Erst mit der Sammelnummer ist die Rechnung benannt. Im Belegfeld
+    // trennt „/", weil DATEV dort keinen Doppelpunkt zulässt.
+    const nr = z.einzel_rechnungsnummer ? [z.abrechnung?.rechnungsnummer, z.einzel_rechnungsnummer].filter(Boolean) : [];
     push(z.betrag_eur, e.geldkonten.bank, e.erloeskonten.gkv, String(z.datum).slice(0, 10),
-      String(z.einzel_rechnungsnummer || ''), `${label}${z.einzel_rechnungsnummer ? ' RE ' + z.einzel_rechnungsnummer : ''}`, kostVon(z.business_id));
+      nr.join('/'), `${label}${nr.length ? ' RE ' + nr.join(':') : ''}`, kostVon(z.business_id));
   }
 
   return out.sort((a, b) => a.datum.localeCompare(b.datum) || a.belegfeld1.localeCompare(b.belegfeld1));

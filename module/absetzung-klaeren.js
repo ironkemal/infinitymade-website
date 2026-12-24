@@ -44,6 +44,8 @@ export const betragRueckfrage = (meldung) => ({
   title: 'Hat die Kasse nichts bezahlt?', message: meldung, confirmText: 'Ja, nichts bezahlt', cancelText: 'Abbrechen',
 });
 
-/** Die neue Datei gilt, der alte Beleg steht aber noch auf „abgesetzt". @param {any} json @returns {string} '' = nichts zu melden */
+const NACH_ERSTELLEN = ['ALTER_BELEG_NICHT_MARKIERT', 'BELEGNUMMER_OFFEN'];
+/** Die neue Datei gilt, aber etwas ist noch zu tun: Der alte Beleg steht noch auf „abgesetzt", oder eine Belegnummer wurde nicht
+ * gespeichert. @param {any} json @returns {string} '' = nichts zu melden */
 export const altBelegWarnung = (json) =>
-  (Array.isArray(json?.warnungen) ? json.warnungen : []).find((/** @type {any} */ w) => w?.code === 'ALTER_BELEG_NICHT_MARKIERT')?.text || '';
+  (Array.isArray(json?.warnungen) ? json.warnungen : []).filter((/** @type {any} */ w) => NACH_ERSTELLEN.includes(w?.code)).map((/** @type {any} */ w) => w.text).join(' ');

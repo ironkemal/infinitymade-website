@@ -44,7 +44,7 @@ export function createDatevRouter({ supabase }) {
           .eq('owner_id', tenantId).gte('created_at', von.von).lt('created_at', bis.bisExklusiv)
           .order('beleg_nr', { ascending: true }).range(a, z)),
         alleSeiten((a, z) => supabase.from('abrechnung_zahlung')
-          .select('art, betrag_eur, datum, einzel_rechnungsnummer, business_id')
+          .select('art, betrag_eur, datum, einzel_rechnungsnummer, business_id, abrechnung:abrechnung_id (rechnungsnummer)')
           .eq('owner_id', tenantId).gte('datum', from).lte('datum', to)
           .order('id', { ascending: true }).range(a, z)),
       ]);

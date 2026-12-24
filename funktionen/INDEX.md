@@ -3,7 +3,7 @@
 > Üretim: 2026-12-24 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**8389 fonksiyon** (8257 JS · 105 bash · 27 ps1) · 986 dosya · 41 sidebar modülü
+**8395 fonksiyon** (8263 JS · 105 bash · 27 ps1) · 987 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -160,53 +160,56 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 16 — `uebernimmSlot()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `uebernimmSlot()` — [module/warteliste-nachruecker.js:295](module/warteliste-nachruecker.js#L295-L347) · 53 satır · bookings:insert
 
-### `prescriptions` — 14 bağımsız yazma yolu
+### `prescriptions` — 15 bağımsız yazma yolu
 
 **Yol 1 — `loeseVerknuepfung()`** · Ekran: _UI yolu çözülemedi_
-- `verknuepfeVerordnungen()` — [api-backend/billing/api/abrechnung.routes.js:1054](api-backend/billing/api/abrechnung.routes.js#L1054-L1063) · 10 satır · prescriptions:update
-- `loeseVerknuepfung()` — [api-backend/billing/api/abrechnung.routes.js:1069](api-backend/billing/api/abrechnung.routes.js#L1069-L1079) · 11 satır · prescriptions:update
+- `verknuepfeVerordnungen()` — [api-backend/billing/api/abrechnung.routes.js:1055](api-backend/billing/api/abrechnung.routes.js#L1055-L1064) · 10 satır · prescriptions:update
+- `loeseVerknuepfung()` — [api-backend/billing/api/abrechnung.routes.js:1070](api-backend/billing/api/abrechnung.routes.js#L1070-L1080) · 11 satır · prescriptions:update
 
 **Yol 2 — `nimmZurueck()`** · Ekran: _UI yolu çözülemedi_
-- `nimmZurueck()` — [api-backend/billing/api/abrechnung.routes.js:5305](api-backend/billing/api/abrechnung.routes.js#L5305-L5328) · 24 satır · prescriptions:update
+- `nimmZurueck()` — [api-backend/billing/api/abrechnung.routes.js:5348](api-backend/billing/api/abrechnung.routes.js#L5348-L5371) · 24 satır · prescriptions:update
 
 **Yol 3 — `createExternAbgerechnetRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createExternAbgerechnetRouter()` — [api-backend/billing/api/extern-abgerechnet.routes.js:71](api-backend/billing/api/extern-abgerechnet.routes.js#L71-L203) · 133 satır · prescriptions:update
 
-**Yol 4 — `kostentraegerIkZurueckschreiben()`** · Ekran: _UI yolu çözülemedi_
+**Yol 4 — `schreibeBelegnummernFest()`** · Ekran: _UI yolu çözülemedi_
+- `schreibeBelegnummernFest()` — [api-backend/billing/utils/belegnummer-festschreiben.js:18](api-backend/billing/utils/belegnummer-festschreiben.js#L18-L33) · 16 satır · prescriptions:update
+
+**Yol 5 — `kostentraegerIkZurueckschreiben()`** · Ekran: _UI yolu çözülemedi_
 - `kostentraegerIkZurueckschreiben()` — [api-backend/billing/utils/kostentraeger-frisch.js:154](api-backend/billing/utils/kostentraeger-frisch.js#L154-L177) · 24 satır · prescriptions:update
 
-**Yol 5 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
+**Yol 6 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L845) · 731 satır · prescriptions:delete
 
-**Yol 6 — `createDokumentMailRouter()`** · Ekran: _UI yolu çözülemedi_
+**Yol 7 — `createDokumentMailRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createDokumentMailRouter()` — [api-backend/routes/dokument-mail.js:126](api-backend/routes/dokument-mail.js#L126-L516) · 391 satır · prescriptions:update
 
-**Yol 7 — `kassiereZuzahlung()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
+**Yol 8 — `kassiereZuzahlung()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `kassiereZuzahlung()` — [dashboard.js:5765](dashboard.js#L5765-L5837) · 73 satır · prescriptions:update
 - `flipAbrechnungStatus()` — [dashboard.js:6877](dashboard.js#L6877-L6910) · 34 satır · prescriptions:update
 
-**Yol 8 — `storniereZuzahlung()`** · Ekran: _UI yolu çözülemedi_
+**Yol 9 — `storniereZuzahlung()`** · Ekran: _UI yolu çözülemedi_
 - `storniereZuzahlung()` — [dashboard.js:5840](dashboard.js#L5840-L5908) · 69 satır · prescriptions:update
 
-**Yol 9 — `triggerStorno()`** · Ekran: _UI yolu çözülemedi_
+**Yol 10 — `triggerStorno()`** · Ekran: _UI yolu çözülemedi_
 - `triggerStorno()` — [dashboard.js:13756](dashboard.js#L13756-L13816) · 61 satır · prescriptions:update
 
-**Yol 10 — `downloadDmrzForInvoice()`** · Ekran: _UI yolu çözülemedi_
+**Yol 11 — `downloadDmrzForInvoice()`** · Ekran: _UI yolu çözülemedi_
 - `downloadDmrzForInvoice()` — [module/rechnung-dmrz.js:111](module/rechnung-dmrz.js#L111-L189) · 79 satır · prescriptions:update
 
-**Yol 11 — `pruefeVerordnungsfortschritt()`** · Ekran: _UI yolu çözülemedi_
+**Yol 12 — `pruefeVerordnungsfortschritt()`** · Ekran: _UI yolu çözülemedi_
 - `pruefeVerordnungsfortschritt()` — [module/sitzungsfortschritt.js:134](module/sitzungsfortschritt.js#L134-L208) · 75 satır · prescriptions:update
 - `zaehler()` — [module/sitzungsfortschritt.js:137](module/sitzungsfortschritt.js#L137-L179) · 43 satır · prescriptions:update
 
-**Yol 12 — `speichereEinheiten()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
+**Yol 13 — `speichereEinheiten()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `speichereEinheiten()` — [module/verordnung-einheiten.js:187](module/verordnung-einheiten.js#L187-L207) · 21 satır · prescriptions:update
 
-**Yol 13 — `w()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
+**Yol 14 — `w()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `w()` — [module/verordnung-import.js:394](module/verordnung-import.js#L394-L1051) · 658 satır · prescriptions:update
 - `oeffneVerordnungImport()` — [module/verordnung-import.js:775](module/verordnung-import.js#L775-L1050) · 276 satır · prescriptions:update
 - `senden()` — [module/verordnung-import.js:972](module/verordnung-import.js#L972-L1047) · 76 satır · prescriptions:update
 
-**Yol 14 — `betragNullsetzen()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
+**Yol 15 — `betragNullsetzen()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `betragNullsetzen()` — [module/zuzahlung-befreiung.js:454](module/zuzahlung-befreiung.js#L454-L465) · 12 satır · prescriptions:update
 
 ### `leads` — 11 bağımsız yazma yolu
@@ -395,7 +398,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `verworfeneNummerFesthalten()` — [api-backend/billing/api/verworfen.js:127](api-backend/billing/api/verworfen.js#L127-L179) · 53 satır · abrechnung:insert
 
 **Yol 4 — `downloadAbrechnungFile()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `downloadAbrechnungFile()` — [module/abrechnung-detail.js:891](module/abrechnung-detail.js#L891-L914) · 24 satır · abrechnung:update
+- `downloadAbrechnungFile()` — [module/abrechnung-detail.js:926](module/abrechnung-detail.js#L926-L949) · 24 satır · abrechnung:update
 
 ### `employee_services` — 4 bağımsız yazma yolu
 
@@ -629,8 +632,8 @@ fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyru�
 ## En çok yazılan tablolar
 
 - `profiles` — 38 ayrı fonksiyon yazıyor
+- `prescriptions` — 20 ayrı fonksiyon yazıyor
 - `bookings` — 20 ayrı fonksiyon yazıyor
-- `prescriptions` — 19 ayrı fonksiyon yazıyor
 - `ops_customers` — 15 ayrı fonksiyon yazıyor
 - `leads` — 13 ayrı fonksiyon yazıyor
 - `prescription_sessions` — 9 ayrı fonksiyon yazıyor
@@ -661,7 +664,7 @@ Bunları birleştirme — birleştirilecek olsaydı zaten tek dosya olurdu.
 - `dgStamm()` — [api-backend/billing/api/verordnung-status.routes.js:135](api-backend/billing/api/verordnung-status.routes.js#L135-L139) — Spiegel von `dgWurzel()` in `module/verordnung-regeln
 - `empfaengerSnapshot()` — [api-backend/lib/rechnung-snapshot.js:86](api-backend/lib/rechnung-snapshot.js#L86-L107) — Spiegel von module/bg-angaben
 - `extractSpiegelHinweis()` — [tools/funktionskarte-shell.mjs:74](tools/funktionskarte-shell.mjs#L74-L98) — Spiegel von" / "Identisch mit")
-- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:515](api-backend/billing/api/abrechnung.routes.js#L515-L521) — Spiegel von module/beleg-druck
+- `fehlendePflichtangaben()` — [api-backend/billing/api/abrechnung.routes.js:516](api-backend/billing/api/abrechnung.routes.js#L516-L522) — Spiegel von module/beleg-druck
 - `fehlendePflichtangaben()` — [module/beleg-druck.js:64](module/beleg-druck.js#L64-L70) — Identisch mit `fehlendePflichtangaben()` im Backend — beim Ändern beide
 - `istEchteUebersetzung()` — [api-backend/billing/zaa/anwenden.js:17](api-backend/billing/zaa/anwenden.js#L17-L20) — identisch mit dem Dateitext (z
 - `kartenIkNormalisieren()` — [module/krankenkasse-suche.js:169](module/krankenkasse-suche.js#L169-L172) — Spiegel von `kartenIkNormalisieren()` in `api-backend/lib/rezept-felder
@@ -691,7 +694,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `$` — attendance.js:10 · module/anamnese.js:94 · module/branding-ui.js:31 · module/heilmittel-zeilen-ui.js:29 · module/kiosk.js:76 · module/podo-vorgeschichte-form.js:88 · module/rechnung-zahlungseingang.js:573 · module/ueber.js:52 · module/verordnung-einheiten.js:545 · module/verordnung-podo.js:85 · module/verordnung-pruefen-knopf.js:44 · module/zuzahlung-korrektur.js:225 · ops/app.js:143 · tools/browser-probe/abwesenheit-rechte-probe.mjs:50 · widget/booking-widget.js:25
 - `lauf` — api-backend/lib/status.js:119 · module/verordnung-detail.js:1081 · module/verordnung-podo.js:1151 · sosyal/erzeuge.mjs:68 · tools/browser-probe/anamnese-ablauf-probe.mjs:256 · tools/browser-probe/geteilte-ansicht-probe.mjs:12 · tools/browser-probe/geteilte-ansicht-rest-probe.mjs:12 · tools/browser-probe/v205-leiste.mjs:20 · tools/browser-probe/v209b-dokumente.mjs:14 · tools/browser-probe/v212b-suche.mjs:8 · tools/browser-probe/v505-kalender.mjs:13 · tools/browser-probe/v602-handlungsbedarf.mjs:8 · tools/browser-probe/v6b03-geld.mjs:7 · tools/kostentraeger-check.mjs:315 · tools/quellen-waechter.mjs:233
 - `zeichne` — module/abrechnung-auswahl.js:881 · module/abrechnungsstatus.js:643 · module/anamnese.js:914 · module/einrichtung-ring.js:44 · module/fahrtenbuch-ansicht.js:173 · module/freie-zeiten-wahl.js:62 · module/mahnwesen-ansicht.js:249 · module/offene-posten.js:186 · module/paket-abo.js:170 · module/patienten-einwilligung.js:556 · module/patienten-import.js:394 · module/raum-auswahl.js:181 · module/rezeptinfo-geld.js:533 · module/textbausteine.js:191 · module/verordnung-liste.js:97
-- `r2` — api-backend/billing/api/abrechnung.routes.js:2988 · api-backend/billing/api/begleitzettel-neu.routes.js:24 · api-backend/billing/api/statistik.routes.js:297 · api-backend/billing/api/zuzahlung.routes.js:53 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1115 · api-backend/billing/preise/resolver.js:50 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:143 · api-backend/billing/zuzahlung/korrektur.js:17 · api-backend/billing/zuzahlung/quittung-betrag.js:12 · api-backend/billing/zuzahlung/verordnung-soll.js:44 · module/abrechnung-verlauf.js:132 · module/zuzahlung-rechnen.js:42
+- `r2` — api-backend/billing/api/abrechnung.routes.js:2987 · api-backend/billing/api/begleitzettel-neu.routes.js:24 · api-backend/billing/api/statistik.routes.js:297 · api-backend/billing/api/zuzahlung.routes.js:53 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1115 · api-backend/billing/preise/resolver.js:50 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:143 · api-backend/billing/zuzahlung/korrektur.js:17 · api-backend/billing/zuzahlung/quittung-betrag.js:12 · api-backend/billing/zuzahlung/verordnung-soll.js:44 · module/abrechnung-verlauf.js:132 · module/zuzahlung-rechnen.js:42
 - `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/blog/freigabe.mjs:62 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:388 · tools/quellen-waechter.mjs:445 · tools/rechtekonzept.mjs:94 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
 - `leer` — api-backend/billing/dta/auftragsdatei.js:67 · api-backend/billing/offene-posten/offene-posten.js:182 · api-backend/lib/terminerinnerung-job.js:27 · module/anamnese-beschwerden.js:46 · module/fahrtenbuch-ansicht.js:63 · module/fahrtenbuch-regeln.js:315 · module/fussbefund-archiv.js:200 · module/mitarbeiter-tagesplan.js:17 · module/sitzungsplan.js:114 · module/startseite-handlungsbedarf-karte.js:9 · module/verordnung-pruefung.js:105 · ops/ekip.js:84 · sosyal/yayinci/yayinci.mjs:60
 - `norm` — api-backend/lib/leistungen-einmalig.js:16 · katalog-suche.js:423 · module/anamnese-beschwerden.js:150 · module/anfrage-bearbeiten.js:241 · module/einstellungen-nav.js:171 · module/patienten-import.js:118 · module/termin-aktionen.js:610 · ops/cmdk.js:60 · ops/tools/regroup.mjs:77 · tools/bekci-ajan/mevzuat-adim.mjs:37 · tools/daten-seiten/pruefen.mjs:41 · tools/pruefstand-zitate.mjs:26 · tools/redesign-smoke.mjs:51
