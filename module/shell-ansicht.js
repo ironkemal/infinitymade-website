@@ -13,6 +13,8 @@ import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
+/** @type {Record<string, string>} */
+const KURZ_DIREKT = { settings: 'Einstell.', calendar: 'Kalender', warteliste: 'Warten', verordnungen: 'Verordn.', fahrtenbuch: 'Fahrten' };
 let instanz = null;
 
 export function montiereShellansicht(k) {
@@ -99,7 +101,8 @@ export function montiereShellansicht(k) {
           node.title = lang;
         } else {
           if (!node.title) node.title = node.textContent.trim();
-          if (node.dataset.panel === 'settings') node.dataset.kurz = 'Einstell.';
+          const kurz = node.parentElement === nav && KURZ_DIREKT[node.dataset.panel];   // 72-px-Leiste: lange Namen direkter Einträge
+          if (kurz) node.dataset.kurz = kurz;
         }
       } else {
         const original = originale.get(node);

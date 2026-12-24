@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-24",
- "dateien": 959,
- "funktionen": 8106,
+ "dateien": 960,
+ "funktionen": 8108,
  "module": [
   "abrechnung",
   "anamnese",
@@ -100720,6 +100720,7 @@
     "hasModuleAccess",
     "loadModulePermissions",
     "loadVisibilityMatrix",
+    "menueFuerPerson",
     "parse",
     "push",
     "switchPanel",
@@ -227583,13 +227584,38 @@
    ]
   },
   {
+   "name": "holeInsBild",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-auswahl.js",
+   "start": 61,
+   "end": 68,
+   "lines": 8,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "verdrahteAuswahl"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "verdrahteAuswahl",
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-auswahl.js",
-   "start": 62,
-   "end": 95,
-   "lines": 34,
+   "start": 76,
+   "end": 115,
+   "lines": 40,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -227601,6 +227627,7 @@
    "domRender": false,
    "calls": [
     "anwenden",
+    "holeInsBild",
     "markiere",
     "panelOffen"
    ],
@@ -227616,8 +227643,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-auswahl.js",
-   "start": 69,
-   "end": 84,
+   "start": 83,
+   "end": 98,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -230106,7 +230133,8 @@
     "(datei) dashboard.js",
     "loadScheduleBookings",
     "rasterZeichnen",
-    "renderDayView"
+    "renderDayView",
+    "renderWoche"
    ],
    "modules": [
     "abrechnung",
@@ -230489,8 +230517,8 @@
    "lang": "js",
    "file": "module/kalender-woche.js",
    "start": 46,
-   "end": 70,
-   "lines": 25,
+   "end": 69,
+   "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -230729,8 +230757,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 60,
-   "end": 70,
+   "start": 59,
+   "end": 69,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -230799,8 +230827,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 79,
-   "end": 86,
+   "start": 78,
+   "end": 85,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -230863,8 +230891,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 89,
-   "end": 96,
+   "start": 88,
+   "end": 95,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -230929,8 +230957,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 99,
-   "end": 101,
+   "start": 98,
+   "end": 100,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -230994,8 +231022,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 109,
-   "end": 130,
+   "start": 108,
+   "end": 129,
    "lines": 22,
    "spiegelHinweis": null,
    "tables": [],
@@ -231060,9 +231088,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 152,
-   "end": 391,
-   "lines": 240,
+   "start": 151,
+   "end": 393,
+   "lines": 243,
    "spiegelHinweis": null,
    "tables": [
     "bookings"
@@ -231091,6 +231119,7 @@
     "mitDeckkraft",
     "parseNameMitGeburt",
     "pixelFuerMinute",
+    "rasterStunden",
     "termineDesStandorts",
     "verteileWochenkarten",
     "wochenTage",
@@ -231148,8 +231177,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 169,
-   "end": 179,
+   "start": 168,
+   "end": 178,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -262605,6 +262634,72 @@
    ]
   },
   {
+   "name": "menueFuerPerson",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/menue-mitarbeiter.js",
+   "start": 29,
+   "end": 35,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "hatRecht"
+   ],
+   "calledBy": [
+    "renderSidebar"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "messGrenze",
    "kind": "function",
    "lang": "js",
@@ -263651,7 +263746,8 @@
    ],
    "calledBy": [
     "createOffenePostenRouter",
-    "hasModuleAccess"
+    "hasModuleAccess",
+    "menueFuerPerson"
    ],
    "modules": [
     "abrechnung",
@@ -330811,9 +330907,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 18,
-   "end": 132,
-   "lines": 115,
+   "start": 20,
+   "end": 135,
+   "lines": 116,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -330873,8 +330969,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 26,
-   "end": 30,
+   "start": 28,
+   "end": 32,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -330969,8 +331065,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 28,
-   "end": 30,
+   "start": 30,
+   "end": 32,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -331045,8 +331141,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 32,
-   "end": 62,
+   "start": 34,
+   "end": 64,
    "lines": 31,
    "spiegelHinweis": null,
    "tables": [],
@@ -331122,8 +331218,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 33,
-   "end": 62,
+   "start": 35,
+   "end": 64,
    "lines": 30,
    "spiegelHinweis": null,
    "tables": [],
@@ -331197,8 +331293,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 35,
-   "end": 62,
+   "start": 37,
+   "end": 64,
    "lines": 28,
    "spiegelHinweis": null,
    "tables": [],
@@ -331272,9 +331368,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/shell-ansicht.js",
-   "start": 82,
-   "end": 120,
-   "lines": 39,
+   "start": 84,
+   "end": 123,
+   "lines": 40,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -482362,7 +482458,8 @@
     "(datei) dashboard.js",
     "loadScheduleBookings",
     "rasterZeichnen",
-    "renderDayView"
+    "renderDayView",
+    "renderWoche"
    ],
    "modules": [
     "abrechnung",
@@ -536624,7 +536721,7 @@
     "module/leiste-flyout.js:29",
     "module/podo-behandlungstag-regel.js:33",
     "module/schublade-neu.js:39",
-    "module/shell-ansicht.js:26",
+    "module/shell-ansicht.js:28",
     "tools/browser-probe/verwerfen-probe.mjs:24"
    ],
    "aynalar": []
@@ -536633,7 +536730,7 @@
    "name": "anwenden",
    "orte": [
     "module/einstellungen-nav.js:329",
-    "module/kalender-auswahl.js:69",
+    "module/kalender-auswahl.js:83",
     "module/rechnung-steuer.js:304",
     "module/schublade-neu.js:42",
     "module/tageszentrale-raster.js:85",
@@ -536708,7 +536805,7 @@
     "module/erst-checkin.js:28",
     "module/patient-notizen.js:23",
     "module/patient-termine.js:163",
-    "module/shell-ansicht.js:28",
+    "module/shell-ansicht.js:30",
     "module/verordnung-fristen-laden.js:89"
    ],
    "aynalar": []
@@ -536836,7 +536933,7 @@
    "orte": [
     "module/paket-abo.js:214",
     "module/raum-streifen.js:189",
-    "module/shell-ansicht.js:82",
+    "module/shell-ansicht.js:84",
     "module/termin-konflikte.js:70",
     "module/verordnung-podo.js:1072"
    ],
@@ -537352,7 +537449,7 @@
    "name": "kurz",
    "orte": [
     "api-backend/routes/sondertag-mitteilung.js:155",
-    "module/kalender-woche.js:169",
+    "module/kalender-woche.js:168",
     "module/verordnung-ansicht.js:23",
     "ops/pakete.js:11"
    ],
@@ -539243,7 +539340,7 @@
   {
    "name": "gruppeVon",
    "orte": [
-    "module/shell-ansicht.js:32",
+    "module/shell-ansicht.js:34",
     "tools/browser-probe/v205-leiste.mjs:17"
    ],
    "aynalar": []
@@ -541142,7 +541239,7 @@
    "name": "zwei",
    "orte": [
     "module/datum.js:38",
-    "module/kalender-woche.js:60"
+    "module/kalender-woche.js:59"
    ],
    "aynalar": []
   }

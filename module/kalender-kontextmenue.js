@@ -35,7 +35,7 @@
 
 import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261216a1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
-import { verdrahteAuswahl } from './kalender-auswahl.js?v=20261020';
+import { verdrahteAuswahl } from './kalender-auswahl.js?v=20261224m1';
 
 /** Behälter der drei Ansichten. Sie bleiben über das Neuzeichnen bestehen. */
 const BEHAELTER_IDS = ['dvColsWrap', 'wvColsWrap', 'monthGrid'];

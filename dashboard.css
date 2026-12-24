@@ -2057,24 +2057,23 @@ textarea {
 
 /* Wochenansicht, „Alle Mitarbeiter": eine Tagesspalte zeigt mehrere
    Mitarbeiter gemischt, ein Vollflächen-Balken würde auch die Termine der
-   anwesenden Kollegen verdecken — deshalb nur ein schmaler Hinweis. Absolut
-   positioniert (nicht im Fluss): sonst schiebt er das Raster gegenüber der
-   Zeitleiste nach unten, die denselben Hinweis nicht bekommt. */
-.wv-col-abwesend-hinweis {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  font-size: 10px;
+   anwesenden Kollegen verdecken — deshalb eine zweite Zeile im Spaltenkopf.
+   Der Kopf behält seine 44 px, das Raster bleibt an der Zeitleiste. */
+.week-view-grid .dv-col-header:has(.wv-kopf-abwesend) {
+  flex-wrap: wrap;
+  align-content: center;
+}
+.wv-kopf-abwesend {
+  order: 1; /* hinter dem Sondertag-Etikett (module/sondertag.js) */
+  flex: 0 0 100%;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--text-muted);
-  text-align: center;
-  padding: 1px 4px;
-  background: rgba(148, 163, 184, 0.25);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
-  z-index: 2;
 }
 
 /* ── Tagesansicht: vergangene Zeit verblasst + Live-"Jetzt"-Linie ── */
