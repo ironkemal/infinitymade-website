@@ -520,6 +520,8 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 
   #panel-calendar #dayViewGrid #dvColsWrap > .dv-col { min-width: 160px; }
   #dayViewGrid .dv-now-line { z-index: 7; }
+  /* Tablet: sieben Tage nebeneinander statt am Freitag abgeschnitten (module/kalender-woche.js). */
+  @media (min-width: 700px) and (max-width: 1100px) { #weekViewGrid { --wv-spur: 94px; } }
   #dvTimeCol .dv-slot:first-child .dv-time-label { top: 2px; }
 
   #panel-calendar :is(.dv-booking-block, .wv-booking-block) {

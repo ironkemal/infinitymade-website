@@ -54,6 +54,20 @@ export function markiere(bloecke, id) {
 }
 
 /**
+ * Schiebt den markierten Termin waagerecht ins Bild, falls er verdeckt ist („nearest“: sonst passiert nichts).
+ * @param {Iterable<Element>} bloecke
+ * @returns {boolean} ob es einen sichtbaren markierten Block gab
+ */
+export function holeInsBild(bloecke) {
+  for (const el of bloecke) {
+    if (!el.getClientRects().length) continue;   // andere Ansicht, ausgeblendet
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return true;
+  }
+  return false;
+}
+
+/**
  * Einmal aufrufen, wenn die Kalenderbehälter im DOM stehen.
  * `selektor` und `behaelterIds` kommen aus kalender-kontextmenue.js, damit es
  * nur EINE Liste dessen gibt, was als Termin zählt.
@@ -85,11 +99,17 @@ export function verdrahteAuswahl({ selektor, behaelterIds, panelId = 'bkActionMo
 
   const panel = /** @type {HTMLElement | null} */ (document.getElementById(panelId));
   if (panel) {
+    let warOffen = panelOffen(panel);
     new MutationObserver(() => {
-      if (gewaehlt != null && !panelOffen(panel)) {
+      const offen = panelOffen(panel);
+      if (gewaehlt != null && !offen) {
         gewaehlt = null;
         anwenden();
       }
+      // Der Seitenbereich macht den Kalender schmaler: Auf dem Tablet lag ein Termin am Freitag danach
+      // außerhalb des sichtbaren Rasters. Erst im nächsten Bild messen, dann steht die neue Breite.
+      if (offen && !warOffen) requestAnimationFrame(() => holeInsBild(document.querySelectorAll(`.${AUSWAHL_KLASSE}`)));
+      warOffen = offen;
     }).observe(panel, { attributes: true, attributeFilter: ['style', 'hidden'] });
   }
 }

@@ -12,9 +12,11 @@ import { createKundenBetreiberRouter } from '../kundenbereich/betreiber.js';
 const BASIS = 'https://praxura.de';
 const POSTFACH = 'kontakt@praxura.de';
 
+const mailAn = () => Boolean(process.env.SMTP_HOST);
+
 /** @param {any} m */
 async function sende(m) {
-  if (!process.env.SMTP_HOST) { console.error('[kundenbereich] mail', 'SMTP_FEHLT'); return false; } // sonst fällt der Ausfall niemandem auf
+  if (!mailAn()) { console.error('[kundenbereich] mail', 'SMTP_FEHLT'); return false; } // sonst fällt der Ausfall niemandem auf
   const { html, text } = renderePraxuraMail({ praxis: 'Praxura', titel: m.titel, anrede: m.anrede, absaetze: m.absaetze, boxZeilen: m.zeilen, aktionen: m.aktion ? [m.aktion] : [], werbefreierFuss: true });
   await createSMTPTransport({ requireTLS: true }).sendMail(baueMailOptionen({ from: getMailFrom(), to: m.an, replyTo: POSTFACH, subject: m.betreff.replace(/[\r\n]+/g, ' '), html, text, autoSubmitted: true }));
   return true;
@@ -22,6 +24,6 @@ async function sende(m) {
 
 /** Vor dem allgemeinen JSON-Parser einhängen: beide Router lesen den Body selbst. @param {import('express').Express} app */
 export function haengeKundenbereichEin(app) {
-  app.use('/api/kunden', createKundenRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, lizenzLesen: createLizenzLeser(), betreiberMail: POSTFACH }));
+  app.use('/api/kunden', createKundenRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, mailAn, lizenzLesen: createLizenzLeser(), betreiberMail: POSTFACH }));
   app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, rolle: (r) => requireCockpitRole(r) }));
 }

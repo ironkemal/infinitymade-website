@@ -15,7 +15,7 @@ const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200, 65)]).to
 function fakeOps(uhr = () => new Date()) {
   /** @type {Record<string, any[]>} */ const t = {};
   /** @type {Map<string, Buffer>} */ const dateien = new Map();
-  let nr = 1000;
+  let nr = 1000; const schalter = { logAus: false };
   const from = (/** @type {string} */ name) => {
     const zeilen = (t[name] ||= []);
     /** @type {any} */ const q = { f: [], art: 'select', spalten: null, wert: null, eins: false };
@@ -23,6 +23,7 @@ function fakeOps(uhr = () => new Date()) {
       const passt = zeilen.filter((z) => q.f.every((/** @type {any} */ f) => f(z)));
       let aus = passt;
       if (q.art === 'insert') {
+        if (name === 'ops_kunden_log' && schalter.logAus) return { data: null, error: { code: '57014' } };
         const z = { id: randomUUID(), created_at: new Date().toISOString(), ausgeblendet_am: null, benutzt_at: null, gesperrt_bis: null, fehlversuche: 0, ...(name === 'ops_kunden_zugaenge' ? { status: 'eingeladen' } : {}), ...(name === 'ops_kunden_kuendigungen' ? { status: 'eingegangen' } : {}), ...(name === 'ops_tickets' ? { ticket_no: ++nr } : {}), ...q.wert };
         const doppelt = (name === 'ops_kunden_zugaenge' && zeilen.some((a) => a.email === z.email)) || (name === 'ops_kunden_rechnungen' && zeilen.some((a) => a.rechnungs_nr === z.rechnungs_nr))
           || (name === 'ops_kunden_kuendigungen' && zeilen.some((a) => a.customer_id === z.customer_id && a.art === z.art && a.status === 'eingegangen'));
@@ -37,7 +38,7 @@ function fakeOps(uhr = () => new Date()) {
     const api = {
       select: (/** @type {string} */ s) => { q.spalten = s; return api; }, insert: (/** @type {any} */ w) => { q.art = 'insert'; q.wert = w; return api; },
       update: (/** @type {any} */ w) => { q.art = 'update'; q.wert = w; return api; }, delete: () => { q.art = 'delete'; return api; },
-      eq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] === v); return api; }, neq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] !== v); return api; },
+      eq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] === v); return api; }, in: (/** @type {string} */ k, /** @type {any[]} */ v) => { q.f.push((/** @type {any} */ z) => v.includes(z[k])); return api; }, neq: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] !== v); return api; },
       is: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => (z[k] ?? null) === v); return api; }, gt: (/** @type {string} */ k, /** @type {any} */ v) => { q.f.push((/** @type {any} */ z) => z[k] > v); return api; },
       order: (/** @type {string} */ k, /** @type {any} */ o) => { q.sort = [k, o.ascending]; return api; }, limit: () => api,
       maybeSingle: () => { q.eins = true; return api; }, single: () => { q.eins = true; return api; },
@@ -45,13 +46,13 @@ function fakeOps(uhr = () => new Date()) {
     };
     return api;
   };
-  return { t, dateien, from,
+  return { t, dateien, from, schalter,
     rpc: async (/** @type {string} */ _n, /** @type {any} */ { p_zugang }) => { const z = t.ops_kunden_zugaenge.find((a) => a.id === p_zugang); if (++z.fehlversuche >= 5) { z.fehlversuche = 0; z.gesperrt_bis = new Date(uhr().getTime() + 9e5).toISOString(); } return { data: null, error: null }; },
     storage: { from: () => ({ upload: async (/** @type {string} */ p, /** @type {Buffer} */ b) => { dateien.set(p, b); return { error: null }; }, download: async (/** @type {string} */ p) => ({ data: dateien.has(p) ? new Blob([/** @type {any} */ (dateien.get(p))]) : null, error: null }), remove: async (/** @type {string[]} */ p) => { p.forEach((x) => dateien.delete(x)); } }) } };
 }
 
 async function aufbau() {
-  const stand = { rolle: 'founder', mailFehler: false, jetzt: new Date('2027-03-01T10:00:00Z') };
+  const stand = { rolle: 'founder', mailFehler: false, mailAn: true, jetzt: new Date('2027-03-01T10:00:00Z') };
   const ops = fakeOps(() => stand.jetzt);
   /** @type {any[]} */ const mails = [];
   const A = randomUUID(), B = randomUUID(), hash = await hashePasswort('richtig-langes-passwort');
@@ -60,8 +61,8 @@ async function aufbau() {
   ops.t.ops_kunden_zugaenge = [A, B].map((id, i) => ({ id: randomUUID(), customer_id: id, email: `${'ab'[i]}@example.invalid`, name: `Person ${'AB'[i]}`, status: 'aktiv', passwort_hash: hash, fehlversuche: 0, gesperrt_bis: null }));
   const mail = async (/** @type {any} */ m) => { if (stand.mailFehler) throw Object.assign(new Error(`SMTP ${m.an}`), { code: 'EAUTH' }); mails.push(m); return true; };
   const app = express();
-  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
-  app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1' }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
+  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, mailAn: () => stand.mailAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
+  app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1', role: stand.rolle }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
   const server = app.listen(0); await new Promise((ok) => server.once('listening', ok));
   const port = /** @type {any} */ (server.address()).port;
   const ruf = async (/** @type {string} */ methode, /** @type {string} */ weg, /** @type {any} */ { body, cookie, kopf = {}, roh } = {}) => {
@@ -213,4 +214,60 @@ test('Ordner bleibt umziehbar: kein process.env, kein Produkt-Supabase', () => {
     assert.doesNotMatch(code, /process\.env|supabase-js/, d);
     for (const [, ziel] of code.matchAll(/from '([^']+)'/g)) assert.match(ziel, /^(express|node:crypto|\.\/[a-z]+\.js|\.\.\/lib\/support-phi-sperre\.js)$/, `${d}: ${ziel}`);
   }
+});
+
+test('Link von Hand: nur wenn die Mail nicht ging, nur mit Eintrag, einmal gültig', async () => {
+  const u = await aufbau(); const alt = console.error; console.error = () => {};
+  try {
+    const person = u.ops.t.ops_kunden_zugaenge[0], weg = `/api/cockpit/kunden/${u.A}/zugaenge`;
+    const gut = await u.ruf('POST', `${weg}/${person.id}/passwort-link`);
+    assert.equal(gut.json.gesendet, true); assert.equal('link' in gut.json, false, 'ging die Mail raus, sieht Ops den Link nie');
+
+    u.stand.mailFehler = true;
+    const neu = await u.ruf('POST', weg, { body: { email: 'neu@example.invalid', name: 'Neu' } });
+    assert.deepEqual([neu.status, neu.json.gesendet, neu.json.linkFuer, neu.json.linkStunden], [201, false, 'neu@example.invalid', 168]);
+    assert.ok(u.ops.t.ops_kunden_log.some((l) => l.aktion === 'ops_link_gezeigt:m1' && l.zugang_id === neu.json.id));
+
+    const vonHand = await u.ruf('POST', `${weg}/${person.id}/passwort-link`);
+    assert.equal(vonHand.json.linkStunden, 24);
+    assert.equal((await u.login('a')).status, 200, 'das alte Passwort gilt, bis das neue gesetzt ist');
+    const token = vonHand.json.link.split('#token=')[1];
+    const setzen = () => u.ruf('POST', '/api/kunden/passwort-setzen', { body: { token, passwort: 'ganz-neues-passwort' } });
+    assert.deepEqual([(await setzen()).status, (await setzen()).status], [200, 400]);
+    assert.equal((await u.login('a')).status, 401);
+    assert.ok((await u.ruf('GET', `/api/cockpit/kunden/${u.A}`)).json.zugaenge.find((z) => z.id === person.id).passwort_at !== undefined);
+
+    assert.equal((await u.ruf('POST', `${weg}/${neu.json.id}/passwort-link`)).status, 409, 'nur für aktive Zugänge');
+    u.ops.schalter.logAus = true;
+    assert.equal('link' in (await u.ruf('POST', `${weg}/${person.id}/passwort-link`)).json, false, 'ohne Eintrag kein Link');
+    u.stand.rolle = 'sales';
+    assert.equal((await u.ruf('POST', `${weg}/${person.id}/passwort-link`)).status, 403);
+  } finally { console.error = alt; u.zu(); }
+});
+
+test('Teilstorno lässt die Rechnung offen, erst der volle Betrag storniert sie', async () => {
+  const u = await aufbau();
+  try {
+    const weg = `/api/cockpit/kunden/${u.A}/rechnungen`, r = (/** @type {any} */ b) => u.ruf('POST', weg, { body: { datum: '2027-02-10', pdf: PDF, ...b } });
+    const nr = (await r({ nummer: 'R-1', betragCent: 1000 })).json.id, status = () => u.ops.t.ops_kunden_rechnungen.find((x) => x.id === nr).status;
+    assert.equal((await r({ nummer: 'S-1', betragCent: 400, art: 'storno', stornoZu: nr })).status, 201); assert.equal(status(), 'offen');
+    assert.deepEqual([(await r({ nummer: 'S-2', betragCent: 601, art: 'storno', stornoZu: nr })).json.error, status()], ['STORNO_ZU_HOCH', 'offen']);
+    assert.equal((await r({ nummer: 'S-3', betragCent: 600, art: 'storno', stornoZu: nr })).status, 201); assert.equal(status(), 'storniert');
+  } finally { u.zu(); }
+});
+
+test('Passwort vergessen: ohne Mailversand kein neuer Link; Eingeladene kommen selbst weiter', async () => {
+  const u = await aufbau();
+  try {
+    const bitte = (/** @type {string} */ email) => u.ruf('POST', '/api/kunden/passwort-vergessen', { body: { email } });
+    u.stand.mailAn = false;
+    assert.deepEqual([(await bitte('a@example.invalid')).text, (await bitte('gibt-es-nicht@example.invalid')).text], Array(2).fill('{"ok":true,"mailAus":true}'));
+    await new Promise((ok) => setTimeout(ok, 30));
+    assert.equal((u.ops.t.ops_kunden_tokens || []).length, 0, 'ein von Hand gesendeter Link bleibt gültig');
+    u.stand.mailAn = true;
+    u.ops.t.ops_kunden_zugaenge[0].status = 'eingeladen'; u.ops.t.ops_kunden_zugaenge[1].status = 'gesperrt';
+    assert.equal((await bitte('a@example.invalid')).text, (await bitte('b@example.invalid')).text);
+    await new Promise((ok) => setTimeout(ok, 30));
+    assert.deepEqual(u.mails.map((m) => m.an), ['a@example.invalid']);
+  } finally { u.zu(); }
 });

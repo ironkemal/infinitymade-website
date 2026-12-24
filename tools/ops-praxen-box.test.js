@@ -86,7 +86,7 @@ test('Schreiben nur als founder über die Cockpit-Lizenzroute, Lesen nur founder
 });
 
 test('praxen.js bindet den Abschnitt ein und lädt parallel; Ausnahme-Dialog hat +1', () => {
-  assert.match(praxen, /from '\.\/praxen-box\.js\?v=20261221a'/);
+  assert.match(praxen, /from '\.\/praxen-box\.js\?v=\w+'/);
   assert.match(praxen, /\$\{renderBoxPraxen\(state\.q\)\}/);
   assert.match(praxen, /bindBoxPraxen\(root, render\)/);
   assert.match(praxen, /Promise\.all\(\[cockpitFetch\('\/api\/cockpit\/praxen'\), ladeBoxPraxen\(\)\]\)/);

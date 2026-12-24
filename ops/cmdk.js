@@ -1,7 +1,7 @@
 // Praxura Cockpit — Befehlspalette (Strg/⌘ K): springen, Praxis finden, Aktion starten.
-import { sb, $, esc, showView, canAccessView } from './app.js?v=20261204b';
-import { t, setLang } from './i18n.js?v=20261221a';
-import { icon, openLeadModal, openLeadDrawer, openLogModal } from './crm.js?v=20261204b';
+import { sb, $, esc, showView, canAccessView } from './app.js?v=20261224c';
+import { t, setLang } from './i18n.js?v=20261224c';
+import { icon, openLeadModal, openLeadDrawer, openLogModal } from './crm.js?v=20261224c';
 
 const NAV = [
   ['cockpit', 'home', 'nav.today'], ['pipeline', 'pipeline', 'nav.pipeline'], ['calendar', 'calendar', 'nav.calendar'],

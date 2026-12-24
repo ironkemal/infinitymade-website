@@ -1,8 +1,9 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
-import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261204b';
-import { t, onLangChange } from './i18n.js?v=20261221a';
-import { mountKundenbereich } from './kundenbereich.js?v=20261223a';
-import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261208p1';
+import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261224c';
+import { t, onLangChange } from './i18n.js?v=20261224c';
+import { ALL_STAGES as STAGES } from './crm.js?v=20261224c';
+import { mountKundenbereich } from './kundenbereich.js?v=20261224c';
+import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261224c';
 import {
   getCustomers,
   getKiUsage,
@@ -10,7 +11,7 @@ import {
   createTrialAccount,
   sendPasswordReset,
   extendTrial,
-} from './cockpit-api.js?v=20261204b';
+} from './cockpit-api.js?v=20261224c';
 import {
   SETUP_VARIANTS,
   STEP_STATUSES,
@@ -19,12 +20,12 @@ import {
   readGateFieldValue,
   validateStepGate,
   computeFlowProgress,
-} from './onboarding-tree.js?v=20261204b';
+} from './onboarding-tree.js?v=20261224c';
 import {
   openQuoteModal,
   openPriceCatalogModal,
   calcQuotePreview,
-} from './quotes.js?v=20261204b';
+} from './quotes.js?v=20261224c';
 
 const FACHBEREICHE = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 
@@ -59,12 +60,11 @@ function normalizeFachbereich(v) {
 
 const canEditPractice = (role = myRole()) => role === 'founder' || role === 'sales' || role === 'tech';
 const MODES = ['saas', 'box', 'hybrid'];
-const STAGES = ['lead', 'demo', 'onboarding', 'aktiv', 'risiko', 'gekuendigt'];
 const BILLING_MODES = ['pilot_frei', 'stripe', 'rechnung'];
 const BILLING_CYCLES = ['monthly', 'annual'];
 const VAT_MODES = ['kleinunternehmer_19', 'ust_19'];
 const PAYMENT_STATUSES = ['ok', 'trial', 'past_due', 'paused', 'canceled'];
-const DRAWER_TABS = ['stammdaten', 'onboarding', 'billing', 'ki_notes'];
+const DRAWER_TABS = ['stammdaten', 'onboarding', 'billing', 'kundenbereich', 'ki_notes'];
 
 let crmRows = [];
 let billingMap = new Map();
@@ -1803,7 +1803,7 @@ function renderCustomers() {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
     closeDrawer();
-    const crm = await import('./crm.js?v=20261204b');
+    const crm = await import('./crm.js?v=20261224c');
     crm.openLeadDrawer(id);
   });
   $('#cNewBtn', root)?.addEventListener('click', () => openPracticeModal(null));

@@ -2,14 +2,14 @@
 // Seite je Rolle: ekip-ajan.js. Liest ops_ekip_durum / ops_ekip_kayitlar / ops_ekip_komutlar, schreibt ausschließlich über die RPC ops_ekip_komut_ver (ops/schema-ekip.sql).
 // Der Assistent holt Befehle alle 10 Sekunden ab. „Angefordert“ und „ausgeführt“ sind deshalb zwei Zustände.
 // Die Sätze zu einem Vorgang (neden, uyarilar) schickt der Assistent fertig auf Türkisch, wie in Telegram.
-import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261204b';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261221a';
-import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261223a';
+import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261224c';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261224c';
+import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261224c';
 
 extendDict('de', {
-  'ek.title': 'KI-Ekip', 'ek.sub': 'Was der Assistent gerade tut. Er schreibt Entwürfe, senden kannst nur du.', 'ek.refresh': 'Aktualisieren',
+  'ek.title': 'KI-Ekip', 'ek.sub': 'Was das KI-Ekip gerade tut. Es schreibt Entwürfe, senden kannst nur du.', 'ek.refresh': 'Aktualisieren',
   'ek.stop': 'Alles anhalten', 'ek.start': 'Weiterlaufen lassen', 'ek.running': 'Läuft', 'ek.stopped': 'Angehalten', 'ek.silent': 'Keine Verbindung',
-  'ek.b.none': 'Der Assistent ist noch nicht verbunden. Sobald er auf dem Server läuft, erscheint hier sein Stand.', 'ek.b.setup': 'Die Tabellen für diese Ansicht fehlen noch (schema-ekip.sql im SQL Editor ausführen).', 'ek.b.load': 'Stand konnte nicht geladen werden: {m}',
+  'ek.n.title': 'Noch nicht gestartet', 'ek.n.what': 'Das KI-Ekip hat sich noch nie vom Server gemeldet. Hier ist nichts kaputt: Es liest keine E-Mail und kostet nichts, solange es nicht eingerichtet ist.', 'ek.n.start': 'Zum Starten in Claude schreiben: „KI-Ekip auf dem Server einrichten“. Von dir braucht es dabei den Telegram-Bot, den Zugriff auf das Postfach und den KI-Schlüssel.', 'ek.n.then': 'Danach siehst du hier, was auf dich wartet, fertige Entwürfe und die KI-Kosten.', 'ek.n.roles': 'Das übernimmt es dann', 'ek.b.setup': 'Die Tabellen für diese Ansicht fehlen noch (schema-ekip.sql im SQL Editor ausführen).', 'ek.b.load': 'Stand konnte nicht geladen werden: {m}',
   'ek.b.silent': 'Seit {n} Minuten kein Lebenszeichen. Knöpfe wirken erst, wenn er wieder da ist, und verfallen nach 15 Minuten. Notbremse: /kapat in Telegram.', 'ek.b.stopped': 'Angehalten. E-Mails warten, nichts geht an die KI.', 'ek.b.stoppedTg': 'In Telegram angehalten. Weiter geht es nur dort mit /ac.', 'ek.b.part': 'Gestört: {p}',
   'ek.k.open': 'Wartet auf dich', 'ek.k.openSub': '{n} in der Schlange', 'ek.k.mail': 'E-Mails in 24 Stunden', 'ek.k.mailSub': 'Postfach gelesen {t}', 'ek.k.never': 'noch nie', 'ek.k.draft': 'Entwürfe heute', 'ek.k.draftSub': 'Grenze {n} am Tag', 'ek.k.cost': 'KI-Kosten heute', 'ek.k.costSub': 'Grenze {l} · Monat {m}',
   'ek.jobs': 'Vorgänge', 'ek.f.open': 'Wartet auf dich', 'ek.f.queue': 'In Arbeit', 'ek.f.done': 'Erledigt', 'ek.f.allRoles': 'Alle Rollen', 'ek.empty.open': 'Nichts wartet auf dich.', 'ek.empty.queue': 'Die Schlange ist leer.', 'ek.empty.done': 'In den letzten 14 Tagen nichts.',
@@ -27,7 +27,7 @@ extendDict('de', {
 extendDict('tr', {
   'ek.title': 'YZ Ekibi', 'ek.sub': 'Ekip şu an ne yapıyor. Taslağı o yazar, göndermeyi yalnız sen yaparsın.', 'ek.refresh': 'Yenile',
   'ek.stop': 'Hepsini durdur', 'ek.start': 'Yeniden başlat', 'ek.running': 'Çalışıyor', 'ek.stopped': 'Durduruldu', 'ek.silent': 'Ses yok',
-  'ek.b.none': 'Ekip henüz bağlı değil. Sunucuda çalışmaya başlayınca durumu burada görünür.', 'ek.b.setup': 'Bu ekranın tabloları henüz yok (schema-ekip.sql, SQL Editor\'de çalıştırılacak).', 'ek.b.load': 'Durum okunamadı: {m}',
+  'ek.n.title': 'Henüz başlatılmadı', 'ek.n.what': 'YZ Ekibi sunucudan hiç haber vermedi. Bozuk bir şey yok: kurulana kadar hiçbir mail okumaz, masraf yapmaz.', 'ek.n.start': 'Başlatmak için Claude\'a yaz: „YZ Ekibini sunucuya kur“. O sırada senden Telegram botu, posta kutusu izni ve YZ anahtarı istenecek.', 'ek.n.then': 'Sonra burada seni bekleyen işleri, hazır taslakları ve YZ masrafını görürsün.', 'ek.n.roles': 'O zaman şunları üstlenir', 'ek.b.setup': 'Bu ekranın tabloları henüz yok (schema-ekip.sql, SQL Editor\'de çalıştırılacak).', 'ek.b.load': 'Durum okunamadı: {m}',
   'ek.b.silent': '{n} dakikadır ses yok. Düğmeler ancak geri gelince işler, 15 dakikada düşer. Acil fren: Telegram\'da /kapat.', 'ek.b.stopped': 'Durduruldu. Mailler sırada bekliyor, hiçbiri yapay zekâya gitmiyor.', 'ek.b.stoppedTg': 'Telegram\'dan durduruldu. Yalnız oradan /ac ile açılır.', 'ek.b.part': 'Arızalı: {p}',
   'ek.k.open': 'Seni bekleyen', 'ek.k.openSub': '{n} iş sırada', 'ek.k.mail': 'Son 24 saatte mail', 'ek.k.mailSub': 'Kutu okundu: {t}', 'ek.k.never': 'henüz hiç', 'ek.k.draft': 'Bugünkü taslak', 'ek.k.draftSub': 'Günlük sınır {n}', 'ek.k.cost': 'Bugünkü YZ masrafı', 'ek.k.costSub': 'Sınır {l} · Bu ay {m}',
   'ek.jobs': 'İşler', 'ek.f.open': 'Seni bekleyen', 'ek.f.queue': 'Yapılıyor', 'ek.f.done': 'Biten', 'ek.f.allRoles': 'Bütün roller', 'ek.empty.open': 'Seni bekleyen iş yok.', 'ek.empty.queue': 'Sırada iş yok.', 'ek.empty.done': 'Son 14 günde biten iş yok.',
@@ -45,7 +45,7 @@ extendDict('tr', {
 extendDict('en', {
   'ek.title': 'AI crew', 'ek.sub': 'What the assistant is doing. It writes drafts; only you can send.', 'ek.refresh': 'Refresh',
   'ek.stop': 'Stop everything', 'ek.start': 'Resume', 'ek.running': 'Running', 'ek.stopped': 'Stopped', 'ek.silent': 'No signal',
-  'ek.b.none': 'The assistant is not connected yet. Its state appears here once it runs on the server.', 'ek.b.setup': 'The tables for this view are missing (run schema-ekip.sql in the SQL editor).', 'ek.b.load': 'Could not load the state: {m}',
+  'ek.n.title': 'Not started yet', 'ek.n.what': 'The AI crew has never reported in from the server. Nothing is broken: it reads no email and costs nothing until it is set up.', 'ek.n.start': 'To start it, write to Claude: “Set up the AI crew on the server”. You will be asked for the Telegram bot, mailbox access and the AI key.', 'ek.n.then': 'After that you will see here what is waiting for you, finished drafts and the AI cost.', 'ek.n.roles': 'What it will take over', 'ek.b.setup': 'The tables for this view are missing (run schema-ekip.sql in the SQL editor).', 'ek.b.load': 'Could not load the state: {m}',
   'ek.b.silent': 'No signal for {n} minutes. Buttons take effect only when it is back and expire after 15 minutes. Emergency stop: /kapat in Telegram.', 'ek.b.stopped': 'Stopped. Emails wait, nothing goes to the AI.', 'ek.b.stoppedTg': 'Stopped from Telegram. Resume there with /ac.', 'ek.b.part': 'Failing: {p}',
   'ek.k.open': 'Waiting for you', 'ek.k.openSub': '{n} queued', 'ek.k.mail': 'Emails in 24 hours', 'ek.k.mailSub': 'Mailbox read {t}', 'ek.k.never': 'never', 'ek.k.draft': 'Drafts today', 'ek.k.draftSub': 'Limit {n} per day', 'ek.k.cost': 'AI cost today', 'ek.k.costSub': 'Limit {l} · Month {m}',
   'ek.jobs': 'Jobs', 'ek.f.open': 'Waiting for you', 'ek.f.queue': 'In progress', 'ek.f.done': 'Finished', 'ek.f.allRoles': 'All roles', 'ek.empty.open': 'Nothing is waiting for you.', 'ek.empty.queue': 'The queue is empty.', 'ek.empty.done': 'Nothing in the last 14 days.',
@@ -83,10 +83,17 @@ const knopf = (komut, hedef, label, kind = '') => {
 const panel = (titel, inhalt, extra = '') => `<section class="ck-panel"><div class="ck-panel-head"><h3>${esc(titel)}</h3>${extra}</div>${inhalt}</section>`;
 const leer = (k) => `<p class="empty">${esc(t(k))}</p>`;
 
+/** Noch nie ein Lebenszeichen: sagen, was fehlt und was es später tut. Keine Zähler, keine Beispieldaten. */
+function nochNicht() {
+  const satz = (r) => t(`ea.d.${r}`).split(/(?<=\.) /)[0];
+  return `<section class="ck-panel"><div class="ck-panel-head"><h3>${esc(t('ek.n.title'))}</h3></div><div class="ek-neu"><p>${esc(t('ek.n.what'))}</p><p>${esc(t('ek.n.start'))}</p><p>${esc(t('ek.n.then'))}</p>
+    <h4>${esc(t('ek.n.roles'))}</h4><dl>${ROLLEN_FOLGE.map((r) => `<div><dt>${esc(rolle(r))}</dt><dd>${esc(satz(r))}</dd></div>`).join('')}</dl></div></section>`;
+}
+
 function banner() {
   const b = (art, m) => `<div class="ck-banner ck-banner-${art}" role="status">${esc(m)}</div>`;
   if (s.fehler) return b('warn', s.fehler);
-  if (!s.stand) return b('info', t('ek.b.none'));
+  if (!s.stand) return nochNicht();
   const v = s.stand.veri; const teile = Object.entries(v.parcalar || {}).filter(([, k]) => k).map(([n, k]) => `${n} (${k})`);
   return (minuten() >= STILL_MIN ? b('warn', t('ek.b.silent', { n: minuten() })) : '')
     + (v.kapali ? b('warn', t(v.kapatan === 'telegram' ? 'ek.b.stoppedTg' : 'ek.b.stopped')) : '')
@@ -226,7 +233,7 @@ function binden(el) {
     if (fach) { s.fach[s.seite] = fach; s.wahl[s.seite] = null; render(); await textLaden(); return; }
     if (kayit) { s.wahl[s.seite] = kayit; render(); if (s.schmal) $('#eaLese')?.scrollIntoView({ block: 'start' }); await textLaden(); return; }
     if (zurueck) { s.wahl[s.seite] = null; render(); return; }
-    if (kunde) { (await import('./customers.js?v=20261223a')).openCustomerById(kunde); return; }
+    if (kunde) { (await import('./customers.js?v=20261224c')).openCustomerById(kunde); return; }
     if (b.dataset.ek === 'unut') { confirmDialog(t('ea.forget'), t('ea.forget.q'), () => { befehl('unut', b.dataset.hedef); }); return; }
     if (b.dataset.filter) { s.filter = b.dataset.filter; render(); return; }
     if (b.dataset.auf) { const id = Number(b.dataset.auf); if (!s.offen.delete(id)) s.offen.add(id); render(); return; }

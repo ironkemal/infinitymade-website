@@ -145,10 +145,18 @@ jobs:
             --data-urlencode "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
             --data-urlencode "text=$MSG"
 
-      - name: Bekçi-Ajan anstoßen (nur Review nötig, nur wenn eingeschaltet)
-        # tools/bekci-ajan/SPEC.md — der Agent prüft den Fall gegen die Vertragstexte
-        # und entscheidet mit doppelter Naht (XML + Vertragstext) oder fragt Kemal.
-        if: steps.check.outputs.needs_review == 'true' && vars.BEKCI_AJAN == 'an'
+  agent-anstossen:
+    # Eigener Job, damit preise-check (npm ci, npm test) ohne `actions: write` bleibt
+    # (S-91). Hier läuft kein Repo-Code, nur der eine Aufruf.
+    # tools/bekci-ajan/SPEC.md — der Agent prüft den Fall gegen die Vertragstexte
+    # und entscheidet mit doppelter Naht (XML + Vertragstext) oder fragt Kemal.
+    needs: preise-check
+    if: needs.preise-check.outputs.needs_review == 'true' && vars.BEKCI_AJAN == 'an'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Bekçi-Ajan anstoßen
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run bekci-ajan.yml --repo "${{ github.repository }}" -f bekci=preise -f eylem=yeni

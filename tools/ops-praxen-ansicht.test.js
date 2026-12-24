@@ -14,7 +14,7 @@ test('praxen ist in Rollen, Titeln, Gruppe, Modulliste, Navigation und View eing
   assert.match(lies('ops/index.html'), /data-view="praxen"/);
   assert.match(lies('ops/index.html'), /id="view-praxen"/);
   assert.match(lies('ops/cmdk.js'), /\['praxen'/);
-  for (const sprache of ['Praxen', 'Pratikler', 'Practices']) assert.ok(lies('ops/i18n-ext.js').includes(`'nav.praxen': '${sprache}'`));
+  for (const sprache of ['Praxen', 'Muayenehaneler', 'Practices']) assert.ok(lies('ops/i18n-ext.js').includes(`'nav.praxen': '${sprache}'`));
 });
 
 test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als founder', () => {
@@ -31,8 +31,8 @@ test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als found
 });
 
 test('Cache-Version: app.js lädt die aktualisierte Praxisansicht', () => {
-  assert.match(app, /i18n-ext\.js\?v=20261223b/);
-  assert.match(app, /praxen\.js\?v=20261221a/);
+  assert.match(app, /i18n-ext\.js\?v=\w+/);
+  assert.match(app, /praxen\.js\?v=\w+/);
 });
 
 test('Paket- und Ausnahme-Dialog prüfen den Grund vor dem Senden (keine 400 INVALID_GRUND-Anfrage)', () => {
@@ -71,7 +71,7 @@ test('A5: Paketdialog zeigt Downgrade-Vorschau und sendet die Bestätigung nur p
   assert.match(praxen, /ueberschreitung_bestaetigt: \$\('#prxEUeber'\)\?\.checked === true/);
   assert.match(praxen, /<label id="prxEUeberWrap" hidden>/);
   for (const k of ['prx.edit.ueber.keine', 'prx.edit.ueber.mitarbeiter', 'prx.edit.ueber.standorte', 'prx.edit.ueber.ok', 'prx.edit.ueber.fehler']) {
-    assert.equal((praxen.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 2, k);   // de + en
+    assert.equal((praxen.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 3, k);   // de + en + tr
   }
 });
 

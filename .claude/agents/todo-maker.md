@@ -130,8 +130,8 @@ Ham girdi ~500 satırdan uzunsa (toplantı dökümü neredeyse her zaman öyledi
 
 ```bash
 agy -p "$(cat C:/tmp/agy-tasks/<gorev>.md)" \
-    --model gemini-3.1-pro-high \
-    --dangerously-skip-permissions \
+    --model gemini-4-hydrogen-medium \
+    --mode accept-edits \
     --output-format json \
     --print-timeout 20m
 ```
@@ -151,10 +151,12 @@ agy -p "$(cat C:/tmp/agy-tasks/<gorev>.md)" \
 
 | Aşama | Model | Neden |
 |---|---|---|
-| Transkript → ham aksiyon listesi | `gemini-3.1-pro-high` | Uzun bağlam, ucuz, kayıp az |
-| Alıntı/rakam çıkarma, bölüm bulma | `gemini-3.6-flash-high` | Mekanik arama |
-| Para/hukuk/§302 dokunan kartın gövdesi | `claude-sonnet-4-6` | Flash bu projede sessiz hata üretti |
-| Kalite kontrol (soğuk, ayrı worker) | `gemini-3.1-pro-high` | Yazan doğrulamaz |
+| Transkript → ham aksiyon listesi | `gemini-4-hydrogen-medium` | Uzun bağlam, ucuz |
+| Alıntı/rakam çıkarma, bölüm bulma | `gemini-4-hydrogen-low` | Mekanik arama |
+| Para/hukuk/§302 dokunan kartın gövdesi | `gemini-4-hydrogen-high` + **sen satır satır oku** | Hızlı modeller bu projede sessiz hata üretti |
+| Kalite kontrol (soğuk, ayrı worker) | `gemini-4-hydrogen-high` | Yazan doğrulamaz |
+
+Model adı bulunamazsa `agy models` ile bak. Neon yalnız Hydrogen yetmezse, Carbon seçilmez.
 
 **Paralelleştirme:** transkripti konu bloklarına böl (satır aralığı vererek), her bloğu
 ayrı worker'a ver, en fazla 4 paralel. Blok sınırlarını sen belirle — `grep -n` ile konu

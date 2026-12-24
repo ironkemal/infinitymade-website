@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markiere, panelOffen, verdrahteAuswahl, AUSWAHL_KLASSE } from './kalender-auswahl.js';
+import { markiere, panelOffen, verdrahteAuswahl, holeInsBild, AUSWAHL_KLASSE } from './kalender-auswahl.js';
 
 function block(id) {
   const klassen = new Set();
@@ -46,4 +46,12 @@ test('panelOffen: gleiche Regel wie isBkActionOpen()', () => {
 
 test('verdrahteAuswahl: ohne DOM kein Fehler', () => {
   assert.doesNotThrow(() => verdrahteAuswahl({ selektor: '.x', behaelterIds: [] }));
+});
+
+test('holeInsBild: nimmt den sichtbaren Block, nicht den der ausgeblendeten Ansicht', () => {
+  const gescrollt = [];
+  const el = (name, sichtbar) => ({ getClientRects: () => (sichtbar ? [1] : []), scrollIntoView: (o) => gescrollt.push([name, o.inline]) });
+  assert.equal(holeInsBild([el('tag', false), el('woche', true)]), true);
+  assert.deepEqual(gescrollt, [['woche', 'nearest']]);
+  assert.equal(holeInsBild([]), false);
 });

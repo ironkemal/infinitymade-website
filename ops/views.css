@@ -222,6 +222,16 @@ button.bar-row { cursor: pointer; } button.bar-row:hover { background: var(--hov
 }
 
 /* KI-Ekip */
+.ek-neu { padding: 14px 16px; max-width: 980px; }
+.ek-neu p { margin: 0 0 8px; max-width: 70ch; }
+.ek-neu h4 { margin: 18px 0 8px; font-size: 13px; }
+.ek-neu dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 24px; margin: 0; }
+.ek-neu dt { font-weight: 600; font-size: 13px; }
+.ek-neu dd { margin: 2px 0 0; font-size: 13px; color: var(--text-dim); }
+#dKundenbereich .ck-mini-row + .ck-mini-row { border-top: 1px solid var(--line); padding-top: 8px; }
+.kb-mehr > summary { list-style: none; cursor: pointer; }
+.kb-mehr > summary::-webkit-details-marker { display: none; }
+.kb-mehr[open] > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ek-filter { padding-top: 12px; }
 .ek-filter .search { width: auto; }
 .ek-tab td { vertical-align: top; }
@@ -317,3 +327,6 @@ td.ek-akt .btn + .btn { margin-left: 6px; }
   .ea-post .seg-btn, .ea-lese .btn { min-height: 40px; }
   .ea-daten > div { grid-template-columns: 104px minmax(0, 1fr); }
 }
+
+/* Telefon: Titel und Knöpfe untereinander, sonst bleibt für den Text nur eine schmale Spalte. */
+@media (max-width: 640px) { .ck-head { flex-direction: column; align-items: stretch; gap: 10px; } }

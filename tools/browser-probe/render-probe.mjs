@@ -29,7 +29,7 @@ const d = await page.evaluate(() => {
     blockRand: bloecke[0] ? getComputedStyle(bloecke[0]).borderLeftColor : null,
     monatsZellen: q('.month-cell').length,
     monatsPillen: q('.month-event-pill').length,
-    wvAbwesendHinweis: [...q('.wv-col-abwesend-hinweis')].map(el => el.textContent),
+    wvAbwesendHinweis: [...q('.wv-kopf-abwesend')].map(el => el.textContent),
     monatAbwesendBadges: [...q('.month-absent-badge')].map(el => el.textContent),
     gruppen: [...q('#servicesGrid .srv-gruppe')].map(s => s.dataset.typ),
     zeilen: q('#servicesGrid tbody tr').length,

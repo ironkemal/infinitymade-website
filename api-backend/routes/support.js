@@ -1136,7 +1136,9 @@ export function createSupportRouter({
               { label: 'Ticket-Nr.', wert: `#${ticket.ticket_no}` },
               { label: 'Bearbeitet von', wert: staffName },
             ],
-            hinweis: 'Sie können auf diese E-Mail direkt antworten oder im Bereich „Feedback & Support“ in Ihrer Praxura-Anwendung eine Rückmeldung senden.',
+            hinweis: ticket.source === 'portal'
+              ? 'Antworten können Sie direkt auf diese E-Mail oder im Kundenbereich unter „Support“: https://praxura.de/kundenbereich'
+              : 'Sie können auf diese E-Mail direkt antworten oder im Bereich „Feedback & Support“ in Ihrer Praxura-Anwendung eine Rückmeldung senden.',
           });
           const mailOptions = baueMailOptionen({
             from,

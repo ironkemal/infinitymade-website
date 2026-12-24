@@ -33,7 +33,7 @@
  * nicht (Konsey 2026-08-13).
  */
 
-import { WV_SLOT_PX } from './kalender-raster.js?v=20261021p';
+import { WV_SLOT_PX, rasterStunden } from './kalender-raster.js?v=20261021p';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20260914';
@@ -47,9 +47,8 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 
-/** Erster und letzter angezeigter Zeitpunkt — identisch zur Tagesansicht. */
+/** Rasteranfang, solange kein Termin der Woche früher liegt (`rasterStunden`, wie in der Tagesansicht). */
 const START_STUNDE = 8;
-const END_STUNDE = 20;
 const DAY_NAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 // Schnelles Blättern: nur der neueste Zeichenlauf darf nach einer Antwort
@@ -96,8 +95,8 @@ export function wochenTage(dateStr) {
 }
 
 /** Pixelabstand vom oberen Rand für einen Zeitpunkt innerhalb des Rasters. */
-export function pixelFuerMinute(minuteDesTages) {
-  return ((minuteDesTages - START_STUNDE * 60) / 30) * WV_SLOT_PX;
+export function pixelFuerMinute(minuteDesTages, vonStunde = START_STUNDE) {
+  return ((minuteDesTages - vonStunde * 60) / 30) * WV_SLOT_PX;
 }
 
 /**
@@ -106,13 +105,13 @@ export function pixelFuerMinute(minuteDesTages) {
  * Zeitposition und Buchungsdauer bleiben gleich.
  * @param {object[]} termine
  */
-export function verteileWochenkarten(termine) {
+export function verteileWochenkarten(termine, vonStunde = START_STUNDE) {
   const positionen = termine.map(b => {
     const start = new Date(b.start_time);
     const ende = new Date(b.end_time || b.start_time);
     const startMin = start.getHours() * 60 + start.getMinutes();
     const endeMin = ende.getHours() * 60 + ende.getMinutes();
-    const oben = pixelFuerMinute(startMin);
+    const oben = pixelFuerMinute(startMin, vonStunde);
     const hoehe = Math.max(((endeMin - startMin) / 30) * WV_SLOT_PX, WV_SLOT_PX);
     return { b, start, oben, hoehe };
   }).sort((a, b) => a.oben - b.oben);
@@ -194,19 +193,6 @@ export async function renderWoche({
   const heuteISO = alsISODatum(jetzt);
   const jetztMinute = jetzt.getHours() * 60 + jetzt.getMinutes();
 
-  // ── Zeitleiste links ─────────────────────────────────────────────────────
-  for (let h = START_STUNDE; h < END_STUNDE; h++) {
-    for (let m = 0; m < 60; m += 30) {
-      const feld = document.createElement('div');
-      feld.className = 'dv-slot';
-      const label = document.createElement('div');
-      label.className = 'dv-time-label';
-      label.textContent = `${zwei(h)}:${zwei(m)}`;
-      feld.appendChild(label);
-      timeCol.appendChild(feld);
-    }
-  }
-
   // ── Termine der Woche laden ──────────────────────────────────────────────
   const vonDatum = new Date(tage[0]);
   vonDatum.setHours(0, 0, 0, 0);
@@ -242,6 +228,22 @@ export async function renderWoche({
   });
   if (meins !== laufendeAbfrage) return;
 
+  // ── Zeitleiste links ─────────────────────────────────────────────────────
+  // Erst nach dem Laden: ein Termin um 07:00 lag sonst über dem Rasteranfang
+  // und verschwand hinter dem Spaltenkopf (24.12.2026).
+  const { von, bis } = rasterStunden(bookings);
+  for (let h = von; h < bis; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      const feld = document.createElement('div');
+      feld.className = 'dv-slot';
+      const label = document.createElement('div');
+      label.className = 'dv-time-label';
+      label.textContent = `${zwei(h)}:${zwei(m)}`;
+      feld.appendChild(label);
+      timeCol.appendChild(feld);
+    }
+  }
+
   // ── Sieben Tagesspalten ──────────────────────────────────────────────────
   tage.forEach(tag => {
     const tagISO = alsISODatum(tag);
@@ -264,11 +266,8 @@ export async function renderWoche({
     // ohnehin nur ihn ab — dort reicht derselbe Vollflächen-Balken wie in der
     // Tagesansicht (`.dv-absent`). Bei „Alle" zeigt eine Spalte mehrere
     // Mitarbeiter gemischt; ein Vollflächen-Balken würde dann auch die
-    // Termine der anwesenden Kollegen verdecken — dort nur ein kurzer,
-    // absolut positionierter Hinweis. Absolut und nicht im normalen Fluss,
-    // weil die Zeitleiste links keinen solchen Hinweis bekommt — im Fluss
-    // würde er das Raster gegenüber der Zeitleiste nach unten verschieben
-    // (WV_SLOT_PX-Ausrichtung, siehe Modul-Kopf).
+    // Termine der anwesenden Kollegen verdecken — dort nur eine kurze
+    // zweite Zeile im Spaltenkopf (feste Höhe, das Raster verschiebt sich nicht).
     let tagesAbwesenheitEmp = null;
     let tagesAbwesenheitHinweis = null;
     if (eindeutigerEmp) {
@@ -286,16 +285,18 @@ export async function renderWoche({
     const inner = document.createElement('div');
     inner.className = 'wv-col-slots';
 
+    // Im Spaltenkopf, nicht im Raster: dort lag der Hinweis über dem Namen des ersten Termins.
     if (tagesAbwesenheitHinweis) {
       const hinweis = document.createElement('div');
-      hinweis.className = 'wv-col-abwesend-hinweis';
+      hinweis.className = 'wv-kopf-abwesend';
       hinweis.textContent = tagesAbwesenheitHinweis;
-      inner.appendChild(hinweis);
+      hinweis.title = tagesAbwesenheitHinweis;
+      kopf.appendChild(hinweis);
     }
 
     // Rasterfelder. Sie liegen im normalen Fluss, die Terminblöcke schweben
     // absolut darüber — deshalb werden die Blöcke danach angehängt.
-    for (let h = START_STUNDE; h < END_STUNDE; h++) {
+    for (let h = von; h < bis; h++) {
       for (let m = 0; m < 60; m += 30) {
         const feld = document.createElement('div');
         feld.className = 'dv-slot';
@@ -330,16 +331,17 @@ export async function renderWoche({
       inner.appendChild(balken);
     }
 
-    if (istHeute && jetztMinute >= START_STUNDE * 60 && jetztMinute < END_STUNDE * 60) {
+    if (istHeute && jetztMinute >= von * 60 && jetztMinute < bis * 60) {
       const linie = document.createElement('div');
       linie.className = 'dv-now-line';
-      linie.style.top = pixelFuerMinute(jetztMinute) + 'px';
+      linie.style.top = pixelFuerMinute(jetztMinute, von) + 'px';
       inner.appendChild(linie);
     }
 
     const tagesTermine = (bookings || []).filter(b => b.start_time && b.start_time.startsWith(tagISO));
-    const karten = verteileWochenkarten(tagesTermine);
-    spalte.style.minWidth = `${132 * Math.max(1, ...karten.map(k => k.spuren))}px`;
+    const karten = verteileWochenkarten(tagesTermine, von);
+    // Breite je Spur aus dashboard-feinschliff.css: auf dem Tablet schmaler, damit die ganze Woche passt.
+    spalte.style.minWidth = `calc(var(--wv-spur, 130px) * ${Math.max(1, ...karten.map(k => k.spuren))})`;
 
     karten.forEach(({ b, start, oben, hoehe, spur, spuren }) => {
       const farben = farbeFuer ? farbeFuer(b) : {};

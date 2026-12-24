@@ -165,3 +165,13 @@ test('mitDeckkraft: Kurzform und Grossbuchstaben', () => {
   // die Farbe '#abc22', also etwas voellig anderes.
   assert.equal(mitDeckkraft('#abc'), 'color-mix(in srgb, #abc 13%, transparent)');
 });
+
+test('früher Termin: das Raster beginnt früher, der Termin liegt nie über dem Rasteranfang', () => {
+  const [frueh, spaeter] = verteileWochenkarten([
+    { start_time: '2026-12-21T07:00:00', end_time: '2026-12-21T07:30:00' },
+    { start_time: '2026-12-21T08:00:00', end_time: '2026-12-21T08:30:00' },
+  ], 7);
+  assert.equal(frueh.oben, 0);
+  assert.equal(spaeter.oben, WV_SLOT_PX * 2);
+  assert.equal(pixelFuerMinute(7 * 60, 7), 0);
+});

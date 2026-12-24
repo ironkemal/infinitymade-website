@@ -116,6 +116,19 @@ function aktualisierenHtml() {
   </div>`;
 }
 
+/** Einzige Stelle mit dieser Adresse. Sie steht in ausgelieferten Boxen: `/kundenbereich` nie ohne Weiterleitung umziehen (onprem O-291). */
+export const KUNDENBEREICH_URL = 'https://praxura.de/kundenbereich';
+
+/** Vertrag, Rechnungen, Kündigung liegen bei Praxura, nicht in der Box. Reiner Link ohne Praxisdaten; der Zugang dort ist getrennt. */
+export function kundenbereichHtml(/** @type {{ istInhaber: boolean }} */ { istInhaber }) {
+  if (!istInhaber) return '';
+  return `<div class="settings-section" id="settingsKundenbereichSection"><div class="settings-section-title">Vertrag und Rechnungen</div><div class="settings-section-body">
+    <p style="font-size:14px;color:var(--text-main);margin:0 0 10px;">Vertrag, Rechnungen, Support und Kündigung finden Sie im Kundenbereich auf praxura.de.</p>
+    <a class="btn-ghost" href="${KUNDENBEREICH_URL}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none;">Kundenbereich öffnen</a>
+    <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;">Der Zugang ist getrennt von Ihrer Anmeldung hier. Sie erhalten ihn von uns per E-Mail. Ohne Zugang erreichen Sie uns unter kontakt@praxura.de.</p>
+  </div></div>`;
+}
+
 /**
  * Banner über dem Dashboard — nur für Inhaber:innen und nur, wenn die Lizenz Aufmerksamkeit braucht.
  * @param {any} ent
@@ -158,7 +171,7 @@ export function mountPaketAbo({ istKutu, getEnt, istInhaber, apiBase, getToken, 
     const ent = getEnt();
     const inhaber = istInhaber();
     if (box) {
-      const html = paketAboHtml(paketAboModell(ent), { istInhaber: inhaber });
+      const html = paketAboHtml(paketAboModell(ent), { istInhaber: inhaber }) + kundenbereichHtml({ istInhaber: inhaber });
       box.innerHTML = html;
       box.hidden = !html;
       const knopf = /** @type {HTMLButtonElement|null} */ (box.querySelector('#lizenzAktualisierenBtn'));

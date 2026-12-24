@@ -21,7 +21,7 @@ function h(tag, attr = {}, ...kinder) {
 
 const FEHLER = {
   ANMELDUNG_FEHLGESCHLAGEN: 'E-Mail-Adresse oder Passwort stimmt nicht. Nach mehreren Versuchen ist die Anmeldung 15 Minuten gesperrt.',
-  LINK_UNGUELTIG: 'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordern Sie über „Passwort vergessen“ einen neuen an oder schreiben Sie uns.',
+  LINK_UNGUELTIG: 'Dieser Link ist abgelaufen oder wurde schon benutzt. Haben Sie schon ein Passwort festgelegt, melden Sie sich einfach an. Sonst fordern Sie einen neuen Link an.',
   PASSWORT_ZU_KURZ: 'Das Passwort braucht 12 bis 128 Zeichen.',
   PASSWORT_FALSCH: 'Das bisherige Passwort stimmt nicht.',
   PATIENTENDATEN: 'Ihr Text enthält offenbar Patientendaten (z. B. Versichertennummer oder Geburtsdatum). Bitte entfernen Sie diese. Es wurde nichts gesendet.',
@@ -53,7 +53,7 @@ let meldeUhr;
 function melde(text) { const m = $('meldung'); m.textContent = text; m.hidden = false; clearTimeout(meldeUhr); meldeUhr = setTimeout(() => { m.hidden = true; }, 6000); }
 function zeige(...kinder) { $('inhalt').replaceChildren(...kinder.filter(Boolean)); window.scrollTo(0, 0); }
 const karte = (titel, ...k) => h('section.kb-karte', {}, titel && h('h2', {}, titel), ...k);
-const liste = (paare) => h('dl', {}, paare.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v || '—')]));
+const liste = (paare) => h('dl', {}, paare.filter(([, v]) => v).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])); // Unbekanntes weglassen: ein „—“ sieht nach Fehler aus
 
 /** Offensichtliche Patientendaten schon im Browser abfangen (Server prüft erneut, api-backend/lib/support-phi-sperre.js). */
 const PATIENT = [/(^|[^A-Za-z0-9])[A-Za-z][0-9]{9}(?![0-9])/, /(geb\.?|geboren|geburtsdatum|geburtstag|\*)\s*(am|:|vom)?\s*(\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*\d{2,4}|\d{4}-\d{2}-\d{2})/i];
@@ -71,6 +71,7 @@ function formular(knopf, felder, senden, nebenbei) {
 let nr = 0;
 function feld(name, titel, attr = {}, tag = 'input', kinder = []) { const id = `f${++nr}`; const e = h(tag, { id, name, ...attr }, kinder); if (tag === 'textarea' && attr.value) e.value = attr.value; return [h('label', { for: id }, titel), e]; }
 const passwortNeu = (name = 'neu', titel = 'Neues Passwort (mindestens 12 Zeichen)') => feld(name, titel, { type: 'password', autocomplete: 'new-password', required: true, maxlength: 128 });
+const passwortZeigen = () => h('label.kb-wahl', {}, h('input', { type: 'checkbox', onchange: (e) => { for (const f of e.target.closest('form').querySelectorAll('[autocomplete="new-password"]')) f.type = e.target.checked ? 'text' : 'password'; } }), h('span', {}, 'Passwort anzeigen'));
 const gleich = (a, b) => { if (a !== b) throw Object.assign(new Error('x'), { text: 'Die beiden Passwörter sind nicht gleich.' }); };
 
 // ── Ohne Anmeldung ─────────────────────────────────────────────────────────
@@ -86,13 +87,27 @@ function zeigeLogin(hinweis) {
 }
 function zeigeVergessen() {
   zeige(h('div.kb-schmal', {}, h('h1', {}, 'Passwort vergessen'), karte(null, formular('Link senden', feld('email', 'E-Mail-Adresse', { type: 'email', autocomplete: 'username', required: true }),
-    async (d) => { await api('/passwort-vergessen', { method: 'POST', body: d }); zeigeLogin('Wenn es zu dieser Adresse einen Zugang gibt, haben wir Ihnen einen Link geschickt. Er gilt 60 Minuten.'); },
+    async (d) => {
+      const { mailAus } = await api('/passwort-vergessen', { method: 'POST', body: d });
+      zeigeLogin(mailAus ? 'Den Link für ein neues Passwort können wir gerade nicht automatisch senden. Bitte schreiben Sie uns von Ihrer hinterlegten E-Mail-Adresse an kontakt@praxura.de. Den Link senden wir nur an diese Adresse.'
+        : 'Wenn es zu dieser Adresse einen Zugang gibt, haben wir Ihnen einen Link geschickt. Er gilt 60 Minuten. Nichts angekommen? Bitte auch im Spam-Ordner nachsehen.');
+    },
     h('button.kb-link', { type: 'button', onclick: () => zeigeLogin() }, 'Zurück')))));
 }
 function zeigeSetzen(token) {
   rahmenAus();
-  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Passwort festlegen'), karte(null, formular('Passwort speichern', [passwortNeu(), passwortNeu('nochmal', 'Passwort wiederholen')],
-    async (d) => { gleich(d.neu, d.nochmal); await api('/passwort-setzen', { method: 'POST', body: { token, passwort: d.neu } }); zeigeLogin('Ihr Passwort ist gespeichert. Sie können sich jetzt anmelden.'); }))));
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Passwort festlegen'), karte(null, formular('Passwort speichern', [passwortNeu(), passwortZeigen(), passwortNeu('nochmal', 'Passwort wiederholen')],
+    async (d) => {
+      gleich(d.neu, d.nochmal);
+      try { await api('/passwort-setzen', { method: 'POST', body: { token, passwort: d.neu } }); } catch (e) { if (e.code === 'LINK_UNGUELTIG') return zeigeLinkTot(); throw e; }
+      zeigeLogin('Ihr Passwort ist gespeichert. Melden Sie sich jetzt mit der E-Mail-Adresse an, an die Ihr Link ging.');
+    }))));
+}
+/** Alter oder benutzter Link: nicht noch einmal tippen lassen, sondern den Weg weiter zeigen. */
+function zeigeLinkTot() {
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Dieser Link gilt nicht mehr'), karte(null,
+    h('p', { role: 'alert' }, 'Er ist abgelaufen oder wurde schon benutzt. Haben Sie Ihr Passwort bereits festgelegt, melden Sie sich einfach an. Sonst fordern Sie einen neuen Link an.'),
+    h('div.kb-zeile', {}, h('button.kb-btn', { type: 'button', onclick: zeigeVergessen }, 'Neuen Link anfordern'), h('button.kb-btn.kb-btn--still', { type: 'button', onclick: () => zeigeLogin() }, 'Anmelden')))));
 }
 
 // ── Bereiche ───────────────────────────────────────────────────────────────
@@ -137,8 +152,12 @@ const ladeKnopf = (weg, name) => h('button.kb-btn.kb-btn--still', { type: 'butto
 
 async function rechnungen() {
   const { rechnungen: r } = await api('/rechnungen');
-  const status = (x) => (x.art === 'storno' ? ['Stornorechnung', ''] : x.status === 'bezahlt' ? [`Bezahlt am ${datum(x.bezahlt_am)}`, '.kb-status--gut'] : x.status === 'storniert' ? ['Storniert', ''] : [x.faellig_am ? `Offen, fällig am ${datum(x.faellig_am)}` : 'Offen', '.kb-status--offen']);
-  zeige(h('h1', {}, 'Rechnungen'), karte(null, r.length ? h('ul.kb-liste', {}, r.map((x) => { const [s, k] = status(x); return h('li', {}, h('span.kb-haupt', {}, `Nr. ${x.rechnungs_nr} · ${euro(x.betrag_cent)}`, h('small', {}, `${datum(x.rechnungsdatum)}${x.zeitraum ? ` · ${x.zeitraum}` : ''}`)), h(`span.kb-status${k}`, {}, s), ladeKnopf(`/rechnungen/${x.id}/pdf`, `Rechnung-${x.rechnungs_nr}`)); })) : h('p', {}, 'Noch keine Rechnungen. Neue Rechnungen erscheinen hier automatisch.')));
+  const heute = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
+  const faellig = (x) => (!x.faellig_am ? ['Offen', ''] : x.faellig_am < heute ? [`Überfällig seit ${datum(x.faellig_am)}`, '.kb-status--offen'] : [`Offen, fällig am ${datum(x.faellig_am)}`, '']);
+  const nummer = (x) => (x.art === 'storno' ? `Stornorechnung ${x.rechnungs_nr}${r.some((a) => a.id === x.storno_zu) ? ` zu Rechnung ${r.find((a) => a.id === x.storno_zu).rechnungs_nr}` : ''}` : `Nr. ${x.rechnungs_nr}`);
+  const status = (x) => (x.art === 'storno' ? ['', ''] : x.status === 'bezahlt' ? [`Bezahlt am ${datum(x.bezahlt_am)}`, '.kb-status--gut'] : x.status === 'storniert' ? ['Storniert', ''] : faellig(x));
+  const spaet = r.some((x) => x.art === 'rechnung' && x.status === 'offen' && x.faellig_am && x.faellig_am < heute);
+  zeige(h('h1', {}, 'Rechnungen'), spaet && h('p.kb-leise', {}, 'Schon bezahlt? Dann ist Ihre Zahlung bei uns nur noch nicht eingetragen, und Sie müssen nichts tun.'), karte(null, r.length ? h('ul.kb-liste', {}, r.map((x) => { const [s, k] = status(x); return h('li', {}, h('span.kb-haupt', {}, `${nummer(x)} · ${euro(x.art === 'storno' ? -x.betrag_cent : x.betrag_cent)}`, h('small', {}, `${datum(x.rechnungsdatum)}${x.zeitraum ? ` · ${x.zeitraum}` : ''}`)), s && h(`span.kb-status${k}`, {}, s), ladeKnopf(`/rechnungen/${x.id}/pdf`, `Rechnung-${x.rechnungs_nr}`)); })) : h('p', {}, 'Noch keine Rechnungen. Neue Rechnungen erscheinen hier automatisch.')));
 }
 async function dokumente() {
   const { dokumente: d } = await api('/dokumente');
@@ -166,7 +185,7 @@ async function ticket(id) {
 
 async function vertrag() {
   const v = ich.vertrag;
-  zeige(h('h1', {}, 'Vertrag'), karte('Vertragsdaten', liste([['Praxis', ich.praxis.name], ['Paket', paket()], ['Behandelnde', v.behandler], ['Zahlweise', { monthly: 'monatlich', yearly: 'jährlich' }[v.zahlweise]], ['Übergabe am', v.uebergabeAm && datum(v.uebergabeAm)], ['Lizenz gültig bis', lizenz()], ['AVV unterzeichnet am', v.avvUnterzeichnetAm && datum(v.avvUnterzeichnetAm)]])),
+  zeige(h('h1', {}, 'Vertrag'), karte('Vertragsdaten', liste([['Praxis', ich.praxis.name], ['Paket', paket()], ['Behandelnde', v.behandler], ['Zahlweise', { monthly: 'monatlich', annual: 'jährlich' }[v.zahlweise]], ['Übergabe am', v.uebergabeAm && datum(v.uebergabeAm)], ['Lizenz gültig bis', lizenz()], ['AVV unterzeichnet am', v.avvUnterzeichnetAm && datum(v.avvUnterzeichnetAm)]])),
     ich.sepa && karte('SEPA-Lastschrift', liste([['Mandatsreferenz', ich.sepa.referenz], ['Unterzeichnet am', ich.sepa.unterzeichnetAm && datum(ich.sepa.unterzeichnetAm)], ['Konto', ich.sepa.ibanEnde && `endet auf ${ich.sepa.ibanEnde}`]])),
     ich.kuendigung ? karte('Kündigung', liste([['Eingegangen am', `${zeit(ich.kuendigung.eingegangenAm)} Uhr`], ['Art', ich.kuendigung.art], ['Vertragsende', ich.kuendigung.ende ? datum(ich.kuendigung.ende) : 'teilen wir Ihnen per E-Mail mit']]))
       : karte('Vertrag kündigen', h('p', {}, 'Sie können hier oder per E-Mail an kontakt@praxura.de kündigen.'), h('div.kb-zeile', {}, h('button.kb-btn.kb-btn--still', { type: 'button', onclick: kuendigen }, 'Vertrag kündigen'))));
@@ -197,7 +216,7 @@ async function konto() {
   zeige(h('h1', {}, 'Konto'),
     karte('Kontaktdaten der Praxis', formular('Kontaktdaten speichern', [feld('kontaktName', 'Ansprechperson', { value: p.kontaktName, autocomplete: 'name', maxlength: 120 }), feld('telefon', 'Telefon', { type: 'tel', value: p.telefon, autocomplete: 'tel', maxlength: 40 }), feld('strasse', 'Straße und Hausnummer', { value: p.strasse, autocomplete: 'street-address', maxlength: 160 }), feld('plz', 'PLZ', { value: p.plz, autocomplete: 'postal-code', maxlength: 10, inputmode: 'numeric' }), feld('ort', 'Ort', { value: p.ort, autocomplete: 'address-level2', maxlength: 120 })],
       async (d) => { const neu = Object.fromEntries(Object.entries(d).filter(([k, w]) => w.trim() !== (p[k] || ''))); if (!Object.keys(neu).length) return melde('Es hat sich nichts geändert.'); await api('/kontakt', { method: 'PATCH', body: neu }); Object.assign(p, neu); melde('Kontaktdaten gespeichert.'); })),
-    karte('Passwort ändern', h('p.kb-leise', {}, `Angemeldet als ${ich.person.email}. Zum Ändern der E-Mail-Adresse schreiben Sie uns bitte über Support.`), formular('Passwort ändern', [feld('alt', 'Bisheriges Passwort', { type: 'password', autocomplete: 'current-password', required: true }), passwortNeu(), passwortNeu('nochmal', 'Neues Passwort wiederholen')],
+    karte('Passwort ändern', h('p.kb-leise', {}, `Angemeldet als ${ich.person.email}. Zum Ändern der E-Mail-Adresse schreiben Sie uns bitte über Support.`), formular('Passwort ändern', [feld('alt', 'Bisheriges Passwort', { type: 'password', autocomplete: 'current-password', required: true }), passwortNeu(), passwortZeigen(), passwortNeu('nochmal', 'Neues Passwort wiederholen')],
       async (d) => { gleich(d.neu, d.nochmal); await api('/passwort-aendern', { method: 'POST', body: { alt: d.alt, neu: d.neu } }); zeigeLogin('Ihr Passwort ist geändert. Bitte melden Sie sich neu an.'); })));
 }
 
