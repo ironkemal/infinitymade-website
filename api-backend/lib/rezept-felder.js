@@ -22,6 +22,7 @@ import { FACHBEREICHE, fachbereichAusSektor, fachbereichKanon, findeBereichPosit
 import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
+import { befundArt } from '../ai/validators/befund-art.js';
 
 /**
  * Ersatzbereich für heilmittelPositionAufloesen(), wenn die Maske keinen Bereich mitschickt: erst
@@ -608,20 +609,16 @@ export function pruefungNachArt(validation, { rezeptart, anzahl }) {
   return { ...validation, ok: blockers.length === 0, blockers, warnings: (validation.warnings || []).filter(w => GILT_IMMER.has(w.code)), computed };
 }
 
-/** Warnungen, die nur eine Bedingung in Erinnerung rufen. Sie lassen sich in
- *  der Maske durch keine Eingabe ausräumen — würden sie die Verordnung zum
- *  Entwurf machen, käme sie aus diesem Stand nie wieder heraus. */
-const NUR_HINWEIS = new Set(['LHB_HINT', 'BLANKO_HINT', 'ZUZAHLUNG_BEFREIT']);
-
 /**
  * Entwurf oder bestätigt? Eine Regel für ANLEGEN (`POST /api/rezept/confirm`)
  * und ÄNDERN (`PATCH /api/rezept/:id`). Lücken dürfen gespeichert werden,
- * gelten aber nie als Bestätigung.
+ * gelten aber nie als Bestätigung. Reine Hinweise zählen nicht: Sie lassen sich in der Maske durch
+ * keine Eingabe ausräumen. Was Hinweis ist, legt ai/validators/befund-art.js fest.
  *
- * @param {{proceedAnyway?: unknown, validation: {ok: boolean, blockers?: Array<{code: string, msg: string}>, warnings?: Array<{code: string, msg: string, nur_hinweis?: boolean}>}}} p
+ * @param {{proceedAnyway?: unknown, validation: {ok: boolean, blockers?: Array<{code: string, msg: string}>, warnings?: Array<{code: string, msg: string, nur_hinweis?: boolean, art?: string}>}}} p
  * @returns {{entwurf: boolean, gruende: string[]}} `gruende` in Worten für die Oberfläche
  */
 export function entwurfStand({ proceedAnyway, validation }) {
-  const offen = [...(validation.blockers || []), ...(validation.warnings || []).filter(w => !w.nur_hinweis && !NUR_HINWEIS.has(w.code))];
+  const offen = [...(validation.blockers || []), ...(validation.warnings || []).filter(w => (w.art || befundArt(w)) !== 'hinweis')];
   return { entwurf: !!proceedAnyway || !validation.ok || offen.length > 0, gruende: offen.map(b => b.msg) };
 }

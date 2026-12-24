@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sitzungVonMenge } from './sitzung-nummer.js';
+import { heilmittelText } from './heilmittel-anzeige.js';
 
 test('sitzungVonMenge: bis zur verordneten Menge wie bisher, darüber nur die Nummer', () => {
   assert.equal(sitzungVonMenge(4, 6), '4/6');
@@ -22,8 +23,8 @@ test('Titel der Terminmaske (dashboard.js): Ersatz Nr. 6 von 5 steht dort nur al
     const el = { textContent: 'Termin' };
     /** @type {any} */
     const kette = { select: () => kette, eq: () => kette, maybeSingle: async () => ({ data: { session_number, prescriptions: { anzahl_einheiten, heilmittel: 'KG' } } }) };
-    await new Function('supabase', 'document', 'sitzungVonMenge', `${funktion}; return decorateBookingTitleWithSession('b1');`)(
-      { from: () => kette }, { getElementById: () => el }, sitzungVonMenge);
+    await new Function('supabase', 'document', 'sitzungVonMenge', 'heilmittelText', `${funktion}; return decorateBookingTitleWithSession('b1');`)(
+      { from: () => kette }, { getElementById: () => el }, sitzungVonMenge, heilmittelText);
     return el.textContent;
   };
   assert.equal(await titel(4, 6), 'Termin — Sitzung 4/6 · KG');

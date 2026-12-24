@@ -174,7 +174,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false }
         } finally { page.cleanup(); }
       }
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+        const textScan=await import('./rezept-text-scan.js?v=20261225lg');
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -211,7 +211,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false }
         canvas.getContext('2d').drawImage(image,0,0,mass.breite,mass.hoehe);
         await lesen(canvas);
         if(textFallback && !gefunden.size) {
-          const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+          const textScan=await import('./rezept-text-scan.js?v=20261225lg');
           const parsed=await textScan.liesRezeptBildtext(canvas,signal);
           if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
           textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};

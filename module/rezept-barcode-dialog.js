@@ -1,4 +1,4 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130tx1';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261225lg';
 import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261225lg';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 

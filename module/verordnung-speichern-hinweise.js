@@ -28,6 +28,32 @@ export function icdHinweiseZusammen(generische = [], befundTexte = []) {
   return [...new Set(generische.filter(Boolean))];
 }
 
+/**
+ * Reine Hinweise des Servers (`art: 'hinweis'`, api-backend/ai/validators/befund-art.js).
+ * Sie machen die Verordnung nicht zum Entwurf, sollen aber lesbar bleiben.
+ * @param {{ art?: string, msg?: string }[] | null | undefined} warnings
+ * @returns {string[]}
+ */
+export function serverHinweise(warnings) {
+  return (Array.isArray(warnings) ? warnings : []).filter(w => w?.art === 'hinweis' && w.msg).map(w => w.msg);
+}
+
+/**
+ * Offene Klärungsgründe aus den gespeicherten Warnungen; die Einteilung kommt nur vom Server.
+ * @param {{ art?: string, msg?: string }[] | null | undefined} warnings
+ * @returns {string[]}
+ */
+export function serverKlaerungen(warnings) {
+  return (Array.isArray(warnings) ? warnings : []).filter(w => w?.art === 'klaerung' && w.msg).map(w => w.msg);
+}
+
+/** Anhang für die Erfolgsmeldung nach dem Speichern ('' = nichts anzuhängen). */
+export function hinweisAnhang(warnings) {
+  const text = serverHinweise(warnings).map(t => ' · ' + t).join('');
+  // Lange Sätze (LHB, Blanko) sind in einer kurzen Meldung nicht lesbar.
+  return text.length > 140 ? ' · Hinweise stehen in der Verordnung unter „Zur Information“.' : text;
+}
+
 const ersterKode = s => String(s || '').trim().split(/[\s–]/)[0];
 
 /**

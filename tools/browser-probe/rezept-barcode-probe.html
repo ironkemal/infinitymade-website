@@ -21,7 +21,7 @@
   const check=(name,pass)=>{results.push({name,pass:!!pass});update();};
   let scanned;
   try {
-    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261130tx1');
+    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261225lg');
     for (const [file, succeeds] of [
       ['muster13.png',true], ['muster13-rotated.png',true],
       ['muster13.pdf',true], ['muster13-page2.pdf',true],

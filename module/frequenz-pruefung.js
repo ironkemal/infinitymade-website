@@ -158,17 +158,15 @@ function zahl(w) {
  * ergibt hier bewusst null, das plant die Serie über den Wochenabstand.
  */
 export function sitzungenProWoche(frequenzText) {
-  const txt = String(frequenzText || '').toLowerCase().trim().replace(/[–—]/g, '-');
-  if (!txt) return null;
+  const txt = String(frequenzText || '').toLowerCase().trim();
   // Mehrwöchige Intervalle und Monatsangaben haben keine „pro Woche"-Zahl.
-  if (/alle\s|wöchig|tägig|monatl|pro\s+monat|t[äa]gl/.test(txt)) return null;
-
-  const m = txt.match(/(\d+)\s*(?:-\s*(\d+))?\s*x?\s*(?:mal)?\s*(?:pro\s+woche|w[oö]chentl|\/\s*woche)/);
-  if (!m) return null;
-  // Die Zahl wird direkt gelesen, nicht über den Tagesabstand zurückgerechnet:
-  // `sollAbstand` rundet auf ganze Tage, und aus 3× pro Woche (Abstand 2 Tage)
-  // würden beim Zurückrechnen 3,5 → 4 Termine.
-  const n = Math.max(Number(m[1]) || 0, Number(m[2]) || 0);
+  if (/alle\s|w[oö]chig|tägig|t[äa]gl|monat|zweiw[oö]ch|jede\s*\d/.test(txt)) return null;
+  if (!/(?:pro|je|in der)\s+woche|\/\s*w(?:oche)?(?![a-z])|x\s*woche|w[oö]chentl|w[oö]ch\.|wtl/.test(txt)) return null;
+  // Höchster genannter Wert („1x, ggf. 2x wöchentlich" → 2). Die Zahl wird direkt gelesen,
+  // nicht über den gerundeten Tagesabstand zurückgerechnet. Gleiche Regeln wie der Server
+  // (api-backend/ai/validators/lhbBvbRules.js).
+  const zahlen = txt.match(/\d+(?=\s*(?:x|×|mal|\/\s*w|pro\s+w|je\s+w|w[oö]ch|wtl))/g) || [];
+  const n = Math.max(0, ...zahlen.map(Number));
   return n >= 1 && n <= 5 ? n : null;
 }
 

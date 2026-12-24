@@ -4,11 +4,14 @@
  * @param {any} rezept   `rezept` aus der Anfrage
  * @param {any} arzt     `arzt` aus der Anfrage (Ausstellungsdatum)
  * @param {string | null | undefined} geburtsdatum  des Patienten
+ * @param {{ entlassmanagement?: any, entlassungsdatum?: any }} [entlass]  geprüftes Paar oder gespeicherter Stand
  * @returns {import('./validate.js').RezeptEingabe & Record<string, unknown>}
  */
-export function rezeptEingabe(rezept, arzt, geburtsdatum) {
+export function rezeptEingabe(rezept, arzt, geburtsdatum, entlass = {}) {
   return {
     icd10: rezept.icd10,
+    icd10_2: rezept.icd10_2,
+    diagnose_freitext: rezept.diagnose_text,
     diagnosegruppe: rezept.diagnosegruppe,
     therapie_bereich: rezept.therapie_bereich ?? rezept.therapiebereich,
     rezept_typ: rezept.rezept_typ,
@@ -30,6 +33,8 @@ export function rezeptEingabe(rezept, arzt, geburtsdatum) {
     hausbesuch: !!rezept.hausbesuch,
     is_blanko: !!rezept.is_blanko,
     is_lhb_bvb: !!rezept.is_lhb_bvb,
+    entlassmanagement: entlass.entlassmanagement,
+    entlassungsdatum: entlass.entlassungsdatum,
     patient_geburtsdatum: geburtsdatum,
   };
 }

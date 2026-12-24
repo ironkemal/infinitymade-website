@@ -120,3 +120,45 @@ test('Chip-Wechsel auf Podologie blendet den Block aus, zurueck auf Physio zeigt
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(d.els.rzEntlassWrap.dataset.entlassAktiv, '1');
 });
+
+for (const bereich of ['ergo', 'ergotherapie', 'stimme', 'logo', 'logopaedie']) {
+  test(`Maske: ${bereich} bekommt die Entlassfrage, Antwort geht in die Nutzlast`, async () => {
+    const d = fakeDoc();
+    assert.equal(await entlassMaskeAktualisieren(d, fakeDb({ data: [], error: null }), { bereich }), true);
+    assert.equal(d.els.rzEntlassWrap.hidden, false);
+    d.els.rzTherapieBereich = { value: bereich };
+    d.els.rzEntlass.value = 'nein';
+    assert.deepEqual(entlassNutzlastAusMaske(d), { entlassmanagement: false, entlassungsdatum: null });
+    d.els.rzEntlass.value = '';
+    assert.deepEqual(entlassNutzlastAusMaske(d), { entlassmanagement: null, entlassungsdatum: null });
+  });
+}
+
+test('Hilfetext, kein stilles Nein, Entlassdatum vorbelegt, beide Fristen', async () => {
+  const html = entlassFeldHtml({}, an);
+  assert.match(html, /„Entlassmanagement“ aufgedruckt/);
+  assert.match(html, /04 oder 14/);
+  assert.match(html, /<option value="" selected>Nicht geprüft/);
+  assert.match(entlassFeldHtml({ entlassmanagement: true, entlassungsdatum: '2026-12-28' }, an), /Beginn bis 04\.01\.2027.*letzte Behandlung bis 09\.01\.2027/);
+
+  const d = fakeDoc();
+  const hoerer = {};
+  const fristen = { textContent: '' };
+  d.els.rzEntlass.addEventListener = (art, fn) => { hoerer[art] = fn; };
+  d.els.rzEntlassDatum.addEventListener = (art, fn) => { hoerer[`datum-${art}`] = fn; };
+  d.els.rzAusstDate = { value: '2026-11-02' };
+  d.els.rzEntlassFristen = fristen;
+  await entlassMaskeAktualisieren(d, fakeDb({ data: [], error: null }), { bereich: 'ergo' });
+  d.els.rzEntlass.value = 'ja';
+  hoerer.change();
+  assert.equal(d.els.rzEntlassDatum.value, '2026-11-02');
+  assert.equal(d.els.rzEntlassDatum.disabled, false);
+  assert.match(fristen.textContent, /09\.11\.2026.*14\.11\.2026/);
+  d.els.rzEntlassDatum.value = '2026-11-05';
+  hoerer['datum-input']();
+  assert.match(fristen.textContent, /12\.11\.2026.*17\.11\.2026/);
+  d.els.rzEntlass.value = 'nein';
+  hoerer.change();
+  assert.equal(d.els.rzEntlassDatum.value, '');
+  assert.equal(fristen.textContent, '');
+});

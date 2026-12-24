@@ -16,13 +16,19 @@
 import { validateStandard } from './standardRules.js';
 import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
-import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen } from './catalog.js';
+import { fristNachBereich } from './fristen.js';
+import { mitBefundArt } from './befund-art.js';
+import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen, icdFuerListe } from './catalog.js';
 import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
- * @property {string | null} [frequenz]
  * @property {string | ReadonlyArray<unknown> | null} [icd10]
+ * @property {string | null} [icd10_2]
+ * @property {string | null} [frequenz]
+ * @property {boolean | null} [is_lhb_bvb]
+ * @property {boolean | null} [entlassmanagement]
+ * @property {string | null} [entlassungsdatum]
  * @property {string | null} [diagnosegruppe]
  * @property {number | string | null} [anzahl_einheiten]
  * @property {string | null} [ausstellungsdatum]
@@ -59,7 +65,7 @@ import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_
  * @property {number} [max_allowed]
  * @property {number} [requested]
  * @property {string} [latest_allowed]
- * @property {number} [heuristic_max]
+ * @property {number | null} [heuristic_max]  null = nachfragen statt rechnen
  * @property {string[]} [allowed]
  * @property {string} [hinweis]
  * @property {boolean} [nur_hinweis]  Bedingung zur Kenntnis, macht keinen Entwurf
@@ -67,6 +73,9 @@ import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_
  * @property {string[]} [affected_codes]
  * @property {string[]} [hints]
  * @property {unknown} [ampel]
+ * @property {boolean | null} [alter_erfuellt]
+ * @property {boolean} [beleg_fehlt]
+ * @property {'hinweis' | 'klaerung'} [art]
  */
 
 /**
@@ -111,7 +120,7 @@ function istAutoLhbKandidat(rezept) {
   return !!rezept.icd10
     && hatDiagnosegruppe(rezept.diagnosegruppe)
     && !istPodologieDg(rezept.diagnosegruppe)
-    && !!lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
+    && !!lookupLhbBvb(icdFuerListe(rezept.icd10, rezept.diagnosegruppe), rezept.ausstellungsdatum);
 }
 
 /**
@@ -198,7 +207,7 @@ export function validateRezept(rezept) {
 
   if (typ === 'blanko') {
     const guarded = blankoScopeGuard(rezept);
-    if (guarded) return { ...guarded, warnings: [...guarded.warnings, ...positionen], engine: 'blanko' };
+    if (guarded) return mitBefundArt({ ...guarded, warnings: [...guarded.warnings, ...positionen], engine: 'blanko' }, rezept);
   }
 
   /** @type {ValidatorResult} */
@@ -258,5 +267,6 @@ export function validateRezept(rezept) {
     result.hinweise = k.hinweise;
   }
 
-  return { ...result, engine: typ };
+  fristNachBereich(result, rezept);
+  return mitBefundArt({ ...result, engine: typ }, rezept);
 }

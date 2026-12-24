@@ -93,6 +93,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261225lg';
 import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261225lg';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261225lg';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
@@ -230,6 +231,16 @@ function _freitextBlock(titel, text, esc) {
     ${_ueberschrift(titel, esc)}
     <div style="color:var(--text-main);white-space:pre-wrap;">${esc(text)}</div>
   </div>`;
+}
+
+/** Block „Noch zu klären“; alte Entwürfe ohne Einteilung bekommen nur den Weg zur Neuprüfung. */
+function _klaerungBlock(rx, esc) {
+  const offen = serverKlaerungen(rx.warnings);
+  if (offen.length) return _freitextBlock('Noch zu klären', offen.join('\n'), esc);
+  // `ausTopf()` legt den Bearbeitungsstand in `bearbeitung_status` ab.
+  const entwurf = (rx.bearbeitung_status ?? rx.status) === 'parsed';
+  if (!entwurf || (rx.warnings || []).some(w => w?.art)) return '';
+  return `<div style="color:var(--text-muted);margin-top:12px;">Öffnen und speichern prüft neu.</div>`;
 }
 
 function _ueberschrift(titel, esc) {
@@ -915,6 +926,8 @@ export function verordnungDetailHtml(rx, opt = {}) {
       ${_manuellHinweis(rx, esc)}
     </div>
     ${_merkmale(rx, esc, quelle, opt.pruefung)}
+    ${_klaerungBlock(rx, esc)}
+    ${_freitextBlock('Zur Information', serverHinweise(rx.warnings).join('\n'), esc)}
 
     <!-- Untere Hälfte: links die Felder, rechts Verschreibung und Termine.
          flex-wrap statt Medienabfrage — auf schmalen Bildschirmen rutscht

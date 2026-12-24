@@ -52,7 +52,7 @@ const ID = 'aaaaaaaa-0000-0000-0000-000000000001';
 /** @param {string | null} position @param {any} [extra] */
 const verordnung = (position, extra = {}) => ({
   id: ID, owner_id: 'inhaber', patient_id: 'p', therapie_bereich: 'ergo', heilmittel_position: position, abrechnung_status: 'bereit',
-  rezeptart: 'kassen', heilmittel: 'Testleistung', anzahl_einheiten: 1, ausstellungsdatum: '2026-12-01', zuzahlung_befreit: false,
+  entlassmanagement: false, entlassungsdatum: null, rezeptart: 'kassen', heilmittel: 'Testleistung', anzahl_einheiten: 1, ausstellungsdatum: '2026-12-01', zuzahlung_befreit: false,
   kostentraeger_ik: IK, krankenkasse_ik: IK, icd10: 'G81.0', diagnosegruppe: 'EN2', frequenz: '1x pro Woche', leitsymptomatik: ['a'], befreiungen: [],
   leads: { first_name: 'Mia', last_name: 'Test', geburtsdatum: '1980-01-01', patientennummer: 7, versichertennummer: 'A123456780', versichertenstatus: '10000' },
   prescription_sessions: [{ id: 's1', session_number: 1, status: 'done', done_at: '2026-12-07T09:00:00Z', heilmittel_index: 0 }], ...extra,

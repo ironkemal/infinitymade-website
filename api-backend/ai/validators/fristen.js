@@ -146,3 +146,38 @@ export function pruefeBehandlungsbeginn({
 
   return { latestStart, latestStartIso, blockers, warnings };
 }
+
+/**
+ * Beginnfrist, die bei Ergo und Logopädie von der Regel abweicht; Physio und Podologie bleiben unberührt.
+ * Entlassmanagement: sieben Kalendertage nach Entlassung statt 28/14 (HeilM-RL § 16a (3)).
+ * Logopädie: eine versäumte Frist ist nicht abhakbar (RL § 15 (2)), der Text nennt die Auswege.
+ *
+ * @param {{ warnings: any[], computed?: Record<string, any> }} result  Ergebnis einer Engine; wird angepasst
+ * @param {{ diagnosegruppe?: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null, entlassmanagement?: boolean | null, entlassungsdatum?: string | null }} rezept
+ */
+export function fristNachBereich(result, rezept) {
+  const dg = String(rezept.diagnosegruppe || '').trim().toUpperCase();
+  const logo = /^(?:ST\d|SP\d|SPZ|RE\d|SF|SC|SCZ|OFZ)/.test(dg);
+  if (!logo && !/^(?:SB\d|EN\d|PS\d)/.test(dg)) return;
+  const entlassen = rezept.entlassmanagement === true ? parseIsoDatum(rezept.entlassungsdatum) : null;
+  const frueher = result.warnings.findIndex(w => w.code === 'START_AFTER_DEADLINE');
+  if (entlassen) {
+    const spaetestens = addDays(entlassen, 7).toISOString().slice(0, 10);
+    if (frueher >= 0) result.warnings.splice(frueher, 1);
+    if (result.computed) result.computed.latest_start_date = spaetestens;
+    const beginn = parseIsoDatum(rezept.behandlungsbeginn);
+    if (!beginn || beginn <= addDays(entlassen, 7)) return;
+    result.warnings.push({
+      code: 'START_AFTER_DEADLINE',
+      msg: `Behandlungsbeginn (${rezept.behandlungsbeginn}) liegt nach der Frist im Entlassmanagement (${spaetestens}, sieben Kalendertage nach Entlassung). Falsches Datum oder falsche Angabe zur Entlassung berichtigen, sonst braucht es eine neue Verordnung.`,
+      field: 'behandlungsbeginn',
+      latest_allowed: spaetestens
+    });
+  } else if (logo && frueher >= 0) {
+    const { requires_confirmation: _abhaken, ...warnung } = result.warnings[frueher];
+    result.warnings[frueher] = {
+      ...warnung,
+      msg: `Behandlungsbeginn (${rezept.behandlungsbeginn}) liegt nach der Frist (${warnung.latest_allowed}). Falsches Datum oder falsches „dringlich“ berichtigen, sonst braucht es eine neue Verordnung.`
+    };
+  }
+}

@@ -1,5 +1,6 @@
 /**
- * rezept-entlass.js — Entlassmerkmal der Physio-Verordnung (Entlassmanagement, Anlage 1 TP5).
+ * rezept-entlass.js — Entlassmerkmal der Verordnung für Physio, Ergo und Logopädie (Anlage 1 TP5).
+ * Podologie hat einen eigenen Abrechnungsweg und bleibt außen vor.
  * Reine Funktionen: Formular-HTML und Formularwerte -> Feldpaar für Confirm/PATCH.
  *
  * Verdrahtet in module/verordnung-maske.js (Container #rzEntlassWrap). Die Spalten entstehen erst mit
@@ -10,6 +11,24 @@
  */
 
 const STICHTAG = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Schreibweisen der Maske und der Praxis-Sektoren → Bereiche mit Entlassfrage. */
+const MIT_ENTLASS = new Set(['physio', 'physiotherapy', 'ergo', 'ergotherapie', 'stimme', 'logo', 'logopaedie']);
+
+const HILFE = 'Ja, wenn „Entlassmanagement“ aufgedruckt ist oder im Statusfeld am Ende 04 oder 14 steht. Sonst Nein. Vor der Abrechnung ist eine Antwort Pflicht.';
+
+/**
+ * Beide Fristen aus dem Entlassdatum (HeilM-RL § 16a (3)); der Entlasstag zählt nicht.
+ * @param {string | null | undefined} datum
+ * @returns {string} '' ohne gültiges Datum
+ */
+export function entlassFristenText(datum) {
+  const roh = String(datum || '').slice(0, 10);
+  const start = STICHTAG.test(roh) ? Date.parse(`${roh}T00:00:00Z`) : NaN;
+  if (Number.isNaN(start)) return '';
+  const tag = (/** @type {number} */ n) => new Date(start + n * 86400000).toISOString().slice(0, 10).split('-').reverse().join('.');
+  return `Beginn bis ${tag(7)} · letzte Behandlung bis ${tag(12)}`;
+}
 
 /**
  * @param {boolean | null | undefined} [wert]
@@ -52,17 +71,20 @@ export function entlassFeldHtml({ entlassmanagement = null, entlassungsdatum = n
   const a = merkmalZuAuswahl(entlassmanagement);
   const opt = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${v}"${a === v ? ' selected' : ''}>${t}</option>`;
   const datum = a === 'ja' && entlassungsdatum ? String(entlassungsdatum).slice(0, 10) : '';
-  return `<div class="form-group"><label for="rzEntlass">Entlassmanagement</label>
-<select id="rzEntlass">${opt('', 'Nicht geprüft')}${opt('ja', 'Ja')}${opt('nein', 'Nein')}</select></div>
+  const leise = 'font-size:12px;color:var(--text-muted);margin-top:4px;';
+  return `<div class="form-group"><label for="rzEntlass">Entlassmanagement?</label>
+<select id="rzEntlass" aria-describedby="rzEntlassHilfe">${opt('', 'Nicht geprüft')}${opt('ja', 'Ja')}${opt('nein', 'Nein')}</select>
+<div id="rzEntlassHilfe" style="${leise}">${HILFE}</div></div>
 <div class="form-group"><label for="rzEntlassDatum">Entlassdatum</label>
-<input type="date" id="rzEntlassDatum" value="${datum}"${a === 'ja' ? '' : ' disabled'}></div>`;
+<input type="date" id="rzEntlassDatum" value="${datum}"${a === 'ja' ? '' : ' disabled'}>
+<div id="rzEntlassFristen" aria-live="polite" style="${leise}">${entlassFristenText(datum)}</div></div>`;
 }
 
 const CONTAINER = 'rzEntlassWrap';
 let _folge = 0;   // nur die jüngste Anfrage darf zeichnen (Heimschicken + Füllen laufen kurz nacheinander)
 
 /**
- * Container füllen: nur Physio, nur wenn die Spalten existieren. Bei Bearbeitung wird der gespeicherte
+ * Container füllen: nur Physio, Ergo und Logopädie, nur wenn die Spalten existieren. Bei Bearbeitung wird der gespeicherte
  * Stand direkt geladen (eigene kleine Abfrage), damit Speichern nie einen bestätigten Wert mit "nicht
  * geprüft" überschreibt. Fehler/Schema fehlt -> Container leer + versteckt, es werden keine Felder gesendet.
  * @param {Document | any} doc
@@ -77,8 +99,7 @@ export async function entlassMaskeAktualisieren(doc, db, { rxId = null, bereich 
   chipWechselBeobachten(doc, wrap);
   const aus = () => { wrap.innerHTML = ''; wrap.hidden = true; delete wrap.dataset.entlassAktiv; return false; };
   // Die Maske uebergibt beim ersten Oeffnen den Praxis-Sektor ('physiotherapy') statt des Bereichsschluessels ('physio') — canli-test 10.11.
-  if (bereich === 'physiotherapy') bereich = 'physio';
-  if (bereich !== 'physio' || typeof db?.from !== 'function') return aus();
+  if (!MIT_ENTLASS.has(bereich) || typeof db?.from !== 'function') return aus();
   let zeile = {};
   try {
     const q = db.from('prescriptions').select('entlassmanagement, entlassungsdatum');
@@ -94,7 +115,18 @@ export async function entlassMaskeAktualisieren(doc, db, { rxId = null, bereich 
   wrap.dataset.entlassAktiv = '1';
   const sel = /** @type {HTMLSelectElement | null} */ (doc.getElementById('rzEntlass'));
   const dat = /** @type {HTMLInputElement | null} */ (doc.getElementById('rzEntlassDatum'));
-  sel?.addEventListener('change', () => { if (dat) { dat.disabled = sel.value !== 'ja'; if (sel.value !== 'ja') dat.value = ''; } });
+  const fristen = () => {
+    const el = doc.getElementById('rzEntlassFristen');
+    if (el) el.textContent = entlassFristenText(dat?.value);
+  };
+  sel?.addEventListener('change', () => {
+    if (!dat) return;
+    dat.disabled = sel.value !== 'ja';
+    if (sel.value !== 'ja') dat.value = '';
+    else if (!dat.value) dat.value = doc.getElementById('rzAusstDate')?.value || '';
+    fristen();
+  });
+  dat?.addEventListener?.('input', fristen);
   return true;
 }
 
@@ -113,8 +145,8 @@ function chipWechselBeobachten(doc, wrap) {
     if (!e.target?.closest?.('.m13-chk[data-th]') || !_ctx) return;
     const b = doc.getElementById('rzTherapieBereich')?.value || '';
     if (!b) return;
-    if (b !== 'physio') { ++_folge; wrap.innerHTML = ''; wrap.hidden = true; delete wrap.dataset.entlassAktiv; return; }
-    if (wrap.dataset.entlassAktiv !== '1') entlassMaskeAktualisieren(_ctx.doc, _ctx.db, { rxId: _ctx.rxId, alsVorlage: _ctx.alsVorlage, bereich: 'physio' });
+    if (!MIT_ENTLASS.has(b)) { ++_folge; wrap.innerHTML = ''; wrap.hidden = true; delete wrap.dataset.entlassAktiv; return; }
+    if (wrap.dataset.entlassAktiv !== '1') entlassMaskeAktualisieren(_ctx.doc, _ctx.db, { rxId: _ctx.rxId, alsVorlage: _ctx.alsVorlage, bereich: b });
   });
 }
 
@@ -128,7 +160,7 @@ export function entlassNutzlastAusMaske(doc, { istBlanko = false } = {}) {
   const wrap = doc?.getElementById?.(CONTAINER);
   if (!wrap || wrap.dataset.entlassAktiv !== '1') return {};
   const bereich = doc.getElementById('rzTherapieBereich')?.value || '';
-  if (bereich && bereich !== 'physio') return {};
+  if (bereich && !MIT_ENTLASS.has(bereich)) return {};
   const werte = { auswahl: doc.getElementById('rzEntlass')?.value || '', datum: doc.getElementById('rzEntlassDatum')?.value || '' };
   const r = entlassFelderAusFormular(werte, { schemaAktiv: true, istBlanko });
   if (r.ok) return r.felder;

@@ -27,6 +27,7 @@ import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer,
 import { ergoSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
+import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
 import {
@@ -656,6 +657,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       throw error;
     }
   }
+
+  if (bereich === 'ergo' || bereich === 'logo') haltBeiEntlass({ rx, bereich, tage: doneSessions.map(s => s.done_at) });
 
   // Befreiung und Alter je Leistungstag, Kennzeichen und Pauschale (zuzahlung/tagesstatus.js).
   const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: doneSessions.map(s => s.done_at) });

@@ -96,7 +96,7 @@ async function ruf(methode, pfad) {
 /** @param {string} position @param {string} text @param {any} [extra] */
 const verordnung = (position, text, extra = {}) => ({
   id: ID, owner_id: 'inhaber', patient_id: 'p', therapie_bereich: 'ergo', heilmittel_position: position, heilmittel: text, abrechnung_status: 'bereit',
-  rezeptart: 'kassen', anzahl_einheiten: 10, ausstellungsdatum: '2027-01-04', zuzahlung_befreit: false, befreiungen: [],
+  entlassmanagement: false, entlassungsdatum: null, rezeptart: 'kassen', anzahl_einheiten: 10, ausstellungsdatum: '2027-01-04', zuzahlung_befreit: false, befreiungen: [],
   kostentraeger_ik: IK, krankenkasse_ik: IK, icd10: 'G81.0', diagnosegruppe: 'EN2', frequenz: '1x pro Woche', leitsymptomatik: ['a'],
   leads: { first_name: 'Mia', last_name: 'Müßig', geburtsdatum: '1960-01-01', patientennummer: 7, versichertennummer: 'A123456780', versichertenstatus: '10000' },
   prescription_sessions: sitzungen(10), ...extra,
@@ -223,6 +223,14 @@ test('B2 Vorschau = Kassendatei: Fall A 592,70/74,30/518,40 und Fall B 779,80/93
     assert.deepEqual([daten.datei.brutto, daten.datei.zuzahlung], erwartet.slice(0, 2), 'Vorschau');
     assert.deepEqual([daten.brutto, daten.soll], erwartet.slice(0, 2));
   }
+});
+
+test('Entlassfrage offen: Zuzahlung am Empfang bleibt möglich, nur die Kassendatei hält an', async () => {
+  const offen = { ...FALL_A, entlassmanagement: null };
+  setze({ rx: offen });
+  const { status, daten } = await ruf('GET', `/zuzahlung/soll/${ID}`);
+  assert.deepEqual([status, daten.soll, daten.datei], [200, 74.3, { brutto: 592.7, zuzahlung: 74.3 }]);
+  assert.throws(() => mapPrescriptionToDtaShape(structuredClone(/** @type {any} */ (offen)), offen.leads, null, null, 'ergotherapie'), { status: 422, code: 'ERGO_ENTLASSMERKMAL_UNGEKLAERT' });
 });
 
 test('B2 unvollständig oder von Hand korrigiert: `datei` folgt der Kassendatei, `soll` bleibt der Anspruch', async () => {

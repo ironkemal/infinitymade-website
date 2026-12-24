@@ -5,6 +5,7 @@
 import { istStichtag, berlinHeute } from '../../lib/berlin-tag.js';
 import { lookupBlankoShoulder } from '../../ai/validators/catalog.js';
 import { verordnungsartFuer } from './zhe-kennzeichen.js';
+import { pruefeEntlassMerkmal, pruefeEntlassFristen } from './entlass-pruefung.js';
 
 const DAY = 86400000;
 /** @param {string} day */
@@ -91,7 +92,7 @@ export function validatePhysioAbrechnung({ rx = null, sessions = [], entlassmana
     error('PHYSIO_VERORDNUNG_FEHLT', 'verordnung', 'Verordnungsdaten fehlen.');
     return { ok: false, errors, warnings, profile: null };
   }
-  if (typeof entlassmanagement !== 'boolean') error('PHYSIO_ENTLASSMERKMAL_UNGEKLAERT', 'entlassmanagement', 'Entlassmanagement muss vor Abrechnung ausdrücklich anhand der Verordnung bestätigt oder ausgeschlossen sein.');
+  pruefeEntlassMerkmal(entlassmanagement, error, 'PHYSIO');
   // Preserve the existing mapping of stored flags to the official ZHE values.
   const art = verordnungsartFuer({
     is_blanko: rx.is_blanko ?? undefined,
@@ -121,13 +122,7 @@ export function validatePhysioAbrechnung({ rx = null, sessions = [], entlassmana
   }
 
   if (entlassmanagement) {
-    if (blanko) error('PHYSIO_BLANKO_ENTLASS_UNZULAESSIG', 'rezept_typ', 'Blankoverordnung und Entlassmanagement dürfen nicht kombiniert werden.');
-    if (typeof entlassdatum !== 'string' || !istStichtag(entlassdatum)) error('PHYSIO_ENTLASSDATUM_FEHLT', 'entlassdatum', 'Für Entlassmanagement ist das tatsächliche Entlassdatum erforderlich.');
-    else if (first && last) {
-      if (first < entlassdatum) error('PHYSIO_BEGINN_VOR_ENTLASSUNG', 'sessions', 'Eine Leistung liegt vor der Entlassung.');
-      if (first > plusDays(entlassdatum, 7)) error('PHYSIO_ENTLASS_BEGINN_FRIST', 'sessions', 'Behandlungsbeginn später als sieben Kalendertage nach Entlassung.');
-      if (last > plusDays(entlassdatum, 12)) error('PHYSIO_ENTLASS_ENDE_FRIST', 'sessions', 'Leistung später als zwölf Kalendertage nach Entlassung.');
-    }
+    pruefeEntlassFristen({ blanko, entlassdatum, first, last }, error, 'PHYSIO');
   } else if (first && typeof issued === 'string' && istStichtag(issued)) {
     const limit = plusDays(issued, rx.is_dringend === true ? 14 : 28);
     if (first > limit) error('PHYSIO_BEGINN_FRIST', 'sessions', `Behandlungsbeginn nach der maßgeblichen Frist (${limit}).`);

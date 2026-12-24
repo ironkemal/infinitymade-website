@@ -2682,7 +2682,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     const arztId = arztResult.id;
 
     // --- Re-validate with possibly edited fields ---
-    const rezeptForValidator = rezeptEingabe(rezept, arzt, dob);
+    const rezeptForValidator = rezeptEingabe(rezept, arzt, dob, entlassFelder);
     const validation = pruefungNachArt(validateRezept(rezeptForValidator), { rezeptart: artFelder.rezeptart, anzahl: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten });
 
     const rezeptTyp = rezept.is_blanko ? 'blanko' : (rezept.is_lhb_bvb ? 'lhb_bvb' : 'standard');
@@ -2770,7 +2770,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     await supabase.from('prescription_validations').insert({
       prescription_id: rx.id,
       engine: validation.engine || 'standard',
-      input_snapshot: rezeptForValidator,
+      input_snapshot: { ...rezeptForValidator, diagnose_freitext: undefined },
       result: validation,
       ok: !!validation.ok,
       warnings_count: (validation.warnings || []).length,
@@ -2849,7 +2849,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2906,7 +2906,9 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }
 
     // --- Re-validate mit den (möglicherweise editierten) Feldern ---
-    const rezeptForValidator = rezeptEingabe(rezept, arzt, patient.geburtsdatum);
+    // Sendet der Aufrufer das Entlass-Paar nicht, gilt der gespeicherte Stand.
+    const rezeptForValidator = rezeptEingabe(rezept, arzt, patient.geburtsdatum,
+      'entlassmanagement' in entlassFelder ? entlassFelder : bestehend);
     let validation = validateRezept(rezeptForValidator);
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
@@ -3056,7 +3058,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     await supabase.from('prescription_validations').insert({
       prescription_id: id,
       engine: validation.engine || 'standard',
-      input_snapshot: rezeptForValidator,
+      input_snapshot: { ...rezeptForValidator, diagnose_freitext: undefined },
       result: validation,
       ok: !!validation.ok,
       warnings_count: (validation.warnings || []).length,

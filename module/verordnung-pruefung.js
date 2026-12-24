@@ -48,7 +48,7 @@ import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225lg';
 import {
-  pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbMaxEinheiten, hoechsteFrequenzProWoche, istBlankoText,
+  pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
 } from './katalog-regeln.js?v=20261225lg';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
@@ -347,7 +347,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
   let lhbGreift = false;
-  const lhbMax = lhbMaxEinheiten(katalogGruppe, vo?.frequenz);
+  const grenze = lhbGrenze(vo?.diagnosegruppe, katalogGruppe, vo?.frequenz, anzahl);
   if (lhb) {
     if (lhb.hinweis) {
       melde(SCHWERE.warnung, 'LHB_BVB_HINWEIS',
@@ -358,11 +358,10 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       melde(SCHWERE.warnung, 'DG_MISMATCH_LHB',
         `${vo.diagnosegruppe} steht für ${icdCodes[0]} nicht auf der LHB/BVB-Liste (dort: ${lhb.diagnosegruppen.join(', ')}). Es gilt die normale Höchstmenge.`,
         'diagnosegruppe', profil.quelle);
-    } else if (lhbMax !== null && anzahl > lhbMax) {
-      const lesbar = hoechsteFrequenzProWoche(vo?.frequenz) !== null;
-      melde(lesbar ? SCHWERE.warnung : SCHWERE.hinweis, 'LHB_UEBER_12_WOCHEN',
-        `LHB/BVB: je Verordnung höchstens die Menge für 12 Wochen, ${lesbar ? 'bei der verordneten Frequenz' : 'nach der Empfehlung des Heilmittelkatalogs'} ${lhbMax} Einheiten (verordnet: ${anzahl}). Bitte mit der Arztpraxis klären.`,
-        lesbar ? 'anzahl' : 'frequenz', profil.quelle);
+    } else if (grenze.ueber) {
+      melde(grenze.nurEmpfehlung ? SCHWERE.hinweis : SCHWERE.warnung, 'LHB_UEBER_12_WOCHEN',
+        `LHB/BVB: ${grenze.text}`,
+        grenze.feld === 'frequenz' ? 'frequenz' : 'anzahl', profil.quelle);
     }
   }
 

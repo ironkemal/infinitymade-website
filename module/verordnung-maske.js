@@ -45,13 +45,14 @@ import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1'
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225lg';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225lg';
 import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225lg';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261225lg';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261225lg';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
-import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261110chip';
+import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225lg';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225lg';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225lg';
@@ -926,7 +927,7 @@ export async function schreibeVerordnung(supabase, v) {
       sitzungen: [],
       veraendert: false,
     };
-    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], items: nutzlast.heilmittel_items || null };
+    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: nutzlast.heilmittel_items || null };
   }
 
   // AENDERN laeuft seit Ops #289 auch ueber den Server — derselbe Grund wie
@@ -965,7 +966,7 @@ export async function schreibeVerordnung(supabase, v) {
     }
   }
 
-  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], items: nutzlast.heilmittel_items || null };
+  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: nutzlast.heilmittel_items || null };
 }
 
 /**

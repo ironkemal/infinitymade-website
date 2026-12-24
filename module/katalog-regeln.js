@@ -100,35 +100,81 @@ export function lhbDgPasst(gruppen, dg) {
 
 /**
  * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
- * „alle 2 Wochen" → 0,5, „Flex (1–8 Wochen)" → 1). Bei einer Spanne zählt der höchste Wert
- * (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier 5 Behandlungstage je Woche, „2x täglich" also 10.
- * `null` heißt nicht lesbar — dann wird nicht geraten.
+ * „1x, ggf. 2x wtl." → 2, „alle 2 Wochen" → 0,5, „Flex (1–8 Wochen)" → 1). Bei einer Spanne zählt
+ * der höchste Wert (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier 5 Behandlungstage je Woche,
+ * „2x täglich" also 10. `null` heißt nicht lesbar — dann wird nicht geraten.
+ * Wochenangaben liest `sitzungenProWoche` in module/frequenz-pruefung.js gleich (ein Test hält beide zusammen).
  * @param {string|null|undefined} text
  * @returns {number|null}
  */
 export function hoechsteFrequenzProWoche(text) {
-  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').trim();
+  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').replace(/×/g, 'x').trim();
   const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/)
     || t.match(/^flex\s*\((\d+)\s*(?:-|bis)\s*\d+\s*wochen\)$/);
   if (span) return Number(span[1]) > 0 ? 1 / Number(span[1]) : null;
-  const m = t.match(/(\d+)\s*(?:(?:-|bis)\s*(\d+))?\s*(?:x|mal)?\s*(pro woche|in der woche|w[oö]chentl|\/\s*woche|w\b|pro monat|im monat|monatl)/);
-  if (!m) return /^2\s*x\s*t[äa]glich$/.test(t) ? 10 : /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
-  const n = Math.max(Number(m[1]), Number(m[2]) || 0);
-  if (!n) return null;
-  return /monat/.test(m[3]) ? n / 4 : n;
+  /** @param {string} einheit */
+  const hoechste = einheit => Math.max(0, ...[...t.matchAll(new RegExp(`(\\d+)\\s*(?:(?:-|bis)\\s*(\\d+))?\\s*(?:${einheit})`, 'g'))]
+    .map(m => Math.max(Number(m[1]), Number(m[2]) || 0)));
+  const woche = hoechste('(?:x|mal)?\\s*(?:(?:pro|je|in der)\\s+woche|w[oö]chentl|w[oö]ch\\.|wtl|\\/\\s*w(?:oche)?(?![a-zäöü])|w(?![a-zäöü]))|x\\s*woche(?!n)');
+  if (woche) return woche;
+  const monat = hoechste('(?:x|mal)?\\s*(?:pro monat|im monat|monatl)');
+  if (monat) return monat / 4;
+  return /^2\s*x\s*t[äa]glich$/.test(t) ? 10 : /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
 }
 
 /**
- * Höchste Menge je Verordnung bei LHB/BVB: 12 Wochen × höchste VERORDNETE Frequenz
- * (HeilM-RL § 7 Abs. 6 S. 3–4). Fehlt sie oder ist sie nicht lesbar, zählt die Empfehlung
- * des Katalogs. Nie unter der Regelhöchstmenge, die auch ohne LHB/BVB gilt.
- * @param {Record<string, any> | null | undefined} meta
- * @param {string | null | undefined} frequenz  der Verordnung
- * @returns {number | null} `null`: keine Frequenz bekannt, dann wird nicht geraten
+ * Wert einer echten Wochenangabe. „täglich“, „alle 2 Wochen“ und „monatlich“ tragen keine Menge für 12 Wochen.
+ * @param {string|null|undefined} text
+ * @returns {number|null}
  */
-export function lhbMaxEinheiten(meta, frequenz) {
-  const proWoche = hoechsteFrequenzProWoche(frequenz) ?? hoechsteFrequenzProWoche(meta?.frequency_hint);
-  return proWoche ? Math.max(Math.ceil(LHB_WOCHEN * proWoche), meta?.hoechstmenge ?? 0) : null;
+function wochenwert(text) {
+  const n = hoechsteFrequenzProWoche(text);
+  return n !== null && n >= 1 && !/t[äa]gl/i.test(String(text)) ? n : null;
+}
+
+/** Diagnosegruppen der Logopädie, auch der zahnärztlichen Verordnung. */
+const LOGO_DG = /^(?:ST\d|SP\d|SPZ|RE\d|SF|SC|SCZ|OFZ)/i;
+
+/**
+ * Menge je Verordnung bei LHB/BVB: 12 Wochen × höchste VERORDNETE Frequenz (HeilM-RL § 7 Abs. 6 S. 3–4).
+ * Ohne Angabe zählt die Empfehlung des Katalogs. Unter die Regelhöchstmenge sinkt die Grenze nie: die gilt
+ * auch ohne LHB/BVB. Ausnahme Logopädie: Was rechnerisch nicht in 12 Wochen passt, „darf nicht abgegeben
+ * werden“ (Vertrag Logopädie, Anlage 3a f), und ohne Angabe ist die Empfehlung verbindlich (Anlage 3a i).
+ * Nicht wöchentlich oder nicht lesbar: über der Regelhöchstmenge nachfragen, nicht rechnen (gkv-302, 23.12.2026).
+ * @param {string | null | undefined} dg
+ * @param {Record<string, any> | null | undefined} meta  Katalogeintrag der Diagnosegruppe
+ * @param {string | null | undefined} frequenz  der Verordnung
+ * @param {number} anzahl  verordnete Einheiten
+ * @returns {{ max: number | null, ueber: boolean, text: string, nurEmpfehlung: boolean, feld: 'anzahl_einheiten' | 'frequenz' }}
+ */
+export function lhbGrenze(dg, meta, frequenz, anzahl) {
+  const logo = LOGO_DG.test(text(dg));
+  const angabe = text(frequenz);
+  const proWoche = wochenwert(angabe);
+  const katalog = angabe ? null : logo ? wochenwert(meta?.frequency_hint) : hoechsteFrequenzProWoche(meta?.frequency_hint);
+  const jeWoche = proWoche ?? katalog;
+  const regelmenge = meta?.hoechstmenge ?? null;
+  const max = jeWoche ? Math.max(Math.ceil(LHB_WOCHEN * jeWoche), logo ? 0 : regelmenge ?? 0) : null;
+  const nachfragen = !jeWoche && (!!angabe || logo);
+  return {
+    max,
+    ueber: nachfragen ? regelmenge !== null && anzahl > regelmenge : max !== null && anzahl > max,
+    text: zwoelfWochenText({ anzahl, proWoche, nachfragen, max }),
+    nurEmpfehlung: !proWoche && !nachfragen && !logo,
+    feld: proWoche ? 'anzahl_einheiten' : 'frequenz',
+  };
+}
+
+/**
+ * @param {{ anzahl: number, proWoche: number | null, nachfragen: boolean, max: number | null }} p
+ * @returns {string}
+ */
+function zwoelfWochenText({ anzahl, proWoche, nachfragen, max }) {
+  if (nachfragen) return `Ob alle ${anzahl} verordneten Einheiten in 12 Wochen passen, lässt sich aus der Frequenz nicht sicher bestimmen. Bitte Frequenz prüfen. Die Verordnung bleibt gültig.`;
+  if (!proWoche) return `Die Frequenz der Verordnung fehlt oder ist nicht lesbar. Je Verordnung ist höchstens die Menge für 12 Wochen zulässig, nach der Empfehlung des Heilmittelkatalogs ${max} Einheiten (angegeben: ${anzahl}).`;
+  const passen = LHB_WOCHEN * proWoche;
+  const jeWoche = proWoche === 1 ? 'einer Behandlung' : `bis zu ${proWoche} Behandlungen`;
+  return `Von ${anzahl} verordneten Einheiten sind höchstens ${max} abrechenbar, bei ${jeWoche} pro Woche passen ${passen} in 12 Wochen.${passen === max ? '' : ` ${max} ist die Höchstmenge der Diagnosegruppe.`} Die Verordnung bleibt gültig.`;
 }
 
 /** @type {Record<string, string>} */
@@ -181,13 +227,13 @@ function fremdePosition(code) {
 /**
  * Heilmittelzeilen einer Verordnung: mehrere Zeilen aus `heilmittelItems`, sonst die eine Angabe.
  * @param {{ heilmittel?: unknown, heilmittelPosition?: unknown, heilmittelItems?: any }} angaben
- * @returns {{ code: unknown, name: unknown }[]}
+ * @returns {{ position: unknown, name: unknown }[]}
  */
 function heilmittelZeilen(angaben) {
   const items = Array.isArray(angaben.heilmittelItems) ? angaben.heilmittelItems.filter(Boolean) : [];
   return items.length > 1
-    ? items.map(it => ({ code: it.code, name: it.bezeichnung }))
-    : [{ code: angaben.heilmittelPosition || items[0]?.code, name: angaben.heilmittel || items[0]?.bezeichnung }];
+    ? items.map(it => ({ position: it.code, name: it.bezeichnung }))
+    : [{ position: angaben.heilmittelPosition || items[0]?.code, name: angaben.heilmittel || items[0]?.bezeichnung }];
 }
 
 /**
@@ -198,7 +244,7 @@ function heilmittelZeilen(angaben) {
  * @returns {{code:string, msg:string, field:string}[]}
  */
 export function pruefeErgoPositionen(angaben) {
-  return heilmittelZeilen(angaben).map(z => fremdePosition(z.code)).filter(fremd => fremd !== null).map(fremd => ({
+  return heilmittelZeilen(angaben).map(z => fremdePosition(z.position)).filter(fremd => fremd !== null).map(fremd => ({
     code: 'HM_POSITION_UNGUELTIG',
     msg: `Position ${fremd} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen, sonst lässt sich die Verordnung nicht abrechnen.`,
     field: 'heilmittel',
@@ -274,13 +320,13 @@ export function pruefeKatalog(dg, gruppe, angaben) {
   /** @type {(string | null)[]} */
   const arten = [];
   for (const z of zeilen) {
-    if (!text(z.code) && !text(z.name)) continue;
-    const art = heilmittelArt(z.code, z.name);
+    if (!text(z.position) && !text(z.name)) continue;
+    const art = heilmittelArt(z.position, z.name);
     arten.push(art);
-    if (fremdePosition(z.code)) continue; // schon gemeldet
+    if (fremdePosition(z.position)) continue; // schon gemeldet
     if (!art) {
       notiere('HM_NICHT_ERKANNT',
-        `„${text(z.name) || text(z.code)}“ wurde nicht erkannt und nicht geprüft. Bitte das Heilmittel aus dem Katalog wählen.`,
+        `„${text(z.name) || text(z.position)}“ wurde nicht erkannt und nicht geprüft. Bitte das Heilmittel aus dem Katalog wählen.`,
         'heilmittel');
       continue;
     }
@@ -291,7 +337,7 @@ export function pruefeKatalog(dg, gruppe, angaben) {
         `${ART_NAME[art]} ist bei ${dg} nicht als vorrangiges Heilmittel möglich (möglich: ${erlaubt.map(a => ART_NAME[a]).join(', ')}). ${AENDERN}`,
         'heilmittel');
     }
-    const gruppenBehandlung = /gruppe|parallel/i.test(text(z.name)) || !!positionsEndung(z.code, z.name)?.startsWith('2');
+    const gruppenBehandlung = /gruppe|parallel/i.test(text(z.name)) || !!positionsEndung(z.position, z.name)?.startsWith('2');
     if (gruppenBehandlung && /neuropsycholog/i.test(text(z.name))) {
       warne('HM_GRUPPE_NICHT_MOEGLICH',
         `Neuropsychologisch orientierte Behandlung gibt es nur als Einzelbehandlung. ${AENDERN}`,

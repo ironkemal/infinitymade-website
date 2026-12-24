@@ -18,7 +18,7 @@ const LEAD = {
 /** @param {Record<string, any>} extra */
 const rx = (extra) => ({
   id: 'aaaaaaaa-0000-0000-0000-000000000001', kostentraeger_ik: '108310400', krankenkasse_ik: '108310400',
-  ausstellungsdatum: '2026-09-01', icd10: 'F80.0', anzahl_einheiten: 1, zuzahlung_befreit: false, befreiungen: [],
+  ausstellungsdatum: '2026-09-01', icd10: 'F80.0', anzahl_einheiten: 1, zuzahlung_befreit: false, befreiungen: [], entlassmanagement: false,
   prescription_sessions: [{ id: 's1', status: 'done', done_at: '2026-09-10T08:00:00Z', session_number: 1, heilmittel_index: 0 }],
   ...extra,
 });

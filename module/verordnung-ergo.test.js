@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 
 import { validateRezept } from '../api-backend/ai/validators/validate.js';
 import { lookupLhbBvb, heilmittelCatalog } from '../api-backend/ai/validators/catalog.js';
-import { lhbEintrag, lhbMaxEinheiten, hoechsteFrequenzProWoche } from './katalog-regeln.js';
+import { lhbEintrag, lhbGrenze, hoechsteFrequenzProWoche } from './katalog-regeln.js';
 import { hoechsteFrequenzProWoche as serverFrequenz } from '../api-backend/ai/validators/katalogRules.js';
 import { pruefungNachArt, entwurfStand } from '../api-backend/lib/rezept-felder.js';
 import { LHB_LISTE } from './lhb-bvb-liste.js';
@@ -260,6 +260,15 @@ test('LHB/BVB: es zählt die verordnete Frequenz, nicht die Empfehlung des Katal
   // Nie unter der Regelhöchstmenge (EN1: 10), die auch ohne LHB/BVB gilt.
   assert.deepEqual(mit('alle 2 Wochen', 10), []);
   assert.deepEqual(mit('alle 2 Wochen', 11), ['LHB_UEBER_12_WOCHEN']);
+  // Nicht wöchentlich oder nicht lesbar: über der Regelhöchstmenge nachfragen, keine errechnete Zahl nennen.
+  for (const frequenz of ['Täglich', '2x täglich', '1x alle 4 Wochen', 'nach Bedarf']) {
+    assert.deepEqual(mit(frequenz, 10), [], frequenz);
+    const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl: 11 });
+    assert.deepEqual(beide(vo).befunde, ['LHB_UEBER_12_WOCHEN'], frequenz);
+    const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
+    const maske = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' }).befunde.find(b => b.code === 'LHB_UEBER_12_WOCHEN');
+    assert.deepEqual([server.heuristic_max, server.art, maske.schwere, maske.text], [null, 'klaerung', 'warnung', `LHB/BVB: ${server.msg}`], frequenz);
+  }
 });
 
 test('Blanko Ergo: Haken oder Text → klare Meldung statt der Physio-Meldung', () => {
@@ -523,8 +532,8 @@ test('jeder Auswahlwert der Frequenzliste ist lesbar; bei einer Spanne zählt de
 
 test('„Flex (1–8 Wochen)“ bei LHB/BVB: 12 Einheiten in 12 Wochen, nie unter der Regelhöchstmenge', () => {
   const hinweis = { frequency_hint: '1–3x wöchentlich' };
-  assert.equal(lhbMaxEinheiten({ ...hinweis, hoechstmenge: 10 }, 'Flex (1–8 Wochen)'), 12);
-  assert.equal(lhbMaxEinheiten({ ...hinweis, hoechstmenge: 20 }, 'Flex (1–8 Wochen)'), 20);
+  assert.equal(lhbGrenze('EN1', { ...hinweis, hoechstmenge: 10 }, 'Flex (1–8 Wochen)', 1).max, 12);
+  assert.equal(lhbGrenze('PS2', { ...hinweis, hoechstmenge: 20 }, 'Flex (1–8 Wochen)', 1).max, 20);
   for (const [anzahl, zuViel] of [[12, false], [13, true]]) {
     const vo = fall('EN1', { icd: 'G80.0', frequenz: 'Flex (1–8 Wochen)', anzahl });
     const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');

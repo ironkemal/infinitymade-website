@@ -57,8 +57,9 @@ export function parseMuster13Text(rohtext) {
   const therapiebereich = fachbereiche.length === 1 ? fachbereiche[0][0] : undefined;
   const heilmittel_position = therapiebereich === 'podo' && heilmittel
     ? podologiePositionFuerText(heilmittel) || undefined : undefined;
-  const frequenz = eindeutigerWert(text, /\b(?:Therapie)?frequenz[: ]+(\d{1,2}(?: *[-–] *\d{1,2})?)(?= *(?:x|mal|\n|$|\|))/gi,
-    wert => wert.replace(/\s/g, '').replace('–', '-'));
+  const frequenz = eindeutigerWert(text, /\b(?:Therapie)?frequenz[: ]+(\d{1,2}(?: *[-–] *\d{1,2})?(?: *(?:x|×|mal)(?![a-wyz])[^\n|;]{0,40})?)(?= *(?:\n|$|\||;))/gi,
+    // Mit Einheit bleibt der Wortlaut; die nackte Zahl sagt nicht, ob je Woche.
+    wert => /[x×]|mal/i.test(wert) ? wert.trim() : wert.replace(/\s/g, '').replace('–', '-'));
 
   if ([diagnosegruppe, icd10, ausstellungsdatum, heilmittel && anzahl_einheiten].filter(Boolean).length < 2) return null;
   return {

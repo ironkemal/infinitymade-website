@@ -83,7 +83,7 @@ const serie = ({ start = '2026-07-06', n = 10, erledigt = 0, hb = true } = {}) =
 /** @param {any} [extra] */
 const mfb = (extra = {}) => ({
   id: ID, owner_id: 'inhaber', patient_id: 'p', therapie_bereich: 'ergo', heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: '54102',
-  abrechnung_status: null, rezeptart: 'kassen', anzahl_einheiten: 10, ausstellungsdatum: '2026-07-01', zuzahlung_befreit: false, is_blanko: false,
+  entlassmanagement: false, entlassungsdatum: null, abrechnung_status: null, rezeptart: 'kassen', anzahl_einheiten: 10, ausstellungsdatum: '2026-07-01', zuzahlung_befreit: false, is_blanko: false,
   hausbesuch: true, hausbesuch_ort: 'haeuslich', kostentraeger_ik: IK, krankenkasse_ik: IK, icd10: 'G81.0', diagnosegruppe: 'EN2', frequenz: '1x pro Woche',
   leitsymptomatik: ['a'], leads: { first_name: 'Mia', last_name: 'Test', geburtsdatum: '1980-01-01', patientennummer: 7, versichertennummer: 'A123456780', versichertenstatus: '10000' },
   prescription_sessions: serie(), ...extra,
