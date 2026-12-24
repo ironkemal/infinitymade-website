@@ -13,14 +13,21 @@
 //     UNH SLGA:21:0:0                          // je Karten-IK eine Gesamtrechnung
 //       FKT('', IK-KK gesetzt) REC [UST] [SKO]* GES* NAM
 //     UNT
-//     UNH SLLA:21:0:0
-//       FKT REC INV [URI] NAD [IMG] [EVO]
-//         (EHE [TXT] [MWS])+
-//       ZHE DIA+ [SKZ] (BES | GZF)
+//     UNH SLLA:21:0:0                          // genau eine je Gesamtrechnung
+//       FKT REC
+//       (INV [URI] NAD [IMG] [EVO]             // je Verordnung ein Block
+//          (EHE [TXT] [MWS])+
+//        ZHE DIA+ [SKZ] (BES | GZF))+
 //     UNT
-//     ... SLLA je Abrechnungsfall dieser Gesamtrechnung ...
 //     ... naechste Gesamtrechnung ...
 //   UNZ
+//
+// Eine SLLA je Gesamtrechnung: Kap. 5.3.2 (Block je Karten-IK mit einer SLGA
+// und einer SLLA), Kap. 5.5.3.1 (FKT und REC 1 je SLLA, INV 1 - n je SLLA) und
+// Kap. 5.5.3.3 (die Segmentfolge INV bis BES ist je Abrechnungsfall
+// wiederholbar). Bis zum 24.12.2026 schrieb der Builder eine SLLA je
+// Verordnung; gespeicherte Dateien haben diese Form weiter und werden von
+// zuzahlungsforderung-ursprung.js gelesen.
 //
 // Die frühere Annahme „eine Krankenkasse je Datei" (Faz A2) ist damit
 // aufgehoben. Sie war nicht bloss eine Vereinfachung: der Builder nahm
@@ -505,38 +512,38 @@ export function calcAbrechnungsfallTotals(item, vkz = '01') {
 }
 
 /**
+ * Die eine SLLA einer Gesamtrechnung: FKT und REC einmal, danach je Verordnung ein Block INV … BES/GZF in der übergebenen Reihenfolge.
  * @param {{
- *   prescription: DtaBeleg,
+ *   prescriptions: DtaBeleg[],
  *   rechnung: DtaRechnung,
  *   absender: DtaLeistungserbringer,
- *   empfaenger: DtaKostentraeger,
+ *   kostentraegerIk: string,
+ *   krankenkasseIk: string,
  *   vkz: string,
  *   nachrichtenreferenz: number,
  *   versionsnummer?: string,
  * }} opts
- * @returns {{ lines: string[], totals: DtaFallTotals }}
+ * @returns {string[]}
  */
 function buildSLLAMessage({
-  prescription,
+  prescriptions,
   rechnung,
   absender,
-  empfaenger,
+  kostentraegerIk,
+  krankenkasseIk,
   vkz,
   nachrichtenreferenz,
   versionsnummer = '21',
 }) {
-  const { patient, doctor, verordnung, tarif, sessions, urspruenglich } = prescription;
-  const totals = calcAbrechnungsfallTotals(prescription, vkz);
-
   const lines = [
     ...buildSLLA_FKT({
       vkz,
       ikLeistungserbringer: absender.ik,
-      ikKostentraeger:      verordnung.kostentraegerIk,
+      ikKostentraeger:      kostentraegerIk,
       // Karten-IK und Kostenträger-IK sind zwei Felder (Anlage 1 TP5 V21 §5.5.3.1);
       // der frühere Rückfall auf die Kostenträger-IK ist am 30.09.2026 entfernt
       // (gkv-302): er schrieb bei Ersatzkassen die falsche IK in Mussfeld 5.
-      ikKrankenkasse:       kartenIkPflicht(verordnung),
+      ikKrankenkasse:       krankenkasseIk,
       ikRechnungssteller:   rechnung.rechnungsstellerIk && rechnung.rechnungsstellerIk !== absender.ik
                               ? rechnung.rechnungsstellerIk : '',
     }),
@@ -546,6 +553,27 @@ function buildSLLAMessage({
       rechnungsdatum:        rechnung.datum,
       rechnungsart:          rechnung.rechnungsart || '1',
     }),
+    ...prescriptions.flatMap(p => buildSLLAFall(p, vkz)),
+  ];
+
+  return [
+    buildUNH({ nachrichtenreferenz, nachrichtenart: 'SLLA', versionsnummer }),
+    ...lines,
+    buildUNT({ segmentCount: lines.length + 2, nachrichtenreferenz }),
+  ];
+}
+
+/**
+ * Block INV … BES/GZF einer Verordnung innerhalb der SLLA. Der Ursprungsbezug (URI) gehört in den Block (Kap. 5.5.3.1: 1 je INV).
+ * @param {DtaBeleg} prescription
+ * @param {string} vkz
+ * @returns {string[]}
+ */
+function buildSLLAFall(prescription, vkz) {
+  const { patient, doctor, verordnung, tarif, sessions, urspruenglich } = prescription;
+  const totals = calcAbrechnungsfallTotals(prescription, vkz);
+
+  const lines = [
     ...buildSLLA_INV({
       versichertennummer:           patient.kvnr,
       versichertenstatus:           patient.versichertenstatus,
@@ -775,9 +803,7 @@ function buildSLLAMessage({
     }));
   }
 
-  const unh = buildUNH({ nachrichtenreferenz, nachrichtenart: 'SLLA', versionsnummer });
-  const unt = buildUNT({ segmentCount: lines.length + 2, nachrichtenreferenz });
-  return { lines: [unh, ...lines, unt], totals };
+  return lines;
 }
 
 /**
@@ -1144,7 +1170,7 @@ export function buildDtaFile({
     for (const teil of teile) {
       // Ohne Sammelrechnung bleibt die Einzelrechnungsnummer, was sie heute
       // ist ('0'); mit Sammelrechnung zaehlt sie je Gesamtrechnung hoch und
-      // muss in SLGA und den zugehoerigen SLLA gleich lauten.
+      // muss in SLGA und der zugehoerigen SLLA gleich lauten.
       const einzelNr = istSammel
         ? String(++einzelZaehler)
         : (rechnung.einzelRechnungsnummer || '0');
@@ -1165,16 +1191,17 @@ export function buildDtaFile({
         versionsnummer,
       }).lines);
 
-      for (const i of teil.indizes) {
-        nachrRef += 1;
-        allLines.push(...buildSLLAMessage({
-          prescription: prescriptions[i],
-          rechnung: rechnungFuerGruppe,
-          absender, empfaenger, vkz,
-          nachrichtenreferenz: nachrRef,
-          versionsnummer,
-        }).lines);
-      }
+      nachrRef += 1;
+      allLines.push(...buildSLLAMessage({
+        prescriptions: teil.indizes.map(i => prescriptions[i]),
+        rechnung: rechnungFuerGruppe,
+        absender,
+        kostentraegerIk: ktIk,
+        krankenkasseIk:  teil.kartenIk,
+        vkz,
+        nachrichtenreferenz: nachrRef,
+        versionsnummer,
+      }));
 
       gruppen.push({
         kostentraegerIk:       ktIk,

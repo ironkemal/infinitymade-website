@@ -43,7 +43,9 @@ function datei() {
   return seg.join('\n').split(/\n(?=UNH\+)/).slice(1).map((n) => {
     const z = n.split('\n').map(s => s.split('+'));
     const feld = (/** @type {string} */ t) => z.find(f => f[0] === t);
-    return { art: z[0][2].split(':')[0], fkt: feld('FKT'), rec: feld('REC'), inv: feld('INV'), uri: feld('URI'), ges: z.filter(f => f[0] === 'GES') };
+    // Je Verordnung ein Block ab INV: [Belegnummer, Rechnungsnummer des Ursprungs].
+    const faelle = z.flatMap((f, i) => (f[0] === 'INV' ? [[f[4], z[i + 1][0] === 'URI' ? z[i + 1][2] : undefined]] : []));
+    return { art: z[0][2].split(':')[0], fkt: feld('FKT'), rec: feld('REC'), faelle, ges: z.filter(f => f[0] === 'GES') };
   });
 }
 const cent = (/** @type {string} */ s) => Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100);
@@ -53,11 +55,11 @@ const begleitzettel = () => {
   return lage.dateien[pfad].toString('utf8');
 };
 
-/** Datei: Sammel-SLGA + :1 + :2, Rechnungsart 1, eindeutige Nummern, Summen auf den Cent. @param {string} sammelnummer @param {string} vkz */
+/** Datei: Sammel-SLGA, dann :1 und :2 mit je einer SLGA und einer SLLA, Rechnungsart 1, eindeutige Nummern, Summen auf den Cent. @param {string} sammelnummer @param {string} vkz */
 function pruefeDatei(sammelnummer, vkz) {
   const d = datei();
-  assert.deepEqual(d.map(m => `${m.art} ${m.rec?.[1]}`), ['SLGA', 'SLGA', 'SLLA', 'SLLA', 'SLGA', 'SLLA']
-    .map((art, i) => `${art} ${sammelnummer}:${[0, 1, 1, 1, 2, 2][i]}`));
+  assert.deepEqual(d.map(m => `${m.art} ${m.rec?.[1]}`), ['SLGA', 'SLGA', 'SLLA', 'SLGA', 'SLLA']
+    .map((art, i) => `${art} ${sammelnummer}:${[0, 1, 1, 2, 2][i]}`));
   assert.ok(d.every(m => m.fkt?.[1] === vkz && m.rec?.[3] === '1'));
   const slga = d.filter(m => m.art === 'SLGA');
   assert.deepEqual(slga.map(m => [m.fkt?.[2], m.fkt?.[4], m.fkt?.[5]]), [['J', KASSE, ''], ['', KASSE, KARTEN[0]], ['', KASSE, KARTEN[1]]]);
@@ -78,7 +80,7 @@ for (const bereich of ['physio', 'logo', 'podo']) {
     assert.deepEqual(zeilen.map(z => [z.prescription_id, z.karten_ik, z.einzel_rechnungsnummer, z.sort_order]),
       [[uuid(1), KARTEN[0], '1', 0], [uuid(3), KARTEN[0], '1', 1], [uuid(2), KARTEN[1], '2', 0]]);
     // Jeder Beleg steht in der Datei unter der Nummer, die an seiner Zeile eingefroren ist.
-    assert.deepEqual(d.filter(m => m.art === 'SLLA').map(m => [m.inv?.[4], m.rec?.[1]]),
+    assert.deepEqual(d.flatMap(m => m.faelle.map(([beleg]) => [beleg, m.rec?.[1]])),
       zeilen.map(z => [z.belegnummer, `${nr}:${z.einzel_rechnungsnummer}`]));
     const html = begleitzettel();
     assert.ok(html.includes(`${nr}:1`) && html.includes(`${nr}:2`), 'je Gesamtrechnung ein Begleitzettel mit eigener Nummer');
@@ -90,7 +92,10 @@ for (const bereich of ['physio', 'logo', 'podo']) {
     const r = await erstelle(bereich);
     ok(r);
     const nr = r.body.sammelRechnungsnummer || r.body.rechnungsnummer;
-    assert.deepEqual(datei().map(m => `${m.art} ${m.rec?.[1]} ${m.fkt?.[2]}`), ['SLGA', 'SLLA', 'SLLA', 'SLLA'].map(a => `${a} ${nr}:0 `));
+    const d = datei();
+    assert.deepEqual(d.map(m => `${m.art} ${m.rec?.[1]} ${m.fkt?.[2]}`), ['SLGA', 'SLLA'].map(a => `${a} ${nr}:0 `));
+    assert.deepEqual(d[1].faelle.map(([beleg]) => beleg), lage.db.abrechnung_zeile.map(z => z.belegnummer));
+    assert.equal(d[1].faelle.length, 3);
     assert.deepEqual([...new Set(lage.db.abrechnung_zeile.map(z => z.einzel_rechnungsnummer))], ['0']);
   });
 }
@@ -105,7 +110,7 @@ for (const bereich of ['physio', 'podo']) {
     const r = await rufe('POST', '/abrechnung/korrektur', { zeilenIds: alt, grund: 'Test', betragBestaetigt: true });
     ok(r);
     const d = pruefeDatei(r.body.sammelRechnungsnummer, '04');
-    assert.deepEqual(d.filter(m => m.art === 'SLLA').map(m => [m.inv?.[4], m.uri?.[2]]), [['B-0', '2026-40-1:1'], ['B-2', '2026-40-1:1'], ['B-1', '2026-40-1:2']]);
+    assert.deepEqual(d.flatMap(m => m.faelle), [['B-0', '2026-40-1:1'], ['B-2', '2026-40-1:1'], ['B-1', '2026-40-1:2']]);
     assert.deepEqual(lage.db.abrechnung_zeile.filter(z => !alt.includes(z.id)).map(z => [z.belegnummer, z.einzel_rechnungsnummer]), [['B-0', '1'], ['B-2', '1'], ['B-1', '2']]);
   });
 }
@@ -190,4 +195,28 @@ test('Zahlung: mehrdeutige oder fremde Rechnung wird abgewiesen; ohne Rechnung u
   bestand([['0', KARTEN[0], 70.01]]);
   ok(await zahle({ einzelRechnungsnummer: '0' }));
   assert.deepEqual([lage.db.abrechnung_zahlung[0].einzel_rechnungsnummer, lage.db.abrechnung_zahlung[0].notiz], ['0', null]);
+});
+
+test('Zahlung: eine unbekannte Rechnungsnummer wird auch ohne Krankenkasse und auch als Zahl abgewiesen, nichts wird gebucht', async () => {
+  bestand([['1', KARTEN[0], 70.01], ['2', KARTEN[1], 40]]);
+  for (const einzelRechnungsnummer of ['3', '0', 0, 3, false]) {
+    const r = await zahle({ einzelRechnungsnummer });
+    assert.equal(r.status, 400, JSON.stringify([einzelRechnungsnummer, r.body]));
+  }
+  assert.deepEqual(lage.geschrieben, []);
+  assert.deepEqual(lage.db.abrechnung_zahlung || [], []);
+});
+
+test('Zahlung: die Nummer 0 als Zahl wird bei einer vorhandenen Rechnung :0 gebucht wie als Text', async () => {
+  bestand([['0', KARTEN[0], 70.01]]);
+  ok(await zahle({ einzelRechnungsnummer: 0 }));
+  assert.equal(lage.db.abrechnung_zahlung[0].einzel_rechnungsnummer, '0');
+});
+
+test('Zahlung: „Ganze Datei" bleibt möglich, auch bei alten Abrechnungen ohne eingefrorene Zeilen', async () => {
+  for (const zeilen of [[], [['1', KARTEN[0], 70.01], ['2', KARTEN[1], 40]]]) for (const body of [{}, { einzelRechnungsnummer: null }, { einzelRechnungsnummer: '' }]) {
+    bestand(/** @type {any} */ (zeilen));
+    ok(await zahle(body));
+    assert.equal(lage.db.abrechnung_zahlung[0].einzel_rechnungsnummer, null);
+  }
 });

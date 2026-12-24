@@ -57,6 +57,11 @@ ok(r1b.errors[0].belegnummer === '0001234' && r1b.errors[1].belegnummer === '000
    'beide Absetzungen behalten ihre Belegnummer');
 ok(r1b.errors[0].text.includes('Anlage 5'), 'Freitext der Kasse bleibt vollständig');
 
+// 2c. Seit dem 24.12.2026 stehen mehrere Verordnungen in einer SLLA. Ein FEHL ohne eigene Belegnummer gehört zum INV davor,
+// nicht zum ersten INV der Nachricht.
+const r1c = parseZaaFile("UNB+x'UNH+1+SLLA:21:0:0'INV+A:1+0++B-1'FEHL+101++Text'INV+B:1+0++B-2'FEHL+15++Text'UNT+6+1'UNZ+1+1'");
+ok(r1c.errors.map(e => e.belegnummer).join() === 'B-1,B-2', 'mehrere INV in einer SLLA: jedes FEHL behält seinen Beleg');
+
 // 3. Plain text
 const plainSample = `Bericht ZAA — Davaso\n` +
   `0001234\t101\tPositionsnummer unbekannt\n` +

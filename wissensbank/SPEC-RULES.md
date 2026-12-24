@@ -1789,10 +1789,25 @@
   N adet SLLA mesajı spesifikasyona uygundur.
 - **Kaynak:** Anlage 1 TP5 V21 § 5.4 (Dateiaufbau, Servicesegmente tablosu, UNB satırı)
 - **Geçerlilik:** 01.10.2025
-- **Kodda:** ✅ uygun — `api-backend/billing/dta/builder.js:5-22` baş yorumundaki dosya yapısı
+- **Kodda (24.12.2026'ya kadar):** ✅ uygun — `api-backend/billing/dta/builder.js:5-22` baş yorumundaki dosya yapısı
   şeması („… SLLA je Abrechnungsfall dieser Gesamtrechnung … naechste Gesamtrechnung")
 - **Kapsam:** tüm gruplar
-- ✅ Bu kural **26.08.2026 tarihli „bir dosyada 1 SLGA + 1 SLLA olmalı" bulgusunu çürütür.**
+- ~~✅ Bu kural **26.08.2026 tarihli „bir dosyada 1 SLGA + 1 SLLA olmalı" bulgusunu çürütür.**~~
+  → **DÜZELTME (24.12.2026): çürütmez, 26.08.2026 bulgusu (Nr. 3) esasta doğruydu.** Bulgu
+  (`fortschritte/2026-08-26.md`) „1 SLGA + N SLLA yerine 1 SLGA + 1 SLLA, içinde N kez tekrarlanan `INV…BES` bloğu"
+  diyordu; bu, dosya başına değil fatura başına geçerlidir. Yukarıdaki § 5.4 cümlesi
+  yalnız dosyanın birden çok SLGA/SLLA taşıyabildiğini söyler; bir faturanın kaç SLLA'ya bölüneceğini söylemez.
+- **Doğru kural (24.12.2026):** Her Gesamtrechnung (Karten-IK) için bir SLGA ve **tam bir SLLA**. FKT ve REC o
+  SLLA'da bir kez, her Verordnung için bir `INV [URI] … BES` bloğu (VKZ 03'te `GZF`). Dosyada birden çok SLGA/SLLA
+  ancak birden çok Gesamtrechnung (ya da Sammelrechnung) varsa oluşur.
+- **Kaynak (24.12.2026):** Anlage 1 TP5 V21, 18.12.2026 metni (parantezde V22):
+  - Kap. 5.3.2, satır 615–629 (648–662): her Karten-IK bloğunda bir SLGA ve bir SLLA; 5.3.3 ve 5.3.4 aynı.
+  - Kap. 5.5.3.1, satır 1766–1782 (1803–1819): FKT ve REC SLLA başına 1, INV „1 - n je SLLA", URI „1 je INV".
+  - Kap. 5.5.3.3, satır 2909–2911 (2946–2948): INV'den BES'e kadar olan segment dizisi, Abrechnungsfall sayısı kadar tekrarlanır.
+  - Aksi yönde görünen: Kap. 5.4, satır 814 (847) „SLLA = Abrechnungsdaten je Abrechnungsfall". Birden çok SLLA'yı açıkça
+    yasaklayan bir cümle yok; bir Annahmestelle'nin eski biçimi reddettiğine dair belge de **yok**.
+- **Kodda (24.12.2026):** `dta/builder.js` Gesamtrechnung başına bir SLLA yazar, `dta/output-validator.js` ikinciyi reddeder.
+  Eski dosyalar yeniden yazılmaz; `dta/zuzahlungsforderung-ursprung.js` iki biçimi de okur. Tek Verordnung'lu dosyalar aynı kaldı.
 
 ---
 

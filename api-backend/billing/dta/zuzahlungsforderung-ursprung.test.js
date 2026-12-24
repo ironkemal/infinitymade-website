@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildDtaFile } from './builder.js';
 import { podoFixture, physioFixture } from './fixtures.js';
 import {
@@ -1888,4 +1889,114 @@ test('35. Positivtest Grund 5 mit freiem Ersttag (pauschZuzahlung = 0) und Misch
   });
 
   assert.ok(vkz03.content.includes("GZF+2,89+2,89+0,00'"));
+});
+
+// ── Alte und neue Ursprungsdatei ─────────────────────────────────────────────────────────────────────────────────────
+// Bis zum 24.12.2026 stand jede Verordnung in einer eigenen SLLA, seither steht je Gesamtrechnung eine SLLA mit einem Block INV … BES
+// je Verordnung. Gespeicherte Dateien werden nicht umgeschrieben, deshalb müssen beide Formen lesbar bleiben.
+//
+// Vier Verordnungen, zwei Krankenkassen-IK: 1, 3 und 4 gehören zur Rechnung :1, die 2 zu :2. Name, KVNR, Daten und Beträge sind je
+// Verordnung verschieden, damit eine Verwechslung mit dem Nachbarblock auffällt. `__golden__/ursprung-alt.edi` ist daraus mit dem
+// Builder von VOR der Änderung erzeugt und wird nicht neu erzeugt.
+const VIER = [
+  { nr: 1, einzel: '1', name: 'Eins', kvnr: 'A123456780', verordnet: '2026-08-11', brutto: 28.9, prozent: 2.89, zuzahlung: 12.89, netto: 16.01 },
+  { nr: 2, einzel: '2', name: 'Zwei', kvnr: 'B123456780', verordnet: '2026-08-12', brutto: 40, prozent: 4, zuzahlung: 14, netto: 26 },
+  { nr: 3, einzel: '1', name: 'Drei', kvnr: 'C123456780', verordnet: '2026-08-13', brutto: 50, prozent: 5, zuzahlung: 15, netto: 35 },
+  { nr: 4, einzel: '1', name: 'Vier', kvnr: 'D123456780', verordnet: '2026-08-14', brutto: 60, prozent: 6, zuzahlung: 16, netto: 44 },
+];
+/** @param {typeof VIER} [faelle] */
+function vierEingabe(faelle = VIER) {
+  const f = cloneFixture(podoFixture);
+  f.absender.ik = '800000000';
+  const vorlage = f.prescriptions[0];
+  f.prescriptions = faelle.map((s) => {
+    const p = structuredClone(vorlage);
+    Object.assign(p.patient, { nachname: s.name, kvnr: s.kvnr, belegnummer: `B-${s.nr}` });
+    Object.assign(p.verordnung, { ausstellungsdatum: s.verordnet, krankenkasseIk: `10100000${s.einzel}`, diagnosetext: `Befund ${s.name}` });
+    // Nur die 4 hat eine Genehmigung: Sie darf bei keiner anderen auftauchen.
+    if (s.nr === 4) p.verordnung.genehmigung = { kennzeichen: 'GEN-4', datum: '2026-08-14', art: 'B2' };
+    p.sessions = [{ positionsnummer: '78010', datumLeistung: `2026-08-2${s.nr}`, anzahl: 1, einzelbetrag: s.brutto, zuzahlungProPos: s.prozent }];
+    return p;
+  });
+  return f;
+}
+const DATEIEN = {
+  alt: () => readFileSync(new URL('./__golden__/ursprung-alt.edi', import.meta.url), 'latin1'),
+  neu: () => buildDtaFile(vierEingabe()).content,
+};
+/** @param {string} inhalt @param {typeof VIER[number]} s @param {Record<string, unknown>} [anders] Abweichungen in der gespeicherten Zeile */
+function liesFall(inhalt, s, anders = {}) {
+  const bytes = Buffer.from(inhalt, 'latin1');
+  const hash = sha256Hex(bytes);
+  return parseOriginalDtaMessage({
+    dtaContent: bytes,
+    expectedSha256: hash,
+    sourceHeader: { rechnungsnummer: 'R2026-W35-002', rechnungsdatum: '2026-08-28', kostentraeger_ik: '101000000', dta_sha256: hash, owner_id: TEST_OWNER_ID },
+    sourceZeile: {
+      einzel_rechnungsnummer: s.einzel, belegnummer: `B-${s.nr}`, versichertennummer: s.kvnr, verordnungsdatum: s.verordnet, kostentraeger_ik: '101000000',
+      brutto_eur: s.brutto, zuzahlung_eur: s.zuzahlung, netto_eur: s.netto, patient_id: TEST_PATIENT_ID, owner_id: TEST_OWNER_ID, ...anders,
+    },
+    reason: 'KZ2',
+    currentSenderIk: '800000000',
+    nachweisPruefung: makeValidProofKZ2(),
+    verifiedSourcePatientId: TEST_PATIENT_ID,
+  });
+}
+/** @param {() => unknown} f @param {string} code @param {number} status */
+const abgewiesen = (f, code, status) => assert.throws(f, (/** @type {TestError} */ err) => {
+  assert.deepEqual([err.code, err.status], [code, status], err.message);
+  return true;
+});
+
+test('36. Ursprungsdateien: die alte hat je Verordnung eine SLLA, die neue je Gesamtrechnung eine; gelesen wird dasselbe', () => {
+  const zaehle = (/** @type {string} */ inhalt, /** @type {string} */ was) => inhalt.split(was).length - 1;
+  assert.deepEqual([zaehle(DATEIEN.alt(), '+SLLA:'), zaehle(DATEIEN.alt(), "'INV+")], [4, 4]);
+  assert.deepEqual([zaehle(DATEIEN.neu(), '+SLLA:'), zaehle(DATEIEN.neu(), "'INV+")], [2, 4]);
+  // Dieselben Verordnungen ergeben aus beiden Formen dieselbe Forderung.
+  for (const s of VIER) assert.deepEqual(liesFall(DATEIEN.neu(), s), liesFall(DATEIEN.alt(), s));
+});
+
+for (const [art, datei] of Object.entries(DATEIEN)) {
+  test(`37. Ursprungsdatei ${art}: jede Verordnung liefert Name, Beträge und Verordnungsdaten aus ihrem eigenen Block`, () => {
+    for (const s of VIER) {
+      const { prescription: p, ursprung, ...forderung } = liesFall(datei(), s);
+      assert.deepEqual([p.patient.nachname, p.patient.kvnr, p.patient.belegnummer], [s.name, s.kvnr, `B-${s.nr}`]);
+      assert.deepEqual([p.verordnung.ausstellungsdatum, p.verordnung.diagnosetext, p.verordnung.genehmigung?.kennzeichen], [s.verordnet, `Befund ${s.name}`, s.nr === 4 ? 'GEN-4' : undefined]);
+      assert.deepEqual(p.sessions.map((/** @type {any} */ x) => [x.datumLeistung, x.einzelbetrag, x.zuzahlungProPos]), [[`2026-08-2${s.nr}`, s.brutto, s.prozent]]);
+      assert.deepEqual([forderung.claimAmount, forderung.prozClaim, forderung.pauschClaim], [s.zuzahlung, s.prozent, 10]);
+      assert.deepEqual([ursprung.einzelRechnungsnummer, ursprung.belegnummer, ursprung.krankenkasseIk, ursprung.originalBrutto, ursprung.originalGesZuzahlung],
+        [s.einzel, `B-${s.nr}`, `10100000${s.einzel}`, s.brutto, s.zuzahlung]);
+    }
+  });
+
+  test(`38. Ursprungsdatei ${art}: Angaben aus zwei verschiedenen Blöcken ergeben keinen Treffer`, () => {
+    const [eins, zwei, drei] = VIER;
+    for (const anders of [{ belegnummer: 'B-9' }, { belegnummer: 'B-3' }, { versichertennummer: drei.kvnr }, { verordnungsdatum: drei.verordnet },
+      { einzel_rechnungsnummer: '2' }, { belegnummer: 'B-3', versichertennummer: drei.kvnr }]) {
+      abgewiesen(() => liesFall(datei(), eins, anders), 'ORIGINAL_LINE_NOT_FOUND', 404);
+    }
+    abgewiesen(() => liesFall(datei(), zwei, { einzel_rechnungsnummer: '1' }), 'ORIGINAL_LINE_NOT_FOUND', 404);
+  });
+
+  test(`39. Ursprungsdatei ${art}: die Beträge eines Nachbarblocks werden abgewiesen`, () => {
+    for (const s of VIER) for (const nachbar of VIER.filter(n => n !== s)) {
+      abgewiesen(() => liesFall(datei(), s, { brutto_eur: nachbar.brutto, zuzahlung_eur: nachbar.zuzahlung, netto_eur: nachbar.netto }), 'SNAPSHOT_MONEY_MISMATCH', 422);
+    }
+  });
+}
+
+test('40. Zwei gleiche Blöcke in einer SLLA sind mehrdeutig; der Nachbarblock bleibt lesbar', () => {
+  const [eins, , drei] = VIER;
+  const inhalt = buildDtaFile(vierEingabe([eins, drei, drei])).content;
+  assert.equal(inhalt.split('+SLLA:').length - 1, 1);
+  abgewiesen(() => liesFall(inhalt, { ...drei, einzel: '0' }), 'AMBIGUOUS_ORIGINAL_LINE', 422);
+  assert.equal(liesFall(inhalt, { ...eins, einzel: '0' }).prescription.patient.nachname, 'Eins');
+});
+
+test('41. Ein nicht lesbarer Inhalt im Nachbarblock sperrt nur den Nachbarn', () => {
+  // Zweiter Diagnosetext bei der 3 (Unzulässig, siehe Test 11). SLLA :1 hat 4 + 6 + 6 + 7 Segmente, mit dem Zusatz 24.
+  const inhalt = DATEIEN.neu().replace("DIA+E11.40+Befund Drei'", "DIA+E11.40+Befund Drei'DIA+E11.41+Zweiter Text'").replace('UNT+000023', 'UNT+000024');
+  abgewiesen(() => liesFall(inhalt, VIER[2]), 'UNSUPPORTED_ORIGINAL_SEGMENT', 422);
+  assert.equal(liesFall(inhalt, VIER[0]).claimAmount, 12.89);
+  assert.equal(liesFall(inhalt, VIER[3]).claimAmount, 16);
 });

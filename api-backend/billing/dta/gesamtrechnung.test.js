@@ -235,7 +235,8 @@ test('T9: hat ein Kostentraeger zwei Karten-IK, ist die ganze Datei Sammelrechnu
   const msgs = nachrichten(r.content);
   assert.deepEqual(nummern(r.content), [
     'Sammel-SLGA 0', 'SLGA 1', 'SLLA 1',
-    'Sammel-SLGA 0', 'SLGA 2', 'SLLA 2', 'SLLA 2', 'SLGA 3', 'SLLA 3',
+    // Rechnung 2 hat zwei Verordnungen: beide stehen in ihrer einen SLLA (Kap. 5.3.2, 5.5.3.3).
+    'Sammel-SLGA 0', 'SLGA 2', 'SLLA 2', 'SLGA 3', 'SLLA 3',
   ], 'Einzel- und Sammelrechnungen duerfen nicht gemischt sein (Kap. 5.3.2)');
   assert.deepEqual(msgs.filter(istSammelSlga).map(m => fktVon(m)[4]), ['101000000', '102000000']);
 
@@ -253,7 +254,8 @@ test('T9: hat ein Kostentraeger zwei Karten-IK, ist die ganze Datei Sammelrechnu
 
 test('T9b: mehrere Kostentraeger mit je einer Karten-IK bleiben Einzelrechnungen ohne Sammel-SLGA', () => {
   const r = buildDtaFile(zweiKostentraeger(false));
-  assert.deepEqual(nummern(r.content), ['SLGA 0', 'SLLA 0', 'SLGA 0', 'SLLA 0', 'SLLA 0', 'SLLA 0']);
+  assert.deepEqual(nummern(r.content), ['SLGA 0', 'SLLA 0', 'SLGA 0', 'SLLA 0']);
+  assert.deepEqual(nachrichten(r.content).filter(m => m.art === 'SLLA').map(m => m.segmente.filter(s => s.startsWith('INV+')).length), [1, 3]);
   assert.equal(r.sammelrechnung, false);
 });
 
@@ -408,7 +410,7 @@ test('T7b: Rezepte derselben Karten-IK bleiben in Eingabereihenfolge in einer Gr
   assert.equal(r.gruppen[0].totals.brutto, 110.00);
   assert.equal(r.gruppen[1].totals.brutto, 40.00);
   assert.equal(r.totals.brutto, 150.00);
-  assert.equal(r.messageCount, 6);   // Sammel-SLGA + 2 SLGA + 3 SLLA
+  assert.equal(r.messageCount, 5);   // Sammel-SLGA + 2 SLGA + 2 SLLA (die erste mit zwei Verordnungen)
 });
 
 // --- Karten-IK vs. Kostenträger-IK Pflicht & Trennung (gkv-302, 30.09.2026) ---

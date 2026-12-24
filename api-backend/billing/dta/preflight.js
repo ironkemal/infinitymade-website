@@ -1252,12 +1252,14 @@ export function felderTrennen(segment) {
  * entstehen, geschweige denn hochgeladen werden.
  *
  * @param {string} inhalt  vollstaendiger Datenstrom (UNB … UNZ)
+ * @param {{ altdatei?: boolean }} [opts]  altdatei: gespeicherte Datei, die vor dem 24.12.2026 entstanden sein kann. Sie darf je
+ *   Verordnung eine eigene SLLA haben; alle anderen Pruefungen gelten unveraendert.
  * @returns {{segmente:number, nachrichten:number}}
  */
-export function pruefeDatenstrom(inhalt) {
+export function pruefeDatenstrom(inhalt, opts) {
   const fehler = [];
   const segmente = segmenteTrennen(String(inhalt || ''));
-  fehler.push(...pruefeAusgabeStruktur(String(inhalt || ''), segmente.map(felderTrennen)));
+  fehler.push(...pruefeAusgabeStruktur(String(inhalt || ''), segmente.map(felderTrennen), opts));
 
   let offen = null;        // { referenz, anzahl }
   let unhZaehler = 0;

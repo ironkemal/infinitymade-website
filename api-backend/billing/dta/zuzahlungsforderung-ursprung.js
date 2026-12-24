@@ -15,8 +15,10 @@
 // ZHE-Merkmale, genaue EHE-Sitzungsstruktur, Geburtsdatum, Adresse) liegen
 // unverkürzt NUR in der originalen, unveränderlichen DTA-Datei.
 // Um eine rechtssichere Zuzahlungsforderung (VKZ 03) nach § 302 zu erzeugen,
-// wird die hash-verifizierte Ursprungs-DTA geladen und die exakte SLLA-Nachricht
-// extrahiert. Kein Rückfall auf heutige Katalogpreise oder lebende Verordnungsdaten.
+// wird die hash-verifizierte Ursprungs-DTA geladen und der exakte Verordnungsblock
+// (INV … BES) extrahiert. Kein Rückfall auf heutige Katalogpreise oder lebende
+// Verordnungsdaten. Dateien von vor dem 24.12.2026 haben je Verordnung eine eigene
+// SLLA, spätere je Gesamtrechnung eine SLLA mit einem Block je Verordnung.
 
 import { createHash } from 'node:crypto';
 import { segmenteTrennen, felderTrennen, pruefeDatenstrom } from './preflight.js';
@@ -250,8 +252,19 @@ export function toIsoDate(d) {
 }
 
 /**
+ * Zerlegt eine SLLA in ihre Verordnungen: je Block INV … BES die Segmente dieses Blocks, davor FKT und REC, die für alle gelten.
+ * Alles Weitere liest nur diese Segmente, ein Wert aus einem Nachbarblock ist damit nicht erreichbar.
+ * @param {RawMessage} msg
+ * @returns {RawMessage[]}
+ */
+function jeVerordnung(msg) {
+  const anfang = msg.segments.flatMap((s, i) => (s.tag === 'INV' ? [i] : []));
+  return anfang.map((von, n) => ({ ...msg, segments: [...msg.segments.slice(0, anfang[0]), ...msg.segments.slice(von, anfang[n + 1])] }));
+}
+
+/**
  * Parst eine originale DTA-Datei, validiert ihre Prüfsumme und Syntax,
- * sucht die exakt passende SLLA-Nachricht für die angegebene Ursprungszeile
+ * sucht den exakt passenden Verordnungsblock für die angegebene Ursprungszeile
  * und rekonstruiert daraus die Eingabestruktur für eine Zuzahlungsforderung (VKZ 03).
  *
  * @param {object} params
@@ -412,7 +425,7 @@ export function parseOriginalDtaMessage({
   const dtaText = rawBuffer.toString('latin1');
   let pruefErgebnis = null;
   try {
-    pruefErgebnis = pruefeDatenstrom(dtaText);
+    pruefErgebnis = pruefeDatenstrom(dtaText, { altdatei: true });
   } catch (e) {
     const err = createUrsprungError(`Ursprungs-DTA-Datei ist syntaktisch beschädigt: ${e instanceof Error ? e.message : String(e)}`);
     err.status = 422;
@@ -468,7 +481,7 @@ export function parseOriginalDtaMessage({
     }
   }
 
-  // 6. SLLA-Nachrichten filtern und strikt abgleichen
+  // 6. SLLA-Nachrichten filtern und je Verordnungsblock strikt abgleichen
   const sllaMessages = messages.filter(m => m.type === 'SLLA');
   if (sllaMessages.length === 0) {
     const err = createUrsprungError('Die Ursprungs-DTA-Datei enthält keine SLLA-Abrechnungsfälle.');
@@ -480,7 +493,7 @@ export function parseOriginalDtaMessage({
   /** @type {Array<{ msg: RawMessage, recKomps: string[], invSeg: RawSegment }>} */
   const matched = [];
 
-  for (const msg of sllaMessages) {
+  for (const msg of sllaMessages.flatMap(jeVerordnung)) {
     if (msg.version && msg.version !== '21' && msg.version !== '22') {
       const err = createUrsprungError(
         `Nicht unterstützte SLLA-Version in Ursprungsdatei: "${msg.version}". Unterstützt werden Version 21 und 22.`
@@ -530,7 +543,7 @@ export function parseOriginalDtaMessage({
 
   if (matched.length > 1) {
     const err = createUrsprungError(
-      `Mehrdeutiger Ursprungsbeleg in der DTA-Datei: Es wurden ${matched.length} übereinstimmende SLLA-Nachrichten gefunden.`
+      `Mehrdeutiger Ursprungsbeleg in der DTA-Datei: Es wurden ${matched.length} übereinstimmende Abrechnungsfälle gefunden.`
     );
     err.status = 422;
     err.code = 'AMBIGUOUS_ORIGINAL_LINE';
@@ -555,7 +568,7 @@ export function parseOriginalDtaMessage({
     nadSegs.length !== 1 || zheSegs.length !== 1 || besSegs.length !== 1
   ) {
     const err = createUrsprungError(
-      `Ungültige Pflichtsegmentanzahl in Ursprungs-SLLA-Nachricht: ` +
+      `Ungültige Pflichtsegmentanzahl im Abrechnungsfall der Ursprungs-SLLA: ` +
       `FKT=${fktSegs.length}, REC=${recSegs.length}, INV=${invSegs.length}, ` +
       `NAD=${nadSegs.length}, ZHE=${zheSegs.length}, BES=${besSegs.length}. Genau 1 je Pflichtsegment erforderlich.`
     );

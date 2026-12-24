@@ -153,6 +153,19 @@ for (const bereich of BEREICHE) {
   });
 }
 
+test('Eine eingefrorene Zeile ohne Belegnummer zählt als nicht nachtragbar, statt zu verschwinden', async () => {
+  baue('physio');
+  beimFestschreiben(() => 'synthetisch');
+  const r = await erstelle('physio');
+  ok(r);
+  lage.stoerung = null;
+  lage.db.abrechnung_zeile[1].belegnummer = null;
+  assert.deepEqual(await oeffne(r), { nachholbar: 2, ohneZeile: 1 });
+  assert.equal((await trageNach(r)).body.nachgetragen, 2);
+  assert.deepEqual(nummern(), [NUMMERN[0], null, NUMMERN[2]]);
+  assert.deepEqual(await oeffne(r), { nachholbar: 0, ohneZeile: 1 });
+});
+
 test('Podologie, Testdatei: weiterhin keine Belegnummer, keine Meldung', async () => {
   baue('podo', 'test');
   const r = await erstelle('podo');

@@ -6,7 +6,7 @@ import { ZUZAHLUNGSKENNZEICHEN, VERORDNUNGSART_HEILMITTEL, VERORDNUNGSBESONDERHE
 import { tp5VersionZulaessig } from './tp5-version.js';
 
 /** @typedef {{ type: string, rows: string[][] }} ParsedDtaMessage */
-/** @typedef {{ fkt: string[], rec: string[], rows: string[][], totals: Map<string, number[]>, count: number }} Rechnungsgruppe */
+/** @typedef {{ fkt: string[], rec: string[], rows: string[][], totals: Map<string, number[]>, count: number, slla: number }} Rechnungsgruppe */
 
 /** @param {string} s @returns {boolean} */
 const datum = s => /^\d{8}$/.test(s || '') && istStichtag(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`);
@@ -21,9 +21,10 @@ const pflicht = (f, indices) => indices.every(i => f[i] !== undefined && f[i] !=
  * Additional output errors; no state mutation and no input-model dependency.
  * @param {string} content
  * @param {string[][]} fields
+ * @param {{ altdatei?: boolean }} [opts] altdatei: gespeicherte Datei, die vor dem 24.12.2026 entstanden sein kann (siehe pruefeRechnungsgruppen)
  * @returns {string[]}
  */
-export function pruefeAusgabeStruktur(content, fields) {
+export function pruefeAusgabeStruktur(content, fields, { altdatei = false } = {}) {
   /** @type {string[]} */
   const errors = [];
   /** @param {string} s @returns {number} */
@@ -75,7 +76,7 @@ export function pruefeAusgabeStruktur(content, fields) {
     else fail(`${f[0]} außerhalb einer Nachricht`);
   }
   if (!ordinal) fail('Mindestens eine SLGA/SLLA-Nachricht erforderlich');
-  pruefeRechnungsgruppen(messages, fail);
+  pruefeRechnungsgruppen(messages, fail, altdatei);
   return errors;
 }
 
@@ -160,14 +161,18 @@ function pruefeNachricht({ type, rows }, unb, fail) {
   }
 }
 
-// Anlage 1 §5.3.2, §5.5.2: each regular SLGA covers its following SLLA
-// messages. A Sammel-SLGA (J) aggregates the matching regular SLGA groups.
+// Anlage 1 §5.3.2, §5.5.2: each regular SLGA covers the one SLLA that follows
+// it; the SLLA repeats INV … BES/GZF per prescription (§5.5.3.3). A Sammel-SLGA
+// (J) aggregates the matching regular SLGA groups. Files written before
+// 24.12.2026 carry one SLLA per prescription: `altdatei` accepts that form when
+// a stored original is read. Totals always cover every SLLA of the invoice.
 /**
  * @param {ParsedDtaMessage[]} messages
  * @param {(msg: string) => void} fail
+ * @param {boolean} altdatei
  * @returns {void}
  */
-function pruefeRechnungsgruppen(messages, fail) {
+function pruefeRechnungsgruppen(messages, fail, altdatei) {
   /** @type {Rechnungsgruppe[]} */
   const groups = [];
   /** @type {Rechnungsgruppe | null} */
@@ -187,13 +192,14 @@ function pruefeRechnungsgruppen(messages, fail) {
     const rec = message.rows.find(f => f[0] === 'REC') || [];
     if (message.type === 'SLGA') {
       /** @type {Rechnungsgruppe} */
-      const group = { fkt, rec, rows: message.rows, totals: new Map(), count: 0 };
+      const group = { fkt, rec, rows: message.rows, totals: new Map(), count: 0, slla: 0 };
       groups.push(group);
       current = fkt[2] === 'J' ? null : group;
       continue;
     }
     if (!current) { fail('SLLA ohne vorangehende zugehörige Gesamtrechnungs-SLGA'); continue; }
     if ([1, 3, 4, 5].some(i => fkt[i] !== (/** @type {Rechnungsgruppe} */ (current)).fkt[i]) || [1, 2, 3].some(i => rec[i] !== (/** @type {Rechnungsgruppe} */ (current)).rec[i])) fail('SLLA-FKT/REC passt nicht zur Gesamtrechnungs-SLGA');
+    if (++current.slla === 2 && !altdatei) fail('Gesamtrechnung auf mehrere SLLA verteilt, zulässig ist genau eine (Kap. 5.3.2, 5.5.3.3)');
     let status = '99';
     for (const row of message.rows) {
       if (row[0] === 'INV') status = (/** @type {Record<string, string>} */ ({ '1': '11', '3': '31', '5': '51' }))[row[2]?.[0]] || '99';

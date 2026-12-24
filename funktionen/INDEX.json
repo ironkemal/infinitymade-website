@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-24",
  "dateien": 987,
- "funktionen": 8395,
+ "funktionen": 8397,
  "module": [
   "abrechnung",
   "anamnese",
@@ -22461,8 +22461,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/abrechnung.routes.js",
-   "start": 4000,
-   "end": 4010,
+   "start": 4002,
+   "end": 4012,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -22486,8 +22486,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/abrechnung.routes.js",
-   "start": 4013,
-   "end": 4019,
+   "start": 4015,
+   "end": 4021,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -22514,8 +22514,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/abrechnung.routes.js",
-   "start": 4271,
-   "end": 4276,
+   "start": 4273,
+   "end": 4278,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -22543,8 +22543,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/abrechnung.routes.js",
-   "start": 4588,
-   "end": 4732,
+   "start": 4590,
+   "end": 4734,
    "lines": 145,
    "spiegelHinweis": null,
    "tables": [],
@@ -22587,8 +22587,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/api/abrechnung.routes.js",
-   "start": 5348,
-   "end": 5371,
+   "start": 5350,
+   "end": 5373,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [
@@ -32214,8 +32214,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 136,
-   "end": 137,
+   "start": 143,
+   "end": 144,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -32228,7 +32228,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals",
     "isCamp",
     "openItemModal",
@@ -32287,8 +32287,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 138,
-   "end": 139,
+   "start": 145,
+   "end": 146,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -32378,8 +32378,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 140,
-   "end": 144,
+   "start": 147,
+   "end": 151,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -32392,7 +32392,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "preflight"
    ],
    "modules": [
@@ -32443,8 +32443,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 179,
-   "end": 190,
+   "start": 186,
+   "end": 197,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -32458,7 +32458,6 @@
    "calls": [],
    "calledBy": [
     "buildDtaFile",
-    "buildSLLAMessage",
     "kartenIkVon"
    ],
    "modules": [],
@@ -32470,8 +32469,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 197,
-   "end": 210,
+   "start": 204,
+   "end": 217,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -32537,8 +32536,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 217,
-   "end": 388,
+   "start": 224,
+   "end": 395,
    "lines": 172,
    "spiegelHinweis": null,
    "tables": [],
@@ -32554,7 +32553,7 @@
     "r2"
    ],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals"
    ],
    "modules": [],
@@ -32566,8 +32565,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 395,
-   "end": 505,
+   "start": 402,
+   "end": 512,
    "lines": 111,
    "spiegelHinweis": null,
    "tables": [],
@@ -32591,7 +32590,7 @@
    "calledBy": [
     "betraegeFuerVerordnung",
     "buildDtaFile",
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -32602,9 +32601,39 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 519,
-   "end": 781,
-   "lines": 263,
+   "start": 528,
+   "end": 564,
+   "lines": 37,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "buildSLLAFall",
+    "buildSLLA_FKT",
+    "buildUNH",
+    "buildUNT"
+   ],
+   "calledBy": [
+    "buildDtaFile"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "buildSLLAFall",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/billing/dta/builder.js",
+   "start": 572,
+   "end": 807,
+   "lines": 236,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -32619,7 +32648,6 @@
     "buildSLLA_DIA",
     "buildSLLA_EHE",
     "buildSLLA_EVO",
-    "buildSLLA_FKT",
     "buildSLLA_GZF",
     "buildSLLA_IMG",
     "buildSLLA_INV",
@@ -32629,21 +32657,18 @@
     "buildSLLA_TXT",
     "buildSLLA_URI",
     "buildSLLA_ZHE",
-    "buildUNH",
-    "buildUNT",
     "calcAbrechnungsfallTotals",
     "calcSessionZuzahlung",
     "icdFuerDta",
     "isValidBelegnummer",
     "isValidIkChecksum",
-    "kartenIkPflicht",
     "num",
     "parseDate",
     "parseVkz03Session",
     "push"
    ],
    "calledBy": [
-    "buildDtaFile"
+    "buildSLLAMessage"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -32654,8 +32679,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 802,
-   "end": 859,
+   "start": 828,
+   "end": 885,
    "lines": 58,
    "spiegelHinweis": null,
    "tables": [],
@@ -32689,9 +32714,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 865,
-   "end": 1269,
-   "lines": 405,
+   "start": 891,
+   "end": 1296,
+   "lines": 406,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -32752,8 +32777,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 1023,
-   "end": 1033,
+   "start": 1049,
+   "end": 1059,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -32779,8 +32804,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/builder.js",
-   "start": 1036,
-   "end": 1072,
+   "start": 1062,
+   "end": 1098,
    "lines": 37,
    "spiegelHinweis": null,
    "tables": [],
@@ -33962,8 +33987,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/output-validator.js",
-   "start": 26,
-   "end": 80,
+   "start": 27,
+   "end": 81,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [],
@@ -33994,9 +34019,9 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/output-validator.js",
-   "start": 30,
-   "end": 223,
-   "lines": 194,
+   "start": 31,
+   "end": 229,
+   "lines": 199,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -34010,6 +34035,7 @@
     "add",
     "cent",
     "datum",
+    "eine",
     "find",
     "geld",
     "get",
@@ -34155,8 +34181,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/output-validator.js",
-   "start": 88,
-   "end": 161,
+   "start": 89,
+   "end": 162,
    "lines": 74,
    "spiegelHinweis": null,
    "tables": [],
@@ -34231,9 +34257,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/output-validator.js",
-   "start": 170,
-   "end": 222,
-   "lines": 53,
+   "start": 175,
+   "end": 228,
+   "lines": 54,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -34246,6 +34272,7 @@
    "calls": [
     "add",
     "cent",
+    "eine",
     "fail",
     "find",
     "get",
@@ -34304,8 +34331,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/dta/output-validator.js",
-   "start": 181,
-   "end": 184,
+   "start": 186,
+   "end": 189,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -35392,7 +35419,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "preflight"
    ],
    "modules": [
@@ -36104,7 +36131,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "preflight"
    ],
    "modules": [
@@ -36171,7 +36198,7 @@
     "istStichtag"
    ],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "preflight"
    ],
    "modules": [
@@ -36789,8 +36816,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/preflight.js",
-   "start": 1257,
-   "end": 1334,
+   "start": 1259,
+   "end": 1336,
    "lines": 78,
    "spiegelHinweis": null,
    "tables": [],
@@ -36825,8 +36852,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/preflight.js",
-   "start": 1341,
-   "end": 1351,
+   "start": 1343,
+   "end": 1353,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -37082,7 +37109,7 @@
     "buildSegment"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37110,7 +37137,7 @@
     "fmtDate"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37139,7 +37166,7 @@
     "freitext"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37166,7 +37193,7 @@
     "buildSegment"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37193,7 +37220,7 @@
     "buildSegment"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37222,7 +37249,7 @@
     "fmtDate"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37250,7 +37277,7 @@
     "freitext"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37278,7 +37305,7 @@
     "fmtAmount"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37307,7 +37334,7 @@
     "freitext"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37335,7 +37362,7 @@
     "freitext"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37363,7 +37390,7 @@
     "fmtDate"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37391,7 +37418,7 @@
     "fmtAmount"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -37419,7 +37446,7 @@
     "fmtAmount"
    ],
    "calledBy": [
-    "buildSLLAMessage"
+    "buildSLLAFall"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -38769,8 +38796,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 141,
-   "end": 143,
+   "start": 143,
+   "end": 145,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -38797,8 +38824,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 146,
-   "end": 148,
+   "start": 148,
+   "end": 150,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -38872,8 +38899,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 157,
-   "end": 177,
+   "start": 159,
+   "end": 179,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [],
@@ -38899,8 +38926,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 186,
-   "end": 201,
+   "start": 188,
+   "end": 203,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -38924,8 +38951,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 210,
-   "end": 227,
+   "start": 212,
+   "end": 229,
    "lines": 18,
    "spiegelHinweis": null,
    "tables": [],
@@ -38952,8 +38979,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 236,
-   "end": 250,
+   "start": 238,
+   "end": 252,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -38976,12 +39003,35 @@
    "uiPfad": []
   },
   {
+   "name": "jeVerordnung",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
+   "start": 260,
+   "end": 263,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "parseOriginalDtaMessage",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 270,
-   "end": 1840,
+   "start": 283,
+   "end": 1853,
    "lines": 1571,
    "spiegelHinweis": null,
    "tables": [],
@@ -39029,8 +39079,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zuzahlungsforderung-ursprung.js",
-   "start": 1224,
-   "end": 1509,
+   "start": 1237,
+   "end": 1522,
    "lines": 286,
    "spiegelHinweis": null,
    "tables": [],
@@ -48978,7 +49028,7 @@
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "(datei) api-backend/billing/dta/preflight.js",
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "preflight"
    ],
    "modules": [
@@ -50636,7 +50686,7 @@
     "r2"
    ],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals",
     "calcAbrechnungsfallZuzahlung",
     "calcAbrechnungsfallZuzahlungProTag",
@@ -63742,7 +63792,7 @@
     "buildNameVariants",
     "buildPositionOptionsHtml",
     "buildSLGAMessage",
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "buildSummary",
     "c",
     "calistirCagiranlar",
@@ -75865,11 +75915,52 @@
     "read"
    ],
    "calledBy": [
+    "fail",
+    "pruefeRechnungsgruppen",
     "statusDateienLesen"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
   },
   {
    "name": "standardPruefungen",
@@ -158540,7 +158631,7 @@
     "ladeVerlauf"
    ],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals",
     "isCamp",
     "openItemModal",
@@ -450480,7 +450571,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals",
     "isCamp",
     "openItemModal",
@@ -460855,7 +460946,7 @@
     "todayIso"
    ],
    "calledBy": [
-    "buildSLLAMessage",
+    "buildSLLAFall",
     "calcAbrechnungsfallTotals",
     "isCamp",
     "openItemModal",
@@ -549240,8 +549331,8 @@
       {
        "name": "nimmZurueck",
        "file": "api-backend/billing/api/abrechnung.routes.js",
-       "start": 5348,
-       "end": 5371,
+       "start": 5350,
+       "end": 5373,
        "lines": 24,
        "writes": [
         "prescriptions:update"
@@ -556817,7 +556908,7 @@
     "api-backend/billing/api/begleitzettel-neu.routes.js:24",
     "api-backend/billing/api/statistik.routes.js:297",
     "api-backend/billing/api/zuzahlung.routes.js:53",
-    "api-backend/billing/dta/builder.js:138",
+    "api-backend/billing/dta/builder.js:145",
     "api-backend/billing/dta/preflight.js:1115",
     "api-backend/billing/preise/resolver.js:50",
     "api-backend/billing/utils/abrechnung-zeilen.js:39",
@@ -557524,7 +557615,7 @@
    "name": "add",
    "orte": [
     "api-backend/ai/pii-mask.js:443",
-    "api-backend/billing/dta/output-validator.js:181",
+    "api-backend/billing/dta/output-validator.js:186",
     "api-backend/lib/verbindungen.js:39",
     "module/feiertage.js:57",
     "module/podo-vorgeschichte.js:37",
@@ -557718,7 +557809,7 @@
     "api-backend/billing/api/abrechnung.routes.js:126",
     "api-backend/billing/api/artefakt-registry.js:28",
     "api-backend/billing/api/zuzahlungsforderung.routes.js:43",
-    "api-backend/billing/dta/zuzahlungsforderung-ursprung.js:146",
+    "api-backend/billing/dta/zuzahlungsforderung-ursprung.js:148",
     "api-backend/merkez-istemci/signatur.js:26",
     "module/einwilligung-texte.js:440"
    ],
@@ -558337,7 +558428,7 @@
   {
    "name": "num",
    "orte": [
-    "api-backend/billing/dta/builder.js:136",
+    "api-backend/billing/dta/builder.js:143",
     "module/abrechnung-verlauf.js:76",
     "ops/crm.js:185",
     "ops/growth.js:30"
@@ -558685,7 +558776,7 @@
   {
    "name": "fail",
    "orte": [
-    "api-backend/billing/dta/output-validator.js:30",
+    "api-backend/billing/dta/output-validator.js:31",
     "module/ki-client.js:9",
     "ops/app.js:170"
    ],
@@ -561152,7 +561243,7 @@
   {
    "name": "parseDate",
    "orte": [
-    "api-backend/billing/dta/builder.js:140",
+    "api-backend/billing/dta/builder.js:147",
     "api-backend/billing/dta/preflight.js:426"
    ],
    "aynalar": []

@@ -3150,12 +3150,14 @@ router.post('/abrechnung/:id/zahlung', async (req, res) => {
     // Dateien von vor dem 24.12.2026 können mehrere Gesamtrechnungen „:0" enthalten. Dann hält die Notiz fest, welche Krankenkasse
     // gezahlt hat; die Nummer allein sagt es nicht, und eine eigene Spalte gibt es nicht.
     let krankenkasse = null;
-    if (einzelRechnungsnummer) {
+    // Leer heißt „Ganze Datei" und ist immer erlaubt. Jede genannte Nummer, auch die 0 als Zahl, muss es in der Abrechnung geben.
+    const rechnungNr = String(einzelRechnungsnummer ?? '');
+    if (rechnungNr) {
       const { data: gleiche, error: reErr } = await supabase.from('abrechnung_zeile').select('karten_ik')
-        .eq('abrechnung_id', ctx.abrechnung.id).eq('einzel_rechnungsnummer', String(einzelRechnungsnummer));
+        .eq('abrechnung_id', ctx.abrechnung.id).eq('einzel_rechnungsnummer', rechnungNr);
       if (reErr) return res.status(500).json({ error: reErr.message });
       const karten = new Set((gleiche || []).map(z => z.karten_ik));
-      if (kartenIk ? !karten.has(kartenIk) : karten.size > 1) {
+      if (kartenIk ? !karten.has(kartenIk) : karten.size !== 1) {
         return res.status(400).json({ error: 'Diese Rechnung lässt sich in der Datei nicht eindeutig zuordnen. Bitte die Seite neu laden und die Gesamtrechnung noch einmal wählen.' });
       }
       if (karten.size > 1) krankenkasse = `Krankenkasse ${kartenIk}`;
@@ -3165,7 +3167,7 @@ router.post('/abrechnung/:id/zahlung', async (req, res) => {
       abrechnung_id:          ctx.abrechnung.id,
       owner_id:               ctx.tenantId,
       business_id:            ctx.abrechnung.business_id || null,
-      einzel_rechnungsnummer: einzelRechnungsnummer || null,
+      einzel_rechnungsnummer: rechnungNr || null,
       art,
       betrag_eur:             betrag,
       datum,

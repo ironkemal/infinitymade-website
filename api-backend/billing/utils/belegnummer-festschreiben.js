@@ -51,7 +51,7 @@ export function belegnummerWarnung(offen, gesamt, zeilenGespeichert) {
 
 /**
  * Welche Verordnungen dieser Abrechnung haben noch keine Belegnummer? Nachgetragen wird die eingereichte Nummer aus der
- * eingefrorenen Zeile, nie eine neu gebildete. `ohneZeile`: dafür fehlt auch die Zeile.
+ * eingefrorenen Zeile, nie eine neu gebildete. `ohneZeile`: dafür fehlt auch die Zeile, oder sie hat keine Belegnummer.
  * @param {any} supabase @param {string} ownerId @param {string} abrechnungId @param {any[]} zeilen Zeilen dieser Abrechnung
  * @returns {Promise<{ nachholbar: BelegEintrag[], ohneZeile: number }>}
  */
@@ -64,9 +64,9 @@ export async function offeneBelegnummern(supabase, ownerId, abrechnungId, zeilen
   let ohneZeile = 0;
   for (const { id } of data || []) {
     const z = zeileVon.get(id);
-    if (!z) ohneZeile++;
+    if (!z?.belegnummer) ohneZeile++;
     // Wie beim Erstellen: Die Podologie schreibt die Zuzahlung mit (Ops #247), die anderen Bereiche nicht.
-    else if (z.belegnummer) nachholbar.push({ id, felder: { belegnummer: z.belegnummer, ...(z.therapie_bereich === 'podo' ? { zuzahlung_eur: Number(z.zuzahlung_eur) } : {}) } });
+    else nachholbar.push({ id, felder: { belegnummer: z.belegnummer, ...(z.therapie_bereich === 'podo' ? { zuzahlung_eur: Number(z.zuzahlung_eur) } : {}) } });
   }
   return { nachholbar, ohneZeile };
 }
