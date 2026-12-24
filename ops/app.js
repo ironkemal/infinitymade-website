@@ -1,8 +1,8 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
-import { createClient } from './vendor/supabase-js.js?v=20261224a';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224a';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261224a';
-import './i18n-ext.js?v=20261224a';
+import { createClient } from './vendor/supabase-js.js?v=20261224b';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224b';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261224b';
+import './i18n-ext.js?v=20261224b';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
@@ -444,25 +444,25 @@ const withTimeout = (p, ms) =>
 
 async function showApp() {
   const modules = [
-    ['cockpit',     './cockpit-home.js?v=20261224a', 'mountCockpit'],
-    ['pipeline',    './pipeline.js?v=20261224a',     'mountPipeline'],
-    ['growth',      './growth.js?v=20261224a',       'mountGrowth'],
-    ['calendar',    './calendar.js?v=20261224a',     'mountCalendar'],
-    ['customers',   './customers.js?v=20261224a',    'mountCustomers'],
-    ['praxen',      './praxen.js?v=20261224a',       'mountPraxen'],
-    ['tickets',     './tickets.js?v=20261224a',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261224a',        'mountBoxes'],
-    ['ki-costs',    './ki-costs.js?v=20261224a',     'mountKiCosts'],
-    ['ekip',        './ekip.js?v=20261224a',         'mountEkip'],
-    ['radar',       './radar.js?v=20261224a',        'mountRadar'],
-    ['todo',        './board.js?v=20261224a', 'mountTodo'],
-    ['wissen',      './wissen.js?v=20261224a',       'mountWissen'],
-    ['decisions',   './decisions.js?v=20261224a',    'mountDecisions'],
-    ['meetings',    './meetings.js?v=20261224a',     'mountMeetings'],
-    ['ausgaben',    './finance.js?v=20261224a',      'mountFinance'],
-    ['fahrtenbuch', './fahrtenbuch.js?v=20261224a',  'mountFahrtenbuch'],
-    ['files',       './files.js?v=20261224a',        'mountFiles'],
-    ['team',        './team.js?v=20261224a',         'mountTeam'],
+    ['cockpit',     './cockpit-home.js?v=20261224b', 'mountCockpit'],
+    ['pipeline',    './pipeline.js?v=20261224b',     'mountPipeline'],
+    ['growth',      './growth.js?v=20261224b',       'mountGrowth'],
+    ['calendar',    './calendar.js?v=20261224b',     'mountCalendar'],
+    ['customers',   './customers.js?v=20261224b',    'mountCustomers'],
+    ['praxen',      './praxen.js?v=20261224b',       'mountPraxen'],
+    ['tickets',     './tickets.js?v=20261224b',      'mountTickets'],
+    ['boxes',       './boxes.js?v=20261224b',        'mountBoxes'],
+    ['ki-costs',    './ki-costs.js?v=20261224b',     'mountKiCosts'],
+    ['ekip',        './ekip.js?v=20261224b',         'mountEkip'],
+    ['radar',       './radar.js?v=20261224b',        'mountRadar'],
+    ['todo',        './board.js?v=20261224b', 'mountTodo'],
+    ['wissen',      './wissen.js?v=20261224b',       'mountWissen'],
+    ['decisions',   './decisions.js?v=20261224b',    'mountDecisions'],
+    ['meetings',    './meetings.js?v=20261224b',     'mountMeetings'],
+    ['ausgaben',    './finance.js?v=20261224b',      'mountFinance'],
+    ['fahrtenbuch', './fahrtenbuch.js?v=20261224b',  'mountFahrtenbuch'],
+    ['files',       './files.js?v=20261224b',        'mountFiles'],
+    ['team',        './team.js?v=20261224b',         'mountTeam'],
   ];
 
   const broken = [];
@@ -487,7 +487,7 @@ async function showApp() {
   if (broken.length) toast('Ansicht nicht geladen: ' + broken.join(', '), true);
 
   applyThemeIcon();
-  import('./cmdk.js?v=20261224a').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
+  import('./cmdk.js?v=20261224b').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
   refreshNavCounts();
 
   showView(location.hash.replace('#', '') || 'cockpit');

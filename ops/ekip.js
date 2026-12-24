@@ -2,9 +2,9 @@
 // Seite je Rolle: ekip-ajan.js. Liest ops_ekip_durum / ops_ekip_kayitlar / ops_ekip_komutlar, schreibt ausschließlich über die RPC ops_ekip_komut_ver (ops/schema-ekip.sql).
 // Der Assistent holt Befehle alle 10 Sekunden ab. „Angefordert“ und „ausgeführt“ sind deshalb zwei Zustände.
 // Die Sätze zu einem Vorgang (neden, uyarilar) schickt der Assistent fertig auf Türkisch, wie in Telegram.
-import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261224a';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261224a';
-import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261224a';
+import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261224b';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261224b';
+import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261224b';
 
 extendDict('de', {
   'ek.title': 'KI-Ekip', 'ek.sub': 'Was das KI-Ekip gerade tut. Es schreibt Entwürfe, senden kannst nur du.', 'ek.refresh': 'Aktualisieren',
@@ -233,7 +233,7 @@ function binden(el) {
     if (fach) { s.fach[s.seite] = fach; s.wahl[s.seite] = null; render(); await textLaden(); return; }
     if (kayit) { s.wahl[s.seite] = kayit; render(); if (s.schmal) $('#eaLese')?.scrollIntoView({ block: 'start' }); await textLaden(); return; }
     if (zurueck) { s.wahl[s.seite] = null; render(); return; }
-    if (kunde) { (await import('./customers.js?v=20261224a')).openCustomerById(kunde); return; }
+    if (kunde) { (await import('./customers.js?v=20261224b')).openCustomerById(kunde); return; }
     if (b.dataset.ek === 'unut') { confirmDialog(t('ea.forget'), t('ea.forget.q'), () => { befehl('unut', b.dataset.hedef); }); return; }
     if (b.dataset.filter) { s.filter = b.dataset.filter; render(); return; }
     if (b.dataset.auf) { const id = Number(b.dataset.auf); if (!s.offen.delete(id)) s.offen.add(id); render(); return; }

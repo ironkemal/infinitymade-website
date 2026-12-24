@@ -1,8 +1,8 @@
 // Praxura Cockpit — Kalender & Website-Termine (Faz 5E)
-import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261224a';
-import { t, getLang, onLangChange } from './i18n.js?v=20261224a';
-import { getDemoBookings } from './cockpit-api.js?v=20261224a';
-import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261224a';
+import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261224b';
+import { t, getLang, onLangChange } from './i18n.js?v=20261224b';
+import { getDemoBookings } from './cockpit-api.js?v=20261224b';
+import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261224b';
 
 const CATEGORIES = ['eigene', 'demos', 'trials', 'followups', 'onboarding', 'itsg'];
 const OWN_KINDS = ['fest', 'option', 'frist'];

@@ -245,6 +245,17 @@ test('Link von Hand: nur wenn die Mail nicht ging, nur mit Eintrag, einmal gült
   } finally { console.error = alt; u.zu(); }
 });
 
+test('Teilstorno lässt die Rechnung offen, erst der volle Betrag storniert sie', async () => {
+  const u = await aufbau();
+  try {
+    const weg = `/api/cockpit/kunden/${u.A}/rechnungen`, r = (/** @type {any} */ b) => u.ruf('POST', weg, { body: { datum: '2027-02-10', pdf: PDF, ...b } });
+    const nr = (await r({ nummer: 'R-1', betragCent: 1000 })).json.id, status = () => u.ops.t.ops_kunden_rechnungen.find((x) => x.id === nr).status;
+    assert.equal((await r({ nummer: 'S-1', betragCent: 400, art: 'storno', stornoZu: nr })).status, 201); assert.equal(status(), 'offen');
+    assert.deepEqual([(await r({ nummer: 'S-2', betragCent: 601, art: 'storno', stornoZu: nr })).json.error, status()], ['STORNO_ZU_HOCH', 'offen']);
+    assert.equal((await r({ nummer: 'S-3', betragCent: 600, art: 'storno', stornoZu: nr })).status, 201); assert.equal(status(), 'storniert');
+  } finally { u.zu(); }
+});
+
 test('Passwort vergessen: ohne Mailversand kein neuer Link; Eingeladene kommen selbst weiter', async () => {
   const u = await aufbau();
   try {

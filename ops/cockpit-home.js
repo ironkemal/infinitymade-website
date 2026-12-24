@@ -1,11 +1,11 @@
 // Praxura Cockpit — Heute: Was steht an? Wen anrufen, welche Demo, was brennt.
-import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261224a';
-import { t, onLangChange, getLang } from './i18n.js?v=20261224a';
-import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261224a';
+import { sb, state, $, esc, toast, fail, fmtDate, showView, myRole, memberById } from './app.js?v=20261224b';
+import { t, onLangChange, getLang } from './i18n.js?v=20261224b';
+import { getOverview, getDemoBookings, currentMonthUtc } from './cockpit-api.js?v=20261224b';
 import {
   PIPE_STAGES, icon, fmtEur0, relDay, relTime, followupState, todayIso, addDays,
   openLeadDrawer, openLogModal, openLeadModal, onCrmChange, activityText,
-} from './crm.js?v=20261224a';
+} from './crm.js?v=20261224b';
 
 let lastData = null;
 let wired = false;
@@ -30,7 +30,7 @@ async function fetchHomeData() {
   const safe = (p) => Promise.resolve(p).catch((e) => ({ data: null, error: e }));
 
   const [cust, alerts, tickets, api, demo, acts, content, todos, kuend, faellig] = await Promise.all([
-    safe(sb.from('ops_customers').select('id, display_name, lifecycle_stage, deployment_mode, itsg_cert_expires_at, avv_signed, next_followup_at, contact_name, contact_phone, contact_email, deal_value_eur, owner_member_id, fachbereich, address_city')),
+    safe(sb.from('ops_customers').select('id, display_name, lifecycle_stage, deployment_mode, itsg_cert_expires_at, avv_signed, next_followup_at, contact_name, contact_phone, contact_email, deal_value_eur, owner_member_id, fachbereich, address_city, vertrag_uebergabe_am')),
     canSeeAlerts ? safe(sb.from('ops_alerts').select('*').is('resolved_at', null).order('created_at', { ascending: false })) : { data: [] },
     safe(sb.from('ops_tickets').select('id, ticket_no, subject, practice_name, priority, status, source, created_at').neq('status', 'geloest').order('created_at', { ascending: false })),
     getOverview(month).catch(() => ({ ok: false, reason: 'offline' })),
@@ -39,7 +39,7 @@ async function fetchHomeData() {
     safe(sb.from('ops_content').select('id, title, channel, status, publish_at, kind').gte('publish_at', addDays(from, -1)).lte('publish_at', addDays(from, 7)).order('publish_at')),
     safe(sb.from('ops_todos').select('id, seq_no, title, priority, category, assignee, done, parent_id').eq('done', false).is('parent_id', null).eq('assignee', state.me?.id || '00000000-0000-0000-0000-000000000000').order('sort_order', { ascending: true }).limit(40)),
     // Kundenbereich: feste Spalten, der Kündigungsgrund bleibt in der Schublade. Lesen dürfen nur founder und sales (RLS).
-    canSeeBilling ? safe(sb.from('ops_kunden_kuendigungen').select('id, customer_id, eingegangen_at, berechnetes_ende').eq('status', 'eingegangen').order('eingegangen_at')) : { data: [] },
+    canSeeBilling ? safe(sb.from('ops_kunden_kuendigungen').select('id, customer_id, art, eingegangen_at, berechnetes_ende').eq('status', 'eingegangen').order('eingegangen_at')) : { data: [] },
     canSeeBilling ? safe(sb.from('ops_kunden_rechnungen').select('id, customer_id, rechnungs_nr, betrag_cent, faellig_am').eq('art', 'rechnung').eq('status', 'offen').is('ausgeblendet_am', null).lt('faellig_am', from).order('faellig_am')) : { data: [] },
   ]);
 
@@ -94,7 +94,9 @@ function renderHome() {
   const neueAnfragen = d.openTickets.filter((x) => x.source === 'portal' && x.status !== 'wartet' && !urgentTickets.includes(x) && !alertTicketIds.has(x.id));
   const certs = d.customers.map((c) => ({ ...c, days: daysUntil(c.itsg_cert_expires_at) })).filter((c) => c.days !== null && c.days <= 60).sort((a, b) => a.days - b.days);
   const retirements = canSeeKi && Array.isArray(overview?.ki?.retirements) ? overview.ki.retirements.filter((r) => r.daysRemaining <= 180) : [];
-  const actionCount = d.kuendigungen.length + d.faellig.length + alerts.length + urgentTickets.length + neueAnfragen.length + certs.length + retirements.length;
+  // Ohne Übergabetag laufen weder 60-Tage-Regel noch Mindestlaufzeit; ändern dürfen ihn nur founder und sales.
+  const ohneUebergabe = ['founder', 'sales'].includes(role) ? d.customers.filter((c) => c.lifecycle_stage === 'aktiv' && !c.vertrag_uebergabe_am) : [];
+  const actionCount = ohneUebergabe.length + d.kuendigungen.length + d.faellig.length + alerts.length + urgentTickets.length + neueAnfragen.length + certs.length + retirements.length;
   const praxis = (id) => byId.get(id)?.display_name || '—';
   const zeile = (farbe, titel, neben, knopf) => `<li class="aitem"><span class="dot ${farbe}"></span><div class="aitem-main"><div class="aitem-t">${esc(titel)}</div><div class="hint">${esc(neben)}</div></div>${knopf}</li>`;
   const zumKunden = (id) => `<button class="btn btn-sm" data-kunde="${esc(id)}">${esc(t('home.action.open'))}</button>`;
@@ -173,8 +175,9 @@ function renderHome() {
             <button class="btn btn-sm btn-ghost" data-goto="radar">${esc(t('home.action.openRadar'))} ${icon('chev', 'i-sm')}</button></div>
           <ul class="alist">
             ${d.kundenFehler ? zeile('amber', t('home.action.kundenFehler'), '', '') : !actionCount ? `<li class="empty">${esc(t('home.action.empty'))}</li>` : ''}
-            ${d.kuendigungen.map((k) => zeile('red', t('home.action.kuendigung', { name: praxis(k.customer_id) }), [t('home.action.eingang', { d: fmtDate(k.eingegangen_at) }), k.berechnetes_ende ? t('home.action.ende', { d: fmtDate(k.berechnetes_ende) }) : t('home.action.endeOffen')].join(' · '), zumKunden(k.customer_id))).join('')}
+            ${d.kuendigungen.map((k) => zeile('red', t('home.action.kuendigung', { name: praxis(k.customer_id) }), [t(`kb.kart.${k.art}`), k.art === 'geld_zurueck' && t('home.action.refund', { d: fmtDate(addDays(new Date(k.eingegangen_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), 14)) }), t('home.action.eingang', { d: fmtDate(k.eingegangen_at) }), k.berechnetes_ende ? t('home.action.ende', { d: fmtDate(k.berechnetes_ende) }) : t('home.action.endeOffen')].filter(Boolean).join(' · '), zumKunden(k.customer_id))).join('')}
             ${d.faellig.map((r) => zeile('amber', t('home.action.faellig', { nr: r.rechnungs_nr, name: praxis(r.customer_id) }), `${fmtEur2(r.betrag_cent / 100)} · ${t('home.action.faelligSeit', { d: fmtDate(r.faellig_am) })}`, zumKunden(r.customer_id))).join('')}
+            ${ohneUebergabe.map((c) => zeile('amber', t('home.action.noHandover', { name: c.display_name }), t('home.action.noHandoverHint'), zumKunden(c.id))).join('')}
             ${neueAnfragen.map((x) => zeile('blue', t('home.action.anfrage', { no: x.ticket_no, subject: x.subject }), [x.practice_name || '—', fmtDate(x.created_at)].join(' · '), `<button class="btn btn-sm" data-open-ticket-id="${esc(x.id)}">${esc(t('home.action.answer'))}</button>`)).join('')}
             ${alerts.map((a) => `<li class="aitem sev-${esc(a.severity)}"><span class="dot ${a.severity === 'critical' ? 'red' : a.severity === 'warn' ? 'amber' : 'blue'}"></span>
               <div class="aitem-main"><div class="aitem-t">${esc(a.title)}</div><div class="hint">${esc(a.kind)} · ${esc(fmtDate(a.created_at))}</div></div>
@@ -237,7 +240,7 @@ function wire(root) {
   const byId = (id) => lastData.customers.find((c) => c.id === id);
   root.querySelectorAll('[data-log]').forEach((b) => b.addEventListener('click', () => { const c = byId(b.dataset.log); if (c) openLogModal(c, 'anruf'); }));
   root.querySelectorAll('[data-call]').forEach((a) => a.addEventListener('click', () => { const c = byId(a.dataset.call); if (c) setTimeout(() => openLogModal(c, 'anruf'), 500); }));
-  root.querySelectorAll('[data-kunde]').forEach((b) => b.addEventListener('click', async () => { (await import('./customers.js?v=20261224a')).openCustomerById(b.dataset.kunde, { tab: 'kundenbereich' }); }));
+  root.querySelectorAll('[data-kunde]').forEach((b) => b.addEventListener('click', async () => { (await import('./customers.js?v=20261224b')).openCustomerById(b.dataset.kunde, { tab: 'kundenbereich' }); }));
   root.querySelectorAll('[data-open-ticket-id]').forEach((b) => b.addEventListener('click', () => {
     if (window.__praxuraOpenTicket) window.__praxuraOpenTicket(b.dataset.openTicketId); else showView('tickets');
   }));

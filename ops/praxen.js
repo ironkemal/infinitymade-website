@@ -1,9 +1,9 @@
 // Praxura Cockpit — Praxen: Plan, Grenzen, Einrichtungsstand und Standortverwaltung.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
-import { $, esc, toast, openModal, myRole } from './app.js?v=20261224a';
-import { t, onLangChange, extendDict } from './i18n.js?v=20261224a';
-import { cockpitFetch } from './cockpit-api.js?v=20261224a';
-import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261224a';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261224b';
+import { t, onLangChange, extendDict } from './i18n.js?v=20261224b';
+import { cockpitFetch } from './cockpit-api.js?v=20261224b';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261224b';
 
 const DE = {
   'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.ex.plusUnl': 'Erhöht die Grenze um eine Person. Bei „unbegrenzt“ zuerst eine Zahl eintragen.', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
@@ -97,7 +97,26 @@ Object.assign(EN, {
   'prx.site.err.generic': 'The change failed. Check the site and try again.',
 });
 const TR = {
-  ...EN, 'prx.saasTitle': 'SaaS muayenehaneleri', 'prx.ex.plus': '+1 çalışan', 'prx.ex.plusUnl': 'Sınırı bir kişi artırır. Sınırsızsa önce bir sayı gir.', 'prx.title': 'Pratikler', 'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
+  ...EN, 'prx.saasTitle': 'SaaS muayenehaneleri', 'prx.ex.plus': '+1 çalışan', 'prx.ex.plusUnl': 'Sınırı bir kişi artırır. Sınırsızsa önce bir sayı gir.', 'prx.title': 'Muayenehaneler',
+  'prx.search': 'Muayenehane ara …', 'prx.all': 'Hepsi', 'prx.f.fach': 'Alan', 'prx.f.plan': 'Paket', 'prx.f.status': 'Durum',
+  'prx.col.name': 'Muayenehane', 'prx.col.fach': 'Alan', 'prx.col.plan': 'Paket', 'prx.col.status': 'Durum', 'prx.col.staff': 'Çalışan', 'prx.col.sites': 'Şube', 'prx.col.trial': 'Deneme sonu',
+  'prx.truncated': 'Liste kısaltıldı (en çok 1000).', 'prx.count': '{n} muayenehane',
+  'prx.detail.close': 'Kapat', 'prx.detail.loading': 'Muayenehane yükleniyor …', 'prx.detail.err': 'Muayenehane yüklenemedi ({reason}).',
+  'prx.sec.paket': 'Paket', 'prx.sec.grenzen': 'Sınırlar ve kullanım', 'prx.sec.setup': 'Kurulum durumu', 'prx.sec.konto': 'Hesap',
+  'prx.k.plan': 'Paket', 'prx.k.status': 'Durum', 'prx.k.trial': 'Deneme sonu', 'prx.k.interval': 'Ödeme sıklığı', 'prx.k.period': 'Dönem sonu', 'prx.k.stripe': 'Stripe aboneliği',
+  'prx.k.maxStaff': 'Çalışan (sınır)', 'prx.k.staffUsed': 'Çalışan (etkin)', 'prx.k.behandler': 'Terapist (etkin)', 'prx.k.sitesUsed': 'Şubeler', 'prx.k.multi': 'Birden fazla şube açık',
+  'prx.k.active': 'Hesap etkin', 'prx.k.created': 'Açılış', 'prx.k.deletion': 'Silinme tarihi', 'prx.unlimited': 'sınırsız', 'prx.full': 'dolu',
+  'prx.note': 'Banka, vergi, KIM ve giriş bilgileri hiç gösterilmez, yalnız girilmiş mi diye yazar.',
+  'prx.ex': 'İstisna', 'prx.ex.title': 'İstisna: {name}', 'prx.ex.max': 'Çalışan sınırı (boş = paketteki)', 'prx.ex.unl': 'Sınırsız çalışan',
+  'prx.ex.reset': 'İstisnayı kaldır (pakete dön)', 'prx.ex.active': 'İstisna var', 'prx.ex.none': 'yok', 'prx.ex.ok': 'İstisna kaydedildi', 'prx.ex.removed': 'İstisna kaldırıldı',
+  'prx.edit': 'Paketi değiştir', 'prx.edit.title': 'Paketi değiştir: {name}', 'prx.edit.plan': 'Paket', 'prx.edit.status': 'Durum', 'prx.edit.trial': 'Deneme sonu',
+  'prx.edit.grund': 'Gerekçe (zorunlu, kaydedilir, hasta bilgisi yazma)', 'prx.edit.stripe': 'Bu muayenehanenin Stripe aboneliği var. Stripe sonraki işlemde değişikliği ezebilir. Anladım.',
+  'prx.edit.ueber.keine': 'Bu paketle muayenehane bütün sınırların içinde.', 'prx.edit.ueber.mitarbeiter': 'Çalışan: {genutzt} kullanılıyor, sınır {grenze}.',
+  'prx.edit.ueber.standorte': 'Etkin şube: {genutzt}, izin verilen {grenze}.', 'prx.edit.ueber.ok': 'Anladım: var olan veri kalır, sınırın üstüne yenisi eklenemez (kaydedilir).', 'prx.edit.ueber.fehler': 'Önizleme alınamadı.',
+  'prx.edit.warn': 'Dikkat: „canceled“ muayenehaneyi salt okunur yapar (görür, dışa aktarır, değiştiremez); „past_due“ erişimi kısıtlayabilir.', 'prx.edit.save': 'Kaydet',
+  'prx.edit.ok': 'Kaydedildi: {plan} / {status}', 'prx.edit.err': 'Kaydedilmedi ({reason})', 'prx.edit.badReason': '5 ile 300 karakter arasında bir gerekçe gir.',
+  'prx.fach.physiotherapie': 'Fizyoterapi', 'prx.fach.ergotherapie': 'Ergoterapi', 'prx.fach.logopaedie': 'Logopedi', 'prx.fach.podologie': 'Podoloji', 'prx.fach.interdisziplinaer': 'Birden fazla alan', 'prx.fach.unbekannt': 'Bilinmiyor',
+  'prx.subtitle': 'Muayenehaneye göre paket, kullanım ve kurulum durumu. Ayrıntı görüntülemeleri kaydedilir.',
   'prx.empty': 'Muayenehane bulunamadı.', 'prx.yes': 'Evet', 'prx.no': 'Hayır',
   'prx.sec.sites': 'Şubeler', 'prx.k.main': 'Ana şube', 'prx.ex.sites': 'Pakette birden fazla şubeye izin ver',
   'prx.site.add': 'Ek şube oluştur', 'prx.site.addTitle': '{name} için ek şube oluştur',

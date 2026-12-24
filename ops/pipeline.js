@@ -1,11 +1,11 @@
 // Praxura Cockpit — Pipeline: vom ersten Kontakt bis zum aktiven Kunden.
 // Board (Ziehen = Stufe wechseln), Liste (nach Wiedervorlage) und Angebote.
-import { sb, state, $, esc, toast, fail, fmtDate } from './app.js?v=20261224a';
-import { t, onLangChange } from './i18n.js?v=20261224a';
+import { sb, state, $, esc, toast, fail, fmtDate } from './app.js?v=20261224b';
+import { t, onLangChange } from './i18n.js?v=20261224b';
 import {
   PIPE_STAGES, SOURCES, FACH, icon, fmtEur0, relDay, relTime, followupState, memberChip,
   loadCustomers, loadActivities, setStage, openLeadModal, openLeadDrawer, openLostModal, onCrmChange,
-} from './crm.js?v=20261224a';
+} from './crm.js?v=20261224b';
 
 const ui = (globalThis.__praxuraPipeUi ??= {
   tab: 'board', q: '', owner: 'all', fach: 'all', showLost: false, sort: 'follow',

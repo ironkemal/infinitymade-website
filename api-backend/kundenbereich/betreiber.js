@@ -120,14 +120,20 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     const kunde = id(req, 'kunde'), b = req.body || {}, art = b.art === 'storno' ? 'storno' : 'rechnung';
     const betrag = Number(b.betragCent);
     if (!Number.isSafeInteger(betrag) || betrag < 0) throw new Antwort(400, 'BETRAG_UNGUELTIG');
-    let stornoZu = null;
+    let stornoZu = null, ganz = false;
     if (art === 'storno') {
       stornoZu = String(b.stornoZu || '');
-      if (!UUID.test(stornoZu) || !daten(await ops().from('ops_kunden_rechnungen').select('id').eq('id', stornoZu).eq('customer_id', kunde).eq('art', 'rechnung').maybeSingle())) throw new Antwort(400, 'STORNO_OHNE_RECHNUNG');
+      const zu = UUID.test(stornoZu) ? daten(await ops().from('ops_kunden_rechnungen').select('id, betrag_cent').eq('id', stornoZu).eq('customer_id', kunde).eq('art', 'rechnung').maybeSingle()) : null;
+      if (!zu) throw new Antwort(400, 'STORNO_OHNE_RECHNUNG');
+      // Nur wenn alles storniert ist, gilt die Rechnung als storniert; sonst verschwände ein offener Rest aus Ops und Kundenbereich.
+      const bisher = daten(await ops().from('ops_kunden_rechnungen').select('betrag_cent').eq('storno_zu', stornoZu).eq('customer_id', kunde)) || [];
+      const summe = bisher.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + x.betrag_cent, betrag);
+      if (summe > zu.betrag_cent) throw new Antwort(400, 'STORNO_ZU_HOCH');
+      ganz = summe === zu.betrag_cent;
     }
     const zeile = { customer_id: kunde, art, storno_zu: stornoZu, rechnungs_nr: pflicht(b.nummer, 60), rechnungsdatum: datum(b.datum), faellig_am: datum(b.faellig, true), betrag_cent: betrag, zeitraum: b.zeitraum ? pflicht(b.zeitraum, 120) : null, status: art === 'storno' ? 'storniert' : 'offen', erstellt_von: req.cockpitUser.id };
     const neu = await trageEin('ops_kunden_rechnungen', zeile, await legeAb(kunde, b.pdf));
-    if (stornoZu) daten(await ops().from('ops_kunden_rechnungen').update({ status: 'storniert' }).eq('id', stornoZu).eq('customer_id', kunde));
+    if (ganz) daten(await ops().from('ops_kunden_rechnungen').update({ status: 'storniert' }).eq('id', stornoZu).eq('customer_id', kunde));
     await protokoll(ops(), kunde, null, `ops_${art}_neu`);
     res.status(201).json({ id: neu });
   }));

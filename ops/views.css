@@ -228,6 +228,7 @@ button.bar-row { cursor: pointer; } button.bar-row:hover { background: var(--hov
 .ek-neu dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 24px; margin: 0; }
 .ek-neu dt { font-weight: 600; font-size: 13px; }
 .ek-neu dd { margin: 2px 0 0; font-size: 13px; color: var(--text-dim); }
+#dKundenbereich .ck-mini-row + .ck-mini-row { border-top: 1px solid var(--line); padding-top: 8px; }
 .kb-mehr > summary { list-style: none; cursor: pointer; }
 .kb-mehr > summary::-webkit-details-marker { display: none; }
 .kb-mehr[open] > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

@@ -89,7 +89,7 @@ function zeigeVergessen() {
   zeige(h('div.kb-schmal', {}, h('h1', {}, 'Passwort vergessen'), karte(null, formular('Link senden', feld('email', 'E-Mail-Adresse', { type: 'email', autocomplete: 'username', required: true }),
     async (d) => {
       const { mailAus } = await api('/passwort-vergessen', { method: 'POST', body: d });
-      zeigeLogin(mailAus ? 'Der automatische Versand ist derzeit nicht verfügbar. Bitte schreiben Sie uns von Ihrer hinterlegten E-Mail-Adresse an kontakt@praxura.de. Den Link senden wir nur an diese Adresse.'
+      zeigeLogin(mailAus ? 'Den Link für ein neues Passwort können wir gerade nicht automatisch senden. Bitte schreiben Sie uns von Ihrer hinterlegten E-Mail-Adresse an kontakt@praxura.de. Den Link senden wir nur an diese Adresse.'
         : 'Wenn es zu dieser Adresse einen Zugang gibt, haben wir Ihnen einen Link geschickt. Er gilt 60 Minuten. Nichts angekommen? Bitte auch im Spam-Ordner nachsehen.');
     },
     h('button.kb-link', { type: 'button', onclick: () => zeigeLogin() }, 'Zurück')))));

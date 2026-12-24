@@ -1,9 +1,9 @@
 // Praxura Cockpit — Tab „Kundenbereich“ in der Praxis-Schublade (founder, sales).
 // Zugänge einladen/sperren, Rechnungen und Dokumente ablegen, Kündigungen bearbeiten.
 // Alles über /api/cockpit/kunden/* (api-backend/kundenbereich/betreiber.js), nie direkt auf die Tabellen.
-import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261224a';
-import { t } from './i18n.js?v=20261224a';
-import { cockpitFetch } from './cockpit-api.js?v=20261224a';
+import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261224b';
+import { t } from './i18n.js?v=20261224b';
+import { cockpitFetch } from './cockpit-api.js?v=20261224b';
 
 const MAX_PDF = 5 * 1024 * 1024;
 const euro = (cent) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cent / 100);
@@ -94,7 +94,7 @@ export async function mountKundenbereich(el, crm) {
 
   const dialog = (titel, html, knopf, senden, kind = 'primary') => openModal({ title: titel, bodyHTML: html, actions: [{ label: t('common.cancel'), onClick: () => true }, { label: knopf, kind, onClick: senden }] });
   const rechnungDialog = (storno) => dialog(storno ? t('kb.stornoFor', { nr: storno.rechnungs_nr }) : t('kb.addInvoice'),
-    `${fld('kbPdf', 'PDF (max. 5 MB)', 'type="file" accept="application/pdf"')}${fld('kbNr', t('kb.f.nr'), 'maxlength="60"')}${fld('kbDat', t('kb.f.date'), `type="date" value="${heute}"`)}${storno ? '' : `${fld('kbFaellig', t('kb.f.due'), 'type="date"')}<p class="hint">${esc(t('kb.dueHint'))}</p>`}${fld('kbBetrag', t('kb.f.amount'), `inputmode="decimal" value="${storno ? (storno.betrag_cent / 100).toFixed(2).replace('.', ',') : ''}"`)}${storno ? '' : fld('kbZeitraum', t('kb.f.period'), 'maxlength="120"')}<p class="hint">${esc(t('kb.invoiceHint'))}</p>`,
+    `${fld('kbPdf', 'PDF (max. 5 MB)', 'type="file" accept="application/pdf"')}${fld('kbNr', t('kb.f.nr'), 'maxlength="60"')}${fld('kbDat', t('kb.f.date'), `type="date" value="${heute}"`)}${storno ? `<p class="hint">${esc(t('kb.stornoHint'))}</p>` : `${fld('kbFaellig', t('kb.f.due'), 'type="date"')}<p class="hint">${esc(t('kb.dueHint'))}</p>`}${fld('kbBetrag', t('kb.f.amount'), `inputmode="decimal" value="${storno ? (storno.betrag_cent / 100).toFixed(2).replace('.', ',') : ''}"`)}${storno ? '' : fld('kbZeitraum', t('kb.f.period'), 'maxlength="120"')}<p class="hint">${esc(t('kb.invoiceHint'))}</p>`,
     t('kb.publish'), async () => {
       const betragCent = betragZuCent($('#kbBetrag').value), pdf = await pdfBase64($('#kbPdf'));
       if (betragCent === null) { toast(t('kb.err.BETRAG_UNGUELTIG'), true); return false; }
@@ -126,7 +126,7 @@ export async function mountKundenbereich(el, crm) {
     'd-zeigen': (id) => sende(`/dokumente/${id}`, 'PATCH', { ausgeblendet: false }),
     'k-fertig': (id) => {
       const k = kuendigungen.find((x) => x.id === id);
-      const schritte = [t('kb.doneStep1', { d: k.berechnetes_ende ? fmtDate(k.berechnetes_ende) : t('kb.endOpen') }), t('kb.doneStep2'), t(k.mail_gesendet_at ? 'kb.doneStep3' : 'kb.doneStep3b', { email: k.absender_email }), ...(k.art === 'geld_zurueck' ? [t('kb.doneStep4')] : [])];
+      const schritte = [t('kb.doneStep1', { d: k.berechnetes_ende ? fmtDate(k.berechnetes_ende) : t('kb.endOpen') }), t('kb.doneStep2'), t(k.mail_gesendet_at ? 'kb.doneStep3' : 'kb.doneStep3b', { email: k.absender_email }), ...(k.art === 'geld_zurueck' ? [t('kb.doneStep4')] : []), t('kb.doneStep5')];
       openModal({ title: t('kb.doneTitle'), bodyHTML: `<ol style="margin:0 0 10px;padding-left:20px;display:grid;gap:6px">${schritte.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="hint">${esc(t('kb.doneHint'))}</p>`,
         actions: [{ label: t('common.cancel'), onClick: () => true }, { label: t('kb.toPraxen'), onClick: () => { showView('praxen'); return true; } }, { label: t('kb.markDone'), kind: 'primary', onClick: () => sende(`/kuendigungen/${id}`, 'PATCH', { status: 'bearbeitet' }) }] });
     },

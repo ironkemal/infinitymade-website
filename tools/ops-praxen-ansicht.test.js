@@ -71,7 +71,7 @@ test('A5: Paketdialog zeigt Downgrade-Vorschau und sendet die Bestätigung nur p
   assert.match(praxen, /ueberschreitung_bestaetigt: \$\('#prxEUeber'\)\?\.checked === true/);
   assert.match(praxen, /<label id="prxEUeberWrap" hidden>/);
   for (const k of ['prx.edit.ueber.keine', 'prx.edit.ueber.mitarbeiter', 'prx.edit.ueber.standorte', 'prx.edit.ueber.ok', 'prx.edit.ueber.fehler']) {
-    assert.equal((praxen.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 2, k);   // de + en
+    assert.equal((praxen.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 3, k);   // de + en + tr
   }
 });
 

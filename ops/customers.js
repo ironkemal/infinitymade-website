@@ -1,9 +1,9 @@
 // Praxura Cockpit — Kunden 360° (SaaS + On-Prem Boxen, 5A/5B/5C/5D)
-import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261224a';
-import { t, onLangChange } from './i18n.js?v=20261224a';
-import { ALL_STAGES as STAGES } from './crm.js?v=20261224a';
-import { mountKundenbereich } from './kundenbereich.js?v=20261224a';
-import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261224a';
+import { sb, $, esc, toast, fail, fmtDate, openModal, confirmDialog, showView, myRole } from './app.js?v=20261224b';
+import { t, onLangChange } from './i18n.js?v=20261224b';
+import { ALL_STAGES as STAGES } from './crm.js?v=20261224b';
+import { mountKundenbereich } from './kundenbereich.js?v=20261224b';
+import { paketOptionen, paketFeld, paketKurzname } from './pakete.js?v=20261224b';
 import {
   getCustomers,
   getKiUsage,
@@ -11,7 +11,7 @@ import {
   createTrialAccount,
   sendPasswordReset,
   extendTrial,
-} from './cockpit-api.js?v=20261224a';
+} from './cockpit-api.js?v=20261224b';
 import {
   SETUP_VARIANTS,
   STEP_STATUSES,
@@ -20,12 +20,12 @@ import {
   readGateFieldValue,
   validateStepGate,
   computeFlowProgress,
-} from './onboarding-tree.js?v=20261224a';
+} from './onboarding-tree.js?v=20261224b';
 import {
   openQuoteModal,
   openPriceCatalogModal,
   calcQuotePreview,
-} from './quotes.js?v=20261224a';
+} from './quotes.js?v=20261224b';
 
 const FACHBEREICHE = ['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer'];
 
@@ -1803,7 +1803,7 @@ function renderCustomers() {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
     closeDrawer();
-    const crm = await import('./crm.js?v=20261224a');
+    const crm = await import('./crm.js?v=20261224b');
     crm.openLeadDrawer(id);
   });
   $('#cNewBtn', root)?.addEventListener('click', () => openPracticeModal(null));

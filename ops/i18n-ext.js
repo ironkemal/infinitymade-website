@@ -1,6 +1,6 @@
 // Praxura Cockpit — Texte für Shell, Heute, Pipeline, Marketing, Befehlspalette (04.12.2026).
 // Ergänzt i18n.js; OVERRIDE ersetzt einzelne bestehende Bezeichnungen der neuen Navigation.
-import { extendDict, overrideDict } from './i18n.js?v=20261224a';
+import { extendDict, overrideDict } from './i18n.js?v=20261224b';
 
 const DE = {
   // Kundenbereich (kundenbereich.js)
@@ -13,6 +13,7 @@ const DE = {
   'kb.mailFailed': 'Gespeichert, aber die E-Mail ging nicht raus.',
   'kb.more': 'Mehr', 'kb.change': 'Ändern', 'kb.dueOn': 'offen, fällig am', 'kb.stornoDoc': 'Stornorechnung', 'kb.stornoFor': 'Stornorechnung zu {nr}', 'kb.addStorno': 'Stornorechnung hinzufügen', 'kb.publish': 'Für Kunden freigeben', 'kb.dueHint': 'Ohne Datum erscheint die Rechnung nie als überfällig.', 'kb.lockTitle': 'Zugang von {name} sperren?',
   'kb.badge': 'Gekündigt zum {d}', 'kb.badgeOpen': 'Gekündigt, Ende offen', 'tkt.then': 'Danach: {s}',
+  'kb.doneStep5': 'Vorgemerkt: nach dem Vertragsende die Phase auf „Gekündigt“ stellen', 'kb.stornoHint': 'Ist der Betrag kleiner als die Rechnung, bleibt die Rechnung offen.', 'kb.err.STORNO_ZU_HOCH': 'Das Storno ist höher als der Rest der Rechnung.', 'home.action.refund': 'Geld zurück bis {d}', 'home.action.noHandover': 'Übergabetag fehlt: {name}', 'home.action.noHandoverHint': 'Ohne ihn laufen 60-Tage-Regel und Mindestlaufzeit nicht.',
   'kb.link.title': 'E-Mail ging nicht raus: Link selbst senden',
   'kb.link.hint': 'Senden Sie diesen Link nur an die Adresse unten, nie an eine andere und nicht per Telefon oder WhatsApp. Wer ihn hat, kann den Zugang übernehmen.',
   'kb.link.to': 'Nur an diese Adresse',
@@ -154,7 +155,7 @@ const DE = {
   'gr.link.bing': 'Bing Webmaster', 'gr.link.gads': 'Google Ads', 'gr.link.meta': 'Meta Business', 'gr.link.linkedin': 'LinkedIn',
 
   'home.hi.morning': 'Guten Morgen, {name}', 'home.hi.day': 'Hallo {name}', 'home.hi.evening': 'Guten Abend, {name}',
-  'home.sum.follow': '{n} Wiedervorlagen', 'home.sum.demos': '{n} Demos', 'home.sum.tickets': '{n} offene Tickets', 'home.sum.calm': 'nichts Dringendes',
+  'home.sum.follow': '{n} Wiedervorlagen', 'home.sum.demos': '{n} Demos', 'home.sum.tickets': 'Offene Tickets: {n}', 'home.sum.calm': 'nichts Dringendes',
   'home.k.pipeline': 'Offene Pipeline', 'home.k.pipelineSub': '{v} / Monat in Aussicht', 'home.k.pipelineNone': 'Leads, Demos, Angebote',
   'home.k.customers': 'Aktive Kunden', 'home.k.customersSub': '{saas} SaaS-Konten', 'home.k.demos': 'Demos (14 Tage)',
   'home.agenda.title': 'Heute dran', 'home.agenda.demo': 'Demo: {name}', 'home.agenda.noContact': 'Kontakt fehlt', 'home.agenda.done': 'Erledigt …',
@@ -179,6 +180,7 @@ const TR = {
   'kb.mailFailed': 'Kaydedildi ama mail gitmedi.',
   'kb.more': 'Diğer', 'kb.change': 'Değiştir', 'kb.dueOn': 'açık, son gün', 'kb.stornoDoc': 'İptal faturası', 'kb.stornoFor': '{nr} için iptal faturası', 'kb.addStorno': 'İptal faturası ekle', 'kb.publish': 'Müşteriye aç', 'kb.dueHint': 'Tarih yoksa fatura hiç gecikmiş görünmez.', 'kb.lockTitle': '{name} kişisinin girişi kilitlensin mi?',
   'kb.badge': 'Fesih: {d}', 'kb.badgeOpen': 'Fesih geldi, tarihi belli değil', 'tkt.then': 'Sonra: {s}',
+  'kb.doneStep5': 'Not alındı: sözleşme bitince müşterinin aşaması „İptal“ yapılacak', 'kb.stornoHint': 'Tutar faturadan azsa fatura açık kalır.', 'kb.err.STORNO_ZU_HOCH': 'İptal tutarı faturanın kalanından yüksek.', 'home.action.refund': 'para iadesi son gün {d}', 'home.action.noHandover': 'Teslim tarihi yok: {name}', 'home.action.noHandoverHint': 'Bu tarih olmadan 60 gün kuralı ve en kısa süre işlemez.',
   'kb.link.title': 'Mail gitmedi: linki siz gönderin',
   'kb.link.hint': 'Bu linki yalnız aşağıdaki adrese gönderin; başka adrese, telefonla ya da WhatsApp ile göndermeyin. Link kimdeyse hesap onun olur.',
   'kb.link.to': 'Yalnız bu adrese',
@@ -345,6 +347,7 @@ const EN = {
   'kb.mailFailed': 'Saved, but the email was not sent.',
   'kb.more': 'More', 'kb.change': 'Change', 'kb.dueOn': 'open, due', 'kb.stornoDoc': 'Cancellation invoice', 'kb.stornoFor': 'Cancellation invoice for {nr}', 'kb.addStorno': 'Add cancellation invoice', 'kb.publish': 'Publish to customer', 'kb.dueHint': 'Without a date the invoice never shows as overdue.', 'kb.lockTitle': 'Lock access for {name}?',
   'kb.badge': 'Cancelled as of {d}', 'kb.badgeOpen': 'Cancelled, end open', 'tkt.then': 'Then: {s}',
+  'kb.doneStep5': 'Noted: after the contract ends, set the stage to “Canceled”', 'kb.stornoHint': 'If the amount is lower than the invoice, the invoice stays open.', 'kb.err.STORNO_ZU_HOCH': 'The cancellation is higher than what is left of the invoice.', 'home.action.refund': 'refund by {d}', 'home.action.noHandover': 'Handover date missing: {name}', 'home.action.noHandoverHint': 'Without it the 60-day rule and minimum term do not run.',
   'kb.link.title': 'Email not sent: send the link yourself',
   'kb.link.hint': 'Send this link only to the address below, never to another one and not by phone or WhatsApp. Whoever has it can take over the account.',
   'kb.link.to': 'Only to this address',
@@ -482,7 +485,7 @@ const EN = {
   'gr.links.title': 'Tools', 'gr.link.site': 'praxura.de', 'gr.link.insights': 'Insights (blog)', 'gr.link.daten': 'Data pages (GEO)', 'gr.link.gsc': 'Google Search Console',
   'gr.link.bing': 'Bing Webmaster', 'gr.link.gads': 'Google Ads', 'gr.link.meta': 'Meta Business', 'gr.link.linkedin': 'LinkedIn',
   'home.hi.morning': 'Good morning, {name}', 'home.hi.day': 'Hello {name}', 'home.hi.evening': 'Good evening, {name}',
-  'home.sum.follow': '{n} follow-ups', 'home.sum.demos': '{n} demos', 'home.sum.tickets': '{n} open tickets', 'home.sum.calm': 'nothing urgent',
+  'home.sum.follow': '{n} follow-ups', 'home.sum.demos': '{n} demos', 'home.sum.tickets': 'Open tickets: {n}', 'home.sum.calm': 'nothing urgent',
   'home.k.pipeline': 'Open pipeline', 'home.k.pipelineSub': '{v} / month in prospect', 'home.k.pipelineNone': 'Leads, demos, proposals',
   'home.k.customers': 'Active customers', 'home.k.customersSub': '{saas} SaaS accounts', 'home.k.demos': 'Demos (14 days)',
   'home.agenda.title': 'Due today', 'home.agenda.demo': 'Demo: {name}', 'home.agenda.noContact': 'Contact missing', 'home.agenda.done': 'Done …',

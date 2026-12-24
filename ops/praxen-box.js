@@ -3,9 +3,9 @@
 // Schreiben: POST /api/cockpit/merkez/boxes/:name/lizenz (nur founder). Merkez prüft, signiert neu (lizenz_nr + 1);
 // die Box übernimmt die Lizenz beim nächsten Abruf. Gezählt werden Behandler:innen inkl. Inhaber:in, Empfang ist frei.
 // Die Grenze gehört allein nach Merkez (LIZENZ-VERTRAG.md §5) — hier wird nichts gespeichert.
-import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261224a';
-import { t, extendDict } from './i18n.js?v=20261224a';
-import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261224a';
+import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261224b';
+import { t, extendDict } from './i18n.js?v=20261224b';
+import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261224b';
 
 /** Standardplätze je Box-Paket (Gleichlauf mit api-backend/lib/pakete.js, Test tools/ops-praxen-box.test.js). */
 export const BOX_PAKET_PLAETZE = Object.freeze({ solo: 1, praxis: 5, team: 10 });
@@ -62,12 +62,15 @@ const EN = {
 };
 const TR = {
   ...EN,
-  'pbx.title': 'Box pratikleri: kontenjan ve lisans',
-  'pbx.sub': 'Bir box pratiğinin kaç terapist (sahibi dahil) ve şube ekleyebileceğini buradan verirsin. Resepsiyon hesapları serbest.',
+  'pbx.title': 'Kutu muayenehaneleri: kontenjan ve lisans', 'pbx.col.box': 'Kutu', 'pbx.col.paket': 'Paket', 'pbx.err': 'Kutular yüklenemedi ({reason}).', 'pbx.notConfigured': 'Merkez bağlantısı sunucuda ayarlı değil.', 'pbx.f.paket': 'Paket',
+  'pbx.hint': 'Kutu değişikliği bir sonraki alımda uygular: her gece, kutuda „Lizenz aktualisieren“ düğmesiyle hemen, lisans yoksa 30 dakikada bir.', 'pbx.f.paketHint': '10 kontenjandan fazlaysa paket „Team“ kalsın, sayıyı doğrudan yaz.',
+  'pbx.weniger': 'Eskisinden az kontenjan: var olan terapistler çalışmaya devam eder, yalnız yenisi eklenemez. İstisna: vekil hesaplar ve süresi dolmuş stajyer hesapları sınırın üstünde yeni randevu alamaz. Veri hiç kilitlenmez.',
+  'pbx.bad.paket': 'Bir paket seç.', 'pbx.bad.plaetze': 'Terapist kontenjanı: 1 ile 500 arasında tam sayı.', 'pbx.bad.standorte': 'Şube: 1 ile 50 arasında tam sayı.', 'pbx.bad.bis': 'Bugün ya da sonrası için bir geçerlilik tarihi gir.', 'pbx.bad.server': 'Kaydedilmedi: {reason}',
+  'pbx.sub': 'Bir kutu muayenehanesinin kaç terapist (sahibi dahil) ve şube ekleyebileceğini buradan verirsin. Resepsiyon hesapları serbest.',
   'pbx.col.praxis': 'Muayenehane', 'pbx.col.plaetze': 'Terapist kontenjanı', 'pbx.col.standorte': 'Şubeler', 'pbx.col.bis': 'Geçerlilik',
   'pbx.col.abruf': 'Box en son aldı', 'pbx.none': 'lisans yok', 'pbx.never': 'hiç', 'pbx.iptal': 'iptal', 'pbx.empty': 'Box bulunamadı.',
   'pbx.zeigeIptal': 'İptal edilenleri göster ({n})', 'pbx.verbergeIptal': 'İptal edilenleri gizle',
-  'pbx.ohnePraxis': '{n} box için pratik adı yok: Müşteriler → müşteriyi düzenle → „Kutu Adı“ alanına box adını yaz.',
+  'pbx.ohnePraxis': '{n} kutu için muayenehane adı yok: Müşteriler → müşteriyi düzenle → „Kutu Adı“ alanına box adını yaz.',
   'pbx.edit': 'Kontenjan ver: {name}', 'pbx.f.plaetze': 'Terapist kontenjanı (sahibi dahil)', 'pbx.f.standorte': 'Şubeler',
   'pbx.f.bis': 'Geçerlilik', 'pbx.save': 'Kaydet', 'pbx.cancel': 'Vazgeç',
   'pbx.ok': 'Kaydedildi: {n} terapist kontenjanı. Box bir sonraki alımda uygular.',
