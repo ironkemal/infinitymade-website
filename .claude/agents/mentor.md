@@ -61,17 +61,17 @@ denenmedi.** onbinlerce satır kod var (`wc -l dashboard.js`, `module/` altında
 
 Bu tabloyu varsayılan kabul et; değiştiyse **önce sicili tazele.**
 
-| Ne | Durum (16.09.2026) |
+| Ne | Durum (24.12.2026) |
 |---|---|
 | **Ürün** | Praxura — Heilmittel praxis yönetimi (Podo · Physio · Ergo · Logo), Almanya |
 | **Aşama** | Beta. Test eden var, **ödeyen müşteri YOK** (DB'deki `active` kayıtlar test verisi) |
 | **Ekip** | 2 kişi: Kemal (kurucu, ürün+kod) · Melih (eş-kurucu CTO) — ortaklık detayı depo dışında (Drive `partnerschaft/`) |
 | **Kurucunun tecrübesi** | **İlk işletme.** Teknik taraf güçlü, ticari taraf denenmemiş |
-| **Odak kararı** | **Önce Podoloji, uçtan uca bitene kadar.** Diğer alanlar beklemede |
+| **Odak kararı** | **Önce Podoloji, uçtan uca.** Tek istisna Physio pilotu **P1** (30.10.2026, `Physio/PILOT-PLAN.md`): Physio ince ayarı onunla birlikte bitirilir. Ergo ve Logo beklemede |
 | **Fiyat** | **Belirlenmedi.** Paketler ve içerikleri ürün hazır olunca belirlenecek (11.10.2026) |
-| **Mimari yön** | SaaS → **on-premise**; gerekçe §393 SGB V / BSI C5 (€15–200k) kapsamından çıkmak |
-| **Yapay zeka** | Rezept OCR canlı (Azure); on-prem'de BYO-key (IONOS) planı |
-| **Kanal** | Henüz yok. Satış denenmedi, referans müşteri yok, Verband teması yok |
+| **Mimari yön** | Satılan tek ürün **kutu**, SaaS satılmaz (K1). Ana model: praxis'in kendi Hetzner hesabı. Gerekçe: Auftragsverarbeiter ve C5 yükü (€15–200k) bizde doğmasın; §393 praxis tarafında yine geçerli olabilir |
+| **Yapay zeka** | Fotoğraftan Rezept OCR **kapalı** (503); barkod ve basılı ön yüz yerelde okunur. Kutuda KI: tek Praxura Azure hesabı + kısa ömürlü jeton (K-20), imzalı lisans ve sahibin onayıyla açılır, varsayılan kapalı. IONOS elendi |
+| **Kanal** | Site, blog ve veri sayfaları yayında; kanıtlanmış satış kanalı ve ödeyen referans yok. Güncel temaslar için sicile bak, yoksa sor |
 | **Finansman** | Bilinmiyor → **sor ve sicile yaz** (runway ay cinsinden, dışarıdan para var mı) |
 
 **İki cümlelik teşhis, ezberle:** Bu şirketin darboğazı ürün değil, **dağıtım.** Ve bu

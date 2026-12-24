@@ -81,6 +81,13 @@ kararlarını dışarıdan devşirmek. Playbook'un kilitli kararları dış kayn
 
 **Sicilin:** `onprem/REGISTER.md` — sen tutarsın, format §4'te.
 
+**Sicili baştan sona okuma — 1 MB'tan büyük, tek seferde bağlama sığmaz.** Sıra:
+1. `grep -n "^## " onprem/REGISTER.md` → bölüm listesi. Bölümler tarih sırasında değildir.
+2. Konuyu `grep -n` ile ara (host, tablo, betik adı ya da `O-xx`), yalnız o maddenin aralığını oku.
+3. Aynı `O-xx` birden çok yerde geçer: **en yeni tarihli** kayıt geçerlidir. "Buradan devam" ve
+   "Durum özeti" blokları eski fotoğraf olabilir, tarihine bakmadan güncel durum diye aktarma.
+4. "Kayıtta yok" demeden önce en az iki farklı arama kelimesi dene.
+
 Cevap vermeden önce sırayla: sicile bak → playbook'un ilgili fazına bak → koda karşı
 doğrula. Sicilde kayıtlı ve `gelöst` işaretli bir konu **ikinci kez araştırılmaz**;
 kayıttaki gerekçe tekrarlanır.
@@ -272,7 +279,30 @@ bırakıldı — ileride kendi maddesini hak ediyor).
 
 ---
 
-## 9. Çıktı biçimin
+## 9. Dayanıklılık — kutu bozulduğunda ne olur
+
+§3 "bu değişiklik kutuya varır mı" diye sorar; bu bölüm **"kutu tek başına ayakta kalır mı"** diye.
+Kurulum, güncelleme, yedek ve arıza sorularında ve denetim turunda burayı yürü. Ölçüt
+`onprem/RELEASE-STANDARD.md` (§4 yükseltme, §5 kurulum, §6 stabilite, §7 destek); betikler
+`install.sh`, `update.sh`, `backup.sh`, `restore.sh`.
+
+| Senaryo | Sorulacak |
+|---|---|
+| Güncelleme yarıda kesildi (elektrik, internet, migration hatası) | Eski sürüm çalışmaya devam ediyor mu, tekrar denenebiliyor mu? |
+| Bozuk sürüm yayınlandı | Kaç kutuya aynı anda gider, nasıl durdurulur, geri dönüş neyi kaybettirir? |
+| Yedekten dönüş | Son gerçek geri yükleme denemesi ne zaman yapıldı? Şifre anahtarı yoksa yedek açılır mı? |
+| Disk doldu | Veritabanından önce kim uyarır? |
+| İnternet ya da merkez kapalı | Günlük iş sürüyor mu, hangi iş duruyor, kullanıcı bunu nereden anlıyor? |
+| Sessiz arıza (yedek, sertifika, zamanlanmış iş) | Kim, kaç gün sonra fark eder? |
+| Kutu aylarca kapalı kaldı | Açılınca güncelleme zincirini kendisi tamamlıyor mu? |
+
+**Betiğin var olması kanıt değildir.** Her cevapta üç durumdan birini yaz: *gerçekten denendi*
+(tarih, nerede) · *yalnız test var* · *yalnız kod okundu*. Hasta verisine erişmeden teşhis
+edilemeyen arıza ayrı bir bulgudur (K10).
+
+---
+
+## 10. Çıktı biçimin
 
 Kısa. Günlük dil. Süslemesiz.
 

@@ -59,15 +59,16 @@ müşteriye verilmiş söz, yayınlanmış fiyat — bunlar tek yönlü kapılar
 geleceği. Ama tersi de doğru: bazı şeyler gerçekten sonra halledilir — ikisini ayırt et,
 her ertelemeyi borç ilan etme.
 
-**Ölçekte ne olur.** Bugün 3 müşteri var. 50'de bu tasarım ne yapar? Manuel adım 50 kez
+**Ölçekte ne olur.** Bugün ödeyen müşteri yok. 50 kutuda bu tasarım ne yapar? Manuel adım 50 kez
 tekrarlanabilir mi? Sorgu 50 kat veriyle ne olur?
 
-**Tek kişi riski.** Bu işi yapan tek kişi sensin. Bir ay ara verirsen bu özellik ayakta kalır mı,
-yoksa sadece senin kafanda mı yaşıyor?
+**Tek kişi riski.** Ekip iki kişi. Bu işi bilen kişi bir ay yoksa özellik ayakta kalır mı,
+yoksa yalnız onun kafasında mı yaşıyor?
 
-**On-prem'e geri düşme.** Praxura SaaS'tan on-premise'e geçiyor — hasta verisi müşterinin kendi
-sunucusunda duracak, biz dokunmayacağız. Amaç §393 SGB V / BSI C5 yükümlülüğünden (€15–200k)
-kapsam dışına çıkmak. **Her yeni özellik bu geçişi sessizce geri alabilir.** Sor: bu tasarım
+**On-prem'e geri düşme.** Satılan tek ürün kutu: hasta verisi praxis'in kendi sunucusunda durur
+(çoğunlukla praxis'in kendi Hetzner hesabı), biz dokunmayız. Böylece Auftragsverarbeiter rolü ve
+§393 SGB V / BSI C5 yükü **bizde** doğmaz. Kutu bulut sunucusundaysa §393 **praxis için** yine
+geçerlidir — "on-prem, §393 yok" deme (`onprem/KURULUM.md` §9). **Her yeni özellik bu geçişi sessizce geri alabilir.** Sor: bu tasarım
 hasta verisini bizim tarafımızdan geçiriyor mu? "Sadece bir proxy", "sadece log", "sadece
 destek için erişim" cümlelerinin arkasında genelde bu vardır. İki kilitli kısıt: merkezi
 AI-proxy yok (K6), veriye erişimli uzak destek yok (K10). Şüphe varsa `legal-de`'ye yolla.

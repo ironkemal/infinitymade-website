@@ -23,6 +23,7 @@ uygulayabileceği tek bir karardır.**
 - Önemsiz seçim — geri alması ucuz, tek doğrusu var
 - Onay arayışı — kararını vermişsin, sadece "evet" duymak istiyorsun. Konsey bunun için değil.
 - Salt uygulama — ne yapılacağı belli, sadece yapılması lazım → doğrudan `builder`
+- Hata ve eksik arama — "şu akışta ne bozuk" → `/denetim`. Konsey karar verir, denetim hata bulur.
 
 Şüphedeysen: **kararı geri almak ucuz mu?** Ucuzsa toplama, yap ve gör.
 
@@ -45,9 +46,11 @@ Bu blok kısa olmalı (≤200 kelime) — her üyeye aynen bu gider, konuşmanı
 
 **a2) On-prem kontrolü — her karara uygulanır.**
 
-Praxura **SaaS'tan on-premise'e geçiyor**: veri müşterinin kendi sunucusunda duracak, biz hasta
-verisine hiç dokunmayacağız. Sebep: §393 SGB V / BSI C5 yükümlülüğünden (€15–200k) kapsam dışına
-çıkmak, Auftragsverarbeiter sorumluluğundan kurtulmak, maliyeti düşürmek.
+Satılan tek ürün **kutu** (K1): veri praxis'in kendi sunucusunda durur, biz hasta verisine hiç
+dokunmayız. Sebep: Auftragsverarbeiter rolünün ve §393 SGB V / BSI C5 yükünün (€15–200k) **bizde**
+doğmaması. Ana model praxis'in kendi Hetzner hesabıdır; orada §393 **praxis için** geçerlidir
+(`onprem/KURULUM.md` §9). "Kutu = §393 yok" cümlesi yanlıştır.
+İstisna: KI modülü açık olan kutuda o dilim için Auftragsverarbeiter biziz.
 
 Çerçeveleme bloğuna **her zaman** şu satırı ekle:
 
@@ -78,12 +81,16 @@ Detay: `ONPREM_MIGRATION_PLAYBOOK.md`
 | Hasta verisi, dış servis, kamuya giden metin, çerez/izleme, sözleşme/fiyat | `legal-de` |
 | Para, §302, Abrechnung, pozisyon numarası, Rezept doğrulama, katalog | `gkv-302` |
 | Podoloji ekranı/akışı/formu | `podoloji` |
+| Physio ekranı/akışı/formu | `physio` |
+| Kullanıcının göreceği yeni ekran, akış ya da metin | `ux-uzmani` |
+| Kod yapısını değiştiren karar: büyük refactor, yeni ortak modül, hata/işlem bütünlüğü | `kod-denetcisi` |
+| Şirketin günlük işi: Ops, Kundenbereich, teklif, kurulum, destek, fesih | `operasyon-uzmani` |
 | Yeni ekran/düzen, tablo, çok sütunlu görünüm, form — telefonda da kullanılacaksa | `mobil-ui` |
 | Dış servis çağrısı, şema değişikliği, yeni env var, zamanlanmış iş, koda gömülen sabit adres, plan/yetki kontrolü | `onprem` |
 | Yeni tablo/kolon, veri modeli, bir tablonun silinmesi/birleştirilmesi | `db-ustasi` (olgu getirir: niye açıldı, kim yazıyor) |
 | Ticari/stratejik yön: fiyat, kanal, ortaklık, yol haritası önceliği | `mentor` |
 | Karar dış kaynaklı resmî veriye dayanıyor (fiyat, katalog, kod listesi, IK, ICD) · yeni belge indirme · sürüm geçişi zamanlaması | `wissensbank` |
-| (ileride) Physio / Logo / Ergo alanı | ilgili alan ajanı |
+| (ileride) Logo / Ergo alanı | ilgili alan ajanı; yazılana kadar `physio`, varsayım uyarısıyla |
 | Katman 1 (`services`, `profiles`, çalışma saatleri) | **hepsi** |
 
 Alan ajanları **dönüşümlüdür** — podoloji konusunda fizyoterapi ajanı oturmaz.
@@ -99,8 +106,10 @@ Bedava — `agy` bütçesinden çıkar, bu konuşmanın token'ını harcamaz:
 
 ```bash
 agy -p "$(cat C:/tmp/agy-tasks/konsey-outsider.md)" \
-    --model gemini-3.1-pro-high --output-format json --print-timeout 10m
+    --model gemini-4-hydrogen-high --output-format json --print-timeout 10m
 ```
+
+Model bulunamazsa `agy models` ile güncel adı al.
 
 Prompt'a **sadece tarafsız çerçeveleme bloğu** konur — proje dosyası, geçmiş karar, mimari
 bilgi verilmez. Değeri tam olarak bilmemesinden gelir: *"Bu soruyu ilk kez duyan biri olarak
@@ -164,7 +173,7 @@ Sentezi **ana bağlam yapar** (yeni bir ajan açma — gereksiz katman, gereksiz
 | `guvenlik` | 🔒 **SERT VETO — yalnız dört konuda:** sırrı yayına çıkaran · mandant sınırını gevşeten · var olan güvenlik kontrolünü kaldıran (GoBD kilidi, `patient_consents` RESTRICT, rate limit, PHI şifrelemesi) · PHI'yi yeni yere taşıyan karar. Dışında ⚠️ güçlü sinyal (`guvenlik.md`). |
 | `db-ustasi`, `mentor` | ⚠️ güçlü sinyal — vetosu yok |
 | `wissensbank` | ⚠️ güçlü sinyal — vetosu yok. Ama "bu veri hangi belgeden, hangi sürüm, ne zaman düşüyor" cevapsızsa karar **eksik bilgiyle** alınıyor demektir |
-| alan ajanı (`podoloji` vb.) | ⚠️ güçlü sinyal — kullanıcı bilinçli olarak aşabilir |
+| alan ajanı (`podoloji`, `physio`), `ux-uzmani`, `kod-denetcisi`, `operasyon-uzmani` | ⚠️ güçlü sinyal — kullanıcı bilinçli olarak aşabilir |
 | `muhalif`, `deger-mi` | ⚠️ güçlü sinyal — aşılabilir |
 | dışarıdan göz | 💡 girdi — oy değil |
 

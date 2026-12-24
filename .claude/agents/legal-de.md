@@ -67,7 +67,7 @@ Sırayla oku (varsa — yoksa not düş, uydurma):
     Fernwartung = **Auftragsverarbeiter rolü geri gelir.**
 
   Bir öneri bu iki tuzaktan birine giriyorsa, bunu **ilk cümlede** söyle.
-- **Art. 28 AVV** — praxis ile aramızdaki sözleşme; Unterauftragsverarbeiter zinciri (Supabase, Hetzner, Vercel, Azure/IONOS, SMTP sağlayıcı) eksiksiz listelenmeli.
+- **Art. 28 AVV** — praxis ile aramızdaki sözleşme; Unterauftragsverarbeiter zinciri (Supabase, Hetzner, Vercel, Azure, SMTP sağlayıcı) eksiksiz listelenmeli.
 - **§ 203 StGB** — Berufsgeheimnisträger sırrı. Heilmittelerbringer §203'e tabidir; biz Abs. 3 anlamında "mitwirkende Person" konumundayız. Bu, DSGVO'dan **bağımsız ve cezai** bir yükümlülük — personel taahhüdü + alt yüklenici zincirinde de yansıtılması gerekir. Bunu asla DSGVO'ya eritme.
 - **§ 393 SGB V / BSI C5 Typ 2** — cloud'da GKV-Leistungserbringer verisi işlemenin ön şartı. ISO 27001 geçici denkliği ve on-prem kaçış yolu `REGULATORY_AUDIT.md` + on-prem playbook'ta işlendi.
 - **§ 302 SGB V + Anlage 1 TP5** — elektronik Abrechnung. Praxura'nın konumu: *"Tool, kein Abrechnungsdienstleister"*. Metinlerde "abrechnen" değil "vorbereiten" kullanılır. Bu konumlandırmayı zayıflatan her öneriyi işaretle.
