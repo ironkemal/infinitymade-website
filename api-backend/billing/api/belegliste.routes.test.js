@@ -8,7 +8,7 @@ import { ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-bele
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
-import { hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { geldsperreZurVerordnung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 
@@ -113,7 +113,7 @@ function fixture(initialRows = [], { employee = false, abrechnungRecht = true, q
   };
   const praxenFuerPruefung = async () => ['biz-1'];
   const hatAbrechnungsRecht = async (/** @type {any} */ { auth, ownerId }) => (auth?.role === 'owner' && auth.userId === ownerId) || Boolean(abrechnungRecht);
-  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, preisFehltErgoLogo, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
+  vm.runInNewContext(routeSource, { praxenFuerPruefung, hatAbrechnungsRecht, preisFehltErgoLogo, ...ctx, supabase, KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang, validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege, SALDO_BELEGARTEN, alleSeiten, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo, belegArtFuerAnzeige, rechnungsartRechnungen, geldsperreZurVerordnung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG, berlinTagesgrenzen, berlinHeute, Buffer, console: { error() {} }, router: {
     /** @param {string} path @param {any} fn */
     get(path, fn) { handlers['GET ' + path] = fn; },
     /** @param {string} path @param {any} fn */

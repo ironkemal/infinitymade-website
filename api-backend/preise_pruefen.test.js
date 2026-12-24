@@ -5,6 +5,7 @@
 // die Fixture-XML unten ist ein Ausschnitt aus einer echten GKV-Antwort, keine
 // erfundene Struktur.
 
+import { existsSync, readFileSync } from 'node:fs';
 import { parseXml, vergleiche } from './preise_pruefen.mjs';
 import assert from 'node:assert/strict';
 
@@ -123,29 +124,35 @@ test('vergleiche: Logopädie (Stimm-, Sprech-Sprach- und Schlucktherapie) X3102�
   assert.equal(erg.fehlt.length, 0);
 });
 
-test('vergleiche: Ergotherapie X4102→54102 passt exakt, § 125a-Code bleibt unbekannt', () => {
-  const ergoXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<HMPRoot HMP_Version="3.0" Schema_Version="3.2">
-	<HMP>
-		<HMP4>X4102</HMP4>
-		<Heilmittelbereich>Ergotherapie</Heilmittelbereich>
-		<Bezeichnung>Motorisch-funktionelle Behandlung: Einzelbehandlung</Bezeichnung>
-		<Gueltig_ab>2026-07-01</Gueltig_ab>
-		<Hoechstpreis>59.27</Hoechstpreis>
-	</HMP>
-	<HMP>
-		<HMP4>54142</HMP4>
-		<Heilmittelbereich>Ergotherapie</Heilmittelbereich>
-		<Bezeichnung>Motorisch-funktionelle Behandlung: Einzelbehandlung zum Vertrag nach § 125a SGB V</Bezeichnung>
-		<Gueltig_ab>2026-07-01</Gueltig_ab>
-		<Hoechstpreis>60.00</Hoechstpreis>
-	</HMP>
-</HMPRoot>`;
-  const erg = vergleiche(parseXml(ergoXml));
-  assert.equal(erg.ok, 1);
-  assert.equal(erg.abweichend.length, 0);
-  assert.equal(erg.fehlt.length, 1);
-  assert.equal(erg.fehlt[0].code, '54142');
+/** @param {Array<[string, number]>} zeilen HMP4-Code und Höchstpreis */
+const ergoXml = (zeilen) => '<HMPRoot>' + zeilen.map(([code, preis]) => `<HMP><HMP4>${code}</HMP4>`
+  + '<Heilmittelbereich>Ergotherapie</Heilmittelbereich><Bezeichnung>Test</Bezeichnung>'
+  + `<Gueltig_ab>2026-07-01</Gueltig_ab><Hoechstpreis>${preis}</Hoechstpreis></HMP>`).join('') + '</HMPRoot>';
+
+test('vergleiche: Ergotherapie kennt beide Verträge, § 125 (X4102) und § 125a (54142)', () => {
+  const erg = vergleiche(parseXml(ergoXml([['X4102', 59.27], ['54142', 19.76]])));
+  assert.deepEqual([erg.ok, erg.abweichend.length, erg.fehlt.length], [2, 0, 0]);
+});
+
+test('vergleiche: falscher § 125a-Preis wird als Abweichung gemeldet', () => {
+  const erg = vergleiche(parseXml(ergoXml([['X4102', 59.27], ['54142', 60.00]])));
+  assert.deepEqual([erg.ok, erg.fehlt.length], [1, 0]);
+  assert.deepEqual(erg.abweichend.map((a) => [a.code, a.preis, a.xmlPreis]), [['54142', 19.76, 60]]);
+});
+
+test('vergleiche: Position ohne Festpreis passt nur, solange auch die GKV keinen Preis nennt', () => {
+  assert.deepEqual([54445, 54446].map((c) => vergleiche(parseXml(ergoXml([[String(c), 0]]))).ok), [1, 1]);
+  const erg = vergleiche(parseXml(ergoXml([['54445', 12.5], ['X4405', 3]])));
+  assert.deepEqual(erg.abweichend.map((a) => [a.code, a.preis, a.xmlPreis]), [['54445', null, 12.5], ['54405', null, 3]]);
+});
+
+// Die amtliche Datei liegt nur lokal (gitignored). Die festen Sollwerte stehen in ergo-logo-sollwerte.test.js.
+const datei = new URL('../wissensbank/gemeinsam/preisstammdatei/HMP_Stand_2026-07-01_korrigiert_2026-06-29.xml', import.meta.url);
+if (!existsSync(datei)) console.log('  übersprungen: amtliche Preisstammdatei liegt hier nicht');
+else test('vergleiche: amtliche Preisstammdatei Stand 01.07.2026, alle Ergo-Positionen beider Verträge passen', () => {
+  const zeilen = parseXml(readFileSync(datei, 'utf8')).filter((z) => z.bereich === 'Ergotherapie');
+  const erg = vergleiche(zeilen);
+  assert.deepEqual([zeilen.length, erg.ok, erg.abweichend, erg.fehlt, erg.neuePreisrunde], [73, 73, [], [], []]);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

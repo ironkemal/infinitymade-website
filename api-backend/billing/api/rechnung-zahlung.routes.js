@@ -37,6 +37,7 @@ import { createClient } from '@supabase/supabase-js';
 import { KONTO_ZUGANG_FELDER, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { RECHNUNGSARTEN } from '../../lib/beleg-art.js';
+import { geldsperreZurVerordnung } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
 
@@ -172,6 +173,18 @@ async function rechnungFuer(req, res, auth) {
     return null;
   }
   return inv;
+}
+
+/**
+ * Zuzahlungsrechnung einer gesperrten Ergo-Verordnung? Dann wird sie weder abgeschlossen noch bezahlt gebucht.
+ * Zuzahlungsbezug wie `v_ist_zz` in rechnung_zahlung_buchen(): Verordnung und keine Privat-, Selbstzahler- oder
+ * BG-Rechnung. Storno und Erstattung fragen hier nicht: Geld zurückgeben bleibt möglich.
+ * @param {any} inv
+ */
+async function geldsperreDerRechnung(inv) {
+  const prescriptionId = inv.prescription_id || inv.verordnung_id;
+  if (!prescriptionId || RECHNUNGSARTEN.includes(inv.invoice_type)) return null;
+  return geldsperreZurVerordnung(supabase, { prescriptionId, tenantId: inv.owner_id });
 }
 
 /**
@@ -312,6 +325,9 @@ router.post('/rechnungen/:id/zahlung', async (/** @type {import('express').Reque
       }
     }
 
+    const gesperrt = await geldsperreDerRechnung(inv);
+    if (gesperrt) return res.status(gesperrt.status).json({ error: gesperrt.error, code: gesperrt.code });
+
     // Zahlart folgt aus dem gewählten Konto, nicht umgekehrt (Ops #271,
     // 08.09.2026) — die Funktion selbst rät nichts mehr aus dem Code.
     const zahlart = ZAHLART_JE_KATEGORIE[gegenkonto.kategorie] || 'sonstiges';
@@ -366,6 +382,8 @@ router.post('/rechnungen/:id/abschliessen', async (/** @type {import('express').
     if ((inv.status || 'draft') !== 'draft') {
       return res.status(409).json({ error: 'Nur Entwürfe können abgeschlossen werden.' });
     }
+    const gesperrt = await geldsperreDerRechnung(inv);
+    if (gesperrt) return res.status(gesperrt.status).json({ error: gesperrt.error, code: gesperrt.code });
 
     const { data, error } = await supabase.rpc('rechnung_abschliessen', {
       p_invoice_id: inv.id,

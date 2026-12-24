@@ -162,7 +162,7 @@ const parseDate = (v) => {
 //     genehmigung?: { kennzeichen, datum, art },
 //     evoId?,
 //   },
-//   tarif:   { abrechnungscode = '22', tarifkennzeichen },
+//   tarif:   { abrechnungscode, tarifkennzeichen },   // beide Pflicht, kein Rückfall auf '22'
 //   sessions: [{ positionsnummer, datumLeistung, anzahl?, einzelbetrag, zuzahlungProPos? }],
 // }
 // ---------------------------------------------------------------------------
@@ -681,7 +681,7 @@ function buildSLLAMessage({
     }
 
     lines.push(...buildSLLA_EHE({
-      abrechnungscode:  tarif.abrechnungscode || '22',
+      abrechnungscode:  tarif.abrechnungscode,
       tarifkennzeichen: tarif.tarifkennzeichen,
       positionsnummer:  s.positionsnummer,
       anzahl,
@@ -937,7 +937,8 @@ export function buildDtaFile({
         throw e;
       }
     }
-    const ac = p.tarif?.abrechnungscode || '22';
+    const ac = String(p.tarif?.abrechnungscode ?? '').trim();
+    if (!ac) throw new Error(`prescription[${i}].tarif.abrechnungscode fehlt`);
     if (!isPhysioAbrechnungscode(ac)) {
       throw new Error(`prescription[${i}].tarif.abrechnungscode "${ac}" is not a Heilmittel code (Leistungsbereich B)`);
     }

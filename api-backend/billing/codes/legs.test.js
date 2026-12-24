@@ -31,6 +31,24 @@ test('Physio ZL → 2200501 (Physiotherapeut, nicht Masseur)', () =>
 test('Ergo ZL → 2600501', () =>
   assert.equal(legsFuer('ergotherapie'), '2600501'));
 
+test('Ergo Blankoverordnung → 2600502 (§ 125a), nur bei Zulassung nach § 124 Abs. 1', () => {
+  assert.equal(legsFuer('ergotherapie', { blanko: true }), '2600502');
+  assert.equal(legsFuer('ergotherapie', { blanko: false }), '2600501');
+  assert.equal(istGueltigerLegs('2600502'), true);
+  for (const status of [LE_STATUS.KH, LE_STATUS.KUR]) {
+    assert.throws(() => legsFuer('ergotherapie', { blanko: true, status }), /Blankoverordnung/, status);
+  }
+  for (const bereich of ['physiotherapy', 'logopaedie', 'podologie']) {
+    assert.throws(() => legsFuer(bereich, { blanko: true }), /Blankoverordnung/, bereich);
+  }
+});
+
+test('Ergo kennt keine sonstige Einrichtung: 2900531 steht nicht im geltenden Vertrag', () => {
+  assert.equal(istGueltigerLegs('2900531'), false);
+  assert.throws(() => legsFuer('ergotherapie', { status: LE_STATUS.SON }), /vertraglich nicht vorgesehen/);
+  assert.equal(legsFuer('physiotherapy', { status: LE_STATUS.SON }), '2900511', 'Physio unverändert');
+});
+
 test('Logopädie ZL → 2300501', () =>
   assert.equal(legsFuer('logopaedie'), '2300501'));
 
@@ -111,9 +129,9 @@ test('Tarifbereich ist überall 00 (bundeseinheitlich)', () => {
   }
 });
 
-test('Sondertarif ist immer 501/511/521/531/541', () => {
+test('Sondertarif ist immer 501/511/521/531/541, 502 nur bei Ergo-Blanko', () => {
   for (const l of GUELTIGE_LEGS) {
-    assert.ok(['501', '511', '521', '531', '541'].includes(l.slice(4)),
+    assert.ok(['501', '511', '521', '531', '541'].includes(l.slice(4)) || l === '2600502',
       `${l} hat unerwarteten Sondertarif ${l.slice(4)}`);
   }
 });
@@ -144,8 +162,8 @@ test('7100501 ist gültig', () =>
 // ── Vollständigkeit ───────────────────────────────────────────────────────
 
 test('18 vertragliche LEGS insgesamt', () => {
-  // Physio 2 ZL + 3 (511) · Ergo 1 + 3 (531) · Logo 3 + 2 (521) · Podo 2 + 2 (541)
-  // 2700511/2800511/2900511, 2700531/2800531/2900531, 2700521/2800521, 2700541/2800541
+  // Physio 2 ZL + 3 (511) · Ergo 1 + Blanko 1 (502) + 2 (531) · Logo 3 + 2 (521) · Podo 2 + 2 (541)
+  // 2700511/2800511/2900511, 2700531/2800531, 2700521/2800521, 2700541/2800541
   assert.equal(GUELTIGE_LEGS.length, 18);
 });
 

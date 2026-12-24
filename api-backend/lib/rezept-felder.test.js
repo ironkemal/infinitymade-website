@@ -5,6 +5,7 @@ import { validateRezept } from '../ai/validators/validate.js';
 import {
   heilmittelPositionAufloesen,
   ersatzBereichLaden,
+  ergoSperreBeimSpeichern,
   kostentraegerIkAufloesen,
   kartenIkNormalisieren,
   artFelderAusRezept,
@@ -643,4 +644,21 @@ test('ersatzBereichLaden: Maske, gespeicherte Verordnung, Praxis — und nur dan
   assert.equal(gelesen, 1);
   const kaputt = /** @type {any} */ ({ select: () => kaputt, eq: () => kaputt, maybeSingle: async () => ({ data: null, error: { message: 'weg' } }) });
   await assert.rejects(ersatzBereichLaden({ from: () => kaputt }, { tenantId: 't', rezept: { heilmittel: 'E' } }), /weg/);
+});
+
+test('ergoSperreBeimSpeichern: ohne Bereich zählt der Praxissektor, andere Fachbereiche bleiben frei', async () => {
+  let gelesen = 0;
+  const db = (/** @type {string} */ sector) => {
+    const q = /** @type {any} */ ({ select: () => q, eq: () => q, maybeSingle: async () => { gelesen++; return { data: { sector }, error: null }; } });
+    return { from: () => q };
+  };
+  const rezept = { heilmittel_items: [{ position: 'X4122', einheiten: 1 }] };
+  assert.equal((await ergoSperreBeimSpeichern(db('ergotherapie'), { tenantId: 't', rezept }))?.code, 'TELEMEDIZIN_NICHT_ABRECHENBAR');
+  assert.equal(await ergoSperreBeimSpeichern(db('physiotherapy'), { tenantId: 't', rezept }), null);
+  assert.equal(gelesen, 2);
+  for (const therapiebereich of ['physio', 'podo', 'stimme']) assert.equal(await ergoSperreBeimSpeichern(db('ergotherapie'), { tenantId: 't', rezept: { ...rezept, therapiebereich } }), null, therapiebereich);
+  for (const r of [{ heilmittel_position: 'X4102' }, { heilmittel_position: 'X0501', is_blanko: true }, { heilmittel_items: ['', null, 'KG'] }, {}, null]) {
+    assert.equal(await ergoSperreBeimSpeichern(db('ergotherapie'), { tenantId: 't', rezept: r }), null, JSON.stringify(r));
+  }
+  assert.equal(gelesen, 2, 'ohne Treffer kein Datenbankzugriff');
 });

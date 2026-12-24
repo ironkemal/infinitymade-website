@@ -47,6 +47,7 @@ import { dirname, join } from 'node:path';
 import {
   neuesterStand, ladeXmlAusZip, parseXml, vergleiche,
 } from './preise_pruefen.mjs';
+import { ERGO_125A_PREISFENSTER } from './billing/codes/ergo-125a.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -72,7 +73,24 @@ export const BEREICHE = {
     // Preisquelle, genau wie bei Podologie — autoWrite kann jetzt scharf sein.
     autoWrite: true,
   },
+  // Ergotherapie: zwei Verträge, je eine Datei. Beide Listen werden geprüft und gemeldet, aber nicht automatisch
+  // geschrieben: Positionen ohne Festpreis (Schienen, preis null) führt die XML mit 0, versucheBereich() schriebe
+  // sie als 0.00. In ergo_positions.js steht das Fenster zudem zweizeilig, dort fände es den Anker zum Schließen nicht.
+  ergotherapie: {
+    datei: join(__dirname, 'billing/codes/ergo_positions.js'),
+    codeFeld: 'hpnr',
+    importName: 'ERGO_PREISFENSTER',
+    autoWrite: false,
+  },
+  ergotherapie_125a: {
+    datei: join(__dirname, 'billing/codes/ergo-125a.js'),
+    codeFeld: 'hpnr',
+    importName: 'ERGO_125A_PREISFENSTER',
+    autoWrite: false,
+  },
 };
+
+const ERGO_125A_CODES = new Set(ERGO_125A_PREISFENSTER.flatMap(f => f.positionen.map(p => String(p.hpnr))));
 
 const ANKER_ERSTE_ZEILE =
   '  // ── AUTOUPDATE-ANKER: neue Fenster werden von preise_autoupdate.mjs genau HIER,';
@@ -317,7 +335,9 @@ export async function fuehreAus({ xml, stand = null, dryRun = false, erlaubeSpru
     /** @type {Record<string, Array<{ code: string, bereich: string, label: string, xmlPreis: number, xmlGueltigAb: string, unserLetztesFenster: string }>>} */
     const proBereich = {};
     for (const e of ergebnis.neuePreisrunde) {
-      (proBereich[e.bereich] = proBereich[e.bereich] || []).push(e);
+      const schluessel = e.bereich !== 'Ergotherapie' ? e.bereich
+        : ERGO_125A_CODES.has(e.code) ? 'ergotherapie_125a' : 'ergotherapie';
+      (proBereich[schluessel] = proBereich[schluessel] || []).push(e);
     }
 
     for (const [bereichSchluessel, eintraege] of Object.entries(proBereich)) {
@@ -378,8 +398,8 @@ export async function fuehreAus({ xml, stand = null, dryRun = false, erlaubeSpru
   }
 
   if (ergebnis.fehlt.length > 0) {
-    // Bekannte, stabile Lücke (z. B. §125a-Blanko-Codes) — informativ, kein Review-Grund
-    // für sich allein, aber sichtbar im Bericht.
+    // Codes, die in keiner Codedatei stehen (z. B. § 125a Physiotherapie) — informativ, kein
+    // Review-Grund für sich allein, aber sichtbar im Bericht.
     bericht.fehltInfo = ergebnis.fehlt.length;
   }
 

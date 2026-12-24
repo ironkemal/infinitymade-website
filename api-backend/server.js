@@ -64,7 +64,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
-import { heilmittelPositionAufloesen, ersatzBereichLaden, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -2577,6 +2577,8 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     if (!itemsPruefung.ok) {
       return res.status(422).json({ error: itemsPruefung.error });
     }
+    const ergoGesperrt = await ergoSperreBeimSpeichern(supabase, { tenantId, rezept });
+    if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
 
     // --- Patient: erst die Wahl der Maske, dann erst raten ---
     let patientId = null;
@@ -2844,7 +2846,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2957,6 +2959,15 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       const nurEinheiten = pruefeHeilmittelItems(null, { einzelEinheiten: rezept.anzahl_einheiten });
       if (!nurEinheiten.ok) return res.status(422).json({ error: nurEinheiten.error });
     }
+    // Physio-Zusatzpositionen (0089): nur gueltige Werte, sonst NULL — CHECKs in der DB.
+    const ergaenzendPosition = /^[X0-9][0-9]{4}$/.test(rezept.ergaenzend_position || '') ? rezept.ergaenzend_position : null;
+    // Geprüft wird der Stand nach dem Speichern: heilmittel_items und der Fachbereich bleiben ohne Angabe stehen,
+    // beide Positionsfelder und der Blanko-Haken werden immer ersetzt (fehlend = leer).
+    const ergoGesperrt = await ergoSperreBeimSpeichern(supabase, { tenantId, gespeichert: bestehend.therapie_bereich, vorher: bestehend, rezept: {
+      heilmittel_position: heilmittelPosition, ergaenzend_position: ergaenzendPosition, is_blanko: !!rezept.is_blanko,
+      heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
+    } });
+    if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
 
     // --- Arzt ins Register übernehmen — derselbe Weg wie beim Anlegen. Erst hier, nach
     // allen Prüfungen: eine abgelehnte Änderung legt keinen Arzt mehr an (Neutest 10.12.2026). ---
@@ -2993,8 +3004,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       ...patchItemsFelder,
       ergaenzendes_heilmittel: rezept.ergaenzendes_heilmittel || null,
       ergaenzend_einheiten: rezept.anzahl_ergaenzend ?? null,
-      // Physio-Zusatzpositionen (0089): nur gueltige Werte, sonst NULL — CHECKs in der DB.
-      ergaenzend_position: /^[X0-9][0-9]{4}$/.test(rezept.ergaenzend_position || '') ? rezept.ergaenzend_position : null,
+      ergaenzend_position: ergaenzendPosition,
       hausbesuch_ort: rezept.hausbesuch && ['haeuslich', 'soziale_einrichtung', 'tagespflege_kurzzeit_betreut'].includes(rezept.hausbesuch_ort) ? rezept.hausbesuch_ort : null,
       doppelbehandlung: !!rezept.doppelbehandlung,
       heilmittel_feld_text: rezept.heilmittel_feld_text || null,

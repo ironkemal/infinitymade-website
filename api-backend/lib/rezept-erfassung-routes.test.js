@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
-import { heilmittelPositionAufloesen, ersatzBereichLaden, kartenIkNormalisieren, artFelderAusRezept,
+import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
   ermittleGueltigBis } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
@@ -101,7 +101,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
   } };
   const dependencies = {
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung,
-    heilmittelPositionAufloesen, ersatzBereichLaden, kartenIkNormalisieren, artFelderAusRezept,
+    heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis,
     statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe,
@@ -418,4 +418,75 @@ test('Production POST und PATCH lehnen bei Ergotherapie vier vorrangige Heilmitt
     assert.match(res.body.error, /Maximal 3/);
     assert.deepEqual(f.writes, []);
   }
+});
+
+test('Ergo: gesperrte Positionen werden weder angelegt noch geändert, in keinem Positionsfeld', async () => {
+  const ergo = (/** @type {Record<string, any>} */ felder) => {
+    const b = body();
+    b.parsed.rezept = { therapiebereich:'ergotherapie', heilmittel:'MFB', anzahl_einheiten:6, diagnosegruppe:'EN2', icd10:'G81.0', ...felder };
+    return b;
+  };
+  const zeile = (/** @type {string} */ code) => [{ code, name:'Testleistung', einheiten:6 }];
+  const existing = { id:'synthetic-rx', owner_id:'synthetic-tenant', status:'parsed', therapie_bereich:'ergo' };
+  for (const [felder, code] of /** @type {Array<[Record<string, any>, string]>} */ ([
+    [{ heilmittel_position:'X4122' }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+    [{ heilmittel_position:' x4122 ' }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+    [{ heilmittel_position:'54162', is_blanko:true }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+    [{ heilmittel_position:'54503', is_blanko:true }, 'POSITION_54503_ALTFALL'],
+    [{ heilmittel_position:'X4142' }, 'ERGO_VERTRAG_GEMISCHT'],
+    [{ heilmittel_position:'X4102', is_blanko:true }, 'ERGO_VERTRAG_GEMISCHT'],
+    [{ heilmittel_position:'X4102', heilmittel_items:zeile('X4122') }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+    [{ heilmittel_position:'X4102', ergaenzend_position:'54122' }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+    [{ therapiebereich:undefined, heilmittel_position:'X4122' }, 'TELEMEDIZIN_NICHT_ABRECHENBAR'],
+  ])) for (const method of /** @type {const} */ (['post', 'patch'])) {
+    if (method === 'post' && 'therapiebereich' in felder) continue;   // Neuanlage ohne Bereich fragt den Praxissektor, siehe rezept-felder.test.js
+    const f = fixture({ existing });
+    const res = await f.invoke(method, ergo(felder));
+    assert.deepEqual([res.statusCode, res.body.code], [422, code], `${method} ${JSON.stringify(felder)}`);
+    assert.deepEqual(f.writes, []); assert.equal(f.doctors.length, 0);
+  }
+  for (const felder of [{ heilmittel_position:'X4102' }, { heilmittel_position:'X4102', heilmittel_items:zeile('X4102') }, { is_blanko:true }, { is_blanko:true, heilmittel_position:'X4142' }]) {
+    for (const method of /** @type {const} */ (['post', 'patch'])) {
+      const f = fixture({ existing });
+      const res = await f.invoke(method, ergo(felder));
+      assert.equal(res.statusCode, 200, `${method} ${JSON.stringify(felder)}: ${JSON.stringify(res.body)}`);
+    }
+  }
+});
+
+test('Ergo PATCH: geprüft wird der Stand nach dem Speichern (Zeilen bleiben ohne Angabe, Position und Blanko-Haken werden ersetzt)', async () => {
+  const zeile = (/** @type {string} */ code) => [{ code, name:'Testleistung', einheiten:6 }];
+  const rufe = async (/** @type {Record<string, any>} */ gespeichert, /** @type {Record<string, any>} */ felder) => {
+    const b = body();
+    b.parsed.rezept = { therapiebereich:'ergotherapie', heilmittel:'MFB', anzahl_einheiten:6, diagnosegruppe:'EN2', icd10:'G81.0', ...felder };
+    const f = fixture({ existing: { id:'synthetic-rx', owner_id:'synthetic-tenant', status:'parsed', therapie_bereich:'ergo',
+      heilmittel_position:null, ergaenzend_position:null, heilmittel_items:null, is_blanko:false, ...gespeichert } });
+    const res = await f.invoke('patch', b);
+    if (res.statusCode !== 200) { assert.deepEqual(f.writes, []); assert.equal(f.doctors.length, 0); }
+    return [res.statusCode, res.body.code];
+  };
+  const GEMISCHT = [422, 'ERGO_VERTRAG_GEMISCHT']; const TELE = [422, 'TELEMEDIZIN_NICHT_ABRECHENBAR']; const OK = [200, undefined];
+  const faelle = /** @type {Array<[string, Record<string, any>, Record<string, any>, any[]]>} */ ([
+    ['Blanko an, § 125-Zeilen bleiben', { heilmittel_items:zeile('X4102') }, { is_blanko:true }, GEMISCHT],
+    ['Blanko aus, § 125a-Zeilen bleiben', { heilmittel_items:zeile('X4142'), is_blanko:true }, { is_blanko:false }, GEMISCHT],
+    ['Blanko-Haken fehlt und wird geleert, § 125a-Zeilen bleiben', { heilmittel_items:zeile('X4142'), is_blanko:true }, {}, GEMISCHT],
+    ['neue Position neben alter gesperrter Zeile', { heilmittel_items:zeile('X4122') }, { heilmittel_position:'X4103' }, TELE],
+    ['Zeilen ausdrücklich ersetzt', { heilmittel_items:zeile('X4102') }, { is_blanko:true, heilmittel_items:zeile('X4142') }, OK],
+    ['Zeilen ausdrücklich geleert', { heilmittel_items:zeile('X4102') }, { is_blanko:true, heilmittel_items:null }, OK],
+    ['gespeicherte Position wird geleert, zählt also nicht', { heilmittel_position:'54102' }, { is_blanko:true }, OK],
+    ['unveränderte Telemedizin-Position, nur Arzt', { heilmittel_position:'54122' }, { heilmittel_position:'X4122' }, OK],
+    ['unveränderte Telemedizin-Zeile ohne Angabe, nur Arzt', { heilmittel_position:'54122', heilmittel_items:zeile('X4122') }, {}, OK],
+    ['unveränderte Mischung', { heilmittel_position:'54102', heilmittel_items:zeile('X4102'), is_blanko:true }, { heilmittel_position:'54102', is_blanko:true }, OK],
+    ['gleiche Position, aber Blanko-Haken neu', { heilmittel_position:'54122' }, { heilmittel_position:'54122', is_blanko:true }, TELE],
+    ['andere gesperrte Position', { heilmittel_position:'54122' }, { heilmittel_position:'54503' }, [422, 'POSITION_54503_ALTFALL']],
+    ['gespeicherter Bereich gilt, nicht der mitgeschickte', { heilmittel_items:zeile('X4102') }, { therapiebereich:'physio', is_blanko:true }, GEMISCHT],
+    ['Physio bleibt frei', { therapie_bereich:'physio', heilmittel_items:zeile('X4122') }, { therapiebereich:'physio', is_blanko:true }, OK],
+  ]);
+  for (const [name, gespeichert, felder, soll] of faelle) assert.deepEqual(await rufe(gespeichert, felder), soll, name);
+});
+
+test('Ergo PATCH liest die gespeicherten Positionsfelder und den Blanko-Haken mit', () => {
+  const route = source.slice(source.indexOf("app.patch('/api/rezept/:id'"));
+  const select = route.match(/\.from\('prescriptions'\)\s*\.select\('([^']+)'\)/)?.[1] || '';
+  for (const feld of ['heilmittel_position', 'ergaenzend_position', 'heilmittel_items', 'is_blanko', 'therapie_bereich']) assert.match(select, new RegExp(`\\b${feld}\\b`), feld);
 });

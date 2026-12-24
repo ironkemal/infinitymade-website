@@ -19,6 +19,7 @@
 
 import { PHYSIO_PREISFENSTER, findPosition, resolvePositionsnummer } from './physio_positions.js';
 import { ERGO_PREISFENSTER } from './ergo_positions.js';
+import { ERGO_125A_PREISFENSTER } from './ergo-125a.js';
 import { LOGO_PREISFENSTER } from './logo_positions.js';
 import { legsFuer, abrechnungscodeAusLegs } from './legs.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
@@ -204,12 +205,18 @@ export function findeBereichPosition(bereich, code, abrechnungscode, datum = nul
   const eigeneNummer = /^\d{5}$/.test(roh) && Object.values(ERSTE_ZIFFER[bereich]).includes(roh[0]);
   const vorlage = eigeneNummer ? 'X' + roh.slice(1) : roh;
 
-  const liste = preisfensterFuer(bereich);
   const tag = String(datum || berlinHeute()).slice(0, 10);
-  const treffer = liste.find((f) => f.gueltig_ab <= tag && f.gueltig_bis >= tag);
-  const fenster = treffer || (tag < liste[0].gueltig_ab ? liste[0] : liste[liste.length - 1]);
-  const position = fenster.positionen.find((p) => p.x === vorlage);
-  if (!position) return null;
+  // Der Ergo-Vertrag nach § 125a gilt nur für Leistungserbringer nach § 124 Abs. 1 (erste Ziffer 5).
+  // Ob seine Positionen auf die Verordnung passen, entscheidet ergoSperre().
+  const mit125a = bereich === 'ergo' && ['', '26'].includes(String(abrechnungscode ?? '')) && !(eigeneNummer && roh[0] !== '5');
+  let position, treffer, fenster;
+  for (const liste of [preisfensterFuer(bereich), ...(mit125a ? [ERGO_125A_PREISFENSTER] : [])]) {
+    treffer = liste.find((f) => f.gueltig_ab <= tag && f.gueltig_bis >= tag);
+    fenster = treffer || (tag < liste[0].gueltig_ab ? liste[0] : liste[liste.length - 1]);
+    position = fenster.positionen.find((/** @type {{ x: string }} */ p) => p.x === vorlage);
+    if (position) break;
+  }
+  if (!position || !fenster) return null;
   return {
     ...position,
     positionsnummer: positionsnummerFuer(bereich, position.x, abrechnungscode),

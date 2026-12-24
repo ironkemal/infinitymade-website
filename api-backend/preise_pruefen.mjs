@@ -45,6 +45,7 @@ import {
 import { PHYSIO_PREISFENSTER, PREISSTAND as PHYSIO_PREISSTAND } from './billing/codes/physio_positions.js';
 import { LOGO_PREISFENSTER, LOGO_PREISSTAND } from './billing/codes/logo_positions.js';
 import { ERGO_PREISFENSTER, ERGO_PREISSTAND } from './billing/codes/ergo_positions.js';
+import { ERGO_125A_PREISFENSTER } from './billing/codes/ergo-125a.js';
 
 const LISTE_URL = 'https://www.gkv-heilmittel.de/fuer_vertragsaerzte/heilmittelpreisstammdatei/heilmittelpreise.jsp';
 const BASIS_URL = 'https://www.gkv-heilmittel.de';
@@ -173,9 +174,10 @@ function unserePositionen() {
     (/** @type {readonly any[]} */ (fenster.positionen)).map((/** @type {any} */ p) => ({ code: String(p.x), bereich: 'physiotherapie', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
   const logo = (/** @type {readonly any[]} */ (LOGO_PREISFENSTER)).flatMap((/** @type {any} */ fenster) =>
     (/** @type {readonly any[]} */ (fenster.positionen)).map((/** @type {any} */ p) => ({ code: String(p.hpnr), bereich: 'logo', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
-  // Ergo: Schienen X4405/X4406 haben keinen Festpreis (preis null) → nicht vergleichbar, ausgelassen.
-  const ergo = (/** @type {readonly any[]} */ (ERGO_PREISFENSTER)).flatMap((/** @type {any} */ fenster) =>
-    (/** @type {readonly any[]} */ (fenster.positionen)).filter((/** @type {any} */ p) => p.preis !== null).map((/** @type {any} */ p) => ({ code: String(p.hpnr), bereich: 'ergo', preis: Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
+  // Ergo: zwei Verträge, § 125 und § 125a (Blankoverordnung), mit überschneidungsfreien Codes. Schienen und
+  // Material haben keinen Festpreis (preis null); die XML führt sie mit Höchstpreis 0, siehe vergleiche().
+  const ergo = (/** @type {readonly any[]} */ ([...ERGO_PREISFENSTER, ...ERGO_125A_PREISFENSTER])).flatMap((/** @type {any} */ fenster) =>
+    (/** @type {readonly any[]} */ (fenster.positionen)).map((/** @type {any} */ p) => ({ code: String(p.hpnr), bereich: 'ergo', preis: p.preis === null ? null : Number(p.preis), label: String(p.label), gueltig_ab: String(fenster.gueltig_ab) })));
   return [...podo, ...physio, ...logo, ...ergo];
 }
 
@@ -186,7 +188,7 @@ function unserePositionen() {
  * @param {Array<{ hmp4: string, bereich: string, preis: number, gueltig_ab: string, bezeichnung: string }>} zeilen
  * @returns {{
  *   ok: number,
- *   abweichend: Array<{ code: string, bereich: string, preis: number, label: string, gueltig_ab: string, xmlPreis: number, xmlGueltigAb: string }>,
+ *   abweichend: Array<{ code: string, bereich: string, preis: number | null, label: string, gueltig_ab: string, xmlPreis: number, xmlGueltigAb: string }>,
  *   neuePreisrunde: Array<{ code: string, bereich: string, label: string, xmlPreis: number, xmlGueltigAb: string, unserLetztesFenster: string }>,
  *   fehlt: Array<{ code: string, bereich: string, preis: number, label: string }>,
  *   neu: string[],
@@ -195,7 +197,7 @@ function unserePositionen() {
  */
 export function vergleiche(zeilen) {
   const unsere = unserePositionen();
-  /** @type {Map<string, Array<{ code: string, bereich: string, preis: number, label: string, gueltig_ab: string }>>} */
+  /** @type {Map<string, Array<{ code: string, bereich: string, preis: number | null, label: string, gueltig_ab: string }>>} */
   const unsereByCode = new Map();
   for (const p of unsere) {
     let liste = unsereByCode.get(p.code);
@@ -204,7 +206,7 @@ export function vergleiche(zeilen) {
   }
 
   let ok = 0;
-  /** @type {Array<{ code: string, bereich: string, preis: number, label: string, gueltig_ab: string, xmlPreis: number, xmlGueltigAb: string }>} */
+  /** @type {Array<{ code: string, bereich: string, preis: number | null, label: string, gueltig_ab: string, xmlPreis: number, xmlGueltigAb: string }>} */
   const abweichend = [];
   /** @type {Array<{ code: string, bereich: string, label: string, xmlPreis: number, xmlGueltigAb: string, unserLetztesFenster: string }>} */
   const neuePreisrunde = [];
@@ -220,7 +222,8 @@ export function vergleiche(zeilen) {
 
     const gleichesFenster = fenster.find(f => f.gueltig_ab === z.gueltig_ab);
     if (gleichesFenster) {
-      if (Math.abs(gleichesFenster.preis - z.preis) < 0.005) { ok++; }
+      // Ohne Festpreis (null) passt nur Höchstpreis 0: nennt die GKV einen Betrag, gehört er in die Codedatei.
+      if (Math.abs((gleichesFenster.preis ?? 0) - z.preis) < 0.005) { ok++; }
       else { abweichend.push({ ...gleichesFenster, xmlPreis: z.preis, xmlGueltigAb: z.gueltig_ab }); }
       continue;
     }
@@ -256,7 +259,7 @@ function formatBericht({ ergebnis, stand }) {
   zeilen.push(`Positionen geprüft: ${ergebnis.gesamt}  ·  passt: ${ergebnis.ok}  ·  abweichend: ${ergebnis.abweichend.length}  ·  neue Preisrunde fehlt: ${ergebnis.neuePreisrunde.length}  ·  Code unbekannt: ${ergebnis.fehlt.length}`);
 
   for (const a of ergebnis.abweichend) {
-    zeilen.push(`  ABWEICHUNG   ${a.code}  (gültig ab ${a.gueltig_ab})  wir: ${a.preis.toFixed(2)} €  |  GKV: ${a.xmlPreis.toFixed(2)} €  |  ${a.label}`);
+    zeilen.push(`  ABWEICHUNG   ${a.code}  (gültig ab ${a.gueltig_ab})  wir: ${a.preis === null ? 'ohne Festpreis' : a.preis.toFixed(2) + ' €'}  |  GKV: ${a.xmlPreis.toFixed(2)} €  |  ${a.label}`);
   }
   for (const n of ergebnis.neuePreisrunde) {
     zeilen.push(`  NEUE RUNDE   ${n.code}  (${n.bereich})  GKV: ${n.xmlPreis.toFixed(2)} € ab ${n.xmlGueltigAb}  |  unser letztes Fenster: ${n.unserLetztesFenster}  |  ${n.label}`);

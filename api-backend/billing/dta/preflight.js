@@ -147,7 +147,7 @@ const DIAGNOSEGRUPPEN_KODE_SET = new Set(/** @type {readonly string[]} */ (DIAGN
 
 /**
  * @typedef {object} DtaTarif
- * @property {Abrechnungscode} [abrechnungscode]
+ * @property {Abrechnungscode} abrechnungscode
  * @property {Tarifkennzeichen} tarifkennzeichen
  */
 
@@ -811,8 +811,10 @@ export function preflight(input) {
 
     // Tarif
     const t = p.tarif || /** @type {Partial<DtaTarif>} */ ({});
-    const ac = t.abrechnungscode || '22';
-    if (!ABRECHNUNGSCODE[ac])
+    const ac = String(t.abrechnungscode ?? '').trim();
+    if (!ac)
+      E(errors, 'T:01001', `${at}.tarif.abrechnungscode`, 'Abrechnungscode fehlt');
+    else if (!ABRECHNUNGSCODE[ac])
       E(errors, 'T:01001', `${at}.tarif.abrechnungscode`, `Abrechnungscode "${ac}" unbekannt`);
     else if (ABRECHNUNGSCODE[ac].leistungsbereich !== 'B')
       E(errors, 'T:01002', `${at}.tarif.abrechnungscode`, `Abrechnungscode "${ac}" nicht Leistungsbereich B (Heilmittel)`);

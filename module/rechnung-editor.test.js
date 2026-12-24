@@ -586,3 +586,64 @@ test('B1 pruefeZuzahlungsBezug: prüft bei gesetzter apiBase verbindlich gegen E
   });
   assert.equal(ok, null, 'Exaktes E1-Soll geht durch');
 });
+
+test('E5: Server-Sperre (422) hält bei Ergo und Logo die Zuzahlungsrechnung an; Physio und Podologie wie bisher', async () => {
+  const pruefe = (/** @type {string | null} */ bereich, /** @type {any} */ antwort, extra = {}) => {
+    const sb = {
+      auth: { getSession: async () => ({ data: { session: { access_token: 'tok-1' } } }) },
+      from: () => ({ select: (/** @type {string} */ felder) => { assert.match(felder, /\btherapie_bereich\b/); return { eq: () => ({ maybeSingle: async () => ({ data: { therapie_bereich: bereich, rezeptart: 'kassen', zuzahlung_befreit: false, zuzahlung_kassiert_am: null, zuzahlung_eur: null, ...extra }, error: null }) }) }; } }),
+    };
+    return pruefeZuzahlungsBezug({ supabase: sb, rezeptId: 'rx-1', invoiceType: 'gkv', betrag: 19.88, apiBase: 'https://api.test',
+      fetchFn: /** @type {any} */ (async () => ({ ok: false, status: 422, json: async () => { if (antwort instanceof Error) throw antwort; return antwort; } })) });
+  };
+  const satz = 'Blankoverordnungen der Ergotherapie können noch nicht abgerechnet werden.';
+  const codes = ['ERGO_BLANKO_NICHT_ABRECHENBAR', 'TELEMEDIZIN_NICHT_ABRECHENBAR', 'POSITION_54503_ALTFALL', 'ERGO_VERTRAG_GEMISCHT'];
+  for (const code of codes) {
+    for (const bereich of ['ergo', 'stimme', null]) assert.equal(await pruefe(bereich, { error: satz, code }), satz, `${bereich} ${code}`);
+  }
+  assert.equal(await pruefe('ergo', { error: satz }), satz, 'auch ohne Code');
+  assert.equal(await pruefe('ergo', { error: satz }, { zuzahlung_eur: 19.88 }), satz, 'ein passender hinterlegter Betrag hebt die Sperre nicht auf');
+  assert.match(String(await pruefe('ergo', new Error('kein JSON'))), /nicht berechnet werden/, 'ohne lesbaren Text trotzdem anhalten');
+  for (const bereich of ['physio', 'podo']) assert.equal(await pruefe(bereich, { error: 'Andere Meldung', code: 'X' }), null, bereich);
+  assert.equal(await pruefe(null, { error: 'Andere Meldung', code: 'HEILMITTEL_INDEX' }), null, 'ohne Bereich zählt nur der Code der Ergo-Sperre');
+});
+
+/** @param {string | null} bereich @param {any} antwort  Error = keine Verbindung @param {any} [opts] */
+function sollFrage(bereich, antwort, { betrag = 19.88, token = 'tok-1', rx = {}, art = 'gkv' } = {}) {
+  let gefragt = 0;
+  const sb = {
+    auth: { getSession: async () => ({ data: { session: token ? { access_token: token } : null } }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { therapie_bereich: bereich, rezeptart: 'kassen', zuzahlung_befreit: false, zuzahlung_kassiert_am: null, zuzahlung_eur: 19.88, ...rx }, error: null }) }) }) }),
+  };
+  const fetchFn = /** @type {any} */ (async () => { gefragt++; if (antwort instanceof Error) throw antwort; return antwort; });
+  return pruefeZuzahlungsBezug({ supabase: sb, rezeptId: 'rx-1', invoiceType: art, betrag, apiBase: 'https://api.test', fetchFn }).then(text => ({ text, gefragt }));
+}
+const UNGEPRUEFT = 'Die Zuzahlung konnte nicht geprüft werden. Bitte erneut versuchen.';
+const http = (/** @type {number} */ status, /** @type {any} */ body = null) => ({ ok: status === 200, status, json: async () => { if (body === null) throw new Error('kein JSON'); return body; } });
+
+test('E5: ohne Serverantwort kein Rückfall auf den hinterlegten Betrag bei Ergo und Logo; Physio und Podologie wie bisher', async () => {
+  for (const antwort of [new Error('Netz weg'), http(500, { error: 'x' }), http(503), http(404, { error: 'x' }), http(200), http(200, {})]) {
+    for (const bereich of ['ergo', 'stimme']) assert.equal((await sollFrage(bereich, antwort)).text, UNGEPRUEFT, `${bereich} ${JSON.stringify(antwort)}`);
+    for (const bereich of ['physio', 'podo', null]) assert.equal((await sollFrage(bereich, antwort)).text, null, `${bereich} ${JSON.stringify(antwort)}`);
+  }
+  assert.equal((await sollFrage('ergo', http(200, { forderung: 19.88 }), { token: '' })).text, UNGEPRUEFT, 'ohne Anmeldung');
+  assert.equal((await sollFrage('physio', http(200, { forderung: 19.88 }), { token: '' })).text, null);
+  assert.equal((await sollFrage('ergo', http(200, { forderung: 19.88 }))).text, null, 'geprüft und gleich');
+});
+
+test('E5: Zuzahlung 0 auf gesperrter Ergo-Verordnung hält an, weil Zeilen und Zwischensumme als GKV-Betrag in den DMRZ-Export gehen', async () => {
+  const satz = 'Telemedizin kann noch nicht abgerechnet werden.';
+  const gesperrt = http(422, { error: satz, code: 'TELEMEDIZIN_NICHT_ABRECHENBAR' });
+  for (const bereich of ['ergo', null]) assert.equal((await sollFrage(bereich, gesperrt, { betrag: 0 })).text, satz, String(bereich));
+  assert.equal((await sollFrage('ergo', new Error('Netz weg'), { betrag: 0 })).text, UNGEPRUEFT);
+  assert.equal((await sollFrage('ergo', http(500), { betrag: 0 })).text, UNGEPRUEFT);
+  // Erlaubte Verordnung: 0 bleibt möglich (befreit oder Entwurf), auch wenn etwas offen oder schon kassiert ist.
+  for (const rx of [{ zuzahlung_befreit: true }, { zuzahlung_kassiert_am: '2026-12-01' }, {}]) {
+    assert.equal((await sollFrage('ergo', http(200, { forderung: 19.88 }), { betrag: 0, rx })).text, null);
+  }
+  assert.equal((await sollFrage('ergo', http(422, { error: 'Preis fehlt', code: 'PREIS' }), { betrag: 0 })).text, null, 'nur die Ergo-Sperre hält bei 0 an');
+  assert.equal((await sollFrage(null, new Error('Netz weg'), { betrag: 0 })).text, null);
+  for (const bereich of ['physio', 'podo', 'stimme']) assert.deepEqual(await sollFrage(bereich, gesperrt, { betrag: 0 }), { text: null, gefragt: 0 }, bereich);
+  for (const art of ['privat', 'selbstzahler', 'bg']) assert.deepEqual(await sollFrage('ergo', gesperrt, { betrag: 0, art }), { text: null, gefragt: 0 }, art);
+  assert.deepEqual(await sollFrage('ergo', gesperrt, { betrag: 0, rx: { rezeptart: 'privat' } }), { text: null, gefragt: 0 });
+});

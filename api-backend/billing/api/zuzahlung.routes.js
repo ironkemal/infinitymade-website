@@ -38,7 +38,7 @@ import { ermittleZuzahlungSoll, ladeVerordnungFuerSoll } from '../zuzahlung/vero
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
-import { hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -165,6 +165,7 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       datum: dateStr,
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
+      blanko: rx.is_blanko,
     });
     // Ergo und Logo: unbekannte Position anhalten statt mit 0 € rechnen. Physio und Podologie rechnen
     // hier wie bisher weiter.
@@ -219,8 +220,8 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       befreit: !!s.totals.befreiungsgrund,
     });
   } catch (e) {
-    const fachlich = /** @type {{ status?: number, message?: string }} */ (e);
-    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message });
+    const fachlich = /** @type {{ status?: number, code?: string, message?: string }} */ (e);
+    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message, code: fachlich.code });
     console.error('[zuzahlung/soll]', e instanceof Error ? e.name : 'Fehler');
     return res.status(500).json({ error: 'Die Zuzahlung konnte nicht ermittelt werden.' });
   }
@@ -261,8 +262,8 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
 
     const { data: rxRaw, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
-        + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, '
+      .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
+        + 'anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
         + 'leads:patient_id (geburtsdatum), '
         + 'prescription_sessions (status, done_at, heilmittel_index)')
       .eq('id', prescription_id)
@@ -279,6 +280,13 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
     if (!hatGesetzlicheZuzahlung(rx)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
 
     const sector = await sectorFuer(auth.tenantId, auth.profile.sector);
+
+    // Gesperrte Ergo-Verordnung: nichts berechnen und nichts erhöhen, auch nicht in der Vorschau. Senken von
+    // Hand bleibt offen, damit versehentlich Kassiertes zurückgegeben werden kann.
+    const sperre = ergoGeldsperre(rx, sector);
+    if (sperre && (einheiten != null || r2(Number(betragVorgabe)) > r2(Number(rx.zuzahlung_eur) || 0))) {
+      return res.status(422).json({ error: sperre.message, code: sperre.code });
+    }
 
     // Faehigkeit 2 schlaegt Faehigkeit 1: hat ein Mensch einen Betrag
     // hingeschrieben, gilt der. Sonst folgt der Betrag der Einheitenzahl.
@@ -382,8 +390,8 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       ueberschrieben: betragVorgabe != null,
     });
   } catch (e) {
-    const fachlich = /** @type {{ status?: number, message?: string }} */ (e);
-    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message });
+    const fachlich = /** @type {{ status?: number, code?: string, message?: string }} */ (e);
+    if (fachlich?.status === 422) return res.status(422).json({ error: fachlich.message, code: fachlich.code });
     console.error('[zuzahlung/korrektur]', e);
     return res.status(500).json({ error: 'Server-Fehler: ' + (e instanceof Error ? e.message : String(e)) });
   }
@@ -443,7 +451,8 @@ router.post('/zuzahlung/guthaben/:id/verrechnen', async (/** @type {import('expr
     const { data: zielRaw, error: zErr } = await supabase
       .from('prescriptions')
       .select('id, owner_id, patient_id, business_id, anzahl_einheiten, zuzahlung_eur, '
-        + 'zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart')
+        + 'zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, '
+        + 'therapie_bereich, is_blanko, heilmittel_position, ergaenzend_position, heilmittel_items')
       .eq('id', prescription_id)
       .maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
@@ -465,6 +474,9 @@ router.post('/zuzahlung/guthaben/:id/verrechnen', async (/** @type {import('expr
     if (!riegel.erlaubt) return res.status(riegel.status ?? 409).json({ error: riegel.grund });
     // Ziel ohne gesetzliche Zuzahlung (Privat, Selbstzahler, BG): nichts, worauf das Guthaben angerechnet werden kann (gkv-302 16.12.2026).
     if (!hatGesetzlicheZuzahlung(ziel)) return res.status(422).json({ error: KEINE_GESETZLICHE_ZUZAHLUNG });
+
+    const sperre = ergoGeldsperre(ziel, await sectorFuer(auth.tenantId, auth.profile.sector));
+    if (sperre) return res.status(422).json({ error: sperre.message, code: sperre.code });
 
     const plan = verrechnungsBetrag({ rest: gh.rest_eur, zielSoll: ziel.zuzahlung_eur });
     if (plan.betrag <= 0) {

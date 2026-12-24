@@ -554,5 +554,34 @@ test('Physio und Podologie sind beide automatisierbar (kein DB-Override mehr)', 
   });
 }
 
+// ── Fall 13: Ergotherapie hat zwei Vertragslisten (§ 125 und § 125a) ─────────
+{
+  const zeile = (/** @type {string} */ code, /** @type {number} */ preis, /** @type {string} */ ab) => `<HMP><HMP4>${code}</HMP4>`
+    + `<Heilmittelbereich>Ergotherapie</Heilmittelbereich><Bezeichnung>Test</Bezeichnung><Gueltig_ab>${ab}</Gueltig_ab><Hoechstpreis>${preis}</Hoechstpreis></HMP>`;
+  const lies = () => [BEREICHE.ergotherapie, BEREICHE.ergotherapie_125a].map((b) => readFileSync(b.datei, 'utf8'));
+  const vorher = lies();
+  const beide = await fuehreAus({ xml: zeile('X4102', 60, '2099-07-01') + zeile('54142', 20, '2099-07-01') });
+  const falsch = await fuehreAus({ xml: zeile('54142', 60, '2026-07-01') });
+  const passt = await fuehreAus({ xml: zeile('54142', 19.76, '2026-07-01') });
+  const nachher = lies();
+
+  test('Ergo: neue Preisrunde wird je Vertrag gemeldet, geschrieben wird nichts', () => {
+    assert.deepEqual(beide.changed, []);
+    assert.deepEqual(beide.needsReview.map((r) => [r.art, r.grund.split(':')[0], r.details.map((/** @type {any} */ d) => d.code)]),
+      [['bereich', 'ergotherapie', ['54102']], ['bereich', 'ergotherapie_125a', ['54142']]]);
+    assert.deepEqual(nachher, vorher);
+  });
+  test('Ergo § 125a: falscher Preis ist ein Prüfgrund, richtiger Preis nicht und kein unbekannter Code', () => {
+    assert.deepEqual(falsch.needsReview.map((r) => r.art), ['abweichend']);
+    assert.deepEqual([passt.needsReview, passt.fehltInfo], [[], undefined]);
+  });
+  test('Ergo: beide Listen sind eingetragen, jede mit eigener Datei und eigenem Anker', () => {
+    for (const [i, name, liste] of /** @type {Array<[number, string, string]>} */ ([[0, 'ergotherapie', 'ERGO_PREISFENSTER'], [1, 'ergotherapie_125a', 'ERGO_125A_PREISFENSTER']])) {
+      assert.deepEqual([BEREICHE[name].importName, BEREICHE[name].autoWrite], [liste, false]);
+      assert.ok(vorher[i].includes(`export const ${liste} = `) && vorher[i].includes('// ── AUTOUPDATE-ANKER: '), name);
+    }
+  });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

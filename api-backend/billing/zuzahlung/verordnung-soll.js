@@ -26,7 +26,7 @@ import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn } from './tagesstatus.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
-import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 /** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
@@ -37,7 +37,7 @@ export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmit
 
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
-  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
+  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /** @param {unknown} v */
@@ -113,6 +113,7 @@ export function loeseSitzungenAuf(rx, erbracht, sector) {
       datum,
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
+      blanko: rx.is_blanko,
     });
     const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
@@ -336,6 +337,11 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
       unbekannt: false, erbracht, zeilen: [],
       totals: { brutto: 0, netto: 0, gesZuzahlung: 0, prozZuzahlung: 0, pauschZuzahlung: 0, befreiungsgrund: null },
     };
+  }
+  // Auch ohne erbrachte Sitzung: eine gesperrte Ergo-Verordnung hat kein Soll, und eine ältere Korrektur gibt keins frei.
+  if (fachbereichDerVerordnung(rx, sector) === 'ergo') {
+    const sperre = ergoGeldsperre(rx, sector);
+    if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
   }
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;

@@ -115,7 +115,7 @@ import { SUMMENSTATUS } from '../codes/anlage3_v22.js';
 
 /**
  * @typedef {object} SllaEheParams
- * @property {string} [abrechnungscode='22']
+ * @property {string} abrechnungscode
  * @property {string} tarifkennzeichen
  * @property {string} positionsnummer
  * @property {number | string} [anzahl=1]
@@ -470,7 +470,7 @@ export function buildSLLA_EVO({ evoId }) {
  * @returns {string[]}
  */
 export function buildSLLA_EHE({
-  abrechnungscode = '22',         // §8.1.5.1
+  abrechnungscode,                // §8.1.5.1, Pflicht
   tarifkennzeichen,               // §8.1.5.2, 5-stellig
   positionsnummer,                // §8.2.1, an..5
   anzahl = 1,
@@ -479,6 +479,7 @@ export function buildSLLA_EHE({
   zuzahlung = '',                 // per position
   kilometer = '',
 }) {
+  if (!String(abrechnungscode ?? '').trim()) throw new Error('EHE: abrechnungscode fehlt');
   return [buildSegment('EHE', [
     [abrechnungscode, tarifkennzeichen],
     positionsnummer,

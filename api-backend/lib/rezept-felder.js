@@ -17,7 +17,8 @@
 // ============================================================================
 
 import { defaultPositionForHeilmittel, resolvePositionsnummer } from '../billing/codes/physio_positions.js';
-import { fachbereichKanon, positionsnummerFuer } from '../billing/codes/fachbereich.js';
+import { ergoSperre } from '../billing/codes/ergo-125a.js';
+import { fachbereichKanon, findeBereichPosition, positionsnummerFuer } from '../billing/codes/fachbereich.js';
 import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
@@ -36,6 +37,94 @@ export async function ersatzBereichLaden(supabase, { tenantId, rezept, gespeiche
   const { data, error } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
   if (error) throw new Error(`Fachbereich der Praxis: ${error.message}`);
   return data?.sector || null;
+}
+
+/**
+ * Alle Positionen einer Verordnung aus jedem Positionsfeld, in Grossschreibung.
+ * @param {any} rx
+ * @returns {string[]}
+ */
+function positionscodes(rx) {
+  const items = Array.isArray(rx?.heilmittel_items) ? rx.heilmittel_items : [];
+  return [rx?.heilmittel_position, rx?.ergaenzend_position,
+    ...items.flatMap((/** @type {any} */ it) => (it && typeof it === 'object' ? [it.code, it.position] : [it]))]
+    .map((c) => String(c ?? '').trim().toUpperCase()).filter(Boolean);
+}
+
+/**
+ * Darf auf dieser Verordnung Geld gefordert oder verrechnet werden? Prüft den Blanko-Haken und alle
+ * Positionsfelder, auch wenn nichts zu rechnen ist (0 Einheiten, Betrag von Hand). Die Regel steht in
+ * ergoSperre(). Andere Fachbereiche: immer null.
+ * @param {any} rx  mit therapie_bereich, is_blanko, heilmittel_position, ergaenzend_position, heilmittel_items
+ * @param {string | null} [sector]  Sektor der Praxis, falls die Verordnung keinen Bereich trägt
+ * @returns {{ code: string, message: string } | null}
+ */
+export function ergoGeldsperre(rx, sector = null) {
+  if (fachbereichKanon(rx?.therapie_bereich || sector) !== 'ergo') return null;
+  for (const position of [null, ...positionscodes(rx).map((c) => findeBereichPosition('ergo', c))]) {
+    const sperre = ergoSperre({ position, blanko: !!rx.is_blanko });
+    if (sperre) return sperre;
+  }
+  return null;
+}
+
+/**
+ * ergoGeldsperre() für Buchungswege, die nur die Verordnungsnummer kennen (Rechnung abschließen, Zahlung,
+ * Kassenbuch). Privat-, Selbstzahler- und BG-Verordnungen sind nicht betroffen. Lässt sich die Verordnung
+ * nicht lesen, hält der Aufrufer an.
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ prescriptionId: string, tenantId: string }} opts
+ * @returns {Promise<{ status: number, error: string, code?: string } | null>}  fertige Antwort oder null = frei
+ */
+export async function geldsperreZurVerordnung(supabase, { prescriptionId, tenantId }) {
+  const ungeprueft = { status: 503, error: 'Die Verordnung konnte gerade nicht geprüft werden. Es wurde nichts gebucht, bitte erneut versuchen.' };
+  const { data: rx, error } = await supabase.from('prescriptions')
+    .select('id, therapie_bereich, rezeptart, is_blanko, heilmittel_position, ergaenzend_position, heilmittel_items')
+    .eq('id', prescriptionId).eq('owner_id', tenantId).maybeSingle();
+  if (error) return ungeprueft;
+  if (!rx) return { status: 404, error: 'Verordnung nicht gefunden.' };
+  if (!hatGesetzlicheZuzahlung(rx)) return null;
+  let sector = null;
+  if (!rx.therapie_bereich) {
+    const inhaber = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+    if (inhaber.error) return ungeprueft;
+    sector = inhaber.data?.sector || null;
+  }
+  const sperre = ergoGeldsperre(rx, sector);
+  return sperre && { status: 422, error: sperre.message, code: sperre.code };
+}
+
+/**
+ * Tragen beide Stände dieselben Positionen und denselben Blanko-Haken? '54122' und 'X4122' sind dieselbe.
+ * @param {any} a @param {any} b
+ */
+function gleicheErgoPositionen(a, b) {
+  const schluessel = (/** @type {any} */ rx) => [...new Set(positionscodes(rx).map((c) => findeBereichPosition('ergo', c)?.x || c))].sort().join('|');
+  return !!a?.is_blanko === !!b?.is_blanko && schluessel(a) === schluessel(b);
+}
+
+/**
+ * Steht auf dieser Ergo-Verordnung eine Position, die nicht gespeichert werden darf (Telemedizin, 54503,
+ * § 125 und § 125a gemischt)? Prüft alle Positionsfelder; die Regel selbst steht in ergoSperre().
+ * Andere Fachbereiche: immer null.
+ *
+ * Beim Ändern ist `rezept` der Stand, der danach in der Datenbank steht, und `vorher` der gespeicherte.
+ * Tragen beide dieselben Positionen und denselben Blanko-Haken, blockiert ein Altbestand die Änderung nicht.
+ * @param {{ from: (table: string) => any }} supabase
+ * @param {{ tenantId: string, rezept?: any, gespeichert?: string | null, vorher?: any }} opts
+ * @returns {Promise<{ code: string, message: string } | null>}
+ */
+export async function ergoSperreBeimSpeichern(supabase, { tenantId, rezept, gespeichert = null, vorher = null }) {
+  if (vorher && gleicheErgoPositionen(rezept, vorher)) return null;
+  for (const code of positionscodes(rezept)) {
+    const sperre = ergoSperre({ position: findeBereichPosition('ergo', code), blanko: !!rezept?.is_blanko, zweck: 'speichern' });
+    if (!sperre) continue;
+    // Erst bei einem Treffer den Fachbereich klären: sonst läse jedes Speichern den Praxissektor mit.
+    const bereich = rezept.therapiebereich || rezept.therapie_bereich
+      || await ersatzBereichLaden(supabase, { tenantId, gespeichert, rezept: { ...rezept, heilmittel_position: code } });
+    return fachbereichKanon(bereich) === 'ergo' ? sperre : null;
+  }
+  return null;
 }
 
 /**

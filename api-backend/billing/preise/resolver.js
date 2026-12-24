@@ -35,11 +35,13 @@
 //   Podologie → billing/codes/podologie_positions.js  (GKV Anlage 2, zwei Preisfenster)
 //   Physio    → billing/codes/physio_positions.js     (Bundesvertrag §125)
 //   Ergo      → billing/codes/ergo_positions.js       (Bundesvertrag §125, Anlage 2)
+//               billing/codes/ergo-125a.js            (Bundesvertrag §125a Blankoverordnung, Anlage 2)
 //   Logopädie → billing/codes/logo_positions.js       (Bundesvertrag §125 SSSST, Anlage 2)
 // Welche Liste gilt, entscheidet billing/codes/fachbereich.js. Ein unbekannter Bereich ist ein
 // Fehler, er wird nie still mit Physio-Preisen gerechnet.
 
 import { fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
+import { pruefeErgoSperre } from '../codes/ergo-125a.js';
 import { findPodologiePosition, istPodologiePositionZulaessigFuerVerordnung } from '../codes/podologie_positions.js';
 import { resolvePositionZuzahlung } from '../zuzahlung/calculator.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
@@ -61,6 +63,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  *                                        Nagelspangen-Systemwechsel zum 01.10.2025).
  * @param {string}  [opts.abrechnungscode] Standard je Bereich: 22 Physio, 26 Ergo, 23 Logopädie
  * @param {boolean} [opts.abrechnung=false]
+ * @param {boolean | null} [opts.blanko=false]  Blankoverordnung (`prescriptions.is_blanko`); wirkt nur in der Ergotherapie
  *
  * @returns {{
  *   preis_eur: number, zuzahlung_eur: number, position_frei: boolean,
@@ -76,6 +79,7 @@ export function resolvePreis({
   verordnungsdatum = null,
   abrechnungscode,
   abrechnung = false,
+  blanko = false,
 } = /** @type {{ code: string }} */ ({})) {
   if (abrechnung && !istStichtag(datum)) {
     /** @type {PreisError} */
@@ -98,6 +102,7 @@ export function resolvePreis({
   const katalogPosition = fachbereich === 'podo'
     ? findPodologiePosition(code, datum || undefined)
     : findeBereichPosition(fachbereich, code, abrechnungscode, datum);
+  if (fachbereich === 'ergo') pruefeErgoSperre({ position: katalogPosition, blanko });
 
   if (abrechnung && (!katalogPosition || ('ausserhalb_preisfenster' in katalogPosition && katalogPosition.ausserhalb_preisfenster))) {
     /** @type {PreisError} */

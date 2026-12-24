@@ -23,7 +23,8 @@ import { aktualisiereAuftragsdateiFuerVerschluesselung } from '../dta/auftragsda
 import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
-import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
+import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzErgoLogo, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
+import { ergoSperre, pruefeErgoSperre } from '../codes/ergo-125a.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -42,7 +43,7 @@ import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { istPraxisPfad } from '../../lib/storage-pfad.js';
-import { nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { geldsperreZurVerordnung, nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
@@ -292,7 +293,7 @@ const PRAXIS_DRUCK_FELDER = 'steuernummer, ust_id, iban, bic, bank_name, email, 
 //
 // `sector` ist der Wert aus profiles.sector oder der Bereich der Verordnung. Leer und
 // Alt-Sektoren sind Physio, ein unbekannter Wert wirft 422 (codes/fachbereich.js).
-// `legsOpts` = { status, qualifikation } für Logopädie 23/24/25 und Krankenhaus/Kur 27/28.
+// `legsOpts` = { status, qualifikation, blanko } für Logopädie 23/24/25, Krankenhaus/Kur 27/28 und Ergo-Blanko.
 function legsFuerSector(sector, legsOpts = {}) {
   return legsFuer(FACHBEREICHE[fachbereichAusSektor(sector)].sektor, legsOpts);
 }
@@ -302,6 +303,21 @@ function legsFuerSector(sector, legsOpts = {}) {
 // stillschweigend den falschen Katalogausschnitt und damit den falschen Preis.
 function abrechnungscodeFuer(sector, legsOpts = {}) {
   return abrechnungscodeAusLegs(legsFuerSector(sector, legsOpts));
+}
+
+/**
+ * Abrechnungscode und Tarifkennzeichen einer Verordnung, beide aus demselben LEGS und nicht aus der PLZ.
+ * Eine Ergo-Blankoverordnung (Verordnungsart 05) hat einen eigenen LEGS (2600502). Physio-Blanko läuft über
+ * dta/physio-verfahren.js und bleibt hier außen vor.
+ * @param {any} rx @param {string} sector @param {any} [legsOpts]
+ */
+export function tarifFuerVerordnung(rx, sector, legsOpts = {}) {
+  const blanko = fachbereichAusSektor(sector) === 'ergo' && verordnungsartFuer(rx) === '05';
+  const opts = blanko ? { ...legsOpts, blanko } : legsOpts;
+  return {
+    abrechnungscode: abrechnungscodeFuer(sector, opts),
+    tarifkennzeichen: tarifkennzeichenAusLegs(legsFuerSector(sector, opts)),
+  };
 }
 
 /**
@@ -591,7 +607,16 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     const e = new Error(`Verordnung ${rx.id.slice(0, 8)} ist eine podologische Verordnung. Bitte über die Podologie-Abrechnung einreichen.`);
     e.status = 422; e.code = 'PODOLOGIE_FALSCHER_ABRECHNUNGSWEG'; throw e;
   }
-  const abrechnungscode = abrechnungscodeFuer(sector, legsOpts);
+  // Privat, Selbstzahler und BG/DGUV nie in eine Kassendatei. /abrechnung/create prüft das schon in der Route;
+  // hier hält es auch Vorprüfung und Korrekturrechnung (VKZ 04) an. Physio läuft dort unverändert.
+  if (bereich !== 'physio') {
+    const artMeldung = nichtGkvAbrechenbarMeldung(rx);
+    if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
+  }
+  // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt.
+  if (bereich === 'ergo') pruefeErgoSperre({ position: null, blanko: rx.is_blanko });
+  const tarif = tarifFuerVerordnung(rx, sector, legsOpts);
+  const { abrechnungscode } = tarif;
 
   // Resolve Positionsnummer (template like 'X0501' or stored numeric).
   const stored = rx.heilmittel_position;
@@ -667,6 +692,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
       abrechnung: true,
+      blanko: rx.is_blanko,
     });
 
     return {
@@ -754,7 +780,9 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       patLeitsymptomatik:       rx.pat_leitsymptomatik || '',
       dringend:                 !!rx.is_dringend,
       heilmittelBereich:        heilmittelBereichFuer(sector),
-      therapiefrequenz:         therapiefrequenzFuer(sector, frequenzToDigit(rx.frequenz)),
+      therapiefrequenz:         bereich === 'physio'
+                                  ? therapiefrequenzFuer(sector, frequenzToDigit(rx.frequenz))
+                                  : therapiefrequenzErgoLogo(rx.frequenz),
       // O-101 (onprem/REGISTER.md, gkv-302-Review 14.09.2026): '0' bedeutete hier
       // "zuzahlungspflichtig" — Anlage 3 TP5 §8.1.3 sagt '0' = "keine gesetzliche
       // Zuzahlung" (ein eigener Rechtsbegriff), der Wert für den Normalfall ist '3'
@@ -777,11 +805,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       therapieberichtAngefordert: !!rx.bericht_angefordert,
       berichtStatus:            rx.bericht_status,
     },
-    tarif: {
-      abrechnungscode,
-      // Aus demselben LEGS wie der Abrechnungscode — nicht aus der PLZ.
-      tarifkennzeichen: tarifkennzeichenAusLegs(legsFuerSector(sector, legsOpts)),
-    },
+    tarif,
     sessions,
   };
 }
@@ -3095,7 +3119,11 @@ router.get('/positions', async (req, res) => {
     const alleFenster = preisfensterFuer(kanon === 'podo' ? 'physio' : kanon);
     const fenster = alleFenster.find(f => f.gueltig_ab <= stichtag && f.gueltig_bis >= stichtag)
       || (stichtag < alleFenster[0].gueltig_ab ? alleFenster[0] : alleFenster[alleFenster.length - 1]);
-    const list = fenster.positionen.map(p => ({
+    // Ergotherapie: was nicht abgerechnet werden kann, steht nicht zur Auswahl.
+    const waehlbar = kanon === 'ergo'
+      ? fenster.positionen.filter(p => !ergoSperre({ position: p, zweck: 'speichern' }))
+      : fenster.positionen;
+    const list = waehlbar.map(p => ({
       x:         p.x,
       label:     p.label,
       kat:       p.kat,
@@ -3175,7 +3203,7 @@ router.patch('/prescription/:id/position', async (req, res) => {
     // Tenant + status guard: only the owner's prescriptions, only while still 'bereit'.
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, abrechnung_status, therapie_bereich')
+      .select('id, owner_id, abrechnung_status, therapie_bereich, is_blanko')
       .eq('id', req.params.id)
       .maybeSingle();
     if (rxErr || !rx) return res.status(404).json({ error: 'Prescription not found' });
@@ -3198,8 +3226,12 @@ router.patch('/prescription/:id/position', async (req, res) => {
     const neuestesFenster = preisfensterFuer(listenBereich).at(-1).positionen;
     const eigeneNummer = /^\d{5}$/.test(position)
       && (listenBereich === 'physio' || !!findeBereichPosition(listenBereich, position));
+    const ergoPosition = kanon === 'ergo' ? findeBereichPosition('ergo', position) : null;
+    const sperre = ergoPosition && ergoSperre({ position: ergoPosition, blanko: rx.is_blanko, zweck: 'speichern' });
+    if (sperre) return res.status(422).json({ error: sperre.message, code: sperre.code });
     const entry = neuestesFenster.find(p => p.x === position)
-      || (eigeneNummer ? neuestesFenster.find(p => p.x === 'X' + position.slice(1)) : null);
+      || (eigeneNummer ? neuestesFenster.find(p => p.x === 'X' + position.slice(1)) : null)
+      || ergoPosition;   // § 125a auf einer Blankoverordnung steht nicht in der Liste nach § 125
     if (!entry) {
       return res.status(400).json({ error: `Unknown Positionsnummer: ${position}` });
     }
@@ -3949,6 +3981,13 @@ router.post('/belegliste', async (req, res) => {
       return res.status(400).json({ error: 'Eine Zuzahlung kann nur zu einer Verordnung gebucht werden.' });
     }
 
+    // Zahlung auf eine Rechnung zu einer gesperrten GKV-Verordnung: wie die Zuzahlung. „ausfall“ bleibt frei,
+    // das ist eine private Forderung der Praxis.
+    if (type === 'rechnung' && prescription_id) {
+      const gesperrt = await geldsperreZurVerordnung(supabase, { prescriptionId: prescription_id, tenantId });
+      if (gesperrt) return res.status(gesperrt.status).json({ error: gesperrt.error, code: gesperrt.code });
+    }
+
     /** Geprüfter Kassenbuch-Saldo der Verordnung — die DB bucht nur, wenn er beim Buchen noch stimmt (0186). */
     let istGeprueft = null;
     if (type === 'zuzahlung' && prescription_id) {
@@ -4247,7 +4286,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
-        zuzahlung_eur, zuzahlung_befreit,
+        zuzahlung_eur, zuzahlung_befreit, rezeptart,
         abrechnung_status, therapie_bereich,
         bericht_angefordert,
         bericht_status,

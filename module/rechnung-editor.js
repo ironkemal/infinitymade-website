@@ -7,7 +7,8 @@
 
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261222h1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261224er1';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261224er1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';
@@ -448,41 +449,67 @@ export function leererEditorZustand() {
   };
 }
 
+/** Codes aus ergoSperre() (api-backend/billing/codes/ergo-125a.js). */
+const ERGO_SPERREN = ['ERGO_BLANKO_NICHT_ABRECHENBAR', 'TELEMEDIZIN_NICHT_ABRECHENBAR', 'POSITION_54503_ALTFALL', 'ERGO_VERTRAG_GEMISCHT'];
+
+const ZUZAHLUNG_UNGEPRUEFT = 'Die Zuzahlung konnte nicht geprüft werden. Bitte erneut versuchen.';
+
+/** Verbindliches Soll vom Server. null = keine Antwort (kein Netz, nicht angemeldet, Adresse fehlt).
+ * @param {{supabase:any,rezeptId:string,apiBase:string|null,fetchFn?:typeof fetch}} opts
+ * @returns {Promise<{ok:boolean,status:number,daten:any}|null>}
+ */
+async function holeServerSoll({ supabase, rezeptId, apiBase, fetchFn }) {
+  if (!apiBase || !fetchFn) return null;
+  try {
+    const tok = (await supabase.auth?.getSession?.())?.data?.session?.access_token;
+    if (!tok) return null;
+    const r = await fetchFn(`${apiBase}/billing/zuzahlung/soll/${encodeURIComponent(rezeptId)}`, {
+      headers: { Authorization: `Bearer ${tok}` },
+    });
+    return { ok: r.ok, status: r.status, daten: await r.json().catch(() => null) };
+  } catch { return null; }
+}
+
 /** Prüft den Rezeptbezug, bevor Eigenanteil oder Kassenzuzahlung gespeichert werden.
  * Nutzt bei gesetzter `apiBase` die verbindliche E1-Soll-Berechnung (`GET /billing/zuzahlung/soll/:id`).
+ * Ergo und Logo speichern nur mit Serverantwort; Physio und Podologie fallen auf den hinterlegten Betrag zurück.
  * @param {{supabase:any,rezeptId?:string|null,invoiceType?:string|null,betrag:number,apiBase?:string|null,fetchFn?:typeof fetch}} opts
  */
 export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, betrag, apiBase = null, fetchFn = typeof fetch === 'function' ? fetch : undefined }) {
-  if (!(betrag > 0) || ['privat', 'selbstzahler', 'bg'].includes(invoiceType)) return null;
+  const ohneBetrag = !(betrag > 0);
+  if (['privat', 'selbstzahler', 'bg'].includes(invoiceType) || (ohneBetrag && !rezeptId)) return null;
   const BEFREIT = 'Die Verordnung ist zuzahlungsbefreit. Bitte Eigenanteil und Kassenzuzahlung auf 0 setzen.';
   if (!rezeptId) return 'Zuzahlung erfordert eine zugeordnete GKV-Verordnung. Bitte zuerst die Verordnung wählen.';
   const { data, error } = await supabase.from('prescriptions')
-    .select('rezeptart,zuzahlung_befreit,zuzahlung_kassiert_am,zuzahlung_eur')
+    .select('therapie_bereich,rezeptart,zuzahlung_befreit,zuzahlung_kassiert_am,zuzahlung_eur')
     .eq('id', rezeptId).maybeSingle();
+  const bereich = data?.therapie_bereich ? normalizeBereich(data.therapie_bereich) : null;
+  if (ohneBetrag) {
+    // Auch mit Zuzahlung 0 speichert die Rechnung Leistungszeilen und Zwischensumme, der DMRZ-Export macht daraus
+    // einen Kassenbetrag. Deshalb hält nur die Ergo-Sperre an; befreit, kassiert oder abweichend bleibt erlaubt.
+    if (error || !data || !istKasse(data.rezeptart) || (bereich && bereich !== 'ergo')) return null;
+    const antwort = await holeServerSoll({ supabase, rezeptId, apiBase, fetchFn });
+    if (antwort?.status === 422) return ERGO_SPERREN.includes(antwort.daten?.code) ? antwort.daten.error : null;
+    return bereich === 'ergo' && !antwort?.ok ? ZUZAHLUNG_UNGEPRUEFT : null;
+  }
   if (error || !data) return 'GKV-Verordnung konnte nicht geprüft werden. Bitte erneut versuchen.';
   if (!istKasse(data.rezeptart)) return 'Zuzahlung ist nur bei einer GKV-Verordnung möglich.';
   if (data.zuzahlung_kassiert_am) return 'Für diese Verordnung wurde bereits kassiert. Bitte den Zahlungsstand am Rezept prüfen.';
   // B1: Wenn apiBase vorliegt, E1-Soll vom Server prüfen (statt nur prescriptions.zuzahlung_eur).
-  if (apiBase && fetchFn) {
-    try {
-      const tok = (await supabase.auth?.getSession?.())?.data?.session?.access_token;
-      if (tok) {
-        const r = await fetchFn(`${apiBase}/billing/zuzahlung/soll/${encodeURIComponent(rezeptId)}`, {
-          headers: { Authorization: `Bearer ${tok}` },
-        });
-        if (r.ok) {
-          const soll = await r.json();
-          if (soll?.befreit) return BEFREIT;
-          if (soll && Number.isFinite(Number(soll.forderung)) && Number(soll.forderung) >= 0) {
-            if (Math.round(Number(soll.forderung) * 100) !== Math.round(betrag * 100)) {
-              const sollTxt = Number(soll.forderung).toFixed(2).replace('.', ',') + ' €';
-              return `Der Zahlbetrag weicht vom Zuzahlungs-Soll (${sollTxt}) ab. Bitte den Betrag am Rezept prüfen.`;
-            }
-            return null;
-          }
-        }
-      }
-    } catch { /* Fallback auf hinterlegten Wert unten */ }
+  const antwort = await holeServerSoll({ supabase, rezeptId, apiBase, fetchFn });
+  const soll = antwort?.ok ? antwort.daten : null;
+  if (soll?.befreit) return BEFREIT;
+  if (soll && Number.isFinite(Number(soll.forderung)) && Number(soll.forderung) >= 0) {
+    if (Math.round(Number(soll.forderung) * 100) !== Math.round(betrag * 100)) {
+      const sollTxt = Number(soll.forderung).toFixed(2).replace('.', ',') + ' €';
+      return `Der Zahlbetrag weicht vom Zuzahlungs-Soll (${sollTxt}) ab. Bitte den Betrag am Rezept prüfen.`;
+    }
+    return null;
+  }
+  const nurMitServer = bereich ? ['ergo', 'logo'].includes(bereich) : ERGO_SPERREN.includes(antwort?.daten?.code);
+  if (nurMitServer) {
+    if (antwort?.status !== 422) return ZUZAHLUNG_UNGEPRUEFT;
+    return antwort.daten?.error || 'Die Zuzahlung kann für diese Verordnung nicht berechnet werden. Bitte die Verordnung prüfen.';
   }
   // Nur ohne Serverantwort: das Kennzeichen gilt für den Ausstellungstag, der Server rechnet je Leistungstag (H1).
   if (data.zuzahlung_befreit) return BEFREIT;

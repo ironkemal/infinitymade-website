@@ -19,6 +19,10 @@ test('jede Ergo- und Logo-Position löst in jedem Preisfenster auf, als X-Code u
     for (const bereich of bereiche) for (const datum of tage) for (const code of [p.x, p.hpnr]) {
       for (const abrechnungscode of [undefined, ...codes]) for (const abrechnung of [true, false]) {
         const opts = { bereich, code, datum, abrechnungscode, abrechnung };
+        if (fenster === ERGO_PREISFENSTER && p.telemed) {
+          assert.throws(() => resolvePreis(opts), { status: 422, code: 'TELEMEDIZIN_NICHT_ABRECHENBAR' }, `${bereich} ${code}`);
+          continue;
+        }
         if (p.preis == null) {
           ohnePreis.add(p.x);
           assert.throws(() => resolvePreis(opts), { status: 422, code: 'PREIS_NICHT_FESTGELEGT' }, `${bereich} ${code}`);

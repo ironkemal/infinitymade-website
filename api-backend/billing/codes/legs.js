@@ -27,7 +27,7 @@
 //   Stelle 1–2  Abrechnungscode
 //   Stelle 3–7  Tarifkennzeichen, davon
 //     Stelle 3–4  Tarifbereich   ('00' = bundeseinheitlich, gültig Ost und West)
-//     Stelle 5–7  Sondertarif    (501 = ZL, 511/521/531/541 = §124 Abs. 5 je Bereich)
+//     Stelle 5–7  Sondertarif    (501 = ZL, 502 = ZL mit Blankoverordnung nach § 125a, nur Ergo, 511/521/531/541 = §124 Abs. 5 je Bereich)
 //
 // QUELLEN je Fachbereich (§125 Abs. 1 SGB V, jeweils Anlage 2, Seite 1)
 // ---------------------------------------------------------------------
@@ -44,7 +44,7 @@
 //   ZL  = zugelassener Leistungserbringer, § 124 Abs. 1 i. V. m. Abs. 2 SGB V
 //   KH  = Krankenhaus,   § 124 Abs. 5 SGB V
 //   KUR = Kurbetrieb,    § 124 Abs. 5 SGB V
-//   SON = sonstige Einrichtung, § 124 Abs. 5 SGB V (nur Physio und Ergo)
+//   SON = sonstige Einrichtung, § 124 Abs. 5 SGB V (nur Physio)
 export const LE_STATUS = Object.freeze({
   ZL: 'ZL',
   KH: 'KH',
@@ -70,9 +70,12 @@ export const LEGS_BY_FACHBEREICH = Object.freeze({
   }),
   ergotherapie: Object.freeze({
     ZL:  '2600501',
+    // Blankoverordnung (Verordnungsart 05), Vertrag nach § 125a. Nur über legsFuer(…, { blanko: true }).
+    // Physio führt seinen Blanko-Schlüssel 2200502 in physio-verfahren.js.
+    BLANKO: '2600502',
     KH:  '2700531',
     KUR: '2800531',
-    SON: '2900531',
+    // Kein '29…531' im geltenden Ergo-Vertrag (Anlage 2, Stand 01.07.2026). Absichtlich nicht belegt.
   }),
   logopaedie: Object.freeze({
     // SSSST = Stimm-, Sprech-, Sprach- und Schlucktherapie.
@@ -109,6 +112,7 @@ export const LEGS_BY_FACHBEREICH = Object.freeze({
  * @param {string} [opts.qualifikation]    nur bei ZL und nur dort, wo der Vertrag
  *                                         mehrere ZL-Schlüssel kennt; ohne Angabe
  *                                         greift ZL_DEFAULT (der Regelfall).
+ * @param {boolean} [opts.blanko=false]    Blankoverordnung (Verordnungsart 05), nur Ergo und ZL
  * @returns {string} 7 Stellen, z. B. '7100501'
  */
 export function legsFuer(fachbereich, opts = {}) {
@@ -121,12 +125,16 @@ export function legsFuer(fachbereich, opts = {}) {
   }
 
   const status = opts.status || LE_STATUS.ZL;
-  const wert = eintrag[status];
+  if (opts.blanko) {
+    if (status === LE_STATUS.ZL && eintrag.BLANKO) return eintrag.BLANKO;
+    throw Object.assign(new Error(`Für "${fachbereich}" mit Status "${status}" gibt es hier keinen LEGS für eine Blankoverordnung.`), { status: 422, code: 'LEGS_BLANKO_NICHT_VORGESEHEN' });
+  }
+  const wert = Object.hasOwn(LE_STATUS, status) ? eintrag[status] : undefined;
 
   if (!wert) {
     throw new Error(
       `Für "${fachbereich}" ist der Status "${status}" vertraglich nicht vorgesehen. ` +
-      `Belegt: ${Object.keys(eintrag).filter((k) => k !== 'ZL_DEFAULT').join(', ')}`
+      `Belegt: ${Object.keys(eintrag).filter((k) => Object.hasOwn(LE_STATUS, k)).join(', ')}`
     );
   }
 
