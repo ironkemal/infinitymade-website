@@ -100,16 +100,19 @@ export function lhbDgPasst(gruppen, dg) {
 
 /**
  * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
- * „alle 2 Wochen" → 0,5). `null` heißt nicht lesbar — dann wird nicht geraten.
+ * „alle 2 Wochen" → 0,5, „Flex (1–8 Wochen)" → 1). Bei einer Spanne zählt der höchste Wert
+ * (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier 5 Behandlungstage je Woche, „2x täglich" also 10.
+ * `null` heißt nicht lesbar — dann wird nicht geraten.
  * @param {string|null|undefined} text
  * @returns {number|null}
  */
 export function hoechsteFrequenzProWoche(text) {
   const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').trim();
-  const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/);
+  const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/)
+    || t.match(/^flex\s*\((\d+)\s*(?:-|bis)\s*\d+\s*wochen\)$/);
   if (span) return Number(span[1]) > 0 ? 1 / Number(span[1]) : null;
   const m = t.match(/(\d+)\s*(?:(?:-|bis)\s*(\d+))?\s*(?:x|mal)?\s*(pro woche|in der woche|w[oö]chentl|\/\s*woche|w\b|pro monat|im monat|monatl)/);
-  if (!m) return /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
+  if (!m) return /^2\s*x\s*t[äa]glich$/.test(t) ? 10 : /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
   const n = Math.max(Number(m[1]), Number(m[2]) || 0);
   if (!n) return null;
   return /monat/.test(m[3]) ? n / 4 : n;
@@ -176,6 +179,33 @@ function fremdePosition(code) {
 }
 
 /**
+ * Heilmittelzeilen einer Verordnung: mehrere Zeilen aus `heilmittelItems`, sonst die eine Angabe.
+ * @param {{ heilmittel?: unknown, heilmittelPosition?: unknown, heilmittelItems?: any }} angaben
+ * @returns {{ code: unknown, name: unknown }[]}
+ */
+function heilmittelZeilen(angaben) {
+  const items = Array.isArray(angaben.heilmittelItems) ? angaben.heilmittelItems.filter(Boolean) : [];
+  return items.length > 1
+    ? items.map(it => ({ code: it.code, name: it.bezeichnung }))
+    : [{ code: angaben.heilmittelPosition || items[0]?.code, name: angaben.heilmittel || items[0]?.bezeichnung }];
+}
+
+/**
+ * Positionsnummern, die es in der Ergotherapie nicht gibt. Das ist kein Kassenrecht: Es gilt für jede
+ * Verordnungsart und auch ohne Diagnosegruppe (die Maske blendet sie bei Privat, Selbstzahler und BG aus).
+ * Nur für Ergotherapie-Verordnungen aufrufen.
+ * @param {{ heilmittel?: unknown, heilmittelPosition?: unknown, heilmittelItems?: any }} angaben
+ * @returns {{code:string, msg:string, field:string}[]}
+ */
+export function pruefeErgoPositionen(angaben) {
+  return heilmittelZeilen(angaben).map(z => fremdePosition(z.code)).filter(fremd => fremd !== null).map(fremd => ({
+    code: 'HM_POSITION_UNGUELTIG',
+    msg: `Position ${fremd} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen, sonst lässt sich die Verordnung nicht abrechnen.`,
+    field: 'heilmittel',
+  }));
+}
+
+/**
  * Art eines Ergotherapie-Heilmittels aus Positionsnummer oder Text.
  * @param {unknown} code
  * @param {unknown} bezeichnung
@@ -235,9 +265,8 @@ export function pruefeKatalog(dg, gruppe, angaben) {
   const AENDERN = 'Bitte von der Arztpraxis mit Unterschrift und Datum ändern lassen.';
 
   const items = Array.isArray(angaben.heilmittelItems) ? angaben.heilmittelItems.filter(Boolean) : [];
-  const zeilen = items.length > 1
-    ? items.map(it => ({ code: it.code, name: it.bezeichnung }))
-    : [{ code: angaben.heilmittelPosition || items[0]?.code, name: angaben.heilmittel || items[0]?.bezeichnung }];
+  const zeilen = heilmittelZeilen(angaben);
+  warnungen.push(...pruefeErgoPositionen(angaben));
 
   /** @type {string[]} */
   const erlaubt = gruppe.heilmittel_vorrangig || [];
@@ -248,13 +277,7 @@ export function pruefeKatalog(dg, gruppe, angaben) {
     if (!text(z.code) && !text(z.name)) continue;
     const art = heilmittelArt(z.code, z.name);
     arten.push(art);
-    const fremd = fremdePosition(z.code);
-    if (fremd) {
-      warne('HM_POSITION_UNGUELTIG',
-        `Position ${fremd} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen, sonst lässt sich die Verordnung nicht abrechnen.`,
-        'heilmittel');
-      continue;
-    }
+    if (fremdePosition(z.code)) continue; // schon gemeldet
     if (!art) {
       notiere('HM_NICHT_ERKANNT',
         `„${text(z.name) || text(z.code)}“ wurde nicht erkannt und nicht geprüft. Bitte das Heilmittel aus dem Katalog wählen.`,

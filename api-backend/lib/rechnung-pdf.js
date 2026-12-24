@@ -12,6 +12,7 @@
 
 import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
+import { heilmittelText } from '../billing/codes/fachbereich.js';
 
 /**
  * @typedef {{
@@ -246,7 +247,7 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
   const istBg = inv.invoice_type === 'bg' || inv.empfaenger_snapshot?.art === 'bg';
   if (rx) {
     doc.moveDown(0.6);
-    kv('Heilmittel', rx.heilmittel);
+    kv('Heilmittel', heilmittelText(rx.heilmittel));
     if (rx.icd10 && !istBg) kv('ICD-10', `${rx.icd10}${rx.diagnosegruppe ? ' · Diagnosegruppe ' + rx.diagnosegruppe : ''}`);
     if (rx.ausstellungsdatum) kv('Verordnung vom', datumDE(rx.ausstellungsdatum));
   }
@@ -268,7 +269,7 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
   doc.font('Helvetica').fontSize(9).moveDown(0.4);
   zeilen.forEach((l, i) => {
     const y = doc.y;
-    const titel = `${l.title}${Number(l.ust_satz) > 0 ? ` (${l.ust_satz} % USt)` : ''}`;
+    const titel = `${heilmittelText(l.title)}${Number(l.ust_satz) > 0 ? ` (${l.ust_satz} % USt)` : ''}`;
     const textBreite = (zeigePreise ? sp[2] : sp[2]) - sp[1] - 8;
     doc.text(String(i + 1), sp[0], y).text(titel, sp[1], y, { width: textBreite });
     if ((l.leistungsdaten?.length || 0) > 1) {

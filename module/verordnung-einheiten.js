@@ -49,7 +49,8 @@
  */
 
 import { emit } from './signal.js?v=20260813';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261224er1';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261224e6c';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 
@@ -474,7 +475,7 @@ export async function oeffnePhysioEinheitenDialog({
         alt: Number(it.einheiten) || 0,
         erbracht: done,
         doppel: Boolean(it.doppelbehandlung),
-        name: it.bezeichnung || it.code || `Heilmittel ${idx + 1}`,
+        name: heilmittelText(it.bezeichnung) || positionText(it.code, rx.therapie_bereich) || `Heilmittel ${idx + 1}`,
       };
     } else {
       const done = sessions.filter(s => s.status === 'done' || s.status === 'completed').length;
@@ -482,7 +483,7 @@ export async function oeffnePhysioEinheitenDialog({
         alt: Number(rx.vorrangig_einheiten || rx.anzahl_einheiten) || 0,
         erbracht: done,
         doppel: Boolean(rx.doppelbehandlung),
-        name: rx.heilmittel || rx.heilmittel_position || 'Heilmittel',
+        name: heilmittelText(rx.heilmittel) || positionText(rx.heilmittel_position, rx.therapie_bereich) || 'Heilmittel',
       };
     }
   }

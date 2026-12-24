@@ -42,14 +42,14 @@
 
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261224er1';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261224e6c';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261224er1';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261224e6c';
 import {
-  pruefeKatalog, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbMaxEinheiten, hoechsteFrequenzProWoche, istBlankoText,
-} from './katalog-regeln.js?v=20261224er1';
+  pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbMaxEinheiten, hoechsteFrequenzProWoche, istBlankoText,
+} from './katalog-regeln.js?v=20261224e6c';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -452,6 +452,10 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     const k = pruefeKatalog(dg, katalogGruppe, { ...vo, lhb: lhbGreift });
     for (const b of k.warnungen) melde(SCHWERE.warnung, b.code, b.msg, b.field, profil.quelle);
     for (const b of k.hinweise) melde(SCHWERE.hinweis, b.code, b.msg, b.field, profil.quelle);
+  } else if (bereich === 'ergotherapie') {
+    // Ohne Diagnosegruppe (Privat, Selbstzahler, BG) bleibt die Frage, ob es die Position überhaupt gibt.
+    geprueft.push('Positionsnummer');
+    for (const b of pruefeErgoPositionen(vo || {})) melde(SCHWERE.warnung, b.code, b.msg, b.field);
   }
 
   // ── 6. Fristen und Datumslogik ───────────────────────────────────────────

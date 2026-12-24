@@ -34,7 +34,7 @@ import {
   folgenDerKorrektur,
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
-import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen } from '../zuzahlung/verordnung-soll.js';
+import { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen } from '../zuzahlung/verordnung-soll.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
@@ -256,6 +256,8 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       soll: s.soll, abzug: s.abzug, forderung: s.forderung, guthaben: s.guthaben,
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
+      // Vorschau „Neue Abrechnung“: was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand).
+      datei: s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? null : betraegeDerKassendatei({ rx, sector }),
     });
   } catch (e) {
     const fachlich = /** @type {{ status?: number, code?: string, message?: string }} */ (e);

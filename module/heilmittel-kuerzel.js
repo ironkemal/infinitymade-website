@@ -5,6 +5,8 @@
  * Unbekannte Codes bleiben als Code unverändert stehen.
  */
 
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261224e6c';
+
 const BEKANNTE_KUERZEL = {
   'X0501': 'KG',
   'X1201': 'MT',
@@ -90,6 +92,9 @@ export function kuerzelAusKatalog(itemOderCode, katalog) {
   return code || bez || (typeof itemOderCode === 'string' ? itemOderCode : '');
 }
 
+/** Kennt der Katalog den Ergo-/Logo-Code nicht, steht der Name da statt „X4104“. */
+const lesbar = (/** @type {string} */ k, /** @type {unknown} */ text) => /^X[34]\d{3}$/.test(k) ? heilmittelText(text || k) : k;
+
 /**
  * Formatiert den Titel einer Verordnung für Karten (Termin- & Patientenkarte).
  * Wenn mehrere Heilmittel vorhanden sind: alle Kurznamen + Einheit (z.B. "KG 5 · MT 5").
@@ -106,7 +111,7 @@ export function formatMultiHeilmittelTitel(rx, katalog) {
 
   if (multiItems) {
     return multiItems.map(it => {
-      const k = kuerzelAusKatalog(it, katalog);
+      const k = lesbar(kuerzelAusKatalog(it, katalog), it.bezeichnung);
       const e = it.einheiten || it.anzahl || '';
       return e ? `${k} ${e}` : k;
     }).join(' · ');
@@ -121,8 +126,8 @@ export function formatMultiHeilmittelTitel(rx, katalog) {
   const single = (Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length === 1)
     ? rx.heilmittel_items[0]
     : rx;
-  const k = kuerzelAusKatalog(single, katalog);
-  return k || rx.heilmittel || rx.heilmittel_position || '—';
+  const k = lesbar(kuerzelAusKatalog(single, katalog), single.bezeichnung || rx.heilmittel);
+  return k || heilmittelText(rx.heilmittel) || rx.heilmittel_position || '—';
 }
 
 /**

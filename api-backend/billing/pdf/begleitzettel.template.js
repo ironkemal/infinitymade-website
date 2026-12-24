@@ -129,6 +129,7 @@ const DRUCK_SKRIPT = `
  *     belegnummer?: string,
  *     patient_nachname?: string,
  *     patient_vorname?: string,
+ *     patient_name?: string,   // ganzer Name, wenn Vor- und Nachname nicht getrennt vorliegen; geht vor
  *     verordnungsdatum?: Date | string | null,
  *     brutto?: number | string | null,
  *   }>,
@@ -148,7 +149,7 @@ function renderBlatt({ praxis = {}, abrechnung = {}, belege = [], blatt = null, 
     <tr>
       <td class="num">${i + 1}</td>
       <td>${escapeHtml(b.belegnummer || '')}</td>
-      <td>${escapeHtml(b.patient_nachname || '')}, ${escapeHtml(b.patient_vorname || '')}</td>
+      <td>${b.patient_name ? escapeHtml(b.patient_name) : `${escapeHtml(b.patient_nachname || '')}, ${escapeHtml(b.patient_vorname || '')}`}</td>
       <td>${fmtDate(b.verordnungsdatum)}</td>
       <td class="num">${fmtEur(b.brutto)}</td>
     </tr>
@@ -324,7 +325,7 @@ export function renderUmschlagListe(blaetter, dateiname = '') {
     const belege = Array.isArray(b.belege) ? b.belege : [];
     const belegListe = belege
       .map(el => {
-        const patName = [el.patient_nachname, el.patient_vorname].filter(Boolean).join(', ') || '—';
+        const patName = el.patient_name || [el.patient_nachname, el.patient_vorname].filter(Boolean).join(', ') || '—';
         return `${escapeHtml(el.belegnummer || '—')} (${escapeHtml(patName)})`;
       })
       .join(', ');

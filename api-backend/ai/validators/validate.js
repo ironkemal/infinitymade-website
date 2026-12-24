@@ -17,7 +17,7 @@ import { validateStandard } from './standardRules.js';
 import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
 import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen } from './catalog.js';
-import { pruefeKatalog, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
+import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
@@ -190,10 +190,15 @@ export function validateRezept(rezept) {
   }
 
   const typ = inferRezeptTyp(rezept);
+  const katalog = typ === 'blanko' ? null : getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich);
+  // Mit Katalogeintrag meldet pruefeKatalog() die Positionen, sonst diese Zeile.
+  const positionen = !katalog && /^ergo/i.test(rezept.therapie_bereich || '')
+    ? pruefeErgoPositionen({ heilmittel: rezept.heilmittel, heilmittelPosition: rezept.heilmittel_position, heilmittelItems: rezept.heilmittel_items })
+    : [];
 
   if (typ === 'blanko') {
     const guarded = blankoScopeGuard(rezept);
-    if (guarded) return { ...guarded, engine: 'blanko' };
+    if (guarded) return { ...guarded, warnings: [...guarded.warnings, ...positionen], engine: 'blanko' };
   }
 
   /** @type {ValidatorResult} */
@@ -231,7 +236,7 @@ export function validateRezept(rezept) {
       break;
   }
 
-  const katalog = typ === 'blanko' ? null : getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich);
+  result.warnings.push(...positionen);
   if (katalog) {
     const lhb = lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
     const k = pruefeKatalog(katalog.code, katalog.gruppe, {

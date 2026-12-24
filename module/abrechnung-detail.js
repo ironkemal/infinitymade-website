@@ -52,6 +52,8 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { positionText } from './heilmittel-anzeige.js?v=20261224e6c';
+import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261224e6c';
 
 let ctx = null;
 let _hoertZu = false;
@@ -360,7 +362,7 @@ function zeileHtml(z) {
   const leistungen = Array.isArray(z.leistungen) ? z.leistungen : [];
   const leistungText = leistungen.length
     ? leistungen.map(l => `${l.positionsnummer || '?'}${l.anzahl > 1 ? `×${l.anzahl}` : ''}`).join(', ')
-    : (z.heilmittel_position || '—');
+    : (positionText(z.heilmittel_position, z.therapie_bereich) || '—');
   const leistungTitel = leistungen.length
     ? leistungen.map(l => `${l.datum || '?'} · ${l.positionsnummer || '?'} · ${l.anzahl || 1}× · ${fmtEur(l.einzelbetrag)}`).join('\n')
     : '';
@@ -527,13 +529,19 @@ const knopfHtml = (akt, text, titel = '', haupt = false) =>
 
 const AKT_TITEL = { 'annahme-bestaetigen': 'Fehlerfreie Eingangsquittung der Kasse bestätigen und 21-Tage-Zahlungsfrist starten' };
 
-function aktionenHtml(ab) {
+/** Datei erzeugt, aber der Begleitzettel wurde nicht gespeichert (E6c, B4). @param {any} ab */
+export function begleitzettelFehlt(ab) {
+  return !!ab.storage_path && !ab.begleitzettel_path && !istVerworfen(ab);
+}
+
+export function aktionenHtml(ab) {
   const { haupt, neben } = schritteFuer(ab);
   // Nur verschlüsselte Datei + Auftragsdatei (.AUF) gehören in die E-Mail an die Annahmestelle (F6).
   const versand = [
     ab.encrypted_storage_path ? knopfHtml('enc', '1. Verschlüsselte Datei', `Verschlüsselte Nutzdatei (${ab.dateiname || 'ESOL0nnn'}, ohne Endung) für den E-Mail-Versand`) : '',
     ab.auftragsdatei_path ? knopfHtml('auftrag', '2. Auftragsdatei (.AUF)', `Zweiter Pflicht-Anhang (${ab.dateiname ? ab.dateiname + '.AUF' : 'Auftragsdatei'})`) : '',
     ab.begleitzettel_path ? knopfHtml('begleit', 'Begleitzettel') : '',
+    begleitzettelFehlt(ab) ? knopfHtml('begleit-neu', 'Neu erzeugen', 'Begleitzettel zu dieser Datei neu erzeugen') : '',
   ].join('');
   // Unverschlüsselte Dateien zugeklappt halten (Verwechslungsgefahr beim E-Mail-Versand, F6).
   const archiv = [
@@ -546,7 +554,7 @@ function aktionenHtml(ab) {
     ? `<p class="ga-unter ga-abstand ga-rot">Nicht verschlüsselt: ${esc(ab.verschluesselung_hinweis || 'Verschlüsselung noch nicht durchgeführt.')}</p>` : ''}
   <div class="ga-knoepfe">${haupt ? knopfHtml(haupt.akt, haupt.text, AKT_TITEL[haupt.akt], true) : ''}${
     neben.map((n) => knopfHtml(n.akt, n.text, AKT_TITEL[n.akt])).join('')}<span data-ga-mehr></span></div>
-  ${versand ? `<h3 class="ga-block-titel ab-block">Dateien für den Versand</h3><div class="ga-knoepfe">${versand}</div>` : ''}
+  ${versand ? `<h3 class="ga-block-titel ab-block">Dateien für den Versand</h3>${begleitzettelFehlt(ab) ? `<p class="ga-unter ga-abstand"><span class="ga-rot">${esc(BEGLEITZETTEL_FEHLT)}</span></p>` : ''}<div class="ga-knoepfe">${versand}</div>` : ''}
   ${archiv ? `<details class="ab-angaben"><summary>Archiv (unverschlüsselt — nicht an die Kasse senden)</summary><div class="ga-knoepfe">${archiv}</div></details>` : ''}
   <h3 class="ga-block-titel ab-block">Belege</h3>`;
 }
@@ -573,7 +581,9 @@ function _tue(akt, btn, ab, gruppen) {
     // Kein Statuswechsel: „heruntergeladen" meint die Nutzdatei. Wer nur
     // den Umschlag holt, hat noch nichts eingereicht.
     case 'auftrag':    return downloadAbrechnungFile(ab.auftragsdatei_path, null, 'begleit', ab.dateiname ? `${ab.dateiname}.AUF` : undefined);
-    case 'begleit':    return downloadAbrechnungFile(ab.begleitzettel_path, null, 'begleit');
+    // Als Datei: storage-api liefert HTML als text/plain aus, im Tab stünde Quelltext mit zerschossenen Umlauten (E6c).
+    case 'begleit':    return downloadAbrechnungFile(ab.begleitzettel_path, null, 'begleit', `Begleitzettel_${ab.rechnungsnummer || ab.dateiname || 'Abrechnung'}.html`);
+    case 'begleit-neu': return _begleitzettelNeu(btn, ab);
     // Dateinamen sind je Datenannahmestelle nicht eindeutig (mehrere TSOL0003): Rechnungsnummer im Titel (Live-QA 05.10.2026).
     case 'signieren':  return ctx.aktionen?.signieren?.(ab.id, [ab.dateiname, ab.rechnungsnummer].filter(Boolean).join(' \u00b7 '));
     case 'zaa':        return ctx.aktionen?.zaaHochladen?.(ab.id, ab.dateiname);
@@ -599,6 +609,19 @@ async function _ladeNeu(id) {
  * Der Knopf wird VOR dem ersten `await` gesperrt — ein Doppelklick erzeugte
  * sonst zwei Korrekturdateien mit derselben laufenden Datennummer.
  */
+async function _begleitzettelNeu(btn, ab) {
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Wird erzeugt…';
+  try {
+    await erzeugeBegleitzettel({ supabase: ctx.supabase, apiBase: ctx.apiBase, abrechnungId: ab.id });
+    ctx.showToast?.('Begleitzettel gespeichert ✓');
+    await _ladeNeu(ab.id);
+  } catch (e) {
+    ctx.showToast?.(e.message || 'Der Begleitzettel konnte nicht erzeugt werden.', 'error');
+    btn.disabled = false; btn.textContent = 'Neu erzeugen';
+  }
+}
+
 async function _erstelleKorrektur(btn, ab) {
   if (btn.disabled) return;
   const fehlerEl = document.getElementById('abKorFehler');
@@ -625,6 +648,7 @@ async function _erstelleKorrektur(btn, ab) {
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
     ctx.showToast?.(`Korrekturrechnung erstellt: ${json.sammelRechnungsnummer} · VKZ 04 ✓`);
+    if (json.begleitzettelFehler) ctx.showToast?.(`${BEGLEITZETTEL_FEHLT} In der neuen Datei „Neu erzeugen“ wählen.`, 'error');
     // Die neue Datei steht jetzt oben in der Liste; die alte zeigt ihre Zeilen
     // als „nachgereicht". Beide Hälften neu laden.
     await _ladeNeu(ab.id);

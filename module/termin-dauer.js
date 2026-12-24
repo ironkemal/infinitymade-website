@@ -40,7 +40,7 @@
  * fruehere `manuell`-Markierung nicht verliert.
  */
 
-import { ergoPosition, ergoRegelzeit } from './ergo-logo-gkv-katalog.js?v=20261224er1';
+import { ergoPosition, ergoRegelzeit } from './ergo-logo-gkv-katalog.js?v=20261224e6c';
 
 /** Fallback-Dauer, wenn weder Historie noch price_config etwas hergeben. */
 export const STANDARD_DAUER_MIN = 30;

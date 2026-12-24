@@ -61,7 +61,7 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261224er1';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261224e6c';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
@@ -73,7 +73,9 @@ import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBesta
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261224er1';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261224e6c';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
+import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261224e6c';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
@@ -85,22 +87,36 @@ import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
  * 6× Warmpackung stand hier mit 150,02 € statt 237,26 € (Praxisprobe 24.12.2026). Antwortet der
  * Server nicht oder kennt er eine Position nicht, bleibt die Browser-Rechnung stehen.
  *
- * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number}>} zeilen  wird geändert
+ * Ergo und Logo (`fachbereich`): Beträge der Kassendatei (`datei`), und ohne Antwort steht kein Betrag da
+ * (`betragFehlt`) — eine Rechnung ohne Hausbesuch sähe richtig aus und wäre falsch (E6c, B2).
+ *
+ * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean}>} zeilen  wird geändert
  * @param {(rxId:string) => Promise<any>} lade
  */
 export async function serverBetraegeUebernehmen(zeilen, lade) {
-  const offen = zeilen.filter(z => z.positionBekannt);
+  const nurServer = (/** @type {{ fachbereich?: string }} */ z) => z.fachbereich === 'ergo' || z.fachbereich === 'logo';
+  const offen = zeilen.filter(z => z.positionBekannt || nurServer(z));
   let naechste = 0;
   const arbeite = async () => {
     while (naechste < offen.length) {
       const z = offen[naechste++];
       const s = await lade(z.id);
+      if (nurServer(z)) {
+        const d = s?.ladefehler ? null : s?.datei;
+        z.betragFehlt = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
+        z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
+        z.soll = kassenanteil(z.brutto, z.zuzahlung);
+        continue;
+      }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
       z.brutto = s.brutto; z.zuzahlung = s.soll; z.soll = kassenanteil(s.brutto, s.soll);
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, offen.length) }, arbeite));
 }
+
+/** Betrag oder, wenn einer der Beträge darin fehlt, der Satz dazu. Nie eine Teilsumme. */
+const betragText = (/** @type {number} */ wert, /** @type {unknown} */ fehlt) => fehlt ? 'Betrag nicht verfügbar' : fmtEur(wert);
 
 // ─── Reine Rechen- und Regelteile (ohne DOM, ohne Netz — hier liegen die Tests) ───
 
@@ -401,6 +417,7 @@ export function baueGruppen(zeilen, kassenName = (ik) => ik) {
     }
     const g = map.get(key);
     g.zeilen.push(z);
+    if (z.betragFehlt) g.betragFehlt = true;
     // Reform S2.3: Podologie-Gruppen bleiben „eine Datei je Kasse" (Auswahl =
     // ganze Gruppe) — ausser sie enthalten eine Verordnung mit offenen
     // Einheiten. Dann wählt man je Verordnung, damit diese nicht mitrutscht.
@@ -426,7 +443,7 @@ export function baueGruppen(zeilen, kassenName = (ik) => ik) {
  */
 export function auswahlStand(gruppen, gewaehlt) {
   const set = gewaehlt instanceof Set ? gewaehlt : new Set(gewaehlt || []);
-  let zeilen = 0, brutto = 0, zuzahlung = 0;
+  let zeilen = 0, brutto = 0, zuzahlung = 0, betragFehlt = false;
   const iks = [];
   for (const g of gruppen || []) {
     const drin = g.granularitaet === 'kasse'
@@ -436,6 +453,7 @@ export function auswahlStand(gruppen, gewaehlt) {
     iks.push(g.ik);
     zeilen += drin.length;
     for (const z of drin) {
+      if (z.betragFehlt) betragFehlt = true;
       brutto    += Number(z.brutto)    || 0;
       zuzahlung += Number(z.zuzahlung) || 0;
     }
@@ -445,6 +463,7 @@ export function auswahlStand(gruppen, gewaehlt) {
     zeilen,
     soll: kassenanteil(Math.round(brutto * 100) / 100, Math.round(zuzahlung * 100) / 100),
     iks,
+    ...(betragFehlt ? { betragFehlt } : {}),
   };
 }
 
@@ -620,12 +639,13 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     const lead = rx.leads || {};
     const zeile = {
       bereich: 'physio',
+      fachbereich: normalizeBereich(rx.therapie_bereich || ctx.sektor?.()),
       id: rx.id,
       // Ohne Karten-IK nicht auswählbar (sonst 422 beim Erzeugen) — gkv-302 30.09.2026.
       ik: kasseAbrechnungsbereit(rx) ? rx.kostentraeger_ik : '__unknown__',
       nummer: rx.belegnummer || (lead.patientennummer != null ? String(lead.patientennummer) : rx.id.slice(0, 8)),
       patient: [lead.first_name, lead.last_name].filter(Boolean).join(' ') || '—',
-      mittel: rx.heilmittel || '—',
+      mittel: heilmittelText(rx.heilmittel) || '—',
       positionCode: rx.heilmittel_position || '',
       positionBekannt: !!pos,
       einheiten: zz.einheiten,
@@ -814,7 +834,7 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
-  if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
+  if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.map(c => positionText(c, rx.therapie_bereich || ctx?.sektor?.())).join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
   if (zz && zz.erbracht === 0) out.push({ art: 'stop', text: 'Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.' });
   return out;
@@ -945,8 +965,8 @@ function gruppeHtml(g, zeigeBereich) {
           <span class="ab-dav-slot" data-ik="${esc(g.ik)}">${unbekannt ? '' : dateieinheitBadge(g.ik, esc)}</span>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-left:14px;">
-          ${g.zeilen.length} Verordnung${g.zeilen.length > 1 ? 'en' : ''} · Kassenanteil ${esc(fmtEur(g.soll))}
-          <span style="opacity:.75;">(Brutto ${esc(fmtEur(g.brutto))} − Zuzahlung ${esc(fmtEur(g.zuzahlung))})</span>
+          ${g.zeilen.length} Verordnung${g.zeilen.length > 1 ? 'en' : ''} · ${g.betragFehlt ? '' : 'Kassenanteil '}${esc(betragText(g.soll, g.betragFehlt))}
+          ${g.betragFehlt ? '' : `<span style="opacity:.75;">(Brutto ${esc(fmtEur(g.brutto))} − Zuzahlung ${esc(fmtEur(g.zuzahlung))})</span>`}
         </div>
       </div>
       <button class="ab-erstellen-btn btn-primary" data-key="${esc(g.key)}" ${unbekannt ? 'disabled' : ''}
@@ -1007,7 +1027,7 @@ function detailTabelleHtml(g) {
             : '';
           einheitenHtml = `${einheiten}${offenTag}`;
         }
-        const zuText = z.befreit
+        const zuText = z.betragFehlt ? '—' : z.befreit
           ? '<span style="color:#15803d;font-weight:600;">befreit</span>'
           : (z.positionBekannt ? esc(fmtEur(z.zuzahlung)) : '<span style="color:#b45309;" title="Position fehlt">— Position?</span>');
         const picker = (kannPicker && !z.blockiert)
@@ -1025,7 +1045,7 @@ function detailTabelleHtml(g) {
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.mittel)}${picker}</td>
           <td style="padding:4px 6px;color:var(--text-muted);"${tdTitle}>${einheitenHtml}</td>
           <td style="padding:4px 6px;text-align:right;color:var(--text-muted);">${zuText}</td>
-          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(fmtEur(z.soll))}</td>
+          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}</td>
         </tr>
         <tr class="ab-zeile-detail-row" data-id="${esc(z.id)}" ${_st.offenZeile.has(z.id) ? '' : 'hidden'}>
           <td colspan="${spalten}" style="padding:8px 10px;background:var(--bg-card);border-top:1px dashed var(--border);">
@@ -1037,8 +1057,8 @@ function detailTabelleHtml(g) {
     <tfoot>
       <tr style="border-top:2px solid var(--border);font-weight:600;">
         <td colspan="${jeRezept ? 5 : 4}" style="padding:6px;color:var(--text-main);">Summe</td>
-        <td style="padding:6px;text-align:right;color:var(--text-main);">${esc(fmtEur(g.zuzahlung))}</td>
-        <td style="padding:6px;text-align:right;color:var(--text-main);">${esc(fmtEur(g.soll))}</td>
+        <td style="padding:6px;text-align:right;color:var(--text-main);">${g.betragFehlt ? '—' : esc(fmtEur(g.zuzahlung))}</td>
+        <td style="padding:6px;text-align:right;color:var(--text-main);">${esc(betragText(g.soll, g.betragFehlt))}</td>
       </tr>
     </tfoot>
   </table>`;
@@ -1077,7 +1097,7 @@ function zeileDetailHtml(z) {
     feld('ICD-10', icd10),
     feld('Leitsymptomatik', roh.leitsymptomatik || roh.pat_leitsymptomatik),
     feld('Frequenz', frequenz),
-    istPodo ? feld('HPNR (dokumentiert)', (z.hpnrs || []).join(', ')) : feld('Heilmittelposition', roh.heilmittel_position),
+    istPodo ? feld('HPNR (dokumentiert)', (z.hpnrs || []).join(', ')) : feld('Heilmittelposition', positionText(roh.heilmittel_position, z.fachbereich)),
     feld('LANR', roh.doctor_lanr),
     feld('BSNR', roh.doctor_bsnr),
     feld('Zuzahlung befreit', roh.zuzahlung_befreit ? 'ja' : 'nein'),
@@ -1129,12 +1149,12 @@ function fehlerhaftHtml() {
 /**
  * Satz unter „Neue Abrechnung". Verordnungen, die auf „Bereit" stehen, aber mit einem Fehler oder ohne Karten-IK
  * nicht abgerechnet werden können, zählen getrennt — sonst widerspricht die Zahl hier der Liste „Verordnungen".
- * @param {{ zeilen: number, soll: number, klaeren: number }} s
+ * @param {{ zeilen: number, soll: number, klaeren: number, betragFehlt?: boolean }} s
  */
-export function einstiegText({ zeilen, soll, klaeren }) {
+export function einstiegText({ zeilen, soll, klaeren, betragFehlt }) {
   const offen = klaeren ? `${klaeren} zu klären` : '';
   if (!zeilen) return offen || 'Keine abrechnungsbereiten Verordnungen';
-  return [`${zeilen} bereit`, offen, fmtEur(soll)].filter(Boolean).join(' · ');
+  return [`${zeilen} bereit`, offen, betragText(soll, betragFehlt)].filter(Boolean).join(' · ');
 }
 
 /**
@@ -1142,22 +1162,23 @@ export function einstiegText({ zeilen, soll, klaeren }) {
  * @param {Array<{ik: string, zeilen: any[]}>} gruppen
  */
 export function einstiegZahlen(gruppen) {
-  let zeilen = 0, gesperrt = 0, soll = 0;
+  let zeilen = 0, gesperrt = 0, soll = 0, betragFehlt = false;
   for (const g of gruppen) {
     const frei = g.ik === '__unknown__' ? [] : g.zeilen.filter((z) => !z.blockiert);
     const summe = (/** @type {string} */ f) => Math.round(frei.reduce((a, z) => a + (Number(z[f]) || 0), 0) * 100) / 100;
     zeilen += frei.length;
+    if (frei.some((z) => z.betragFehlt)) betragFehlt = true;
     gesperrt += g.zeilen.length - frei.length;
     if (frei.length) soll += kassenanteil(summe('brutto'), summe('zuzahlung'));
   }
-  return { zeilen, soll, gesperrt };
+  return { zeilen, soll, gesperrt, ...(betragFehlt ? { betragFehlt } : {}) };
 }
 
 function _einstiegAktualisieren() {
   const el = document.getElementById('abEinstiegNeuInfo');
   if (!el) return;
-  const { zeilen, soll, gesperrt } = einstiegZahlen(_st.gruppen);
-  el.textContent = einstiegText({ zeilen, soll, klaeren: gesperrt + _st.fehlerhaft.length + (_st.ohneKartenIk || 0) });
+  const { zeilen, soll, gesperrt, betragFehlt } = einstiegZahlen(_st.gruppen);
+  el.textContent = einstiegText({ zeilen, soll, betragFehlt, klaeren: gesperrt + _st.fehlerhaft.length + (_st.ohneKartenIk || 0) });
 }
 
 function _leisteAktualisieren() {
@@ -1168,7 +1189,7 @@ function _leisteAktualisieren() {
 
   if (hinweis) {
     hinweis.textContent = stand.gruppen
-      ? `${auswahlHinweis(stand.iks)} · ${stand.zeilen} Verordnung${stand.zeilen > 1 ? 'en' : ''} · ${fmtEur(stand.soll)}`
+      ? `${auswahlHinweis(stand.iks)} · ${stand.zeilen} Verordnung${stand.zeilen > 1 ? 'en' : ''} · ${betragText(stand.soll, stand.betragFehlt)}`
       : 'Keine Kasse ausgewählt.';
   }
   if (btn) {
@@ -1253,6 +1274,9 @@ function _wireEinmal() {
       window.gehZuEinstellung?.('settingsAbrechnungSection', 'setIkNumber');
       return;
     }
+
+    const zettel = e.target.closest('.ab-begleit-neu');
+    if (zettel && !zettel.disabled) { _begleitzettelNeu(zettel); return; }
 
     const fehler = e.target.closest('.ab-fehler-btn');
     if (fehler && !fehler.disabled) { _uebersteuere(fehler); return; }
@@ -1404,7 +1428,7 @@ async function _erstelleGruppen(keys, knopf) {
     if (protokoll) { protokoll.style.display = 'block'; protokoll.innerHTML = _st.protokollHtml; }
   };
 
-  let ok = 0, fehler = 0, letzteDatei = '';
+  let ok = 0, fehler = 0, ohneZettel = 0, letzteDatei = '';
   for (let i = 0; i < gruppen.length; i++) {
     const g = gruppen[i];
     zeilen.push(`<div style="padding:2px 0;color:var(--text-muted);">⏳ ${esc(g.name)} … (${i + 1}/${gruppen.length})</div>`);
@@ -1414,7 +1438,8 @@ async function _erstelleGruppen(keys, knopf) {
       ok++;
       letzteDatei = json.dtaFilename || '';
       zeilen[zeilen.length - 1] = `<div style="padding:2px 0;color:#16a34a;">✓ ${esc(g.name)} — ${esc(json.sammelRechnungsnummer || json.rechnungsnummer || '')}
-        · ${esc(String(json.prescriptionCount ?? json.sessionCount ?? ''))} Positionen</div>`;
+        · ${esc(String(json.prescriptionCount ?? json.sessionCount ?? ''))} Positionen</div>${begleitzettelHinweisHtml(json, esc)}`;
+      if (json.begleitzettelFehler) ohneZettel++;
     } catch (err) {
       fehler++;
       zeilen[zeilen.length - 1] = protokollFehlerHtml(g.name, err);
@@ -1442,7 +1467,24 @@ async function _erstelleGruppen(keys, knopf) {
   if (ok > 0) {
     await ctx.nachErstellung?.();
     await ladeAbrechnungAuswahl({ behalteProtokoll: true });
-    if (ansichtNachErstellung(ok, fehler)) zeigeAbrechnungAnsicht(ansichtNachErstellung(ok, fehler));
+    // Fehlt ein Begleitzettel, bleibt das Protokoll mit „Neu erzeugen“ stehen.
+    const ansicht = ansichtNachErstellung(ok, fehler + ohneZettel);
+    if (ansicht) zeigeAbrechnungAnsicht(ansicht);
+  }
+}
+
+/** „Neu erzeugen“ im Protokoll: die Zeile wird zur Bestätigung, ein Fehler bleibt mit Knopf stehen. */
+async function _begleitzettelNeu(btn) {
+  btn.disabled = true; btn.textContent = 'Wird erzeugt…';
+  try {
+    await erzeugeBegleitzettel({ supabase: ctx.supabase, apiBase: ctx.apiBase, abrechnungId: btn.dataset.id });
+    btn.parentElement.outerHTML = '<div style="padding:2px 0;color:var(--success);">✓ Begleitzettel gespeichert. Herunterladen unter „Bisherige Abrechnungen“.</div>';
+    const protokoll = document.getElementById('abSammelProtokoll');
+    _st.protokollHtml = [...(protokoll?.children || [])].filter(k => !k.querySelector('#abProtokollSchliessen')).map(k => k.outerHTML).join('');
+    await ctx.nachErstellung?.();
+  } catch (err) {
+    ctx.showToast?.(err.message || 'Der Begleitzettel konnte nicht erzeugt werden.', 'error');
+    btn.disabled = false; btn.textContent = 'Neu erzeugen';
   }
 }
 
@@ -1576,8 +1618,9 @@ async function _uebersteuere(btn) {
       ? `Abrechnungsdatei erstellt (übersteuert): ${json.dtaFilename} ✓`
       : `§302 DTA erstellt (übersteuert): ${json.rechnungsnummer || ''} ✓`);
     await ctx.nachErstellung?.();
-    await ladeAbrechnungAuswahl();
-    zeigeAbrechnungAnsicht(ansichtNachErstellung(1, 0));
+    _st.protokollHtml = begleitzettelHinweisHtml(json, esc);
+    await ladeAbrechnungAuswahl({ behalteProtokoll: true });
+    if (!_st.protokollHtml) zeigeAbrechnungAnsicht(ansichtNachErstellung(1, 0));
   } catch (err) {
     // „Trotzdem übernehmen" scheitert am häufigsten am Preflight — und dann ist
     // die Begründung das Einzige, was weiterhilft: übersteuert wurden ja gerade

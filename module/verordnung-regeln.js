@@ -45,9 +45,9 @@
  * auf der VERORDNUNG stehen darf.
  */
 
-import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261224er1';
-import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261224er1';
-import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261224er1';
+import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261224e6c';
+import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261224e6c';
+import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261224e6c';
 
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",

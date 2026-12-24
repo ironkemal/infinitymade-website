@@ -31,7 +31,7 @@ import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
 import {
   FACHBEREICHE, fachbereichKanon, fachbereichAusSektor, sektorDerVerordnung, gemeinsamerSektor,
-  positionsnummerFuer, preisfensterFuer, findeBereichPosition,
+  positionsnummerFuer, preisfensterFuer, findeBereichPosition, leistungFuerMenschen,
 } from '../codes/fachbereich.js';
 import { podoPositionsnummer } from '../codes/podo_positionsnummer.js';
 import {
@@ -72,6 +72,8 @@ import {
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
+import { ladeErhaltenenBetrag, KEINE_QUITTUNG } from '../zuzahlung/quittung-betrag.js';
+import { BEGLEITZETTEL_FEHLER, mountBegleitzettelNeuRoutes } from './begleitzettel-neu.routes.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
@@ -405,6 +407,8 @@ export async function bereichFuerAbrechnung(supabase, abrechnung, { tenantId = n
  * @param {Array} belege  Belegzeilen in derselben Reihenfolge wie
  *                        `prescriptions` — die Gruppen zeigen per Index dorthin.
  */
+// Upload immer mit reinem 'text/html': storage-api 1.74.0 vergleicht den Typ wörtlich mit der Liste des Buckets und
+// lehnt „; charset=utf-8“ ab. Der Zeichensatz steht im HTML (<meta charset>).
 async function baueBegleitzettel({
   dta, belege, kk, kostentraegerIk, now, praxis, sammelRechnungsnummer,
   bereich, eigenerAbrechnungscode,
@@ -986,7 +990,7 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
           pruefeReadback: formatFehler(b => pruefeDatenstrom(b.toString('latin1'))) },
         { role: 'auftrag', name: `${dta.filename}.auf`, bytes: aufBuf, contentType: 'application/octet-stream',
           pruefeReadback: formatFehler(b => { if (b.length !== 348) throw new Error('Länge'); }) },
-        { role: 'begleit', name: 'begleitzettel.html', bytes: Buffer.from(begleitHtml, 'utf8'), contentType: 'text/html; charset=utf-8',
+        { role: 'begleit', name: 'begleitzettel.html', bytes: Buffer.from(begleitHtml, 'utf8'), contentType: 'text/html',
           pruefeReadback: formatFehler(b => { if (!b.length) throw new Error('leer'); }) },
       ],
       antwort: { dateiname: dta.filename, sammelRechnungsnummer: rs.rechnungsnummer },
@@ -1480,7 +1484,7 @@ router.post('/abrechnung/create', async (req, res) => {
 
     const begleitPath = `${tenantId}/${datePath}/${ab.id}/begleitzettel.html`;
     const upBeg = await supabase.storage.from('abrechnungen').upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), {
-      contentType: 'text/html; charset=utf-8', upsert: true,
+      contentType: 'text/html', upsert: true,
     });
     if (upBeg.error) console.warn('[abrechnung] begleitzettel upload failed:', upBeg.error.message);
 
@@ -1571,6 +1575,7 @@ router.post('/abrechnung/create', async (req, res) => {
       totalBrutto, totalZu,
       storagePath: dtaPath,
       begleitzettelPath: upBeg.error ? null : begleitPath,
+      ...(upBeg.error ? { begleitzettelFehler: BEGLEITZETTEL_FEHLER } : {}),
       zeilenGespeichert,
       kostentraegerWarnungen: ktWarnungen,
     });
@@ -3401,7 +3406,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
           datum: new Date(),
           faelligkeit: new Date(Date.now() + zahlungszielTage * 24 * 60 * 60 * 1000)
         },
-        sessions: printSessions,
+        sessions: sitzungenFuerDruck(rx, tenantSector, printSessions),
         totals,
         bankverbindung: buildBankverbindung(praxisProfil),
         logoUrl: praxisProfil.praxis_logo_url || '',
@@ -3568,6 +3573,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
 
     // Gedruckt wird IMMER aus der gespeicherten Zeile über zuDruckDaten(row) -> renderZuzahlungsrechnung
     const druckDaten = zuDruckDaten(aktiveZu);
+    druckDaten.sessions = sitzungenFuerDruck(rx, tenantSector, druckDaten.sessions);
     const html = renderZuzahlungsrechnung(druckDaten);
 
     res.set('Content-Type', 'text/html; charset=utf-8');
@@ -3692,7 +3698,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       krankenkasse: rx.leads?.krankenkasse || '',
       arzt: rx.aerzte?.arzt_name || 'Hausarzt',
       icd10: icdOhneStrich(rx.icd10),
-      heilmittel: rx.heilmittel || '',
+      heilmittel: leistungFuerMenschen(sektorDerVerordnung(rx, tenantSector), { text: rx.heilmittel }).text,
       frequenz: rx.frequenz || '',
       // Eingefrorene Nummer hat Vorrang; ist noch keine vergeben (Rezept noch
       // nicht abgerechnet), wird sie aus den beiden Zaehlern gebildet. Der
@@ -3731,13 +3737,17 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       if (zuSoll.quelle === 'keine_gesetzliche') return res.status(422).type('text/plain').send(KEINE_GESETZLICHE_ZUZAHLUNG);
       if ((zuSoll.volleMenge && zuSoll.unbekannt) || preisFehltErgoLogo(zuSoll, rx, tenantSector)) return res.status(422).type('text/plain').send(PREIS_FEHLT);
       const totals = sollFuerBeleg(zuSoll);
-      const printSessions = resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
+      let zahlung;
+      try { zahlung = await ladeErhaltenenBetrag(supabase, { tenantId, rxId: rx.id, zuSoll }); }
+      catch (e) { console.error('[rechnung/print/kassenbuch]', e?.name || 'Fehler'); return res.status(500).type('text/plain').send(e.message); }
+      if (!(zahlung.erhalten > 0)) return res.status(422).type('text/plain').send(KEINE_QUITTUNG);
+      const printSessions = sitzungenFuerDruck(rx, tenantSector, resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
         datum: s.geplant ? null : s.done_at,
         geplant: !!s.geplant,
         position: s.code,
         bezeichnung: label || rx.heilmittel || bereichTexte(sektorDerVerordnung(rx, tenantSector)).leistung,
         zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur
-      }));
+      })));
       html = renderRzgQuittung({
         praxis: praxisData,
         patient: patientData,
@@ -3748,6 +3758,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
         },
         sessions: printSessions,
         totals,
+        zahlung,
         logoUrl,
         invoiceFooterText,
         unterschriftLabel: cj.unterschrift_label || null,
@@ -3882,6 +3893,15 @@ function sollFuerBeleg(zuSoll) {
       ? { grundlage: `Fällig am 1. Behandlungstag für die verordnete Menge: ${einheiten} ${einheiten === 1 ? 'Einheit' : 'Einheiten'} + ${pauschale} € Verordnungspauschale.` } : {}),
     ...(abzug > 0 ? { bereitsGezahlt: abzug, offen: forderung } : {}),
   };
+}
+
+/** Belegzeilen mit echter Positionsnummer und Text ohne Code (Ergo/Logo); der gespeicherte Beleg bleibt unverändert. */
+function sitzungenFuerDruck(rx, sector, sessions) {
+  const bereich = sektorDerVerordnung(rx, sector);
+  return (sessions || []).map((s) => {
+    const { position, text } = leistungFuerMenschen(bereich, { position: s.position, text: s.bezeichnung });
+    return { ...s, position, bezeichnung: text };
+  });
 }
 
 router.post('/belegliste', async (req, res) => {
@@ -5138,7 +5158,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
 
       begleitPath = `${verzeichnis}/begleitzettel.html`;
       upBeg = await supabase.storage.from('abrechnungen').upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), {
-        contentType: 'text/html; charset=utf-8', upsert: false,
+        contentType: 'text/html', upsert: false,
       });
       if (upBeg.error) {
         console.warn('[abrechnung-podo] begleitzettel upload failed:', upBeg.error.message);
@@ -5337,6 +5357,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       totalZuzahlung: totalZu,
       verordnungCount: verordnungIds.length,
       sessionCount: prescriptions.reduce((a, p) => a + p.sessions.length, 0),
+      ...(upBeg?.error ? { begleitzettelFehler: BEGLEITZETTEL_FEHLER } : {}),
       zeilenGespeichert,
       warnungen: [
         ...(dta.preflightWarnings || []).filter(w => w.code === 'V:01016'),
@@ -5717,7 +5738,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     });
     const begleitPath = `${tenantId}/${datePath}/${ab.id}/begleitzettel.html`;
     const upBeg = await supabase.storage.from('abrechnungen')
-      .upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), { contentType: 'text/html; charset=utf-8', upsert: true });
+      .upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), { contentType: 'text/html', upsert: true });
     if (upBeg.error) console.warn('[abrechnung/korrektur] begleitzettel upload failed:', upBeg.error.message);
 
     // ---- Arbeitsachse umhängen ----
@@ -5792,6 +5813,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       totalBrutto, totalZu,
       storagePath: dtaPath,
       begleitzettelPath: upBeg.error ? null : begleitPath,
+      ...(upBeg.error ? { begleitzettelFehler: BEGLEITZETTEL_FEHLER } : {}),
       zeilenGespeichert,
     });
   } catch (e) {
@@ -5979,6 +6001,9 @@ mountZuzahlungsforderungRoutes(router, {
   isoWeek,
   buildSammelRechnungsnummer,
 });
+
+// Begleitzettel zu einer fertigen Datei nachträglich erzeugen (E6c, B4)
+mountBegleitzettelNeuRoutes(router, { supabase, mandantUndAbrechnung, baueBegleitzettel, bereichFuerAbrechnung, logAccess });
 
 // § 302 SGB V — Podologie Empfangsnachweis (M1.9)
 mountPodoEmpfangsnachweisRoutes(router, { supabase });

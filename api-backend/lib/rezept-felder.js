@@ -563,8 +563,9 @@ export function ermittleGueltigBis(computed) {
   return computed?.gueltig_bis || computed?.latest_start_date || null;
 }
 
-/** Befunde, die für jede Verordnungsart gelten; alles andere prüft Kassenrecht. */
-const GILT_IMMER = new Set(['INVALID_INPUT', 'ANZAHL_REQUIRED', 'AUSSTELLUNGSDATUM_INVALID', 'START_BEFORE_AUSSTELLUNG']);
+/** Befunde, die für jede Verordnungsart gelten; alles andere prüft Kassenrecht. Eine Position, die es im
+ *  Fachbereich nicht gibt, ist auch auf einer Privatrechnung falsch (Rebase-Prüfung 24.12.2026). */
+const GILT_IMMER = new Set(['INVALID_INPUT', 'ANZAHL_REQUIRED', 'AUSSTELLUNGSDATUM_INVALID', 'START_BEFORE_AUSSTELLUNG', 'HM_POSITION_UNGUELTIG']);
 
 /**
  * Prüfergebnis passend zur Verordnungsart. Diagnosegruppe, Höchstmenge, Beginnfrist und Zuzahlung

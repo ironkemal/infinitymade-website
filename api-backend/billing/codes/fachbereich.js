@@ -182,6 +182,32 @@ export function positionsnummerFuer(bereich, code, abrechnungscode) {
 }
 
 /**
+ * Text ohne vorangestellten Platzhalter, wenn der Bereich nicht bekannt ist (Rechnungszeile). X3… und X4… gibt es nur
+ * in der Logopädie und der Ergotherapie; gleiche Regel wie heilmittelText() in module/ergo-logo-gkv-katalog.js.
+ * @param {unknown} text
+ */
+export const heilmittelText = (text) => String(text ?? '').replace(/\bX[34]\d{3}\s*[–—-]\s*/g, '');
+
+/**
+ * Für Menschen: die echte Nummer statt der Vorlage („X4102“ → „54102“) und der Text ohne vorangestellten Code
+ * („X4102 – Motorisch-…“ → „Motorisch-…“). Nur Ergo und Logo, alles andere kommt unverändert zurück.
+ * Reine Anzeige: gespeicherte Werte bleiben, wie sie sind.
+ * @param {unknown} bereich  jede Schreibweise
+ * @param {{ position?: unknown, text?: unknown }} werte
+ * @returns {{ position: string, text: string }}
+ */
+export function leistungFuerMenschen(bereich, { position, text }) {
+  const kanon = fachbereichKanon(bereich);
+  const nummer = String(position ?? '');
+  const roh = String(text ?? '');
+  if (kanon !== 'ergo' && kanon !== 'logo') return { position: nummer, text: roh };
+  return {
+    position: /^X\d{4}$/.test(nummer) ? positionsnummerFuer(kanon, nummer) : nummer,
+    text: roh.replace(/^\s*X\d{4}\s*[–—-]\s*/, ''),
+  };
+}
+
+/**
  * Preisfenster eines Bereichs (Podologie hat eine eigene Datei mit eigener Suche).
  * @param {'physio' | 'ergo' | 'logo'} bereich
  */

@@ -351,6 +351,20 @@ export function rechneLeistungszeilen({ rx, erbracht, sector, heute }) {
 }
 
 /**
+ * Brutto und Zuzahlung, wie sie in der Kassendatei stehen: nur Erbrachtes, ohne Korrektur von Hand. Der Anspruch
+ * an den Patienten (`soll`) kann davon abweichen — volle verordnete Menge oder ein korrigierter Betrag.
+ * Befreiungen müssen an `rx` hängen (ermittleZuzahlungSoll erledigt das). Rein, ohne Datenbank.
+ * @param {{ rx: any, sector: string | null, heute?: string }} p
+ * @returns {{ brutto: number, zuzahlung: number } | null}  null: nichts erbracht oder eine Position ohne Preis
+ */
+export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
+  const erbracht = erbrachteAusSitzungen(rx, sector);
+  if (!erbracht.sitzungen.length) return null;
+  const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht, sector, heute });
+  return zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung };
+}
+
+/**
  * Die Rechnung selbst: rein, ohne Datenbank.
  * @param {{ rx: any, vorrang: ReturnType<typeof ordneVorrangquellen>, erbracht: { podo: boolean, sitzungen: any[] }, sector: string | null, heute: string }} p
  * @returns {ZuzahlungSoll}

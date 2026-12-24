@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 
 import { validateRezept } from '../api-backend/ai/validators/validate.js';
 import { lookupLhbBvb, heilmittelCatalog } from '../api-backend/ai/validators/catalog.js';
-import { lhbEintrag } from './katalog-regeln.js';
+import { lhbEintrag, lhbMaxEinheiten, hoechsteFrequenzProWoche } from './katalog-regeln.js';
+import { hoechsteFrequenzProWoche as serverFrequenz } from '../api-backend/ai/validators/katalogRules.js';
+import { pruefungNachArt, entwurfStand } from '../api-backend/lib/rezept-felder.js';
 import { LHB_LISTE } from './lhb-bvb-liste.js';
 import { rezeptEingabe } from '../api-backend/ai/validators/rezept-eingabe.js';
 import { pruefeVerordnung, voAusGespeicherterVerordnung } from './verordnung-pruefung.js';
@@ -459,4 +461,75 @@ test('LHB/BVB-Liste im Browser = Server, bisherige und künftige Fassung', () =>
   assert.equal(lhbEintrag(beides, 'X00.0', '2026-12-31'), 'alt');
   assert.equal(lhbEintrag(beides, 'X00.0', ''), 'alt');
   assert.equal(lhbEintrag(beides, 'X00.0', '2027-01-01'), 'neu');
+});
+
+// Rebase-Prüfung 24.12.2026: Bei Privat, Selbstzahler und BG fiel die falsche Position mit den Kassenregeln weg.
+// Die Maske blendet dort die Diagnosegruppe aus, die Prüfung darf also nicht an ihr hängen.
+test('Position, die es in der Ergotherapie nicht gibt: bei jeder Verordnungsart Entwurf, Maske und Server gleich', () => {
+  const befund = liste => liste.filter(b => b.code === 'HM_POSITION_UNGUELTIG').map(b => b.msg || b.text);
+  for (const rezeptart of ['privat', 'selbstzahler', 'bg', 'kassen']) {
+    for (const [dg, blanko] of [['SB1', false], ['', false], ['', true]]) {
+      const pruefe = ueber => {
+        const vo = fall('SB1', { rezeptart, diagnosegruppe: dg, blanko, anzahl: 6, ...ueber });
+        const validation = pruefungNachArt(validateRezept(serverEingabe(vo)), { rezeptart, anzahl: 6 });
+        return { stand: entwurfStand({ validation }), server: befund(validation.warnings),
+          maske: befund(pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-01' }).befunde) };
+      };
+      const name = `${rezeptart} ${dg || 'ohne Diagnosegruppe'}${blanko ? ' blanko' : ''}`;
+      const zweite = [{ code: '54102', bezeichnung: NAME.MFB, einheiten: 3 }, { code: '24102', bezeichnung: NAME.MFB, einheiten: 3 }];
+      for (const ueber of [{ heilmittelPosition: '24102' }, { heilmittelItems: zweite }]) {
+        const falsch = pruefe(ueber);
+        assert.equal(falsch.stand.entwurf, true, name);
+        assert.ok(falsch.stand.gruende.some(g => /^Position 24102 gibt es in der Ergotherapie nicht/.test(g)), name);
+        assert.equal(falsch.server.length, 1, name);
+        assert.deepEqual(falsch.maske, falsch.server, name);
+      }
+      for (const heilmittelPosition of ['54102', 'X4102']) {
+        const richtig = pruefe({ heilmittelPosition });
+        assert.deepEqual([richtig.server, richtig.maske], [[], []], `${name} ${heilmittelPosition}`);
+        if (rezeptart !== 'kassen') assert.deepEqual(richtig.stand, { entwurf: false, gruende: [] }, `${name} ${heilmittelPosition}`);
+      }
+    }
+  }
+});
+
+test('Physio, Podologie und Logopädie melden durch die Positionsprüfung nichts Neues', () => {
+  for (const [bereich, dg, position] of [['physio', 'WS', '20501'], ['physio', '', 'X0501'], ['podologie', 'DF', '78010'], ['stimme', 'ST1', '33103'],
+    ['stimme', '', 'X3103'], ['physio', '', '54102'], ['', '', '24102']]) {
+    for (const rezeptart of ['privat', 'selbstzahler', 'bg', 'kassen']) {
+      const vo = fall('SB1', { bereich, rezeptart, diagnosegruppe: dg, heilmittelPosition: position, anzahl: 6 });
+      const roh = validateRezept(serverEingabe(vo));
+      const maske = pruefeVerordnung(vo, regelnFuerBereich(bereich, []), { heute: '2026-12-01' }).befunde;
+      assert.ok(![...roh.warnings, ...maske].some(b => b.code === 'HM_POSITION_UNGUELTIG'), `${bereich} ${dg} ${position}`);
+    }
+  }
+});
+
+test('jeder Auswahlwert der Frequenzliste ist lesbar; bei einer Spanne zählt der höchste Wert (HeilM-RL § 7 Abs. 6 S. 4)', () => {
+  const block = lies('dashboard.js').match(/const FREQUENZ_OPTIONS = \[([\s\S]*?)\n\];/)?.[1] || '';
+  const werte = [...block.matchAll(/items: \[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(w => w[1]));
+  const SOLL_WOCHE = {
+    '1x pro Woche': 1, '2x pro Woche': 2, '3x pro Woche': 3, '4x pro Woche': 4, '5x pro Woche': 5,
+    '1–2x pro Woche': 2, '1–3x pro Woche': 3, '2–3x pro Woche': 3, '3–4x pro Woche': 4, '4–5x pro Woche': 5,
+    'Täglich': 5, '2x täglich': 10,
+    '1x alle 2 Wochen': 1 / 2, '1x alle 3 Wochen': 1 / 3, '1x alle 4 Wochen': 1 / 4, '1x alle 4–6 Wochen': 1 / 4,
+    '1x alle 6 Wochen': 1 / 6, '1x alle 8 Wochen': 1 / 8, 'Flex (1–8 Wochen)': 1,
+  };
+  for (const lese of [hoechsteFrequenzProWoche, serverFrequenz]) {
+    assert.deepEqual(Object.fromEntries(werte.map(w => [w, lese(w)])), SOLL_WOCHE);
+    for (const t of ['Flex', 'Flex (nach Bedarf)', 'Flex (0–8 Wochen)', 'nicht 2x täglich']) assert.equal(lese(t), null, t);
+  }
+});
+
+test('„Flex (1–8 Wochen)“ bei LHB/BVB: 12 Einheiten in 12 Wochen, nie unter der Regelhöchstmenge', () => {
+  const hinweis = { frequency_hint: '1–3x wöchentlich' };
+  assert.equal(lhbMaxEinheiten({ ...hinweis, hoechstmenge: 10 }, 'Flex (1–8 Wochen)'), 12);
+  assert.equal(lhbMaxEinheiten({ ...hinweis, hoechstmenge: 20 }, 'Flex (1–8 Wochen)'), 20);
+  for (const [anzahl, zuViel] of [[12, false], [13, true]]) {
+    const vo = fall('EN1', { icd: 'G80.0', frequenz: 'Flex (1–8 Wochen)', anzahl });
+    const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
+    const maske = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-01' }).befunde.find(b => b.code === 'LHB_UEBER_12_WOCHEN');
+    assert.deepEqual([!!server, !!maske], [zuViel, zuViel], String(anzahl));
+    if (zuViel) assert.deepEqual([server.heuristic_max, !!server.nur_hinweis, maske.schwere], [12, false, 'warnung']);
+  }
 });

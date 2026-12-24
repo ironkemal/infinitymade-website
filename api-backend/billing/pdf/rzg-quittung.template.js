@@ -25,7 +25,9 @@ const fmtDate = (d) => {
  * @param {{ ausstellungsdatum?: string|Date|null, krankenkasse?: string|null }} [opts.verordnung]
  * @param {{ nummer?: string|null, datum?: string|Date|null }} [opts.rechnung]
  * @param {Array<{ datum?: string|Date|null, position?: string|null, bezeichnung?: string|null, zuzahlung?: number|null, geplant?: boolean }>} [opts.sessions]
- * @param {{ gesZuzahlung?: number|string|null }} [opts.totals]
+ * @param {{ gesZuzahlung?: number|string|null, pauschZuzahlung?: number|string|null, anpassung?: number }} [opts.totals]
+ * @param {{ erhalten: number, bereitsGezahlt?: number, teilzahlung?: boolean } | null} [opts.zahlung]
+ *   was wirklich eingegangen ist (zuzahlung/quittung-betrag.js); ohne Angabe der fällige Betrag
  * @param {string|null} [opts.logoUrl]
  * @param {string|null} [opts.invoiceFooterText]
  * @param {string|null} [opts.unterschriftLabel]   From vorlage content_json.unterschrift_label
@@ -36,7 +38,7 @@ export function renderRzgQuittung(opts) {
     praxis = {}, patient = {}, verordnung = {}, rechnung = {},
     sessions = [], totals = {},
     logoUrl = '', invoiceFooterText = '',
-    unterschriftLabel = null, fusszeile = null,
+    unterschriftLabel = null, fusszeile = null, zahlung = null,
   } = opts;
 
   const signLabel = unterschriftLabel || 'Unterschrift Praxisinhaber/in';
@@ -49,10 +51,32 @@ export function renderRzgQuittung(opts) {
   // Behandlungsbetrag als "erhaltenen Betrag". Der Patient las daraus, es sei
   // ihm mehr abgenommen worden als vereinbart (Beta-2, 12.08.2026).
   // Lieber laut scheitern als dem Patienten ein falsches Papier mitgeben.
-  const erhaltenerBetrag = Number(totals.gesZuzahlung);
-  if (!Number.isFinite(erhaltenerBetrag)) {
+  const faellig = Number(totals.gesZuzahlung);
+  if (!Number.isFinite(faellig)) {
     throw new Error('RZG-Quittung: totals.gesZuzahlung fehlt oder ist keine Zahl — Quittung wird nicht erzeugt.');
   }
+
+  const erhaltenerBetrag = zahlung ? Number(zahlung.erhalten) : faellig;
+
+  // Die Zeilen ergeben zusammen den erhaltenen Betrag. Bis 24.12.2026 fehlte die Pauschale: die Zeilen
+  // ergaben 59,30 €, darunter standen 74,30 €. Gerechnet in Cent, damit kein Rundungsrest als Zeile erscheint.
+  const cent = (/** @type {unknown} */ n) => Math.round((Number(n) || 0) * 100);
+  const zusatz = /** @type {Array<[string, number]>} */ ([
+    ['Je Verordnungsblatt (§ 61 SGB V)', cent(totals.pauschZuzahlung)],
+    ['Korrektur der Zuzahlung', cent(totals.anpassung)],
+    ['Bereits früher gezahlt oder verrechnet', -cent(zahlung?.bereitsGezahlt)],
+  ]).filter(([, betrag]) => betrag);
+  const summe = sessions.reduce((a, s) => a + cent(s.zuzahlung), 0) + zusatz.reduce((a, [, betrag]) => a + betrag, 0);
+  const rest = cent(erhaltenerBetrag) - summe;
+  if (rest) zusatz.push([rest < 0 ? 'Noch nicht gezahlt' : 'Mehr gezahlt als fällig', rest]);
+  const zusatzRows = zusatz.map(([text, betrag]) => `
+    <tr>
+      <td></td>
+      <td></td>
+      <td>${escapeHtml(text)}</td>
+      <td class="num">${fmtEur(betrag / 100)}</td>
+    </tr>
+  `).join('');
 
   const sessionRows = sessions.map(s => `
     <tr>
@@ -111,11 +135,11 @@ export function renderRzgQuittung(opts) {
     </div>
     <div style="text-align:right">
       <h1>Quittung</h1>
-      <div style="font-size:8pt;color:#666;">Rezeptgebühren gem. § 32 SGB V</div>
+      <div style="font-size:8pt;color:#666;">Zuzahlung nach § 32 Abs. 2 und § 61 SGB V</div>
     </div>
   </header>
 
-  <div class="confirm-banner">Empfang der Zuzahlung bestätigt</div>
+  <div class="confirm-banner">${zahlung?.teilzahlung ? 'Empfang einer Teilzahlung bestätigt' : 'Empfang der Zuzahlung bestätigt'}</div>
 
   <dl class="meta-grid">
     <dt>Patient</dt><dd>${escapeHtml(patient.vorname || '')} ${escapeHtml(patient.nachname || '')}</dd>
@@ -137,6 +161,7 @@ export function renderRzgQuittung(opts) {
     </thead>
     <tbody>
       ${sessionRows}
+      ${zusatzRows}
     </tbody>
   </table>
 

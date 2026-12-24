@@ -1,4 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261224e6c';
 /**
  * rechnung-ansicht.js — Rechnungsliste + Druckansicht, und der Umschalter
  * zwischen Liste / Editor / Ansicht.
@@ -39,7 +40,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
-import { suchePasst } from './ueberblick-listen.js?v=20261224er1';
+import { suchePasst } from './ueberblick-listen.js?v=20261224e6c';
 
 let d = null;
 
@@ -78,7 +79,7 @@ export function renderRezeptBadges(inv) {
   if (!rx) return '<span class="badge badge-gray" title="Kein verknüpftes Rezept">—</span>';
   const typLabel = { standard: 'Std', blanko: 'Blanko', lhb_bvb: 'LHB' }[rx.rezept_typ] || rx.rezept_typ;
   const typCls = { standard: 'badge-gray', blanko: 'badge-blue', lhb_bvb: 'badge-blue' }[rx.rezept_typ] || 'badge-gray';
-  const typBadge = `<span class="badge ${typCls}" title="${d.escapeHtml(rx.heilmittel || '')}">${typLabel}</span>`;
+  const typBadge = `<span class="badge ${typCls}" title="${d.escapeHtml(heilmittelText(rx.heilmittel))}">${typLabel}</span>`;
   const dmrzBadge = rx.dmrz_exported_at
     ? `<span class="badge badge-green" title="DMRZ exportiert am ${new Date(rx.dmrz_exported_at).toLocaleString('de-DE')}">DMRZ ✓</span>`
     : `<span class="badge badge-gray" title="Noch nicht exportiert">DMRZ offen</span>`;
@@ -331,7 +332,7 @@ function rezeptKennungen(inv) {
     : (rx.dmrz_exported_at
       ? `<span class="hw-kennung" title="DMRZ exportiert am ${esc(new Date(rx.dmrz_exported_at).toLocaleString('de-DE'))}">DMRZ exportiert</span>`
       : '<span class="hw-kennung" title="Noch nicht an das DMRZ exportiert">DMRZ offen</span>');
-  return `<span class="hw-kennungen">${typ ? `<span class="hw-kennung" title="${esc(rx.heilmittel || '')}">${esc(typ)}</span>` : ''}${dmrz}</span>`;
+  return `<span class="hw-kennungen">${typ ? `<span class="hw-kennung" title="${esc(heilmittelText(rx.heilmittel))}">${esc(typ)}</span>` : ''}${dmrz}</span>`;
 }
 
 export function renderInvList() {
@@ -574,7 +575,7 @@ export async function openInvView(invoiceId) {
   if (rx) {
     document.getElementById('invvRxBlock').hidden = false;
     document.getElementById('invvRx').innerHTML = [
-      `<div>Heilmittel: <strong>${escapeHtml(rx.heilmittel || '—')}</strong></div>`,
+      `<div>Heilmittel: <strong>${escapeHtml(heilmittelText(rx.heilmittel) || '—')}</strong></div>`,
       rx.icd10 && !istBg && emp?.art !== 'bg' ? `<div>ICD-10: ${escapeHtml(rx.icd10)}${rx.diagnosegruppe ? ' · Diagnosegruppe ' + escapeHtml(rx.diagnosegruppe) : ''}</div>` : '',
       rx.ausstellungsdatum ? `<div>Ausgestellt: ${datumDe(rx.ausstellungsdatum)}${rx.gueltig_bis ? ' · Gültig bis: ' + datumDe(rx.gueltig_bis) : ''}</div>` : '',
       rx.frequenz ? `<div>Frequenz: ${escapeHtml(rx.frequenz)}</div>` : '',

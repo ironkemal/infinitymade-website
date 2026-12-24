@@ -1337,7 +1337,7 @@ export function createZuzahlungsforderungRouter(deps) {
       });
 
       const upBeg = await supabase.storage.from('abrechnungen').upload(begleitPath, Buffer.from(begleitHtml, 'utf8'), {
-        contentType: 'text/html; charset=utf-8',
+        contentType: 'text/html',
         upsert: false,
       });
       if (upBeg.error || !upBeg.data) {

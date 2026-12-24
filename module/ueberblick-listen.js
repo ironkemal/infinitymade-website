@@ -3,9 +3,10 @@
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
 import { datumDe } from './datum.js?v=20261001a';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261224e6c';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261224er1';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261224e6c';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -254,7 +255,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
     const rxId = rx?.id || null;
     const quelle = rx?.therapie_bereich === 'podo' ? 'podologie' : 'physio';
     const dringend = !!rx?.is_dringend;
-    const kontextTeile = [rx?.heilmittel, rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean);
+    const kontextTeile = [heilmittelText(rx?.heilmittel), rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean);
     const kontextMeta = kontextTeile.join(' · ');
     const gestartet = rx?.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : (rxId && erbracht?.get(rxId)) || null;
 
@@ -409,7 +410,7 @@ export function rezeptPruefbedarfAufbereiten(rezepte) {
     if (!absetzung && !scanOffen) continue;
     const lead = rx?.leads || null;
     const patientName = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ').trim() || 'Ohne Namen';
-    const kontextMeta = [rx?.heilmittel, rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    const kontextMeta = [heilmittelText(rx?.heilmittel), rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
     out.push({
       rxId: rx?.id || null,
       patientId: rx?.patient_id || lead?.id || null,
@@ -437,7 +438,7 @@ export function therapieberichteAufbereiten(rezepte) {
     .map(rx => {
       const lead = rx?.leads || null;
       const patientName = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ').trim() || 'Ohne Namen';
-      const kontextMeta = [rx?.heilmittel, rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+      const kontextMeta = [heilmittelText(rx?.heilmittel), rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
       return {
         rxId: rx?.id || null,
         patientId: rx?.patient_id || lead?.id || null,
@@ -903,7 +904,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
 
     const lead = rx.leads || null;
     const patientName = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ').trim() || 'Ohne Namen';
-    const kontextMeta = [rx.heilmittel, rx.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    const kontextMeta = [heilmittelText(rx.heilmittel), rx.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
 
     out.push({
       rxId: rx.id,

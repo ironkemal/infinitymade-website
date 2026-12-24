@@ -145,6 +145,7 @@ const FREI = /** @type {Record<string, string>} */ ({
   'POST /abrechnung/annahmestellen': 'nur lesend: Annahmestellen bestimmen',
   'POST /abrechnung/preflight': 'nur lesend: Prüfung ohne Datei',
   'POST /abrechnung/:id/artefakte/:versionId/ausmustern-wiederholen': 'räumt alte Dateien auf',
+  'POST /abrechnung/:id/begleitzettel': 'fehlender Begleitzettel zu einer vorhandenen Datei, keine neue Abrechnung',
   'POST /abrechnung/:id/upload-zaa': 'hält Kassenantwort zu Altläufen fest',
   'POST /abrechnung/:id/mark-sent': 'hält Versand zu Altläufen fest',
   'POST /abrechnung/:id/annahme-bestaetigen': 'hält Annahme zu Altläufen fest',

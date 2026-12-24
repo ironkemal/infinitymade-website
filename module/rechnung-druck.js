@@ -1,4 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261224e6c';
 /**
  * rechnung-druck.js — was auf dem Beleg des Patienten stehen darf.
  *
@@ -95,7 +96,7 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
     body.innerHTML = lines.map((l, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td>${escapeHtml(l.title || '')}${
+      <td>${escapeHtml(heilmittelText(l.title))}${
         Number(l.ust_satz) > 0 ? ` <span style="font-size:11px;">(${l.ust_satz} % USt)</span>` : ''
       }${Array.isArray(l.leistungsdaten) && l.leistungsdaten.length > 1 ? `<div style="font-size:11px;">am ${l.leistungsdaten.map(x => escapeHtml(datumDE(x))).join(', ')}</div>` : ''}</td>
       ${zeigeDatum ? `<td class="num">${l.leistungsdatum ? datumDE(l.leistungsdatum) : '—'}</td>` : ''}

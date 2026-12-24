@@ -75,15 +75,16 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261224er1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261224er1';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224er1';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261224e6c';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261224e6c';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224e6c';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261224er1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261224e6c';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261224e6c';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine podologische Zeile in den Wortschatz, den `_felderPodo()` und die
@@ -92,13 +93,13 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261224er1';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261224er1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261224e6c';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261224e6c';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261224er1';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261224e6c';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261224er1';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261224e6c';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -588,7 +589,7 @@ function _felderPhysio(rx, esc, opt = {}) {
 
   const icd = [rx.icd10, rx.icd10_2].filter(Boolean).join(' · ');
   const leit = [rx.leitsymptomatik, rx.pat_leitsymptomatik].filter(Boolean).join(' · ');
-  const heilmittel = [rx.heilmittel, rx.heilmittel_position ? `(${rx.heilmittel_position})` : '']
+  const heilmittel = [heilmittelText(rx.heilmittel), rx.heilmittel_position ? `(${positionText(rx.heilmittel_position, rx.therapie_bereich)})` : '']
     .filter(Boolean).join(' ');
   const ergaenzend = rx.ergaenzendes_heilmittel
     ? `${rx.ergaenzendes_heilmittel}${rx.ergaenzend_einheiten ? ` · ${rx.ergaenzend_einheiten} EH` : ''}`

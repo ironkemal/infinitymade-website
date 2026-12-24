@@ -24,9 +24,9 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224er1';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261224er1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261224er1';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224e6c';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261224e6c';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261224e6c';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
