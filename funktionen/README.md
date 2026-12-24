@@ -117,6 +117,15 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 24.12.2026 · Lokales Sprachdiktat der Box (Commit `757cfff6`, yalnız kutu, varsayılan kapalı)
+
+- Neu `api-backend/ai/diktat-lokal.js`: `lokalesDiktatAktiv`, `wavSekunden`, `sendeImKutuNetz`, `transkribiereLokal`. Niye: sesi yalnız kutudaki `diktat` konteynerine gönderir; Azure'a kaçış yok. İlk kullanım: `api-backend/ai/router.js` → `lokalTranskribieren` (`POST /transkribieren`). `sendeImKutuNetz` haritada `calledBy: []` görünür ama ölü değildir: `transkribiereLokal`'in `fetchImpl` varsayılanıdır.
+- Neu `api-backend/ai/diktat-fachwoerter.js`: `gleicheFachwoerterAn`. Niye: yanlış duyulan tıbbi terimi listedeki yazıma çeker, her değişikliği `korrekturen` ile bildirir. İlk kullanım: `transkribiereLokal`.
+- Neu `module/diktat-wav.js`: `wandleInWav`, `kodiereWav`, `mischeMono`. Niye: tarayıcı kaydını 16 kHz mono PCM16 WAV yapar, sunucuda medya çözücü gerekmez. İlk kullanım: `module/diktat.js` → `startRecording`.
+- `module/diktat.js` içine `setzeDiktatLokal`, `verdrahteNotizDiktat`. Niye: not alanlarında mikrofon yalnız yerel modda. Nerede: `module/ki-client.js` (`notesTherapist`), `module/fussbefund.js` (`fbpNotiz`), `module/podologie-abrechnung.js` (`podBehNotizen`). Yeni not alanı = yeni kod değil, bu fonksiyona bir çağrı.
+- `onprem/lib-health.sh` içine `diktat_gewuenscht`, `diktat_zustand`, `diktat_abgleichen`. Niye: isteğe bağlı konteyneri `DIKTAT_LOKAL` anahtarına uydurur, güncellemeyi asla düşürmez. Nerede: `onprem/update.sh`, `onprem/diktat.sh`.
+- Kopya sanma: bulut yolu (`azureClient.js` `transcribe`) ile yerel yol bilerek ayrıdır · `abstand` (genel mesafe, sınırlı) ile `pii-mask.js` `levenshteinDist` (yalnız ≤1) farklı işler · `wavSekunden` (kaba süre) ile `onprem/diktat/wav.mjs` `leseWav` (tam biçim denetimi) ayrı image'lardadır; 185 sn sınırı ve 16 kHz iki tarafta ayrı yazılıdır, birlikte değiştirilir.
+
 ### 22.12.2026 · KI-Vorschau lesbar, Sende-Animation
 - Neu `module/sende-animation.js`: `sendeStil`, `sendeBuehneHtml`, `kiArbeitetText`. Niye: Aussehen des Vorschau-Dialogs und Animation während der KI-Übertragung (Brief, Umschlag, Stift, Häkchen); Knopf-Animation beim echten Mailversand. Nerede: `module/ki-vorschau-dialog.js`, `module/mail-ki.js`, `module/mail-entwurf.js`.
 - `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `leseTerminFelder` (dasselbe für `appointment-confirm-draft`), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. Nutzt `fokusHinein` aus `fokus-falle.js`, damit Tab nicht „Senden“ der E-Mail dahinter erreicht. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.
