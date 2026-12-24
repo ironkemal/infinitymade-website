@@ -48,7 +48,7 @@ export function abrechnungsPanel(v) {
   if (istKasse(v.rezeptart)) return 'abrechnung';
   return v.quelle === 'podologie' ? 'podologie-billing' : 'rechnungen';
 }
-const ABRECHNEN_TEXT = /** @type {Record<string, string>} */ ({ abrechnung: 'Zur Abrechnung', 'podologie-billing': 'Zu den Behandlungen', rechnungen: 'Zu den Rechnungen' });
+const ABRECHNEN_TEXT = /** @type {Record<string, string>} */ ({ abrechnung: 'Zur Abrechnung', 'podologie-billing': 'Zu den Behandlungen', rechnungen: 'Rechnung schreiben' });
 
 /**
  * Spätester Beginn — nur bei Kasse und nur, solange nicht begonnen wurde. Auch eine Befundung ist ein

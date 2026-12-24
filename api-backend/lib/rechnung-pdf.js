@@ -20,6 +20,7 @@ import PDFDocument from 'pdfkit';
  *   netto_einzelpreis?: unknown,
  *   quantity?: unknown,
  *   ust_satz?: unknown,
+ *   leistungsdaten?: string[] | null,
  * }} RechnungLineItemInput
  *
  * @typedef {{
@@ -28,6 +29,7 @@ import PDFDocument from 'pdfkit';
  *   netto_einzelpreis?: number,
  *   quantity: number,
  *   ust_satz?: unknown,
+ *   leistungsdaten?: string[],
  * }} RechnungLineSummary
  *
  * @typedef {{
@@ -148,6 +150,7 @@ export function zeilenZusammenfassen(lines) {
       groups.set(key, entry);
     }
     entry.quantity += parseFloat(String(l.quantity ?? '')) || 1;
+    if (l.leistungsdaten?.length) entry.leistungsdaten = [...new Set([...(entry.leistungsdaten || []), ...l.leistungsdaten])].sort();
   }
   return [...groups.values()];
 }
@@ -268,6 +271,9 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
     const titel = `${l.title}${Number(l.ust_satz) > 0 ? ` (${l.ust_satz} % USt)` : ''}`;
     const textBreite = (zeigePreise ? sp[2] : sp[2]) - sp[1] - 8;
     doc.text(String(i + 1), sp[0], y).text(titel, sp[1], y, { width: textBreite });
+    if ((l.leistungsdaten?.length || 0) > 1) {
+      doc.fontSize(8).text(`am ${l.leistungsdaten?.map(datumDE).join(', ')}`, sp[1], doc.y, { width: textBreite }).fontSize(9);
+    }
     const yEnde = doc.y;
     doc.text(`${l.quantity}×`, sp[2], y, { width: 60, align: 'right' });
     if (zeigePreise) {

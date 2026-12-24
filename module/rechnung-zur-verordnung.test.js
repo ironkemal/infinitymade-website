@@ -392,3 +392,19 @@ test('oeffneRechnung: lädt die Podo-Verordnung nach, bevor „vorhanden?" gefra
   assert.equal(res, 'neu');
   assert.deepEqual(reihenfolge, ['laden', 'vorhanden', 'vorbefuellen']);
 });
+
+test('Physio: Verordnung ist nach der Patientenwahl angehakt, erst nach dem Zeichnen der Liste', async () => {
+  const folge = []; const alt = globalThis.document;
+  const sel = { value: '', onchange: async () => { await null; folge.push('liste'); } };
+  globalThis.document = { getElementById: () => sel };
+  const k = { select: () => k, or: () => k, neq: () => k, order: () => k, limit: () => Promise.resolve({ data: [], error: null }) };
+  try {
+    const rxId = '11111111-1111-4111-8111-111111111111';
+    const res = await oeffneRechnungZurVerordnung({ rxId, leadId: 'lead-1' }, {
+      supabase: { from: () => k }, switchPanel() {}, async openInvEditor() {}, podVerordnungVorhanden: () => false,
+      verordnungVormerken: (id, _b, o) => { folge.push([id, o.auswahlMelden]); return true; }, toast: () => folge.push('toast'),
+    });
+    assert.equal(res, 'neu'); assert.equal(sel.value, 'lead-1');
+    assert.deepEqual(folge, ['liste', [rxId, true]]);
+  } finally { globalThis.document = alt; }
+});

@@ -153,7 +153,8 @@ export async function ladeRechnungZurVerordnung(supabase, rxId) {
  *
  * 1. Vorhandene Rechnung -> im Editor öffnen ('vorhanden')
  * 2. Podologische Verordnung -> über rechnungAusVerordnung() vorbefüllen ('neu')
- * 3. Sonst -> leeren Editor öffnen, Patient vorwählen und Hinweis ('leer')
+ * 3. Physio/Ergo/Logo -> Editor mit Patient und angehakter Verordnung ('neu'); ohne
+ *    abrechenbare Sitzung nur der Patient und ein Hinweis ('leer')
  *
  * @param {{ rxId: string, leadId?: string|null }} param0
  * @param {object} deps
@@ -167,6 +168,7 @@ export async function oeffneRechnungZurVerordnung({ rxId, leadId }, deps = {}) {
     rechnungAusVerordnung,
     podVerordnungVorhanden,
     ladePodVerordnung,
+    verordnungVormerken,
     toast,
   } = deps;
 
@@ -192,7 +194,10 @@ export async function oeffneRechnungZurVerordnung({ rxId, leadId }, deps = {}) {
     const sel = document.getElementById('invPatientSelect');
     if (sel && leadId != null) {
       sel.value = leadId;
-      sel.dispatchEvent(new Event('change'));
+      // Handler abwarten: er zeichnet die Verordnungsliste. Danach ist die Verordnung, von der man kommt,
+      // schon angehakt; die Leistungen stehen in der Rechnung (Praxisprobe 24.12.2026).
+      if (sel.onchange) await sel.onchange({ target: sel }); else sel.dispatchEvent(new Event('change'));
+      if (verordnungVormerken?.(rxId, null, { auswahlMelden: true })) return 'neu';
     }
   }
   if (toast) toast('Bitte im Editor die Verordnung auswählen und Leistungen ergänzen.', 'info');

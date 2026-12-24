@@ -80,6 +80,8 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
 
   const lines = aggregateInvLines(inv.line_items || []);
 
+  // Eine Position über mehrere Sitzungen nennt jeden Behandlungstag: Privatversicherung und Beihilfe
+  // gleichen die Termine einzeln ab (Praxisprobe 24.12.2026).
   // Leistungsdatum je Zeile nur, wenn es tatsächlich verschiedene Tage sind.
   // § 14 Abs. 4 Nr. 6 UStG verlangt den Zeitpunkt; steht bei jeder Zeile
   // derselbe Tag, trägt ihn die Kopfzeile und die Spalte wäre nur Wiederholung
@@ -95,7 +97,7 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
       <td>${i + 1}</td>
       <td>${escapeHtml(l.title || '')}${
         Number(l.ust_satz) > 0 ? ` <span style="font-size:11px;">(${l.ust_satz} % USt)</span>` : ''
-      }</td>
+      }${Array.isArray(l.leistungsdaten) && l.leistungsdaten.length > 1 ? `<div style="font-size:11px;">am ${l.leistungsdaten.map(x => escapeHtml(datumDE(x))).join(', ')}</div>` : ''}</td>
       ${zeigeDatum ? `<td class="num">${l.leistungsdatum ? datumDE(l.leistungsdatum) : '—'}</td>` : ''}
       <td class="num">${l.quantity || 1}×</td>
       ${zeigePreise ? `<td class="num">${formatEur(l.netto_einzelpreis ?? l.unit_price ?? 0)}${l.netto_einzelpreis == null ? '' : ' netto'}</td>

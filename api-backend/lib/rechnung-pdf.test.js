@@ -74,3 +74,10 @@ test('baueMimeNachricht: Anhang als multipart, kein Header-Einschleusen über Ze
   assert.match(raw, /filename="Rechnung.pdf"/);
   assert.ok(!/\r\nBcc:/i.test(raw));
 });
+
+test('zeilenZusammenfassen: Behandlungstage bleiben je Position erhalten', () => {
+  const z = (/** @type {string} */ tag) => ({ title: 'KG', unit_price: 29.63, quantity: 1, leistungsdaten: [tag] });
+  const [zeile] = zeilenZusammenfassen([z('2026-12-22'), z('2026-12-15'), z('2026-12-15')]);
+  assert.deepEqual([zeile.quantity, zeile.leistungsdaten], [3, ['2026-12-15', '2026-12-22']]);
+  assert.equal('leistungsdaten' in zeilenZusammenfassen([{ title: 'KG', unit_price: 1 }])[0], false);
+});

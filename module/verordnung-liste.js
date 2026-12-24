@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261224ph2';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261224ph3';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -16,13 +16,13 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261223kd1';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261224ph3';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261224ph1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261224ph2';
+import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261224ph3';
 import { planeOffeneTermine } from './verordnung-serie.js?v=20261223kd1';
 
 /**
@@ -219,7 +219,11 @@ async function ausfuehren(akt) {
   if (!v || !_ctx) return;
   if (akt === 'oeffnen') { oeffneVoll(); el('vordDetailClose')?.focus({ preventScroll: true }); }
   else if (akt === 'akte') _ctx.oeffneAkte?.(v.leadId);
-  else if (akt === 'abrechnung') _ctx.wechsle?.(abrechnungsPanel(v));
+  else if (akt === 'abrechnung') {
+    const ziel = abrechnungsPanel(v);
+    if (ziel === 'rechnungen' && _ctx.schreibeRechnung) await _ctx.schreibeRechnung(v.id, v.leadId);
+    else _ctx.wechsle?.(ziel);
+  }
   else if (akt === 'status') oeffneStatusDialogFuer(v.id, { supabase: _ctx.supabase }).catch((err) => console.error('[verordnung-liste] Status:', err.message));
   else if (akt === 'termine') {
     const knopf = /** @type {HTMLButtonElement | null} */ (el('vordKurz')?.querySelector('[data-ga-akt="termine"]'));

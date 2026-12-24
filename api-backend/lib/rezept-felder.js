@@ -436,6 +436,31 @@ export function ermittleGueltigBis(computed) {
   return computed?.gueltig_bis || computed?.latest_start_date || null;
 }
 
+/** Befunde, die für jede Verordnungsart gelten; alles andere prüft Kassenrecht. */
+const GILT_IMMER = new Set(['INVALID_INPUT', 'ANZAHL_REQUIRED', 'AUSSTELLUNGSDATUM_INVALID', 'START_BEFORE_AUSSTELLUNG']);
+
+/**
+ * Prüfergebnis passend zur Verordnungsart. Diagnosegruppe, Höchstmenge, Beginnfrist und Zuzahlung
+ * stehen in der Heilmittel-Richtlinie und gelten nur für die Kasse. Die Maske blendet die
+ * Diagnosegruppe bei Privat, Selbstzahler und BG aus; bis 24.12.2026 machte ihr Fehlen jede solche
+ * Verordnung zum Dauer-Entwurf (keine Serie, keine Sitzung, keine Rechnung).
+ * BG behält das Fristdatum als Anzeige: die DGUV-Quelle dazu fehlt noch (gkv-302 22.12.2026).
+ *
+ * @template {{ok: boolean, blockers?: Array<{code: string, msg: string}>, warnings?: Array<{code: string, msg: string}>, computed?: any}} V
+ * @param {V} validation
+ * @param {{rezeptart?: ?string, anzahl?: unknown}} rx
+ * @returns {V}
+ */
+export function pruefungNachArt(validation, { rezeptart, anzahl }) {
+  if (hatGesetzlicheZuzahlung({ rezeptart })) return validation;
+  const blockers = (validation.blockers || []).filter(b => GILT_IMMER.has(b.code));
+  // Der Kassenprüfer bricht bei fehlender Diagnosegruppe ab, bevor er die Menge ansieht.
+  if (!(Number(anzahl) > 0) && !blockers.some(b => b.code === 'ANZAHL_REQUIRED')) blockers.push({ code: 'ANZAHL_REQUIRED', msg: 'Anzahl der Behandlungseinheiten fehlt.' });
+  const computed = { ...(validation.computed || {}), zuzahlung_required: false, zuzahlung_percent: null, zuzahlung_eur_per_blatt: null, max_sessions: null };
+  if (rezeptart !== 'bg') Object.assign(computed, { latest_start_date: null, gueltig_bis: null });
+  return { ...validation, ok: blockers.length === 0, blockers, warnings: (validation.warnings || []).filter(w => GILT_IMMER.has(w.code)), computed };
+}
+
 /** Warnungen, die nur eine Bedingung in Erinnerung rufen. Sie lassen sich in
  *  der Maske durch keine Eingabe ausräumen — würden sie die Verordnung zum
  *  Entwurf machen, käme sie aus diesem Stand nie wieder heraus. */

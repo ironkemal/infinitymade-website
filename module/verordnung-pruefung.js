@@ -428,10 +428,12 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // bei dringlichem Behandlungsbedarf 14. Wird die Frist versäumt, verliert
   // die Verordnung ihre Gültigkeit (Abs. 2).
   const ausst = vo?.ausstellungsdatum;
+  // Privat und Selbstzahler: § 15 gilt nicht. BG bleibt vorerst drin, bis die DGUV-Quelle vorliegt.
+  const ohneFrist = ['privat', 'selbstzahler'].includes(String(vo?.rezeptart ?? '').trim().toLowerCase());
   if (istIsoDatum(ausst)) {
     geprueft.push('Fristen');
     const tage = vo?.dringend ? BEHANDLUNGSBEGINN_TAGE.dringend : BEHANDLUNGSBEGINN_TAGE.normal;
-    const frist = behandlungsbeginnFrist(ausst, !!vo?.dringend);
+    const frist = ohneFrist ? null : behandlungsbeginnFrist(ausst, !!vo?.dringend);
 
     if (ausst > heute) {
       melde(SCHWERE.blocker, 'AUSSTELLUNG_ZUKUNFT',

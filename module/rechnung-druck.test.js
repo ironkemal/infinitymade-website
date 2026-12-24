@@ -11,3 +11,12 @@ for (const [name,inv,preise] of [
   assert.equal(r,preise);assert.equal(nodes.get('invvThEinzel').style.display,preise?'':'none');
   assert.equal(nodes.get('invvTotal').textContent,String(inv.total_patient||0));
 });
+
+test('Behandlungstage: jede Position mit mehreren Sitzungen nennt ihre Tage', () => {
+  const nodes=new Map(); global.document={getElementById:id=>{if(!nodes.has(id)) nodes.set(id,{style:{},textContent:'',innerHTML:''});return nodes.get(id);}};
+  const deps={formatEur:n=>String(n),escapeHtml:s=>s,aggregateInvLines:x=>x};
+  fuelleBelegPositionen({invoice_type:'privat',line_items:[{title:'KG',quantity:2,unit_price:1,leistungsdaten:['2026-12-15','2026-12-22']}]},deps);
+  assert.match(nodes.get('invvLineBody').innerHTML,/am 15\.12\.2026, 22\.12\.2026/);
+  fuelleBelegPositionen({invoice_type:'privat',line_items:[{title:'KG',quantity:1,unit_price:1,leistungsdaten:['2026-12-15']}]},deps);
+  assert.doesNotMatch(nodes.get('invvLineBody').innerHTML,/am 15/);
+});

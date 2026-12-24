@@ -65,7 +65,7 @@ import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { PHYSIO_POSITIONS } from './billing/codes/physio_positions.js';
-import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
@@ -2687,7 +2687,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
       is_lhb_bvb: !!rezept.is_lhb_bvb,
       patient_geburtsdatum: dob
     };
-    const validation = validateRezept(rezeptForValidator);
+    const validation = pruefungNachArt(validateRezept(rezeptForValidator), { rezeptart: artFelder.rezeptart, anzahl: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten });
 
     const rezeptTyp = rezept.is_blanko ? 'blanko' : (rezept.is_lhb_bvb ? 'lhb_bvb' : 'standard');
     const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
@@ -2925,7 +2925,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       is_lhb_bvb: !!rezept.is_lhb_bvb,
       patient_geburtsdatum: patient.geburtsdatum
     };
-    const validation = validateRezept(rezeptForValidator);
+    let validation = validateRezept(rezeptForValidator);
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept);
@@ -2935,6 +2935,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     try {
       artFelder = artFelderAusRezept(rezept, { neu: false });
       const wirksameArt = artFelder.rezeptart ?? (['kassen', 'privat', 'selbstzahler', 'bg'].includes(bestehend.rezeptart) ? bestehend.rezeptart : 'kassen');
+      validation = pruefungNachArt(validation, { rezeptart: wirksameArt, anzahl: rezept.anzahl_einheiten ?? (rezept.heilmittel_items || []).reduce((n, i) => n + (Number(i?.einheiten) || 0), 0) });
       bgFelder = bgFelderAusRezept(rezept, { art: wirksameArt, explicitArt: artFelder.rezeptart !== undefined });
     } catch (e) { return res.status(400).json({ error: e.message }); }
     let statusZuruecksetzen = false;

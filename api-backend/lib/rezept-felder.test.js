@@ -17,6 +17,7 @@ import {
   ermittleGueltigBis,
   behandlungsbeginnFuerPatch,
   entwurfStand,
+  pruefungNachArt,
 } from './rezept-felder.js';
 
 test('behandlungsbeginnFuerPatch: leeres Feld löscht den Altsystem-Beginn nicht (H2)', () => {
@@ -592,4 +593,21 @@ test('entwurfStand mit dem echten Validator: Kind, Schulter und Langfristbedarf 
     assert.ok(validation.warnings.some(w => w.code === code), `${name}: ${code} erwartet, war ${validation.warnings.map(w => w.code)}`);
     assert.deepEqual(entwurfStand({ validation }), { entwurf: false, gruende: [] }, name);
   }
+});
+
+// Praxisprobe 24.12.2026: Privat ohne Diagnosegruppe blieb für immer Entwurf.
+test('pruefungNachArt: Kassenregeln machen Privat, Selbstzahler und BG nicht zum Entwurf', () => {
+  const roh = { ok: false, warnings: [{ code: 'OVER_HOECHSTMENGE', msg: 'x' }], blockers: [{ code: 'DG_UNKNOWN', msg: 'fehlt' }], computed: { latest_start_date: '2026-11-30', zuzahlung_required: true } };
+  for (const rezeptart of ['privat', 'selbstzahler', 'bg']) {
+    const v = pruefungNachArt(roh, { rezeptart, anzahl: 6 });
+    assert.equal(entwurfStand({ validation: v }).entwurf, false, rezeptart);
+    assert.equal(v.computed.zuzahlung_required, false);
+    assert.equal(v.computed.latest_start_date, rezeptart === 'bg' ? '2026-11-30' : null);
+  }
+  for (const rezeptart of ['kassen', null, 'gkv']) assert.equal(pruefungNachArt(roh, { rezeptart, anzahl: 6 }), roh);
+});
+test('pruefungNachArt: fehlende Menge und Beginn vor Ausstellung bleiben auch bei Privat offen', () => {
+  assert.equal(entwurfStand({ validation: pruefungNachArt({ ok: true, blockers: [], warnings: [] }, { rezeptart: 'privat', anzahl: null }) }).entwurf, true);
+  const v = pruefungNachArt({ ok: false, blockers: [{ code: 'START_BEFORE_AUSSTELLUNG', msg: 'x' }], warnings: [] }, { rezeptart: 'privat', anzahl: 6 });
+  assert.deepEqual([v.ok, v.blockers.length], [false, 1]);
 });
