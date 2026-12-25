@@ -13,6 +13,11 @@ async function seite({ breite = 1440, rolle, leer, hash = '', lang = 'de' } = {}
   await c.route('**/*', (r) => {
     const u = new URL(r.request().url());
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (/\/cockpit\/kunden\/[0-9a-f-]+/.test(u.pathname)) {
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-methods': '*' } });
+      const m = u.pathname.match(/zugaenge\/z1\/(.+)$/); if (m) { (c.aktionen ||= []).push(m[1]); return r.fulfill({ headers: cors, json: { ok: true } }); }
+      return r.fulfill({ headers: cors, json: { zugaenge: [{ id: 'z1', email: 'jan@ahorn.example', name: '<b>Jan</b>', status: 'aktiv', selbst_registriert_at: '2026-12-20T10:00:00Z', vertrag_frei: (c.aktionen || []).at(-1) === 'vertrag-freigeben', passwort_at: null }], rechnungen: [], dokumente: [], kuendigungen: [] } });
+    }
     if (u.origin !== server.basis) return r.fulfill({ headers: cors, json: /demo-bookings/.test(u.pathname) ? { ok: true, bookings: [{ id: 'b1', name: 'Jan Ahorn', email: 'jan@ahorn.example', company: 'Podologie Ahorn', booking_date: new Date(Date.now() + 864e5).toISOString().slice(0, 10), booking_time: '14:00' }] } : { ok: true, customers: [], praxen: [], items: [], zugaenge: [], rechnungen: [], dokumente: [], kuendigungen: [] } });
     if (u.pathname.endsWith('/vendor/supabase-js.js')) return r.fulfill({ contentType: 'text/javascript', body: fixture });
     return r.continue();
@@ -98,6 +103,14 @@ const faelle = [
     await p.click('#modalBack .btn-primary'); await p.waitForSelector('#ktKarte h2:has-text("Praxis Linde")');
     assert.equal((await db(p, 'ops_customers')).length, 7);
   }],
+  ['Kostenloses Konto: in der Liste erkennbar, Vertrag gibt nur der Gründer frei', { hash: '#kontakte' }, async (p) => {
+    await p.click('.lk-zeile:has-text("Ahorn Podologie")'); await p.click('[data-nein]'); await p.waitForSelector('.lk-zeile:has-text("Ahorn Podologie"):has-text("· Konto")'); await p.click('[data-tab="kundenbereich"]'); await p.waitForSelector('#ktInhalt:has-text("sieht keinen Vertrag")'); assert.match(await p.innerText('#ktInhalt'), /<b>Jan<\/b>/);
+    await p.click('[data-kb="z-vertrag"]'); await p.click('#modalBack .btn-primary'); await p.waitForFunction(() => !document.querySelector('#ktInhalt').innerText.includes('sieht keinen Vertrag'));
+    assert.deepEqual(p.context().aktionen, ['vertrag-freigeben']);
+  }],
+  ['Kostenloses Konto: der Vertrieb sieht den Freigabeknopf nicht', { rolle: 'sales', hash: '#kontakte' }, async (p) => {
+    await p.click('.lk-zeile:has-text("Ahorn Podologie")'); await p.click('[data-nein]'); await p.waitForSelector('.lk-zeile:has-text("Ahorn Podologie"):has-text("· Konto")'); await p.click('[data-tab="kundenbereich"]'); await p.waitForSelector('#ktInhalt:has-text("sieht keinen Vertrag")'); assert.equal(await p.locator('[data-kb="z-vertrag"]').count(), 0);
+  }],
   ['Ticket lesen und Status ändern', { hash: '#posteingang' }, async (p) => {
     await p.click('.lk-zeile:has-text("Podologie Eiche")'); await p.waitForSelector('#peInhalt:has-text("leeres Blatt")');
     assert.equal(await p.locator('.ck-drawer-back').count(), 0);
@@ -121,7 +134,8 @@ const faelle = [
     for (const v of ['cockpit', 'kontakte', 'posteingang', 'calendar', 'growth', 'todo', 'ausgaben', 'ki-costs', 'wissen', 'decisions', 'files', 'team', 'ekip', 'boxes', 'praxen']) { await gehe(p, v); await p.waitForTimeout(250); const roh = await p.evaluate(() => document.body.innerText.match(/\b(?:kt|pe|hm|crm|cust|page|tab|nav|home|tkt|cal|kb|ki|box|prx|gr|team|ek|common|ob|q)\.[a-z][\w.]+/g)); assert.equal(roh, null, `${v}: ${roh}`); }
   }],
 ];
-await Promise.all([0, 1, 2, 3].map(async (n) => { for (let i = n; i < faelle.length; i += 4) await pruefe(...faelle[i]); }));
+const bahnen = Number(process.env.BAHNEN) || 4; // BAHNEN=1, wenn der Speicher knapp ist
+await Promise.all([...Array(bahnen).keys()].map(async (n) => { for (let i = n; i < faelle.length; i += bahnen) await pruefe(...faelle[i]); }));
 console.log(`${gut}/${faelle.length} bestanden`);
 await browser.close(); await (server.stop?.() || server.ende?.() || server.close?.());
 process.exit(schlecht.length ? 1 : 0);

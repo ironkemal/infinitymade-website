@@ -64,11 +64,46 @@ create or replace function public.ops_namens_schluessel(p text) returns text lan
       'ergotherapie','ergo','logopaedie','logo','heilmittel','therapie','therapiezentrum','zentrum','fusspflege','medizinische','gmbh','gbr','ug','ohg','inh','inhaber','inhaberin','dr','med','herr','frau')) t;
 $$;
 
-create or replace function public.ops_anfrage_eingang(p jsonb) returns text
+-- Kontakt finden oder anlegen und den Eingang festhalten. Aufrufer: Formulare (ops_anfrage_eingang) und bestätigtes Konto (ops_konto_bestaetigen,
+-- schema-konto.sql). Beide prüfen vorher selbst Missbrauch und Mengen.
+create or replace function public.ops_kontakt_aufnehmen(p jsonb, out kunde uuid, out neu boolean)
 language plpgsql security definer set search_path = '' as $$
 declare
   v_mail text := lower(btrim(p->>'email')); v_name text := btrim(p->>'name'); v_praxis text := nullif(btrim(p->>'praxis'), '');
-  v_art text := p->>'art'; v_ids uuid[]; v_kunde uuid; v_vorschlag uuid; v_neu boolean := false; v_id uuid; v_k1 text; v_k2 text;
+  v_art text := p->>'art'; v_ids uuid[]; v_vorschlag uuid; v_id uuid; v_k1 text; v_k2 text;
+begin
+  neu := false;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('ekip:' || v_mail)); -- dieselbe Sperre wie ekip.aday_kaydet
+  select array_agg(id order by created_at desc) into v_ids from public.ops_customers c
+   where lower(btrim(c.contact_email)) = v_mail or v_mail = any (c.weitere_emails)
+      or exists (select 1 from public.ops_kunden_zugaenge z where z.customer_id = c.id and z.email = v_mail);
+  kunde := v_ids[1]; v_vorschlag := v_ids[2];
+  if kunde is null then
+    v_k1 := public.ops_namens_schluessel(v_praxis); v_k2 := public.ops_namens_schluessel(v_name);
+    select c.id into v_vorschlag from public.ops_customers c
+     where (v_k1 <> '' and public.ops_namens_schluessel(c.display_name) = v_k1)
+        or (v_k2 like '% %' and v_k2 in (public.ops_namens_schluessel(c.contact_name), public.ops_namens_schluessel(c.display_name)))
+     order by c.updated_at desc limit 1;
+    insert into public.ops_customers (display_name, contact_name, contact_email, fachbereich, lifecycle_stage, deployment_mode, setup_variant, lead_source, herkunft, next_followup_at)
+    values (coalesce(v_praxis, v_name), v_name, v_mail, p->>'fachbereich', case when v_art = 'termin' then 'demo' else 'lead' end, 'box', 'kutu_cloud', 'website',
+            nullif(concat_ws(' · ', p->>'seite', p->>'kampagne'), ''), (now() at time zone 'Europe/Berlin')::date + 1)
+    returning id into kunde;
+    neu := true;
+  end if;
+
+  insert into public.ops_anfragen (customer_id, vorschlag_customer_id, art, name, email, praxis, fachbereich, nachricht, text_zurueckgehalten, seite, kampagne, gefunden_ueber, termin_am)
+  values (kunde, v_vorschlag, v_art, v_name, v_mail, v_praxis, p->>'fachbereich', nullif(btrim(p->>'nachricht'), ''), coalesce((p->>'text_zurueckgehalten')::boolean, false),
+          p->>'seite', p->>'kampagne', p->>'gefunden_ueber', (p->>'termin_am')::timestamptz)
+  returning id into v_id;
+  insert into public.ops_activities (customer_id, kind, direction, summary, extern_ref, created_by)
+  values (kunde, case when v_art = 'termin' then 'demo' when v_art = 'konto' then 'notiz' else 'email' end, 'ein',
+          case v_art when 'termin' then 'Termin auf praxura.de gebucht' when 'vormerkung' then 'Auf praxura.de vorgemerkt' when 'konto' then 'Kostenloses Konto angelegt' else 'Kontaktformular auf praxura.de' end,
+          'web:' || v_id, null);
+end $$;
+
+create or replace function public.ops_anfrage_eingang(p jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_mail text := lower(btrim(p->>'email')); v_neu boolean;
 begin
   if v_mail !~ '^[a-z0-9._+''-]+@[a-z0-9.-]+\.[a-z]{2,}$' then raise exception 'email'; end if;
   delete from public.ops_pow_verbrauch where laeuft_ab < now();
@@ -78,33 +113,7 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('web:anfragen'));
   if (select count(*) from public.ops_anfragen where created_at > now() - interval '1 hour') >= 60 then return 'voll'; end if;
   if (select count(*) from public.ops_anfragen where email = v_mail and created_at > now() - interval '1 hour') >= 3 then return 'voll'; end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('ekip:' || v_mail)); -- dieselbe Sperre wie ekip.aday_kaydet
-
-  select array_agg(id order by created_at desc) into v_ids from public.ops_customers c
-   where lower(btrim(c.contact_email)) = v_mail or v_mail = any (c.weitere_emails)
-      or exists (select 1 from public.ops_kunden_zugaenge z where z.customer_id = c.id and z.email = v_mail);
-  v_kunde := v_ids[1]; v_vorschlag := v_ids[2];
-  if v_kunde is null then
-    v_k1 := public.ops_namens_schluessel(v_praxis); v_k2 := public.ops_namens_schluessel(v_name);
-    select c.id into v_vorschlag from public.ops_customers c
-     where (v_k1 <> '' and public.ops_namens_schluessel(c.display_name) = v_k1)
-        or (v_k2 like '% %' and v_k2 in (public.ops_namens_schluessel(c.contact_name), public.ops_namens_schluessel(c.display_name)))
-     order by c.updated_at desc limit 1;
-    insert into public.ops_customers (display_name, contact_name, contact_email, fachbereich, lifecycle_stage, deployment_mode, setup_variant, lead_source, herkunft, next_followup_at)
-    values (coalesce(v_praxis, v_name), v_name, v_mail, p->>'fachbereich', case when v_art = 'termin' then 'demo' else 'lead' end, 'box', 'kutu_cloud', 'website',
-            nullif(concat_ws(' · ', p->>'seite', p->>'kampagne'), ''), (now() at time zone 'Europe/Berlin')::date + 1)
-    returning id into v_kunde;
-    v_neu := true;
-  end if;
-
-  insert into public.ops_anfragen (customer_id, vorschlag_customer_id, art, name, email, praxis, fachbereich, nachricht, text_zurueckgehalten, seite, kampagne, gefunden_ueber, termin_am)
-  values (v_kunde, v_vorschlag, v_art, v_name, v_mail, v_praxis, p->>'fachbereich', nullif(btrim(p->>'nachricht'), ''), coalesce((p->>'text_zurueckgehalten')::boolean, false),
-          p->>'seite', p->>'kampagne', p->>'gefunden_ueber', (p->>'termin_am')::timestamptz)
-  returning id into v_id;
-  insert into public.ops_activities (customer_id, kind, direction, summary, extern_ref, created_by)
-  values (v_kunde, case when v_art = 'termin' then 'demo' else 'email' end, 'ein',
-          case v_art when 'termin' then 'Termin auf praxura.de gebucht' when 'vormerkung' then 'Auf praxura.de vorgemerkt' when 'konto' then 'Kostenloses Konto angelegt' else 'Kontaktformular auf praxura.de' end,
-          'web:' || v_id, null);
+  select a.neu into v_neu from public.ops_kontakt_aufnehmen(p) a;
   return case when v_neu then 'neu' else 'bekannt' end;
 end $$;
 
@@ -122,7 +131,7 @@ begin
   update public.ops_anfragen set vorschlag_customer_id = null where id = p_id;
 end $$;
 
--- Quelle geht in Ziel auf und wird gelöscht. Wer Vertrag, Rechnung, Box oder Zugang hat, ist nie Quelle: dann andersherum zusammenführen.
+-- Quelle geht in Ziel auf und wird gelöscht. Wer Vertrag, Rechnung, Box oder freigegebenen Zugang hat, ist nie Quelle: dann andersherum zusammenführen.
 create or replace function public.ops_kontakte_zusammenfuehren(p_ziel uuid, p_quelle uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare z public.ops_customers; q public.ops_customers; v_mails text[];
@@ -136,7 +145,7 @@ begin
   if q.lifecycle_stage in ('onboarding','aktiv','risiko','gekuendigt') or q.avv_signed or q.vertrag_uebergabe_am is not null or q.box_name is not null or q.box_id is not null or q.tenant_id is not null
      or exists (select 1 from public.ops_kunden_rechnungen where customer_id = q.id) or exists (select 1 from public.ops_kunden_dokumente where customer_id = q.id)
      or exists (select 1 from public.ops_kunden_kuendigungen where customer_id = q.id) or exists (select 1 from public.ops_customer_billing where customer_id = q.id)
-     or exists (select 1 from public.ops_kunden_zugaenge where customer_id = q.id)
+     or exists (select 1 from public.ops_kunden_zugaenge where customer_id = q.id and vertrag_frei)
      or exists (select 1 from public.ops_customer_quotes where customer_id = q.id and status not in ('entwurf','gesendet','abgelehnt','verfallen'))
   then raise exception 'QUELLE_HAT_VERTRAG' using errcode = '22023'; end if;
 
@@ -148,6 +157,9 @@ begin
   update public.ops_customer_quotes set customer_id = z.id where customer_id = q.id;
   update public.ops_ekip_kayitlar set kunde = z.id where kunde = q.id;
   update public.ops_kunden_log set customer_id = z.id where customer_id = q.id;
+  -- Ein kostenloses Konto zieht mit um, sieht beim neuen Kontakt aber nichts, bis ein Gründer den Vertrag freigibt (guvenlik).
+  delete from public.ops_kunden_sitzungen where zugang_id in (select id from public.ops_kunden_zugaenge where customer_id = q.id);
+  update public.ops_kunden_zugaenge set customer_id = z.id, vertrag_frei = false where customer_id = q.id;
   delete from public.ops_customers where id = q.id;
 
   select coalesce(array_agg(distinct m), '{}') into v_mails
@@ -165,6 +177,7 @@ begin
   insert into public.ops_activities (customer_id, kind, summary) values (z.id, 'notiz', 'Zwei Kontakte zusammengeführt');
 end $$;
 
+revoke execute on function public.ops_kontakt_aufnehmen(jsonb) from public, anon, authenticated, service_role;
 revoke execute on function public.ops_anfrage_eingang(jsonb), public.ops_anfrage_erledigt(uuid, boolean), public.ops_anfrage_vorschlag_verwerfen(uuid),
   public.ops_kontakte_zusammenfuehren(uuid, uuid), public.ops_namens_schluessel(text) from public, anon, authenticated;
 grant execute on function public.ops_anfrage_eingang(jsonb) to service_role;

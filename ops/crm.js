@@ -1,8 +1,8 @@
 // Praxura Cockpit — Vertriebskern: Leads, Kontaktverlauf, Stufen, Wiedervorlage.
 // Genutzt von kontakte.js, posteingang.js, cockpit-home.js (Heute), cmdk.js (Schnellerfassung).
 // Daten: ops_customers (+ Vertriebsfelder) und ops_activities — schema-crm.sql.
-import { sb, state, $, esc, toast, fail, openModal, memberById } from './app.js?v=20261225a';
-import { t, getLang } from './i18n.js?v=20261225a';
+import { sb, state, $, esc, toast, fail, openModal, memberById } from './app.js?v=20261225b';
+import { t, getLang } from './i18n.js?v=20261225b';
 
 export const PIPE_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv'];
 export const ALL_STAGES = ['lead', 'demo', 'angebot', 'onboarding', 'aktiv', 'risiko', 'gekuendigt', 'verloren'];

@@ -1,9 +1,9 @@
 // Praxura Cockpit — Ticketkarte im Posteingang: Verlauf, Antwort, Status. Die Liste zeichnet posteingang.js.
-import { sb, state, $, esc, toast, fail, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261225a';
-import { t } from './i18n.js?v=20261225a';
-import { cockpitApi } from './cockpit-api.js?v=20261225a';
-import { oeffneKontakt } from './crm.js?v=20261225a';
-import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261225a';
+import { sb, state, $, esc, toast, fail, fmtDateTime, openModal, confirmDialog, showView, memberById, myRole } from './app.js?v=20261225b';
+import { t } from './i18n.js?v=20261225b';
+import { cockpitApi } from './cockpit-api.js?v=20261225b';
+import { oeffneKontakt } from './crm.js?v=20261225b';
+import { planAnfrageHtml, bindePlanAnfrage } from './plan-anfrage.js?v=20261225b';
 
 const STATUSES = ['neu', 'in_arbeit', 'wartet', 'geloest'];
 const PRIORITIES = ['kritisch', 'hoch', 'normal', 'niedrig'];

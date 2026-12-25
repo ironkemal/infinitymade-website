@@ -55,16 +55,16 @@ function fakeOps(uhr = () => new Date()) {
 }
 
 async function aufbau() {
-  const stand = { rolle: 'founder', mailFehler: false, mailAn: true, jetzt: new Date('2027-03-01T10:00:00Z') };
+  const stand = { rolle: 'founder', mailFehler: false, mailAn: true, kontoAn: true, jetzt: new Date('2027-03-01T10:00:00Z') };
   const ops = fakeOps(() => stand.jetzt);
   /** @type {any[]} */ const mails = [];
   const A = randomUUID(), B = randomUUID(), hash = await hashePasswort('richtig-langes-passwort');
   ops.t.ops_customers = [A, B].map((id, i) => ({ id, display_name: `Praxis ${'AB'[i]}`, box_name: `box-${i}`, contact_email: `alt${i}@example.invalid`, staff_count: 2, notes: 'GEHEIM', special_notes: 'GEHEIM', lifecycle_stage: 'risiko', vertrag_uebergabe_am: '2027-02-10' }));
   ops.t.ops_customer_billing = [{ customer_id: A, paket: 'praxis', billing_cycle: 'monthly', sepa_mandate_ref: 'M-1', sepa_mandate_signed_at: '2027-02-01', iban_hint: 'DE00 1234 5678', notes: 'GEHEIM' }];
-  ops.t.ops_kunden_zugaenge = [A, B].map((id, i) => ({ id: randomUUID(), customer_id: id, email: `${'ab'[i]}@example.invalid`, name: `Person ${'AB'[i]}`, status: 'aktiv', passwort_hash: hash, fehlversuche: 0, gesperrt_bis: null }));
+  ops.t.ops_kunden_zugaenge = [A, B].map((id, i) => ({ id: randomUUID(), customer_id: id, email: `${'ab'[i]}@example.invalid`, name: `Person ${'AB'[i]}`, status: 'aktiv', vertrag_frei: true, passwort_hash: hash, fehlversuche: 0, gesperrt_bis: null }));
   const mail = async (/** @type {any} */ m) => { if (stand.mailFehler) throw Object.assign(new Error(`SMTP ${m.an}`), { code: 'EAUTH' }); mails.push(m); return true; };
   const app = express();
-  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, powGeheimnis: () => GEHEIM, mailAn: () => stand.mailAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
+  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, powGeheimnis: () => GEHEIM, mailAn: () => stand.mailAn, kontoAn: () => stand.kontoAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
   app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1', role: stand.rolle }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
   const server = app.listen(0); await new Promise((ok) => server.once('listening', ok));
   const port = /** @type {any} */ (server.address()).port;
@@ -300,4 +300,97 @@ test('Anfrage von der Website: Rechenaufgabe, Mailprüfung, Patientendaten nie i
   assert.equal(netzMail('A.B+c@Praxis-Linde.DE'), 'a.b+c@praxis-linde.de');
   assert.equal(kampagneAus('https://fremd.example/?utm_source=x', BASIS), null);
   assert.equal(kampagneAus(`${BASIS}/`, BASIS), null);
+});
+
+/** Die Funktionen aus ops/schema-konto.sql im Speicher (gegen die echte Datenbank am 25.12.2026 mit Rollback geprüft). @param {any} u */
+function kontoDb(u) {
+  /** @type {any[]} */ const reg = (u.ops.t.ops_kunden_registrierungen = []);
+  const alt = u.ops.rpc, jetzt = () => u.stand.jetzt.toISOString();
+  u.ops.rpc = async (/** @type {string} */ n, /** @type {any} */ a) => {
+    const ok = (/** @type {any} */ data) => ({ data, error: null }), z = u.ops.t.ops_kunden_zugaenge;
+    if (n === 'ops_konto_beginnen') {
+      if (reg.filter((r) => r.email === a.p.email).length >= 2 || z.some((/** @type {any} */ x) => x.email === a.p.email)) return ok(null);
+      const r = { id: randomUUID(), versuche: 0, passwort_hash: null, ...a.p }; reg.push(r); return ok(r.id);
+    }
+    const r = reg.find((x) => x.token_hash === a.p_token_hash && x.gueltig_bis > jetzt() && x.passwort_hash);
+    if (n === 'ops_konto_versuch') return ok(r && r.versuche < 5 ? (r.versuche++, r.passwort_hash) : null);
+    if (n === 'ops_konto_bestaetigen') {
+      if (!r || z.some((/** @type {any} */ x) => x.email === r.email)) return ok(null);
+      const neu = { id: randomUUID(), customer_id: u.A, email: r.email, name: r.name, passwort_hash: r.passwort_hash, status: 'aktiv', vertrag_frei: false, selbst_registriert_at: jetzt(), fragen_at: null, fehlversuche: 0, gesperrt_bis: null };
+      z.push(neu); r.gueltig_bis = jetzt(); return ok(neu.id);
+    }
+    if (n === 'ops_konto_fragen') { u.fragen = a.p; z.find((/** @type {any} */ x) => x.id === a.p_zugang).fragen_at = jetzt(); return ok(null); }
+    return alt(n, a);
+  };
+  const loese = () => { const a = stelleAufgabe({ geheimnis: GEHEIM, max: 200, jetzt: u.stand.jetzt.getTime() }); let n = 0; while (createHash('sha256').update(a.salt + n).digest('hex') !== a.challenge) n++; return Buffer.from(JSON.stringify({ ...a, number: n })).toString('base64'); };
+  const anlegen = async (/** @type {any} */ b = {}, kopf = {}) => { const r = await u.ruf('POST', '/api/kunden/konto', { kopf, body: { name: 'Eva Linde', praxis: 'Podologie Linde', email: 'eva@linde.de', passwort: 'ein-langes-passwort', unternehmer: true, pow: loese(), ...b } }); await new Promise((ok) => setTimeout(ok, 400)); return r; };
+  const token = (i = u.mails.length - 1) => u.mails[i].aktion.href.split('#bestaetigen=')[1];
+  const bestaetige = (/** @type {string} */ t, passwort = 'ein-langes-passwort') => u.ruf('POST', '/api/kunden/konto-bestaetigen', { body: { token: t, passwort } });
+  return { reg, anlegen, token, bestaetige };
+}
+
+test('Kostenloses Konto: erst Link UND Passwort öffnen es, danach sieht es keinen Vertrag', async () => {
+  const u = await aufbau(), k = kontoDb(u);
+  try {
+    assert.deepEqual((await k.anlegen({}, { Referer: `${BASIS}/kundenbereich?utm_source=linkedin` })).json, { ok: true });
+    assert.equal(k.reg[0].kampagne, 'linkedin');
+    assert.deepEqual([u.mails.length, u.mails[0].an, u.mails[0].betreff], [1, 'eva@linde.de', 'Bitte bestätigen Sie Ihre E-Mail-Adresse']);
+    assert.doesNotMatch(JSON.stringify(u.mails[0]), /Eva|Podologie/, 'die Adresse kann jemand anderem gehören');
+    assert.ok(!JSON.stringify(k.reg).includes(k.token()) && !JSON.stringify(k.reg).includes('ein-langes'), 'nur Hashes in der Datenbank');
+    assert.equal(u.ops.t.ops_kunden_zugaenge.length, 2, 'vor der Bestätigung gibt es keinen Zugang');
+    assert.equal((await u.ruf('POST', '/api/kunden/login', { body: { email: 'eva@linde.de', passwort: 'ein-langes-passwort' } })).status, 401);
+
+    const falsch = await k.bestaetige(k.token(), 'fremdes-passwort-123');
+    assert.deepEqual([falsch.status, falsch.json.error, u.ops.t.ops_kunden_zugaenge.length], [403, 'PASSWORT_FALSCH', 2]);
+    const gut = await k.bestaetige(k.token());
+    assert.equal(gut.status, 200);
+    assert.equal((await k.bestaetige(k.token())).status, 400, 'der Link gilt nur einmal');
+    const cookie = String(gut.kopf.get('set-cookie')).split(';')[0];
+
+    u.ops.t.ops_kunden_rechnungen = [{ id: randomUUID(), customer_id: u.A, rechnungs_nr: 'R-9', storage_path: `${u.A}/x.pdf`, ausgeblendet_am: null }];
+    const fremdesTicket = { id: randomUUID(), customer_id: u.A, source: 'portal', contact_email: 'a@example.invalid', subject: 'FREMD', status: 'neu', created_at: '2027' };
+    u.ops.t.ops_tickets = [fremdesTicket];
+    const wege = [['GET', '/ich'], ['PATCH', '/kontakt'], ['GET', '/rechnungen'], ['GET', `/rechnungen/${u.ops.t.ops_kunden_rechnungen[0].id}/pdf`], ['GET', '/dokumente'], ['GET', `/dokumente/${randomUUID()}/pdf`], ['GET', '/tickets'], ['GET', `/tickets/${fremdesTicket.id}`], ['POST', '/tickets'], ['POST', `/tickets/${fremdesTicket.id}/nachrichten`], ['POST', '/kuendigung']];
+    for (const [m, w] of wege) assert.deepEqual([(await u.ruf(m, `/api/kunden${w}`, { cookie, ...(m === 'GET' ? {} : { body: { art: 'ordentlich', betreff: 'x', nachricht: 'y', ort: 'Köln' } }) })).text], ['{"error":"KEIN_VERTRAG"}'], w);
+    assert.equal(u.ops.t.ops_kunden_kuendigungen, undefined);
+    assert.deepEqual((await u.ruf('GET', '/api/kunden/sitzung', { cookie })).json, { person: { name: 'Eva Linde', email: 'eva@linde.de' }, vertragFrei: false, fragenOffen: true });
+
+    assert.deepEqual((await u.ruf('POST', '/api/kunden/fragen', { cookie, body: { fachbereich: 'podologie', personen: '6-10', software: 'Papier', telefon: '0221 / 12 <b>' } })).json, { ok: true });
+    assert.deepEqual(u.fragen, { fachbereich: 'podologie', personen: null, software: 'Papier', telefon: '0221 / 12', text: 'Personen: 6 bis 10\nBisheriges Programm: Papier\nTelefon: 0221 / 12' });
+    assert.equal((await u.ruf('GET', '/api/kunden/sitzung', { cookie })).json.fragenOffen, false);
+
+    // Freigabe: nur Gründer; fremde Tickets derselben Praxis bleiben auch danach zu.
+    const zid = u.ops.t.ops_kunden_zugaenge[2].id, weg = `/api/cockpit/kunden/${u.A}/zugaenge`;
+    assert.equal((await u.ruf('POST', weg, { body: { email: 'eva@linde.de', name: 'Eva' } })).json.error, 'SCHON_ZUGANG');
+    u.stand.rolle = 'sales'; assert.equal((await u.ruf('POST', `${weg}/${zid}/vertrag-freigeben`)).status, 403);
+    assert.equal((await u.ruf('POST', weg, { body: { email: 'vom-vertrieb@linde.de', name: 'V' } })).status, 201);
+    assert.equal(u.ops.t.ops_kunden_zugaenge[3].vertrag_frei, false, 'Einladung vom Vertrieb gibt den Vertrag nicht frei');
+    u.stand.rolle = 'founder'; assert.equal((await u.ruf('POST', `${weg}/${zid}/vertrag-freigeben`)).status, 200);
+    assert.equal((await u.ruf('GET', '/api/kunden/rechnungen', { cookie })).json.rechnungen.length, 1);
+    assert.equal((await u.ruf('GET', `/api/kunden/tickets/${fremdesTicket.id}`, { cookie })).status, 404);
+    assert.doesNotMatch((await u.ruf('GET', '/api/kunden/tickets', { cookie })).text, /FREMD/);
+    await u.ruf('POST', `${weg}/${zid}/vertrag-zuruecknehmen`); assert.equal((await u.ruf('GET', '/api/kunden/ich', { cookie })).status, 403);
+  } finally { u.zu(); }
+});
+
+test('Kostenloses Konto: gleiche Antwort für bekannte Adressen, höchstens zwei Mails, fünf Versuche, Schalter', async () => {
+  const u = await aufbau(), k = kontoDb(u);
+  u.ops.t.ops_kunden_zugaenge[0].email = 'da@linde.de';
+  try {
+    const neu = await k.anlegen(), bekannt = await k.anlegen({ email: 'da@linde.de' });
+    assert.deepEqual([neu.status, neu.text], [bekannt.status, bekannt.text]);
+    assert.equal(u.mails.length, 1);
+    await k.anlegen(); await k.anlegen(); assert.equal(u.mails.length, 2, 'die dritte Mail an dieselbe Adresse geht nicht raus');
+    for (const b of [{ email: 'x1,opfer@linde.de' }, { passwort: 'kurz' }, { unternehmer: false }, { praxis: '' }, { pow: '' }]) assert.equal((await k.anlegen(b)).status, 400, JSON.stringify(b));
+    assert.equal((await k.anlegen({}, { Origin: 'https://fremd.example' })).status, 403);
+    assert.deepEqual([(await k.anlegen({ webseite: 'spam', email: 'spam@linde.de' })).status, k.reg.length, u.mails.length], [200, 2, 2]);
+    for (let i = 0; i < 5; i++) assert.equal((await k.bestaetige(k.token(0), 'geraten-geraten')).status, 403);
+    assert.equal((await k.bestaetige(k.token(0))).status, 400, 'nach fünf Versuchen hilft auch das richtige Passwort nicht');
+    u.stand.jetzt = new Date('2027-03-02T10:00:01Z');
+    assert.equal((await k.bestaetige(k.token(1))).status, 400, 'nach 24 Stunden abgelaufen');
+    assert.equal((await u.ruf('GET', '/api/kunden/konto')).json.offen, true);
+    u.stand.mailAn = false; assert.equal((await u.ruf('GET', '/api/kunden/konto')).json.offen, false, 'ohne Mailversand kein Konto');
+    u.stand.mailAn = true; u.stand.kontoAn = false;
+    assert.deepEqual([(await u.ruf('GET', '/api/kunden/konto')).json.offen, (await k.anlegen({ email: 'neu@linde.de' })).status], [false, 404]);
+  } finally { u.zu(); }
 });

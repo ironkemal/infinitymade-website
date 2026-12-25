@@ -1,9 +1,9 @@
 // Praxura Cockpit — Tab „Kundenbereich“ in der Praxis-Schublade (founder, sales).
 // Zugänge einladen/sperren, Rechnungen und Dokumente ablegen, Kündigungen bearbeiten.
 // Alles über /api/cockpit/kunden/* (api-backend/kundenbereich/betreiber.js), nie direkt auf die Tabellen.
-import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261225a';
-import { t } from './i18n.js?v=20261225a';
-import { cockpitFetch } from './cockpit-api.js?v=20261225a';
+import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261225b';
+import { t } from './i18n.js?v=20261225b';
+import { cockpitFetch } from './cockpit-api.js?v=20261225b';
 
 const MAX_PDF = 5 * 1024 * 1024;
 const euro = (cent) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cent / 100);
@@ -72,9 +72,10 @@ export async function mountKundenbereich(el, crm) {
   const kuendigungsZeile = (k) => zeile(`${t(`kb.kart.${k.art}`)} · ${t(`kb.kst.${k.status}`)}`,
     [`${t('kb.received')} ${fmtDateTime(k.eingegangen_at)} (${k.absender_name}, ${k.absender_email})`, `${t('kb.end')} ${k.berechnetes_ende ? fmtDate(k.berechnetes_ende) : t('kb.endOpen')}`, k.mail_gesendet_at ? '' : t('kb.noConfirm'), k.grund ? `${t('kb.reason')}: ${k.grund}` : ''].filter(Boolean).join(' · '),
     k.status === 'eingegangen' ? btn('k-fertig', k.id, t('kb.markDone'), 'btn-primary') + btn('k-weiter', k.id, t('kb.continued')) : '');
-  const zugangsZeile = (z) => zeile(`${z.name} · ${z.email}`, [t(`kb.st.${z.status}`), z.letzter_login_at && `${t('kb.lastLogin')} ${fmtDateTime(z.letzter_login_at)}`, z.passwort_at && `${t('kb.pwSet')} ${fmtDateTime(z.passwort_at)}`].filter(Boolean).join(' · '),
-    z.status === 'gesperrt' ? btn('z-frei', z.id, t('kb.unlock')) : (z.status === 'eingeladen' ? btn('z-einladen', z.id, t('kb.reinvite')) : '')
-      + mehr((z.status === 'aktiv' && myRole() === 'founder' ? btn('z-link', z.id, t('kb.resetLink')) : '') + btn('z-sperren', z.id, t('kb.lock'), 'btn-danger')));
+  const gruender = myRole() === 'founder';
+  const zugangsZeile = (z) => zeile(`${z.name} · ${z.email}`, [t(`kb.st.${z.status}`), z.selbst_registriert_at && t('kb.self'), z.vertrag_frei ? '' : t('kb.noContract'), z.letzter_login_at && `${t('kb.lastLogin')} ${fmtDateTime(z.letzter_login_at)}`, z.passwort_at && `${t('kb.pwSet')} ${fmtDateTime(z.passwort_at)}`].filter(Boolean).join(' · '),
+    z.status === 'gesperrt' ? btn('z-frei', z.id, t('kb.unlock')) : (z.status === 'eingeladen' ? btn('z-einladen', z.id, t('kb.reinvite')) : gruender && !z.vertrag_frei ? btn('z-vertrag', z.id, t('kb.release')) : '')
+      + mehr((z.status === 'eingeladen' && gruender && !z.vertrag_frei ? btn('z-vertrag', z.id, t('kb.release')) : '') + (gruender && z.vertrag_frei ? btn('z-vertrag-zu', z.id, t('kb.unrelease')) : '') + (z.status === 'aktiv' && gruender ? btn('z-link', z.id, t('kb.resetLink')) : '') + btn('z-sperren', z.id, t('kb.lock'), 'btn-danger')));
   const rechnungsZeile = (x) => {
     const storno = x.art === 'storno', offen = !storno && x.status === 'offen';
     const zu = storno && rechnungen.find((r) => r.id === x.storno_zu);
@@ -114,6 +115,8 @@ export async function mountKundenbereich(el, crm) {
     'z-einladen': (id) => sende(`/zugaenge/${id}/erneut-einladen`, 'POST', {}, 'kb.invited'),
     'z-frei': (id) => sende(`/zugaenge/${id}/freigeben`, 'POST'),
     'z-sperren': (id) => dialog(t('kb.lockTitle', { name: person(id).name }), `<p>${esc(t('kb.lockHint'))}</p>`, t('kb.lock'), () => sende(`/zugaenge/${id}/sperren`, 'POST'), 'danger'),
+    'z-vertrag': (id) => dialog(t('kb.release'), `<p>${esc(t('kb.releaseHint', person(id)))}</p>`, t('kb.release'), () => sende(`/zugaenge/${id}/vertrag-freigeben`, 'POST')),
+    'z-vertrag-zu': (id) => sende(`/zugaenge/${id}/vertrag-zuruecknehmen`, 'POST'),
     'z-link': (id) => dialog(t('kb.resetLink'), `<p>${esc(t('kb.resetHint', person(id)))}</p>`, t('kb.resetGo'), () => sende(`/zugaenge/${id}/passwort-link`, 'POST', {}, 'kb.resetSent')),
     'r-neu': () => rechnungDialog(null),
     'r-storno': (id) => rechnungDialog(rechnungen.find((x) => x.id === id)),

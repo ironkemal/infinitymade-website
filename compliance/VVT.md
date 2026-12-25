@@ -236,14 +236,28 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Feld | Inhalt |
 |---|---|
 | Zweck | Selbstbedienung für Geschäftskunden: Vertrag, Rechnungen, Dokumente, Support, Kündigung; Missbrauchsschutz |
-| Betroffene | Praxisinhaber*innen, benannte Ansprechpersonen |
-| Daten | Wie Datenschutzerklärung „Kundenbereich“. Keine Patientendaten, keine vollständige IBAN, keine IP im Aktionsprotokoll |
+| Betroffene | Praxisinhaber*innen, benannte Ansprechpersonen; Interessenten mit kostenlosem Konto (gebaut 25.12.2026, noch ausgeschaltet: `ops/SETUP.md`, „Kostenloses Konto einschalten“) |
+| Daten | Wie Datenschutzerklärung „Kundenbereich“. Kostenloses Konto: Name, Praxisname, E-Mail, Passwort-Hash, freiwillig Fachbereich, Personenzahl, bisheriges Programm, Telefon; Stand der angenommenen Nutzungsbedingungen. Keine Patientendaten, keine vollständige IBAN, keine IP im Aktionsprotokoll |
 | Rechtsgrundlage | Art. 6 Abs. 1 lit. b, c (§ 147 AO, § 14b UStG), f DSGVO |
 | Empfänger | Supabase (Ops-Projekt, eu-west-3), Hetzner, Vercel, GoDaddy (Mail). Intern Rollen founder/sales, Tickets auch tech/support |
 | Drittland | Speicherung EU; Zugriff aus Singapur/USA möglich, SCC (Vercel/GoDaddy zusätzlich DPF, Nachweis offen) |
-| Löschung | Sitzungen +7 Tage · Einmal-Links +30 Tage · Protokoll 12 Monate (täglicher Job `ops-kundenbereich-aufraeumen`) · Zugang spätestens 6 Monate nach Vertragsende · Rechnungen 8 Jahre · Verträge, Mandate, Kündigungen 6 Jahre · Tickets 3 Jahre |
+| Löschung | Sitzungen +7 Tage · Einmal-Links +30 Tage · Protokoll 12 Monate (täglicher Job `ops-kundenbereich-aufraeumen`) · Zugang spätestens 6 Monate nach Vertragsende · Kostenloses Konto: unbestätigt 7 Tage, ungenutzt 12 Monate nach letzter Anmeldung (Job `ops-konten-aufraeumen`) · Rechnungen 8 Jahre · Verträge, Mandate, Kündigungen 6 Jahre · Tickets 3 Jahre |
 | TOM | scrypt, HttpOnly/Secure/SameSite=Strict, Einmal-Token (nur Hash), Kontosperre, Kundenfilter aus der Sitzung, RLS ohne Browserzugriff, privater Speicher, Patientendaten-Sperre im Freitext |
 | DSFA | Nicht erforderlich: keine besonderen Kategorien, keine systematische Bewertung |
+
+## Verarbeitung 15a — Interessenten (Verantwortlicher)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Anfragen über Formulare und Terminbuchung auf praxura.de beantworten, Anschlussfragen, Vertragsanbahnung, Auswertung der Werbewege in Summe |
+| Betroffene | Personen, die über praxura.de schreiben, sich vormerken oder einen Termin buchen |
+| Daten | Name, Praxis, E-Mail, Fachbereich, Nachricht, Formular, Kampagnenkennung des Links (aus dem HTTP-Referer), freiwillig „Wie aufmerksam geworden“. Texte mit erkennbaren Gesundheitsangaben werden nicht gespeichert, sie bleiben im Postfach. Kein Zugriff auf das Endgerät (§ 25 TDDDG) |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b, sonst lit. f DSGVO; Widerspruch gegen die Auswertung jederzeit |
+| Empfänger | Supabase (Ops-Projekt, eu-west-3), Hetzner, Vercel, GoDaddy (Mail). Intern alle Cockpit-Rollen |
+| Drittland | Wie Verarbeitung 15 |
+| Löschung | 24 Monate nach letztem Kontakt ohne Vertrag (täglicher Job `ops-interessenten-aufraeumen`). ⚠️ Offen: `demo_bookings` in der Produkt-Datenbank hat noch keine Frist |
+| TOM | Rechenaufgabe statt Captcha, Mengengrenzen in der Datenbank, das Formular ändert nie einen bestehenden Kontakt, RLS |
+| DSFA | Nicht erforderlich |
 
 ## Verarbeitung 16 — Geschäftliche E-Mails und Büroaufgaben mit KI-Unterstützung (Verantwortlicher)
 

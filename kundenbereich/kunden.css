@@ -40,3 +40,10 @@
 @media (max-width: 640px) { .kb-nav { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; } .kb-nav button { padding: 0 .3rem; } .kb-kopf { gap: .6rem; } .kb-kopf .kb-btn { padding: 0 .9rem; margin-left: auto; flex: none; } .kb-ort { min-width: 0; font-size: .9rem; } }
 @media (max-width: 480px) { .kb dl { grid-template-columns: 1fr; gap: 0; } .kb dd { margin-bottom: .7rem; } .kb-zeile .kb-btn { width: 100%; } }
 @media print { .kb-kopf button, .kb-nav, .kb-fuss, .kb-meldung, .kb-zeile { display: none !important; } }
+.kb-klein { font-size: .9rem; } .kb-abstand { margin-top: 1.4rem; }
+.kb .kb-frage { margin: 0 0 1.5rem; } .kb .kb-frage legend { margin-bottom: .6rem; }
+.kb-pillen { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kb .kb-pille { position: relative; margin: 0; font-weight: 400; cursor: pointer; } .kb .kb-pille input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kb-pille span { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 1.05rem; border: 1px solid var(--ink-quiet); border-radius: 999px; }
+.kb-pille input:checked + span { background: var(--emerald-deep); border-color: var(--emerald-deep); color: var(--bg-card); } .kb-pille input:focus-visible + span { outline: 3px solid var(--bronze); outline-offset: 2px; }
+.kb .kb-inhalt:focus-visible { outline: none; }

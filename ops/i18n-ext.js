@@ -1,6 +1,6 @@
 // Praxura Cockpit — Texte für Shell, Heute, Pipeline, Marketing, Befehlspalette (04.12.2026).
 // Ergänzt i18n.js; OVERRIDE ersetzt einzelne bestehende Bezeichnungen der neuen Navigation.
-import { extendDict, overrideDict } from './i18n.js?v=20261225a';
+import { extendDict, overrideDict } from './i18n.js?v=20261225b';
 
 const DE = {
   // Kundenbereich (kundenbereich.js)
@@ -91,6 +91,7 @@ const DE = {
   'kb.f.type': 'Art',
   'kb.f.title': 'Titel',
   'kb.err': 'Das hat nicht geklappt',
+  'kb.release': 'Vertrag freigeben', 'kb.unrelease': 'Vertrag wieder verbergen', 'kb.releaseHint': '{name} ({email}) sieht danach Vertrag, Rechnungen und Dokumente dieser Praxis und kann kündigen. Nur freigeben, wenn die Person dazu berechtigt ist.', 'kb.self': 'selbst angelegt', 'kb.noContract': 'sieht keinen Vertrag', 'kb.err.SCHON_ZUGANG': 'Diese Person hat schon ein Konto. Unten bei den Zugängen den Vertrag freigeben.',
   'kb.err.EMAIL_VERGEBEN': 'Diese E-Mail-Adresse hat schon einen Zugang.',
   'kb.err.EMAIL_UNGUELTIG': 'Bitte die E-Mail-Adresse prüfen.',
   'kb.err.NUMMER_VERGEBEN': 'Diese Rechnungsnummer gibt es schon.',
@@ -236,6 +237,7 @@ const TR = {
   'kb.f.type': 'Tür',
   'kb.f.title': 'Başlık',
   'kb.err': 'Olmadı',
+  'kb.release': 'Sözleşmeyi aç', 'kb.unrelease': 'Sözleşmeyi tekrar gizle', 'kb.releaseHint': '{name} ({email}) bundan sonra bu işletmenin sözleşmesini, faturalarını ve belgelerini görür, sözleşmeyi feshedebilir. Yalnız yetkili kişiye açın.', 'kb.self': 'kendi açtı', 'kb.noContract': 'sözleşme görmüyor', 'kb.err.SCHON_ZUGANG': 'Bu kişinin zaten hesabı var. Aşağıdaki girişlerden sözleşmeyi açın.',
   'kb.err.EMAIL_VERGEBEN': 'Bu e-postanın zaten girişi var.',
   'kb.err.EMAIL_UNGUELTIG': 'E-postayı kontrol edin.',
   'kb.err.NUMMER_VERGEBEN': 'Bu fatura numarası var.',
@@ -381,6 +383,7 @@ const EN = {
   'kb.f.type': 'Type',
   'kb.f.title': 'Title',
   'kb.err': 'That did not work',
+  'kb.release': 'Release contract', 'kb.unrelease': 'Hide contract again', 'kb.releaseHint': '{name} ({email}) will see this practice\'s contract, invoices and documents and can cancel. Only release if the person is entitled to it.', 'kb.self': 'signed up themselves', 'kb.noContract': 'sees no contract', 'kb.err.SCHON_ZUGANG': 'This person already has an account. Release the contract in the access list below.',
   'kb.err.EMAIL_VERGEBEN': 'This email already has access.',
   'kb.err.EMAIL_UNGUELTIG': 'Please check the email address.',
   'kb.err.NUMMER_VERGEBEN': 'This invoice number exists already.',

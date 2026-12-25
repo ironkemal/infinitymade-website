@@ -1,9 +1,9 @@
 // Praxura Cockpit — Praxen: Plan, Grenzen, Einrichtungsstand und Standortverwaltung.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
-import { $, esc, toast, openModal, myRole } from './app.js?v=20261225a';
-import { t, onLangChange, extendDict } from './i18n.js?v=20261225a';
-import { cockpitFetch } from './cockpit-api.js?v=20261225a';
-import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261225a';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261225b';
+import { t, onLangChange, extendDict } from './i18n.js?v=20261225b';
+import { cockpitFetch } from './cockpit-api.js?v=20261225b';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261225b';
 
 const DE = {
   'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.ex.plusUnl': 'Erhöht die Grenze um eine Person. Bei „unbegrenzt“ zuerst eine Zahl eintragen.', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',

@@ -1,14 +1,15 @@
 // Praxura Cockpit — Seite „Kontakte“: eine Liste für alle Personen und Praxen, rechts die Karte mit allem dazu.
 // Reiter der Karte (Daten, Vertrag, Einrichtung, Konto) zeichnet customers.js; hier liegen Liste, Kopf, Verlauf und Zusammenführen.
-import { sb, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261225a';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261225a';
+import { sb, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261225b';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261225b';
 import {
   ALL_STAGES, ACT_ICON, icon, relDay, relTime, followupState, todayIso, addDays, activityText, fachText,
   loadActivities, logActivity, updateCustomer, setStage, openLeadModal, openLogModal, openLostModal, onCrmChange, emitCrmChange,
-} from './crm.js?v=20261225a';
-import { bindeAnsicht, ladeKontakte, kontaktZeilen, reiterFuer, zeichneTab } from './customers.js?v=20261225a';
+} from './crm.js?v=20261225b';
+import { bindeAnsicht, ladeKontakte, kontaktZeilen, reiterFuer, zeichneTab } from './customers.js?v=20261225b';
 
 extendDict('de', {
+  'kt.konto': 'Konto',
   'kt.s.interessenten': 'Interessenten', 'kt.s.kunden': 'Kunden', 'kt.s.ehemalige': 'Ehemalige', 'kt.search': 'Name, Ort, E-Mail', 'kt.new': 'Neuer Kontakt',
   'kt.none.interessenten': 'Noch keine Interessenten. Wer auf praxura.de schreibt oder einen Termin bucht, steht hier von selbst.', 'kt.none.kunden': 'Noch keine Kunden.', 'kt.none.ehemalige': 'Niemand.', 'kt.nohit': 'Kein Treffer.', 'kt.pick': 'Links jemanden auswählen.',
   'kt.back': 'Liste', 'kt.tab.log': 'Verlauf', 'kt.next': 'Nächster Schritt', 'kt.next.none': 'Nichts geplant', 'kt.done': 'Erledigt', 'kt.stage': 'Stand', 'kt.accept': 'Vertrag angenommen', 'kt.log': 'Kontakt eintragen',
@@ -16,6 +17,7 @@ extendDict('de', {
   'kt.merge.title': 'Mit wem ist {name} dieselbe Person?', 'kt.merge.hint': 'Verlauf und Nachrichten wandern zum ausgewählten Kontakt. Das lässt sich nicht rückgängig machen.', 'kt.merge.go': 'Zusammenführen', 'kt.withheld': 'Text mit Gesundheitsangaben: steht nur in der E-Mail.', 'kt.origin': 'Herkunft',
 });
 extendDict('tr', {
+  'kt.konto': 'Hesap',
   'kt.s.interessenten': 'İlgilenenler', 'kt.s.kunden': 'Müşteriler', 'kt.s.ehemalige': 'Eskiler', 'kt.search': 'İsim, şehir, e-posta', 'kt.new': 'Yeni kişi',
   'kt.none.interessenten': 'Henüz kimse yok. praxura.de’den yazan ya da randevu alan herkes buraya kendiliğinden düşer.', 'kt.none.kunden': 'Henüz müşteri yok.', 'kt.none.ehemalige': 'Kimse yok.', 'kt.nohit': 'Sonuç yok.', 'kt.pick': 'Soldan birini seç.',
   'kt.back': 'Liste', 'kt.tab.log': 'Geçmiş', 'kt.next': 'Sıradaki adım', 'kt.next.none': 'Planlı bir şey yok', 'kt.done': 'Tamam', 'kt.stage': 'Durum', 'kt.accept': 'Sözleşme kabul edildi', 'kt.log': 'Görüşme ekle',
@@ -23,6 +25,7 @@ extendDict('tr', {
   'kt.merge.title': '{name} kiminle aynı kişi?', 'kt.merge.hint': 'Geçmiş ve mesajlar seçilen kişiye taşınır. Geri alınamaz.', 'kt.merge.go': 'Birleştir', 'kt.withheld': 'Sağlık bilgisi içeren metin yalnız e-postada duruyor.', 'kt.origin': 'Nereden geldi',
 });
 extendDict('en', {
+  'kt.konto': 'Account',
   'kt.s.interessenten': 'Leads', 'kt.s.kunden': 'Customers', 'kt.s.ehemalige': 'Former', 'kt.search': 'Name, city, email', 'kt.new': 'New contact',
   'kt.none.interessenten': 'No leads yet. Anyone who writes or books on praxura.de appears here automatically.', 'kt.none.kunden': 'No customers yet.', 'kt.none.ehemalige': 'Nobody.', 'kt.nohit': 'No match.', 'kt.pick': 'Pick someone on the left.',
   'kt.back': 'List', 'kt.tab.log': 'History', 'kt.next': 'Next step', 'kt.next.none': 'Nothing planned', 'kt.done': 'Done', 'kt.stage': 'Status', 'kt.accept': 'Contract accepted', 'kt.log': 'Log contact',
@@ -113,10 +116,11 @@ function zeichneListe() {
   const liste = gefiltert();
   el.innerHTML = liste.length ? liste.map((r) => {
     const fu = followupState(r.crm);
+    const konto = anfragen.some((a) => a.customer_id === r.key && a.art === 'konto');
     const frage = anfragen.some((a) => a.customer_id === r.key && a.vorschlag_customer_id);
     return `<button type="button" class="lk-zeile ${r.key === ui.wahl ? 'is-on' : ''}" data-id="${esc(r.key)}" ${r.key === ui.wahl ? 'aria-current="true"' : ''}>
       <span class="lk-oben"><strong>${esc(r.displayName)}</strong>${fu ? `<span class="fu-chip fu-${fu}">${esc(relDay(r.crm.next_followup_at))}</span>` : ''}</span>
-      <span class="lk-unten"><span>${esc([r.crm.contact_name, r.crm.address_city].filter(Boolean).join(' · ') || r.crm.contact_email || '')}</span>${frage ? `<span class="fu-chip fu-today">${esc(t('kt.same'))}</span>` : `<span class="lk-stand"><i class="dot st-${esc(r.lifecycleStage)}"></i>${esc(t('cust.stage.' + r.lifecycleStage))}</span>`}</span></button>`;
+      <span class="lk-unten"><span>${esc([r.crm.contact_name, r.crm.address_city].filter(Boolean).join(' · ') || r.crm.contact_email || '')}</span>${frage ? `<span class="fu-chip fu-today">${esc(t('kt.same'))}</span>` : `<span class="lk-stand"><i class="dot st-${esc(r.lifecycleStage)}"></i>${esc(t('cust.stage.' + r.lifecycleStage))}${konto ? ` · ${esc(t('kt.konto'))}` : ''}</span>`}</span></button>`;
   }).join('') : `<p class="empty">${esc(ui.suche.trim() ? t('kt.nohit') : t('kt.none.' + ui.sicht))}</p>`;
 }
 

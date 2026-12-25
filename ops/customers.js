@@ -1,16 +1,16 @@
 // Praxura Cockpit — Reiter der Kontaktkarte (Daten, Einrichtung, Vertrag, Konto) samt Speichern. Liste und Kopf: kontakte.js.
-import { sb, state, $, esc, toast, fail, fmtDate, openModal, confirmDialog, myRole } from './app.js?v=20261225a';
-import { t, extendDict } from './i18n.js?v=20261225a';
-import { SOURCES } from './crm.js?v=20261225a';
-import { mountKundenbereich } from './kundenbereich.js?v=20261225a';
-import { paketOptionen, paketFeld } from './pakete.js?v=20261225a';
+import { sb, state, $, esc, toast, fail, fmtDate, openModal, confirmDialog, myRole } from './app.js?v=20261225b';
+import { t, extendDict } from './i18n.js?v=20261225b';
+import { SOURCES } from './crm.js?v=20261225b';
+import { mountKundenbereich } from './kundenbereich.js?v=20261225b';
+import { paketOptionen, paketFeld } from './pakete.js?v=20261225b';
 import {
   getCustomers,
   currentMonthUtc,
   createTrialAccount,
   sendPasswordReset,
   extendTrial,
-} from './cockpit-api.js?v=20261225a';
+} from './cockpit-api.js?v=20261225b';
 import {
   SETUP_VARIANTS,
   STEP_STATUSES,
@@ -19,12 +19,12 @@ import {
   readGateFieldValue,
   validateStepGate,
   computeFlowProgress,
-} from './onboarding-tree.js?v=20261225a';
+} from './onboarding-tree.js?v=20261225b';
 import {
   openQuoteModal,
   openPriceCatalogModal,
   calcQuotePreview,
-} from './quotes.js?v=20261225a';
+} from './quotes.js?v=20261225b';
 
 extendDict('de', { 'kt.tab.setup': 'Einrichtung', 'kt.tab.contract': 'Vertrag', 'kt.tab.quote': 'Angebot', 'kt.tab.data': 'Daten', 'kt.moreMail': 'Weitere E-Mail', 'kt.software': 'Bisheriges Programm', 'kt.dates': 'Fristen', 'kt.tech': 'Technik', 'kt.testkonto': 'Testkonto', 'kt.merge': 'Zusammenführen …' });
 extendDict('tr', { 'kt.tab.setup': 'Kurulum', 'kt.tab.contract': 'Sözleşme', 'kt.tab.quote': 'Teklif', 'kt.tab.data': 'Bilgiler', 'kt.moreMail': 'Diğer e-posta', 'kt.software': 'Şimdiki programı', 'kt.dates': 'Tarihler', 'kt.tech': 'Teknik', 'kt.testkonto': 'Test hesabı', 'kt.merge': 'Birleştir …' });

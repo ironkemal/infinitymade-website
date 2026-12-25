@@ -186,6 +186,7 @@ Marketing und Firma an einem Ort. Neue Teile:
 | `schema-anfragen.sql` | `ops_anfragen`, Zuordnung nach E-Mail, Vorschlag bei ähnlichem Namen, Zusammenführen, Löschfristen; live seit 25.12.2026 |
 | `kundenbereich.js` | Kontaktkarte → **Kundenbereich**: Zugänge, Rechnungen, Dokumente, Kündigungen (nur über `/api/cockpit/kunden/*`) |
 | `schema-kundenbereich.sql` | `ops_kunden_*` (7 Tabellen), `ops_customers.vertrag_uebergabe_am`, Speicher `kunden-dokumente`, Löschjob; live seit 23.12.2026 |
+| `schema-konto.sql` | Kostenloses Konto: `ops_kunden_registrierungen`, RPCs `ops_konto_*`, Löschjob (unbestätigt 7 Tage, ungenutzt 12 Monate); live seit 25.12.2026, Anmeldung noch ausgeschaltet |
 | `ekip.js` | **KI-Ekip**: Stand des internen Assistenten, Vorgänge, Eingriffe von Hand (nur founder) |
 | `ekip-ajan.js` | Seite je Rolle: Postfach (Eingang, Entwurf, Gesendet mit Vergleich), Kennzahlen und Ergebnisse der Rolle |
 | `schema-ekip.sql` | `ops_ekip_durum`, `ops_ekip_kayitlar` (Kopie, Texte 30 Tage), `ops_ekip_komutlar`, RPC `ops_ekip_komut_ver`, Löschjob; Gegenstück im Repo des Assistenten; live seit 23.12.2026, der Assistent selbst läuft noch nicht |
@@ -195,6 +196,18 @@ Marketing und Firma an einem Ort. Neue Teile:
 | `i18n-ext.js` | Texte DE/TR/EN der neuen Teile |
 | `fonts/` | IBM Plex Sans/Mono lokal (OFL, `fonts/OFL-IBM-Plex.txt`) — kein CDN |
 | `schema-crm.sql` | `ops_activities`, `ops_content`, Vertriebsfelder + Stufen `angebot`/`verloren` an `ops_customers` |
+
+### Kostenloses Konto einschalten
+
+Alles ist fertig, aber der Schalter `KUNDEN_KONTO` am Backend steht auf AUS. Einschalten (`KUNDEN_KONTO=an`) erst, wenn beides stimmt (legal-de 25.12.2026):
+
+1. Die Website läuft auf dem eigenen Server **oder** Vercel ist im Tarif Pro (der kostenlose Tarif hat keinen Vertrag zur Auftragsverarbeitung).
+2. Der Vertrag zur Auftragsverarbeitung mit dem Mailhosting liegt vor. Außerdem muss das Backend Mails senden können (`SMTP_HOST`), sonst bleibt der Schalter wirkungslos.
+
+Am selben Tag in `datenschutz.html`, Karte „Kundenbereich“, diesen Absatz ergänzen: „**Kostenloses Konto:** Wir verarbeiten Name, Praxisname, E-Mail-Adresse, Passwort (nur als Hashwert) und freiwillige Angaben (Fachbereich, Personenzahl, bisheriges Programm, Telefon), um das Konto bereitzustellen und Ihr Interesse an Praxura zu bearbeiten (Art. 6 Abs. 1 lit. b, sonst lit. f DSGVO). Nicht bestätigte Konten löschen wir nach 7 Tagen, ungenutzte 12 Monate nach der letzten Anmeldung. Auf Wunsch löschen wir das Konto früher.“
+
+Danach einmal echt durchspielen: Konto anlegen, Mail bestätigen, im Cockpit als Interessent mit „Konto“ sehen. Direkter Link zum Formular: `/kundenbereich#konto`.
+Vertrag und Rechnungen sieht ein Konto erst, wenn ein Gründer in der Kontaktkarte „Vertrag freigeben“ klickt.
 
 **Sieben Seiten** (`PAGES` in `app.js`): Heute · Kontakte · Posteingang · Kalender · Aufgaben · Finanzen · Wissen, dazu Einstellungen über den eigenen
 Namen. Ähnliches kommt als Reiter auf eine vorhandene Seite, nicht als neuer Menüpunkt. Durchklicken mit erfundenen Daten:

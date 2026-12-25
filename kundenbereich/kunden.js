@@ -33,11 +33,13 @@ const FEHLER = {
   DATEI_NICHT_ABRUFBAR: 'Die Datei lässt sich gerade nicht laden. Bitte versuchen Sie es später erneut.',
   EINGABE_UNGUELTIG: 'Bitte füllen Sie alle Felder aus und prüfen Sie die Länge der Texte.',
   FELD_UNGUELTIG: 'Bitte füllen Sie alle Felder aus.',
+  UNTERNEHMER_FEHLT: 'Bitte bestätigen Sie, dass Sie für eine Praxis handeln.',
+  UEBERLASTET: 'Gerade ist viel los. Bitte versuchen Sie es in einer Minute erneut.',
 };
 const fehlertext = (e) => FEHLER[e?.code] || 'Das hat nicht geklappt. Bitte versuchen Sie es erneut oder schreiben Sie an kontakt@praxura.de.';
 
-async function api(weg, { method = 'GET', body } = {}) {
-  const r = await fetch(API + weg, { method, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', ...(method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Praxura-Kunden': '1' }) }, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) });
+async function api(weg, { method = 'GET', body, herkunft = false } = {}) {
+  const r = await fetch(API + weg, { method, ...(herkunft ? { referrerPolicy: 'same-origin' } : {}), credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', ...(method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Praxura-Kunden': '1' }) }, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) });
   const d = await r.json().catch(() => null);
   if (!r.ok || !d) {
     if (r.status === 401 && weg !== '/login') { zeigeLogin('Ihre Sitzung ist beendet. Bitte melden Sie sich erneut an.'); throw Object.assign(new Error('401'), { code: 'NICHT_ANGEMELDET', still: true }); }
@@ -75,6 +77,7 @@ const passwortZeigen = () => h('label.kb-wahl', {}, h('input', { type: 'checkbox
 const gleich = (a, b) => { if (a !== b) throw Object.assign(new Error('x'), { text: 'Die beiden Passwörter sind nicht gleich.' }); };
 
 // ── Ohne Anmeldung ─────────────────────────────────────────────────────────
+let kontoOffen = false; // Schalter am Server (KUNDEN_KONTO)
 function rahmenAus() { $('nav').hidden = true; $('abmelden').hidden = true; }
 function zeigeLogin(hinweis) {
   rahmenAus();
@@ -82,7 +85,8 @@ function zeigeLogin(hinweis) {
     karte(null, formular('Anmelden', [feld('email', 'E-Mail-Adresse', { type: 'email', autocomplete: 'username', required: true }), feld('passwort', 'Passwort', { type: 'password', autocomplete: 'current-password', required: true })],
       async (d) => { await api('/login', { method: 'POST', body: d }); await start(); },
       h('button.kb-link', { type: 'button', onclick: zeigeVergessen }, 'Passwort vergessen'))),
-    h('p.kb-leise', {}, 'Hier geht es um Vertrag, Rechnungen und Support. Noch kein Zugang? Schreiben Sie an ', h('a', { href: 'mailto:kontakt@praxura.de' }, 'kontakt@praxura.de'), '.'),
+    kontoOffen ? karte('Noch kein Konto?', h('p', {}, 'Lernen Sie Praxura in Ruhe kennen. Kostenlos und ohne Kaufvertrag.'), h('div.kb-zeile', {}, h('button.kb-btn.kb-btn--still', { type: 'button', onclick: zeigeAnlegen }, 'Konto anlegen')))
+      : h('p.kb-leise', {}, 'Hier geht es um Vertrag, Rechnungen und Support. Noch kein Zugang? Schreiben Sie an ', h('a', { href: 'mailto:kontakt@praxura.de' }, 'kontakt@praxura.de'), '.'),
     h('p.kb-leise', {}, 'Ihre Praxissoftware öffnen Sie über die Adresse Ihrer Praxis oder unter ', h('a', { href: 'https://app.praxura.de' }, 'app.praxura.de'), '. Nur ansehen? ', h('a', { href: '/demo-dashboard.html#tour' }, 'Zur Demo'), '.')));
 }
 function zeigeVergessen() {
@@ -110,17 +114,97 @@ function zeigeLinkTot() {
     h('div.kb-zeile', {}, h('button.kb-btn', { type: 'button', onclick: zeigeVergessen }, 'Neuen Link anfordern'), h('button.kb-btn.kb-btn--still', { type: 'button', onclick: () => zeigeLogin() }, 'Anmelden')))));
 }
 
+// ── Kostenloses Konto ──────────────────────────────────────────────────────
+let vorrat, pow;
+/** Rechenaufgabe statt Captcha: rechnet, sobald das Formular offen ist, dann geht das Absenden sofort. */
+async function powBereit() {
+  if (!vorrat) { pow = await import('/module/anfrage-pow.js?v=20261225a'); vorrat = pow.powVorrat({ holeAufgabe: () => api('/aufgabe') }); vorrat.starte(); }
+  return vorrat;
+}
+function zeigeAnlegen() {
+  rahmenAus();
+  powBereit().catch(() => {});
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Kostenloses Konto'), karte(null, formular('Konto anlegen', [
+    feld('name', 'Ihr Name', { autocomplete: 'name', required: true, maxlength: 120 }), feld('praxis', 'Name der Praxis', { autocomplete: 'organization', required: true, maxlength: 160 }),
+    feld('email', 'E-Mail-Adresse', { type: 'email', autocomplete: 'username', required: true, maxlength: 254 }), passwortNeu('passwort', 'Passwort (mindestens 12 Zeichen)'), passwortZeigen(),
+    h('label.kb-wahl', {}, h('input', { type: 'checkbox', name: 'unternehmer', required: true }), h('span', {}, 'Ich handle für eine Praxis bzw. als Unternehmer (§ 14 BGB), nicht als Verbraucher.')),
+    h('p.kb-leise.kb-klein', {}, 'Kostenlos und ohne Kaufvertrag. Es gelten die ', h('a', { href: '/kundenbereich#nutzungsbedingungen', target: '_blank', rel: 'noopener' }, 'Nutzungsbedingungen'), '. Informationen zur Verarbeitung Ihrer Daten: ', h('a', { href: '/datenschutz.html#kundenbereich', target: '_blank', rel: 'noopener' }, 'Datenschutzerklärung'), '.')],
+  async (d) => {
+    const body = { ...d, unternehmer: d.unternehmer === 'on' };
+    if (!d.name.trim() || !d.praxis.trim() || !d.email.trim()) throw Object.assign(new Error('x'), { code: 'EINGABE_UNGUELTIG' });
+    if (d.passwort.length < 12) throw Object.assign(new Error('x'), { code: 'PASSWORT_ZU_KURZ' });
+    if (!body.unternehmer) throw Object.assign(new Error('x'), { code: 'UNTERNEHMER_FEHLT' });
+    await pow.sendeMitPow(await powBereit(), (loesung) => api('/konto', { method: 'POST', body: { ...body, pow: loesung }, herkunft: true }));
+    zeigePostfach(d.email.trim());
+  }, h('button.kb-link', { type: 'button', onclick: () => zeigeLogin() }, 'Ich habe schon ein Konto')))));
+}
+function zeigePostfach(email) {
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Fast fertig'), karte(null, h('p', { role: 'status' }, 'Bitte öffnen Sie die E-Mail an ', h('strong', {}, email), ' und klicken Sie auf den Link. Er gilt 24 Stunden.'),
+    h('p.kb-leise', {}, 'Nichts angekommen? Sehen Sie bitte im Spam-Ordner nach. Gibt es zu dieser Adresse schon ein Konto, senden wir keine E-Mail; melden Sie sich dann einfach an.'),
+    h('div.kb-zeile', {}, h('button.kb-btn.kb-btn--still', { type: 'button', onclick: () => zeigeLogin() }, 'Zur Anmeldung')))));
+}
+function zeigeBestaetigen(token) {
+  rahmenAus();
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Konto bestätigen'), karte(null, h('p', {}, 'Geben Sie das Passwort ein, das Sie beim Anlegen gewählt haben.'),
+    formular('Bestätigen', feld('passwort', 'Passwort', { type: 'password', autocomplete: 'current-password', required: true, maxlength: 128 }), async (d) => {
+      try { await api('/konto-bestaetigen', { method: 'POST', body: { token, passwort: d.passwort } }); } catch (e) {
+        if (e.code === 'PASSWORT_FALSCH') throw Object.assign(e, { text: 'Das Passwort stimmt nicht. Nach fünf Versuchen gilt der Link nicht mehr.' });
+        if (e.code === 'KONTO_VORHANDEN') return zeigeLogin('Zu dieser Adresse gibt es schon ein Konto. Bitte melden Sie sich an.');
+        if (e.code === 'LINK_UNGUELTIG') return zeigeBestaetigenTot();
+        throw e;
+      }
+      await start();
+    }))));
+}
+function zeigeBestaetigenTot() {
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Dieser Link gilt nicht mehr'), karte(null, h('p', { role: 'alert' }, 'Er ist abgelaufen oder wurde schon benutzt. Haben Sie Ihr Konto bereits bestätigt, melden Sie sich einfach an.'),
+    h('div.kb-zeile', {}, h('button.kb-btn', { type: 'button', onclick: () => zeigeLogin() }, 'Anmelden'), kontoOffen && h('button.kb-btn.kb-btn--still', { type: 'button', onclick: zeigeAnlegen }, 'Neu anlegen')))));
+}
+/** Stand der Bedingungen: BEDINGUNGEN in api-backend/kundenbereich/konto.js; bei Textänderung beide anpassen (Text: legal-de 25.12.2026). */
+function zeigeBedingungen() {
+  rahmenAus();
+  zeige(h('div.kb-schmal', {}, h('h1', {}, 'Nutzungsbedingungen'), karte('Kostenloses Konto im Kundenbereich',
+    h('p', {}, 'Anbieter ist Yavuz Kemal Demir, Industriestraße 33, 53721 Siegburg. Das Konto ist kostenlos und richtet sich nur an Unternehmer. Es begründet keinen Vertrag über die Praxura-Software. Einen bestimmten Umfang oder ständige Verfügbarkeit schulden wir nicht.'),
+    h('p', {}, 'Bitte halten Sie Ihr Passwort geheim und geben Sie keine Patientendaten ein.'),
+    h('p', {}, 'Sie können das Konto jederzeit per E-Mail an kontakt@praxura.de löschen lassen. Wir können es mit angemessener Ankündigung beenden, bei Missbrauch sofort. Ungenutzte Konten löschen wir 12 Monate nach der letzten Anmeldung.'),
+    h('p.kb-leise', {}, 'Stand: Dezember 2026'))));
+}
+const auswahl = (name, titel, werte) => h('fieldset.kb-frage', {}, h('legend', {}, titel), h('div.kb-pillen', {}, werte.map(([w, t]) => h('label.kb-pille', {}, h('input', { type: 'radio', name, value: w }), h('span', {}, t)))));
+function zeigeFragen() {
+  const weiter = async (d) => { await api('/fragen', { method: 'POST', body: d }); sitzung.fragenOffen = false; await oeffne('uebersicht'); };
+  zeige(h('h1', {}, 'Drei kurze Fragen'), karte(null, formular('Fertig', [
+    auswahl('fachbereich', 'Was behandeln Sie?', [['podologie', 'Podologie'], ['physiotherapie', 'Physiotherapie'], ['ergotherapie', 'Ergotherapie'], ['logopaedie', 'Logopädie'], ['interdisziplinaer', 'Mehreres']]),
+    auswahl('personen', 'Wie viele behandeln in Ihrer Praxis?', [['1', 'Nur ich'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6-10', '6 bis 10'], ['11+', 'Mehr']]),
+    auswahl('software', 'Womit arbeiten Sie heute?', [['Papier oder Excel', 'Papier oder Excel'], ['Theorg', 'Theorg'], ['Starke Praxis', 'Starke Praxis'], ['anderes Programm', 'Anderes Programm'], ['noch keins', 'Noch nichts']]),
+    feld('telefon', 'Telefon, falls wir Sie anrufen sollen (freiwillig)', { type: 'tel', autocomplete: 'tel', maxlength: 40 })],
+  weiter, h('button.kb-link', { type: 'button', onclick: () => weiter({}).catch((e) => { if (!e.still) melde(fehlertext(e)); }) }, 'Überspringen'))));
+}
+async function freieUebersicht() {
+  if (sitzung.fragenOffen) return zeigeFragen();
+  zeige(h('h1', {}, `Guten Tag, ${sitzung.person.name}`), h('div.kb-raster', {},
+    karte('Praxura ansehen', h('p', {}, 'Klicken Sie sich mit erfundenen Daten durch eine Praxis.'), h('a', { href: '/demo-dashboard.html#tour' }, 'Demo öffnen')),
+    karte('Persönlich zeigen lassen', h('p', {}, 'Wir gehen Ihre Fragen gemeinsam am Bildschirm durch.'), h('a', { href: '/demo-booking.html' }, 'Termin aussuchen')),
+    karte('Frage stellen', h('p', {}, 'Schreiben Sie uns einfach.'), h('a', { href: 'mailto:kontakt@praxura.de' }, 'kontakt@praxura.de'))),
+    h('p.kb-leise.kb-abstand', {}, 'Nutzen Sie Praxura schon? Dann schalten wir Vertrag und Rechnungen hier für Sie frei. Eine kurze E-Mail genügt.'));
+}
+async function freiesKonto() {
+  zeige(h('h1', {}, 'Konto'), passwortKarte(sitzung.person.email), karte('Konto löschen', h('p', {}, 'Schreiben Sie uns von Ihrer hinterlegten Adresse an ', h('a', { href: 'mailto:kontakt@praxura.de' }, 'kontakt@praxura.de'), '. Wir löschen das Konto dann.')));
+}
+
 // ── Bereiche ───────────────────────────────────────────────────────────────
-let ich;
+let ich, sitzung;
 const BEREICHE = { uebersicht: ['Übersicht', uebersicht], rechnungen: ['Rechnungen', rechnungen], dokumente: ['Dokumente', dokumente], support: ['Support', support], vertrag: ['Vertrag', vertrag], konto: ['Konto', konto] };
+const FREI = { uebersicht: ['Übersicht', freieUebersicht], konto: ['Konto', freiesKonto] }; // Konto ohne freigegebenen Vertrag
+const bereiche = () => (sitzung.vertragFrei ? BEREICHE : FREI);
 async function oeffne(name) {
   for (const b of $('nav').children) b.toggleAttribute('aria-current', b.dataset.b === name);
   zeige(h('p.kb-leise', {}, 'Wird geladen …'));
-  try { await BEREICHE[name][1](); $('inhalt').focus({ preventScroll: true }); } catch (e) { if (!e.still) zeige(h('p.kb-fehler', { role: 'alert' }, fehlertext(e)), h('button.kb-btn', { type: 'button', onclick: () => oeffne(name) }, 'Erneut versuchen')); }
+  try { await bereiche()[name][1](); $('inhalt').focus({ preventScroll: true }); } catch (e) { if (!e.still) zeige(h('p.kb-fehler', { role: 'alert' }, fehlertext(e)), h('button.kb-btn', { type: 'button', onclick: () => oeffne(name) }, 'Erneut versuchen')); }
 }
 async function start() {
-  ich = await api('/ich');
-  $('nav').replaceChildren(...Object.entries(BEREICHE).map(([k, [titel]]) => h('button', { type: 'button', 'data-b': k, onclick: () => oeffne(k) }, titel)));
+  sitzung = await api('/sitzung');
+  ich = sitzung.vertragFrei ? await api('/ich') : null;
+  $('nav').replaceChildren(...Object.entries(bereiche()).map(([k, [titel]]) => h('button', { type: 'button', 'data-b': k, onclick: () => oeffne(k) }, titel)));
   $('nav').hidden = false; $('abmelden').hidden = false;
   await oeffne('uebersicht');
 }
@@ -216,23 +300,26 @@ async function konto() {
   zeige(h('h1', {}, 'Konto'),
     karte('Kontaktdaten der Praxis', formular('Kontaktdaten speichern', [feld('kontaktName', 'Ansprechperson', { value: p.kontaktName, autocomplete: 'name', maxlength: 120 }), feld('telefon', 'Telefon', { type: 'tel', value: p.telefon, autocomplete: 'tel', maxlength: 40 }), feld('strasse', 'Straße und Hausnummer', { value: p.strasse, autocomplete: 'street-address', maxlength: 160 }), feld('plz', 'PLZ', { value: p.plz, autocomplete: 'postal-code', maxlength: 10, inputmode: 'numeric' }), feld('ort', 'Ort', { value: p.ort, autocomplete: 'address-level2', maxlength: 120 })],
       async (d) => { const neu = Object.fromEntries(Object.entries(d).filter(([k, w]) => w.trim() !== (p[k] || ''))); if (!Object.keys(neu).length) return melde('Es hat sich nichts geändert.'); await api('/kontakt', { method: 'PATCH', body: neu }); Object.assign(p, neu); melde('Kontaktdaten gespeichert.'); })),
-    karte('Passwort ändern', h('p.kb-leise', {}, `Angemeldet als ${ich.person.email}. Zum Ändern der E-Mail-Adresse schreiben Sie uns bitte über Support.`), formular('Passwort ändern', [feld('alt', 'Bisheriges Passwort', { type: 'password', autocomplete: 'current-password', required: true }), passwortNeu(), passwortZeigen(), passwortNeu('nochmal', 'Neues Passwort wiederholen')],
-      async (d) => { gleich(d.neu, d.nochmal); await api('/passwort-aendern', { method: 'POST', body: { alt: d.alt, neu: d.neu } }); zeigeLogin('Ihr Passwort ist geändert. Bitte melden Sie sich neu an.'); })));
+    passwortKarte(ich.person.email, ' Zum Ändern der E-Mail-Adresse schreiben Sie uns bitte über Support.'));
 }
+const passwortKarte = (email, dazu = '') => karte('Passwort ändern', h('p.kb-leise', {}, `Angemeldet als ${email}.${dazu}`), formular('Passwort ändern', [feld('alt', 'Bisheriges Passwort', { type: 'password', autocomplete: 'current-password', required: true }), passwortNeu(), passwortZeigen(), passwortNeu('nochmal', 'Neues Passwort wiederholen')],
+      async (d) => { gleich(d.neu, d.nochmal); await api('/passwort-aendern', { method: 'POST', body: { alt: d.alt, neu: d.neu } }); zeigeLogin('Ihr Passwort ist geändert. Bitte melden Sie sich neu an.'); }));
 
 $('abmelden').addEventListener('click', async () => { try { await api('/logout', { method: 'POST' }); zeigeLogin('Sie sind abgemeldet.'); } catch (e) { melde(fehlertext(e)); } });
 
 // Einmal-Link: Token sofort aus Adresszeile und Verlauf nehmen (steht hinter #, erreicht also keinen Server).
 function nimmLink() {
-  const token = new URLSearchParams(location.hash.slice(1)).get('token');
-  if (!token) return false;
+  if (location.hash === '#nutzungsbedingungen') { zeigeBedingungen(); return true; }
+  const p = new URLSearchParams(location.hash.slice(1)), token = p.get('token'), konto = p.get('bestaetigen');
+  if (!token && !konto) return false;
   history.replaceState(null, '', location.pathname);
-  zeigeSetzen(token);
+  if (token) zeigeSetzen(token); else zeigeBestaetigen(konto);
   return true;
 }
 window.addEventListener('hashchange', nimmLink); // Link angeklickt, während die Seite schon offen ist
+const schalter = fetch(`${API}/konto`, { cache: 'no-store' }).then((r) => r.json()).then((d) => { kontoOffen = d.offen === true; }).catch(() => {});
 if (!nimmLink()) {
-  fetch(`${API}/ich`, { credentials: 'same-origin', cache: 'no-store' })
-    .then((r) => (r.ok ? start() : r.status === 401 ? zeigeLogin() : Promise.reject(new Error('x'))))
+  schalter.then(() => fetch(`${API}/sitzung`, { credentials: 'same-origin', cache: 'no-store' }))
+    .then((r) => (r.ok ? start() : r.status === 401 ? (location.hash === '#konto' && kontoOffen ? zeigeAnlegen() : zeigeLogin()) : Promise.reject(new Error('x'))))
     .catch((e) => { if (!e.still) zeigeLogin('Der Kundenbereich ist gerade nicht erreichbar. Bitte versuchen Sie es später erneut oder schreiben Sie an kontakt@praxura.de.'); });
 }
