@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-25",
  "dateien": 991,
- "funktionen": 8436,
+ "funktionen": 8444,
  "module": [
   "abrechnung",
   "anamnese",
@@ -19504,12 +19504,366 @@
    ]
   },
   {
+   "name": "wochen",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/ai/validators/katalogRules.js",
+   "start": 103,
+   "end": 134,
+   "lines": 32,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "g",
+    "w",
+    "wortMitAnzahl"
+   ],
+   "calledBy": [
+    "anzahl",
+    "leseFrequenz"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "wortMitAnzahl",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/ai/validators/katalogRules.js",
+   "start": 108,
+   "end": 134,
+   "lines": 27,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "g",
+    "w"
+   ],
+   "calledBy": [
+    "wochen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "leseFrequenz",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/ai/validators/katalogRules.js",
+   "start": 137,
+   "end": 173,
+   "lines": 37,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "anzahl",
+    "min",
+    "nimm",
+    "wochen"
+   ],
+   "calledBy": [
+    "hoechsteFrequenzProWoche",
+    "lhbGrenze"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "nimm",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/ai/validators/katalogRules.js",
+   "start": 149,
+   "end": 154,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) module/anfrage-pow.js",
+    "anzahl",
+    "inTopf",
+    "leseFrequenz",
+    "powVorrat",
+    "sendeMitPow"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "anzahl",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/ai/validators/katalogRules.js",
+   "start": 155,
+   "end": 172,
+   "lines": 18,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "min",
+    "nimm",
+    "wochen"
+   ],
+   "calledBy": [
+    "baueAnfrage",
+    "createZip",
+    "darfFahrzeug",
+    "esc",
+    "geldAuswerten",
+    "leseFrequenz",
+    "mitOffenenPosten",
+    "satz",
+    "teil",
+    "wert",
+    "zahl",
+    "zeichneAngaben"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "altersKriteriumErfuellt",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 108,
-   "end": 114,
+   "start": 182,
+   "end": 188,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -19575,8 +19929,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 120,
-   "end": 124,
+   "start": 194,
+   "end": 198,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -19641,8 +19995,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 134,
-   "end": 145,
+   "start": 208,
+   "end": 219,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -19706,9 +20060,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 156,
-   "end": 169,
-   "lines": 14,
+   "start": 231,
+   "end": 233,
+   "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -19719,64 +20073,21 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "hoechste",
-    "w"
+    "leseFrequenz"
    ],
-   "calledBy": [
-    "lhbGrenze",
-    "wochenwert"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 36 modülden çağrılıyor"
-   ]
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
-   "name": "hoechste",
+   "name": "inZwoelfWochen",
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 162,
-   "end": 176,
-   "lines": 15,
+   "start": 239,
+   "end": 248,
+   "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -19786,79 +20097,10 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [
-    "w",
-    "wochenwert"
-   ],
+   "calls": [],
    "calledBy": [
-    "hoechsteFrequenzProWoche"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 36 modülden çağrılıyor"
-   ]
-  },
-  {
-   "name": "wochenwert",
-   "kind": "function",
-   "lang": "js",
-   "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 176,
-   "end": 179,
-   "lines": 4,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "hoechsteFrequenzProWoche"
-   ],
-   "calledBy": [
-    "hoechste",
-    "lhbGrenze"
+    "lhbGrenze",
+    "zwoelfWochenText"
    ],
    "modules": [
     "abrechnung",
@@ -19908,9 +20150,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 196,
-   "end": 212,
-   "lines": 17,
+   "start": 254,
+   "end": 268,
+   "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -19921,9 +20163,9 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "hoechsteFrequenzProWoche",
+    "inZwoelfWochen",
+    "leseFrequenz",
     "text",
-    "wochenwert",
     "zwoelfWochenText"
    ],
    "calledBy": [
@@ -19979,9 +20221,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 218,
-   "end": 224,
-   "lines": 7,
+   "start": 274,
+   "end": 288,
+   "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -19991,7 +20233,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "inZwoelfWochen"
+   ],
    "calledBy": [
     "lhbGrenze"
    ],
@@ -20043,8 +20287,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 254,
-   "end": 259,
+   "start": 318,
+   "end": 323,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -20110,8 +20354,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 266,
-   "end": 271,
+   "start": 330,
+   "end": 335,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -20177,8 +20421,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 278,
-   "end": 283,
+   "start": 342,
+   "end": 347,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -20244,8 +20488,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 292,
-   "end": 298,
+   "start": 356,
+   "end": 362,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -20315,8 +20559,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 306,
-   "end": 319,
+   "start": 370,
+   "end": 383,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -20384,8 +20628,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 326,
-   "end": 331,
+   "start": 390,
+   "end": 395,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -20450,8 +20694,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 348,
-   "end": 476,
+   "start": 412,
+   "end": 540,
    "lines": 129,
    "spiegelHinweis": null,
    "tables": [],
@@ -20529,8 +20773,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 353,
-   "end": 363,
+   "start": 417,
+   "end": 427,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -20597,8 +20841,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 355,
-   "end": 363,
+   "start": 419,
+   "end": 427,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -20666,8 +20910,8 @@
    "lang": "js",
    "file": "api-backend/ai/validators/lhbBvbRules.js",
    "start": 28,
-   "end": 192,
-   "lines": 165,
+   "end": 190,
+   "lines": 163,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -84327,6 +84571,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -111634,6 +111880,7 @@
     "_exitAnsichtEditMode",
     "_resizeVorlagenIframe",
     "annehmen",
+    "anzahl",
     "attachAutocomplete",
     "attachDiktat",
     "attachPatientSearch",
@@ -111709,6 +111956,7 @@
     "kesVeIsaretle",
     "kiJeton",
     "ladeOffenePosten",
+    "leseFrequenz",
     "listeUnverdeckt",
     "loadScheduleBookings",
     "loeseAufgabe",
@@ -130252,6 +130500,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -130427,6 +130677,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -131035,6 +131287,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -221939,6 +222193,7 @@
     "darfFahrzeug",
     "esc",
     "geldAuswerten",
+    "leseFrequenz",
     "mitOffenenPosten",
     "satz",
     "teil",
@@ -240535,6 +240790,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -247377,12 +247634,366 @@
    ]
   },
   {
+   "name": "wochen",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/katalog-regeln.js",
+   "start": 103,
+   "end": 134,
+   "lines": 32,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "g",
+    "w",
+    "wortMitAnzahl"
+   ],
+   "calledBy": [
+    "anzahl",
+    "leseFrequenz"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "wortMitAnzahl",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/katalog-regeln.js",
+   "start": 108,
+   "end": 134,
+   "lines": 27,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "g",
+    "w"
+   ],
+   "calledBy": [
+    "wochen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "leseFrequenz",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/katalog-regeln.js",
+   "start": 137,
+   "end": 173,
+   "lines": 37,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "anzahl",
+    "min",
+    "nimm",
+    "wochen"
+   ],
+   "calledBy": [
+    "hoechsteFrequenzProWoche",
+    "lhbGrenze"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "nimm",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/katalog-regeln.js",
+   "start": 149,
+   "end": 154,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) module/anfrage-pow.js",
+    "anzahl",
+    "inTopf",
+    "leseFrequenz",
+    "powVorrat",
+    "sendeMitPow"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "anzahl",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/katalog-regeln.js",
+   "start": 155,
+   "end": 172,
+   "lines": 18,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "min",
+    "nimm",
+    "wochen"
+   ],
+   "calledBy": [
+    "baueAnfrage",
+    "createZip",
+    "darfFahrzeug",
+    "esc",
+    "geldAuswerten",
+    "leseFrequenz",
+    "mitOffenenPosten",
+    "satz",
+    "teil",
+    "wert",
+    "zahl",
+    "zeichneAngaben"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "altersKriteriumErfuellt",
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 108,
-   "end": 114,
+   "start": 182,
+   "end": 188,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -247448,8 +248059,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 120,
-   "end": 124,
+   "start": 194,
+   "end": 198,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -247514,8 +248125,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 134,
-   "end": 145,
+   "start": 208,
+   "end": 219,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -247579,9 +248190,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 156,
-   "end": 169,
-   "lines": 14,
+   "start": 231,
+   "end": 233,
+   "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -247592,64 +248203,21 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "hoechste",
-    "w"
+    "leseFrequenz"
    ],
-   "calledBy": [
-    "lhbGrenze",
-    "wochenwert"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 36 modülden çağrılıyor"
-   ]
+   "calledBy": [],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
   },
   {
-   "name": "hoechste",
+   "name": "inZwoelfWochen",
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 162,
-   "end": 176,
-   "lines": 15,
+   "start": 239,
+   "end": 248,
+   "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -247659,79 +248227,10 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [
-    "w",
-    "wochenwert"
-   ],
+   "calls": [],
    "calledBy": [
-    "hoechsteFrequenzProWoche"
-   ],
-   "modules": [
-    "abrechnung",
-    "anamnese",
-    "anfragen",
-    "b2b",
-    "b2c",
-    "bkActionArrivedBtn",
-    "bkActionFahrtEndBtn",
-    "bkActionFahrtStartBtn",
-    "bkActionHbCopyBtn",
-    "doctors",
-    "fahrtenbuch",
-    "fbFahrtenExportCsv",
-    "fbFahrtenExportProt",
-    "fbFahrtenExportVerz",
-    "fbVehicleAddBtn",
-    "feSaveBtn",
-    "fsAddVehicleBtn",
-    "fsSaveBtn",
-    "fussstatus",
-    "hours",
-    "kunden",
-    "mahnwesen",
-    "notizen",
-    "overview",
-    "patientDetailModal",
-    "podologie-billing",
-    "rechnungen",
-    "rezeptModal",
-    "services",
-    "settings",
-    "statistik",
-    "team",
-    "vehEditSaveBtn",
-    "verordnungen",
-    "vorlagen",
-    "warteliste"
-   ],
-   "gemeinsam": true,
-   "uiPfad": [
-    "ortak yardımcı — 36 modülden çağrılıyor"
-   ]
-  },
-  {
-   "name": "wochenwert",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/katalog-regeln.js",
-   "start": 176,
-   "end": 179,
-   "lines": 4,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "hoechsteFrequenzProWoche"
-   ],
-   "calledBy": [
-    "hoechste",
-    "lhbGrenze"
+    "lhbGrenze",
+    "zwoelfWochenText"
    ],
    "modules": [
     "abrechnung",
@@ -247781,9 +248280,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 196,
-   "end": 212,
-   "lines": 17,
+   "start": 254,
+   "end": 268,
+   "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -247794,9 +248293,9 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "hoechsteFrequenzProWoche",
+    "inZwoelfWochen",
+    "leseFrequenz",
     "text",
-    "wochenwert",
     "zwoelfWochenText"
    ],
    "calledBy": [
@@ -247852,9 +248351,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 218,
-   "end": 224,
-   "lines": 7,
+   "start": 274,
+   "end": 288,
+   "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -247864,7 +248363,9 @@
    "domIds": [],
    "domRenderIds": [],
    "domRender": false,
-   "calls": [],
+   "calls": [
+    "inZwoelfWochen"
+   ],
    "calledBy": [
     "lhbGrenze"
    ],
@@ -247916,8 +248417,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 254,
-   "end": 259,
+   "start": 318,
+   "end": 323,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -247983,8 +248484,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 266,
-   "end": 271,
+   "start": 330,
+   "end": 335,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -248050,8 +248551,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 278,
-   "end": 283,
+   "start": 342,
+   "end": 347,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -248117,8 +248618,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 292,
-   "end": 298,
+   "start": 356,
+   "end": 362,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -248188,8 +248689,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 306,
-   "end": 319,
+   "start": 370,
+   "end": 383,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -248257,8 +248758,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 326,
-   "end": 331,
+   "start": 390,
+   "end": 395,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -248323,8 +248824,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 348,
-   "end": 476,
+   "start": 412,
+   "end": 540,
    "lines": 129,
    "spiegelHinweis": null,
    "tables": [],
@@ -248402,8 +248903,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 353,
-   "end": 363,
+   "start": 417,
+   "end": 427,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -248470,8 +248971,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 355,
-   "end": 363,
+   "start": 419,
+   "end": 427,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -298752,11 +299253,11 @@
    ],
    "calledBy": [
     "(datei) tools/box-abnahme-mail/smtp-sink.mjs",
-    "hoechste",
-    "hoechsteFrequenzProWoche",
     "lesen",
     "pruefe",
     "sitzungenProWoche",
+    "wochen",
+    "wortMitAnzahl",
     "zeile",
     "zeileZuPatient",
     "zeileZuVerordnung"
@@ -307182,6 +307683,7 @@
     "darfFahrzeug",
     "esc",
     "geldAuswerten",
+    "leseFrequenz",
     "mitOffenenPosten",
     "satz",
     "teil",
@@ -339607,6 +340109,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -340603,6 +341107,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -343273,6 +343779,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -344020,6 +344528,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -365328,6 +365838,7 @@
     "darfFahrzeug",
     "esc",
     "geldAuswerten",
+    "leseFrequenz",
     "mitOffenenPosten",
     "satz",
     "teil",
@@ -401684,6 +402195,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -411266,11 +411779,11 @@
    ],
    "calledBy": [
     "(datei) tools/box-abnahme-mail/smtp-sink.mjs",
-    "hoechste",
-    "hoechsteFrequenzProWoche",
     "lesen",
     "pruefe",
     "sitzungenProWoche",
+    "wochen",
+    "wortMitAnzahl",
     "zeile",
     "zeileZuPatient",
     "zeileZuVerordnung"
@@ -415068,6 +415581,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -416309,6 +416824,8 @@
     "val",
     "verdrahteAnlegenWahl",
     "verdrahteLhbNachweis",
+    "wochen",
+    "wortMitAnzahl",
     "zahl",
     "zeichneStand",
     "zeigePatientBefund",
@@ -422855,7 +423372,9 @@
    ],
    "calledBy": [
     "(datei) module/anfrage-pow.js",
+    "anzahl",
     "inTopf",
+    "leseFrequenz",
     "powVorrat",
     "sendeMitPow"
    ],
@@ -489983,11 +490502,11 @@
    ],
    "calledBy": [
     "(datei) tools/box-abnahme-mail/smtp-sink.mjs",
-    "hoechste",
-    "hoechsteFrequenzProWoche",
     "lesen",
     "pruefe",
     "sitzungenProWoche",
+    "wochen",
+    "wortMitAnzahl",
     "zeile",
     "zeileZuPatient",
     "zeileZuVerordnung"
@@ -560578,6 +561097,17 @@
    "aynalar": []
   },
   {
+   "name": "anzahl",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:155",
+    "module/fahrtenbuch-ansicht.js:41",
+    "module/katalog-regeln.js:155",
+    "module/plan-anfrage.js:35",
+    "module/startseite-geld.js:19"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "bereinigeFaq",
    "orte": [
     "tools/daten-seiten/quellen.mjs:1826",
@@ -561288,15 +561818,6 @@
    "aynalar": []
   },
   {
-   "name": "anzahl",
-   "orte": [
-    "module/fahrtenbuch-ansicht.js:41",
-    "module/plan-anfrage.js:35",
-    "module/startseite-geld.js:19"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "ausfuehren",
    "orte": [
     "module/extern-abgerechnet.js:130",
@@ -561707,6 +562228,15 @@
     "api-backend/billing/dta/auftragsdatei.js:36",
     "api-backend/lib/rechnung-snapshot.js:17",
     "module/anamnese.js:1216"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "nimm",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:149",
+    "module/katalog-regeln.js:149",
+    "module/verordnung-topf.js:296"
    ],
    "aynalar": []
   },
@@ -562221,24 +562751,24 @@
   {
    "name": "alterAm",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:326",
-    "module/katalog-regeln.js:326"
+    "api-backend/ai/validators/katalogRules.js:390",
+    "module/katalog-regeln.js:390"
    ],
    "aynalar": []
   },
   {
    "name": "altersgrenze",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:120",
-    "module/katalog-regeln.js:120"
+    "api-backend/ai/validators/katalogRules.js:194",
+    "module/katalog-regeln.js:194"
    ],
    "aynalar": []
   },
   {
    "name": "altersKriteriumErfuellt",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:108",
-    "module/katalog-regeln.js:108"
+    "api-backend/ai/validators/katalogRules.js:182",
+    "module/katalog-regeln.js:182"
    ],
    "aynalar": []
   },
@@ -563006,8 +563536,8 @@
   {
    "name": "fremdePosition",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:266",
-    "module/katalog-regeln.js:266"
+    "api-backend/ai/validators/katalogRules.js:330",
+    "module/katalog-regeln.js:330"
    ],
    "aynalar": []
   },
@@ -563134,8 +563664,8 @@
   {
    "name": "heilmittelArt",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:306",
-    "module/katalog-regeln.js:306"
+    "api-backend/ai/validators/katalogRules.js:370",
+    "module/katalog-regeln.js:370"
    ],
    "aynalar": []
   },
@@ -563158,8 +563688,8 @@
   {
    "name": "heilmittelZeilen",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:278",
-    "module/katalog-regeln.js:278"
+    "api-backend/ai/validators/katalogRules.js:342",
+    "module/katalog-regeln.js:342"
    ],
    "aynalar": []
   },
@@ -563204,18 +563734,10 @@
    "aynalar": []
   },
   {
-   "name": "hoechste",
-   "orte": [
-    "api-backend/ai/validators/katalogRules.js:162",
-    "module/katalog-regeln.js:162"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "hoechsteFrequenzProWoche",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:156",
-    "module/katalog-regeln.js:156"
+    "api-backend/ai/validators/katalogRules.js:231",
+    "module/katalog-regeln.js:231"
    ],
    "aynalar": []
   },
@@ -563256,6 +563778,14 @@
    "orte": [
     "module/kopf-profil.js:14",
     "module/ueberblick-listen.js:99"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "inZwoelfWochen",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:239",
+    "module/katalog-regeln.js:239"
    ],
    "aynalar": []
   },
@@ -563577,6 +564107,14 @@
    "aynalar": []
   },
   {
+   "name": "leseFrequenz",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:137",
+    "module/katalog-regeln.js:137"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "letzter",
    "orte": [
     "module/anamnese-beschwerden.js:80",
@@ -563603,8 +564141,8 @@
   {
    "name": "lhbGrenze",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:196",
-    "module/katalog-regeln.js:196"
+    "api-backend/ai/validators/katalogRules.js:254",
+    "module/katalog-regeln.js:254"
    ],
    "aynalar": []
   },
@@ -563875,8 +564413,8 @@
   {
    "name": "notiere",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:355",
-    "module/katalog-regeln.js:355"
+    "api-backend/ai/validators/katalogRules.js:419",
+    "module/katalog-regeln.js:419"
    ],
    "aynalar": []
   },
@@ -564075,8 +564613,8 @@
   {
    "name": "positionsEndung",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:254",
-    "module/katalog-regeln.js:254"
+    "api-backend/ai/validators/katalogRules.js:318",
+    "module/katalog-regeln.js:318"
    ],
    "aynalar": []
   },
@@ -564123,16 +564661,16 @@
   {
    "name": "pruefeErgoPositionen",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:292",
-    "module/katalog-regeln.js:292"
+    "api-backend/ai/validators/katalogRules.js:356",
+    "module/katalog-regeln.js:356"
    ],
    "aynalar": []
   },
   {
    "name": "pruefeKatalog",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:348",
-    "module/katalog-regeln.js:348"
+    "api-backend/ai/validators/katalogRules.js:412",
+    "module/katalog-regeln.js:412"
    ],
    "aynalar": []
   },
@@ -564931,8 +565469,8 @@
   {
    "name": "warne",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:353",
-    "module/katalog-regeln.js:353"
+    "api-backend/ai/validators/katalogRules.js:417",
+    "module/katalog-regeln.js:417"
    ],
    "aynalar": []
   },
@@ -564969,6 +565507,14 @@
    "aynalar": []
   },
   {
+   "name": "wochen",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:103",
+    "module/katalog-regeln.js:103"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "wochentag",
    "orte": [
     "api-backend/booking/series.js:58",
@@ -564985,18 +565531,18 @@
    "aynalar": []
   },
   {
-   "name": "wochenwert",
-   "orte": [
-    "api-backend/ai/validators/katalogRules.js:176",
-    "module/katalog-regeln.js:176"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "woerter",
    "orte": [
     "tools/blog/render.mjs:29",
     "tools/daten-seiten/pruefen.mjs:79"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "wortMitAnzahl",
+   "orte": [
+    "api-backend/ai/validators/katalogRules.js:108",
+    "module/katalog-regeln.js:108"
    ],
    "aynalar": []
   },
@@ -565163,16 +565709,16 @@
   {
    "name": "zweiterIcdFehlt",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:134",
-    "module/katalog-regeln.js:134"
+    "api-backend/ai/validators/katalogRules.js:208",
+    "module/katalog-regeln.js:208"
    ],
    "aynalar": []
   },
   {
    "name": "zwoelfWochenText",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:218",
-    "module/katalog-regeln.js:218"
+    "api-backend/ai/validators/katalogRules.js:274",
+    "module/katalog-regeln.js:274"
    ],
    "aynalar": []
   }

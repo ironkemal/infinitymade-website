@@ -261,8 +261,14 @@ test('LHB/BVB: es zählt die verordnete Frequenz, nicht die Empfehlung des Katal
   // Nie unter der Regelhöchstmenge (EN1: 10), die auch ohne LHB/BVB gilt.
   assert.deepEqual(mit('alle 2 Wochen', 10), []);
   assert.deepEqual(mit('alle 2 Wochen', 11), ['LHB_UEBER_12_WOCHEN']);
-  // Nicht wöchentlich oder nicht lesbar: über der Regelhöchstmenge nachfragen, keine errechnete Zahl nennen.
-  for (const frequenz of ['Täglich', '2x täglich', '1x alle 4 Wochen', 'nach Bedarf']) {
+  assert.deepEqual(mit('Täglich', 60), []);
+  assert.deepEqual(mit('Täglich', 61), ['LHB_UEBER_12_WOCHEN']);
+  assert.deepEqual(mit('2x täglich', 60), []);
+  // Leer: Empfehlung des Katalogs, 12 × 3.
+  assert.deepEqual(mit('', 36), []);
+  assert.deepEqual(mit('', 37), ['LHB_UEBER_12_WOCHEN']);
+  // Nicht lesbar oder widersprüchlich: über der Regelhöchstmenge nachfragen, keine errechnete Zahl nennen.
+  for (const frequenz of ['nach Bedarf', 'täglich 2x pro Woche']) {
     assert.deepEqual(mit(frequenz, 10), [], frequenz);
     const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl: 11 });
     assert.deepEqual(beide(vo).befunde, ['LHB_UEBER_12_WOCHEN'], frequenz);
@@ -599,6 +605,25 @@ test('jeder Auswahlwert der Frequenzliste ist lesbar; bei einer Spanne zählt de
   for (const lese of [hoechsteFrequenzProWoche, serverFrequenz]) {
     assert.deepEqual(Object.fromEntries(werte.map(w => [w, lese(w)])), SOLL_WOCHE);
     for (const t of ['Flex', 'Flex (nach Bedarf)', 'Flex (0–8 Wochen)', 'nicht 2x täglich']) assert.equal(lese(t), null, t);
+  }
+});
+
+test('Server und Maske lesen jeden Frequenztext gleich und kommen zur selben Grenze', () => {
+  const texte = ['', ' ', 'täglich', 'Täglich', 'werktäglich', '1x täglich', '2x täglich', '1–2x täglich', 'täglich 2x', '2x tgl.', 'täglich (Mo–Fr)', 'täglich, 5x pro Woche',
+    'täglich 2x pro Woche', 'nicht täglich', 'mehrmals täglich', '14-tägig', '1x 14-tägig', '14-täglich', 'alle 14 Tage', 'alle 2 Wochen', '2x alle 2 Wochen', 'alle zwei Wochen',
+    'jede 2. Woche', '1x alle 4–6 Wochen', '1x monatlich', 'monatlich', '2x im Monat', 'wöchentlich', 'wöchentlich 2x', '1x pro Woche', '1-2x wöchentl.', '2×/Woche', '2x/W', '2x wtl.',
+    '1x, ggf. 2x wöchentlich', '1x pro Woche, alle 2 Wochen', '6x pro Woche', 'Flex (1–8 Wochen)', 'Flex', 'nach Bedarf', '1-2', 'für 12 Wochen',
+    '1,5x', '1.5x', '0,5x', '1,5x pro Woche', '1.5x pro Woche', '0,5x pro Woche', '2,5-3x pro Woche', '1/2x pro Woche', '1.-3x pro Woche',
+    '2x wö', '2x/Wo.', '3 x/Wo.', '1x in 2 Wochen', 'an 3 Tagen pro Woche', '3 Tage pro Woche', '1x'.repeat(5000), '1'.repeat(10000), ' '.repeat(10000), '1-'.repeat(5000)];
+  for (const frequenz of texte) {
+    assert.equal(hoechsteFrequenzProWoche(frequenz), serverFrequenz(frequenz), frequenz);
+    for (const anzahl of [6, 10, 11, 12, 13, 24, 25, 36, 37, 60, 61, 121]) {
+      const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl });
+      const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
+      const maske = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' }).befunde.find(b => b.code === 'LHB_UEBER_12_WOCHEN');
+      assert.equal(maske?.text, server && `LHB/BVB: ${server.msg}`, `${frequenz} ${anzahl}`);
+      if (server) assert.deepEqual([server.art, maske.schwere], ['klaerung', 'warnung'], `${frequenz} ${anzahl}`);
+    }
   }
 });
 

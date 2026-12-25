@@ -135,9 +135,7 @@ export function validateLhbBvb(rezept) {
         msg: grenze.text,
         field: grenze.feld,
         heuristic_max: maxSessions,
-        regulation: 'HeilM-RL § 7 Abs. 6 S. 3–4',
-        // Nur die Empfehlung des Katalogs steht dagegen; bei Logopädie ist sie ohne Angabe verbindlich (Anlage 3a i).
-        ...(grenze.nurEmpfehlung ? { nur_hinweis: true } : {})
+        regulation: 'HeilM-RL § 7 Abs. 6 S. 3–4'
       });
     } else if (anzahl <= 0) {
       blockers.push({

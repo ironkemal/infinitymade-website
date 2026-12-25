@@ -45,11 +45,11 @@
  * einmal je Kalenderjahr, Behandlungsbeginn-Frist).
  */
 
-import { sitzungsplan } from './sitzungsplan.js?v=20261225e6d2';
+import { sitzungsplan } from './sitzungsplan.js?v=20261225k1e';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';
-import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261225e6d2';
+import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261225k1e';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20260919';
 import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261225lg';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261225lg';

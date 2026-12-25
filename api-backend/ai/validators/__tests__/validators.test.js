@@ -937,14 +937,38 @@ test('lhbBvb: 12-Wochen-Grenze folgt der verordneten Frequenz (HeilM-RL § 7 Abs
   assert.ok(!g10(30, '1x pro Woche')?.nur_hinweis);
   assert.equal(g10(24, '1-2x wöchentlich'), undefined);
   assert.equal(g10(10, 'alle 4 Wochen'), undefined, 'nie unter die Regelhöchstmenge');
-  assert.equal(g10(40, '')?.nur_hinweis, true, 'ohne lesbare Frequenz nur Hinweis');
+  assert.equal(g10(36, ''), undefined, 'ohne Angabe gilt die Empfehlung des Katalogs');
+  assert.equal(g10(40, '')?.heuristic_max, 36);
+  assert.ok(!g10(40, '')?.nur_hinweis);
 });
 
 test('lhbBvb: hoechsteFrequenzProWoche liest die Schreibweisen der Maske und des Katalogs', () => {
   /** @type {Array<[string | null, number | null]>} */
-  const faelle = [['1x pro Woche', 1], ['1-3 x wöchentlich', 3], ['2–3x/Woche', 3], ['1-3xw', 3], ['1 bis 2 mal pro Woche', 2], ['alle 2 Wochen', 0.5], ['alle 4 bis 6 Wochen', 0.25], ['2x im Monat', 0.5], ['täglich', 5], ['nach Bedarf', null], ['', null]];
+  const faelle = [['1x pro Woche', 1], ['1-3 x wöchentlich', 3], ['2–3x/Woche', 3], ['1-3xw', 3], ['1 bis 2 mal pro Woche', 2], ['alle 2 Wochen', 0.5], ['alle 4 bis 6 Wochen', 0.25], ['2x im Monat', 0.5], ['täglich', 5], ['nach Bedarf', null], ['', null],
+    ['werktäglich', 5], ['2x täglich', 10], ['1-2x täglich', 10], ['täglich 2x', 10], ['2x tgl.', 10], ['täglich (Mo–Fr)', 5], ['täglich, 5x pro Woche', 5],
+    ['14-tägig', 0.5], ['1x 14-tägig', 0.5], ['14-täglich', 0.5], ['alle 14 Tage', 0.5], ['alle zwei Wochen', 0.5], ['jede 2. Woche', 0.5], ['2x alle 2 Wochen', 1],
+    ['1x monatlich', 0.25], ['monatlich', 0.25], ['wöchentlich', 1], ['wöchentlich 2x', 2], ['2x pro Woche für 12 Wochen', 2],
+    ['täglich 2x pro Woche', null], ['2x pro Woche täglich', null], ['1x pro Woche, alle 2 Wochen', null], ['alle 2 Wochen 2x', null], ['nicht täglich', null], ['mehrmals täglich', null], ['für 12 Wochen', null], ['1-2', null],
+    // Nur ganze Zahlen: Der Rest einer anderen Schreibweise gilt nie als Frequenz.
+    ...['1,5x', '1.5x', '0,5x', '1,5x pro Woche', '1.5x pro Woche', '0,5x pro Woche', '2,5-3x pro Woche', '2-2,5x pro Woche', '1/2x pro Woche', '1.-3x pro Woche', '1-2-3x pro Woche', '-3x pro Woche', '1 5x pro Woche', '1,5x täglich', '1,5x im Monat']
+      .map(t => /** @type {[string, null]} */ ([t, null])),
+    ['1x,2x pro Woche', 2], ['1x-3x pro Woche', 3], ['Frequenz: 2x pro Woche', 2], ['2x pro Woche à 30 Min.', 2],
+    ['2x wö', 2], ['2x/Wo.', 2], ['3 x/Wo.', 3], ['1x in 2 Wochen', 0.5], ['an 3 Tagen pro Woche', 3], ['3 Tage pro Woche', 3], ['2-3 Tage/Woche', 3],
+    ['2x täglich an 3 Tagen pro Woche', null], ['alle 3 Tage pro Woche', null], ['10 Tage pro Woche', null], ['in 2 Wochen', null],
+    ['alle 2 W', 0.5], ['1x alle 2 Wo.', 0.5], ['für 12 W', null], ['1x pro Woche für 12 W', 1]];
   for (const [t, n] of faelle)
     assert.equal(hoechsteFrequenzProWoche(t), n, String(t));
+});
+
+test('lhbBvb: überlange Frequenztexte gelten als nicht lesbar und kosten keine Rechenzeit', () => {
+  const lang = { x: '1x'.repeat(5000), ziffern: '1'.repeat(10000), leer: ' '.repeat(10000), spannen: '1-'.repeat(5000), satz: '1x pro Woche, '.repeat(720) };
+  for (const [name, frequenz] of Object.entries(lang)) {
+    const start = performance.now();
+    assert.equal(hoechsteFrequenzProWoche(frequenz), null, name);
+    const dauer = performance.now() - start;
+    assert.ok(dauer < 50, `${name}: ${dauer.toFixed(1)} ms`);
+  }
+  assert.equal(hoechsteFrequenzProWoche(`1x${' '.repeat(10000)}pro Woche`), 1);
 });
 
 test('lhbBvb: Alterskriterium wird aus dem Geburtsdatum geprüft (HeilM-RL § 7 Abs. 7 S. 2–3)', () => {

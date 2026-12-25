@@ -98,6 +98,80 @@ export function lhbDgPasst(gruppen, dg) {
   return gruppen.some(g => dg.startsWith(g) || g.startsWith(dg));
 }
 
+/** @type {Record<string, number>} */
+const ZAHLWORT = { zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, acht: 8, zweite: 2, dritte: 3, vierte: 4 };
+const wochen = (/** @type {string} */ w) => ZAHLWORT[w] ?? Number(w);
+
+const MAL = '(\\d+)\\s*(?:(?:-|bis)\\s*(\\d+)\\s*)?(?:x|mal)';
+const VORN = '(?:^|[,;(/]\\s*)';
+/** Ein Wort wie „täglich“ mit der Anzahl davor oder dahinter, nur am Anfang eines Satzteils. */
+const wortMitAnzahl = (/** @type {string} */ wort) => new RegExp(`${VORN}(?:${MAL}\\s*)?${wort}(?![a-zäöü])(?:\\s*${MAL})?`, 'g');
+/** „W“, „Wo.“, „Wö“, „Woche“ als ganzes Wort. */
+const WOCHE = 'w(?:[oö](?:che)?)?(?![a-zäöü])';
+const WOCHEN = 'w(?:[oö](?:chen)?)?(?![a-zäöü])';
+// Eine Abkürzung ohne „x“ oder „/“ zählt nicht: „für 12 W“ nennt eine Dauer.
+const JE_WOCHE = new RegExp(`(\\d+)\\s*(?:(?:-|bis)\\s*(\\d+))?\\s*(?:(?:x|mal)?\\s*(?:(?:pro|je|in der)\\s+woche|w[oö]chentl|w[oö]ch\\.|wtl|\\/\\s*${WOCHE})|(?:x|mal)\\s*${WOCHE})`, 'g');
+const JE_TAGE = new RegExp(`(alle\\s+|jeden\\s+)?(\\d+)\\s*(?:(?:-|bis)\\s*(\\d+))?\\s*tagen?\\s*(?:(?:pro|je|in der)\\s+|\\/\\s*)${WOCHE}`, 'g');
+const JE_MONAT = /(\d+)\s*(?:(?:-|bis)\s*(\d+))?\s*(?:x|mal)?\s*(?:pro monat|im monat|monatl(?:ich)?)/g;
+const ALLE_WOCHEN = new RegExp(`(?:${MAL}\\s*)?(?:alle\\s+(\\d+|zwei|drei|vier|fünf|sechs|acht)\\s*(?:(?:-|bis)\\s*(\\d+|drei|vier|fünf|sechs|acht)\\s*)?${WOCHEN}|jede\\s+(\\d+(?=\\.)|zweite|dritte|vierte)\\.?\\s*woche(?!n))`, 'g');
+const IN_WOCHEN = new RegExp(`${MAL}\\s*in\\s+(\\d+)\\s*(?:(?:-|bis)\\s*\\d+\\s*)?${WOCHEN}`, 'g');
+const VIERZEHN_TAGE = new RegExp(`(?:${MAL}\\s*)?(?:14\\s*-?\\s*t[äa]g(?:ig|l(?:ich)?)|alle\\s+14\\s+tage)(?![a-zäöü])`, 'g');
+const TAEGLICH = wortMitAnzahl('(?:werk|arbeits)?(?:t[äa]gl(?:iche?)?|tgl)\\.?');
+const WOECHENTLICH = wortMitAnzahl('w[oö]chentlich');
+const MONATLICH = wortMitAnzahl('monatlich');
+
+/** Länger ist keine Frequenzangabe. Die Grenze hält auch die Laufzeit der Muster klein. */
+const MAX_ZEICHEN = 200;
+/**
+ * Eine ganze Zahl oder Spanne am Anfang oder nach einem Wort. Bleibt danach eine Ziffer übrig, gehörte sie zu
+ * einer anderen Schreibweise („1,5x“, „1/2x“, „1.-3x“): Dann gilt nicht der Rest, sondern der Text ist nicht lesbar.
+ */
+const GANZE_ZAHL = /(?:^|[\p{L})](?:[,.:;/]| ?- ?| ?\/ ?)?) ?\(? ?\d+(?: ?- ?\d+)?/gu;
+
+/**
+ * Liest einen Freitext, nur ganze Zahlen. Nennt er mehrere Zeiträume mit verschiedenem Ergebnis („täglich 2x pro Woche“)
+ * oder bleibt eine Anzahl ohne Zeitraum übrig, ist er widersprüchlich: `null`.
+ * @param {unknown} roh
+ * @returns {{ wert: number, taeglich: boolean } | null}  `taeglich`: die Zahl folgt nur aus „täglich“
+ */
+function leseFrequenz(roh) {
+  let t = String(roh || '').normalize('NFC').toLowerCase().replace(/[‐-―−]/g, '-').replace(/×/g, 'x').replace(/\s+/g, ' ').trim();
+  if (t.length > MAX_ZEICHEN) return null;
+  const flex = /^flex\s*\((\d+)\s*(?:-|bis)\s*\d+\s*wochen\)$/.exec(t);
+  if (flex) return Number(flex[1]) > 0 ? { wert: 1 / Number(flex[1]), taeglich: false } : null;
+
+  if (/\d/.test(t.replace(GANZE_ZAHL, ''))) return null;
+
+  /** @type {Record<string, number>} höchster Wert je Zeitraum */
+  const werte = {};
+  const hoch = (/** @type {(string | undefined)[]} */ ...n) => Math.max(...n.map(x => Number(x) || 0));
+  /** @type {(art: string, muster: RegExp, rechne: (m: string[]) => number) => void} */
+  const nimm = (art, muster, rechne) => {
+    t = t.replace(muster, (...m) => {
+      werte[art] = Math.max(werte[art] ?? 0, rechne(m));
+      return ' ';
+    });
+  };
+  const anzahl = (/** @type {string[]} */ m) => m[1] && m[3] ? NaN : hoch(m[1], m[2], m[3], m[4]) || (m[1] || m[3] ? NaN : 1);
+
+  nimm('intervall', ALLE_WOCHEN, m => (m[1] ? hoch(m[1], m[2]) : 1) / Math.min(wochen(m[3] ?? m[5]), m[4] ? wochen(m[4]) : Infinity));
+  nimm('intervall', VIERZEHN_TAGE, m => (m[1] ? hoch(m[1], m[2]) : 1) / 2);
+  nimm('intervall', IN_WOCHEN, m => hoch(m[1], m[2]) / Number(m[3]));
+  nimm('tage', JE_TAGE, m => (m[1] || hoch(m[2], m[3]) > 7 ? NaN : hoch(m[2], m[3])));
+  nimm('woche', JE_WOCHE, m => hoch(m[1], m[2]));
+  nimm('monat', JE_MONAT, m => hoch(m[1], m[2]) / 4);
+  const nurWoche = Object.keys(werte).join() === 'woche';
+  nimm('tag', TAEGLICH, m => 5 * anzahl(m));
+  nimm('woche', WOECHENTLICH, anzahl);
+  nimm('monat', MONATLICH, m => anzahl(m) / 4);
+
+  const alle = Object.values(werte);
+  const wert = alle[0];
+  if (!alle.length || !Number.isFinite(wert) || wert <= 0 || alle.some(w => w !== wert)) return null;
+  if (/t[äa]gl|tgl/.test(t) || (!nurWoche && new RegExp(MAL).test(t))) return null;
+  return { wert, taeglich: Object.keys(werte).join() === 'tag' };
+}
+
 /**
  * Altersgrenze aus dem Hinweistext der Diagnoseliste gegen den Ausstellungstag.
  * @param {string|null|undefined} hinweis
@@ -146,81 +220,71 @@ export function zweiterIcdFehlt(entry, rezept) {
 
 /**
  * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
- * „1x, ggf. 2x wtl." → 2, „alle 2 Wochen" → 0,5, „Flex (1–8 Wochen)" → 1). Bei einer Spanne zählt
- * der höchste Wert (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier 5 Behandlungstage je Woche,
- * „2x täglich" also 10. `null` heißt nicht lesbar — dann wird nicht geraten.
+ * „1x, ggf. 2x wtl." → 2, „alle 2 Wochen" → 0,5, „1x monatlich" → 0,25, „Flex (1–8 Wochen)" → 1).
+ * Bei einer Spanne zählt der höchste Wert (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier
+ * 5 Behandlungstage je Woche, „2x täglich" also 10. `null` heißt nicht lesbar oder widersprüchlich —
+ * dann wird nicht geraten.
  * Wochenangaben liest `sitzungenProWoche` in module/frequenz-pruefung.js gleich (ein Test hält beide zusammen).
  * @param {string|null|undefined} text
  * @returns {number|null}
  */
 export function hoechsteFrequenzProWoche(text) {
-  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').replace(/×/g, 'x').trim();
-  const span = t.match(/alle\s+(\d+)\s*(?:(?:-|bis)\s*\d+)?\s*wochen/)
-    || t.match(/^flex\s*\((\d+)\s*(?:-|bis)\s*\d+\s*wochen\)$/);
-  if (span) return Number(span[1]) > 0 ? 1 / Number(span[1]) : null;
-  /** @param {string} einheit */
-  const hoechste = einheit => Math.max(0, ...[...t.matchAll(new RegExp(`(\\d+)\\s*(?:(?:-|bis)\\s*(\\d+))?\\s*(?:${einheit})`, 'g'))]
-    .map(m => Math.max(Number(m[1]), Number(m[2]) || 0)));
-  const woche = hoechste('(?:x|mal)?\\s*(?:(?:pro|je|in der)\\s+woche|w[oö]chentl|w[oö]ch\\.|wtl|\\/\\s*w(?:oche)?(?![a-zäöü])|w(?![a-zäöü]))|x\\s*woche(?!n)');
-  if (woche) return woche;
-  const monat = hoechste('(?:x|mal)?\\s*(?:pro monat|im monat|monatl)');
-  if (monat) return monat / 4;
-  return /^2\s*x\s*t[äa]glich$/.test(t) ? 10 : /^t[äa]glich/.test(t) ? 5 : /^w[oö]chentlich/.test(t) ? 1 : null;
-}
-
-/**
- * Wert einer echten Wochenangabe. „täglich“, „alle 2 Wochen“ und „monatlich“ tragen keine Menge für 12 Wochen.
- * @param {string|null|undefined} text
- * @returns {number|null}
- */
-function wochenwert(text) {
-  const n = hoechsteFrequenzProWoche(text);
-  return n !== null && n >= 1 && !/t[äa]gl/i.test(String(text)) ? n : null;
+  return leseFrequenz(text)?.wert ?? null;
 }
 
 /** Diagnosegruppen der Logopädie, auch der zahnärztlichen Verordnung. */
 const LOGO_DG = /^(?:ST\d|SP\d|SPZ|RE\d|SF|SC|SCZ|OFZ)/i;
 
+/** Einheiten in 12 Wochen, aufgerundet; `toFixed` fängt Rundungsreste wie 12 × 5/3 ab. */
+const inZwoelfWochen = (/** @type {number} */ jeWoche) => Math.ceil(Number((LHB_WOCHEN * jeWoche).toFixed(6)));
+
 /**
  * Menge je Verordnung bei LHB/BVB: 12 Wochen × höchste VERORDNETE Frequenz (HeilM-RL § 7 Abs. 6 S. 3–4).
- * Ohne Angabe zählt die Empfehlung des Katalogs. Unter die Regelhöchstmenge sinkt die Grenze nie: die gilt
- * auch ohne LHB/BVB. Ausnahme Logopädie: Was rechnerisch nicht in 12 Wochen passt, „darf nicht abgegeben
- * werden“ (Vertrag Logopädie, Anlage 3a f), und ohne Angabe ist die Empfehlung verbindlich (Anlage 3a i).
- * Nicht wöchentlich oder nicht lesbar: über der Regelhöchstmenge nachfragen, nicht rechnen (gkv-302, 23.12.2026).
+ * Ohne Angabe ist die Empfehlung des Katalogs verbindlich (Physio Anl. 3a i, Ergo Anl. 3 i, Logopädie Anl. 3a i).
+ * Bei Physio und Ergo gilt mindestens die Regelhöchstmenge („oder“ in beiden Verträgen). Bei Logopädie nicht:
+ * Was rechnerisch nicht in 12 Wochen passt, „darf nicht abgegeben werden“ (Anl. 3a f).
+ * Nachgefragt statt gerechnet wird über der Regelhöchstmenge, wenn die Angabe nicht lesbar ist, und bei
+ * „täglich“ über dem gerechneten Wert, weil offen ist, wie viele Tage je Woche gemeint sind.
  * @param {string | null | undefined} dg
  * @param {Record<string, any> | null | undefined} meta  Katalogeintrag der Diagnosegruppe
  * @param {string | null | undefined} frequenz  der Verordnung
  * @param {number} anzahl  verordnete Einheiten
- * @returns {{ max: number | null, ueber: boolean, text: string, nurEmpfehlung: boolean, feld: 'anzahl_einheiten' | 'frequenz' }}
+ * @returns {{ max: number | null, ueber: boolean, text: string, feld: 'anzahl_einheiten' | 'frequenz' }}  `max` ist null, wenn nachgefragt wird
  */
 export function lhbGrenze(dg, meta, frequenz, anzahl) {
-  const logo = LOGO_DG.test(text(dg));
-  const angabe = text(frequenz);
-  const proWoche = wochenwert(angabe);
-  const katalog = angabe ? null : logo ? wochenwert(meta?.frequency_hint) : hoechsteFrequenzProWoche(meta?.frequency_hint);
-  const jeWoche = proWoche ?? katalog;
+  const leer = !text(frequenz);
+  const lesung = leseFrequenz(leer ? meta?.frequency_hint : frequenz);
   const regelmenge = meta?.hoechstmenge ?? null;
-  const max = jeWoche ? Math.max(Math.ceil(LHB_WOCHEN * jeWoche), logo ? 0 : regelmenge ?? 0) : null;
-  const nachfragen = !jeWoche && (!!angabe || logo);
+  const untergrenze = LOGO_DG.test(text(dg)) ? 0 : regelmenge ?? 0;
+  const gerechnet = lesung && Math.max(inZwoelfWochen(lesung.wert), untergrenze);
+  const grenze = gerechnet ?? regelmenge;
+  const ueber = grenze !== null && anzahl > grenze;
   return {
-    max,
-    ueber: nachfragen ? regelmenge !== null && anzahl > regelmenge : max !== null && anzahl > max,
-    text: zwoelfWochenText({ anzahl, proWoche, nachfragen, max }),
-    nurEmpfehlung: !proWoche && !nachfragen && !logo,
-    feld: proWoche ? 'anzahl_einheiten' : 'frequenz',
+    max: ueber && lesung?.taeglich ? null : gerechnet,
+    ueber,
+    text: zwoelfWochenText({ anzahl, leer, lesung, gerechnet }),
+    feld: lesung && !leer && !lesung.taeglich ? 'anzahl_einheiten' : 'frequenz',
   };
 }
 
 /**
- * @param {{ anzahl: number, proWoche: number | null, nachfragen: boolean, max: number | null }} p
+ * @param {{ anzahl: number, leer: boolean, lesung: { wert: number, taeglich: boolean } | null, gerechnet: number | null }} p
  * @returns {string}
  */
-function zwoelfWochenText({ anzahl, proWoche, nachfragen, max }) {
-  if (nachfragen) return `Ob alle ${anzahl} verordneten Einheiten in 12 Wochen passen, lässt sich aus der Frequenz nicht sicher bestimmen. Bitte Frequenz prüfen. Die Verordnung bleibt gültig.`;
-  if (!proWoche) return `Die Frequenz der Verordnung fehlt oder ist nicht lesbar. Je Verordnung ist höchstens die Menge für 12 Wochen zulässig, nach der Empfehlung des Heilmittelkatalogs ${max} Einheiten (angegeben: ${anzahl}).`;
-  const passen = LHB_WOCHEN * proWoche;
-  const jeWoche = proWoche === 1 ? 'einer Behandlung' : `bis zu ${proWoche} Behandlungen`;
-  return `Von ${anzahl} verordneten Einheiten sind höchstens ${max} abrechenbar, bei ${jeWoche} pro Woche passen ${passen} in 12 Wochen.${passen === max ? '' : ` ${max} ist die Höchstmenge der Diagnosegruppe.`} Die Verordnung bleibt gültig.`;
+function zwoelfWochenText({ anzahl, leer, lesung, gerechnet }) {
+  const GUELTIG = 'Die Verordnung bleibt gültig.';
+  const KATALOG = 'Es ist keine Frequenz angegeben. Dann gilt die Empfehlung des Heilmittelkatalogs.';
+  if (!lesung) {
+    return `${leer ? 'Es ist keine Frequenz angegeben.' : 'Die angegebene Frequenz ist als Zahl je Woche nicht lesbar.'} Ob alle ${anzahl} verordneten Einheiten in 12 Wochen passen, lässt sich so nicht bestimmen. Bitte Frequenz nachtragen. ${GUELTIG}`;
+  }
+  if (lesung.taeglich) {
+    return `${leer ? `${KATALOG} ` : ''}„Täglich“ legt nicht fest, an wie vielen Tagen je Woche behandelt wird. Sicher zulässig sind ${gerechnet} Einheiten, verordnet sind ${anzahl}. Bitte bei der Arztpraxis nachfragen. ${GUELTIG}`;
+  }
+  if (leer) return `${KATALOG} Von ${anzahl} verordneten Einheiten sind danach höchstens ${gerechnet} abrechenbar. ${GUELTIG}`;
+  const { wert } = lesung;
+  const passen = inZwoelfWochen(wert);
+  const jeWoche = wert === 1 ? 'einer Behandlung pro Woche' : Number.isInteger(wert) ? `bis zu ${wert} Behandlungen pro Woche` : 'dieser Frequenz';
+  return `Von ${anzahl} verordneten Einheiten sind höchstens ${gerechnet} abrechenbar, bei ${jeWoche} passen ${passen} in 12 Wochen.${passen === gerechnet ? '' : ` ${gerechnet} ist die Höchstmenge der Diagnosegruppe.`} ${GUELTIG}`;
 }
 
 /** @type {Record<string, string>} */

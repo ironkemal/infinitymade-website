@@ -169,8 +169,16 @@ test('Höchstmenge Ergo: LHB/BVB nach Liste oder Kreuz, 24 bei zweimal pro Woche
   }
   // Auf der Liste, aber für eine andere Diagnosegruppe: keine Ausnahme.
   haeltAn(datei(11, { ...zweimal, icd10: 'G35.0' }), /^Für SB1 sind höchstens 10 /);
-  // Frequenz angegeben, aber nicht wöchentlich lesbar: nachfragen, nicht sperren. Diagnosegruppe unbekannt: keine Sperre.
-  assert.equal(datei(30, { is_lhb_bvb: true, frequenz: 'monatlich' }), 30);
+  // Seltener als wöchentlich: 12 Wochen ergeben 3, es gilt aber mindestens die Regelhöchstmenge (gkv-302, 24.12.2026).
+  assert.equal(datei(10, { is_lhb_bvb: true, frequenz: 'monatlich' }), 10);
+  haeltAn(datei(11, { is_lhb_bvb: true, frequenz: 'monatlich' }), /^Für SB1 sind höchstens 10 Einheiten abrechenbar, erbracht sind 11\. /);
+  // Ohne Frequenz gilt die Empfehlung des Katalogs (bis zu 3 je Woche).
+  assert.equal(datei(36, { is_lhb_bvb: true, frequenz: null }), 36);
+  haeltAn(datei(37, { is_lhb_bvb: true, frequenz: null }), /höchstens 36 Einheiten .* weil die Frequenz fehlt\./);
+  // Nicht lesbar: Es hält die Frequenz an, keine geratene Menge.
+  assert.match(datei(30, { is_lhb_bvb: true, frequenz: 'nach Bedarf' }).message, /^Die Therapiefrequenz „nach Bedarf“ ist für die Abrechnung nicht lesbar\./);
+  // „Täglich“: 60 sind sicher zulässig. Diagnosegruppe unbekannt: keine Sperre.
+  assert.equal(datei(60, { is_lhb_bvb: true, frequenz: 'täglich' }), 60);
   assert.equal(datei(30, { diagnosegruppe: 'XX9' }), 30);
   assert.equal(datei(30, { diagnosegruppe: null }), 30);
 });

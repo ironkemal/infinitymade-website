@@ -78,13 +78,21 @@ test('12-Wochen-Grenze kommt aus der verordneten Frequenz, nie mit „ärztliche
   assert.equal(befund({ frequenz: '2x pro Woche' }), undefined);
   assert.equal(befund({ frequenz: '1–2x pro Woche' }), undefined);
   assert.match(befund({ frequenz: '2x pro Woche', anzahl_einheiten: 30 })?.msg || '', /höchstens 24 .*bis zu 2 Behandlungen pro Woche/);
-  // Leer: wie bisher ab dem Katalogwert. Nicht wöchentlich: nachfragen über der Regel-Höchstmenge. Beide ohne errechnete Zahl.
-  assert.equal(befund({ frequenz: '' }), undefined);
-  for (const w of [befund({ frequenz: '', anzahl_einheiten: 40 }), befund({ frequenz: '1x alle 2 Wochen' }), befund({ frequenz: 'Täglich' })]) {
-    assert.ok(w);
-    assert.doesNotMatch(w.msg, /höchstens \d|ärztlich/);
+  assert.equal(befund({ frequenz: '1x alle 2 Wochen' })?.msg, 'Von 20 verordneten Einheiten sind höchstens 10 abrechenbar, bei dieser Frequenz passen 6 in 12 Wochen. 10 ist die Höchstmenge der Diagnosegruppe. Die Verordnung bleibt gültig.');
+  // Leer: Empfehlung des Katalogs, 12 × 3.
+  assert.equal(befund({ frequenz: '', anzahl_einheiten: 36 }), undefined);
+  assert.equal(befund({ frequenz: '', anzahl_einheiten: 40 })?.msg, 'Es ist keine Frequenz angegeben. Dann gilt die Empfehlung des Heilmittelkatalogs. Von 40 verordneten Einheiten sind danach höchstens 36 abrechenbar. Die Verordnung bleibt gültig.');
+  // Nicht lesbar: nur über der Regel-Höchstmenge nachfragen, ohne errechnete Zahl.
+  assert.equal(befund({ frequenz: 'nach Bedarf', anzahl_einheiten: 10 }), undefined);
+  for (const frequenz of ['nach Bedarf', 'täglich 2x pro Woche']) {
+    assert.equal(befund({ frequenz })?.msg, 'Die angegebene Frequenz ist als Zahl je Woche nicht lesbar. Ob alle 20 verordneten Einheiten in 12 Wochen passen, lässt sich so nicht bestimmen. Bitte Frequenz nachtragen. Die Verordnung bleibt gültig.');
+    assert.equal(befund({ frequenz })?.heuristic_max, null);
   }
-  assert.equal(befund({ frequenz: 'Täglich', anzahl_einheiten: 10 }), undefined);
+  // „Täglich“: 60 sind sicher zulässig, darüber nachfragen statt kürzen.
+  assert.equal(befund({ frequenz: 'Täglich', anzahl_einheiten: 60 }), undefined);
+  const taeglich = befund({ frequenz: 'Täglich', anzahl_einheiten: 61 });
+  assert.deepEqual([taeglich?.heuristic_max, taeglich?.field], [null, 'frequenz']);
+  assert.match(taeglich?.msg || '', /Sicher zulässig sind 60 Einheiten, verordnet sind 61\. Bitte bei der Arztpraxis nachfragen/);
 });
 
 test('12-Wochen-Grenze je Bereich: Logopädie sinkt unter die Regel-Höchstmenge, die übrigen nicht', () => {
@@ -97,9 +105,12 @@ test('12-Wochen-Grenze je Bereich: Logopädie sinkt unter die Regel-Höchstmenge
   // Vertrag Logopädie, Anlage 3a f: Einheiten, die nicht in 12 Wochen passen, dürfen nicht abgegeben werden.
   assert.deepEqual(grenze('I69.3', 'SP5', 20, '1x pro Woche'), { max: 12, art: 'klaerung', msg: 'Von 20 verordneten Einheiten sind höchstens 12 abrechenbar, bei einer Behandlung pro Woche passen 12 in 12 Wochen. Die Verordnung bleibt gültig.' });
   assert.equal(grenze('I69.3', 'SP5', 20, '2x pro Woche'), null);
-  // Ohne Angabe ist die Katalogempfehlung verbindlich (Anlage 3a i); bei Physio und Ergo bleibt es ein Hinweis.
-  assert.equal(grenze('I69.3', 'SP5', 40, '')?.art, 'klaerung');
-  assert.equal(grenze('G80.0', 'ZN', 40, '')?.art, 'hinweis');
+  // Ohne Angabe ist die Katalogempfehlung in allen drei Verträgen verbindlich.
+  for (const [icd, dg] of [['I69.3', 'SP5'], ['G80.0', 'ZN'], ['G20.2', 'EN1']]) {
+    assert.equal(grenze(icd, dg, 36, ''), null, dg);
+    const w = grenze(icd, dg, 37, '');
+    assert.deepEqual([w?.max, w?.art], [36, 'klaerung'], dg);
+  }
   assert.equal(grenze('F41.1', 'PS2', 20, '1x pro Woche'), null);
   const ergo = grenze('F41.1', 'PS2', 30, '1x pro Woche');
   assert.equal(ergo?.max, 20);

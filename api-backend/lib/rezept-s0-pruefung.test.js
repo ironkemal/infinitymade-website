@@ -31,7 +31,15 @@ for (const [text, n] of WOECHENTLICH) {
     assert.ok(!pruefe({ frequenz: text, anzahl_einheiten: 12 * n }).codes.includes('OVER_12_WEEKS_HEURISTIC'));
   });
 }
-for (const text of ['Täglich', '2x täglich', '1x alle 2 Wochen', '1x 14-tägig', '1x monatlich', '1-2', 'jede 2. Woche', 'für 12 Wochen']) {
+// Regel-Höchstmenge ZN: 10. Darunter sinkt die Grenze bei Physio nicht.
+for (const [text, max] of /** @type {const} */ ([['Täglich', 60], ['werktäglich', 60], ['2x täglich', 120], ['1x alle 2 Wochen', 10], ['1x 14-tägig', 10], ['1x monatlich', 10], ['jede 2. Woche', 10]])) {
+  test(`Frequenz „${text}“ wird gerechnet: ${max} Einheiten in 12 Wochen`, () => {
+    assert.equal(pruefe({ frequenz: text }).v.computed.max_sessions_heuristic, max);
+    assert.equal(pruefe({ frequenz: text, anzahl_einheiten: max }).klaerung, false);
+    assert.ok(pruefe({ frequenz: text, anzahl_einheiten: max + 1 }).klaerung);
+  });
+}
+for (const text of ['1,5x pro Woche', '1.5x pro Woche', '1-2', 'für 12 Wochen', 'nach Bedarf', 'täglich 2x pro Woche']) {
   test(`Frequenz „${text}“ ist nicht lesbar, kein Rechenwert`, () => {
     const w = pruefe({ frequenz: text }).v.warnings.find(x => x.code === 'OVER_12_WEEKS_HEURISTIC');
     assert.equal(w?.heuristic_max, null);

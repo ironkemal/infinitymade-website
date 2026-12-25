@@ -8,7 +8,7 @@ import { heilmittelArt, lhbGrenze } from '../../ai/validators/katalogRules.js';
 import { validateLhbBvb } from '../../ai/validators/lhbBvbRules.js';
 
 /**
- * Zulässige Einheiten je Verordnung. `null` = keine Grenze bestimmbar: Gruppe unbekannt oder Frequenz nicht lesbar.
+ * Zulässige Einheiten je Verordnung. `null` = keine Grenze bestimmbar: Gruppe unbekannt, Frequenz nicht lesbar oder mehr als „täglich“ sicher hergibt.
  * @param {any} rx @param {string | null | undefined} geburtsdatum @param {number} erbracht
  * @returns {{ max: number, dg: string, lhb: boolean, ohneFrequenz: boolean } | null}
  */
@@ -22,7 +22,7 @@ function zulaessig(rx, geburtsdatum, erbracht) {
   const nachListe = 'lhb_bvb_diagnose' in computed && computed.verordnung_typ !== 'standard';
   if (!nachListe && rx.is_lhb_bvb !== true) return { max: regelmenge, dg, lhb: false, ohneFrequenz: false };
   const grenze = lhbGrenze(dg, katalog.gruppe, rx.frequenz, erbracht);
-  return grenze.max === null ? null : { max: grenze.max, dg, lhb: true, ohneFrequenz: grenze.nurEmpfehlung };
+  return grenze.max === null ? null : { max: grenze.max, dg, lhb: true, ohneFrequenz: !String(rx.frequenz ?? '').trim() };
 }
 
 /**
