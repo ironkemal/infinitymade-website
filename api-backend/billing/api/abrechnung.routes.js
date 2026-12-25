@@ -28,6 +28,8 @@ import { ergoSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
+import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
 import {
@@ -61,7 +63,7 @@ import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js'
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
-import { haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
+import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
@@ -681,7 +683,9 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Je Sitzung: vorrangig (+ Doppelbehandlung als Anzahl 2), ggf. ergänzendes
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
-  const sessions = physioLeistungszeilen(rx, doneSessions, bereich).map(z => {
+  const leistungszeilen = physioLeistungszeilen(rx, doneSessions, bereich);
+  if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum });
+  const sessions = leistungszeilen.map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};
     const service = booking.services || booking.service_id || booking.service || {};
@@ -898,7 +902,7 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
   const key = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '');
   const now = new Date();
   await haengeBefreiungenAn(supabase, tenantId, rxRows);
-  const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
+  const prescriptions = bildeVerordnungenAb(rxRows, r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, tenantSector));
   // Sitzungs-IDs in derselben Reihenfolge wie die Mapper-Sitzungen (physioLeistungszeilen ist deterministisch).
   const sitzungsIds = rxRows.map((r, i) => {
     const done = (r.prescription_sessions || []).filter(s => s.status === 'done')
@@ -1358,9 +1362,8 @@ router.post('/abrechnung/create', async (req, res) => {
 
     // ---- map prescriptions ---- (vor der Nummernvergabe: ein 422 darf keine Nummer verbrauchen)
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
-    const [hbDoppelt] = (await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor })).values();
-    if (hbDoppelt) return res.status(422).json({ error: hbDoppelt.message, code: hbDoppelt.code });
-    const prescriptions = rxRows.map(r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
+    const hbDoppelt = await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor });
+    const prescriptions = bildeVerordnungenAb(rxRows, r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor), hbDoppelt);
 
     // ---- numbering ----
     const now = new Date();
@@ -1651,12 +1654,12 @@ router.post('/abrechnung/create', async (req, res) => {
       warnungen,
     });
   } catch (e) {
-    console.error('[abrechnung/create]', e);
+    console.error('[abrechnung/create]', fehlerFuersLog(e));
     // Wie /abrechnung/create-podologie (Zeile ~3017): `mapPrescriptionToDtaShape()`
     // wirft mit `e.status` (422 z.B. bei fehlendem Patientenbezug oder fehlender
     // Heilmittelposition) — bis 10.09.2026 stand hier hart `500`, das hat den
     // Status verschluckt und jeden fachlichen Fehler wie einen Serverfehler aussehen lassen.
-    return res.status(e.status || 500).json({ error: e.message || 'Server error', ...(e.code ? { code: e.code } : {}) });
+    return res.status(e.status || 500).json({ error: e.message || 'Server error', ...(e.code ? { code: e.code } : {}), ...(e.prescriptionId ? { prescriptionId: e.prescriptionId } : {}) });
   }
 });
 
@@ -3859,6 +3862,10 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       let zahlung;
       try { zahlung = await ladeErhaltenenBetrag(supabase, { tenantId, rxId: rx.id, zuSoll }); }
       catch (e) { console.error('[rechnung/print/kassenbuch]', e?.name || 'Fehler'); return res.status(500).type('text/plain').send(e.message); }
+      // Ergo und Logo: Ohne Buchung stünde hier ein errechneter Betrag, den die Kassendatei selbst nicht kennt. Gebuchtes Geld wird quittiert.
+      const offen = zahlung.ohneBuchung && ['ergo', 'logo'].includes(fachbereichAusSektor(sektorDerVerordnung(rx, tenantSector)))
+        ? alterswechselFehler(rx, rx.leads?.geburtsdatum, (rx.prescription_sessions || []).filter(s => s.status === 'done').map(s => s.done_at)) : null;
+      if (offen) return res.status(422).type('text/plain').send(offen.message);
       if (!(zahlung.erhalten > 0)) return res.status(422).type('text/plain').send(KEINE_QUITTUNG);
       const printSessions = sitzungenFuerDruck(rx, tenantSector, resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
         datum: s.geplant ? null : s.done_at,
@@ -4420,10 +4427,11 @@ router.post('/abrechnung/preflight', async (req, res) => {
     }
 
     // ---- fetch prescriptions joined with patient & doctor & sessions & bookings & services ----
-    const { data: rxRows, error: rxErr } = await supabase
+    // Entlassmerkmal wie in /abrechnung/create (42703 -> ohne): Ohne die Spalten hielte die Vorprüfung jede Verordnung daran an.
+    const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -4446,6 +4454,8 @@ router.post('/abrechnung/preflight', async (req, res) => {
       `)
       .eq('owner_id', tenantId)
       .in('id', prescriptionIds);
+    let { data: rxRows, error: rxErr } = await ladeRx(true);
+    if (rxErr?.code === '42703') ({ data: rxRows, error: rxErr } = await ladeRx(false));
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
@@ -4561,7 +4571,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
 
     return res.json({ ok: true, results, mapFehler });
   } catch (e) {
-    console.error('[abrechnung/preflight]', e);
+    console.error('[abrechnung/preflight]', fehlerFuersLog(e));
     return res.status(e.status || 500).json({ error: e.message || 'Server error', ...(e.code ? { code: e.code } : {}) });
   }
 });
@@ -5744,12 +5754,10 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
     // ---- abbilden, jede Zeile mit ihrem URI-Ursprung ----
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
-    const [hbDoppelt] = istPodo ? [] : (await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: bereich })).values();
-    if (hbDoppelt) return res.status(422).json({ error: hbDoppelt.message, code: hbDoppelt.code });
-    const quellen = [];
-    const prescriptions = zeilen.map(z => {
-      const rx = rxById.get(z.prescription_id);
-      quellen.push(rx);
+    const hbDoppelt = istPodo ? new Map() : await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: bereich });
+    const quellen = zeilen.map(z => rxById.get(z.prescription_id));
+    const prescriptions = bildeVerordnungenAb(quellen, (rx, i) => {
+      const z = zeilen[i];
       const p = istPodo
         ? mapVerordnungToDtaShape(rx, rx.leads, rx.aerzte, behByVord[rx.id] || [])
         : mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, therapistCerts, bereich);
@@ -5764,7 +5772,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
         belegnummer:           z.belegnummer,
       };
       return p;
-    });
+    }, hbDoppelt);
 
     // ---- Nummerierung, wie in beiden create-Wegen ----
     const now = new Date();
@@ -5957,8 +5965,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       warnungen,
     });
   } catch (e) {
-    console.error('[abrechnung/korrektur]', e);
-    return res.status(e.status || 500).json({ error: e.message });
+    console.error('[abrechnung/korrektur]', fehlerFuersLog(e));
+    return res.status(e.status || 500).json({ error: e.message, ...(e.status === 422 && e.code ? { code: e.code } : {}), ...(e.prescriptionId ? { prescriptionId: e.prescriptionId } : {}) });
   }
 });
 
@@ -6216,7 +6224,8 @@ mountBegleitzettelNeuRoutes(router, { supabase, mandantUndAbrechnung, baueBeglei
 // § 302 SGB V — Podologie Empfangsnachweis (M1.9)
 mountPodoEmpfangsnachweisRoutes(router, { supabase });
 
-// Für Tests: beide Mapper bis in Kennzeichen, Beträge und Datei (zuzahlung/tagesstatus.test.js).
-export { mapPrescriptionToDtaShape, mapVerordnungToDtaShape };
+// Für Tests: beide Mapper bis in Kennzeichen, Beträge und Datei (zuzahlung/tagesstatus.test.js), dazu der
+// Begleitzettel, um den neu erzeugten mit dem der Dateierzeugung zu vergleichen (ergo-befunde-e6d.test.js).
+export { mapPrescriptionToDtaShape, mapVerordnungToDtaShape, baueBegleitzettel };
 
 export default router;

@@ -256,8 +256,9 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       soll: s.soll, abzug: s.abzug, forderung: s.forderung, guthaben: s.guthaben,
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
-      // Vorschau „Neue Abrechnung“: was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand).
-      datei: s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? null : betraegeDerKassendatei({ rx, sector }),
+      // Vorschau „Neue Abrechnung“: `datei` = was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand),
+      // `dateiGrund` = warum es keinen Betrag gibt.
+      ...(s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? { datei: null, dateiGrund: null } : betraegeDerKassendatei({ rx, sector })),
     });
   } catch (e) {
     const fachlich = /** @type {{ status?: number, code?: string, message?: string }} */ (e);

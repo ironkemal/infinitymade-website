@@ -435,6 +435,16 @@ test('W15 P2: Ueberschreitung der Hoechstmenge in Physio (WS: 12 > 6) zeigt gelb
   assert.equal(e.rot, 0, 'Kein Blocker');
 });
 
+test('E6d Ergo: fehlt der zweite ICD-10-Code der Diagnoseliste, nennt der Import den Grund mit', () => {
+  const kopf = 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Unterschrift;Erbracht;Abgerechnet\n';
+  const grund = (/** @type {string} */ icd) => {
+    const csv = `${kopf}Muster;Erika;01.02.1950;15.10.2026;123456601;123456700;EN2;${icd};X4102;12;ja;0;nein\n`;
+    return pruefeVerordnungen(csv, zuVon(csv), k({ bereich: 'ergo' })).zeilen[0].hinweise.find((/** @type {string} */ h) => /Höchstmenge überschritten/.test(h));
+  };
+  assert.match(grund('M47.12') ?? '', /EN2: 12 statt max\. 10 Einheiten\)\. Die Bedingung der Diagnoseliste \(Alter oder zweiter ICD-10-Code\) ist nicht belegt/);
+  assert.match(grund('M54.5') ?? '', /EN2: 12 statt max\. 10 Einheiten\)$/, 'ohne Listeneintrag bleibt es beim kurzen Satz');
+});
+
 test('W15 P3: Dublette mit Höchstmenge-Überschreitung zeigt nur „übersprungen", nicht zugleich „Entwurf"', () => {
   const kopf = 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Unterschrift;Erbracht;Abgerechnet\n';
   const csv = kopf

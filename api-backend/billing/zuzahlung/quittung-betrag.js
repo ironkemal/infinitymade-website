@@ -14,12 +14,12 @@ const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 /**
  * @param {{ soll: number, abzug: number, forderung: number }} zuSoll  aus ermittleZuzahlungSoll
  * @param {Array<{ amount_eur: number | string | null }>} buchungen    Kassenbuch dieser Verordnung
- * @returns {{ erhalten: number, bereitsGezahlt: number, teilzahlung: boolean }}
+ * @returns {{ erhalten: number, bereitsGezahlt: number, teilzahlung: boolean, ohneBuchung: boolean }}  ohneBuchung: `erhalten` ist errechnet, nicht gebucht
  */
 export function erhaltenerBetrag(zuSoll, buchungen) {
   const saldo = r2((buchungen || []).reduce((s, b) => s + Number(b.amount_eur || 0), 0));
   const erhalten = buchungen?.length ? Math.max(0, saldo) : zuSoll.forderung;
-  return { erhalten, bereitsGezahlt: zuSoll.abzug, teilzahlung: erhalten < zuSoll.forderung };
+  return { erhalten, bereitsGezahlt: zuSoll.abzug, teilzahlung: erhalten < zuSoll.forderung, ohneBuchung: !buchungen?.length };
 }
 
 /**

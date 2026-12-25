@@ -20,11 +20,12 @@
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
+import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
-import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn } from './tagesstatus.js';
+import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
@@ -36,6 +37,7 @@ export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmit
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
+  + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
@@ -354,14 +356,31 @@ export function rechneLeistungszeilen({ rx, erbracht, sector, heute }) {
  * Brutto und Zuzahlung, wie sie in der Kassendatei stehen: nur Erbrachtes, ohne Korrektur von Hand. Der Anspruch
  * an den Patienten (`soll`) kann davon abweichen — volle verordnete Menge oder ein korrigierter Betrag.
  * Befreiungen müssen an `rx` hängen (ermittleZuzahlungSoll erledigt das). Rein, ohne Datenbank.
+ *
+ * Hält die Kassendatei bei Zuzahlung oder Höchstmenge mit 422 an, gibt es keinen Betrag: `dateiGrund` trägt ihren Satz
+ * (E6d, Korrektur 1). Andere Sperren der Datei (z. B. offenes Entlassmerkmal) ändern keinen Betrag und stehen in der Vorprüfung.
  * @param {{ rx: any, sector: string | null, heute?: string }} p
- * @returns {{ brutto: number, zuzahlung: number } | null}  null: nichts erbracht oder eine Position ohne Preis
+ * @returns {{ datei: { brutto: number, zuzahlung: number } | null, dateiGrund: string | null }}
+ *   beide null: nichts erbracht oder eine Position ohne Preis
  */
 export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   const erbracht = erbrachteAusSitzungen(rx, sector);
-  if (!erbracht.sitzungen.length) return null;
+  if (!erbracht.sitzungen.length) return { datei: null, dateiGrund: null };
+  const geburtsdatum = rx.leads?.geburtsdatum ?? null;
+  const fertig = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => new Date(a.done_at).getTime() - new Date(b.done_at).getTime());
+  try {
+    // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
+    zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: fertig.map((/** @type {any} */ s) => s.done_at) });
+    const bereich = fachbereichDerVerordnung(rx, sector);
+    if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: physioLeistungszeilen(rx, fertig, bereich), geburtsdatum });
+  } catch (e) {
+    const fehler = /** @type {any} */ (e);
+    if (fehler?.status !== 422) throw e;
+    return { datei: null, dateiGrund: fehler.message };
+  }
   const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht, sector, heute });
-  return zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung };
+  return { datei: zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung }, dateiGrund: null };
 }
 
 /**

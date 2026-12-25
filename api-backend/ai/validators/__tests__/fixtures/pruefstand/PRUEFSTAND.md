@@ -105,7 +105,8 @@ Keine offenen `befund`-Fälle (0 Stück; mit Paket D wurden `LHB-006`, `PHY-STD-
 
 - **Zweit-ICD** (Spalte „2. ICD-10", z. B. `Z98.88` bei `M23.5-`, `Z96.60`, `M24.41`; `Z43.0` bei
   `Z99.0`; `G99.2`/`G55.x` bei `M47.0-`..`M51.1`) ist in `heilmittel-catalog.json` strukturiert
-  hinterlegt (`second_icd`/`second_icds`), wird zur Laufzeit in den Regeln aber noch nicht geprüft.
+  hinterlegt (`second_icd`/`second_icds`). Seit E6d geprüft: `zweiterIcdFehlt()` (`katalogRules.js`) in
+  `lhbBvbRules.js` und in der Maske. Fehlt der verlangte Code über der Regelhöchstmenge, greift die LHB/BVB-Ausnahme nicht.
 - **`lookupLhbBvb` / `lookupBlankoShoulder`** normalisieren Eingaben per `trim().toUpperCase()`
   inkl. Wildcards (`XXX.-`, `XXX.Y-`, `G73.6*`, `C00-C97`); kommaseparierte Listen (z. B.
   „G60.0, M54.5") werden jedoch nicht aufgesplittet.

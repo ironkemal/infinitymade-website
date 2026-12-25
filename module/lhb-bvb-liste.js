@@ -102,7 +102,7 @@ const HINWEISE = [
   "nur im Zusammenhang mit komplexer physikalischer Entstauungstherapie (Manuelle Lymphdrainage, Kompressionstherapie, Übungsbehandlung/Bewegungstherapie und Hautpflege); es sind nicht immer alle Komponenten zeitgleich erforderlich befristet bis 31.12.2027",
   "Unter Einbindung der Ärztinnen und Ärzte, die die medizinische Behandlung der außerklinischen Intensivpflege koordinieren"
 ];
-/** @type {Record<string, [number, number]>} */
+/** @type {Record<string, [number, number, string?]>} */
 const BISHER = {
   "B94.1": [0,0],
   "C70.0": [1,0],
@@ -297,15 +297,15 @@ const BISHER = {
   "M41.5-": [33,7],
   "M42.04": [31,8],
   "M42.05": [31,8],
-  "M47.0-": [34,9],
-  "M47.1-": [34,9],
-  "M47.2-": [34,9],
-  "M47.9-": [34,9],
-  "M48.0-": [34,9],
-  "M50.0": [34,9],
-  "M50.1": [34,9],
-  "M51.0": [34,9],
-  "M51.1": [34,9],
+  "M47.0-": [34,9,"G99.2"],
+  "M47.1-": [34,9,"G99.2"],
+  "M47.2-": [34,9,"G55.2"],
+  "M47.9-": [34,9,"G99.2 G55.2"],
+  "M48.0-": [34,9,"G55.3"],
+  "M50.0": [34,9,"G99.2"],
+  "M50.1": [34,9,"G55.1"],
+  "M51.0": [34,9,"G99.2"],
+  "M51.1": [34,9,"G55.1"],
   "M75.1": [35,-1],
   "M89.0-": [36,0],
   "G90.5-": [36,0],
@@ -386,11 +386,11 @@ const BISHER = {
   "Q86.80": [49,-1],
   "Q87.0": [50,-1],
   "Q87.2": [51,-1],
-  "M23.5-": [52,9],
-  "M24.41": [44,-1],
-  "Z96.60": [44,-1],
-  "Z96.64": [52,-1],
-  "Z96.65": [52,-1],
+  "M23.5-": [52,9,"Z98.88"],
+  "M24.41": [44,-1,"Z98.88"],
+  "Z96.60": [44,-1,"Z98.88"],
+  "Z96.64": [52,-1,"Z98.88"],
+  "Z96.65": [52,-1,"Z98.88"],
   "C00-C97": [53,11],
   "I89.01": [53,-1],
   "I89.02": [53,-1],
@@ -518,19 +518,23 @@ const BISHER = {
   "T25.7": [76,-1],
   "T29.3": [76,-1],
   "T29.7": [76,-1],
-  "Z99.0": [77,18],
+  "Z99.0": [77,18,"Z43.0"],
   "Z99.1": [77,18],
 };
-/** @type {Record<string, [number, number]>} */
+/** @type {Record<string, [number, number, string?]>} */
 const KUENFTIG = {
   "G23.2": [78,-1],
   "G23.3": [79,-1],
 };
 
-const entpacke = (/** @type {Record<string, [number, number]>} */ zeilen) =>
-  Object.fromEntries(Object.entries(zeilen).map(([icd, [g, h]]) => [icd, {
-    diagnosegruppen: GRUPPEN[g].split(' '), hinweis: h < 0 ? null : HINWEISE[h],
-  }]));
+const entpacke = (/** @type {Record<string, [number, number, string?]>} */ zeilen) =>
+  Object.fromEntries(Object.entries(zeilen).map(([icd, [g, h, zweite]]) => {
+    const codes = zweite ? zweite.split(' ') : [];
+    return [icd, {
+      diagnosegruppen: GRUPPEN[g].split(' '), hinweis: h < 0 ? null : HINWEISE[h],
+      ...(codes.length ? { second_icd: codes[0] } : {}), ...(codes.length > 1 ? { second_icds: codes } : {}),
+    }];
+  }));
 
 export const LHB_LISTE = {
   lhb_bvb: entpacke(BISHER),

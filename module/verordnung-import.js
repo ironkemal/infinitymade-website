@@ -28,12 +28,12 @@ import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
-import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225lg';
+import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225e6d2';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225lg';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225lg';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225e6d2';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225e6d2';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261225lg';
+import { sendeAnServer } from './verordnung-maske.js?v=20261225e6d2';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225lg';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225lg';
@@ -625,6 +625,9 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
         const hMax = regelsatz?.gruppen?.[dg]?.hoechstmenge || (normBereich === 'podo' ? HOECHSTMENGE[dg] : 6);
         grund = `Höchstmenge überschritten (${dg}: ${anzahl} statt max. ${hMax} Einheiten)`;
+        // LHB/BVB-Diagnose, deren Bedingung nicht belegt ist: sonst bleibt offen, warum die Ausnahme nicht greift.
+        const bedingung = /Die Bedingung der Diagnoseliste .*$/.exec(wBefund.text)?.[0];
+        if (bedingung) grund += `. ${bedingung}`;
       }
       if (!entwurfGrund) entwurfGrund = grund;
       hinweise.push(`wird als Entwurf übernommen: ${grund}`);

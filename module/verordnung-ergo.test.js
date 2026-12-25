@@ -65,8 +65,9 @@ function fall(dg, ueber = {}) {
 
 /** Derselbe Fall so, wie die Maske ihn an den Server schickt. */
 function serverEingabe(vo) {
+  const [icd10, icd10_2] = String(vo.icd).split(', ');   // zwei Felder, wie lesenMuster13() sie zusammensetzt
   return rezeptEingabe({
-    icd10: vo.icd, diagnosegruppe: vo.diagnosegruppe, therapiebereich: vo.bereich,
+    icd10, icd10_2, diagnosegruppe: vo.diagnosegruppe, therapiebereich: vo.bereich,
     leitsymptomatik: vo.leitsymptomatik, pat_leitsymptomatik: vo.leitsymptomatikFreitext,
     heilmittel: vo.heilmittel, heilmittel_position: vo.heilmittelPosition, heilmittel_items: vo.heilmittelItems,
     ergaenzendes_heilmittel: vo.ergaenzendesHeilmittel, anzahl_ergaenzend: vo.ergaenzendEinheiten,
@@ -271,6 +272,77 @@ test('LHB/BVB: es zählt die verordnete Frequenz, nicht die Empfehlung des Katal
   }
 });
 
+// Scheibe E6d: Altersbedingung und zweiter ICD-10-Code entscheiden schon in der Maske wie auf dem Server.
+const aussage = (e, code) => ({
+  maske: e.browser.befunde.find(b => b.code === (GLEICH[code] || code)),
+  server: e.server.warnings.find(w => w.code === code),
+});
+const NICHT_BELEGT = 'Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
+
+test('LHB/BVB mit Altersgrenze: Tag vor, am und nach dem Geburtstag, Geburtsdatum fehlt', () => {
+  // Ausgestellt am 01.12.2026: Wer am 02.12.2008 geboren ist, wird am Tag danach 18 und ist bei der Ausstellung 17.
+  for (const [dg, icd, erfuellt] of [
+    ['EN1', 'F83', { '2008-12-02': true, '2008-12-01': false, '2008-11-30': false }],      // bis zum vollendeten 18.
+    ['SB1', 'M41.12', { '2008-12-02': true, '2008-12-01': false, '2008-11-30': false }],
+    ['SB1', 'M41.25', { '2008-12-02': false, '2008-12-01': true, '2008-11-30': true }],    // bei Erwachsenen
+    ['PS4', 'F00.1', { '1956-12-02': false, '1956-12-01': true, '1956-11-30': true }],     // ab vollendetem 70.
+    ['PS2', 'F41.1', { '1956-12-02': false, '1956-12-01': true, '1956-11-30': true }],
+  ]) {
+    const { max } = SOLL[dg];
+    for (const [geburtsdatum, ja] of [...Object.entries(erfuellt), ['', null]]) {
+      const wo = `${dg} ${icd} ${geburtsdatum || 'ohne Geburtsdatum'}`;
+      const unter = beide(fall(dg, { icd, geburtsdatum, anzahl: max }));
+      assert.deepEqual(unter.befunde, ['LHB_BVB_HINWEIS'], wo);
+      const ueber = beide(fall(dg, { icd, geburtsdatum, anzahl: max + 1 }));
+      assert.deepEqual(ueber.befunde, { true: ['LHB_BVB_HINWEIS'], false: ['LHB_BVB_ALTER', 'LHB_BVB_HINWEIS'], null: ['LHB_BVB_HINWEIS', 'UEBER_HOECHSTMENGE'] }[String(ja)], wo);
+      for (const e of [unter, ueber]) {
+        assert.equal(/Altersbedingung ist am Ausstellungstag nicht erfüllt/.test(aussage(e, 'LHB_BVB_HINWEIS').maske.text), ja === false, wo);
+        assert.equal(aussage(e, 'LHB_BVB_HINWEIS').server.alter_erfuellt, ja, wo);
+      }
+      if (ja === false) {
+        const { maske, server } = aussage(ueber, 'LHB_BVB_ALTER');
+        assert.equal(maske.text, server.msg, wo);
+        assert.ok(maske.text.includes(`Regelhöchstmenge von ${max} Einheiten`), wo);
+      }
+      if (ja === null) for (const text of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE')).map(b => b.text || b.msg)) assert.ok(text.endsWith(NICHT_BELEGT), `${wo}: ${text}`);
+    }
+  }
+});
+
+test('LHB/BVB mit zweitem ICD-10-Code: fehlt, falsch oder vorhanden, unter und über der Höchstmenge', () => {
+  for (const [dg, icd, zweiter, hinweis] of [
+    ['SB2', 'M24.41', ['Z98.88'], false],
+    ['SB2', 'Z96.60', ['Z98.88', 'Z98.88 G'], false],
+    ['EN2', 'M47.12', ['G99.2', 'G99.2*'], true],
+    ['EN2', 'M47.92', ['G99.2', 'G55.2'], true],   // eine von zwei Angaben genügt
+    ['EN2', 'Z99.0', ['Z43.0'], true],
+  ]) {
+    const immer = hinweis ? ['LHB_BVB_HINWEIS'] : [];
+    for (const [zweit, belegt] of [['', false], ['I10.00', false], ...zweiter.map(z => [z, true])]) {
+      const angabe = { icd: [icd, zweit].filter(Boolean).join(', ') };
+      assert.deepEqual(beide(fall(dg, { ...angabe, anzahl: 10 })).befunde, immer, angabe.icd);
+      const ueber = beide(fall(dg, { ...angabe, anzahl: 11 }));
+      assert.deepEqual(ueber.befunde, belegt ? immer : [...immer, 'UEBER_HOECHSTMENGE'], angabe.icd);
+      if (!belegt) for (const b of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE'))) assert.ok((b.text || b.msg).endsWith(NICHT_BELEGT), angabe.icd);
+      // Ohne Anspruch zählt die Regelhöchstmenge, nicht die 12-Wochen-Grenze (2x wöchentlich = 24).
+      assert.deepEqual(beide(fall(dg, { ...angabe, anzahl: 25 })).befunde, [...immer, belegt ? 'LHB_UEBER_12_WOCHEN' : 'UEBER_HOECHSTMENGE'].sort(), angabe.icd);
+    }
+  }
+  // Die Maske schreibt Kode und Titel ins Feld, der Server bekommt nur den Kode.
+  const mitTitel = pruefeVerordnung(fall('SB2', { icd: 'M24.41 – Habituelle Luxation, Schulter, Z98.88 – Zustände nach Eingriffen, sonstige', anzahl: 11 }), ERGO_REGELN, { heute: '2026-12-02' });
+  assert.deepEqual(mitTitel.befunde.filter(b => VERGLICHEN.test(b.code)), []);
+});
+
+test('Alter und zweiter ICD-10-Code: Physio, Podologie und Logopädie bleiben in der Maske unverändert', () => {
+  for (const [bereich, dg] of [['physiotherapie', 'EX'], ['podologie', 'DF'], ['logopaedie', 'SP1']]) {
+    const regeln = regelnFuerBereich(bereich, [{ code: dg, label: dg, hoechstmenge: 6, icd_accept: [], icd_exclude: [], icd_accept_unsicher: [], icd_ranges: [] }]);
+    assert.equal(regeln.lhb, undefined, bereich);
+    const { befunde } = pruefeVerordnung(fall(dg, { bereich, icd: 'M24.41', geburtsdatum: '', anzahl: 7 }), regeln, { heute: '2026-12-02' });
+    assert.deepEqual(befunde.filter(b => /^LHB_/.test(b.code)), [], bereich);
+    assert.ok(!befunde.some(b => b.text.includes(NICHT_BELEGT)), bereich);
+  }
+});
+
 test('Blanko Ergo: Haken oder Text → klare Meldung statt der Physio-Meldung', () => {
   for (const ueber of [{ blanko: true }, { heilmittel: 'BLANKOVERORDNUNG', heilmittelPosition: '' }]) {
     const vo = fall('SB1', ueber);
@@ -459,7 +531,7 @@ test('Temporäre Schiene nur zur motorisch-funktionellen oder sensomotorisch-per
 
 test('LHB/BVB-Liste im Browser = Server, bisherige und künftige Fassung', () => {
   const codes = [...Object.keys(heilmittelCatalog.lhb_bvb), ...Object.keys(heilmittelCatalog.lhb_bvb_kuenftig.eintraege)];
-  const kern = e => e && [e.diagnosegruppen, e.hinweis ?? null];
+  const kern = e => e && [e.diagnosegruppen, e.hinweis ?? null, e.second_icd ?? null, e.second_icds ?? null];
   for (const icd of codes) {
     for (const tag of ['', '2026-12-31', '2027-01-01', '2027-01-01T10:00:00']) {
       assert.deepEqual(kern(lhbEintrag(LHB_LISTE, icd, tag)), kern(lookupLhbBvb(icd, tag)), `${icd} ${tag}`);

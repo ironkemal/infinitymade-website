@@ -119,6 +119,24 @@ function pruefeVollstaendigeTage(rx, erster, altsystemTage, wer) {
   }
 }
 
+/** @param {any} rx */
+const wer = (rx) => `Verordnung ${String(rx.id || '').slice(0, 8)}${rx.patient_name ? ` (${rx.patient_name})` : ''}`;
+
+/**
+ * Wird der Patient zwischen den Leistungen 18 und ist nicht jeder Tag ohnehin frei, ist die Zuzahlung ungeklärt.
+ * Physio § 8 Abs. 3 / Ergo § 8 Abs. 2: offen, ob ein Kreuz „frei“ auf der Verordnung nach dem 18. Geburtstag weiter gilt.
+ * @param {any} rx  mit `befreiungen` (haengeBefreiungenAn)
+ * @param {string | null | undefined} geburtsdatum @param {unknown[]} tage erbrachte Leistungen
+ * @returns {Error | null}
+ */
+export function alterswechselFehler(rx, geburtsdatum, tage) {
+  const leistungstage = [...new Set(tage.map(kalendertag))].filter((t) => t !== null).sort();
+  if (!leistungstage.length || !isUnter18(geburtsdatum, leistungstage[0]) || isUnter18(geburtsdatum, leistungstage[leistungstage.length - 1])) return null;
+  const grundAm = befreiungsgrundJeTag(rx, geburtsdatum);
+  return leistungstage.every((t) => grundAm(t) !== null) ? null
+    : fachfehler('ZUZAHLUNG_ALTERSWECHSEL_OFFEN', `${wer(rx)}: Volljährigkeit zwischen den Leistungen. Bitte die Zuzahlung vor der Abrechnung mit der Krankenkasse klären.`);
+}
+
 /**
  * Zuzahlungsangaben für die Kassendatei. Wirft 422, wo die Regeln keine eindeutige Antwort geben.
  * @param {{ rx: any, geburtsdatum?: string | null, tage: unknown[], podo?: boolean, altsystemTage?: number }} p
@@ -127,27 +145,24 @@ function pruefeVollstaendigeTage(rx, erster, altsystemTage, wer) {
 export function zuzahlungFuerKassendatei({ rx, geburtsdatum = null, tage, podo = false, altsystemTage = 0 }) {
   const grundAm = befreiungsgrundJeTag(rx, geburtsdatum);
   const freiAm = (/** @type {string | null} */ tag) => grundAm(tag) !== null;
-  const wer = `Verordnung ${String(rx.id || '').slice(0, 8)}${rx.patient_name ? ` (${rx.patient_name})` : ''}`;
   const leistungstage = [...new Set(tage.map(kalendertag))].filter((t) => t !== null).sort();
   const erster = leistungstage[0];
   if (!erster) return { kennzeichen: freiAm(null) ? '1' : '3', pauschaleFrei: freiAm(null), freiAm };
 
-  pruefeVollstaendigeTage(rx, erster, altsystemTage, wer);
+  pruefeVollstaendigeTage(rx, erster, altsystemTage, wer(rx));
 
   const ausstellung = kalendertag(rx.ausstellungsdatum) || erster;
   const letzter = leistungstage[leistungstage.length - 1];
   if (letzter.slice(0, 4) !== ausstellung.slice(0, 4) && nurKennzeichen(rx, ausstellung)) {
-    throw fachfehler('BEFREIUNGSNACHWEIS_FEHLT', `${wer}: Als befreit gekennzeichnet, aber ohne gültigen Nachweis über den Jahreswechsel. Bitte die Befreiung in der Patientenakte erfassen.`);
+    throw fachfehler('BEFREIUNGSNACHWEIS_FEHLT', `${wer(rx)}: Als befreit gekennzeichnet, aber ohne gültigen Nachweis über den Jahreswechsel. Bitte die Befreiung in der Patientenakte erfassen.`);
   }
-  // Physio § 8 Abs. 3 / Ergo § 8 Abs. 2: offen, ob ein Kreuz „frei“ auf der Verordnung nach dem 18. Geburtstag weiter gilt.
-  if (!podo && isUnter18(geburtsdatum, erster) && !isUnter18(geburtsdatum, letzter) && !leistungstage.every(freiAm)) {
-    throw fachfehler('ZUZAHLUNG_ALTERSWECHSEL_OFFEN', `${wer}: Volljährigkeit zwischen den Leistungen. Bitte die Zuzahlung vor der Abrechnung mit der Krankenkasse klären.`);
-  }
+  const alterswechsel = podo ? null : alterswechselFehler(rx, geburtsdatum, leistungstage);
+  if (alterswechsel) throw alterswechsel;
 
   const folge = [ausstellung, ...leistungstage].map(freiAm);
   const wechsel = folge.filter((frei, i) => i > 0 && frei !== folge[i - 1]).length;
   if (wechsel > 1) {
-    throw fachfehler('ZUZAHLUNG_STATUS_MEHRFACH', `${wer}: Die Zuzahlungsbefreiung wechselt während der Behandlung mehrmals. Dafür gibt es kein eindeutiges Kennzeichen — bitte mit der Krankenkasse klären.`);
+    throw fachfehler('ZUZAHLUNG_STATUS_MEHRFACH', `${wer(rx)}: Die Zuzahlungsbefreiung wechselt während der Behandlung mehrmals. Dafür gibt es kein eindeutiges Kennzeichen — bitte mit der Krankenkasse klären.`);
   }
   return {
     kennzeichen: wechsel === 0 ? (folge[0] ? '1' : '3') : (folge[0] ? '5' : '4'),

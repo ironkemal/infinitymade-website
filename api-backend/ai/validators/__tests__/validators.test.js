@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { validateRezept } from '../validate.js';
 import { validateStandard } from '../standardRules.js';
 import { validateBlanko } from '../blankoRules.js';
-import { validateLhbBvb, altersKriteriumErfuellt } from '../lhbBvbRules.js';
-import { hoechsteFrequenzProWoche } from '../katalogRules.js';
+import { validateLhbBvb } from '../lhbBvbRules.js';
+import { altersKriteriumErfuellt, hoechsteFrequenzProWoche } from '../katalogRules.js';
 import { lookupLhbBvb, lookupBlankoShoulder, heilmittelCatalog, getDiagnosegruppe } from '../catalog.js';
 import {
   FRIST_TAGE,

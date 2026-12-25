@@ -99,6 +99,52 @@ export function lhbDgPasst(gruppen, dg) {
 }
 
 /**
+ * Altersgrenze aus dem Hinweistext der Diagnoseliste gegen den Ausstellungstag.
+ * @param {string|null|undefined} hinweis
+ * @param {string|null|undefined} geburt  JJJJ-MM-TT
+ * @param {string|null|undefined} ausgestellt  JJJJ-MM-TT
+ * @returns {boolean|null} `null`: keine Altersgrenze im Text oder Datum fehlt
+ */
+export function altersKriteriumErfuellt(hinweis, geburt, ausgestellt) {
+  const m = altersgrenze(hinweis);
+  const g = String(geburt || '').slice(0, 10), a = String(ausgestellt || '').slice(0, 10);
+  if (!m || !/^\d{4}-\d\d-\d\d$/.test(g) || !/^\d{4}-\d\d-\d\d$/.test(a)) return null;
+  const alter = Number(a.slice(0, 4)) - Number(g.slice(0, 4)) - (a.slice(5) < g.slice(5) ? 1 : 0);
+  return m.ab ? alter >= m.jahre : alter < m.jahre;
+}
+
+/**
+ * @param {string|null|undefined} hinweis
+ * @returns {{ ab: boolean, jahre: number } | null}
+ */
+export function altersgrenze(hinweis) {
+  const m = String(hinweis || '').match(/(bis zum|ab) vollendete[nm] (\d+)\. Lebensjahr/i);
+  if (m) return { ab: m[1].toLowerCase() === 'ab', jahre: Number(m[2]) };
+  return /bei Erwachsenen/.test(String(hinweis || '')) ? { ab: true, jahre: 18 } : null;
+}
+
+/**
+ * Verlangt die Liste einen zweiten ICD-Code, muss einer davon auf der Verordnung stehen.
+ * Verglichen wird der ganze Code ohne Punkt, Leerzeichen, Zusätze und Sicherheitskennzeichen;
+ * Freitext wie „ohne G99.2“ zählt nicht.
+ * @param {Record<string, any>} entry
+ * @param {{ icd10?: unknown, icd10_2?: unknown }} rezept
+ * @returns {boolean}
+ */
+export function zweiterIcdFehlt(entry, rezept) {
+  const verlangt = [entry.second_icd, ...(entry.second_icds || [])].filter(c => c);
+  if (!verlangt.length) return false;
+  const vorhanden = [rezept.icd10, rezept.icd10_2].join(',').toUpperCase().split(/[,;|]/)
+    .filter(teil => /^\s*(?:[A-Z]\s?\d{2}\s*\.?\s*\d{0,2}[*†+!\-]*(?:\s*[GVAZ](?![A-Z0-9]))?[*†+!\-]*\s*)+$/.test(teil))
+    .join(' ').replace(/([A-Z])\s(?=\d)/g, '$1').replace(/[.*†+!\-]/g, '').replace(/\s+(?=[GVAZ]\b)/g, '')
+    .split(/\s+/).map(c => c.replace(/(\d)[GVAZ]$/, '$1'));
+  return !verlangt.some(soll => {
+    const code = soll.replace(/[.*†+!\-]/g, '');
+    return vorhanden.some(ist => soll.includes('-') ? ist.startsWith(code) : ist === code);
+  });
+}
+
+/**
  * Höchste Frequenz eines Freitextes in Einheiten je Woche („1-3x wöchentlich" → 3,
  * „1x, ggf. 2x wtl." → 2, „alle 2 Wochen" → 0,5, „Flex (1–8 Wochen)" → 1). Bei einer Spanne zählt
  * der höchste Wert (HeilM-RL § 7 Abs. 6 S. 4). „Täglich" heißt hier 5 Behandlungstage je Woche,

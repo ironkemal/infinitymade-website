@@ -90,9 +90,10 @@ import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
  * Server nicht oder kennt er eine Position nicht, bleibt die Browser-Rechnung stehen.
  *
  * Ergo und Logo (`fachbereich`): Beträge der Kassendatei (`datei`), und ohne Antwort steht kein Betrag da
- * (`betragFehlt`) — eine Rechnung ohne Hausbesuch sähe richtig aus und wäre falsch (E6c, B2).
+ * (`betragFehlt`) — eine Rechnung ohne Hausbesuch sähe richtig aus und wäre falsch (E6c, B2). Hält die Kassendatei an,
+ * steht ihr Satz in `betragGrund` (E6d).
  *
- * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean}>} zeilen  wird geändert
+ * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean, betragGrund?:string}>} zeilen  wird geändert
  * @param {(rxId:string) => Promise<any>} lade
  */
 export async function serverBetraegeUebernehmen(zeilen, lade) {
@@ -108,6 +109,7 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.betragFehlt = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
         z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
+        z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
         continue;
       }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
@@ -119,6 +121,9 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
 
 /** Betrag oder, wenn einer der Beträge darin fehlt, der Satz dazu. Nie eine Teilsumme. */
 const betragText = (/** @type {number} */ wert, /** @type {unknown} */ fehlt) => fehlt ? 'Betrag nicht verfügbar' : fmtEur(wert);
+
+/** Warum der Betrag einer Zeile fehlt: der Satz, mit dem die Kassendatei anhält. @param {{ betragGrund?: string }} z @param {(s: string) => string} [escape] */
+export const betragFehltHtml = (z, escape = esc) => z.betragGrund ? `<div style="margin-top:3px;font-size:11px;color:var(--danger);">${escape(z.betragGrund)}</div>` : '';
 
 // ─── Reine Rechen- und Regelteile (ohne DOM, ohne Netz — hier liegen die Tests) ───
 
@@ -1062,7 +1067,7 @@ function detailTabelleHtml(g) {
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.mittel)}${picker}</td>
           <td style="padding:4px 6px;color:var(--text-muted);"${tdTitle}>${einheitenHtml}</td>
           <td style="padding:4px 6px;text-align:right;color:var(--text-muted);">${zuText}</td>
-          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}</td>
+          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}${betragFehltHtml(z)}</td>
         </tr>
         <tr class="ab-zeile-detail-row" data-id="${esc(z.id)}" ${_st.offenZeile.has(z.id) ? '' : 'hidden'}>
           <td colspan="${spalten}" style="padding:8px 10px;background:var(--bg-card);border-top:1px dashed var(--border);">
@@ -1609,7 +1614,7 @@ function protokollFehlerHtml(name, err) {
       </ul>`
     : '';
   const ik = zeigeIkKnopf(err) ? `<div>${IK_KNOPF_HTML}</div>` : '';
-  return `<div style="padding:2px 0;color:var(--danger);">✕ ${esc(name)} — ${esc(err?.message || 'Fehler')}</div>${liste}${ik}`;
+  return `<div style="padding:2px 0;color:var(--danger);">✕ ${esc(name)} — <span style="white-space:pre-line;">${esc(err?.message || 'Fehler')}</span></div>${liste}${ik}`;
 }
 
 /** „Trotzdem übernehmen" — eine EINZELNE gesperrte Verordnung mit Begründung. */

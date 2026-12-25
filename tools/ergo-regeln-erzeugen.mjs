@@ -70,9 +70,15 @@ function lhbListe() {
   const gruppen = [];
   const hinweise = [];
   const nummer = (werte, wert) => (werte.includes(wert) ? werte.indexOf(wert) : werte.push(wert) - 1);
-  const zeilen = (name, liste) => `/** @type {Record<string, [number, number]>} */\nconst ${name} = {\n`
+  // Dritte Stelle nur, wo die Liste einen zweiten Code verlangt; mehrere durch Leerzeichen getrennt, einer davon genügt.
+  const zweiter = e => {
+    const alle = e.second_icds || [e.second_icd].filter(Boolean);
+    if ((e.second_icd ?? undefined) !== alle[0]) throw new Error(`second_icd und second_icds passen nicht zusammen: ${e.icd}`);
+    return alle.length ? [alle.join(' ')] : [];
+  };
+  const zeilen = (name, liste) => `/** @type {Record<string, [number, number, string?]>} */\nconst ${name} = {\n`
     + Object.entries(liste).map(([icd, e]) =>
-      `  ${JSON.stringify(icd)}: ${JSON.stringify([nummer(gruppen, e.diagnosegruppen.join(' ')), e.hinweis ? nummer(hinweise, e.hinweis) : -1])},\n`
+      `  ${JSON.stringify(icd)}: ${JSON.stringify([nummer(gruppen, e.diagnosegruppen.join(' ')), e.hinweis ? nummer(hinweise, e.hinweis) : -1, ...zweiter(e)])},\n`
     ).join('')
     + '};\n';
   const bisher = zeilen('BISHER', quelle.lhb_bvb);
@@ -82,10 +88,14 @@ function lhbListe() {
     + `const HINWEISE = ${JSON.stringify(hinweise, null, 2)};\n`
     + bisher + neu
     + `
-const entpacke = (/** @type {Record<string, [number, number]>} */ zeilen) =>
-  Object.fromEntries(Object.entries(zeilen).map(([icd, [g, h]]) => [icd, {
-    diagnosegruppen: GRUPPEN[g].split(' '), hinweis: h < 0 ? null : HINWEISE[h],
-  }]));
+const entpacke = (/** @type {Record<string, [number, number, string?]>} */ zeilen) =>
+  Object.fromEntries(Object.entries(zeilen).map(([icd, [g, h, zweite]]) => {
+    const codes = zweite ? zweite.split(' ') : [];
+    return [icd, {
+      diagnosegruppen: GRUPPEN[g].split(' '), hinweis: h < 0 ? null : HINWEISE[h],
+      ...(codes.length ? { second_icd: codes[0] } : {}), ...(codes.length > 1 ? { second_icds: codes } : {}),
+    }];
+  }));
 
 export const LHB_LISTE = {
   lhb_bvb: entpacke(BISHER),

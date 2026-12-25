@@ -26,13 +26,13 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 /**
  * Aus den eingefrorenen Zeilen das, was baueBegleitzettel() von der frisch gebauten Datei braucht. Rein.
  * @param {string} dateiname
- * @param {any[]} zeilen  in Dateireihenfolge
+ * @param {any[]} zeilen  je Gesamtrechnung in Dateireihenfolge; die Gesamtrechnungen dürfen als Text sortiert sein (1, 10, 2)
  */
 export function dateiAusZeilen(dateiname, zeilen) {
   /** @type {Map<string, any>} */
   const gruppen = new Map();
   zeilen.forEach((z, i) => {
-    const key = `${z.einzel_rechnungsnummer}|${z.karten_ik || ''}`;
+    const key = `${z.einzel_rechnungsnummer}|${z.kostentraeger_ik}|${z.karten_ik || ''}`;
     let g = gruppen.get(key);
     if (!g) {
       g = { kartenIk: z.karten_ik, kostentraegerIk: z.kostentraeger_ik, einzelRechnungsnummer: z.einzel_rechnungsnummer,
@@ -48,7 +48,9 @@ export function dateiAusZeilen(dateiname, zeilen) {
   // Eingefroren ist nur der ganze Name. Wo der Nachname beginnt („Anna von der Heide“), wird nicht geraten.
   const belege = zeilen.map((z) => ({ belegnummer: z.belegnummer, patient_name: String(z.patient_name || '').trim() || '—',
     verordnungsdatum: z.verordnungsdatum, brutto: Number(z.brutto_eur).toFixed(2) }));
-  return { dta: { filename: dateiname, gruppen: [...gruppen.values()] }, belege };
+  // Blätter in der Reihenfolge der Datei: Die Datenbank sortiert die Nummer als Text.
+  const sortiert = [...gruppen.values()].sort((a, b) => Number(a.einzelRechnungsnummer) - Number(b.einzelRechnungsnummer));
+  return { dta: { filename: dateiname, gruppen: sortiert }, belege };
 }
 
 /**

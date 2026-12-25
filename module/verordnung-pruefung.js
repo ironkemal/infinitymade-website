@@ -42,14 +42,15 @@
 
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225lg';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225e6d2';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225lg';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
-} from './katalog-regeln.js?v=20261225lg';
+  altersgrenze, altersKriteriumErfuellt, zweiterIcdFehlt,
+} from './katalog-regeln.js?v=20261225e6d2';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -343,38 +344,54 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // Höchstmenge, darf nur die zulässige Menge erbracht und abgerechnet
   // werden — der Arzt ist zu informieren. Also warnen, nicht blockieren.
   // LHB/BVB (HeilM-RL § 7 Abs. 5): mit passender Gruppe bindet die Höchstmenge nicht,
-  // es gilt die Menge für 12 Wochen.
+  // es gilt die Menge für 12 Wochen. Verlangt die Liste ein Alter oder einen zweiten
+  // ICD-Kode, entscheidet das wie auf dem Server (lhbBvbRules.js).
   const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
-  let lhbGreift = false;
-  const grenze = lhbGrenze(vo?.diagnosegruppe, katalogGruppe, vo?.frequenz, anzahl);
+  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
+  const ueberHoechstmenge = hoechstmenge != null && anzahl > hoechstmenge;
+  const lhbGruppe = !!lhb && lhbDgPasst(lhb.diagnosegruppen, String(vo.diagnosegruppe));
+  // Ohne Altersgrenze erfüllt; `null` heißt: Geburtsdatum oder Ausstellungstag fehlt.
+  const alterErfuellt = lhb && altersgrenze(lhb.hinweis)
+    ? altersKriteriumErfuellt(lhb.hinweis, vo?.geburtsdatum, vo?.ausstellungsdatum) : true;
+  const lhbUnbelegt = !!lhb && ueberHoechstmenge
+    && (alterErfuellt === null || zweiterIcdFehlt(lhb, { icd10: [vo?.icd, ...icdCodes].join(',') }));
+  const lhbGreift = lhbGruppe && alterErfuellt !== false && !lhbUnbelegt;
   if (lhb) {
     if (lhb.hinweis) {
       melde(SCHWERE.warnung, 'LHB_BVB_HINWEIS',
-        `Bedingung der LHB/BVB-Anerkennung für ${icdCodes[0]}: „${lhb.hinweis}“. Bitte prüfen.`, 'icd', profil.quelle);
+        `Bedingung der LHB/BVB-Anerkennung für ${icdCodes[0]}: „${lhb.hinweis}“. ${alterErfuellt === false
+          ? 'Die Altersbedingung ist am Ausstellungstag nicht erfüllt, es gilt die normale Höchstmenge.' : 'Bitte prüfen.'}`,
+        'icd', profil.quelle);
     }
-    lhbGreift = lhbDgPasst(lhb.diagnosegruppen, String(vo.diagnosegruppe));
-    if (!lhbGreift) {
+    const grenze = lhbGrenze(vo.diagnosegruppe, katalogGruppe, vo.frequenz, anzahl);
+    if (!lhbGruppe) {
       melde(SCHWERE.warnung, 'DG_MISMATCH_LHB',
         `${vo.diagnosegruppe} steht für ${icdCodes[0]} nicht auf der LHB/BVB-Liste (dort: ${lhb.diagnosegruppen.join(', ')}). Es gilt die normale Höchstmenge.`,
         'diagnosegruppe', profil.quelle);
-    } else if (grenze.ueber) {
+    } else if (lhbGreift && grenze.ueber) {
       melde(grenze.nurEmpfehlung ? SCHWERE.hinweis : SCHWERE.warnung, 'LHB_UEBER_12_WOCHEN',
         `LHB/BVB: ${grenze.text}`,
         grenze.feld === 'frequenz' ? 'frequenz' : 'anzahl', profil.quelle);
     }
   }
 
-  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
   if (!lhbGreift && !blankoGesperrt && hoechstmenge != null && Number.isFinite(anzahl) && anzahl > 0) {
     geprueft.push('Höchstmenge');
-    if (anzahl > hoechstmenge) {
+    if (ueberHoechstmenge && lhbGruppe && alterErfuellt === false) {
+      melde(SCHWERE.warnung, 'LHB_BVB_ALTER',
+        `${icdCodes[0]} gilt nur unter der Altersbedingung „${lhb.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
+        'anzahl', 'HeilM-RL § 7 Abs. 7 S. 2–3');
+    } else if (ueberHoechstmenge) {
       const orient = regel?.orientierendeMenge;
       let text = `Höchstmenge für ${dg} ist ${hoechstmenge} Einheiten je Verordnung (verordnet: ${anzahl}). `
                + `Abrechenbar sind maximal ${hoechstmenge}, die Ärztin oder der Arzt ist zu informieren.`;
       if (orient && orient > hoechstmenge) {
         text += ` Die ${orient} Einheiten sind die orientierende Menge über mehrere Verordnungen hinweg — `
               + 'dafür ist eine Wiedervorstellung beim verordnenden Arzt nötig.';
+      }
+      if (lhbGruppe) {
+        text += ' Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
       }
       melde(SCHWERE.warnung, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel?.hoechstmengeQuelle || profil?.quelle);
     }
@@ -448,7 +465,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // ── 5b. Katalog der Diagnosegruppe (dieselbe Funktion wie auf dem Server) ──
   if (katalogGruppe) {
     geprueft.push('Heilmittelkatalog');
-    const k = pruefeKatalog(dg, katalogGruppe, { ...vo, lhb: lhbGreift });
+    const k = pruefeKatalog(dg, katalogGruppe, { ...vo, lhb: lhbGruppe });
     for (const b of k.warnungen) melde(SCHWERE.warnung, b.code, b.msg, b.field, profil.quelle);
     for (const b of k.hinweise) melde(SCHWERE.hinweis, b.code, b.msg, b.field, profil.quelle);
   } else if (bereich === 'ergotherapie') {

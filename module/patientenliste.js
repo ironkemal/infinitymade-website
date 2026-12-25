@@ -24,7 +24,7 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225lg';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225e6d2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225lg';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261225lg';
 

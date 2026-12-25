@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { serverBetraegeUebernehmen, baueGruppen, auswahlStand, einstiegZahlen, einstiegText, ansichtNachErstellung } from './abrechnung-auswahl.js';
+import { serverBetraegeUebernehmen, baueGruppen, auswahlStand, einstiegZahlen, einstiegText, ansichtNachErstellung, betragFehltHtml } from './abrechnung-auswahl.js';
 import { begleitzettelFehlt, aktionenHtml } from './abrechnung-detail.js';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js';
@@ -40,6 +40,20 @@ test('B2 Ergo und Logo: ohne Antwort des Servers „Betrag nicht verfügbar“, 
       assert.equal(einstiegText({ ...einstiegZahlen(gruppen), klaeren: 0 }), '2 bereit · Betrag nicht verfügbar');
     }
   }
+});
+
+test('E6d Ergo und Logo: hält die Kassendatei an, steht der Grund an der Zeile; sonst keiner', async () => {
+  const grund = 'Volljährigkeit zwischen den Leistungen. <Bitte> klären.';
+  for (const bereich of ['ergo', 'logo']) {
+    const zeilen = [zeile('a', bereich), zeile('b', bereich), zeile('c', bereich), zeile('d', 'physio')];
+    await serverBetraegeUebernehmen(zeilen, async id => ({ a: DATEI.a, b: { soll: 41.51, brutto: 592.7, datei: null, dateiGrund: grund }, c: { ladefehler: {} }, d: { brutto: 1, soll: 1, datei: null, dateiGrund: grund } })[id]);
+    assert.deepEqual(zeilen.map(z => z.betragGrund), [undefined, grund, undefined, undefined]);
+    assert.deepEqual(zeilen.map(z => z.betragFehlt), [false, true, true, undefined]);
+    const html = betragFehltHtml(zeilen[1], esc);
+    assert.match(html, /Volljährigkeit zwischen den Leistungen\. &lt;Bitte/);
+    assert.equal(betragFehltHtml(zeilen[0]) + betragFehltHtml(zeilen[2]) + betragFehltHtml(zeilen[3]), '');
+  }
+  assert.match(readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8'), /betragText\(z\.soll, z\.betragFehlt\)\)\}\$\{betragFehltHtml\(z\)\}/, 'steht in der Betragszelle');
 });
 
 test('B2 Physio: Beträge und Verhalten bei Fehler wie bisher', async () => {
