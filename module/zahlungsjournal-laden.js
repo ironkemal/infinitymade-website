@@ -1,4 +1,5 @@
 import { alsBerlinDatum } from './berlin-datum.js';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
 /** Anzeige der Belegart (belegliste.type, CHECK in db/SCHEMA.sql) — vorher stand „zuzahlung" roh da (canli-test 20.10.2026). */
 /** @type {Record<string, string>} */
@@ -73,6 +74,7 @@ return async function loadBelegliste() {
   const empty = document.getElementById('beleglisteEmpty');
   if (!tbody) return;
   tbody.innerHTML = '';
+  if (empty) empty.hidden = true;
 
   if (!zeitraumInitialisiert) {
     const heute = alsBerlinDatum(new Date());
@@ -183,6 +185,11 @@ return async function loadBelegliste() {
     });
   } catch (err) {
     if (request !== generation) return;
+    // PR-02: nicht nur kurz melden — eine leere Tabelle sähe aus wie „keine Zahlungen“.
+    const summe = document.getElementById('blSummary');
+    if (summe) { summe.innerHTML = ''; summe.hidden = true; }
+    tbody.innerHTML = `<tr><td colspan="9">${fehlerHtml('Das Zahlungsjournal konnte nicht geladen werden. Bitte Verbindung prüfen.')}</td></tr>`;
+    tbody.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => loadBelegliste());
     showToast('Zahlungsjournal: ' + /** @type {any} */ (err).message, 'error');
   }
 }

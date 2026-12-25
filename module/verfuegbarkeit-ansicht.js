@@ -65,9 +65,10 @@ export async function oeffneVerfuegbarkeit(c) {
   verdrahten();
   const meiner = ++lauf;
   const ich = { id: c.ich.id, business_name: c.ich.name, email: c.ich.email };
-  let team = [];
-  if (c.inhaber) ({ data: team } = await c.supabase.from('profiles').select('id,business_name,email').eq('owner_id', c.ownerId).not('is_active', 'is', false));
+  let team = [], teamFehler = null;
+  if (c.inhaber) ({ data: team, error: teamFehler } = await c.supabase.from('profiles').select('id,business_name,email').eq('owner_id', c.ownerId).not('is_active', 'is', false));
   if (meiner !== lauf) return;
+  if (teamFehler) c.showToast('Das Team konnte nicht geladen werden. Angezeigt werden nur Ihre eigenen Zeiten.', 'error');
   personen = [ich, ...(team || []).filter((/** @type {any} */ p) => p.id !== ich.id)];
   el('hoursEmpSelect').innerHTML = personen.map((p) => `<option value="${esc(p.id)}">${esc(nameVon(p))}</option>`).join('');
   zeigePerson(el('hoursGeteilt'), false);

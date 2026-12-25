@@ -246,6 +246,9 @@ function summenHtml(liste) {
     + `<div class="hw-summe"><span class="hw-summe-label">Entwürfe</span><span class="hw-summe-wert">${s.entwuerfe}</span><span class="hw-summe-zusatz">${s.entwuerfe ? 'noch nicht ausgestellt' : 'keine'}</span></div>`;
 }
 
+/** Liste, bei der das Laden scheiterte: Neuzeichnen (z. B. nach „Offene Posten“) darf den Fehler nicht mit „leer“ überschreiben.  @type {any} */
+let fehlerListe = null;
+
 /**
  * Ladefehler sichtbar machen statt einer still leeren Liste. Aufruf aus
  * `loadRechnungen()` in dashboard.js; „Erneut laden" nutzt `d.neuLaden`.
@@ -253,7 +256,8 @@ function summenHtml(liste) {
 export function zeigeInvLadefehler() {
   const tbody = document.getElementById('invListBody');
   const empty = document.getElementById('invListEmpty');
-  if (!tbody || !empty || !istAltDesign()) return;
+  if (!tbody || !empty) return;
+  fehlerListe = d?.liste?.() ?? null;
   tbody.innerHTML = '';
   const tabelle = tbody.closest?.('table');
   if (tabelle) tabelle.hidden = true;
@@ -339,13 +343,18 @@ export function renderInvList() {
   const empty = document.getElementById('invListEmpty');
   if (!tbody) return;
   const invListCache = d.liste();
+  if (fehlerListe && invListCache === fehlerListe) return;
+  fehlerListe = null;
   if (istAltDesign() && typeof document.createElement === 'function') {
     renderInvListAlt(tbody, empty, invListCache);
     knoepfeVerdrahten(tbody);
     return;
   }
+  const tabelle = tbody.closest?.('table');
+  if (tabelle) tabelle.hidden = false;   // zeigeInvLadefehler() blendet sie aus
   if (invListCache.length === 0) {
     tbody.innerHTML = '';
+    empty.textContent = 'Noch keine Rechnungen vorhanden.';
     empty.hidden = false;
     return;
   }

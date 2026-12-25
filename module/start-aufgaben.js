@@ -3,6 +3,8 @@
  * Freitext, optional fällig, optional mit Patient verknüpft.
  */
 
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+
 export function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -151,6 +153,7 @@ export function mountStartAufgaben(ctx, doc = document) {
 
   let gewaehlterPatient = null;
   let gespeicherteAufgaben = [];
+  let ladeFehler = false;
   let gespeicherteLeads = new Map();
 
   const CLOSE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
@@ -300,10 +303,13 @@ export function mountStartAufgaben(ctx, doc = document) {
     const erledigte = letzteErledigte(gespeicherteAufgaben, 5);
 
     const countBadge = doc.getElementById('startAufgabenCount');
-    if (countBadge) countBadge.textContent = String(offene.length);
+    if (countBadge) countBadge.textContent = ladeFehler ? '–' : String(offene.length);
 
     if (offenListe) {
-      if (offene.length === 0) {
+      if (ladeFehler) {   // PR-02: ein Ladefehler ist nicht „keine Aufgaben“
+        offenListe.innerHTML = `<li>${fehlerHtml('Aufgaben konnten nicht geladen werden.')}</li>`;
+        offenListe.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => laden());
+      } else if (offene.length === 0) {
         offenListe.innerHTML = `<li class="sa-empty">Keine offenen Aufgaben.</li>`;
       } else {
         offenListe.innerHTML = offene.map((a) => {
@@ -362,13 +368,13 @@ export function mountStartAufgaben(ctx, doc = document) {
         .eq('owner_id', ownerId);
       const { data, error } = await (ctx.bizScope ? ctx.bizScope(abfrage, 'activities') : abfrage);
 
-      if (error) {
-        if (ctx.showToast) ctx.showToast('Fehler beim Laden der Aufgaben: ' + error.message, 'error');
-        return;
-      }
+      if (error) throw error;
       gespeicherteAufgaben = data || [];
+      ladeFehler = false;
     } catch (err) {
-      if (ctx.showToast) ctx.showToast('Fehler beim Laden der Aufgaben: ' + (err.message || err), 'error');
+      console.error('[start-aufgaben] laden', err);
+      ladeFehler = true;
+      renderListen();
       return;
     }
 

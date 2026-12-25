@@ -10,6 +10,7 @@
 
 'use strict';
 
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import {
   FORM_VERSION,
   BEFUNDARTEN,
@@ -254,7 +255,7 @@ async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
     const befundIds = (befunde || []).map(b => b.id);
     const vasMap = {};
     if (befundIds.length > 0) {
-      const { data: messRows } = await deps.supabase
+      const { data: messRows, error: messFehler } = await deps.supabase
         .from('messreihen')
         .select('befund_id, wert, koerperteil, typ')
         .eq('owner_id', ownerId)
@@ -262,6 +263,7 @@ async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
         .in('befund_id', befundIds)
         .is('storniert_am', null)   // stornierte Messungen zählen nicht (0166)
         .eq('typ', 'VAS');
+      if (messFehler) throw messFehler;
       if (messRows) {
         for (const r of messRows) {
           if (!vasMap[r.befund_id]) vasMap[r.befund_id] = [];
@@ -425,9 +427,9 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
     </div>
   `;
 
-  let messungen = [];
+  let messungen = [], messFehler = false;
   try {
-    const { data: mRows } = await deps.supabase
+    const { data: mRows, error } = await deps.supabase
       .from('messreihen')
       .select('id, typ, koerperteil, wert, einheit, seite, notiz, gemessen_am')
       .eq('owner_id', ownerId)
@@ -435,8 +437,9 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
       .eq('befund_id', befund.id)
       .is('storniert_am', null)   // stornierte Messungen ausblenden (0166)
       .order('gemessen_am', { ascending: true });
+    if (error) throw error;
     messungen = mRows || [];
-  } catch (_) {}
+  } catch (e) { console.error('[physio-befund] Messwerte laden', e); messFehler = true; }
 
   // M-33: Datum und Heilmittel statt der technischen Kennung.
   let verordnung = null;
@@ -572,6 +575,8 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
   // Regionen-Messwerte rendern
   const regHost = host.querySelector('#pdLeseRegionenHost');
   const regKeys = Object.keys(daten.regionen || {});
+  if (messFehler) regHost.insertAdjacentHTML('beforebegin', fehlerHtml('Die Messwerte konnten nicht geladen werden. Die Übersicht ist unvollständig.'));
+  regHost.parentElement?.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId }));
   if (regKeys.length === 0) {
     regHost.innerHTML = '<div style="font-size:13px;color:var(--text-muted);">Keine Regionen im Befund erfasst.</div>';
   } else {
@@ -670,15 +675,19 @@ async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefun
 
   if (vorBefund && (befundart === 'zwischen' || befundart === 'abschluss')) {
     try {
-      const { data: mRows } = await deps.supabase
+      const { data: mRows, error } = await deps.supabase
         .from('messreihen')
         .select('*')
         .eq('owner_id', ownerId)
         .eq('lead_id', leadId)
         .eq('befund_id', vorBefund.id)
         .is('storniert_am', null);   // stornierte Messungen nicht vergleichen (0166)
+      if (error) throw error;
       vorMessungen = mRows || [];
-    } catch (_) {}
+    } catch (e) {
+      console.error('[physio-befund] Vormesswerte laden', e);
+      deps.showToast?.('Die Messwerte des letzten Befunds konnten nicht geladen werden. Der Vergleich fehlt in diesem Formular.', 'error');
+    }
 
     state = uebernehmeVonVorbefund({
       befundart,
@@ -699,14 +708,18 @@ async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefun
   // Verordnungen des Patienten laden
   let verordnungen = [];
   try {
-    const { data: rxData } = await deps.supabase
+    const { data: rxData, error } = await deps.supabase
       .from('prescriptions')
       .select('id, rezept_typ, status, icd10, diagnosegruppe, heilmittel, ausstellungsdatum, created_at')
       .eq('owner_id', ownerId)
       .eq('patient_id', leadId)
       .order('created_at', { ascending: false });
+    if (error) throw error;
     verordnungen = rxData || [];
-  } catch (_) {}
+  } catch (e) {
+    console.error('[physio-befund] Verordnungen laden', e);
+    deps.showToast?.('Die Verordnungen konnten nicht geladen werden. Bitte das Formular neu öffnen, bevor Sie speichern.', 'error');
+  }
 
   // Standard-Verordnung: falls vorBefund vorhanden dessen prescription_id, sonst juengste laufende
   let selectedRxId = vorBefund?.prescription_id || null;

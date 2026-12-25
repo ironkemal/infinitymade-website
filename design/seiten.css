@@ -502,3 +502,10 @@
   /* Drei Knöpfe nebeneinander haben hier keinen Platz, „Patientenakte“ lief in „Termin bearbeiten“. */
   [data-design="neu"] #bkActionModal #bkFuss .bk-akt-leiste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Fehlerzeile mit „Erneut laden“ (liste-werkzeug.js); in .ga hat sie eigene Regeln. */
+@media screen {
+  [data-design="neu"] .hw-fehler:not(.ga *) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; font-size: 14px; }
+  [data-design="neu"] .hw-fehler:not(.ga *) span { display: inline-flex; align-items: center; gap: 8px; text-align: start; }
+  [data-design="neu"] .hw-fehler:not(.ga *) svg { flex: none; width: 18px; height: 18px; color: var(--danger); }
+  [data-design="neu"] .hw-fehler:not(.ga *) button { min-height: 44px; }
+}

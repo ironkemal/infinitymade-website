@@ -59,6 +59,7 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
@@ -588,6 +589,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   if (physioRes.error) console.error('[abrechnung-auswahl/physio]', physioRes.error);
   if (podoRes.error)   console.error('[abrechnung-auswahl/podo]',   podoRes.error);
   if (certsRes.error)  console.error('[abrechnung-auswahl/certs]',  certsRes.error);
+  // PR-02: Fehlt ein Teil, wäre „keine abrechnungsbereiten Verordnungen“ oder eine Teilsumme falsch. Dann gar keine Auswahl.
+  if (physioRes.error || podoRes.error) { zeigeLadefehler(ziel); return; }
 
   const certsMap = new Map();
   for (const c of certsRes.data || []) {
@@ -662,7 +665,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   _st.ohneKartenIkNamen = ohneKartenIk.map(v => patientAnzeigename(v) || '—');
 
   if (podoBereit.length) {
-    const { data: allBeh } = await ctx.supabase
+    const { data: allBeh, error: behFehler } = await ctx.supabase
       .from('podologie_behandlungen')
       .select('id, verordnung_id, behandlungsdatum, hpnr_codes')
       // Stornierte Behandlungen bleiben sichtbar, aber sie sind nicht erbracht
@@ -670,6 +673,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // eine stornierte Zeile in der §302-Datei bei der Kasse.
       .is('storniert_am', null)
       .in('verordnung_id', podoBereit.map(v => v.id));
+    // Ohne die Behandlungen stünde überall 0 erbracht und 0 €.
+    if (behFehler) { console.error('[abrechnung-auswahl/behandlungen]', behFehler); zeigeLadefehler(ziel); return; }
     const behJeVord = {};
     for (const b of allBeh || []) (behJeVord[b.verordnung_id] ||= []).push(b);
     const finde = await podoPositionsFinder(ctx.supabase, allBeh || []);
@@ -1129,6 +1134,15 @@ export function einstiegZahlen(gruppen) {
     if (frei.length) soll += kassenanteil(summe('brutto'), summe('zuzahlung'));
   }
   return { zeilen, soll, gesperrt };
+}
+
+/** @param {HTMLElement} ziel */
+function zeigeLadefehler(ziel) {
+  _st.gruppen = []; _st.fehlerhaft = [];
+  ziel.innerHTML = fehlerHtml('Die abrechnungsbereiten Verordnungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+  ziel.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ladeAbrechnungAuswahl());
+  const info = document.getElementById('abEinstiegNeuInfo');
+  if (info) info.textContent = 'Konnte nicht geladen werden';
 }
 
 function _einstiegAktualisieren() {

@@ -59,6 +59,7 @@
 // Dieselbe Version wie in `dashboard.js` — eine abweichende Query-Zeichenkette
 // wäre für den Browser ein zweites Modul.
 import { attachArztSearch, arztMetaText } from '../arzt-suche.js?v=20261001a';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { mountFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 
 /** @type {object|null} Von `initArztRegister` gesetzter Zugang zur Dashboard-Umgebung. */
@@ -366,6 +367,11 @@ export function renderArztRegister(containerId, suche = '') {
     .sort((a, b) => a.nachname.localeCompare(b.nachname, 'de') ||
                     a.vorname.localeCompare(b.vorname, 'de'));
 
+  if (!alle.length && ctx.aerzteFehler?.()) {   // PR-02: Ladefehler ist nicht „noch keine Ärzte“
+    host.innerHTML = fehlerHtml('Die Ärzte konnten nicht geladen werden. Bitte Verbindung prüfen.');
+    host.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ctx.aerzteNeuLaden?.());
+    return;
+  }
   if (!alle.length) {
     host.innerHTML = '<p class="text-muted">Noch keine Ärzte im Register. Sie entstehen beim Erfassen einer Verordnung von selbst.</p>';
     return;

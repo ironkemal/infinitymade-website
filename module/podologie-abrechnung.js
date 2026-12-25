@@ -120,8 +120,9 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261224dl1';
+import { mountFussbefund } from './fussbefund.js?v=20261225bt1';
 import { on } from './signal.js?v=20260813';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261214g3';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
@@ -557,7 +558,12 @@ async function loadPodologieBilling() {
     .or(PODO_ARBEITSLISTE_OR)
     .order('created_at', { ascending: false });
 
-  if (error) { el.innerHTML = `<p style="color:var(--danger)">Fehler: ${ctx.escapeHtml(error.message)}</p>`; return; }
+  if (error) {
+    console.error('[podologie-billing] laden', error);
+    el.innerHTML = fehlerHtml('Die Behandlungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+    el.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => loadPodologieBilling());
+    return;
+  }
 
   const { data: rohZeilenAbg, error: errorAbg } = await ctx.supabase
     .from(TOPF)

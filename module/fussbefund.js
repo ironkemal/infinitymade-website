@@ -624,7 +624,7 @@ function renderTerminAuswahl() {
   }).join('');
 
   sel.innerHTML = `
-    <option value="">${termine.length ? '— Termin wählen —' : '— Keine Termine vorhanden —'}</option>
+    <option value="">${termine.length ? '— Termin wählen —' : el('fbpPatient')?.value ? '— Keine Termine vorhanden —' : '— Bitte zuerst Patient wählen —'}</option>
     ${optionen}
     <option value="__ohne__">Ohne Termin (freies Datum)</option>`;
 }
@@ -728,7 +728,12 @@ async function patientGewaehlt(leadId) {
     if (sel) sel.innerHTML = '<option value="">Termine werden geladen…</option>';
 
     renderBefundListe();
-    if (!await ladePatientenkontext(leadId, lauf)) return false;
+    if (!await ladePatientenkontext(leadId, lauf)) {
+      // Ohne Patient gibt es nichts zu laden; mit Patient war es ein Fehler, und „wird geladen…“ bliebe sonst stehen.
+      if (sel && kontextAktuell(lauf)) sel.innerHTML = `<option value="">${leadId ? '— Termine konnten nicht geladen werden —' : '— Bitte zuerst Patient wählen —'}</option>`;
+      if (leadId && kontextAktuell(lauf)) ctx.showToast('Fußbefund konnte nicht geladen werden. Bitte Patient erneut auswählen.', 'error');
+      return false;
+    }
     if (!await ladeRisiko(leadId, lauf)) return false;
     if (!kontextAktuell(lauf)) return false;
     geladenerKontext = lauf; syncSpeichern();
