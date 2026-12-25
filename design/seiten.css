@@ -287,6 +287,8 @@
 
   /* Gewählte Person: Kante links, damit klar ist, wen die rechte Seite zeigt. */
   [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:is([aria-current="true"], [aria-pressed="true"]) { box-shadow: inset 3px 0 0 var(--primary); }
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e { transition: background-color var(--dur-schnell) var(--ease-standard); }
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:active { background: var(--nav-active); }
   /* Rechts: Bild neben Name und Geburtsdatum, Linie darunter über die volle Breite. */
   [data-design="neu"] .ga-detail > .pb { float: left; margin-right: 16px; }
   [data-design="neu"] .ga-detail > .pb ~ .ga-paare { clear: left; }
