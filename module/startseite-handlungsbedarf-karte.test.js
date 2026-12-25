@@ -151,3 +151,7 @@ test('Renderer: Podo-Kacheln erscheinen nur bei echtem Treffer, auch mit ohnePod
   const h = handlungsbedarfHtml({ daten }, { ohnePodo: true });
   assert.match(h, /Pause droht/); assert.doesNotMatch(h, /Pause überschritten/);
 });
+test('Renderer: ohne Treffer und teils ungeprüft: ein Satz, keine Kachel, keine volle Entwarnung', () => {
+  const h = handlungsbedarfHtml({ daten: { kategorien: K5({ ohneFolgetermin: { anzahl: null, bekanntAnzahl: 0 } }) } });
+  assert.match(h, /Nicht alle Verordnungen konnten geprüft werden\. In den geprüften ist nichts zu tun/); assert.doesNotMatch(h, /px-mini|Alles im Plan/);
+});

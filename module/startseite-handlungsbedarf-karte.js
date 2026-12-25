@@ -107,7 +107,7 @@ export function handlungsbedarfHtml(state = {}, { erreichbar = false, eigene = f
       }).join('')}</div>` : '';
       const verpasst = kat.beginnVerpasst;
       if (zahlOk('beginnVerpasst') ? verpasst.anzahl > 0 : verpasst?.bekanntAnzahl > 0) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>${BEGINN_HINWEIS}</p></div>`;
-      if (teilweise) rumpf += '<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>Nicht alle Verordnungen konnten geprüft werden. Es können weitere dazukommen.</p></div>';
+      if (teilweise) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>Nicht alle Verordnungen konnten geprüft werden.${zeigen.length ? ' Es können weitere dazukommen.' : ' In den geprüften ist nichts zu tun.'}</p></div>`;
     }
   }
   return `${rumpf}<div class="px-karte-fuss">${erreichbar ? '<button type="button" class="px-fuss-knopf" data-ziel="verordnungen">Alle Verordnungen</button>' : ''}<button type="button" class="px-fuss-knopf" data-aktion="bedarf-neu">Erneut prüfen</button></div>`;

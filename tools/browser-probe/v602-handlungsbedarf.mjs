@@ -98,7 +98,7 @@ try {
   // e)
   const klein = await lauf({ design: 'neu', rolle: 'owner', breite: 390 });
   assert.ok(klein.stand.ueberlauf <= 0, 'e) kein Dokument-Überlauf'); assert.equal(klein.stand.aussen, 0, 'e) Karte vollständig im Viewport');
-  assert.ok(klein.stand.karte ? klein.stand.kachel.length === 5 : (klein.stand.alles || /konnten gerade nicht geprüft werden/.test(klein.stand.voText || '')), 'e) fünf Kacheln, Alles im Plan oder Kompaktzeile');
+  assert.ok(klein.stand.karte ? klein.stand.kachel.length >= 1 : (klein.stand.alles || /konnten gerade nicht geprüft werden/.test(klein.stand.voText || '')), 'e) Kacheln mit Treffer, Alles im Plan oder Kompaktzeile');
   // f)
   for (const [n, l] of Object.entries({ neu, fehl, maNeu, klein })) { assert.deepEqual(l.fehler, [], `f) ${n}: 0 Seitenfehler`); assert.equal(l.writes, 0, `f) ${n}: 0 Schreibversuche`); }
   erg.ok = true; erg.kacheln = neu.stand.kachel.map(k => `${k.lbl}=${k.zahl}`); erg.ownerReads = neu.reads; erg.maReads = maNeu.reads; erg.maAltReads = maAlt.reads;
