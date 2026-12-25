@@ -1,6 +1,6 @@
 // Mahnwesen (dunning) HTTP routes.
 //
-// GET  /api/billing/mahnwesen/offene        — prescriptions eligible for dunning
+// GET  /api/billing/mahnwesen/offene        — mahnbare Zuzahlungen, Ausfallrechnungen und Privatrechnungen
 // POST /api/billing/mahnwesen/create        — create + render a Mahnung letter (HTML)
 // PATCH /api/billing/mahnwesen/:id/status   — mark mahnung bezahlt / abgeschrieben
 
@@ -14,6 +14,9 @@ import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
 import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
+import { berlinHeute } from '../../lib/berlin-tag.js';
+import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { MAHNBARE_RECHNUNGSARTEN, RECHNUNG_FELDER, gezahltJeRechnung, istMinderjaehrig, mahnHindernis, rechnungsRest } from '../mahnwesen/rechnung-forderung.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -71,11 +74,54 @@ function ohneZuzahlung(rx) {
 }
 
 
+/**
+ * Adresse aus der Akte. Fehlt der Patient dort (gelöscht oder nie verknüpft), gilt der Empfänger der Rechnung.
+ * @param {string} tenantId @param {any} inv
+ */
+async function patientZuRechnung(tenantId, inv) {
+  const id = inv.lead_id || inv.patient_id;
+  if (id) {
+    const { data, error } = await supabase.from('leads').select('first_name, last_name, street, plz, city, geburtsdatum')
+      .eq('id', id).eq('owner_id', tenantId).maybeSingle();
+    if (error) throw error;
+    if (data?.last_name || data?.first_name) return data;
+  }
+  const e = inv.empfaenger_snapshot || {};
+  return { first_name: '', last_name: e.name || inv.patient_name || '', street: e.strasse || '', plz: '', city: e.plzOrt || '', geburtsdatum: e.geburtsdatum || null };
+}
+
+/**
+ * Überfällige Privatrechnungen mit offenem Rest. Mitarbeiter sehen nur Rechnungen der Praxen, für die sie das Recht
+ * „abrechnung“ haben, Rechnungen ohne Praxis nur der Inhaber — wie die Datenbankregel für `invoices`.
+ * @param {{ tenantId: string, user: any, role: string, token: string | null }} p
+ */
+async function faelligeRechnungen({ tenantId, user, role, token }) {
+  const alle = await alleSeiten((a, z) => supabase.from('invoices').select(RECHNUNG_FELDER)
+    .eq('owner_id', tenantId).eq('status', 'sent').is('storno_von', null)
+    .in('invoice_type', MAHNBARE_RECHNUNGSARTEN).lt('faellig_am', berlinHeute())
+    .order('id', { ascending: true }).range(a, z));
+  let zeilen = alle.filter((/** @type {any} */ r) => !mahnHindernis(r));
+  if (!(role === 'owner' && user.id === tenantId)) {
+    const praxen = [...new Set(zeilen.map((/** @type {any} */ r) => r.business_id).filter(Boolean))];
+    const erlaubt = new Set((await Promise.all(praxen.map(async (id) => (
+      await hatAbrechnungsRecht({ auth: { userId: user.id, role }, ownerId: tenantId, businessIds: [id], token }) ? id : null)))).filter(Boolean));
+    zeilen = zeilen.filter((/** @type {any} */ r) => erlaubt.has(r.business_id));
+  }
+  if (!zeilen.length) return [];
+  const gezahlt = await gezahltJeRechnung(supabase, tenantId, zeilen.map((/** @type {any} */ r) => r.id));
+  const patienten = await inBloecken([...new Set(zeilen.map((/** @type {any} */ r) => r.lead_id || r.patient_id).filter(Boolean))],
+    (teil, a, z) => supabase.from('leads').select('id, first_name, last_name, geburtsdatum').eq('owner_id', tenantId).in('id', teil)
+      .order('id', { ascending: true }).range(a, z));
+  const person = new Map(patienten.map((/** @type {any} */ p) => [p.id, p]));
+  return zeilen.map((/** @type {any} */ inv) => ({ inv, ...rechnungsRest(inv, gezahlt.get(inv.id)), patient: person.get(inv.lead_id || inv.patient_id) || null }))
+    .filter((r) => r.rest > 0);
+}
+
 // ============================================================================
 // GET /api/billing/mahnwesen/offene
-// Rezepte mit offener Zuzahlung UND offene Ausfallrechnungen, deren Fälligkeit
-// überschritten ist. Beide Forderungsarten in einer Liste, unterschieden durch
-// das Feld `art`.
+// Rezepte mit offener Zuzahlung, offene Ausfallrechnungen und offene
+// Privatrechnungen, deren Fälligkeit überschritten ist. Alle Forderungsarten in
+// einer Liste, unterschieden durch das Feld `art`.
 // ============================================================================
 router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
   try {
@@ -154,25 +200,29 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
 
     const afFaellig = (afRows || []).filter(af => ausfallIstFaellig(af));
 
-    // 4. Bisherige Mahnungen zu beiden Forderungsarten
+    // 3b. Privatrechnungen mit abgelaufenem Zahlungsziel (0194). Altbelege ohne gespeichertes Ziel bleiben draußen.
+    const reFaellig = await faelligeRechnungen({ tenantId, user: auth.user, role: auth.profile.role, token: leseBearerToken(req) });
+
+    // 4. Bisherige Mahnungen zu allen Forderungsarten
     const afIds = afFaellig.map(a => a.id);
     // id muss mit: das Frontend hängt daran die Knöpfe "Bezahlt" und "Abschreiben" (data-mw).
     // sent_at, nicht created_at: die Tabelle mahnungen hat kein created_at (database_v28_mahnwesen.sql).
     // Neueste zuerst; jede Quelle liegt in genau einem Block, also bleibt die erste Zeile je Quelle die letzte Mahnung.
     // Ein Lesefehler wirft: ohne Historie zeigte die Liste jede Mahnstufe als „keine“.
-    /** @param {'prescription_id' | 'ausfallrechnung_id'} spalte @param {string[]} ids */
+    /** @param {'prescription_id' | 'ausfallrechnung_id' | 'invoice_id'} spalte @param {string[]} ids */
     const mahnungenZu = (spalte, ids) => inBloecken(ids, (teil, a, z) => supabase
       .from('mahnungen')
-      .select('id, prescription_id, ausfallrechnung_id, level, status, sent_at')
+      .select('id, prescription_id, ausfallrechnung_id, invoice_id, level, status, sent_at')
       .eq('owner_id', tenantId)
       .in(spalte, teil)
       .order('sent_at', { ascending: false }).order('id', { ascending: true }).range(a, z));
-    const mahnungen = [...await mahnungenZu('prescription_id', rxIds), ...await mahnungenZu('ausfallrechnung_id', afIds)];
+    const mahnungen = [...await mahnungenZu('prescription_id', rxIds), ...await mahnungenZu('ausfallrechnung_id', afIds),
+      ...await mahnungenZu('invoice_id', reFaellig.map(r => r.inv.id))];
 
     // Build a map: Quellen-ID → letzte Mahnung
     const latestMahnung = new Map();
     for (const m of mahnungen) {
-      const key = m.prescription_id || m.ausfallrechnung_id;
+      const key = m.prescription_id || m.ausfallrechnung_id || m.invoice_id;
       if (key && !latestMahnung.has(key)) {
         latestMahnung.set(key, {
           id: m.id,
@@ -226,6 +276,24 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       });
     }
 
+    for (const { inv, gesamt, gezahlt, rest, patient } of reFaellig) {
+      result.push({
+        art: 'rechnung',
+        id: inv.id,
+        patient: patient
+          ? { first_name: patient.first_name || '', last_name: patient.last_name || '' }
+          : { first_name: '', last_name: String(inv.patient_name || '').trim() },
+        zuzahlung_eur:    rest,
+        zuzahlung_gesamt: gesamt,
+        bereits_gezahlt:  gezahlt,
+        rechnung_nr:      inv.invoice_number,
+        ausstellungsdatum: inv.issued_at,
+        faellig_am:       inv.faellig_am,
+        minderjaehrig:    istMinderjaehrig(patient?.geburtsdatum, berlinHeute()),
+        latest_mahnung:   latestMahnung.get(inv.id) || null,
+      });
+    }
+
     return res.json(result);
   } catch (e) {
     console.error('[mahnwesen/offene]', e);
@@ -237,8 +305,8 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
 
 // ============================================================================
 // POST /api/billing/mahnwesen/create
-// Body: { prescriptionId, level } ODER { ausfallrechnungId, level }
-// Genau eine der beiden Quellen. Returns text/html Mahnung letter.
+// Body: { prescriptionId, level } ODER { ausfallrechnungId, level } ODER { invoiceId, level }
+// Genau eine der Quellen. Returns text/html Mahnung letter.
 // ============================================================================
 router.post('/mahnwesen/create', async (/** @type {import('express').Request} */ req, /** @type {import('express').Response} */ res) => {
   try {
@@ -249,20 +317,24 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       return res.status(403).json({ error: 'Nur der Inhaber darf Mahnungen erstellen.' });
     }
 
-    const { prescriptionId, ausfallrechnungId, level } = req.body || {};
-    if (!prescriptionId && !ausfallrechnungId) {
-      return res.status(400).json({ error: 'prescriptionId oder ausfallrechnungId erforderlich' });
+    const { prescriptionId, ausfallrechnungId, invoiceId, level } = req.body || {};
+    const quellen = [prescriptionId, ausfallrechnungId, invoiceId].filter(Boolean).length;
+    if (!quellen) {
+      return res.status(400).json({ error: 'prescriptionId, ausfallrechnungId oder invoiceId erforderlich' });
     }
-    if (prescriptionId && ausfallrechnungId) {
-      return res.status(400).json({ error: 'Nur eine Forderung je Mahnung: entweder Rezept oder Ausfallrechnung.' });
+    if (quellen > 1) {
+      return res.status(400).json({ error: 'Nur eine Forderung je Mahnung: Rezept, Ausfallrechnung oder Rechnung.' });
     }
     const istAusfall = !!ausfallrechnungId;
+    const istRechnung = !!invoiceId;
 
     // 1. Forderung laden und prüfen
     /** @type {any} */
     let rx = null;
     /** @type {any} */
     let af = null;
+    /** @type {any} */
+    let inv = null;
     /** @type {any} */
     let patientRow = null;
     /** @type {string | null} */
@@ -287,6 +359,15 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       }
       if (!ausfallIstFaellig(data)) return res.status(400).json({ error: 'Diese Ausfallrechnung ist noch nicht überfällig.' });
       af = data; patientRow = data.leads; quelleId = data.id;
+    } else if (istRechnung) {
+      const { data, error } = await supabase.from('invoices').select(RECHNUNG_FELDER)
+        .eq('id', invoiceId).eq('owner_id', tenantId).maybeSingle();
+      if (error) return res.status(500).json({ error: 'invoices: ' + error.message });
+      if (!data) return res.status(404).json({ error: 'Rechnung nicht gefunden' });
+      const hindernis = mahnHindernis(data);
+      if (hindernis) return res.status(409).json({ error: hindernis });
+      inv = data; quelleId = data.id;
+      patientRow = await patientZuRechnung(tenantId, data);
     } else {
       const { data, error: rxErr } = await supabase
         .from('prescriptions')
@@ -314,7 +395,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       .from('mahnungen')
       .select('level')
       .eq('owner_id', tenantId)
-      .eq(istAusfall ? 'ausfallrechnung_id' : 'prescription_id', quelleId);
+      .eq(istRechnung ? 'invoice_id' : istAusfall ? 'ausfallrechnung_id' : 'prescription_id', quelleId);
     if (historieErr) return res.status(500).json({ error: 'mahnungen: ' + historieErr.message });
 
     const stufenPruefung = pruefeStufe(level, bisherige || []);
@@ -339,18 +420,30 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
     const neue_faelligkeit = addDays(now, daysToAdd);
 
     // Ursprüngliche Fälligkeit und Rechnungsnummer je Forderungsart.
-    // Zuzahlung: Ausstellungsdatum + 14 Tage. Ausfall: ausschließlich die
-    // bei Ausstellung gespeicherte Fälligkeit, unabhängig von aktuellen Vorlagen.
-    const original_faelligkeit = istAusfall
-      ? /** @type {Date} */ (gespeicherteAusfallFaelligkeit(af))
+    // Zuzahlung: Ausstellungsdatum + 14 Tage. Ausfall und Privatrechnung: ausschließlich
+    // die bei Ausstellung gespeicherte Fälligkeit, unabhängig von aktuellen Vorlagen.
+    const original_faelligkeit = istAusfall || istRechnung
+      ? /** @type {Date} */ (gespeicherteAusfallFaelligkeit(istRechnung ? inv : af))
       : (rx.ausstellungsdatum ? addDays(new Date(rx.ausstellungsdatum), 14) : now);
 
-    const original_rechnung_nr = istAusfall
+    const original_rechnung_nr = istRechnung ? String(inv.invoice_number || '') : istAusfall
       ? `AF-${String(af.rechnung_nr).padStart(4, '0')}`
       : `ZU-${rx.id.slice(0, 8).toUpperCase()}`;
 
-    let betrag = istAusfall ? Number(af.amount_eur) : Number(rx.zuzahlung_eur);
-    if (!istAusfall) {
+    let betrag = istRechnung ? 0 : istAusfall ? Number(af.amount_eur) : Number(rx.zuzahlung_eur);
+    let bereitsGezahlt = 0;
+    if (istRechnung) {
+      // Stand der Rechnung und Zahlungen direkt vor dem Schreiben, aus demselben Grund wie unten.
+      const { data: aktuell, error: aktuellErr } = await supabase.from('invoices').select(RECHNUNG_FELDER)
+        .eq('id', inv.id).eq('owner_id', tenantId).maybeSingle();
+      if (aktuellErr) return res.status(500).json({ error: 'invoices: ' + aktuellErr.message });
+      const hindernis = mahnHindernis(aktuell);
+      if (hindernis) return res.status(409).json({ error: hindernis });
+      const stand = rechnungsRest(aktuell, (await gezahltJeRechnung(supabase, tenantId, [inv.id])).get(inv.id));
+      if (stand.rest <= 0) return res.status(409).json({ error: 'Diese Rechnung ist bereits bezahlt.' });
+      betrag = stand.rest;
+      bereitsGezahlt = stand.gezahlt;
+    } else if (!istAusfall) {
       // Direkt vor dem Schreiben erneut prüfen: Zwischen Auswahl und Erstellung
       // kann bereits kassiert worden sein. Ohne gemeinsame DB-Transaktion bleibt
       // eine parallele Zahlung nach dieser Prüfung weiterhin möglich.
@@ -388,9 +481,11 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       .from('mahnungen')
       .insert({
         owner_id:           tenantId,
-        prescription_id:    istAusfall ? null : rx.id,
-        ausfallrechnung_id: istAusfall ? af.id : null,
-        patient_id:         istAusfall ? af.patient_id : rx.patient_id,
+        prescription_id:    rx?.id ?? null,
+        ausfallrechnung_id: af?.id ?? null,
+        // Nur bei Rechnungen mitgeben: Die übrigen Wege bleiben unverändert.
+        ...(istRechnung ? { invoice_id: inv.id } : {}),
+        patient_id:         istRechnung ? (inv.lead_id || inv.patient_id || null) : istAusfall ? af.patient_id : rx.patient_id,
         level:              lvl,
         amount_eur:         betrag,
         original_faelligkeit: original_faelligkeit.toISOString(),
@@ -421,7 +516,9 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         plz:      patientRow?.plz        || '',
         ort:      patientRow?.city       || '',
       },
-      forderungsart:          istAusfall ? 'ausfall' : 'zuzahlung',
+      forderungsart:          istRechnung ? 'rechnung' : istAusfall ? 'ausfall' : 'zuzahlung',
+      vertretung:             istRechnung && istMinderjaehrig(patientRow?.geburtsdatum, berlinHeute()),
+      bereits_gezahlt:        bereitsGezahlt,
       level:                  lvl,
       mahnung_nr:             mahnungRow.mahnung_nr ?? 0,
       amount_eur:             betrag,

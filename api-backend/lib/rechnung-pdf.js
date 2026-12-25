@@ -99,6 +99,9 @@ import PDFDocument from 'pdfkit';
  * @typedef {{
  *   invoice_number?: string | null,
  *   issued_at?: string | null,
+ *   faellig_am?: string | null,
+ *   status?: string | null,
+ *   payment_status?: string | null,
  *   created_at?: string | null,
  *   leistung_von?: string | null,
  *   leistung_bis?: string | null,
@@ -129,6 +132,15 @@ function datumDE(iso) {
   if (!iso) return '';
   const s = String(iso).slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s;
+}
+
+/**
+ * Zahlungsziel (0194), derselbe Satz wie im Ausdruck (module/rechnung-ansicht.js). Leer, wenn keines gespeichert oder schon bezahlt ist.
+ * @param {{ faellig_am?: string | null, status?: string | null, payment_status?: string | null }} inv
+ */
+export function zahlungszielSatz(inv) {
+  if (!inv.faellig_am || inv.status === 'paid' || inv.payment_status === 'paid') return '';
+  return `Zahlbar ohne Abzug bis zum ${datumDE(inv.faellig_am)} unter Angabe der Rechnungsnummer.`;
 }
 
 /**
@@ -305,6 +317,9 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
     for (const g of steuer) summe(Number(g.satz) > 0 ? `${g.satz} % USt auf ${eur(g.netto)}` : `steuerfrei ${eur(g.netto)}`, eur(g.steuer));
   }
   summe(s.label, eur(inv.total_patient), true);
+
+  const ziel = zahlungszielSatz(inv);
+  if (ziel) doc.moveDown(0.8).font('Helvetica').fontSize(9).text(ziel, links, doc.y, { width: breite });
 
   if (t(inv.notes)) { doc.moveDown(0.8).font('Helvetica').fontSize(9).text(t(inv.notes), links, doc.y, { width: breite }); }
   const hinweis = inv.steuerhinweis_text ?? profil.tax_exempt_note;

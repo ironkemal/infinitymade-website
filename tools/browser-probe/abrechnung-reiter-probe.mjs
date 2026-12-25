@@ -2,9 +2,10 @@
  *  Synthetische App ohne Login. Eine JSON-Zeile, Exit 1 bei Abweichung. BILD=<ordner> speichert Bilder. */
 import assert from 'node:assert/strict';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18745';
 const server = await starteServer(); const browser = await starteBrowser(); const erg = [];
-const oeffne = (o) => oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, rolle: 'owner', design: 'neu', ...o });
+const oeffne = async (o) => { const n = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, rolle: 'owner', design: 'neu', ...o }); return { ...n, konsole: konsoleBeobachten(n.page) }; };
 const aktiv = (p) => p.evaluate(() => document.querySelector('.panel.active')?.id);
 const lage = (p) => p.evaluate(() => {
   const l = document.getElementById('abrechnungReiter'), r = l.getBoundingClientRect(), panel = document.querySelector('.panel.active').getBoundingClientRect();
@@ -33,14 +34,14 @@ try {
     await p.locator('.ar-karte').first().locator('button').first().click(); await ruhe(p, 500);
     assert.equal(await aktiv(p), 'panel-podologie-billing', `${name}: Schritt 1 führt zu Behandlungen`);
     assert.equal(await p.locator('#abrechnungReiter').isVisible(), false, `${name}: Leiste weg`);
-    assert.deepEqual(n.protokoll.seitenfehler, []); erg.push(name); await n.kontext.close();
+    assert.deepEqual(n.protokoll.seitenfehler, []); assert.deepEqual(n.konsole.fehler, []); erg.push(name); await n.kontext.close();
   }
   // „+ Neu“ → „Rechnung schreiben“: springt in den Bereich Rechnungen und öffnet dort den Editor.
   const r = await oeffne({}); await r.page.locator('.px-neu').click();
   await r.page.locator('#pxNeuMenue [role=menuitem]', { hasText: 'Rechnung schreiben' }).click(); await ruhe(r.page, 900);
   assert.equal(await aktiv(r.page), 'panel-rechnungen', '+ Neu: Bereich Rechnungen');
   assert.ok(await r.page.locator('#invSaveBtn').isVisible(), '+ Neu: Rechnungseditor offen');
-  assert.deepEqual(r.protokoll.seitenfehler, []); erg.push('neu-rechnung'); await r.kontext.close();
+  assert.deepEqual(r.protokoll.seitenfehler, []); assert.deepEqual(r.konsole.fehler, []); erg.push('neu-rechnung'); await r.kontext.close();
   const m = await oeffne({ rolle: 'employee' });
   assert.equal(await m.page.locator('#sidebarNav [data-panel="abrechnung-start"], #sidebarNav [data-panel="abrechnung"]').count(), 0, 'Mitarbeiter: kein gebündelter Eintrag, kein §302');
   await m.kontext.close();

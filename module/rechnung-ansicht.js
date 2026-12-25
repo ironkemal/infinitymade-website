@@ -505,7 +505,9 @@ export async function openInvView(invoiceId) {
     ? 'Stornobeleg — kein Zahlungsziel. Hebt die zugehörige Originalrechnung auf.'
     : (inv.status === 'paid' || inv.payment_status === 'paid'
       ? (inv.paid_at ? 'Bezahlt am ' + new Date(inv.paid_at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : 'Bezahlt · Zahldatum nicht hinterlegt')
-      : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
+      // 0194: gespeichertes Zahlungsziel. Altbelege und BG behalten den Satz, mit dem sie ausgestellt wurden.
+      : inv.faellig_am ? `Zahlbar ohne Abzug bis zum ${datumDe(inv.faellig_am)} unter Angabe der Rechnungsnummer.`
+        : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
   if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; kein Rezept zugeordnet. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
   if (!aus.strasse || /^\d+\w*$/.test(aus.strasse.trim())) d.showToast('Praxisanschrift unvollständig: Straße in Einstellungen ergänzen; ausgestellten Beleg prüfen.', 'warning');
   // Dieselbe Regel wie die Liste (Klicktest 14.12.2026): „sent" heißt abgeschlossen, nicht versendet.

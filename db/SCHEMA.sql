@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0193_verordnung_scan
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 live 25.12.2026)
+-- LAST MIGRATION:     0194_rechnung_zahlungsziel
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       120
---   table_columns:       1738
+--   table_columns:       1740
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        208
---   functions:           218
---   triggers:            290
---   indexes:             412
+--   functions:           219
+--   triggers:            291
+--   indexes:             414
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2253,7 +2253,8 @@ CREATE TABLE public.invoices (
   storno_am date,
   aussteller_snapshot jsonb,
   empfaenger_snapshot jsonb,
-  storno_von uuid
+  storno_von uuid,
+  faellig_am date
 );
 --   FK business_id -> businesses(id)
 --   FK lead_id -> leads(id)
@@ -2272,6 +2273,7 @@ COMMENT ON COLUMN public.invoices.steuernummer_snapshot IS 'Steuernummer der Pra
 COMMENT ON COLUMN public.invoices.aussteller_snapshot IS 'Praxis (Aussteller) wie gedruckt, eingefroren beim Entwurfsspeichern: name, inhaber, strasse, plzOrt, telefon, email, ik, bank{name,iban,bic}. Ab status<>draft gesperrt (invoice_festschreibung, 0075). § 147 Abs. 2 Nr. 1 AO, § 14 Abs. 4 Nr. 1 UStG.';
 COMMENT ON COLUMN public.invoices.empfaenger_snapshot IS 'Rechnungsempfänger wie gedruckt (Patient: name, strasse, plzOrt, geburtsdatum, krankenkasse, versichertennummer; BG: art=bg, empfaenger[], bezug[]). Kein IBAN, keine Diagnose. Ab status<>draft gesperrt (0075).';
 COMMENT ON COLUMN public.invoices.storno_von IS 'Gegenbeleg (Storno, 0078 ZU + 0179 alle Rechnungstypen): diese Zeile hebt die Original-Rechnung storno_von auf — eigene fortlaufende Nummer, negative Betraege, status sent. Das Original steht danach auf cancelled. Je Original hoechstens ein Gegenbeleg.';
+COMMENT ON COLUMN public.invoices.faellig_am IS 'Zahlungsziel (0194): beim Abschluss von der DB gesetzt, danach unveränderlich. Nur privat/selbstzahler. NULL = Entwurf, andere Belegart oder Altbeleg; dann keine Mahnung.';
 
 ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;
@@ -2287,6 +2289,9 @@ ALTER TABLE ONLY public.invoices
 
 ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id);
+
+ALTER TABLE ONLY public.invoices
+  ADD CONSTRAINT invoices_owner_id_id_key UNIQUE (owner_id, id);
 
 ALTER TABLE ONLY public.invoices
   ADD CONSTRAINT invoices_owner_invoice_number_unique UNIQUE (owner_id, invoice_number);
@@ -2569,20 +2574,26 @@ CREATE TABLE public.mahnungen (
   sent_at timestamp with time zone DEFAULT timezone('utc'::text, now()),
   status text DEFAULT 'offen'::text NOT NULL,
   notes text,
-  ausfallrechnung_id uuid
+  ausfallrechnung_id uuid,
+  invoice_id uuid
 );
 --   FK ausfallrechnung_id -> ausfallrechnungen(id)
+--   FK invoice_id -> invoices(id)
 --   FK owner_id -> profiles(id)
 --   FK patient_id -> leads(id)
 --   FK prescription_id -> prescriptions(id)
 ALTER TABLE ONLY public.mahnungen OWNER TO postgres;
-COMMENT ON COLUMN public.mahnungen.ausfallrechnung_id IS 'Gemahnte Ausfallrechnung. Genau eines von prescription_id / ausfallrechnung_id ist gesetzt (CHECK mahnungen_genau_eine_quelle).';
+COMMENT ON COLUMN public.mahnungen.ausfallrechnung_id IS 'Gemahnte Ausfallrechnung. Genau eines von prescription_id / ausfallrechnung_id / invoice_id ist gesetzt (CHECK mahnungen_genau_eine_quelle).';
+COMMENT ON COLUMN public.mahnungen.invoice_id IS 'Gemahnte Privat-/Selbstzahlerrechnung (0194). prescription_id bleibt dann NULL, auch wenn die Rechnung eine Verordnung hat.';
 
 ALTER TABLE ONLY public.mahnungen
   ADD CONSTRAINT mahnungen_ausfallrechnung_id_fkey FOREIGN KEY (ausfallrechnung_id) REFERENCES ausfallrechnungen(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.mahnungen
-  ADD CONSTRAINT mahnungen_genau_eine_quelle CHECK (num_nonnulls(prescription_id, ausfallrechnung_id) = 1);
+  ADD CONSTRAINT mahnungen_genau_eine_quelle CHECK (num_nonnulls(prescription_id, ausfallrechnung_id, invoice_id) = 1);
+
+ALTER TABLE ONLY public.mahnungen
+  ADD CONSTRAINT mahnungen_invoice_fkey FOREIGN KEY (owner_id, invoice_id) REFERENCES invoices(owner_id, id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.mahnungen
   ADD CONSTRAINT mahnungen_level_check CHECK (level >= 1 AND level <= 3);

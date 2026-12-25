@@ -23,6 +23,8 @@ function filter(p) {
     else if (v.startsWith('in.(')) { const l = liste(v); f.push(r => l.includes(String(r[k]))); }
     else if (v.startsWith('gt.')) f.push(r => Number(r[k]) > Number(v.slice(3)));
     else if (v === 'not.is.null') f.push(r => r[k] != null);
+    else if (v === 'is.null') f.push(r => r[k] == null);
+    else if (v.startsWith('lt.')) f.push(r => r[k] != null && String(r[k]) < v.slice(3));
     else throw new Error('Unbekannter Filter ' + k + '=' + v);
   }
   return r => f.every(x => x(r));

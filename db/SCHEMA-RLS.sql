@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0193_verordnung_scan
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql)
+-- LAST MIGRATION:     0194_rechnung_zahlungsziel
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       120
---   table_columns:       1738
+--   table_columns:       1740
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        208
---   functions:           218
---   triggers:            290
---   indexes:             412
+--   functions:           219
+--   triggers:            291
+--   indexes:             414
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -5615,6 +5615,7 @@ BEGIN
   OR NEW.tax_summary   IS DISTINCT FROM OLD.tax_summary
   OR NEW.patient_id    IS DISTINCT FROM OLD.patient_id
   OR NEW.issued_at     IS DISTINCT FROM OLD.issued_at
+  OR NEW.faellig_am    IS DISTINCT FROM OLD.faellig_am
   OR NEW.steuerhinweis_text IS DISTINCT FROM OLD.steuerhinweis_text
   OR NEW.steuernummer_snapshot IS DISTINCT FROM OLD.steuernummer_snapshot
   OR NEW.ust_id_snapshot       IS DISTINCT FROM OLD.ust_id_snapshot
@@ -5642,6 +5643,30 @@ END;
 $function$
 ;
 ALTER FUNCTION public.invoice_festschreibung() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.invoice_zahlungsziel()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- Ausgestellte Belege schützt invoice_festschreibung.
+  IF TG_OP = 'UPDATE' AND COALESCE(OLD.status, 'draft') <> 'draft' THEN
+    RETURN NEW;
+  END IF;
+  -- Werte des Aufrufers zählen nie.
+  NEW.faellig_am := NULL;
+  IF TG_OP = 'UPDATE' AND NEW.status IN ('sent', 'paid') AND NEW.storno_von IS NULL
+     AND NEW.invoice_type IN ('privat', 'selbstzahler') THEN
+    NEW.faellig_am := NEW.issued_at + 14;
+    NEW.faellig_am := NEW.faellig_am + CASE EXTRACT(ISODOW FROM NEW.faellig_am)::int WHEN 6 THEN 2 WHEN 7 THEN 1 ELSE 0 END;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.invoice_zahlungsziel() OWNER TO postgres;
+COMMENT ON FUNCTION public.invoice_zahlungsziel() IS '0194: setzt invoices.faellig_am beim Abschluss. Test: db/tests/0194_rechnung_zahlungsziel.test.sql.';
 
 CREATE OR REPLACE FUNCTION public.invoices_mandant_fest()
  RETURNS trigger
@@ -11664,6 +11689,8 @@ CREATE TRIGGER trg_invoice_festschreibung BEFORE DELETE OR UPDATE ON invoices FO
 
 CREATE TRIGGER trg_invoice_nummer BEFORE INSERT OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION set_invoice_nummer();
 
+CREATE TRIGGER trg_invoice_zahlungsziel BEFORE INSERT OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION invoice_zahlungsziel();
+
 CREATE TRIGGER trg_set_business_id BEFORE INSERT ON invoices FOR EACH ROW EXECUTE FUNCTION set_business_id_default();
 
 CREATE TRIGGER kostentraeger_updated_at BEFORE UPDATE ON kostentraeger FOR EACH ROW EXECUTE FUNCTION trg_billing_updated_at();
@@ -12460,6 +12487,9 @@ CREATE INDEX idx_invoices_prescription ON invoices USING btree (prescription_id)
 
 CREATE INDEX idx_invoices_verordnung_id ON invoices USING btree (verordnung_id) WHERE verordnung_id IS NOT NULL;
 
+-- Index invoices_owner_id_id_key ON public.invoices is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX invoices_owner_id_id_key ON invoices USING btree (owner_id, id);
+
 -- Index invoices_owner_invoice_number_unique ON public.invoices is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX invoices_owner_invoice_number_unique ON invoices USING btree (owner_id, invoice_number);
 
@@ -12525,6 +12555,8 @@ CREATE UNIQUE INDEX leads_patientennummer_uniq ON leads USING btree (owner_id, p
 -- DDL: CREATE UNIQUE INDEX leads_pkey ON leads USING btree (id);
 
 CREATE INDEX idx_mahnungen_ausfall ON mahnungen USING btree (ausfallrechnung_id);
+
+CREATE INDEX idx_mahnungen_invoice ON mahnungen USING btree (invoice_id) WHERE invoice_id IS NOT NULL;
 
 CREATE INDEX idx_mahnungen_owner_status ON mahnungen USING btree (owner_id, status, sent_at DESC);
 
@@ -15633,6 +15665,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=invoice_client_grenzen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_zahlungsziel() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_zahlungsziel() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoices_mandant_fest() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoices_mandant_fest() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=is_admin() column=- grantee=anon privilege=EXECUTE grantor=postgres grantable=NO

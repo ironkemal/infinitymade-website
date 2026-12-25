@@ -2,9 +2,10 @@
  *  Synthetische App ohne Login (redesign-harness). Hart: Exit 1 bei Abweichung. Eine JSON-Zeile. */
 import assert from 'node:assert/strict';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, fixtureLog } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18702';
 const server = await starteServer(); const browser = await starteBrowser();
-const oeffne = (design, extra = {}) => oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, rolle: 'owner', design, ...extra });
+const oeffne = async (design, extra = {}) => { const n = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, rolle: 'owner', design, ...extra }); return { ...n, konsole: konsoleBeobachten(n.page) }; };
 const ohneAnamnese = (f) => f.replace("module !== 'abrechnung'", "module !== 'abrechnung' && module !== 'anamnese'");
 const akteOeffnen = async (page) => {
   await page.evaluate(() => window.switchPanel('kunden')); await ruhe(page, 700);
@@ -56,17 +57,17 @@ try {
     erg[design] = await page.evaluate(() => [...document.querySelectorAll('.modal-overlay')].filter((m) => !m.hidden).map((m) => m.id));
     assert.ok(erg[design].length, 'Termin: Maske offen');
     { const w = (await fixtureLog(page)).writes.slice(schreibVor).filter((x) => x.tabelle !== 'services'); assert.equal(w.length, 0, /* services: Startkatalog beim ersten Öffnen des Rechnungseditors, wie bei „Neue Rechnung“ */ 'Öffnen schreibt nichts: ' + JSON.stringify(w).slice(0, 400)); }
-    assert.deepEqual(n.protokoll.seitenfehler, [], `${design}: keine Seitenfehler`); await n.kontext.close();
+    assert.deepEqual(n.protokoll.seitenfehler, [], `${design}: keine Seitenfehler`); assert.deepEqual(n.konsole.fehler, [], 'keine Konsolenfehler'); await n.kontext.close();
   }
   const m = await oeffne('neu', { rolle: 'employee', fixtureAnpassen: ohneAnamnese });
   await akteOeffnen(m.page); await menueAuf(m.page);
   for (const t of ['Anamnese', 'Fußbefund', 'Notiz', 'Rechnung schreiben']) assert.ok(!(await texte(m.page)).includes(t), `ohne Recht kein „${t}“`);
-  assert.deepEqual(m.protokoll.seitenfehler, [], 'employee ohne Recht: keine Seitenfehler'); await m.kontext.close();
+  assert.deepEqual(m.protokoll.seitenfehler, [], 'employee ohne Recht: keine Seitenfehler'); assert.deepEqual(m.konsole.fehler, [], 'keine Konsolenfehler'); await m.kontext.close();
   const h = await oeffne('neu', { breite: 390 }); await akteOeffnen(h.page); await menueAuf(h.page);
   const mobil = await h.page.evaluate(() => { const r = document.getElementById('pdHinzuMenue').getBoundingClientRect(); return { ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth, links: r.left, rechts: innerWidth - r.right, unten: innerHeight - r.bottom, hoehe: document.querySelector('.pd-hinzu').getBoundingClientRect().height }; });
   assert.ok(mobil.ueber <= 0 && mobil.links >= 0 && mobil.rechts >= 0 && mobil.unten >= 0 && mobil.hoehe >= 44, `390 px: ${JSON.stringify(mobil)}`);
   if (process.env.BILD) await h.page.screenshot({ path: process.env.BILD });
-  assert.deepEqual(h.protokoll.seitenfehler, [], 'mobil: keine Seitenfehler'); await h.kontext.close();
+  assert.deepEqual(h.protokoll.seitenfehler, [], 'mobil: keine Seitenfehler'); assert.deepEqual(h.konsole.fehler, [], 'keine Konsolenfehler'); await h.kontext.close();
   console.log(JSON.stringify({ ok: true, ...erg }));
 } catch (err) {
   console.log(JSON.stringify({ ok: false, fehler: err.message, ...erg }));

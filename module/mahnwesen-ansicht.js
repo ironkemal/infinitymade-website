@@ -2,7 +2,8 @@
  * mahnwesen-ansicht.js — Seite „Mahnwesen": links die Forderungen, rechts eine mit dem nächsten Schritt.
  *
  * Geteilter Aufbau seit 22.12.2026 (module/geteilte-ansicht.js). Hier entsteht keine Geldregel:
- *   offene Forderungen  GET  /billing/mahnwesen/offene     (Restbetrag rechnet der Server)
+ *   offene Forderungen  GET  /billing/mahnwesen/offene     (Restbetrag rechnet der Server; Privatrechnungen seit 0194,
+ *                       sobald ihr gespeichertes Zahlungsziel vorbei ist)
  *   Ausfallrechnungen   GET  /billing/ausfall/list
  *   Mahnbrief           POST /billing/mahnwesen/create     (nur Inhaber; Stufe prüft der Server)
  *   Mahnung vermerken   PATCH /billing/mahnwesen/:id/status (ändert NUR die Mahnung, bucht nichts)
@@ -16,7 +17,7 @@
  * Abgleich ab, wird Mahnen nicht vorgeschlagen: Die Forderung kann schon bei der Kasse liegen (VKZ 03).
  */
 import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261225sa4';
+import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261225mr1';
 import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261225sa5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
@@ -36,7 +37,7 @@ const SUCHE_AB = 12;
 /**
  * @typedef {object} Forderung
  * @property {string} schluessel  `art:id`
- * @property {'zuzahlung' | 'ausfall'} art
+ * @property {'zuzahlung' | 'ausfall' | 'rechnung'} art
  * @property {string} id
  * @property {string} name
  * @property {number} betrag      offener Rest
@@ -50,6 +51,8 @@ const SUCHE_AB = 12;
  * @property {string} [leistung]
  * @property {string} [grund]
  * @property {string} [bezahltAm]
+ * @property {string} [ziel]           Rechnung: gespeichertes Zahlungsziel JJJJ-MM-TT
+ * @property {boolean} [minderjaehrig] der Brief geht an die gesetzliche Vertretung
  * @property {{ id: string, level: number, status: string, sent_at: string } | null} mahnung  die letzte
  * @property {any} [posten]       derselbe Posten in „Offene Posten"
  */
@@ -69,13 +72,14 @@ export function forderungenAus(offene, ausfaelle, posten) {
   const postenVon = new Map((posten || []).map((p) => [`${p.art}:${p.id}`, p]));
   const afVon = new Map(ausfaelle.map((a) => [a.id, a]));
   const faellige = offene.map((r) => {
-    const schluessel = `${r.art === 'ausfall' ? 'ausfall' : 'zuzahlung'}:${r.id}`, af = r.art === 'ausfall' ? afVon.get(r.id) : null;
+    const art = ['ausfall', 'rechnung'].includes(r.art) ? r.art : 'zuzahlung', schluessel = `${art}:${r.id}`, af = art === 'ausfall' ? afVon.get(r.id) : null;
     return /** @type {Forderung} */ ({
-      schluessel, art: r.art === 'ausfall' ? 'ausfall' : 'zuzahlung', id: r.id,
+      schluessel, art, id: r.id,
       name: `${r.patient?.first_name || ''} ${r.patient?.last_name || ''}`.trim() || af?.patient_name || 'Ohne Namen',
       betrag: Number(r.zuzahlung_eur) || 0, gesamt: Number(r.zuzahlung_gesamt) || 0, gezahlt: Number(r.bereits_gezahlt) || 0,
       faellig: true, status: 'offen', nummer: r.rechnung_nr, datum: tag(r.ausstellungsdatum), leistungDatum: tag(r.leistung_datum),
       leistung: r.service_name, grund: af?.reason, mahnung: r.latest_mahnung || null, posten: postenVon.get(schluessel),
+      ...(art === 'rechnung' ? { ziel: tag(r.faellig_am), minderjaehrig: r.minderjaehrig === true } : {}),
     });
   });
   const schon = new Set(faellige.map((f) => f.schluessel));
@@ -88,8 +92,8 @@ export function forderungenAus(offene, ausfaelle, posten) {
   return [...faellige, ...uebrige];
 }
 
-/** Fällig am: Zuzahlung wie auf dem Mahnbrief Ausstellung + 14 Tage; Ausfallrechnungen liefern den Tag nicht. @param {Forderung} f */
-export const faelligAm = (f) => (f.art === 'zuzahlung' && f.datum ? plusTage(f.datum, 14) : '');
+/** Fällig am: Rechnung wie gespeichert, Zuzahlung wie auf dem Mahnbrief Ausstellung + 14 Tage; Ausfallrechnungen liefern den Tag nicht. @param {Forderung} f */
+export const faelligAm = (f) => (f.art === 'rechnung' ? f.ziel || '' : f.art === 'zuzahlung' && f.datum ? plusTage(f.datum, 14) : '');
 
 /**
  * Was ist jetzt dran? Solange die Frist der letzten Mahnung läuft, wird keine weitere vorgeschlagen
@@ -106,7 +110,7 @@ export function lageVon(f, heute) {
   if (!m) {
     const am = faelligAm(f), seit = tag(f.posten?.datum);
     if (am && heute <= am) return { satz: `Fällig am ${datumDe(am)}`, zuTun: false, haupt: 'kassieren', stufe };
-    return { satz: f.art === 'ausfall' ? 'Zahlungsziel abgelaufen' : seit ? `Offen seit ${datumDe(seit)}` : 'Noch nicht gemahnt', zuTun: true, haupt: 'mahnen', stufe };
+    return { satz: f.art === 'rechnung' && am ? `Überfällig seit ${datumDe(plusTage(am, 1))}` : f.art === 'ausfall' ? 'Zahlungsziel abgelaufen' : seit ? `Offen seit ${datumDe(seit)}` : 'Noch nicht gemahnt', zuTun: true, haupt: 'mahnen', stufe };
   }
   if (m.status === 'abgeschrieben') return { satz: 'Mahnung abgeschrieben, Forderung weiter offen', zuTun: false, haupt: '', stufe };
   if (m.status === 'bezahlt') return { satz: 'Als bezahlt vermerkt, Zahlung nicht gebucht', rot: true, zuTun: true, haupt: 'kassieren', stufe };
@@ -117,7 +121,7 @@ export function lageVon(f, heute) {
 
 /**
  * Die Zahlungsart entscheidet, ob hier kassiert werden kann: Ausfallrechnungen bucht nur der Inhaber,
- * Zuzahlungen brauchen den Posten aus „Offene Posten" (Patient und Rest).
+ * Zuzahlungen und Rechnungen brauchen den Posten aus „Offene Posten" (Patient und Rest).
  * @param {Forderung} f @param {boolean} istInhaber
  */
 export const kannKassieren = (f, istInhaber) => (f.art === 'ausfall' ? istInhaber && f.status === 'offen' : !!f.posten);
@@ -170,7 +174,7 @@ const heute = () => alsBerlinDatum(new Date().toISOString()) || '';
 const aktuelle = () => alle.find((f) => f.schluessel === gewaehlt) || null;
 const wofuer = (/** @type {Forderung} */ f) => (f.art === 'ausfall'
   ? [`Ausfallrechnung ${f.nummer || ''}`.trim(), [f.leistung, f.leistungDatum && `am ${datumDe(f.leistungDatum)}`].filter(Boolean).join(' '), f.grund && (GRUND[f.grund] || f.grund)].filter(Boolean).join('\n')
-  : `Zuzahlung${f.datum ? `, Verordnung vom ${datumDe(f.datum)}` : ''}`);
+  : f.art === 'rechnung' ? `Rechnung ${f.nummer || ''}`.trim() : `Zuzahlung${f.datum ? `, Verordnung vom ${datumDe(f.datum)}` : ''}`);
 
 /**
  * Laden und zeichnen.
@@ -181,6 +185,9 @@ const wofuer = (/** @type {Forderung} */ f) => (f.art === 'ausfall'
  * @param {boolean} c.istInhaber
  * @param {(o: object) => Promise<any>} c.frage  Rückfrage-Dialog
  * @param {(text: string, art?: string) => void} c.showToast
+ * @param {Function} c.starteZahlungseingang
+ * @param {() => Promise<string>} c.token
+ * @param {() => any} c.profile
  * @param {Function} c.kassiereZuzahlung
  * @param {Function} c.kassiereAusfall
  * @param {boolean} c.darfAkte
@@ -242,7 +249,7 @@ async function ladeTelefone(meiner) {
 /** @param {Forderung} f */
 function telefonHtml(f) {
   const t = String(telefone.get(f.posten?.patient_id) || '').trim();
-  return t ? `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>` : esc(f.art === 'ausfall' ? 'Ausfallrechnung' : 'Zuzahlung');
+  return t ? `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>` : esc(f.art === 'rechnung' ? 'Rechnung' : f.art === 'ausfall' ? 'Ausfallrechnung' : 'Zuzahlung');
 }
 
 /** @param {boolean} fehler @param {boolean} [waehleErste] */
@@ -288,8 +295,9 @@ function zeichneDetail() {
     ['Bitte prüfen', hinweis, true],
     [f.faellig || f.status === 'offen' ? 'Offen' : 'Betrag', f.gezahlt > 0 ? `${fmtEur(f.betrag)}, bereits gezahlt ${fmtEur(f.gezahlt)} von ${fmtEur(f.gesamt)}` : fmtEur(f.betrag)],
     ['Wofür', wofuer(f)],
-    f.art === 'ausfall' ? ['Rechnung vom', f.datum && datumDe(f.datum)] : ['Offen seit', f.posten?.datum && datumDe(tag(f.posten.datum))],
-    ['Fällig laut Mahnbrief', am && datumDe(am)],
+    f.art !== 'zuzahlung' ? ['Rechnung vom', f.datum && datumDe(f.datum)] : ['Offen seit', f.posten?.datum && datumDe(tag(f.posten.datum))],
+    [f.art === 'rechnung' ? 'Zahlbar bis' : 'Fällig laut Mahnbrief', am && datumDe(am)],
+    ['Brief geht an', f.minderjaehrig && 'die gesetzliche Vertretung (Patient ist unter 18)'],
     ['Zuletzt', m && `${STUFE[m.level] || 'Mahnung'} vom ${datumDe(tag(m.sent_at))}`],
     ['Stand', lage.satz, !!lage.rot],
   ])}${knoepfeHtml(s)}`;
@@ -359,9 +367,10 @@ async function fuehreAus(akt, f) {
   }
   const status = akt === 'vermerk-bezahlt' ? 'bezahlt' : akt === 'vermerk-abgeschrieben' ? 'abgeschrieben' : '';
   if (!status || !f.mahnung) return false;
+  const nachweis = f.art === 'rechnung' ? '' : ' Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse.';
   if (!await frage(status === 'bezahlt'
-    ? { title: 'Mahnung als bezahlt vermerken', message: 'Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung buchen". Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Vermerken', cancelText: 'Abbrechen' }
-    : { title: 'Mahnung abschreiben', message: 'Die Mahnung wird als abgeschrieben vermerkt. Die Forderung selbst bleibt offen. Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Abschreiben', cancelText: 'Abbrechen', variant: 'danger' })) return false;
+    ? { title: 'Mahnung als bezahlt vermerken', message: `Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung buchen".${nachweis} Das lässt sich nicht zurücknehmen.`, confirmText: 'Vermerken', cancelText: 'Abbrechen' }
+    : { title: 'Mahnung abschreiben', message: `Die Mahnung wird als abgeschrieben vermerkt. Die Forderung selbst bleibt offen.${nachweis} Das lässt sich nicht zurücknehmen.`, confirmText: 'Abschreiben', cancelText: 'Abbrechen', variant: 'danger' })) return false;
   const res = await fetch(`${apiBase}/billing/mahnwesen/${f.mahnung.id}/status`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await sitzung()}` }, body: JSON.stringify({ status }),
   });
@@ -388,7 +397,7 @@ async function mahne(f) {
     w.document.write('<p style="font-family:sans-serif;padding:24px">Der Brief wird erstellt …</p>');
     const res = await fetch(`${ctx.apiBase}/billing/mahnwesen/create`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await sitzung()}` },
-      body: JSON.stringify(f.art === 'ausfall' ? { ausfallrechnungId: f.id, level: stufe } : { prescriptionId: f.id, level: stufe }),
+      body: JSON.stringify({ [f.art === 'rechnung' ? 'invoiceId' : f.art === 'ausfall' ? 'ausfallrechnungId' : 'prescriptionId']: f.id, level: stufe }),
     });
     if (!res.ok) throw new Error(await fehlertext(res));
     const html = await res.text();

@@ -52,6 +52,19 @@ test('Während der Frist bleibt die nächste Mahnung im Menü erreichbar', () =>
   assert.equal(s.mehr[0].text, '1. Mahnung erstellen und drucken');
 });
 
+test('Privatrechnung: gespeichertes Zahlungsziel, Kassieren über die Offenen Posten, Mahnung folgt den Stufen', () => {
+  const r = (/** @type {any} */ x = {}) => forderungenAus([roh({ art: 'rechnung', id: 'r1', zuzahlung_eur: 60, zuzahlung_gesamt: 100, bereits_gezahlt: 40,
+    ausstellungsdatum: '2026-10-01', faellig_am: '2026-10-15', rechnung_nr: 'INV-2026-0001', ...x })], [], [{ ...posten, art: 'rechnung', id: 'r1', betrag: 60 }])[0];
+  const f = r();
+  assert.deepEqual([f.schluessel, f.art, f.betrag, f.gezahlt, faelligAm(f)], ['rechnung:r1', 'rechnung', 60, 40, '2026-10-15']);
+  assert.deepEqual(lageVon(f, HEUTE), { satz: 'Überfällig seit 16.10.2026', zuTun: true, haupt: 'mahnen', stufe: 1 });
+  assert.equal(hinweisZu(f, 'ok'), '');
+  assert.equal(schritteVon(f, lageVon(f, HEUTE), true).haupt?.text, 'Zahlungserinnerung erstellen und drucken');
+  assert.deepEqual([schritteVon(f, lageVon(f, HEUTE), false).haupt?.akt, kannKassieren(f, false)], ['kassieren', true]);
+  assert.equal(lageVon(r(mahnung(1, '2026-10-20T09:00:00Z')), HEUTE).haupt, 'kassieren');
+  assert.deepEqual([f.minderjaehrig, r({ minderjaehrig: true }).minderjaehrig], [false, true]);
+});
+
 test('Abweichender oder fehlender Abgleich: Hinweis, und Mahnen ist nicht mehr der Hauptknopf', () => {
   assert.equal(hinweisZu(eine({}), 'ok'), '');
   assert.equal(hinweisZu(eine({}, null), 'kein_recht'), '');

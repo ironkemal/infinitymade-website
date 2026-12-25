@@ -55,7 +55,7 @@ export function wege(darf) {
   const patient = [
     ['Rechnung schreiben', 'Für Privatleistungen. Zuzahlung und Ausfallrechnung entstehen direkt am Termin.', 'rechnungen', 'Rechnungen'],
     ['Zahlung buchen', 'Was noch offen ist, steht unter „Offene Posten“.', 'rechnungen', 'Offene Posten'],
-    ['Erinnern, wenn nichts kommt', 'Erinnerung und Mahnung für Zuzahlungen und Ausfallrechnungen.', 'mahnwesen', 'Mahnwesen'],
+    ['Erinnern, wenn nichts kommt', 'Erinnerung und Mahnung für überfällige Rechnungen, Ausfallrechnungen und Zuzahlungen.', 'mahnwesen', 'Mahnwesen'],
   ];
   /** @type {[string, string, string, string][]} */
   const nachschlagen = [

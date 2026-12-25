@@ -25,7 +25,7 @@ const LEVEL_META = {
 // "Ausstehender Betrag (Zuzahlung)"). Eine Ausfallrechnung ist aber kein
 // GKV-Vorgang: dort darf weder von Zuzahlung die Rede sein noch die IK-Nummer
 // in der Fusszeile stehen.
-/** @type {Record<string, { betreff: string, betragLabel: string, rechnungWort: string, zeigtIk: boolean }>} */
+/** @type {Record<string, { betreff: string, betragLabel: string, rechnungWort: string, zeigtIk: boolean, privat?: boolean }>} */
 const FORDERUNGSART = {
   zuzahlung: {
     betreff:      'Offene Zuzahlung',
@@ -39,6 +39,15 @@ const FORDERUNGSART = {
     rechnungWort: 'Ausfallrechnung',
     zeigtIk:      false,
   },
+  // Privat-/Selbstzahlerrechnung (0194, legal-de 25.12.2026): keine Leistung, keine Diagnose, kein IK im Brief,
+  // Verwendungszweck ohne Namen, kein Inkassobüro (§ 203 StGB: Weitergabe nur mit Einwilligung).
+  rechnung: {
+    betreff:      'Offene Rechnung',
+    betragLabel:  'Noch offener Betrag',
+    rechnungWort: 'Rechnung',
+    zeigtIk:      false,
+    privat:       true,
+  },
 };
 
 const TONE_BODY = {
@@ -49,6 +58,9 @@ const TONE_BODY = {
   /** @param {string} rechnungWort @param {string} fällig */
   final:    (rechnungWort, fällig) => `leider ist der ausstehende Betrag trotz unserer vorherigen Mahnung immer noch nicht bei uns eingegangen. Dies ist unsere letzte Mahnung. Sollten wir bis zum <strong>${fällig}</strong> keinen Zahlungseingang verbuchen können, sehen wir uns gezwungen, das Inkassobüro einzuschalten.`,
 };
+
+/** @param {string} fällig */
+const FINAL_PRIVAT = (fällig) => `leider ist der ausstehende Betrag trotz unserer vorherigen Mahnung immer noch nicht bei uns eingegangen. Dies ist unsere letzte Mahnung. Sollten wir bis zum <strong>${fällig}</strong> keinen Zahlungseingang verbuchen können, behalten wir uns vor, unsere Forderung gerichtlich geltend zu machen.`;
 
 /**
  * @param {object} opts
@@ -62,7 +74,9 @@ const TONE_BODY = {
  * @param {Date|string} [opts.neue_faelligkeit]
  * @param {string} [opts.bankverbindung]
  * @param {Date|string} [opts.datum]             letter date (default: today)
- * @param {'zuzahlung'|'ausfall'} [opts.forderungsart='zuzahlung']
+ * @param {'zuzahlung'|'ausfall'|'rechnung'} [opts.forderungsart='zuzahlung']
+ * @param {boolean} [opts.vertretung]             Patient minderjährig: Brief an die gesetzliche Vertretung
+ * @param {number} [opts.bereits_gezahlt]         Teilzahlung in Euro; im Brief neben dem Rest ausgewiesen
  */
 export function renderMahnung(opts) {
   const {
@@ -71,12 +85,17 @@ export function renderMahnung(opts) {
     original_rechnung_nr = '', original_faelligkeit,
     neue_faelligkeit, bankverbindung = '',
     datum = new Date(),
-    forderungsart = 'zuzahlung',
+    forderungsart = 'zuzahlung', vertretung = false, bereits_gezahlt = 0,
   } = opts;
 
   const meta = LEVEL_META[level] || LEVEL_META[1];
   const art = FORDERUNGSART[forderungsart] || FORDERUNGSART.zuzahlung;
-  const bodyText = TONE_BODY[meta.tone](art.rechnungWort, fmtDate(neue_faelligkeit));
+  const bodyText = art.privat && meta.tone === 'final' ? FINAL_PRIVAT(fmtDate(neue_faelligkeit))
+    : TONE_BODY[meta.tone](art.rechnungWort, fmtDate(neue_faelligkeit));
+  const name = [patient.vorname, patient.nachname].filter(Boolean).join(' ');
+  // In der freundlichen Erinnerung zur Privatrechnung steht kein Hinweis auf weitere Schritte.
+  const schluss = !art.privat ? 'Bitte beachten Sie, dass bei weiterhin ausbleibender Zahlung weitere rechtliche Schritte eingeleitet werden müssen, die mit zusätzlichen Kosten verbunden sein können.'
+    : meta.tone === 'friendly' ? '' : 'Bei weiter ausbleibender Zahlung können zusätzliche Kosten entstehen.';
   const letterDate = fmtDate(datum);
 
   return `<!DOCTYPE html>
@@ -119,7 +138,7 @@ export function renderMahnung(opts) {
 
   <!-- Recipient block -->
   <div class="recipient">
-    <div>${esc(patient.vorname)} ${esc(patient.nachname)}</div>
+    ${vertretung ? '<div>An die gesetzliche Vertretung von</div>' : ''}<div>${esc(name)}</div>
     <div>${esc(patient.strasse)}</div>
     <div>${esc(patient.plz)} ${esc(patient.ort)}</div>
   </div>
@@ -135,7 +154,7 @@ export function renderMahnung(opts) {
   <div class="subject">${esc(meta.title)}: ${esc(art.betreff)} – ${esc(original_rechnung_nr)}</div>
 
   <!-- Salutation & body -->
-  <p>Sehr geehrte/r ${esc(patient.vorname)} ${esc(patient.nachname)},</p>
+  <p>${vertretung ? 'Sehr geehrte Damen und Herren,' : `Sehr geehrte/r ${esc(name)},`}</p>
   <p>${bodyText}</p>
 
   <!-- Invoice summary -->
@@ -148,28 +167,36 @@ export function renderMahnung(opts) {
       <tr>
         <td>Ursprüngliches Fälligkeitsdatum:</td>
         <td>${fmtDate(original_faelligkeit)}</td>
+      </tr>${bereits_gezahlt > 0 ? `
+      <tr>
+        <td>Rechnungsbetrag:</td>
+        <td>${fmtEur(amount_eur + bereits_gezahlt)}</td>
       </tr>
+      <tr>
+        <td>Bereits gezahlt:</td>
+        <td>${fmtEur(bereits_gezahlt)}</td>
+      </tr>` : ''}
       <tr class="total-row">
         <td><strong>${esc(art.betragLabel)}:</strong></td>
         <td><strong>${fmtEur(amount_eur)}</strong></td>
       </tr>
       <tr>
-        <td>Neues Zahlungsziel:</td>
+        <td>${art.privat ? 'Bitte zahlen Sie bis' : 'Neues Zahlungsziel'}:</td>
         <td><strong>${fmtDate(neue_faelligkeit)}</strong></td>
       </tr>
     </table>
   </div>
 
   <!-- Bank details -->
-  <div class="bank-box">
+  ${art.privat && !bankverbindung ? '' : `<div class="bank-box">
     <strong>Bitte überweisen Sie auf folgendes Konto:</strong>
     ${esc(bankverbindung)}<br>
-    <span class="usage">Verwendungszweck: ${esc(original_rechnung_nr)} / ${esc(patient.nachname)}</span>
-  </div>
+    <span class="usage">Verwendungszweck: ${esc(original_rechnung_nr)}${art.privat ? '' : ` / ${esc(patient.nachname)}`}</span>
+  </div>`}
 
   <p>Für Rückfragen stehen wir Ihnen gerne zur Verfügung unter <strong>${esc(praxis.telefon)}</strong> oder <strong>${esc(praxis.email)}</strong>.</p>
 
-  <p>Bitte beachten Sie, dass bei weiterhin ausbleibender Zahlung weitere rechtliche Schritte eingeleitet werden müssen, die mit zusätzlichen Kosten verbunden sein können.</p>
+  ${schluss ? `<p>${schluss}</p>` : ''}
 
   <!-- Signature -->
   <div class="sig-block">

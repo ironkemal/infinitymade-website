@@ -11,7 +11,7 @@
  */
 export const FESTGESCHRIEBENE_SPALTEN = Object.freeze([
   'line_items', 'subtotal', 'total_patient', 'netto_gesamt', 'steuer_gesamt', 'brutto_gesamt', 'tax_summary',
-  'patient_id', 'issued_at', 'steuerhinweis_text',
+  'patient_id', 'issued_at', 'faellig_am', 'steuerhinweis_text',
   'steuernummer_snapshot', 'ust_id_snapshot', 'steuer_status', 'leistung_von', 'leistung_bis', 'patient_name', 'invoice_type',
   // 0075: Eigenanteil/Zuzahlung jetzt auch direkt in der DB-Sperre; Aussteller/Empfänger wie gedruckt;
   // Nummer (sendet saveInvoice nie, steht der Vollständigkeit halber hier).
