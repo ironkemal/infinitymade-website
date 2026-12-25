@@ -427,6 +427,7 @@
         })
         .then(function (result) {
           if (result.ok && result.data && result.data.ok) {
+            if (window.praxuraAnfrage) window.praxuraAnfrage({ art: 'kontakt', seite: 'startseite', name: payload.vorname + ' ' + payload.nachname, email: payload.email, praxis: payload.firma, nachricht: payload.nachricht });
             var safeName = payload.vorname.replace(/[&<>"']/g, function (c) {
               return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
             });

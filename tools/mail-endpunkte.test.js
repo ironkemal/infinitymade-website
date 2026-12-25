@@ -177,3 +177,13 @@ test('Demo-Buchung: Mehrfachempfänger, CRLF, Längen und Typen werden vor DB/SM
   await demo(/** @type {any} */ ({ method: 'GET', headers: {}, socket: { remoteAddress: '192.0.2.99' }, query: { action: 'setup-calendar' } }), /** @type {any} */ (res));
   assert.equal(res.statusCode, 403);
 });
+
+test('alle vier Website-Formulare melden den Eingang ans Cockpit und laden das Skript', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const lies = (/** @type {string} */ n) => readFile(new URL(`../${n}`, import.meta.url), 'utf8');
+  for (const [seite, quelle, art] of [['kontakt.html', 'kontakt.html', 'kontakt'], ['vorregistrierung.html', 'vorregistrierung.html', 'vormerkung'], ['demo-booking.html', 'demo-booking.html', 'termin'], ['index.html', 'assets/landing.js', 'kontakt']]) {
+    assert.match(await lies(seite), /<script src="\/assets\/anfrage\.js\?v=/, seite);
+    assert.match(await lies(quelle), new RegExp(`praxuraAnfrage\\??\\.?\\(\\{ art: '${art}'`), quelle);
+  }
+  assert.doesNotMatch((await lies('assets/anfrage.js')).replace(/\/\*[\s\S]*?\*\//g, ''), /referrer|localStorage|sessionStorage|cookie/, 'nichts aus dem Browser lesen oder dort speichern');
+});

@@ -400,6 +400,18 @@
             </select>
           </div>
           <div class="vr-field vr-full">
+            <label class="vr-label" for="vrGefunden">Wie sind Sie auf uns aufmerksam geworden?</label>
+            <select class="vr-select" id="vrGefunden" name="gefunden">
+              <option value="">Bitte auswählen …</option>
+              <option value="google">Google-Suche</option>
+              <option value="ki">KI-Assistent (z. B. ChatGPT)</option>
+              <option value="empfehlung">Empfehlung</option>
+              <option value="social">Instagram, LinkedIn, YouTube</option>
+              <option value="verband">Verband oder Fortbildung</option>
+              <option value="sonstiges">Anderes</option>
+            </select>
+          </div>
+          <div class="vr-field vr-full">
             <label class="vr-label" for="vrMsg">Nachricht</label>
             <textarea class="vr-textarea" id="vrMsg" name="message"
               placeholder="Haben Sie Fragen oder etwas Besonderes mitzuteilen? (optional)"></textarea>
@@ -414,8 +426,7 @@
         <div class="vr-notice" id="vrNotice" role="alert" aria-live="polite"></div>
 
         <p class="vr-privacy">
-          Mit dem Absenden stimmen Sie unserer
-          <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> zu.
+          Informationen zur Verarbeitung Ihrer Daten finden Sie in der <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>. Bitte keine Patientendaten eingeben.
           Keine Werbung, kein Newsletter — nur eine persönliche Benachrichtigung.
         </p>
       </form>
@@ -493,6 +504,7 @@
 </script>
 
 <!-- Vorregistrierung form -->
+<script src="/assets/anfrage.js?v=20261225a"></script>
 <script>
 (function() {
   var form    = document.getElementById('vrForm');
@@ -537,6 +549,7 @@
       });
 
       if (res.ok) {
+        window.praxuraAnfrage?.({ art: 'vormerkung', seite: 'vorregistrierung', name: name, email: email, praxis: praxis, fachbereich: fach, nachricht: msg, gefunden: document.getElementById('vrGefunden').value });
         form.reset();
         showNotice('success', 'Vielen Dank! Wir melden uns, sobald die Anmeldung wieder geöffnet ist.');
       } else {

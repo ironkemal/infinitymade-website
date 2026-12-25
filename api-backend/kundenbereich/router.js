@@ -9,6 +9,7 @@
 import express, { Router } from 'express';
 import { findePatientendaten, PHI_HINWEIS } from '../lib/support-phi-sperre.js';
 import { hashePasswort, pruefePasswort, passwortGueltig, neuesGeheimnis, sha256 } from './krypto.js';
+import { pruefeLoesung, stelleAufgabe } from '../lib/anfrage-pow.js';
 import { berechneEnde, geldZurueckBis, naechstesEnde, heuteBerlin } from './fristen.js';
 
 export const COOKIE = '__Host-praxura_kunden';
@@ -41,6 +42,21 @@ export const daten = (r) => { if (r.error) throw new Antwort(500, 'DATENBANKFEHL
 const text = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim().slice(0, max + 1) : '');
 /** @param {unknown} v */
 export const normMail = (v) => { const m = text(v, 254).toLowerCase(); return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(m) && m.length <= 254 ? m : ''; };
+/** Strenger für das offene Netz: „x1,opfer@…“ ginge sonst an „opfer@…“ (guvenlik S-107). @param {unknown} v */
+export const netzMail = (v) => { const m = normMail(v); return /^[a-z0-9._+'-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(m) ? m : ''; };
+/** Einzeiler aus dem Netz: ohne Steuer- und Richtungszeichen. @param {unknown} v @param {number} max */
+const zeile = (v, max) => text(v, max * 2).replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const ANFRAGE_ART = new Set(['kontakt', 'vormerkung', 'termin']);
+const ANFRAGE_SEITE = new Set(['startseite', 'kontakt', 'vorregistrierung', 'demo-booking']);
+const FACHBEREICH = new Set(['podologie', 'physiotherapie', 'ergotherapie', 'logopaedie', 'interdisziplinaer']);
+const GEFUNDEN = new Set(['google', 'ki', 'empfehlung', 'social', 'verband', 'sonstiges']);
+/** Nur die Kampagnen-Kennung des Links (utm_*), gelesen aus dem Referer, den der Browser ohnehin schickt (§ 25 TDDDG). @param {unknown} referer @param {string} basisUrl */
+export function kampagneAus(referer, basisUrl) {
+  let u; try { u = new URL(String(referer || '')); } catch { return null; }
+  if (u.origin !== basisUrl) return null;
+  const k = ['utm_source', 'utm_medium', 'utm_campaign'].map((n) => (u.searchParams.get(n) || '').toLowerCase().replace(/[^a-z0-9 ._-]+/g, ' ').trim().slice(0, 38)).filter(Boolean).join(' / ');
+  return k || null;
+}
 /** @param {string | null} iso */
 const deutsch = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 
@@ -84,10 +100,10 @@ async function sendePdf(ops, res, customerId, pfad, name) {
  * @param {{
  *   ops: () => any, basisUrl: string, uhr?: () => Date,
  *   mail: (m: { an: string, betreff: string, titel: string, anrede: string, absaetze: string[], zeilen?: Array<{label: string, wert: string}>, aktion?: {label: string, href: string} }) => Promise<boolean>,
- *   mailAn?: () => boolean, lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
+ *   powGeheimnis?: () => string, mailAn?: () => boolean, lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
  * }} opt
  */
-export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () => true, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
+export function createKundenRouter({ ops: holeOps, basisUrl, mail, powGeheimnis = () => { throw new Error('POW_GEHEIMNIS_FEHLT'); }, mailAn = () => true, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
   const router = Router();
   const seite = `${basisUrl}/kundenbereich`;
   const ops = () => { const o = holeOps(); if (!o) throw new Antwort(503, 'DIENST_NICHT_VERFUEGBAR'); return o; };
@@ -128,6 +144,27 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
   const idAus = (req) => { const id = String(req.params.id || ''); if (!UUID.test(id)) throw new Antwort(404, 'NICHT_GEFUNDEN'); return id; };
   /** @param {any[]} teile */
   const ohnePatienten = (teile) => { const t = findePatientendaten(teile); if (t.treffer) throw new Antwort(422, 'PATIENTENDATEN', { hinweis: PHI_HINWEIS }); };
+
+  // ── Anfragen von der Website (ohne Anmeldung) ────────────────────────────
+  router.get('/aufgabe', huelle(async (_req, res) => { res.json(stelleAufgabe({ geheimnis: powGeheimnis() })); }));
+  router.post('/anfrage', huelle(async (req, res) => {
+    const b = req.body || {}, art = String(b.art || ''), email = netzMail(b.email), name = zeile(b.name, 120), jetzt = uhr();
+    if (text(b.webseite, 10)) return res.json({ ok: true }); // Falle für Skripte
+    if (!ANFRAGE_ART.has(art) || !email || !name) throw new Antwort(400, 'EINGABE_UNGUELTIG');
+    const pow = pruefeLoesung(b.pow, { geheimnis: powGeheimnis(), jetzt: jetzt.getTime() });
+    if (!pow.ok) throw new Antwort(400, pow.code, { code: pow.code });
+    res.json({ ok: true }); // vor der Datenbank: verrät nicht, ob es die Adresse schon gibt
+    const fach = String(b.fachbereich || '').toLowerCase().replace(/ä/g, 'ae');
+    const praxis = zeile(b.praxis, 160), nachricht = text(b.nachricht, 5000).slice(0, 5000), termin = new Date(String(b.termin || ''));
+    const heikel = findePatientendaten([name, praxis, nachricht]).treffer; // Text bleibt dann nur im Postfach
+    const r = await ops().rpc('ops_anfrage_eingang', { p: {
+      challenge: pow.challenge, laeuft_ab: pow.laeuftAb, art, name, email, praxis: praxis || null, nachricht: heikel ? null : nachricht || null, text_zurueckgehalten: Boolean(heikel),
+      fachbereich: FACHBEREICH.has(fach) ? fach : null, seite: ANFRAGE_SEITE.has(b.seite) ? b.seite : null, kampagne: kampagneAus(req.get('referer'), basisUrl),
+      gefunden_ueber: GEFUNDEN.has(b.gefunden) ? b.gefunden : null, termin_am: art === 'termin' && !Number.isNaN(termin.getTime()) ? termin.toISOString() : null,
+    } });
+    if (r.error) console.error('[kundenbereich] anfrage', r.error.code || 'fehler');
+    else if (r.data === 'voll') console.error('[kundenbereich] anfrage', 'GRENZE_ERREICHT');
+  }));
 
   // ── Anmeldung ────────────────────────────────────────────────────────────
   router.post('/login', huelle(async (req, res) => {

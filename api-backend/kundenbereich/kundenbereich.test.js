@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
-import { createKundenRouter, COOKIE } from './router.js';
+import { createKundenRouter, COOKIE, kampagneAus, netzMail } from './router.js';
+import { stelleAufgabe } from '../lib/anfrage-pow.js';
+import { createHash } from 'node:crypto';
 import { createKundenBetreiberRouter } from './betreiber.js';
 import { hashePasswort } from './krypto.js';
 import { berechneEnde, geldZurueckBis, naechstesEnde } from './fristen.js';
 
 const BASIS = 'https://praxura.de';
+const GEHEIM = 'x'.repeat(40);
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200, 65)]).toString('base64');
 
 /** Kleiner Ersatz für supabase-js: Tabellen im Speicher, UPDATE mit Filter ist wie in Postgres unteilbar. */
@@ -61,7 +64,7 @@ async function aufbau() {
   ops.t.ops_kunden_zugaenge = [A, B].map((id, i) => ({ id: randomUUID(), customer_id: id, email: `${'ab'[i]}@example.invalid`, name: `Person ${'AB'[i]}`, status: 'aktiv', passwort_hash: hash, fehlversuche: 0, gesperrt_bis: null }));
   const mail = async (/** @type {any} */ m) => { if (stand.mailFehler) throw Object.assign(new Error(`SMTP ${m.an}`), { code: 'EAUTH' }); mails.push(m); return true; };
   const app = express();
-  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, mailAn: () => stand.mailAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
+  app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, powGeheimnis: () => GEHEIM, mailAn: () => stand.mailAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
   app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1', role: stand.rolle }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
   const server = app.listen(0); await new Promise((ok) => server.once('listening', ok));
   const port = /** @type {any} */ (server.address()).port;
@@ -212,7 +215,7 @@ test('Ordner bleibt umziehbar: kein process.env, kein Produkt-Supabase', () => {
   for (const d of readdirSync(ordner).filter((n) => n.endsWith('.js') && !n.endsWith('.test.js'))) {
     const code = readFileSync(new URL(d, ordner), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     assert.doesNotMatch(code, /process\.env|supabase-js/, d);
-    for (const [, ziel] of code.matchAll(/from '([^']+)'/g)) assert.match(ziel, /^(express|node:crypto|\.\/[a-z]+\.js|\.\.\/lib\/support-phi-sperre\.js)$/, `${d}: ${ziel}`);
+    for (const [, ziel] of code.matchAll(/from '([^']+)'/g)) assert.match(ziel, /^(express|node:crypto|\.\/[a-z]+\.js|\.\.\/lib\/(support-phi-sperre|anfrage-pow)\.js)$/, `${d}: ${ziel}`);
   }
 });
 
@@ -270,4 +273,31 @@ test('Passwort vergessen: ohne Mailversand kein neuer Link; Eingeladene kommen s
     await new Promise((ok) => setTimeout(ok, 30));
     assert.deepEqual(u.mails.map((m) => m.an), ['a@example.invalid']);
   } finally { u.zu(); }
+});
+
+test('Anfrage von der Website: Rechenaufgabe, Mailprüfung, Patientendaten nie in die Datenbank', async () => {
+  const u = await aufbau();
+  /** @type {any[]} */ const rufe = [];
+  u.ops.rpc = async (/** @type {string} */ n, /** @type {any} */ a) => { rufe.push([n, a.p]); return /** @type {any} */ ({ data: 'neu', error: null }); };
+  const loese = () => { const a = stelleAufgabe({ geheimnis: GEHEIM, max: 200, jetzt: u.stand.jetzt.getTime() }); let n = 0; while (createHash('sha256').update(a.salt + n).digest('hex') !== a.challenge) n++; return Buffer.from(JSON.stringify({ ...a, number: n })).toString('base64'); };
+  const sende = async (/** @type {any} */ b, kopf = {}) => { const r = await u.ruf('POST', '/api/kunden/anfrage', { body: { art: 'kontakt', seite: 'kontakt', name: 'Eva Linde', email: 'eva@linde.de', pow: loese(), ...b }, kopf }); await new Promise((ok) => setTimeout(ok, 15)); return r; };
+  try {
+    assert.equal((await u.ruf('GET', '/api/kunden/aufgabe')).json.algorithm, 'SHA-256');
+    assert.deepEqual((await sende({ nachricht: 'Hallo', fachbereich: 'Logopädie', gefunden: 'google', praxis: 'Linde\u202e\n<b>' }, { Referer: `${BASIS}/kontakt.html?utm_source=Google&utm_campaign=Herbst` })).json, { ok: true });
+    const [name, p] = rufe[0];
+    assert.equal(name, 'ops_anfrage_eingang');
+    assert.deepEqual([p.email, p.fachbereich, p.kampagne, p.praxis, p.nachricht, p.gefunden_ueber], ['eva@linde.de', 'logopaedie', 'google / herbst', 'Linde <b>', 'Hallo', 'google']);
+    assert.equal((await sende({ pow: '' })).json.error, 'POW_ERFORDERLICH');
+    for (const email of ['x1,opfer@linde.de', '"a b"@linde.de', 'ohne-at']) assert.equal((await sende({ email })).status, 400);
+    assert.equal((await sende({}, { Origin: 'https://fremd.example' })).status, 403);
+    assert.deepEqual((await sende({ webseite: 'spam' })).json, { ok: true });
+    assert.equal(rufe.length, 1, 'nichts davon erreicht die Datenbank');
+    await sende({ nachricht: 'Frau Muster, geb. 01.02.1950, hat Schmerzen' });
+    assert.deepEqual([rufe[1][1].nachricht, rufe[1][1].text_zurueckgehalten], [null, true]);
+    await sende({ art: 'termin', termin: '2027-03-02T09:00:00Z' });
+    assert.equal(rufe[2][1].termin_am, '2027-03-02T09:00:00.000Z');
+  } finally { u.zu(); }
+  assert.equal(netzMail('A.B+c@Praxis-Linde.DE'), 'a.b+c@praxis-linde.de');
+  assert.equal(kampagneAus('https://fremd.example/?utm_source=x', BASIS), null);
+  assert.equal(kampagneAus(`${BASIS}/`, BASIS), null);
 });

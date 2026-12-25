@@ -4,6 +4,7 @@
  */
 import { createSMTPTransport, getMailFrom } from '../lib/mail.js';
 import { renderePraxuraMail, baueMailOptionen } from '../lib/mail-vorlage.js';
+import { powGeheimnis } from '../lib/anfrage-pow.js';
 import { getOpsSupabaseFromEnv, requireCockpitRole } from './cockpit.js';
 import { createLizenzLeser } from './cockpit-merkez.js';
 import { createKundenRouter } from '../kundenbereich/router.js';
@@ -24,6 +25,6 @@ async function sende(m) {
 
 /** Vor dem allgemeinen JSON-Parser einhängen: beide Router lesen den Body selbst. @param {import('express').Express} app */
 export function haengeKundenbereichEin(app) {
-  app.use('/api/kunden', createKundenRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, mailAn, lizenzLesen: createLizenzLeser(), betreiberMail: POSTFACH }));
+  app.use('/api/kunden', createKundenRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, powGeheimnis: () => powGeheimnis(process.env), mailAn, lizenzLesen: createLizenzLeser(), betreiberMail: POSTFACH }));
   app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: getOpsSupabaseFromEnv, basisUrl: BASIS, mail: sende, rolle: (r) => requireCockpitRole(r) }));
 }

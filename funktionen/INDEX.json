@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-25",
- "dateien": 990,
- "funktionen": 8399,
+ "dateien": 991,
+ "funktionen": 8407,
  "module": [
   "abrechnung",
   "anamnese",
@@ -13957,6 +13957,7 @@
     "istVeraltet",
     "jeMonat",
     "kaba",
+    "kampagneAus",
     "kararGecerliMi",
     "kennungAusSuche",
     "kiJeton",
@@ -23840,6 +23841,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -38069,6 +38071,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -38089,7 +38093,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -51306,10 +51311,14 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "_nummernNachDatum",
     "api",
     "bookingRow",
+    "createClient",
     "installPhysioFixture",
+    "k",
+    "kunde",
     "lesen",
     "mitteilungHtml",
     "terminAlternativen",
@@ -55668,8 +55677,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 39,
-   "end": 39,
+   "start": 40,
+   "end": 40,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -55748,8 +55757,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 41,
-   "end": 42,
+   "start": 42,
+   "end": 43,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -55898,8 +55907,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 43,
-   "end": 43,
+   "start": 44,
+   "end": 44,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -55916,7 +55925,165 @@
    "calledBy": [
     "createKundenBetreiberRouter",
     "createKundenRouter",
-    "meldePasswort"
+    "meldePasswort",
+    "netzMail"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "netzMail",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/kundenbereich/router.js",
+   "start": 46,
+   "end": 46,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "normMail"
+   ],
+   "calledBy": [
+    "createKundenRouter"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "zeile",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "api-backend/kundenbereich/router.js",
+   "start": 48,
+   "end": 53,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "text"
+   ],
+   "calledBy": [
+    "(datei) module/eingangsbefundung-regel.js",
+    "(datei) module/termin-rechtstexte.js",
+    "(datei) tools/browser-probe/bereich-verlassen-probe.mjs",
+    "(datei) tools/browser-probe/layout-probe.mjs",
+    "(datei) tools/browser-probe/v805-fingerziele.mjs",
+    "_LEER",
+    "_summeHtml",
+    "_termine",
+    "aktiv",
+    "anW",
+    "baue",
+    "baueFaxDeckblattHtml",
+    "createExternAbgerechnetRouter",
+    "createKundenRouter",
+    "erzeugeBerichtPdf",
+    "fixtureBauen",
+    "frage",
+    "frageText",
+    "fuelleBelegPositionen",
+    "gewaehlt",
+    "kuendigungsZeile",
+    "kurzZeilen",
+    "lesen",
+    "mahnwesenRechnung",
+    "mit",
+    "modusName",
+    "mountKundenbereich",
+    "offeneStandorte",
+    "rechnungsZeile",
+    "renderHome",
+    "sichtbar",
+    "szenarioKMInnen",
+    "tabelleHtml",
+    "verordnungenDesktop",
+    "verordnungenHandy",
+    "warteFrage",
+    "zeichneListe",
+    "zugangsZeile"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "kampagneAus",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/kundenbereich/router.js",
+   "start": 54,
+   "end": 59,
+   "lines": 6,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "get"
+   ],
+   "calledBy": [
+    "createKundenRouter"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -55927,8 +56094,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 45,
-   "end": 47,
+   "start": 61,
+   "end": 63,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -55997,8 +56164,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 48,
-   "end": 56,
+   "start": 64,
+   "end": 72,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -56072,8 +56239,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 60,
-   "end": 64,
+   "start": 76,
+   "end": 80,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [
@@ -56152,8 +56319,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 67,
-   "end": 72,
+   "start": 83,
+   "end": 88,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [
@@ -56189,8 +56356,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 75,
-   "end": 81,
+   "start": 91,
+   "end": 97,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -56217,9 +56384,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 90,
-   "end": 320,
-   "lines": 231,
+   "start": 106,
+   "end": 357,
+   "lines": 252,
    "spiegelHinweis": null,
    "tables": [
     "ops_kunden_sitzungen",
@@ -56234,6 +56401,7 @@
     "ops_ticket_messages"
    ],
    "rpcs": [
+    "ops_anfrage_eingang",
     "ops_kunden_fehlversuch"
    ],
    "writes": [
@@ -56271,12 +56439,14 @@
     "huelle",
     "idAus",
     "json",
+    "kampagneAus",
     "kunde",
     "leseCookie",
     "mailAn",
     "meldePasswort",
     "mitKonto",
     "naechstesEnde",
+    "netzMail",
     "neuerLink",
     "neuesGeheimnis",
     "normMail",
@@ -56286,7 +56456,9 @@
     "passwortGueltig",
     "patch",
     "post",
+    "powGeheimnis",
     "protokoll",
+    "pruefeLoesung",
     "pruefePasswort",
     "rpc",
     "sende",
@@ -56296,10 +56468,12 @@
     "sha256",
     "sitzung",
     "status",
+    "stelleAufgabe",
     "text",
     "ticket",
     "uhr",
-    "update"
+    "update",
+    "zeile"
    ],
    "calledBy": [
     "haengeKundenbereichEin"
@@ -56313,8 +56487,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 93,
-   "end": 93,
+   "start": 109,
+   "end": 109,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -56387,8 +56561,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 95,
-   "end": 95,
+   "start": 111,
+   "end": 111,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -56466,8 +56640,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 106,
-   "end": 107,
+   "start": 122,
+   "end": 123,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -56492,8 +56666,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 108,
-   "end": 108,
+   "start": 124,
+   "end": 124,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -56557,8 +56731,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 111,
-   "end": 122,
+   "start": 127,
+   "end": 138,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [
@@ -56643,8 +56817,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 124,
-   "end": 125,
+   "start": 140,
+   "end": 141,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -56673,8 +56847,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 126,
-   "end": 126,
+   "start": 142,
+   "end": 142,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [
@@ -56693,19 +56867,60 @@
    ],
    "calledBy": [
     "createKundenRouter",
-    "meldePasswort"
+    "k",
+    "meldePasswort",
+    "zeit"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
   },
   {
    "name": "idAus",
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 128,
-   "end": 128,
+   "start": 144,
+   "end": 144,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -56730,8 +56945,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 130,
-   "end": 130,
+   "start": 146,
+   "end": 146,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -56758,8 +56973,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 186,
-   "end": 320,
+   "start": 223,
+   "end": 357,
    "lines": 135,
    "spiegelHinweis": null,
    "tables": [
@@ -56839,8 +57054,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 253,
-   "end": 253,
+   "start": 290,
+   "end": 290,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [
@@ -56870,8 +57085,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/kundenbereich/router.js",
-   "start": 298,
-   "end": 300,
+   "start": 335,
+   "end": 337,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -56884,6 +57099,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/redesign-fixture.js",
     "anfrage",
     "brandingLuecken",
@@ -57139,7 +57355,9 @@
     "hmac"
    ],
    "calledBy": [
-    "(datei) api-backend/server.js"
+    "(datei) api-backend/server.js",
+    "createKundenRouter",
+    "haengeKundenbereichEin"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -57170,6 +57388,7 @@
     "(datei) api-backend/lib/anfrage-pow.js",
     "(datei) api-backend/server.js",
     "createClient",
+    "createKundenRouter",
     "seite"
    ],
    "modules": [
@@ -57240,7 +57459,8 @@
    ],
    "calledBy": [
     "(datei) api-backend/lib/anfrage-pow.js",
-    "(datei) api-backend/server.js"
+    "(datei) api-backend/server.js",
+    "createKundenRouter"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -59042,6 +59262,7 @@
     "(datei) tools/browser-probe/bereich-verlassen-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
     "(datei) tools/browser-probe/doppelklick-probe.mjs",
     "(datei) tools/browser-probe/einstellungen-nav-probe.mjs",
@@ -60755,6 +60976,7 @@
     "istVeraltet",
     "jeMonat",
     "kaba",
+    "kampagneAus",
     "kararGecerliMi",
     "kennungAusSuche",
     "kiJeton",
@@ -73496,6 +73718,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -82353,8 +82576,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/routes/kundenbereich.js",
-   "start": 15,
-   "end": 17,
+   "start": 16,
+   "end": 18,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -82418,8 +82641,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/kundenbereich.js",
-   "start": 18,
-   "end": 23,
+   "start": 19,
+   "end": 24,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -82502,8 +82725,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/routes/kundenbereich.js",
-   "start": 26,
-   "end": 29,
+   "start": 27,
+   "end": 30,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -82518,6 +82741,7 @@
     "createKundenBetreiberRouter",
     "createKundenRouter",
     "createLizenzLeser",
+    "powGeheimnis",
     "requireCockpitRole"
    ],
    "calledBy": [
@@ -104737,7 +104961,9 @@
     "f",
     "hslToHex",
     "kennzahlen",
-    "renderAICopilot"
+    "kunde",
+    "renderAICopilot",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -104807,6 +105033,7 @@
     "toHex"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/redesign-fixture.js",
     "anfrage",
     "brandingLuecken",
@@ -135886,6 +136113,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -135906,7 +136135,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -136785,6 +137015,7 @@
     "istVeraltet",
     "jeMonat",
     "kaba",
+    "kampagneAus",
     "kararGecerliMi",
     "kennungAusSuche",
     "kiJeton",
@@ -161272,6 +161503,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -167861,6 +168093,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -179849,6 +180082,7 @@
     "loeseAufgabe"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -193576,6 +193810,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -193596,7 +193832,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -199442,6 +199679,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -200282,6 +200520,7 @@
     "push"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/redesign-fixture.js",
     "anfrage",
     "brandingLuecken",
@@ -201981,6 +202220,7 @@
     "istVeraltet",
     "jeMonat",
     "kaba",
+    "kampagneAus",
     "kararGecerliMi",
     "kennungAusSuche",
     "kiJeton",
@@ -216055,6 +216295,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -216075,7 +216317,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -219483,6 +219726,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -221632,6 +221876,7 @@
     "(datei) dashboard.js",
     "(datei) ops/vendor/supabase-js.js",
     "(datei) tools/box-abnahme-mail/abnahme.mjs",
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
@@ -239468,6 +239713,7 @@
     "slotSpanHinweis"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -258709,6 +258955,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -264699,6 +264946,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -264719,7 +264968,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -266350,6 +266600,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -270476,6 +270727,7 @@
     "(datei) dashboard.js",
     "(datei) ops/vendor/supabase-js.js",
     "(datei) tools/box-abnahme-mail/abnahme.mjs",
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/mail-signatur-isoliert.mjs",
@@ -276565,6 +276817,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -310746,6 +310999,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -310766,7 +311021,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -314355,6 +314611,7 @@
     "_tag"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -314580,6 +314837,7 @@
     "warn"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -324367,6 +324625,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -324387,7 +324647,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -324637,6 +324898,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -333919,6 +334181,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -333939,7 +334203,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -343595,6 +343860,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -343615,7 +343882,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -347208,6 +347476,7 @@
     "(datei) tools/browser-probe/abrechnung-probe.mjs",
     "(datei) tools/browser-probe/billing-loader-503-probe.mjs",
     "(datei) tools/browser-probe/branding-probe.mjs",
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/fehler-statt-leer-probe.mjs",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/katalog-auswahl-probe.mjs",
@@ -349606,10 +349875,14 @@
     "senden"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "_nummernNachDatum",
     "api",
     "bookingRow",
+    "createClient",
     "installPhysioFixture",
+    "k",
+    "kunde",
     "lesen",
     "mitteilungHtml",
     "terminAlternativen",
@@ -362711,6 +362984,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -362731,7 +363006,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -363421,6 +363697,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -363441,7 +363719,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -373036,6 +373315,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -396059,6 +396339,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -401159,6 +401440,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -401318,10 +401600,14 @@
     "set"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "_nummernNachDatum",
     "api",
     "bookingRow",
+    "createClient",
     "installPhysioFixture",
+    "k",
+    "kunde",
     "lesen",
     "mitteilungHtml",
     "terminAlternativen",
@@ -401625,6 +401911,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -401879,6 +402166,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -416093,6 +416381,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -447383,6 +447672,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -453839,6 +454129,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -455809,7 +456100,9 @@
     "f",
     "hslToHex",
     "kennzahlen",
-    "renderAICopilot"
+    "kunde",
+    "renderAICopilot",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -456048,6 +456341,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -462707,6 +463001,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -472421,6 +472716,7 @@
     "(datei) tools/box-abnahme-mail/abnahme.mjs",
     "(datei) tools/box-abnahme-mail/smtp-sink.mjs",
     "(datei) tools/browser-probe/ausfall-dialog-probe.mjs",
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/dashboard-ops-fixture.js",
     "(datei) tools/browser-probe/kalender-tag-antwort.mjs",
     "(datei) tools/browser-probe/mail-ki-b3-probe.mjs",
@@ -485236,6 +485532,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -486687,6 +486984,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -486982,6 +487280,7 @@
     "log"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -488209,6 +488508,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -491537,6 +491837,8 @@
     "forderungenAus",
     "fqdn",
     "historienstand",
+    "k",
+    "kunde",
     "ladeHandlungsbedarfInput",
     "ladeOffenePosten",
     "ladePodoZuzahlung",
@@ -491557,7 +491859,8 @@
     "zeichneDetail",
     "zeichneListe",
     "zeigeLetzten",
-    "zeile"
+    "zeile",
+    "zeit"
    ],
    "modules": [
     "abrechnung",
@@ -496948,6 +497251,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -497242,6 +497546,439 @@
     "zeile",
     "zeilen",
     "zz"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "tag",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/cockpit-fixture.js",
+   "start": 2,
+   "end": 2,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) module/fahrtenbuch-ansicht.js",
+    "(datei) module/podo-behandlungen-oeffnen.js",
+    "add",
+    "adminBefehl",
+    "berechneHandlungsbedarf",
+    "buildDmrzXml",
+    "d",
+    "eintragHtml",
+    "fixtureBauen",
+    "forderungenAus",
+    "fqdn",
+    "historienstand",
+    "k",
+    "kunde",
+    "ladeHandlungsbedarfInput",
+    "ladeOffenePosten",
+    "ladePodoZuzahlung",
+    "lageVon",
+    "modusName",
+    "normalisiereBehandlung",
+    "oeffneFahrtenbuch",
+    "pruefeVorgeschichte",
+    "quelleOk",
+    "satz",
+    "schliesseSitzungAb",
+    "szenarioC",
+    "tagVon",
+    "tagesabstand",
+    "terminstand",
+    "treffer",
+    "vorgeschichteAlsBehandlungen",
+    "zeichneDetail",
+    "zeichneListe",
+    "zeigeLetzten",
+    "zeile",
+    "zeit"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "zeit",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/cockpit-fixture.js",
+   "start": 3,
+   "end": 35,
+   "lines": 33,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "k",
+    "kunde",
+    "tag"
+   ],
+   "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
+    "_nummernNachDatum",
+    "api",
+    "bookingRow",
+    "createClient",
+    "installPhysioFixture",
+    "k",
+    "kunde",
+    "lesen",
+    "mitteilungHtml",
+    "terminAlternativen",
+    "terminPruefen"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "k",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/cockpit-fixture.js",
+   "start": 5,
+   "end": 35,
+   "lines": 31,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "kunde",
+    "tag",
+    "zeit"
+   ],
+   "calledBy": [
+    "(datei) ops/i18n.js",
+    "f",
+    "hslToHex",
+    "kennzahlen",
+    "kunde",
+    "renderAICopilot",
+    "zeit"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "kunde",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/cockpit-fixture.js",
+   "start": 6,
+   "end": 35,
+   "lines": 30,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "k",
+    "tag",
+    "zeit"
+   ],
+   "calledBy": [
+    "createKundenRouter",
+    "k",
+    "meldePasswort",
+    "zeit"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "createClient",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/cockpit-fixture.js",
+   "start": 63,
+   "end": 75,
+   "lines": 13,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "push",
+    "zeit"
+   ],
+   "calledBy": [
+    "(datei) admin-login.js",
+    "(datei) admin.js",
+    "(datei) api-backend/ai/auth.js",
+    "(datei) api-backend/billing/api/abrechnung.routes.js",
+    "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/api/mahnwesen.routes.js",
+    "(datei) api-backend/billing/api/rechnung-zahlung.routes.js",
+    "(datei) api-backend/billing/api/statistik.routes.js",
+    "(datei) api-backend/billing/api/verordnung-status.routes.js",
+    "(datei) api-backend/billing/api/warteliste.routes.js",
+    "(datei) api-backend/billing/api/zuzahlung.routes.js",
+    "(datei) api-backend/check_db.js",
+    "(datei) api-backend/check_diagnosegruppen_icd.js",
+    "(datei) api-backend/fix_db.js",
+    "(datei) api-backend/routes/mitarbeiter-zugang.js",
+    "(datei) api-backend/server.js",
+    "(datei) api-backend/setup/owner-passwort-reset.mjs",
+    "(datei) api-backend/setup/router.js",
+    "(datei) api-backend/sync_heilmittel_katalog.js",
+    "(datei) api-backend/test_schema.js",
+    "(datei) attendance.js",
+    "(datei) dashboard.js",
+    "(datei) login.js",
+    "(datei) onboarding.js",
+    "(datei) ops/app.js",
+    "(datei) ops/vendor/supabase-js.js",
+    "aktiv",
+    "clientFuerToken",
+    "createDsgvoRouter",
+    "createPraxisExportRouter",
+    "db",
+    "frage",
+    "frageText",
+    "getOpsSupabaseFromEnv",
+    "getPublicClient",
+    "getSupabaseClient",
+    "ladePostfach",
+    "rechteAbfrage",
+    "rlsNegativTest",
+    "scenario",
+    "sichtbar",
+    "sink",
+    "versuch",
+    "warteFrage"
    ],
    "modules": [
     "abrechnung",
@@ -499559,6 +500296,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -500059,6 +500797,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -501435,6 +502174,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/redesign-fixture.js",
     "anfrage",
     "brandingLuecken",
@@ -505154,6 +505894,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -505314,6 +506055,7 @@
     "log"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -511232,10 +511974,14 @@
     "berlinVersatz"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "_nummernNachDatum",
     "api",
     "bookingRow",
+    "createClient",
     "installPhysioFixture",
+    "k",
+    "kunde",
     "lesen",
     "mitteilungHtml",
     "terminAlternativen",
@@ -511890,6 +512636,7 @@
     "log"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/render-probe.mjs",
     "P",
     "_heute",
@@ -517277,6 +518024,7 @@
     "push"
    ],
    "calledBy": [
+    "(datei) tools/browser-probe/cockpit-fixture.js",
     "(datei) tools/browser-probe/redesign-fixture.js",
     "anfrage",
     "brandingLuecken",
@@ -518056,6 +518804,7 @@
     "baue",
     "baueFaxDeckblattHtml",
     "createExternAbgerechnetRouter",
+    "createKundenRouter",
     "erzeugeBerichtPdf",
     "fixtureBauen",
     "frage",
@@ -552619,9 +553368,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_customers:update"
        ],
@@ -552631,8 +553380,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_customers:update"
@@ -554806,9 +555555,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_ticket_messages:insert"
        ],
@@ -554818,8 +555567,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_ticket_messages:insert"
@@ -554888,9 +555637,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_tickets:insert",
         "ops_tickets:update"
@@ -554901,8 +555650,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_tickets:insert",
@@ -556712,9 +557461,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_kunden_kuendigungen:insert",
         "ops_kunden_kuendigungen:update"
@@ -556725,8 +557474,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_kunden_kuendigungen:insert",
@@ -556766,9 +557515,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_kunden_sitzungen:update",
         "ops_kunden_sitzungen:insert",
@@ -556780,8 +557529,8 @@
       {
        "name": "sitzung",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 111,
-       "end": 122,
+       "start": 127,
+       "end": 138,
        "lines": 12,
        "writes": [
         "ops_kunden_sitzungen:update"
@@ -556831,8 +557580,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_kunden_sitzungen:delete"
@@ -556872,9 +557621,9 @@
       {
        "name": "createKundenRouter",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 90,
-       "end": 320,
-       "lines": 231,
+       "start": 106,
+       "end": 357,
+       "lines": 252,
        "writes": [
         "ops_kunden_zugaenge:update"
        ],
@@ -556884,8 +557633,8 @@
       {
        "name": "meldePasswort",
        "file": "api-backend/kundenbereich/router.js",
-       "start": 186,
-       "end": 320,
+       "start": 223,
+       "end": 357,
        "lines": 135,
        "writes": [
         "ops_kunden_zugaenge:update"
@@ -558360,6 +559109,7 @@
    "name": "zeile",
    "orte": [
     "api-backend/billing/api/extern-abgerechnet.routes.js:55",
+    "api-backend/kundenbereich/router.js:48",
     "api-backend/lib/therapiebericht.js:421",
     "module/anamnese-beschwerden-ansicht.js:23",
     "module/anamnese-verlauf.js:158",
@@ -558750,6 +559500,25 @@
    "aynalar": []
   },
   {
+   "name": "tag",
+   "orte": [
+    "api-backend/billing/offene-posten/offene-posten.js:49",
+    "merkez/admin.js:302",
+    "module/behandlungsdoku.js:35",
+    "module/fahrtenbuch-ansicht.js:44",
+    "module/mahnwesen-ansicht.js:64",
+    "module/podo-vorgeschichte.js:22",
+    "module/rechnung-dmrz.js:40",
+    "module/rezept-abgleich.js:40",
+    "module/rezeptinfo-geld.js:294",
+    "module/startseite-handlungsbedarf-laden.js:13",
+    "module/startseite-handlungsbedarf.js:7",
+    "tools/browser-probe/anamnese-ablauf-probe.mjs:776",
+    "tools/browser-probe/cockpit-fixture.js:2"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "fmtEur",
    "orte": [
     "api-backend/billing/pdf/ausfallrechnung.template.js:20",
@@ -558800,24 +559569,6 @@
     "api-backend/billing/zuzahlung/verordnung-soll.js:47",
     "module/abrechnung-verlauf.js:132",
     "module/zuzahlung-rechnen.js:42"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "tag",
-   "orte": [
-    "api-backend/billing/offene-posten/offene-posten.js:49",
-    "merkez/admin.js:302",
-    "module/behandlungsdoku.js:35",
-    "module/fahrtenbuch-ansicht.js:44",
-    "module/mahnwesen-ansicht.js:64",
-    "module/podo-vorgeschichte.js:22",
-    "module/rechnung-dmrz.js:40",
-    "module/rezept-abgleich.js:40",
-    "module/rezeptinfo-geld.js:294",
-    "module/startseite-handlungsbedarf-laden.js:13",
-    "module/startseite-handlungsbedarf.js:7",
-    "tools/browser-probe/anamnese-ablauf-probe.mjs:776"
    ],
    "aynalar": []
   },
@@ -559356,7 +560107,7 @@
    "name": "sitzung",
    "orte": [
     "api-backend/billing/offene-posten/testbestand.js:36",
-    "api-backend/kundenbereich/router.js:111",
+    "api-backend/kundenbereich/router.js:127",
     "dashboard.js:6518",
     "dashboard.js:14229",
     "module/mahnwesen-ansicht.js:232",
@@ -559368,7 +560119,7 @@
   {
    "name": "text",
    "orte": [
-    "api-backend/kundenbereich/router.js:41",
+    "api-backend/kundenbereich/router.js:42",
     "module/anamnese-verlauf.js:214",
     "module/behandlungsdoku.js:401",
     "module/diktat-wav.js:26",
@@ -559462,6 +560213,18 @@
     "module/rechnung-ansicht.js:158",
     "module/rechnung-summen.js:16",
     "module/rechnung-zahlungseingang.js:118"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "createClient",
+   "orte": [
+    "tools/browser-probe/anfrage-leistung-probe.mjs:28",
+    "tools/browser-probe/anwesenheit-probe.mjs:74",
+    "tools/browser-probe/cockpit-fixture.js:63",
+    "tools/browser-probe/dashboard-ops-fixture.js:229",
+    "tools/browser-probe/redesign-fixture.js:316",
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:152"
    ],
    "aynalar": []
   },
@@ -559675,20 +560438,9 @@
    "aynalar": []
   },
   {
-   "name": "createClient",
-   "orte": [
-    "tools/browser-probe/anfrage-leistung-probe.mjs:28",
-    "tools/browser-probe/anwesenheit-probe.mjs:74",
-    "tools/browser-probe/dashboard-ops-fixture.js:229",
-    "tools/browser-probe/redesign-fixture.js:316",
-    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:152"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "f",
    "orte": [
-    "api-backend/kundenbereich/router.js:298",
+    "api-backend/kundenbereich/router.js:335",
     "dashboard.js:1126",
     "module/branding.js:117",
     "tools/browser-probe/geteilte-ansicht-rest-probe.mjs:239",
@@ -559895,6 +560647,17 @@
    "aynalar": []
   },
   {
+   "name": "zeit",
+   "orte": [
+    "api-backend/booking/termin-pruefung.js:22",
+    "module/sondertag-mitteilung.js:15",
+    "module/verordnung-detail.js:328",
+    "tools/browser-probe/cockpit-fixture.js:3",
+    "tools/browser-probe/redesign-fixture.js:43"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "abbrechen",
    "orte": [
     "api-backend/billing/api/physio-publikation-ablauf.js:60",
@@ -559978,7 +560741,7 @@
    "name": "deutsch",
    "orte": [
     "api-backend/billing/zuzahlung/tagesstatus.js:26",
-    "api-backend/kundenbereich/router.js:45",
+    "api-backend/kundenbereich/router.js:61",
     "api-backend/lib/rechnung-snapshot.js:74",
     "module/bg-angaben.js:64"
    ],
@@ -560325,16 +561088,6 @@
    "aynalar": []
   },
   {
-   "name": "zeit",
-   "orte": [
-    "api-backend/booking/termin-pruefung.js:22",
-    "module/sondertag-mitteilung.js:15",
-    "module/verordnung-detail.js:328",
-    "tools/browser-probe/redesign-fixture.js:43"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "zu",
    "orte": [
     "module/abrechnungsstatus.js:744",
@@ -560664,7 +561417,7 @@
    "name": "huelle",
    "orte": [
     "api-backend/billing/pdf/begleitzettel.template.js:270",
-    "api-backend/kundenbereich/router.js:48",
+    "api-backend/kundenbereich/router.js:64",
     "module/kopf-dokumente.js:128"
    ],
    "aynalar": []
@@ -560693,6 +561446,15 @@
     "api-backend/routes/cockpit.js:104",
     "ops/app.js:377",
     "ops/team.js:49"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "k",
+   "orte": [
+    "dashboard.js:1124",
+    "ops/ekip.js:115",
+    "tools/browser-probe/cockpit-fixture.js:5"
    ],
    "aynalar": []
   },
@@ -560996,8 +561758,8 @@
   {
    "name": "sende",
    "orte": [
-    "api-backend/kundenbereich/router.js:95",
-    "api-backend/routes/kundenbereich.js:18",
+    "api-backend/kundenbereich/router.js:111",
+    "api-backend/routes/kundenbereich.js:19",
     "ops/kundenbereich.js:61"
    ],
    "aynalar": []
@@ -562344,14 +563106,6 @@
    "aynalar": []
   },
   {
-   "name": "k",
-   "orte": [
-    "dashboard.js:1124",
-    "ops/ekip.js:115"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "kanal",
    "orte": [
     "api-backend/lib/mail.js:260",
@@ -562414,6 +563168,14 @@
    "orte": [
     "api-backend/billing/zuzahlung/korrektur.js:50",
     "module/zuzahlung-rechnen.js:480"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "kunde",
+   "orte": [
+    "api-backend/kundenbereich/router.js:142",
+    "tools/browser-probe/cockpit-fixture.js:6"
    ],
    "aynalar": []
   },
@@ -562869,7 +563631,7 @@
    "name": "ops",
    "orte": [
     "api-backend/kundenbereich/betreiber.js:19",
-    "api-backend/kundenbereich/router.js:93"
+    "api-backend/kundenbereich/router.js:109"
    ],
    "aynalar": []
   },
@@ -562996,7 +563758,7 @@
   {
    "name": "protokoll",
    "orte": [
-    "api-backend/kundenbereich/router.js:60",
+    "api-backend/kundenbereich/router.js:76",
     "ops/ekip.js:148"
    ],
    "aynalar": []
