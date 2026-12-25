@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import * as guards from '../../api-backend/booking/public-guards.js';
 import * as widgetGuards from '../../api-backend/booking/widget-guards.js';
 import { patientenNameMuster } from '../../api-backend/booking/patienten-namensabgleich.js';
-import { requestToken } from '../../api-backend/booking/status.js';
+import { angebotOffen, requestToken } from '../../api-backend/booking/status.js';
 import { POW_FEHLERTEXT, pruefeLoesung, stelleAufgabe } from '../../api-backend/lib/anfrage-pow.js';
 import { API_ANTWORTEN, starteBrowser, starteServer } from '../redesign-harness.mjs';
 
@@ -32,6 +32,7 @@ const browserFehler = [];
 const backendFehler = [];
 const insertVersuche = [];
 const anfragen = [];
+const nachlauf = [];
 
 // Die Abfrage unterstützt nur die Operationen, die Create und List für diesen Ablauf benötigen.
 class Abfrage {
@@ -92,6 +93,16 @@ class Abfrage {
   }
 }
 
+// Nachbau von buchungsanfrage_mit_patient (Migration 0153): Patient und Anfrage in einem Schritt,
+// Rückgabe nur id + patient_id. Ein Fehler beim Patienten legt auch keine Anfrage an.
+async function rpc(name, { p_anfrage, p_patient }) {
+  assert.equal(name, 'buchungsanfrage_mit_patient', `Unerwarteter RPC ${name}`);
+  const patient = await new Abfrage('patients').insert({ owner_id: p_anfrage.owner_id, ...p_patient });
+  if (patient.error) return patient;
+  const anfrage = await new Abfrage('booking_requests').insert({ ...p_anfrage, patient_id: patient.data.id });
+  return { data: { id: anfrage.data.id, patient_id: patient.data.id }, error: null };
+}
+
 // Wie in api-backend/booking/public-handlers.test.js die Originalhandler isoliert
 // registrieren, ohne den vollständigen Express-Server oder seine Integrationen zu starten.
 const quelle = await readFile(new URL('../../api-backend/server.js', import.meta.url), 'utf8');
@@ -101,10 +112,14 @@ const POW_G = 'lokales-synthetisches-pow-geheimnis-0123456789';
 let powVerbraucht = 0;
 const ignorierteMiddleware = () => {};
 const vmKontext = vm.createContext({
-  ...guards, ...widgetGuards, patientenNameMuster, requestToken, ANFRAGEN_TAGESDECKEL: 100,
+  ...guards, ...widgetGuards, patientenNameMuster, requestToken, angebotOffen, ANFRAGEN_TAGESDECKEL: 100,
   POW_GEHEIMNIS: POW_G, POW_FEHLERTEXT, pruefeLoesung,
   verbraucheLoesung: async () => { powVerbraucht++; return { ok: true }; },
-  supabase: { from: tabelle => new Abfrage(tabelle) },
+  supabase: { from: tabelle => new Abfrage(tabelle), rpc },
+  // Kein Mailweg, kein Versand: der Nachlauf wird nur gezählt.
+  mailKanal: async () => ({ weg: 'kein' }), setImmediate,
+  sendePraxisHinweis: async ({ ereignis, requestId }) => { nachlauf.push([ereignis, requestId]); },
+  sendeEingangsbestaetigung: async ({ requestId }) => { nachlauf.push(['eingang', requestId]); },
   bookingRequestLimiter: ignorierteMiddleware, bookingRequestAdresseLimiter: ignorierteMiddleware, bookingRequestApprovalLimiter: ignorierteMiddleware,
   requireAuthAI: ignorierteMiddleware,
   app: {
@@ -127,6 +142,7 @@ const dashboardFixtureQuelle = await readFile(new URL('./redesign-fixture.js', i
 const leereDashboardTabellen = Object.fromEntries([
   'data_sharing_settings', 'user_preferences', 'praxis_formulare', 'module_visibility', 'terapeut_zertifikat',
   'bookings', 'patient_notes', 'invoices', 'fahrten', 'leads', 'prescriptions', 'praxis_aufgaben', 'aerzte', 'admin_users',
+  'attendance', 'booking_requests', 'warteliste', 'time_offs',
 ].map(tabelle => [tabelle, []]));
 assert.ok(dashboardFixtureQuelle.includes('const leer = {'));
 const dashboardFixture = dashboardFixtureQuelle.replace('const leer = {', `const leer = { ...${JSON.stringify(leereDashboardTabellen)},`);
@@ -150,6 +166,13 @@ const dashboardStart = {
   'GET /api/ai/_config': { success: true, mode: 'aus', active: false, capabilities: {} },
   'GET /api/mailversand': { verfuegbar: false, einstellung: null },
   'GET /api/design/entscheidung': { neu: false },
+  'GET /api/ai/_healthstate': { ok: true, active: false, mode: 'aus', diktat_verfuegbar: false, capabilities: {} },
+  'GET /api/entitlements': { mehrere_standorte: false },
+  'GET /api/ausfall-melden/offen': { eintraege: [] },
+  'GET /api/ausfall-melden/berechtigung': API_ANTWORTEN['/api/ausfall-melden/berechtigung'],
+  'GET /api/attendance/today': { today: '2026-11-18', record: null, fremd_stempeln: false },
+  'GET /api/billing/offene-posten': API_ANTWORTEN['/api/billing/offene-posten']({ szenario: 'leer' }),
+  'GET /api/kiosk/pin/status': { pinSet: true, lockedUntil: null },
 };
 async function seite(browser, basis, dashboard) {
   const kontext = await browser.newContext({
@@ -189,6 +212,12 @@ async function seite(browser, basis, dashboard) {
       if (!dashboard && schluessel === 'POST /api/booking/get-slots') {
         assert.deepEqual(request.postDataJSON(), { userId: therapeutId, date: termin.datum, duration: leistung.duration_minutes });
         return route.fulfill({ json: { slots: [termin.uhrzeit] } });
+      }
+      if (dashboard && schluessel === 'POST /api/booking/get-slots') { // Terminvorschläge im Detail (anfrage-slots.js)
+        const { date, ...rest } = request.postDataJSON();
+        assert.match(date, /^2026-1[12]-\d{2}$/);
+        assert.deepEqual(rest, { userId: therapeutId, duration: leistung.duration_minutes, serviceId: leistung.id });
+        return route.fulfill({ json: { slots: [] } });
       }
       if ((dashboard && schluessel === 'GET /api/booking-request/list') || (!dashboard && schluessel === 'POST /api/booking-request/create')) {
         const auth = dashboard ? { userId: praxisId } : undefined;
@@ -321,6 +350,7 @@ try {
   assert.equal(daten.patients.length, 1);
   assert.equal(daten.booking_requests.length, 1);
   assert.deepEqual(anfragen.filter(a => a.methode === 'POST').map(a => a.status), [200, 500]);
+  assert.deepEqual(nachlauf, [['neue_anfrage', eintrag.id], ['eingang', eintrag.id]], 'Nachlauf nur für die gespeicherte Anfrage');
   assert.equal(powVerbraucht, 2, 'jede gesendete Anfrage trug eine eigene gültige Rechenaufgabe');
   const listenaufrufe = anfragen.filter(a => a.methode === 'GET');
   assert.ok(listenaufrufe.length >= 3);
