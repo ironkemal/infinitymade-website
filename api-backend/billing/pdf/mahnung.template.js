@@ -40,7 +40,7 @@ const FORDERUNGSART = {
     zeigtIk:      false,
   },
   // Privat-/Selbstzahlerrechnung (0194, legal-de 25.12.2026): keine Leistung, keine Diagnose, kein IK im Brief,
-  // Verwendungszweck ohne Namen, kein Inkassobüro (§ 203 StGB: Weitergabe nur mit Einwilligung).
+  // Verwendungszweck ohne Namen.
   rechnung: {
     betreff:      'Offene Rechnung',
     betragLabel:  'Noch offener Betrag',
@@ -55,12 +55,22 @@ const TONE_BODY = {
   friendly: (rechnungWort, fällig) => `wir möchten Sie freundlich daran erinnern, dass folgende ${rechnungWort} noch offen ist. Möglicherweise hat Ihre Zahlung unsere Buchung noch nicht erreicht. Bitte begleichen Sie den ausstehenden Betrag bis zum <strong>${fällig}</strong>.`,
   /** @param {string} rechnungWort @param {string} fällig */
   firm:     (rechnungWort, fällig) => `trotz unserer Zahlungserinnerung haben wir bisher keinen Zahlungseingang feststellen können. Wir bitten Sie dringend, den offenen Betrag bis zum <strong>${fällig}</strong> zu begleichen, um weitere Schritte zu vermeiden.`,
-  /** @param {string} rechnungWort @param {string} fällig */
-  final:    (rechnungWort, fällig) => `leider ist der ausstehende Betrag trotz unserer vorherigen Mahnung immer noch nicht bei uns eingegangen. Dies ist unsere letzte Mahnung. Sollten wir bis zum <strong>${fällig}</strong> keinen Zahlungseingang verbuchen können, sehen wir uns gezwungen, das Inkassobüro einzuschalten.`,
+  /** @param {string} rechnungWort @param {string} fällig @param {string} folge */
+  final:    (rechnungWort, fällig, folge) => `leider ist der ausstehende Betrag trotz unserer vorherigen Mahnung immer noch nicht bei uns eingegangen. Dies ist unsere letzte Mahnung. Sollten wir bis zum <strong>${fällig}</strong> keinen Zahlungseingang verbuchen können, ${folge}`,
 };
 
-/** @param {string} fällig */
-const FINAL_PRIVAT = (fällig) => `leider ist der ausstehende Betrag trotz unserer vorherigen Mahnung immer noch nicht bei uns eingegangen. Dies ist unsere letzte Mahnung. Sollten wir bis zum <strong>${fällig}</strong> keinen Zahlungseingang verbuchen können, behalten wir uns vor, unsere Forderung gerichtlich geltend zu machen.`;
+// Folge der letzten Mahnung (legal-de 25.12.2026). Nie „Inkassobüro“: Weitergabe nur mit Einwilligung (§ 203 StGB).
+// Die Zuzahlung zieht nach erfolgloser Aufforderung die Krankenkasse ein (§ 43c Abs. 1 SGB V), dort klagt die Praxis nicht.
+const FOLGE_GERICHT = 'behalten wir uns vor, unsere Forderung gerichtlich geltend zu machen.';
+const FOLGE_KASSE = 'können wir die offene Zuzahlung Ihrer Krankenkasse melden. Nach § 43c Abs. 1 SGB V hat die Krankenkasse die Zahlung dann bei Ihnen einzuziehen.';
+
+/** Schlussabsatz; leer, wenn schon der Brieftext die Folge nennt. @param {string} art @param {'friendly' | 'firm' | 'final'} tone */
+function schlussSatz(art, tone) {
+  if (art === 'ausfall') return 'Bitte beachten Sie, dass bei weiterhin ausbleibender Zahlung weitere rechtliche Schritte eingeleitet werden müssen, die mit zusätzlichen Kosten verbunden sein können.';
+  if (tone === 'friendly') return '';
+  if (art === 'rechnung') return 'Bei weiter ausbleibender Zahlung können zusätzliche Kosten entstehen.';
+  return tone === 'firm' ? 'Bleibt die Zahlung aus, ist nach § 43c Abs. 1 SGB V die Einziehung durch Ihre Krankenkasse vorgesehen.' : '';
+}
 
 /**
  * @param {object} opts
@@ -90,12 +100,10 @@ export function renderMahnung(opts) {
 
   const meta = LEVEL_META[level] || LEVEL_META[1];
   const art = FORDERUNGSART[forderungsart] || FORDERUNGSART.zuzahlung;
-  const bodyText = art.privat && meta.tone === 'final' ? FINAL_PRIVAT(fmtDate(neue_faelligkeit))
-    : TONE_BODY[meta.tone](art.rechnungWort, fmtDate(neue_faelligkeit));
+  const istZuzahlung = art === FORDERUNGSART.zuzahlung;
+  const bodyText = TONE_BODY[meta.tone](art.rechnungWort, fmtDate(neue_faelligkeit), istZuzahlung ? FOLGE_KASSE : FOLGE_GERICHT);
   const name = [patient.vorname, patient.nachname].filter(Boolean).join(' ');
-  // In der freundlichen Erinnerung zur Privatrechnung steht kein Hinweis auf weitere Schritte.
-  const schluss = !art.privat ? 'Bitte beachten Sie, dass bei weiterhin ausbleibender Zahlung weitere rechtliche Schritte eingeleitet werden müssen, die mit zusätzlichen Kosten verbunden sein können.'
-    : meta.tone === 'friendly' ? '' : 'Bei weiter ausbleibender Zahlung können zusätzliche Kosten entstehen.';
+  const schluss = schlussSatz(istZuzahlung ? 'zuzahlung' : forderungsart, meta.tone);
   const letterDate = fmtDate(datum);
 
   return `<!DOCTYPE html>

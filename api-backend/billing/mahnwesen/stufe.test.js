@@ -50,8 +50,8 @@ test('Stufe 1 als erste Mahnung ist erlaubt', () => {
 });
 
 test('Stufe 3 als ALLERERSTE Mahnung wird abgelehnt', () => {
-  // Das war der eigentliche Fehler: die "letzte Mahnung" kündigt das
-  // Inkassobüro an und liess sich verschicken, ohne dass der Patient je
+  // Das war der eigentliche Fehler: die "letzte Mahnung" kündigt
+  // Folgen an und liess sich verschicken, ohne dass der Patient je
   // eine Zahlungserinnerung bekommen hatte.
   const r = pruefeStufe(3, []);
   if (r.ok || !r.fehler) assert.fail();
@@ -111,6 +111,23 @@ test('Zuzahlung ist weiterhin die Vorgabe', () => {
   assert.ok(html.includes('Offene Zuzahlung'));
   assert.ok(html.includes('Ausstehender Betrag (Zuzahlung)'));
   assert.ok(html.includes('Zuzahlungsrechnung'));
+});
+
+const art3 = (/** @type {'zuzahlung'|'ausfall'|'rechnung'} */ forderungsart, level = 3) => renderMahnung({ ...basis, forderungsart, level, neue_faelligkeit: '2027-01-08' });
+
+test('Letzte Mahnung: Ausfall und Rechnung gerichtlich, Zuzahlung über die Krankenkasse, nirgends Inkassobüro', () => {
+  for (const art of /** @type {const} */ (['ausfall', 'rechnung'])) {
+    assert.match(art3(art), /behalten wir uns vor, unsere Forderung gerichtlich geltend zu machen\./);
+    assert.doesNotMatch(art3(art), /Krankenkasse|43c/);
+  }
+  assert.match(art3('zuzahlung'), /8\.1\.2027<\/strong> keinen Zahlungseingang verbuchen können, können wir die offene Zuzahlung Ihrer Krankenkasse melden\. Nach § 43c Abs\. 1 SGB V/);
+  for (const art of /** @type {const} */ (['zuzahlung', 'ausfall', 'rechnung'])) for (const l of [1, 2, 3]) assert.doesNotMatch(art3(art, l), /Inkasso|undefined/);
+});
+
+test('Zuzahlung droht in keiner Stufe mit eigenen rechtlichen Schritten oder Kosten', () => {
+  for (const l of [1, 2, 3]) assert.doesNotMatch(art3('zuzahlung', l), /gerichtlich|rechtliche Schritte|Kosten/);
+  assert.match(art3('zuzahlung', 2), /Einziehung durch Ihre Krankenkasse/);
+  assert.doesNotMatch(art3('zuzahlung', 1), /43c/);
 });
 
 test('Ausfall spricht nicht mehr von Zuzahlung', () => {

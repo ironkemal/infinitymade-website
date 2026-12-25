@@ -41087,13 +41087,13 @@
    ]
   },
   {
-   "name": "FINAL_PRIVAT",
-   "kind": "arrow",
+   "name": "schlussSatz",
+   "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/pdf/mahnung.template.js",
-   "start": 63,
-   "end": 66,
-   "lines": 4,
+   "start": 68,
+   "end": 73,
+   "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -41116,9 +41116,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/pdf/mahnung.template.js",
-   "start": 81,
-   "end": 215,
-   "lines": 135,
+   "start": 91,
+   "end": 223,
+   "lines": 133,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -41129,10 +41129,10 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "FINAL_PRIVAT",
     "esc",
     "fmtDate",
-    "fmtEur"
+    "fmtEur",
+    "schlussSatz"
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/mahnwesen.routes.js"

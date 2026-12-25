@@ -389,7 +389,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
     }
 
     // 1b. Mahnstufe gegen die Historie prüfen. Vorher bestimmte der Aufrufer sie
-    //     frei — Stufe 3 ("letzte Mahnung", kündigt das Inkassobüro an) liess
+    //     frei — Stufe 3 ("letzte Mahnung", kündigt Folgen an) liess
     //     sich als allererste Mahnung verschicken.
     const { data: bisherige, error: historieErr } = await supabase
       .from('mahnungen')
