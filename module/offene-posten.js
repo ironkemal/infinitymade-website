@@ -8,7 +8,7 @@
 
 import { datumDe } from './datum.js?v=20261001a';
 import { fmtEur } from './geld.js?v=20260909';
-import { chipsHtml, fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { chipsHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
 /**
  * @typedef {{ art: 'rechnung'|'ausfall'|'zuzahlung', id: string, bezeichnung: string, nummer: string|null, patient_id: string|null, patient: string,

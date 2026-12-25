@@ -10,7 +10,7 @@
 
 'use strict';
 
-import { kostentraegerTyp } from './leistungen-liste.js?v=20260903';
+import { kostentraegerTyp } from './leistungen-liste.js?v=20261225bt2';
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const ART = /** @type {Record<string, string>} */ ({ gkv: 'GKV', privat: 'Privat', selbstzahler: 'Selbstzahler', bg: 'BG', intern: 'Intern' });

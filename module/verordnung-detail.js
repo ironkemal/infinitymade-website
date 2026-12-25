@@ -69,7 +69,7 @@
 import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225bt2';
 // Ops-Kart #269 (05.09.2026): dasselbe Urteil wie in den Listen/Karten
 // (module/verordnung-uebersicht.js), hier auf die eine geöffnete Zeile
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
@@ -77,11 +77,11 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
 import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261224ph3';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261124dg1';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224ph3';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225bt2';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261222h1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261225bt2';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { emit } from './signal.js?v=20260813';
@@ -92,13 +92,13 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261225ab1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261225bt2';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261224ph3';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261103q';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261103q';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261224bd1';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261225bt2';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -1152,7 +1152,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
       const sitzungen = Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [];
       const sessionA = sitzungen.find(s => s.id === sessId);
       if (!sessionA || sessionA.status !== 'planned') {
-        alert('Erledigte Sitzungen können nicht geändert werden.');
+        window.showToast?.('Erledigte Sitzungen können nicht geändert werden.', 'warning');
         selectEl.value = String(currentIdx);
         return;
       }
@@ -1168,7 +1168,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
       );
 
       if (!sessionB) {
-        alert('Keine offene Sitzung dieses Heilmittels zum Tauschen verfügbar. Bereits erbrachte Sitzungen können nicht geändert werden.');
+        window.showToast?.('Keine offene Sitzung dieses Heilmittels zum Tauschen verfügbar. Bereits erbrachte Sitzungen können nicht geändert werden.', 'warning', 7000);
         selectEl.value = String(currentIdx);
         return;
       }
@@ -1199,7 +1199,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
         }
       } catch (err) {
         console.error('[hm-swap]', err);
-        alert('Tausch fehlgeschlagen: ' + (err?.message || 'Unbekannter Fehler'));
+        window.showToast?.('Tausch fehlgeschlagen: ' + (err?.message || 'Bitte noch einmal versuchen.'), 'error');
         selectEl.value = String(currentIdx);
         selectEl.disabled = false;
       }

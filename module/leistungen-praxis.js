@@ -13,7 +13,7 @@
  * - Im Alt-Design ([data-design="alt"]) bleibt das Panel vollständig unberührt.
  */
 // @ts-ignore TS2307: tsc löst ?v=-Query nicht auf (Cache-Busting)
-import { kostentraegerTyp } from './leistungen-liste.js?v=20260903';
+import { kostentraegerTyp } from './leistungen-liste.js?v=20261225bt2';
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {string} */ (({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

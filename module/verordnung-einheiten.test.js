@@ -319,7 +319,7 @@ test('zeigeTerminOffenDialog: rendert Modal mit Warnung, Datum/Uhrzeit und Termi
     });
 
     assert.ok(createdOverlay);
-    assert.match(createdOverlay.innerHTML, /Es hängen noch 1 Termine an überzähligen Einheiten/);
+    assert.match(createdOverlay.innerHTML, /Es hängt noch 1 Termin an überzähligen Einheiten/);
     assert.match(createdOverlay.innerHTML, /Sitzung 6/);
     assert.match(createdOverlay.innerHTML, /Termin öffnen →/);
     assert.match(createdOverlay.innerHTML, /data-pe-open-booking="bk-6"/);

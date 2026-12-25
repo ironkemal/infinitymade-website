@@ -706,7 +706,7 @@ export async function oeffneStatusDialogFuer(verordnungId, { supabase, onFertig 
     .eq('therapie_bereich', 'podo')
     .maybeSingle();
   if (error || !vRoh) {
-    alert('Verordnung konnte nicht geladen werden.');
+    window.showToast?.('Verordnung konnte nicht geladen werden. Bitte noch einmal versuchen.', 'error');
     return;
   }
   // Abrechenbare Behandlungstage: nicht storniert UND 78010/78020, ein Tag einmal

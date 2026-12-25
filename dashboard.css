@@ -4773,17 +4773,27 @@ textarea {
 /* ============================
    TOAST / SNACKBAR
    ============================ */
-.toast {
+/* Der Behälter steht fest, nicht die einzelne Meldung: sonst liegen zwei Meldungen genau übereinander. */
+#toastContainer {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   right: 24px;
+  z-index: 100002;   /* über jedem Dialog, auch #confirmModal: eine Fehlermeldung darf nie dahinter liegen */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
   background: var(--bg-card-solid);
   border: 1px solid var(--border);
   color: var(--text-main);
   font-size: 13px;
   padding: 12px 18px;
   border-radius: var(--radius-sm);
-  z-index: 9000;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -9071,3 +9081,7 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .op-tabelle td:nth-child(5) { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
   .op-tabelle td:nth-child(5) button { min-height: 44px; }
 }
+
+/* Grund für den gesperrten Druckknopf (PR-06), nur solange er gesperrt ist */
+.inv-erst-speichern { display: none; }
+#invPrintBtn:disabled ~ .inv-erst-speichern { display: inline; }

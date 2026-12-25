@@ -24,7 +24,7 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
-import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261224bd1';
+import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261225bt2';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 
 'use strict';
@@ -109,6 +109,11 @@ export async function mountTherapiebericht(el, deps) {
   await zeichneListe(el.querySelector('[data-tb-liste]'), deps);
 }
 
+/** Fehler als Meldung unten rechts statt als Browserfenster. @param {any} err */
+function melde(err) {
+  /** @type {any} */ (globalThis).showToast?.(err?.message || 'Das hat nicht geklappt. Bitte noch einmal versuchen.', 'error');
+}
+
 async function zeichneListe(host, deps) {
   const { data, error } = await deps.supabase.from('therapieberichte')
     .select('id, art, versand_weg, empfaenger, versendet_am, verschluesselt, passwort_telefonisch')
@@ -131,14 +136,14 @@ async function zeichneListe(host, deps) {
       try {
         const r = await api(deps.supabase, `/dokument/therapiebericht/${encodeURIComponent(pdf.dataset.tbPdf)}/pdf`);
         if (w) w.location.href = pdfBlobUrl(r.pdf_base64);
-      } catch (err) { if (w) w.close(); alert(err.message); }
+      } catch (err) { if (w) w.close(); melde(err); }
       return;
     }
     const tel = e.target.closest('[data-tb-tel]');
     if (tel) {
       tel.disabled = true;
       try { await api(deps.supabase, `/dokument/therapiebericht/${encodeURIComponent(tel.dataset.tbTel)}/passwort-telefonisch`, { method: 'POST', body: {} }); }
-      catch (err) { alert(err.message); }
+      catch (err) { melde(err); }
       await zeichneListe(host, deps);
     }
   };
@@ -354,14 +359,14 @@ function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher =
       } catch (err) {
         vermerkBtn.disabled = false;
         vermerkBtn.textContent = istUnklar ? 'Versand im Postausgang bestätigt — in Akte vermerken' : 'Selbst versendet — in Akte vermerken';
-        alert(err.message);
+        melde(err);
       }
     });
     telCb.addEventListener('change', async (e) => {
       if (!e.target.checked || !berichtId) return;
       e.target.disabled = true;
       try { await api(supabase, `/dokument/therapiebericht/${encodeURIComponent(berichtId)}/passwort-telefonisch`, { method: 'POST', body: {} }); }
-      catch (err) { e.target.checked = false; e.target.disabled = false; alert(err.message); }
+      catch (err) { e.target.checked = false; e.target.disabled = false; melde(err); }
     });
   } else if (aktion === 'fax') {
     if (r.gesendet) {
@@ -413,7 +418,7 @@ function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher =
         } catch (err) {
           vermerkBtn.disabled = false;
           vermerkBtn.textContent = 'Selbst gefaxt — in Akte vermerken';
-          alert(err.message);
+          melde(err);
         }
       });
     }

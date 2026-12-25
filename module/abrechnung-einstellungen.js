@@ -1,5 +1,5 @@
 import { mountItsgZertifikatAssistent } from './itsg-zertifikat-assistent.js?v=20261126f4';
-import { ladeUndZeigeAbrechnungStand } from './abrechnung-stand.js?v=20261201st1';
+import { ladeUndZeigeAbrechnungStand } from './abrechnung-stand.js?v=20261225bt2';
 
 /**
  * abrechnung-einstellungen.js — §302-Betriebsart (test / erprobung / echt) und

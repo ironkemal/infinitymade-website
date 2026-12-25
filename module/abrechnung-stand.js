@@ -66,7 +66,7 @@ export function renderAbrechnungStandHtml(stand) {
     certBadge = `Gültig bis ${esc(formatiereDeDatum(cert.validTo))}`;
     certFarbe = 'var(--success, #15803d)';
   } else if (cert?.status === 'bald_ablaufend') {
-    const tage = typeof cert.daysLeft === 'number' ? ` (${cert.daysLeft} Tage)` : '';
+    const tage = typeof cert.daysLeft === 'number' ? ` (${cert.daysLeft === 1 ? '1 Tag' : `${cert.daysLeft} Tage`})` : '';
     certBadge = `Läuft bald ab: ${esc(formatiereDeDatum(cert.validTo))}${esc(tage)} — bitte bei der ITSG erneuern`;
     certFarbe = 'var(--warning-text, #92400e)';
   } else if (cert?.status === 'abgelaufen') {

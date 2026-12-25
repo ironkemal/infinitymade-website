@@ -31,7 +31,7 @@ import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareH
 import { zeitenWahl } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 export { fuelleWartelisteZusatz, leseWartelisteZusatz } from './warteliste-zusatzfelder.js?v=20261209d1';
 
 /** @typedef {Record<string, any>} Eintrag */

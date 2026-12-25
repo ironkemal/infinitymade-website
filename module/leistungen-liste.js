@@ -179,7 +179,7 @@ export function renderLeistungenListe({
 
   container.innerHTML = `
     <div class="srv-liste-kopf">
-      <span class="srv-liste-anzahl" id="srvListeAnzahl">${leistungen.length} Leistungen</span>
+      <span class="srv-liste-anzahl" id="srvListeAnzahl">${leistungen.length === 1 ? '1 Leistung' : `${leistungen.length} Leistungen`}</span>
       ${neuKnopf}
     </div>
     <div class="srv-toolbar">
@@ -206,7 +206,7 @@ export function renderLeistungenListe({
     const gefiltert = filtereLeistungen(leistungen, { suche: suchText, typ: aktiverTyp });
     if (anzahlEl) {
       anzahlEl.textContent = gefiltert.length === leistungen.length
-        ? `${leistungen.length} Leistungen`
+        ? (leistungen.length === 1 ? '1 Leistung' : `${leistungen.length} Leistungen`)
         : `${gefiltert.length} von ${leistungen.length} Leistungen`;
     }
     if (!gefiltert.length) {

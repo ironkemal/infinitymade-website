@@ -4,7 +4,7 @@
 // nie geprüft, und ein Geburtsdatum 01.01.2030 ging durch. Die Datumsregel (nicht vor 1900,
 // nicht in der Zukunft) gibt es schon im Termin-Widget — hier wiederverwendet, nur der Text
 // spricht die Praxis an statt den Patienten.
-import { validateBirthDate, validateContact } from '../widget/booking-widget.logic.js?v=20261012';
+import { validateBirthDate, validateContact } from '../widget/booking-widget.logic.js?v=20261225bt2';
 
 /**
  * @param {object} p

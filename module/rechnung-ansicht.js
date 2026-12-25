@@ -38,7 +38,7 @@ export const PARAGRAPH_14C_HINWEIS =
   'Hinweis (§ 14c UStG): Falls die Originalrechnung dem Empfänger bereits zugestellt wurde, '
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
-import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
+import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
 import { suchePasst } from './ueberblick-listen.js?v=20261214c1';
 
 let d = null;

@@ -40,7 +40,7 @@ import { mitDeckkraft } from './kalender-farben.js?v=20260914';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
 import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261225kv1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
-import { zeigeStandortHinweis } from './kalender-standort-hinweis.js?v=20261209sr1';
+import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 
@@ -149,6 +149,7 @@ export function verteileWochenkarten(termine, vonStunde = START_STUNDE) {
  * @param {function} o.onSlotKlick       ({ timeStr, empId, slotEl, ev }) => void
  * @param {function} o.onTerminKlick     (booking) => void
  * @param {function} [o.setzeDatumsLabel] (text) => void
+ * @param {function} [o.neuLaden]         () => void, „Erneut laden" nach einem Ladefehler
  */
 export async function renderWoche({
   supabase,
@@ -164,6 +165,7 @@ export async function renderWoche({
   onSlotKlick,
   onTerminKlick,
   setzeDatumsLabel,
+  neuLaden = () => {},
 }) {
   const meins = ++laufendeAbfrage;
   const tage = wochenTage(dateStr);
@@ -207,7 +209,7 @@ export async function renderWoche({
     : teamMembers.filter(e => e.id === calEmpFilter);
   const empIds = mitarbeiter.map(e => e.id);
 
-  const { data: geladeneTermine } = await supabase.from('bookings')
+  const { data: geladeneTermine, error } = await supabase.from('bookings')
     .select('id,user_id,business_id,service_id,start_time,end_time,customer_name,status,is_group,group_parent_id,services(title,color,code,is_internal)')
     .eq('owner_id', ownerId)
     .gte('start_time', vonDatum.toISOString())
@@ -216,6 +218,7 @@ export async function renderWoche({
     .in('user_id', empIds.length ? empIds : ['none'])
     .neq('status', 'cancelled');
   if (meins !== laufendeAbfrage) return;
+  if (error) { zeigeKalenderFehler(() => neuLaden()); return; }
   const bookings = termineDesStandorts(geladeneTermine || [], businessId);
   zeigeStandortHinweis(geladeneTermine, bookings);  // #372: ausgeblendete Termine nennen
 

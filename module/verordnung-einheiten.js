@@ -254,23 +254,20 @@ export async function korrigierePhysioEinheiten(supabase, { rxId, neu, grund, he
  *
  * @param {object} supabase
  * @param {string} bookingId
+ * @returns {Promise<boolean>} true, wenn die Terminmaske aufgegangen ist
  */
 export async function oeffneTerminBearbeiten(supabase, bookingId) {
-  if (!supabase || !bookingId) return;
+  if (!supabase || !bookingId) return false;
   const { data, error } = await supabase.from('bookings').select('*').eq('id', bookingId).maybeSingle();
   if (error || !data) {
     console.error('[verordnung-einheiten] Termin laden:', error);
-    return;
+    if (typeof window !== 'undefined') window.showToast?.('Der Termin konnte nicht geöffnet werden. Bitte noch einmal versuchen.', 'error');
+    return false;
   }
   if (typeof window !== 'undefined') {
-    if (typeof window.openBookingActionModal === 'function') {
-      window.openBookingActionModal(data);
-    } else if (typeof window.openBookingModal === 'function') {
-      window.openBookingModal(data);
-    } else if (typeof window.oeffneTermin === 'function') {
-      window.oeffneTermin(data);
-    }
+    if (typeof window.openBookingModal === 'function') { window.openBookingModal(data); return true; }
   }
+  return false;
 }
 
 /**
@@ -363,7 +360,7 @@ export async function zeigeTerminOffenDialog({ supabase, rx, terminOffen, apiBas
     <div role="dialog" aria-modal="true" style="background:var(--bg-card-solid,#1f2937);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:380px;width:100%;color:var(--text-main);font-family:inherit;box-sizing:border-box;max-height:90vh;overflow-y:auto;">
       <div style="font-size:16px;font-weight:700;margin-bottom:8px;color:var(--warning,#f59e0b);">Überzählige Termine prüfen</div>
       <div style="font-size:13px;color:var(--text-main);line-height:1.4;margin-bottom:14px;">
-        Es hängen noch ${n} Termine an überzähligen Einheiten. Bitte Termine absagen oder verschieben.
+        ${n === 1 ? 'Es hängt noch 1 Termin' : `Es hängen noch ${n} Termine`} an überzähligen Einheiten. Bitte Termine absagen oder verschieben.
       </div>
 
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
@@ -407,7 +404,8 @@ export async function zeigeTerminOffenDialog({ supabase, rx, terminOffen, apiBas
   overlay.onclick = (e) => { if (e.target === overlay) schliessen(); };
 
   overlay.querySelectorAll('[data-pe-open-booking]').forEach(btn => {
-    btn.onclick = () => oeffneTerminBearbeiten(supabase, btn.dataset.peOpenBooking);
+    // Der Dialog liegt über der Terminmaske — ohne Schließen ging sie unsichtbar dahinter auf (25.12.2026).
+    btn.onclick = async () => { if (await oeffneTerminBearbeiten(supabase, btn.dataset.peOpenBooking)) schliessen(); };
   });
 
   if (hatZuzahlung) {

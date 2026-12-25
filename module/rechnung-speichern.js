@@ -38,6 +38,18 @@ export function createPendingGuard(getButton, onError) {
 }
 
 /**
+ * Kurzform für `addEventListener('click', einKlick(async …))`: solange der Handler läuft, ist der
+ * geklickte Knopf gesperrt und ein zweiter Klick tut nichts (PR-04). Fehler wirft er weiter.
+ * @template {(this: any, e: any) => any} F
+ * @param {F} fn
+ */
+export function einKlick(fn) {
+  /** @type {any} */ let knopf = null;
+  const sperre = createPendingGuard(() => knopf);
+  return function (/** @type {any} */ e) { knopf = e?.currentTarget || knopf; return sperre.call(this, fn, e); };
+}
+
+/**
  * Text des Speichern-Knopfs im Rechnungseditor: neuer Entwurf „Rechnung erstellen",
  * vorhandene Rechnung „Änderungen speichern" (canli-test T33, 10.10.2026 — der Knopf
  * versprach an einer offenen Rechnung eine neue). Aufrufer: openInvEditor, resetInvEditor,

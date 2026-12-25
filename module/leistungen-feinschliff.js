@@ -4,7 +4,7 @@
  * Die Liste zeichnet seit 22.12.2026 module/leistungen-ansicht.js. Bewusst nicht in `leistungen-liste.js`:
  * jene hängt über `anfrage-anliegen.js` an der öffentlichen Buchungsseite.
  */
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
 /**
  * Ladefehler der Leistungen sichtbar machen (vorher: Konsole, Seite leer).

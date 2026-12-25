@@ -233,7 +233,7 @@ export async function oeffneFolgetermin(booking, deps) {
 
   const nachGeplantem = basis !== booking.start_time ? ' (nach dem schon geplanten Termin)' : '';
   toast?.(ausFrequenz
-    ? `Folgetermin vorbelegt: ${abstandTage} Tage nach dem letzten Termin${nachGeplantem} (Frequenz der Verordnung), in der Arbeitszeit — bitte prüfen und speichern.`
+    ? `Folgetermin vorbelegt: ${abstandTage} ${abstandTage === 1 ? 'Tag' : 'Tage'} nach dem letzten Termin${nachGeplantem} (Frequenz der Verordnung), in der Arbeitszeit — bitte prüfen und speichern.`
     : 'Folgetermin vorbelegt (Frequenz der Verordnung nicht erkannt: eine Woche) — bitte prüfen und speichern.', 'info');
   return true;
 }

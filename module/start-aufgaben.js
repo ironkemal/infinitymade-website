@@ -3,7 +3,7 @@
  * Freitext, optional fällig, optional mit Patient verknüpft.
  */
 
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
 export function esc(str) {
   return String(str ?? '')

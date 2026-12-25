@@ -1,4 +1,6 @@
 import { datumDe } from './datum.js?v=20261001a';
+import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -70,7 +72,7 @@ import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=202
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261214c1';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261225bt2';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -761,7 +763,9 @@ export async function zeigeVerordnungsUebersicht(el, deps = {}) {
   // spätere Anzeige nicht überschreiben. Der Zähler ist modulweit, weil es
   // genau EINEN Behälter in der Akte gibt.
   const meins = ++_laufendeAbfrage;
-  const liste = await ladeAktiveVerordnungen(deps.sb, { ownerId: deps.ownerId, leadId: deps.leadId });
+  const melder = mitFehlerMelder(deps.sb || {});
+  const liste = await ladeAktiveVerordnungen(deps.sb && melder.client, { ownerId: deps.ownerId, leadId: deps.leadId });
   if (meins !== _laufendeAbfrage) return;
+  if (melder.fehler()) { zeigeFehler(el, 'Verordnungen konnten nicht geladen werden.', () => zeigeVerordnungsUebersicht(el, deps)); return; }
   rendereVerordnungsUebersicht(el, liste, deps);
 }

@@ -13,7 +13,7 @@ import {
   leererZustand, zeigeAnliegen, zahlartOptionen, waehleAnliegen, setzeFlexibel, schalte,
   pruefeSchritt1, pruefeSchritt2, pruefeSchritt3, zusammenfassung, buildPayload,
   formatSlot, splitLocalIso, pollDelay,
-} from './booking-widget.logic.js?v=20261012';
+} from './booking-widget.logic.js?v=20261225bt2';
 import { renderTerminDatenschutz } from '../module/einwilligung-texte.js?v=20261030k4';
 import { powVorrat, sendeMitPow } from '../module/anfrage-pow.js?v=20261209pw1';
 
@@ -547,7 +547,7 @@ async function ladeKonfiguration() {
   const mockModus = params.get('mock');
   const lokal = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (mockModus && lokal) {
-    const { createMockApi } = await import('./booking-widget.mock.js?v=20261012');
+    const { createMockApi } = await import('./booking-widget.mock.js?v=20261225bt2');
     const mock = createMockApi(mockModus, { bereich: params.get('bereich') || 'podologie' });
     state.api = mock;
     state.praxis = mock.praxis;

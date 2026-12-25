@@ -31,9 +31,11 @@
 'use strict';
 
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261224ph3';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261225bt2';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
+import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
@@ -305,9 +307,12 @@ const FARBE = {
 /**
  * Verlauf zeichnen. `onSprung(ziel, id)` wird beim Klick auf eine Zeile
  * gerufen — das Springen selbst kennt nur dashboard.js.
+ * `neuLaden` heißt: mindestens eine Abfrage ist gescheitert. Dann steht das über der Liste,
+ * sonst läse sich eine lückenhafte Akte wie eine vollständige (PR-02).
  */
-export function renderVerlauf(el, zeilen, onSprung) {
+export function renderVerlauf(el, zeilen, onSprung, neuLaden = null) {
   if (!el) return;
+  if (neuLaden && !zeilen.length) { zeigeFehler(el, 'Der Verlauf konnte nicht geladen werden.', neuLaden); return; }
 
   if (!zeilen.length) {
     el.innerHTML = '<div class="pd-empty">Noch nichts dokumentiert.</div>';
@@ -321,7 +326,7 @@ export function renderVerlauf(el, zeilen, onSprung) {
   const gruppen = zukunft.length
     ? [['Kommende Termine', zukunft.sort((a, b) => Date.parse(a.datum) - Date.parse(b.datum))], ['Bisheriger Verlauf', historie]]
     : [['', historie]];
-  el.innerHTML = gruppen.filter(([, rows]) => rows.length).map(([titel, rows]) =>
+  el.innerHTML = (neuLaden ? fehlerHtml('Der Verlauf ist unvollständig: Ein Teil konnte nicht geladen werden.') : '') + gruppen.filter(([, rows]) => rows.length).map(([titel, rows]) =>
     (titel ? `<h3>${titel}</h3>` : '') + rows.map(z => `
     <button type="button" class="pk-verlauf-zeile" data-ziel="${esc(z.ziel)}" data-id="${esc(z.id)}"
       data-lead="${esc(z.leadId || '')}" data-datum="${esc(z.datum || '')}"
@@ -333,6 +338,7 @@ export function renderVerlauf(el, zeilen, onSprung) {
       <span${z.farbe ? ` style="color:${z.farbe};"` : ''}>${esc(z.text)}${z.notiz ? `<span style="display:block;margin-top:2px;color:var(--text-muted);white-space:pre-line;overflow-wrap:anywhere;">${esc(z.notiz)}</span>` : ''}</span>
     </button>`).join('')).join('');
 
+  if (neuLaden) el.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
   el.querySelectorAll('.pk-verlauf-zeile').forEach(b => {
     // Datum und Patient wandern mit: das Zielpanel soll nicht nur aufgehen,
     // sondern den Patienten schon ausgewählt haben — sonst muss der Anwender
@@ -370,7 +376,11 @@ export async function renderPatientenkarte(lead, deps = {}) {
     });
   }
 
-  const zeilen = await ladeVerlauf(deps.sb, deps.ownerId, lead.id, { mitNotizen: !!deps.mitNotizen });
-  renderVerlauf(verlaufEl, zeilen, deps.onSprung);
+  const zeichne = async () => {
+    const melder = mitFehlerMelder(deps.sb);
+    const zeilen = await ladeVerlauf(melder.client, deps.ownerId, lead.id, { mitNotizen: !!deps.mitNotizen });
+    renderVerlauf(verlaufEl, zeilen, deps.onSprung, melder.fehler() ? zeichne : null);
+  };
+  await zeichne();
   await uebersicht;
 }

@@ -56,7 +56,7 @@ import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
-import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261214c1';
+import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225bt2';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 
 let d = {};   // Abhängigkeiten aus dashboard.js

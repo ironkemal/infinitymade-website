@@ -36,7 +36,7 @@ import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnun
 import { emit } from './signal.js?v=20260813';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261223kd1';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 
 // ─── Reines Sortieren (ohne DOM — hier liegen die Tests) ────────────────────

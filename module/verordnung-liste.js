@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261224ph3';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225bt2';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -13,17 +13,17 @@ import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261224ph3
  * DTA-Datensatz (Feld INV-4); mit ihr spricht man mit der Kasse. Regel: module/belegnummer.js.
  */
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
-import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261214c1';
-import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225bt2';
+import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261225ab1';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261225ab1';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261225bt2';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261225bt2';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261224ph3';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261225ab1';
+import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261225bt2';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261225bt2';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.

@@ -1,5 +1,5 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { fehlertextAus } from './api-sitzung.js?v=20261118s1';
 /** Anzeige der Belegart (belegliste.type, CHECK in db/SCHEMA.sql) — vorher stand „zuzahlung" roh da (canli-test 20.10.2026). */
 /** @type {Record<string, string>} */

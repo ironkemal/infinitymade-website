@@ -67,9 +67,9 @@
       if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       // Identische URL wie im echten Verordnungsdetail: ein gemeinsamer Modulcache.
       const podo = await import('../../module/podologie-positionen.js?v=20261101u');
-      const geld = await import('../../module/rezeptinfo-geld.js?v=20261224bd1');
+      const geld = await import('../../module/rezeptinfo-geld.js?v=20261225bt2');
       const detail = await import('../../module/abrechnung-detail.js');
-      const verordnung = await import('../../module/verordnung-detail.js?v=20261225ab1');
+      const verordnung = await import('../../module/verordnung-detail.js?v=20261225bt2');
       // Dieselben Deklarationen wie im Dashboard, ohne dessen Login/Bootstrap.
       const dashboard = await (await fetch('/dashboard.js')).text();
       const declaration = name => {

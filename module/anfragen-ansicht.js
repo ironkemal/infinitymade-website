@@ -18,7 +18,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { anfrageLeistungText } from './ueberblick-listen.js?v=20261214c1';
 import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261224dl1';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
 const TITEL = 'Termin-Anfragen';
 const KASSE = { gkv: 'Krankenkasse', pkv: 'Privat versichert', selbstzahler: 'Selbstzahler', bg: 'Berufsgenossenschaft' };

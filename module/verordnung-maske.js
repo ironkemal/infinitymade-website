@@ -44,7 +44,7 @@ import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1'
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261224ph3';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261222h1';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225bt2';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261003e';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261210b05';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
@@ -53,7 +53,7 @@ import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.j
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261110chip';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225rb1';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225bt2';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js';
 

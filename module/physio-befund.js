@@ -10,7 +10,7 @@
 
 'use strict';
 
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import {
   FORM_VERSION,
   BEFUNDARTEN,

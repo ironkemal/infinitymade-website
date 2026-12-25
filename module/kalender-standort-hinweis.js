@@ -9,6 +9,8 @@
 
 'use strict';
 
+import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+
 /**
  * @param {number} anzahl ausgeblendete Termine
  * @returns {string} leer, wenn nichts ausgeblendet ist
@@ -31,4 +33,16 @@ export function zeigeStandortHinweis(geladen, sichtbar, doc = globalThis.documen
   const text = standortHinweisText((geladen?.length || 0) - (sichtbar?.length || 0));
   el.textContent = text;
   el.hidden = !text;
+}
+
+/**
+ * Termine nicht geladen: sagen statt ein leeres Raster zeigen — ein leerer Tag
+ * liest sich als „heute kommt niemand" (PR-02). Der nächste gelungene Aufbau
+ * räumt die Zeile über `zeigeStandortHinweis` wieder weg.
+ *
+ * @param {() => unknown} neuLaden
+ * @param {Document} [doc]
+ */
+export function zeigeKalenderFehler(neuLaden, doc = globalThis.document) {
+  zeigeFehler(doc?.getElementById?.('calStandortHinweis'), 'Termine konnten nicht geladen werden. Der Kalender bleibt so lange leer.', neuLaden);
 }

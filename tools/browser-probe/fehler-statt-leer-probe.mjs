@@ -12,13 +12,13 @@ import { PANELS, oeffneDashboard, ruhe, starteBrowser, starteServer, wechsle } f
 process.env.REDESIGN_PORT ||= '18831';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const zeigen = process.argv.includes('--zeigen');
-// Bereiche ohne geladene Fachdaten: hier gibt es nichts, was scheitern könnte.
+// Bereiche ohne geladene Fachdaten: hier gibt es nichts, was scheitern könnte (b2b/b2c: „Kein Konto“ = Postfach nicht verbunden).
 const OHNE_DATEN = new Set(['b2b', 'b2c', 'feedback', 'beispielmodus', 'settings']);
 const panels = (arg('panels') ? arg('panels').split(',') : PANELS).filter((p) => !OHNE_DATEN.has(p));
 const FEHLER = /konnte[n]? (?:\S+ ){0,6}nicht|nicht (?:geladen|erreichbar|verfügbar|abgerufen)|fehlgeschlagen|fehler beim|erneut (?:laden|versuchen)|laden ist fehlgeschlagen|nicht ermittelt/i;
 // Feste Formulartexte, keine Aussage über Daten.
 const FORMULARTEXT = /noch keine markierungen|keine läsion/i;
-const LEER = /\b(?:noch )?keine? (?!angabe|kassen|passende zeit|auswahl)[A-ZÄÖÜa-zäöü-]+|nichts (?:zu tun|offen|gefunden)|0,00\s?€|\balles erledigt/gi;
+const LEER = /\b(?:noch )?keine? (?!angabe|kassen|passende zeit|auswahl)[A-ZÄÖÜa-zäöü-]+|nichts (?:zu tun|offen|gefunden|dokumentiert|erfasst)|0,00\s?€|\balles erledigt/gi;
 
 const server = await starteServer(); const browser = await starteBrowser(); let rot = 0;
 try {
@@ -38,6 +38,32 @@ try {
       const schlecht = leer.length > 0 && !sagtFehler;
       if (schlecht) rot++;
       if (schlecht || zeigen) console.log(`${schlecht ? 'FAIL' : 'ok  '} ${design} ${p}: Fehlertext ${sagtFehler ? 'ja' : 'nein'} · Leertext ${leer.slice(0, 5).join(' | ') || '–'}${text.toast && zeigen ? ' · Hinweis: ' + text.toast.replace(/\s+/g, ' ').slice(0, 90) : ''}`);
+    }
+    // Zweiter Teil: die App ist geladen, DANN scheitert alles ausser den Patienten. Der Kalender hat keinen
+    // Leertext (ein leeres Raster sagt „niemand da"), darum muss dort der Fehlertext selbst stehen.
+    if (!arg('panels')) {
+      const zweite = await oeffneDashboard(browser, { basis: server.basis, breite: 1440, theme: 'hell', design, szenario: 'voll' });
+      const s2 = zweite.page; await ruhe(s2, 600);
+      const melde = (ok, wo, text) => { if (!ok) rot++; if (!ok || zeigen) console.log(`${ok ? 'ok  ' : 'FAIL'} ${design} ${wo}: ${text.replace(/\s+/g, ' ').slice(0, 160)}`); };
+      await s2.evaluate(() => { window.__rsAntwort = ({ tabelle }) => (['leads', 'profiles', 'businesses'].includes(tabelle) ? undefined : { data: null, error: { message: 'RS_FEHLER', code: 'RS' }, count: null }); });
+      await wechsle(s2, 'calendar');
+      for (const sicht of ['day', 'week', 'month']) {
+        await s2.evaluate((v) => document.querySelector(`.cal-view-btn[data-view="${v}"]`).click(), sicht); await ruhe(s2, 400);
+        const t = await s2.evaluate(() => { const e = document.getElementById('calStandortHinweis'); return e && !e.hidden ? e.innerText : ''; });
+        melde(FEHLER.test(t), `Kalender ${sicht}`, t || '(kein Hinweis)');
+      }
+      await s2.evaluate(() => { const k = window.__rsAntwort; window.__rsAntwort = undefined; window.__rsHaken = k; document.querySelector('#calStandortHinweis [data-hw-aktion="neu-laden"]')?.click(); }); await ruhe(s2, 400);
+      const danach = await s2.evaluate(() => document.getElementById('calStandortHinweis').innerText); melde(!FEHLER.test(danach), 'Kalender nach „Erneut laden"', danach || '(Zeile weg)');
+      await s2.evaluate(async () => { window.__rsAntwort = window.__rsHaken; await window.openPatientDetail('20000000-0000-4000-8000-000000000001'); }); await ruhe(s2, 600);
+      const reiter = await s2.evaluate(() => [...document.querySelectorAll('.pd-tab')].filter((b) => b.checkVisibility()).map((b) => b.dataset.tab));
+      melde(reiter.length > 4, 'Patientenakte offen', reiter.join(','));
+      for (const r of reiter) {
+        await s2.evaluate((x) => document.querySelector(`.pd-tab[data-tab="${x}"]`).click(), r); await ruhe(s2, 350);
+        const t = await s2.evaluate(() => [...document.querySelectorAll('#patientDetailModal .pd-panel, #patientDetailModal .pd-tab-panel, #patientDetailModal [id^="pdTab-"]')].filter((e) => e.checkVisibility()).map((e) => e.innerText).join('\n'));
+        const leer = [...new Set([...t.matchAll(LEER)].map((m) => m[0]))].filter((x) => !FORMULARTEXT.test(x));
+        melde(!leer.length || FEHLER.test(t), `Akte ${r}`, `Leertext ${leer.join(' | ') || '–'} · ${t.length ? t : '(kein Text gefunden)'}`);
+      }
+      await zweite.kontext.close();
     }
     if (!konsoleAuswerten(konsole, `fehler-statt-leer ${design}`)) rot++;
     await kontext.close();

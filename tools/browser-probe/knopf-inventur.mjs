@@ -165,15 +165,25 @@ async function klick(panel, key) {
   const v = await page.evaluate(ABDRUCK), sv = await stand();
   let hindernis = null;
   const tag = await ziel.evaluate((e) => e.tagName);
+  await page.evaluate(() => { window.__invFenster = new Set([...document.querySelectorAll('.modal-overlay, [role="dialog"], [id$="Modal"]')].filter((e) => e.checkVisibility())); });
   if (tag === 'SELECT') {
     await ziel.evaluate((e) => { const o = [...e.options].findIndex((x, i) => i !== e.selectedIndex && !x.disabled); if (o >= 0) { e.selectedIndex = o; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } });
   } else await ziel.click({ timeout: 1500 }).catch((e) => { hindernis = (String(e.message).split('\n').find((z) => /intercepts|outside|not stable|not enabled/.test(z)) || String(e.message).split('\n')[0]).trim().slice(0, 200); });
   let n, i = 0;
   do { await page.waitForTimeout(i ? 350 : 220); n = await page.evaluate(ABDRUCK).catch(() => null); i++; } while (n && n.h === v.h && i < 3);
   const sn = await stand().catch(() => null);
+  // Was sagt die App? Kurzmeldungen, Fehlertexte im Formular und der Titel des offenen Fensters.
+  const sagt = await page.evaluate(() => {
+    const da = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.innerText?.trim()).map((e) => e.innerText.trim().replace(/\s+/g, ' ').slice(0, 140));
+    // Neu aufgegangenes Fenster, das unter einem anderen liegt: der Klick „wirkt“, der Mensch sieht nichts.
+    const vor = window.__invFenster || new Set();
+    const verdeckt = [...document.querySelectorAll('.modal-overlay, [role="dialog"], [id$="Modal"]')].filter((e) => e.checkVisibility() && !vor.has(e)).filter((e) => { const r = (e.querySelector('.modal') || e).getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, Math.min(innerHeight - 5, r.y + 12)); return r.width > 50 && t && !e.contains(t) && !t.contains(e); }).map((e) => e.id || e.className.slice(0, 40));
+    const oben = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[role="dialog"], dialog, .modal, [id$="Modal"]');
+    return { verdeckt: verdeckt.length ? verdeckt : undefined, meldung: [...new Set(da('.toast, #toast, [class*="toast"], .form-error, .field-error, [role="alert"]'))].slice(0, 4), fenster: oben ? (oben.querySelector('h1,h2,h3,.modal-title')?.innerText || oben.id).trim().slice(0, 80) : null };
+  }).catch(() => ({}));
   schmutzig = true;
   return { geaendert: !n || n.h !== v.h, deltaElemente: n ? n.n - v.n : null, api: [...new Set(protokoll.api)].slice(0, 6), schreib: sn ? sn.l.slice(-(sn.w - sv.w) || 99) : [], lese: sn ? sn.r + sn.p - sv.r - sv.p : 0,
-    speicher: sn ? sn.s - sv.s : 0, druck: sn ? sn.d - sv.d : 0, kopie: sn ? sn.k - sv.k : 0, extra: [...ctx.extra], konsole: [...protokoll.konsole, ...protokoll.seitenfehler.map((x) => 'pageerror: ' + x)].slice(0, 4), hindernis, neuGeladen: !sn };
+    speicher: sn ? sn.s - sv.s : 0, druck: sn ? sn.d - sv.d : 0, kopie: sn ? sn.k - sv.k : 0, extra: [...ctx.extra], ...sagt, konsole: [...protokoll.konsole, ...protokoll.seitenfehler.map((x) => 'pageerror: ' + x)].slice(0, 4), hindernis, neuGeladen: !sn };
 }
 try {
   await frisch();

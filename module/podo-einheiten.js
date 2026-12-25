@@ -49,7 +49,7 @@ import { sitzungsplan } from './sitzungsplan.js?v=20261003a';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';
-import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261224bd1';
+import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261225bt2';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20260919';
 import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261214g3';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261214e1';
@@ -297,7 +297,7 @@ export async function bindePodoSerie(sb, { ownerId, vordId, anzahlEinheiten, cre
       + 'fehlgeschlagen. Bitte unter „Verordnungen" von Hand nachtragen.';
   } else if (ueberschuss > 0) {
     const wort = ueberschuss === 1 ? 'Termin liegt' : 'Termine liegen';
-    meldung = `${gebunden} Termine der Verordnung zugeordnet. ${ueberschuss} ${wort} über der verordneten Menge `
+    meldung = `${gebunden} ${gebunden === 1 ? 'Termin' : 'Termine'} der Verordnung zugeordnet. ${ueberschuss} ${wort} über der verordneten Menge `
       + 'und bleiben ohne Verordnung — Folgeverordnung nötig.';
   }
 

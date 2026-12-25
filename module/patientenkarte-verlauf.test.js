@@ -21,3 +21,13 @@ test('Sitzungsnotiz steht im Verlauf, aber nur mit Notiz-Recht', async () => {
   renderVerlauf(el, await ladeVerlauf(sb, 'o', 'p'));
   assert.doesNotMatch(el.innerHTML, /NRS/); assert.doesNotMatch(selects.at(-1), /notes/);
 });
+
+test('PR-02: gescheiterte Abfrage steht im Verlauf, statt „nichts dokumentiert“ zu behaupten', () => {
+  /** @type {any} */ const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
+  renderVerlauf(el, [], () => {}, () => {});
+  assert.match(el.innerHTML, /Der Verlauf konnte nicht geladen werden/); assert.doesNotMatch(el.innerHTML, /nichts dokumentiert/);
+  renderVerlauf(el, [{ datum: '2000-01-01', text: 'KG', art: 'Termin', ziel: 'kalender', id: 'x' }], () => {}, () => {});
+  assert.match(el.innerHTML, /unvollständig.*KG/s);
+  renderVerlauf(el, [], () => {});
+  assert.match(el.innerHTML, /Noch nichts dokumentiert/);
+});

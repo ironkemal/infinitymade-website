@@ -43,6 +43,7 @@
  */
 
 import { EINWILLIGUNG_TEXTE, renderEinwilligungText, sha256Hex } from './einwilligung-texte.js?v=20261030k4';
+import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
 import { datumDe } from './datum.js?v=20261001a';
 import { IST_KUTU } from '../supabase-config.js';
 import { getKiConfig } from './ki-client.js?v=20261224dl1';
@@ -532,7 +533,8 @@ export async function renderEinwilligungListe(container, patientId) {
 
   if (!istAktuell()) return;
   if (error) {
-    container.innerHTML = `<div style="padding:16px;color:var(--danger);">Fehler: ${esc(error.message)}</div>`;
+    console.error('[patienten-einwilligung] laden', error);
+    zeigeFehler(container, 'Einwilligungen konnten nicht geladen werden.', () => renderEinwilligungListe(container, patientId));
     return;
   }
 
@@ -618,7 +620,9 @@ async function widerrufen(row, container, patientId, istAktuell) {
     deps.showToast('Der Behandlungsvertrag ist keine widerrufliche Einwilligung nach Art. 7 DSGVO. Bitte die Behandlung regulär beenden.', 'error');
     return;
   }
-  const grund = window.prompt('Widerruf festhalten. Grund (optional):', '');
+  const grund = deps.showInputModal
+    ? await deps.showInputModal({ title: 'Widerruf festhalten', message: 'Die Einwilligung gilt ab sofort nicht mehr. Der Nachweis bleibt gespeichert.', inputLabel: 'Grund (optional)', confirmText: 'Widerruf speichern', cancelText: 'Abbrechen', variant: 'danger' })
+    : window.prompt('Widerruf festhalten. Grund (optional):', '');
   if (grund === null || !istAktuell()) return;
 
   const { error } = await deps.supabase
