@@ -23,6 +23,7 @@ import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
 import { befundArt } from '../ai/validators/befund-art.js';
+import { BLANKO_LOGO_MELDUNG, istBlankoText } from '../ai/validators/katalogRules.js';
 
 /**
  * Ersatzbereich für heilmittelPositionAufloesen(), wenn die Maske keinen Bereich mitschickt: erst
@@ -52,16 +53,24 @@ function positionscodes(rx) {
     .map((c) => String(c ?? '').trim().toUpperCase()).filter(Boolean);
 }
 
+/** Für Logopädie gibt es keinen Vertrag nach § 125a: nicht speichern, nicht kassieren, nicht abrechnen. */
+const BLANKO_LOGO_SPERRE = Object.freeze({ code: 'LOGO_BLANKO', message: BLANKO_LOGO_MELDUNG });
+
+/** @param {any} rx  Verordnung oder Eingabe der Maske */
+const traegtBlanko = (rx) => !!rx?.is_blanko || rx?.rezept_typ === 'blanko' || istBlankoText(rx?.heilmittel_feld_text, rx?.heilmittel);
+
 /**
  * Darf auf dieser Verordnung Geld gefordert oder verrechnet werden? Prüft den Blanko-Haken und alle
  * Positionsfelder, auch wenn nichts zu rechnen ist (0 Einheiten, Betrag von Hand). Die Regel steht in
- * ergoSperre(). Andere Fachbereiche: immer null.
+ * ergoSperre(). Logopädie: nur die Blankoverordnung ist gesperrt. Andere Fachbereiche: immer null.
  * @param {any} rx  mit therapie_bereich, is_blanko, heilmittel_position, ergaenzend_position, heilmittel_items
  * @param {string | null} [sector]  Sektor der Praxis, falls die Verordnung keinen Bereich trägt
  * @returns {{ code: string, message: string } | null}
  */
 export function ergoGeldsperre(rx, sector = null) {
-  if (fachbereichKanon(rx?.therapie_bereich || sector) !== 'ergo') return null;
+  const bereich = fachbereichKanon(rx?.therapie_bereich || sector);
+  if (bereich === 'logo' && traegtBlanko(rx)) return BLANKO_LOGO_SPERRE;
+  if (bereich !== 'ergo') return null;
   const blanko = !!rx.is_blanko;
   const ohnePosition = ergoSperre({ position: null, blanko });
   if (ohnePosition) return ohnePosition;
@@ -115,7 +124,8 @@ function gleicheErgoPositionen(a, b) {
 /**
  * Steht auf dieser Ergo-Verordnung eine Position, die nicht gespeichert werden darf (Telemedizin, 54503,
  * § 125 und § 125a gemischt)? Prüft alle Positionsfelder; die Regel selbst steht in ergoSperre().
- * Andere Fachbereiche: immer null.
+ * Logopädie: eine Blankoverordnung der Kasse wird nie gespeichert, auch nicht unverändert (der Haken ist in der Maske
+ * abwählbar). Andere Fachbereiche: immer null.
  *
  * Beim Ändern ist `rezept` der Stand, der danach in der Datenbank steht, und `vorher` der gespeicherte.
  * Tragen beide dieselben Positionen und denselben Blanko-Haken, blockiert ein Altbestand die Änderung nicht.
@@ -124,6 +134,14 @@ function gleicheErgoPositionen(a, b) {
  * @returns {Promise<{ code: string, message: string } | null>}
  */
 export async function ergoSperreBeimSpeichern(supabase, { tenantId, rezept, gespeichert = null, vorher = null }) {
+  if (traegtBlanko(rezept) && hatGesetzlicheZuzahlung(rezept)) {
+    const codes = positionscodes(rezept);
+    // Den Praxissektor nur lesen, wenn es überhaupt Logopädie sein kann.
+    const fremd = codes.length > 0 && !codes.some((c) => findeBereichPosition('logo', c));
+    const bereich = rezept.therapiebereich || rezept.therapie_bereich
+      || (fremd ? gespeichert : await ersatzBereichLaden(supabase, { tenantId, gespeichert, rezept: { heilmittel: 'Blanko' } }));
+    if (fachbereichKanon(bereich) === 'logo') return BLANKO_LOGO_SPERRE;
+  }
   if (vorher && gleicheErgoPositionen(rezept, vorher)) return null;
   for (const code of positionscodes(rezept)) {
     const sperre = ergoSperre({ position: findeBereichPosition('ergo', code), blanko: !!rezept?.is_blanko, zweck: 'speichern' });
@@ -621,4 +639,17 @@ export function pruefungNachArt(validation, { rezeptart, anzahl }) {
 export function entwurfStand({ proceedAnyway, validation }) {
   const offen = [...(validation.blockers || []), ...(validation.warnings || []).filter(w => (w.art || befundArt(w)) !== 'hinweis')];
   return { entwurf: !!proceedAnyway || !validation.ok || offen.length > 0, gruende: offen.map(b => b.msg) };
+}
+
+/**
+ * Hat jemand die Verordnung geändert, seit der Browser sie geladen hat? Verglichen wird der Zeitpunkt, nicht die Schreibweise.
+ * Warum: Sonst überschreibt oder bestätigt ein alter Tab, was er nie gezeigt hat (K-4, #419).
+ * Zuerst benutzt: PATCH /api/rezept/:id und bestaetigeMenge().
+ * @param {unknown} erwartet  `updated_at` aus dem Browser; leer: keine Prüfung
+ * @param {unknown} ist       gespeicherter Stand
+ */
+export function standVeraltet(erwartet, ist) {
+  if (!erwartet || !ist) return false;
+  const [soll, jetzt] = [Date.parse(String(erwartet)), Date.parse(String(ist))];
+  return Number.isFinite(soll) && Number.isFinite(jetzt) ? soll !== jetzt : String(erwartet) !== String(ist);
 }

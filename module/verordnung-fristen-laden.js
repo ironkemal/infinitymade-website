@@ -12,10 +12,10 @@
  */
 
 export const RX_FRISTEN_SELECT_VOLL =
-  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,leads!patient_id(id,first_name,last_name,phone,handy)';
+  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,is_lhb_bvb,entlassmanagement,entlassungsdatum,rezeptart,icd10,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,leads!patient_id(id,first_name,last_name,phone,handy,geburtsdatum)';
 
 export const RX_FRISTEN_SELECT_KPI =
-  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,heilmittel,diagnosegruppe,therapie_bereich';
+  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,entlassmanagement,entlassungsdatum,heilmittel,diagnosegruppe,therapie_bereich';
 
 /**
  * Lädt alle offenen Verordnungen eines Inhabers seitenweise per stabiler ID-Keyset-Pagination.

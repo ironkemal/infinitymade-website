@@ -19,7 +19,7 @@ const BEREICHE = /** @type {const} */ ([['ergo', 'ERGO', 'X4102', 'EN1'], ['stim
 const rechne = (/** @type {string} */ bereich, /** @type {string} */ position, /** @type {Record<string, any>} */ extra, tage = ['2026-10-02']) => mapPrescriptionToDtaShape({
   id: 'aaaaaaaa-0000-0000-0000-000000000001', kostentraeger_ik: '108310400', krankenkasse_ik: '108310400',
   ausstellungsdatum: '2026-10-01', icd10: 'F80.0', anzahl_einheiten: 6, zuzahlung_befreit: false, befreiungen: [],
-  therapie_bereich: bereich, heilmittel_position: position, entlassmanagement: true, entlassungsdatum: '2026-10-01',
+  therapie_bereich: bereich, heilmittel_position: position, diagnosegruppe: bereich === 'stimme' ? 'SP1' : 'EN2', entlassmanagement: true, entlassungsdatum: '2026-10-01',
   prescription_sessions: tage.map((t, i) => ({ id: `s${i}`, status: 'done', done_at: `${t}T08:00:00Z`, session_number: i + 1, heilmittel_index: 0 })),
   ...extra,
 }, LEAD, null, null, 'physiotherapy', {});
@@ -46,8 +46,8 @@ for (const [bereich, p, position, dg] of BEREICHE) {
     assert.doesNotThrow(() => rechne(bereich, position, { ausstellungsdatum: '2026-12-28', entlassungsdatum: '2026-12-28' }, ['2027-01-04']));
     halt({ ausstellungsdatum: '2026-12-28', entlassungsdatum: '2026-12-28' }, `${p}_ENTLASS_BEGINN_FRIST`, ['2027-01-05']);
     halt({ entlassungsdatum: null }, `${p}_ENTLASSDATUM_FEHLT`);
-    // Ergo-Blanko ist noch ganz gesperrt; die Sperre greift vor der Entlass-Prüfung.
-    halt({ is_blanko: true }, bereich === 'ergo' && !ERGO_BLANKO_ABRECHENBAR ? 'ERGO_BLANKO_NICHT_ABRECHENBAR' : `${p}_BLANKO_ENTLASS_UNZULAESSIG`);
+    // Blanko ist in Ergo noch und in Logo ganz gesperrt (kein Blankovertrag); die Sperre greift vor der Entlass-Prüfung.
+    halt({ is_blanko: true }, bereich === 'stimme' ? 'LOGO_BLANKO' : !ERGO_BLANKO_ABRECHENBAR ? 'ERGO_BLANKO_NICHT_ABRECHENBAR' : `${p}_BLANKO_ENTLASS_UNZULAESSIG`);
     assert.throws(() => haltBeiEntlass({ rx: { is_blanko: true, entlassmanagement: true, entlassungsdatum: '2026-10-01' }, bereich: /** @type {'ergo'|'logo'} */ (p.toLowerCase()), tage: ['2026-10-02'] }),
       { status: 422, code: `${p}_BLANKO_ENTLASS_UNZULAESSIG` });
     halt({ entlassungsdatum: '2026-10-05' }, `${p}_BEGINN_VOR_ENTLASSUNG`);

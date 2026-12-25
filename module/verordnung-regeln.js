@@ -31,6 +31,9 @@
  *   ergotherapie   10 Gruppen — beides leer
  *   logopaedie     14 Gruppen — beides leer
  *
+ * Seit Migration 0122 führt die Datenbank die Höchstmengen auch für Ergo und Logo. Ohne Datenbank gilt der
+ * erzeugte Katalog (verordnung-regeln-ergo.js, verordnung-regeln-logo.js) als Rückfall.
+ *
  * Die Podologie-Höchstmengen standen deshalb bisher hartkodiert in
  * `verordnung-podo.js`. Sie stehen jetzt hier, als benannter Rückfall mit
  * Quelle, und `verordnung-podo.js` liest sie von hier — eine Zahl, ein Ort.
@@ -46,8 +49,9 @@
  */
 
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
+import { LOGO_KATALOG } from './verordnung-regeln-logo.js?v=20261225s46';
 import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261225m1';
-import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261225m1';
+import { BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalog-regeln.js?v=20261225s46';
 
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",
@@ -145,6 +149,7 @@ export function bereichSchluessel(raw) {
  * offen gesagt, statt stillschweigend „alles in Ordnung" zu melden.
  */
 const Q_ERGO = 'HeilM-RL 01.01.2027, Heilmittelkatalog Teil IV';
+const Q_LOGO = 'HeilM-RL 01.01.2027, Heilmittelkatalog Teil III';
 
 /** @type {Record<string, any>} */
 export const BEREICHE = {
@@ -186,10 +191,14 @@ export const BEREICHE = {
     label: 'Stimm-, Sprech-, Sprach- und Schlucktherapie',
     pflichtIcd: false,
     leitsymptomatikKatalog: null,
-    hoechstmengeRueckfall: null,   // NOCH NICHT erfasst — s. REGELSTAND
-    orientierendeMenge: null,
-    quelle: 'HeilM-RL 01.01.2027, Heilmittelkatalog Teil III',
-    stand: 'noch nicht erfasst',
+    katalog: LOGO_KATALOG,
+    lhb: LHB_LISTE,
+    blankoMeldung: BLANKO_LOGO_MELDUNG,
+    hoechstmengeRueckfall: Object.fromEntries(Object.entries(LOGO_KATALOG).map(([code, g]) => [code, g.hoechstmenge])),
+    rueckfallQuelle: Q_LOGO,
+    orientierendeMenge: null,      // steht als Hinweis im Katalog
+    quelle: Q_LOGO,
+    stand: 'HeilM-RL, Stand 01.01.2027',
   },
 };
 
@@ -304,7 +313,8 @@ export const REGELSTAND = [
   { regel: 'Orientierende Behandlungsmenge',       ort: 'POD_ORIENTIEREND hier', quelle: Q1 },
   { regel: 'Leitsymptomatik → Heilmittel',         ort: 'POD_KATALOG hier',      quelle: Q1 },
   { regel: 'Ergotherapie: Heilmittel, Leitsymptomatik, Mengen je Diagnosegruppe', ort: 'module/verordnung-regeln-ergo.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: Q_ERGO },
-  { regel: 'LHB/BVB-Diagnoseliste (Ergotherapie)', ort: 'module/lhb-bvb-liste.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: 'KBV-Diagnoseliste' },
+  { regel: 'Logopädie: Leitsymptomatik, Mengen je Diagnosegruppe', ort: 'module/verordnung-regeln-logo.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: Q_LOGO },
+  { regel: 'LHB/BVB-Diagnoseliste (Ergo, Logopädie)', ort: 'module/lhb-bvb-liste.js (erzeugt: tools/ergo-regeln-erzeugen.mjs)', quelle: 'KBV-Diagnoseliste' },
   { regel: 'ICD ⇄ Diagnosegruppe',                 ort: 'diagnosegruppen.icd_accept / icd_exclude (DB)', quelle: Q1 },
   { regel: 'Pflichtangaben der Verordnung',        ort: 'PFLICHTFELDER in module/verordnung-pruefung.js', quelle: 'Anlage 3 §125 SGB V, Abschnitt 3' },
 ];

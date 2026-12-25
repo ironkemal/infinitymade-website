@@ -91,7 +91,18 @@ export function dgSchluessel(dg) {
 }
 
 /**
- * Katalogeintrag mit zugelassenen Heilmitteln (heute nur Ergotherapie), sonst null.
+ * Sektor, dem eine Diagnosegruppe allein gehört (Ergotherapie, Logopädie), sonst null.
+ * @param {unknown} dg
+ * @returns {'ergotherapie' | 'logopaedie' | null}
+ */
+export function sektorDerGruppe(dg) {
+  const code = dgSchluessel(dg);
+  if (Object.prototype.hasOwnProperty.call(diagnosegruppen.ergo, code)) return 'ergotherapie';
+  return Object.prototype.hasOwnProperty.call(diagnosegruppen.logo, code) ? 'logopaedie' : null;
+}
+
+/**
+ * Katalogeintrag mit abgebildetem Heilmittelkatalog (Ergotherapie, Logopädie), sonst null.
  * Ein anderer genannter Fachbereich bekommt keinen Eintrag.
  * @param {string | null | undefined} dg
  * @param {string | null | undefined} [therapieBereich]
@@ -100,10 +111,9 @@ export function dgSchluessel(dg) {
 export function getKatalogGruppe(dg, therapieBereich) {
   const code = dgSchluessel(dg);
   const gruppe = getDiagnosegruppe(code);
-  if (!gruppe?.heilmittel_vorrangig) return null;
-  if (therapieBereich && /^ergo/i.test(therapieBereich) !== Object.prototype.hasOwnProperty.call(diagnosegruppen.ergo, code)) {
-    return null;
-  }
+  const sektor = sektorDerGruppe(code);
+  if (!gruppe || !sektor) return null;
+  if (therapieBereich && !(sektor === 'ergotherapie' ? /^ergo/i : /^(?:stimme|logo)/i).test(therapieBereich)) return null;
   return { code, gruppe };
 }
 

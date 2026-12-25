@@ -21,7 +21,7 @@
  * (TERMIN_AKTIONEN).
  */
 
-import { oeffneFolgetermin } from './termin-folge.js?v=20261225m1';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261225s46';
 import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261224bd1';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */

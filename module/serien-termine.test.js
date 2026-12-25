@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { istGedeckelt, terminZielToplam } from './sitzung-abgleich.js';
 import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText } from './serien-termine.js';
 
 // 2026-09-16 ist ein Mittwoch (Wochentag 3).
@@ -117,7 +118,7 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
     meldePodoSerienBindung: async () => false,
     getOwnerId: () => 'praxis',
     gleicheSitzungenAb: async () => ({}),
-    terminZielToplam: () => 6,
+    terminZielToplam: () => 6, istGedeckelt: () => false,
     emit: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     showToast: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     console,
@@ -128,6 +129,39 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
   assert.equal(sitzungen.get('s2'), 'termin-2');
   assert.equal(gemeldet[0], 'verordnungen:changed');
   assert.match(gemeldet[1], /^1 von 2 Serienterminen/);
+});
+
+test('Logopädie: Serie bindet nur bis zur zulässigen Menge, der elfte Termin bleibt ohne Verordnung', async () => {
+  const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const start = dashboard.indexOf('async function linkBookingsToPrescriptionSessions');
+  const ende = dashboard.indexOf('\n}\n', start) + 2;
+  const lauf = async (/** @type {any} */ zeile) => {
+    /** @type {string[]} */ const gebunden = [];
+    /** @type {string[]} */ const meldungen = [];
+    const from = () => {
+      let kopf = false;
+      /** @type {any} */ let daten = null;
+      /** @type {any} */
+      const q = { select: (/** @type {string} */ _s, /** @type {any} */ o) => { kopf ||= !!o?.head; return q; }, eq: () => q, is: () => q,
+        not: async () => ({ count: 9 }), maybeSingle: async () => ({ data: { anzahl_einheiten: 14, status: 'confirmed', heilmittel_items: [zeile] } }),
+        order: async () => ({ data: [10, 11, 12, 13, 14].map((n) => ({ id: `s${n}`, session_number: n })) }),
+        update: (/** @type {any} */ d) => { daten = d; return q; },
+        then: (/** @type {any} */ ok) => { gebunden.push(daten.booking_id); return Promise.resolve({ data: [{ id: 'x' }] }).then(ok); } };
+      return q;
+    };
+    const binde = runInNewContext(`${dashboard.slice(start, ende)}\nlinkBookingsToPrescriptionSessions`, {
+      supabase: { from }, meldePodoSerienBindung: async () => false, getOwnerId: () => 'praxis', gleicheSitzungenAb: async () => ({}),
+      terminZielToplam, istGedeckelt, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
+    });
+    await binde('rx', [{ id: 't10' }, { id: 't11' }, { id: 't12' }]);
+    return { gebunden, meldungen };
+  };
+  const logo = await lauf({ code: '33103', einheiten: 14, einheiten_zulaessig: 10 });
+  assert.deepEqual(logo.gebunden, ['t10']);
+  assert.deepEqual(logo.meldungen, ['2 Termine ohne Verordnung: Mit der Kasse sind höchstens 10 Termine abrechenbar.']);
+  const ohne = await lauf({ code: '20501', einheiten: 14 });
+  assert.deepEqual(ohne.gebunden, ['t10', 't11', 't12']);
+  assert.deepEqual(ohne.meldungen, []);
 });
 
 test('ohne Wochentagsangabe gilt der Wochentag des Starts', () => {

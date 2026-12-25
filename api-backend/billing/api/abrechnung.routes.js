@@ -29,6 +29,7 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { haltBeiLogo } from '../dta/logo-pruefung.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -65,7 +66,7 @@ import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
-import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import {
@@ -625,7 +626,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
   }
   // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt, eine fremde Nummer braucht eine neue Auswahl.
-  const ergoGesperrt = bereich === 'ergo' ? ergoGeldsperre(rx, sector) : null;
+  const ergoGesperrt = ergoGeldsperre(rx, sector);
   if (ergoGesperrt) throw Object.assign(new Error(ergoGesperrt.message), { status: 422, code: ergoGesperrt.code });
   const tarif = tarifFuerVerordnung(rx, sector, legsOpts);
   const { abrechnungscode } = tarif;
@@ -663,7 +664,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   if (bereich === 'ergo' || bereich === 'logo') haltBeiEntlass({ rx, bereich, tage: doneSessions.map(s => s.done_at) });
 
   // Befreiung und Alter je Leistungstag, Kennzeichen und Pauschale (zuzahlung/tagesstatus.js).
-  const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: doneSessions.map(s => s.done_at) });
+  const mitLead = { ...rx, leads: lead };
+  const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: abrechenbareTage(mitLead, doneSessions, bereich) });
 
   // Kombi-Termin-Zeilen mit heilmittel_index > 0 meinen ein ANDERES Heilmittel
   // der Verordnung. Wenn heilmittel_items mit Einheiten vorliegt, wird jede Zeile
@@ -683,7 +685,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Je Sitzung: vorrangig (+ Doppelbehandlung als Anzahl 2), ggf. ergänzendes
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
-  const leistungszeilen = physioLeistungszeilen(rx, doneSessions, bereich);
+  // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei.
+  const { zeilen: leistungszeilen, nicht: nichtAbrechenbar } = teileLeistungen(mitLead, doneSessions, bereich);
   if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum });
   const sessions = leistungszeilen.map(z => {
     const s = z.session;
@@ -734,9 +737,12 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // wirft.
   if (sessions.length === 0) {
     const e = new Error(`Verordnung ${rx.id.slice(0, 8)}${rx.patient_name ? ` (${rx.patient_name})` : ''}: ` +
-      'keine erbrachten Sitzungen dokumentiert. Es kann nur abgerechnet werden, was tatsächlich stattgefunden hat.');
+      (nichtAbrechenbar.length ? 'keine erbrachte Sitzung ist mit der Kasse abrechenbar (nach Ablauf der Verordnung oder über der zulässigen Menge).'
+        : 'keine erbrachten Sitzungen dokumentiert. Es kann nur abgerechnet werden, was tatsächlich stattgefunden hat.'));
     e.status = 422; e.code = 'KEINE_ERBRACHTEN_SITZUNGEN'; throw e;
   }
+
+  if (bereich === 'logo') haltBeiLogo({ rx, lead, tage: doneSessions.map(s => s.done_at) });
 
   return {
     patient: {
@@ -1251,7 +1257,7 @@ router.post('/abrechnung/create', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
+        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
         status, abrechnung_status, abrechnung_id, absetzung_betrag, extern_abgerechnet_am, therapie_bereich, rezeptart,
@@ -4459,7 +4465,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
+        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit, rezeptart,
         abrechnung_status, therapie_bereich,

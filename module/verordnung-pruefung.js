@@ -41,16 +41,16 @@
  */
 
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225m1';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225s46';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
-  altersgrenze, altersKriteriumErfuellt, zweiterIcdFehlt,
-} from './katalog-regeln.js?v=20261225m1';
+  bereichsRegeln, lhbAnspruch, ueberHoechstmengeText,
+} from './katalog-regeln.js?v=20261225s46';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -339,6 +339,12 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     }
   }
 
+  if (istGkv && bereichsRegeln(bereich).vertragsHinweise && /kostenerstattung/i.test(String(vo?.kasse || ''))) {
+    // Vertrag Logopädie § 18 Abs. 16: Die Rechnung geht an den Patienten, nicht an die Kasse.
+    melde(SCHWERE.hinweis, 'KOSTENERSTATTUNG',
+      'Im Kassenfeld steht „Kostenerstattung“. Bitte privat mit dem Patienten abrechnen, nicht mit der Kasse.', 'kasseIk', '');
+  }
+
   // ── 4. Höchstmenge je Verordnung ─────────────────────────────────────────
   // [Q2] Abschnitt 3 f): überschreitet die ärztliche Verordnung die
   // Höchstmenge, darf nur die zulässige Menge erbracht und abgerechnet
@@ -350,13 +356,16 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
   const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
   const ueberHoechstmenge = hoechstmenge != null && anzahl > hoechstmenge;
-  const lhbGruppe = !!lhb && lhbDgPasst(lhb.diagnosegruppen, String(vo.diagnosegruppe));
-  // Ohne Altersgrenze erfüllt; `null` heißt: Geburtsdatum oder Ausstellungstag fehlt.
-  const alterErfuellt = lhb && altersgrenze(lhb.hinweis)
-    ? altersKriteriumErfuellt(lhb.hinweis, vo?.geburtsdatum, vo?.ausstellungsdatum) : true;
-  const lhbUnbelegt = !!lhb && ueberHoechstmenge
-    && (alterErfuellt === null || zweiterIcdFehlt(lhb, { icd10: [vo?.icd, ...icdCodes].join(',') }));
-  const lhbGreift = lhbGruppe && alterErfuellt !== false && !lhbUnbelegt;
+  const anspruch = lhb ? lhbAnspruch(lhb, {
+    diagnosegruppe: String(vo.diagnosegruppe), icd10: [vo?.icd, ...icdCodes].join(','),
+    patient_geburtsdatum: vo?.geburtsdatum, ausstellungsdatum: vo?.ausstellungsdatum,
+  }, hoechstmenge, anzahl) : null;
+  const lhbGruppe = !!anspruch?.dgPasst;
+  const alterErfuellt = anspruch ? anspruch.alterErfuellt : true;
+  const lhbGreift = !!anspruch?.besteht;
+  const mitDeckel = bereichsRegeln(bereich).mengendeckel;
+  // „Höchstens X abrechnen“ ist gespeichert: Die Überschreitung bleibt lesbar, ist aber nichts mehr zum Klären.
+  const mengeSchwere = mitDeckel && vo?.mengeBestaetigt === true ? SCHWERE.hinweis : SCHWERE.warnung;
   if (lhb) {
     if (lhb.hinweis) {
       melde(SCHWERE.warnung, 'LHB_BVB_HINWEIS',
@@ -369,8 +378,15 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       melde(SCHWERE.warnung, 'DG_MISMATCH_LHB',
         `${vo.diagnosegruppe} steht für ${icdCodes[0]} nicht auf der LHB/BVB-Liste (dort: ${lhb.diagnosegruppen.join(', ')}). Es gilt die normale Höchstmenge.`,
         'diagnosegruppe', profil.quelle);
-    } else if (lhbGreift && grenze.ueber) {
-      melde(SCHWERE.warnung, 'LHB_UEBER_12_WOCHEN',
+    }
+    // Ohne Kreuz ginge die Verordnung mit Verordnungsart 03 statt 04 in die Datei.
+    if (mitDeckel && lhbGreift && ueberHoechstmenge && vo?.lhbKreuz === false) {
+      melde(SCHWERE.warnung, 'LHB_KREUZ_FEHLT',
+        `Mehr als ${hoechstmenge} Einheiten gehen nur bei langfristigem oder besonderem Bedarf. ${icdCodes[0]} steht auf der Diagnoseliste: bitte „LHB/BVB“ ankreuzen.`,
+        'anzahl', profil.quelle);
+    }
+    if (lhbGreift && grenze.ueber) {
+      melde(mengeSchwere, 'LHB_UEBER_12_WOCHEN',
         `LHB/BVB: ${grenze.text}`,
         grenze.feld === 'frequenz' ? 'frequenz' : 'anzahl', profil.quelle);
     }
@@ -379,8 +395,9 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   if (!lhbGreift && !blankoGesperrt && hoechstmenge != null && Number.isFinite(anzahl) && anzahl > 0) {
     geprueft.push('Höchstmenge');
     if (ueberHoechstmenge && lhbGruppe && alterErfuellt === false) {
-      melde(SCHWERE.warnung, 'LHB_BVB_ALTER',
-        `${icdCodes[0]} gilt nur unter der Altersbedingung „${lhb.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
+      melde(mengeSchwere, 'LHB_BVB_ALTER', mitDeckel
+        ? ueberHoechstmengeText(dg, hoechstmenge, anzahl, `Langfristiger oder besonderer Bedarf gilt bei ${icdCodes[0]} nur „${lhb.hinweis}“, das war am Ausstellungstag nicht erfüllt.`)
+        : `${icdCodes[0]} gilt nur unter der Altersbedingung „${lhb.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
         'anzahl', 'HeilM-RL § 7 Abs. 7 S. 2–3');
     } else if (ueberHoechstmenge) {
       const orient = regel?.orientierendeMenge;
@@ -390,10 +407,10 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
         text += ` Die ${orient} Einheiten sind die orientierende Menge über mehrere Verordnungen hinweg — `
               + 'dafür ist eine Wiedervorstellung beim verordnenden Arzt nötig.';
       }
-      if (lhbGruppe) {
-        text += ' Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
-      }
-      melde(SCHWERE.warnung, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel?.hoechstmengeQuelle || profil?.quelle);
+      const unbelegt = 'Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
+      if (mitDeckel) text = ueberHoechstmengeText(dg, hoechstmenge, anzahl, lhbGruppe ? unbelegt : '');
+      else if (lhbGruppe) text += ` ${unbelegt}`;
+      melde(mengeSchwere, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel?.hoechstmengeQuelle || profil?.quelle);
     }
   }
 
@@ -483,8 +500,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const ohneFrist = ['privat', 'selbstzahler'].includes(String(vo?.rezeptart ?? '').trim().toLowerCase());
   if (istIsoDatum(ausst)) {
     geprueft.push('Fristen');
-    const tage = vo?.dringend ? BEHANDLUNGSBEGINN_TAGE.dringend : BEHANDLUNGSBEGINN_TAGE.normal;
-    const frist = ohneFrist ? null : behandlungsbeginnFrist(ausst, !!vo?.dringend);
+    const spaetestens = beginnFrist({
+      therapie_bereich: vo?.bereich, ausstellungsdatum: ausst, is_dringend: !!vo?.dringend,
+      entlassmanagement: vo?.entlassmanagement, entlassungsdatum: vo?.entlassungsdatum,
+    });
+    const frist = ohneFrist ? null : spaetestens.frist;
+    const fristText = `${spaetestens.tage} Kalendertage ${spaetestens.nachEntlassung ? 'nach Entlassung' : 'ab Ausstellung'}`;
+    const dringlichText = vo?.dringend && !spaetestens.nachEntlassung ? ', dringlicher Behandlungsbedarf' : '';
 
     if (ausst > heute) {
       melde(SCHWERE.blocker, 'AUSSTELLUNG_ZUKUNFT',
@@ -500,19 +522,18 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       } else if (frist && beginn > frist) {
         melde(SCHWERE.warnung, 'FRIST_VERSAEUMT',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt nach dem spätesten Beginn ${deDatum(frist)} `
-          + `(${tage} Kalendertage ab Ausstellung${vo?.dringend ? ', dringlicher Behandlungsbedarf' : ''}). `
+          + `(${fristText}${dringlichText}). `
           + 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.',
           'behandlungsbeginn', QUELLE_FRIST);
       }
     } else if (frist && frist < heute) {
       melde(SCHWERE.warnung, 'FRIST_ABGELAUFEN',
-        `Der späteste Behandlungsbeginn war der ${deDatum(frist)} (${tage} Kalendertage ab Ausstellung). `
+        `Der späteste Behandlungsbeginn war der ${deDatum(frist)} (${fristText}). `
         + 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.',
         'ausstellungsdatum', QUELLE_FRIST);
     } else if (frist) {
       melde(SCHWERE.hinweis, 'FRIST_LAEUFT',
-        `Behandlungsbeginn spätestens am ${deDatum(frist)} (${tage} Kalendertage ab Ausstellung`
-        + `${vo?.dringend ? ', dringlicher Behandlungsbedarf' : ''}).`,
+        `Behandlungsbeginn spätestens am ${deDatum(frist)} (${fristText}${dringlichText}).`,
         'ausstellungsdatum', QUELLE_FRIST);
     }
   }
@@ -584,6 +605,14 @@ function heilmittelAusItems(items) {
  * @param {object} row  Zeile aus `prescriptions` — physio roh, podo nach `ausTopf()`
  * @returns {object}  `vo` für `pruefeVerordnung()`
  */
+/**
+ * Die Angaben, an denen eine bestätigte Menge hängt. Ändert sich eine davon, ist wieder zu klären; das letzte Wort
+ * hat der Server (api-backend/lib/mengen-klaerung.js). Zuerst benutzt: verordnung-pruefen-knopf.js.
+ */
+export function mengenStand(vo) {
+  return JSON.stringify([Number(vo?.anzahl) || 0, String(vo?.frequenz || '').trim(), String(vo?.diagnosegruppe || '').trim().toUpperCase(), parseIcdList(vo?.icd)]);
+}
+
 export function voAusGespeicherterVerordnung(row) {
   const icd = Array.isArray(row?.icd10)
     ? row.icd10.filter(Boolean)
@@ -610,6 +639,9 @@ export function voAusGespeicherterVerordnung(row) {
     ergaenzendPosition:     row?.ergaenzend_position || '',
     geburtsdatum:           row?.leads?.geburtsdatum || row?.geburtsdatum || '',
     blanko:                 row?.is_blanko === true,
+    lhbKreuz:               row?.is_lhb_bvb ?? undefined,
+    entlassmanagement:      row?.entlassmanagement ?? null,
+    entlassungsdatum:       row?.entlassungsdatum || '',
     anzahl:             row?.anzahl_einheiten ?? row?.behandlungseinheiten,
     frequenz:           row?.frequenz || row?.therapiefrequenz || '',
     ausstellungsdatum:  row?.ausstellungsdatum || '',
@@ -631,5 +663,7 @@ export function voAusGespeicherterVerordnung(row) {
     arztLanr:           row?.doctor_lanr || row?.aerzte?.lanr || '',
     arztBsnr:           row?.doctor_bsnr || row?.aerzte?.bsnr || '',
     rezeptart:          row?.rezeptart || '',
+    kasse:              row?.krankenkasse || row?.leads?.krankenkasse || '',
+    mengeBestaetigt:    Array.isArray(row?.warnings) && row.warnings.some(w => w?.bestaetigt === true),
   };
 }

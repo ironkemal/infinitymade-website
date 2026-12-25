@@ -10,10 +10,10 @@
 //   "längstens 1 Jahr nach Akutereignis"
 // We surface this as a warning so the receptionist confirms the Akutereignis-Datum.
 
-import { lookupLhbBvb, getDiagnosegruppe, icdFuerListe } from './catalog.js';
+import { lookupLhbBvb, getDiagnosegruppe, icdFuerListe, sektorDerGruppe } from './catalog.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
-import { altersgrenze, altersKriteriumErfuellt, lhbDgPasst, lhbGrenze, zweiterIcdFehlt } from './katalogRules.js';
+import { bereichsRegeln, lhbAnspruch, lhbGrenze, ueberHoechstmengeText } from './katalogRules.js';
 
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
@@ -45,26 +45,23 @@ export function validateLhbBvb(rezept) {
     };
   }
 
+  const dgMeta = getDiagnosegruppe(rezept.diagnosegruppe || entry.diagnosegruppen[0]);
+  const anzahl = Number(rezept.anzahl_einheiten) || 0;
+  const { dgPasst, alterErfuellt, zweitFehlt, ueberRegelmenge, besteht } = lhbAnspruch(entry, rezept, dgMeta?.hoechstmenge, anzahl);
+  const hasDgMismatch = !dgPasst;
+  const ohneAnspruch = !besteht;
+  const { mengendeckel } = bereichsRegeln(sektorDerGruppe(rezept.diagnosegruppe));
+
   // Verify the Diagnosegruppe declared on the rezept is in the allowed list for this ICD.
-  let hasDgMismatch = false;
-  if (rezept.diagnosegruppe && !entry.diagnosegruppen.includes(rezept.diagnosegruppe)) {
-    // Tolerate group prefix match (e.g. sub-specifier suffix like DF-a vs catalog DF)
-    const dg = rezept.diagnosegruppe;
-    if (!lhbDgPasst(entry.diagnosegruppen, dg)) {
-      hasDgMismatch = true;
-      warnings.push({
-        code: 'DG_MISMATCH_LHB',
-        msg: `Diagnosegruppe '${rezept.diagnosegruppe}' passt nicht zu den auf der LHB/BVB-Liste für ${rezept.icd10} hinterlegten Gruppen: ${entry.diagnosegruppen.join(', ')}.`,
-        field: 'diagnosegruppe',
-        allowed: entry.diagnosegruppen
-      });
-    }
+  if (hasDgMismatch) {
+    warnings.push({
+      code: 'DG_MISMATCH_LHB',
+      msg: `Diagnosegruppe '${rezept.diagnosegruppe}' passt nicht zu den auf der LHB/BVB-Liste für ${rezept.icd10} hinterlegten Gruppen: ${entry.diagnosegruppen.join(', ')}.`,
+      field: 'diagnosegruppe',
+      allowed: entry.diagnosegruppen
+    });
   }
 
-  const alterErfuellt = altersgrenze(entry.hinweis)
-    ? altersKriteriumErfuellt(entry.hinweis, rezept.patient_geburtsdatum, rezept.ausstellungsdatum) : true;
-
-  const zweitFehlt = zweiterIcdFehlt(entry, rezept);
   // Mit LHB-Kreuz muss jede Voraussetzung belegt sein (E42), auch unter der Regel-Höchstmenge.
   const wege = [];
   if (rezept.is_lhb_bvb && alterErfuellt === null) wege.push('Für die Altersbedingung das Geburtsdatum eintragen.');
@@ -86,12 +83,7 @@ export function validateLhbBvb(rezept) {
     });
   }
 
-  const dgMeta = getDiagnosegruppe(rezept.diagnosegruppe || entry.diagnosegruppen[0]);
-  const anzahl = Number(rezept.anzahl_einheiten) || 0;
   let maxSessions = null;
-  const ueberRegelmenge = dgMeta?.hoechstmenge != null && anzahl > dgMeta.hoechstmenge;
-  const ohneAnspruch = hasDgMismatch || alterErfuellt === false
-    || (ueberRegelmenge && (alterErfuellt === null || zweitFehlt));
 
   if (ohneAnspruch) {
     // Ohne passende Diagnosegruppe greift die LHB/BVB-Ausnahme nicht (HeilM-RL § 7 Abs. 5 / § 8 Abs. 2 S. 1):
@@ -102,22 +94,27 @@ export function validateLhbBvb(rezept) {
         msg: 'Anzahl der Behandlungseinheiten fehlt.',
         field: 'anzahl_einheiten'
       });
-    } else if (ueberRegelmenge && alterErfuellt === false && !hasDgMismatch) {
+    } else if (dgMeta && ueberRegelmenge && alterErfuellt === false && !hasDgMismatch) {
       // Das Alterskriterium ist als einziger Teil des Hinweises bindend und aus dem Geburtsdatum
       // berechenbar (HeilM-RL § 7 Abs. 7 S. 2–3, maßgeblich ist der Ausstellungstag).
       warnings.push({
         code: 'LHB_BVB_ALTER',
-        msg: `${rezept.icd10} gilt nur unter der Altersbedingung „${entry.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${dgMeta.hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
+        msg: mengendeckel
+          ? ueberHoechstmengeText(String(rezept.diagnosegruppe), dgMeta.hoechstmenge, anzahl, `Langfristiger oder besonderer Bedarf gilt bei ${rezept.icd10} nur „${entry.hinweis}“, das war am Ausstellungstag nicht erfüllt.`)
+          : `${rezept.icd10} gilt nur unter der Altersbedingung „${entry.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${dgMeta.hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
         field: 'anzahl_einheiten',
         max_allowed: dgMeta.hoechstmenge,
         regulation: 'HeilM-RL § 7 Abs. 7 S. 2–3'
       });
     } else if (dgMeta?.hoechstmenge != null && anzahl > dgMeta.hoechstmenge) {
+      const grund = hasDgMismatch
+        ? 'Bei nicht passender Diagnosegruppe greift die LHB/BVB-Ausnahme nicht.'
+        : 'Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
       warnings.push({
         code: 'OVER_HOECHSTMENGE',
-        msg: `Für Diagnosegruppe ${rezept.diagnosegruppe} liegt die Regelhöchstmenge bei ${dgMeta.hoechstmenge} Behandlungseinheiten je Verordnung (angegeben: ${anzahl}). ${hasDgMismatch
-          ? 'Bei nicht passender Diagnosegruppe greift die LHB/BVB-Ausnahme nicht.'
-          : 'Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.'}`,
+        msg: mengendeckel
+          ? ueberHoechstmengeText(String(rezept.diagnosegruppe), dgMeta.hoechstmenge, anzahl, grund)
+          : `Für Diagnosegruppe ${rezept.diagnosegruppe} liegt die Regelhöchstmenge bei ${dgMeta.hoechstmenge} Behandlungseinheiten je Verordnung (angegeben: ${anzahl}). ${grund}`,
         field: 'anzahl_einheiten',
         max_allowed: dgMeta.hoechstmenge,
         requested: anzahl,
@@ -128,11 +125,15 @@ export function validateLhbBvb(rezept) {
   } else {
     const grenze = lhbGrenze(rezept.diagnosegruppe, dgMeta, rezept.frequenz, anzahl);
     maxSessions = grenze.max;
+    // Ohne Kreuz ginge Verordnungsart 03 statt 04 an die Kasse, und über der Höchstmenge weist sie die Datei ab.
+    const kreuzText = mengendeckel && ueberRegelmenge && !rezept.is_lhb_bvb
+      ? `Mehr als ${dgMeta?.hoechstmenge} Einheiten gehen nur bei langfristigem oder besonderem Bedarf. ${rezept.icd10} steht auf der Diagnoseliste: bitte „LHB/BVB“ ankreuzen.` : '';
 
     if (grenze.ueber) {
       warnings.push({
         code: 'OVER_12_WEEKS_HEURISTIC',
-        msg: grenze.text,
+        msg: kreuzText ? `${grenze.text} ${kreuzText}` : grenze.text,
+        ...(kreuzText ? { kreuz_fehlt: true } : {}),
         field: grenze.feld,
         heuristic_max: maxSessions,
         regulation: 'HeilM-RL § 7 Abs. 6 S. 3–4'
@@ -143,6 +144,8 @@ export function validateLhbBvb(rezept) {
         msg: 'Anzahl der Behandlungseinheiten fehlt.',
         field: 'anzahl_einheiten'
       });
+    } else if (kreuzText) {
+      warnings.push({ code: 'LHB_KREUZ_FEHLT', msg: kreuzText, field: 'is_lhb_bvb', regulation: 'HeilM-RL § 7 Abs. 6 und 7' });
     }
   }
 

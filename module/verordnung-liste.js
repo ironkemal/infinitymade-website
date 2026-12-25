@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225m1';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225s46';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -15,15 +15,15 @@ import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225m1'
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261225m1';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261225m1';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261225s46';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261225s46';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261225m1';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261225m1';
+import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261225s46';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261225s46';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.
@@ -276,6 +276,7 @@ function zeigeDetail() {
     rolle: _ctx.rolle,
     apiBase: _ctx.apiBase,
     mitNotizen: _ctx.mitNotizen,
+    toast: _ctx.toast,
     frage: _ctx.frage || null,   // F12: Rückfrage im Therapiebericht
     bearbeitbar: true,           // in der Patientenakte bleibt es bei der Leseansicht — es gibt nur EIN Exemplar der Maske
   });

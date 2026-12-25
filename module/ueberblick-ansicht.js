@@ -35,8 +35,8 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261225m1';
-import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261214c1';
+} from './ueberblick-listen.js?v=20261225s46';
+import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261225s46';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';

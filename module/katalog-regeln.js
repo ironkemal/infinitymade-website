@@ -5,6 +5,33 @@
 // ändern, danach `node tools/ergo-regeln-erzeugen.mjs`.
 
 export const BLANKO_ERGO_MELDUNG = 'Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.';
+export const BLANKO_LOGO_MELDUNG = 'Für Logopädie gibt es keinen Blankovertrag, bitte eine Verordnung mit Heilmittel und Menge anfordern.';
+
+/**
+ * @typedef {object} Bereichsregeln
+ * @property {boolean} mengendeckel      höchstens die zulässige Menge planen und abrechnen
+ * @property {boolean} mengeBestaetigen  Klärung zur Menge lässt sich mit „Höchstens X abrechnen“ schließen
+ * @property {boolean} pauseNurWarnung   Pause über 14 Tage ohne Kürzel hält die Abrechnung nicht an
+ * @property {boolean} gueltigkeitAbAusstellung  7 oder 9 Monate ab Ausstellung statt der 90-Tage-Warnung
+ * @property {boolean} vertragsHinweise  Hinweise auf „Kostenerstattung“ und eine zweite Verordnung derselben Gruppe
+ */
+/** @type {Readonly<Bereichsregeln>} */
+const STANDARDREGELN = Object.freeze({ mengendeckel: false, mengeBestaetigen: false, pauseNurWarnung: false, gueltigkeitAbAusstellung: false, vertragsHinweise: false });
+/** @type {Readonly<Record<string, Readonly<Bereichsregeln>>>} */
+const ABWEICHENDE_REGELN = Object.freeze({
+  // Vertrag nach § 125 SGB V Logopädie: § 7 (5), Anlage 3a f) und o).
+  logopaedie: Object.freeze({ mengendeckel: true, mengeBestaetigen: true, pauseNurWarnung: true, gueltigkeitAbAusstellung: true, vertragsHinweise: true }),
+});
+
+/**
+ * Der EINE Schalter je Fachbereich. Wer hier nicht steht, verhält sich wie bisher.
+ * @param {unknown} sektor  Sektorschlüssel: `FACHBEREICHE[…].sektor` (Server) oder `bereichSchluessel()` (Browser)
+ * @returns {Readonly<Bereichsregeln>}
+ */
+export function bereichsRegeln(sektor) {
+  const s = String(sektor ?? '');
+  return Object.prototype.hasOwnProperty.call(ABWEICHENDE_REGELN, s) ? ABWEICHENDE_REGELN[s] : STANDARDREGELN;
+}
 
 const LHB_WOCHEN = 12;
 
@@ -249,7 +276,8 @@ const inZwoelfWochen = (/** @type {number} */ jeWoche) => Math.ceil(Number((LHB_
  * @param {Record<string, any> | null | undefined} meta  Katalogeintrag der Diagnosegruppe
  * @param {string | null | undefined} frequenz  der Verordnung
  * @param {number} anzahl  verordnete Einheiten
- * @returns {{ max: number | null, ueber: boolean, text: string, feld: 'anzahl_einheiten' | 'frequenz' }}  `max` ist null, wenn nachgefragt wird
+ * @returns {{ max: number | null, grenze: number | null, ueber: boolean, text: string, feld: 'anzahl_einheiten' | 'frequenz' }}
+ *   `max` ist null, wenn nachgefragt wird; `grenze` ist die Zahl, bis zu der ohne Nachfrage abgerechnet werden darf
  */
 export function lhbGrenze(dg, meta, frequenz, anzahl) {
   const leer = !text(frequenz);
@@ -261,6 +289,7 @@ export function lhbGrenze(dg, meta, frequenz, anzahl) {
   const ueber = grenze !== null && anzahl > grenze;
   return {
     max: ueber && lesung?.taeglich ? null : gerechnet,
+    grenze,
     ueber,
     text: zwoelfWochenText({ anzahl, leer, lesung, gerechnet }),
     feld: lesung && !leer && !lesung.taeglich ? 'anzahl_einheiten' : 'frequenz',
@@ -285,6 +314,135 @@ function zwoelfWochenText({ anzahl, leer, lesung, gerechnet }) {
   const passen = inZwoelfWochen(wert);
   const jeWoche = wert === 1 ? 'einer Behandlung pro Woche' : Number.isInteger(wert) ? `bis zu ${wert} Behandlungen pro Woche` : 'dieser Frequenz';
   return `Von ${anzahl} verordneten Einheiten sind höchstens ${gerechnet} abrechenbar, bei ${jeWoche} passen ${passen} in 12 Wochen.${passen === gerechnet ? '' : ` ${gerechnet} ist die Höchstmenge der Diagnosegruppe.`} ${GUELTIG}`;
+}
+
+/**
+ * Greift die LHB/BVB-Ausnahme für diese Verordnung? Diagnosegruppe und Alter müssen passen; fehlt ein Beleg
+ * (Geburtsdatum, zweiter ICD-10-Code), greift sie über der Regel-Höchstmenge nicht.
+ * @param {Record<string, any>} eintrag  der Diagnoseliste
+ * @param {{ diagnosegruppe?: string | null, icd10?: unknown, icd10_2?: unknown, patient_geburtsdatum?: string | null, ausstellungsdatum?: string | null }} rezept
+ * @param {number | null | undefined} hoechstmenge
+ * @param {number} anzahl
+ */
+export function lhbAnspruch(eintrag, rezept, hoechstmenge, anzahl) {
+  const dg = rezept.diagnosegruppe;
+  // Untergruppen wie „DF-a“ zählen zur Gruppe der Liste.
+  const dgPasst = !dg || eintrag.diagnosegruppen.includes(dg) || lhbDgPasst(eintrag.diagnosegruppen, dg);
+  const alterErfuellt = altersgrenze(eintrag.hinweis)
+    ? altersKriteriumErfuellt(eintrag.hinweis, rezept.patient_geburtsdatum, rezept.ausstellungsdatum) : true;
+  const zweitFehlt = zweiterIcdFehlt(eintrag, rezept);
+  const ueberRegelmenge = hoechstmenge != null && anzahl > hoechstmenge;
+  const besteht = dgPasst && alterErfuellt !== false && !(ueberRegelmenge && (alterErfuellt === null || zweitFehlt));
+  return { dgPasst, alterErfuellt, zweitFehlt, ueberRegelmenge, besteht };
+}
+
+/**
+ * Verordnete Einheiten je Zeile; ohne Zeilen mit Einheiten die Gesamtzahl.
+ * @param {{ anzahl_einheiten?: unknown, heilmittel_items?: any }} rezept
+ * @returns {number[]}
+ */
+export function verordneteZeilen(rezept) {
+  const items = Array.isArray(rezept.heilmittel_items) ? rezept.heilmittel_items : [];
+  return items.some(it => it?.einheiten != null)
+    ? items.map(it => Number(it?.einheiten) || 0)
+    : [Number(rezept.anzahl_einheiten) || 0];
+}
+
+/**
+ * Welche Grenze gilt für so viele Einheiten? Einzige Stelle, an der sich entscheidet, ob die Höchstmenge der
+ * Diagnosegruppe oder die Menge für 12 Wochen zählt. Zuerst benutzt: `zulaessigeMenge` und billing/codes/ergo-hoechstmenge.js.
+ * @param {{ diagnosegruppe?: string | null, icd10?: unknown, icd10_2?: unknown, frequenz?: string | null, patient_geburtsdatum?: string | null, ausstellungsdatum?: string | null }} rezept
+ * @param {Record<string, any> | null | undefined} gruppe  Katalogeintrag
+ * @param {Record<string, any> | null | undefined} eintrag  der Diagnoseliste
+ * @param {number} anzahl
+ * @param {boolean} [mitKreuz]  LHB/BVB auch ohne Beleg aus der Diagnoseliste annehmen
+ * @returns {{ lhb: boolean, grenze: number | null, max: number | null }}  `max` ist null, wenn nachgefragt wird (siehe `lhbGrenze`)
+ */
+export function mengenGrenze(rezept, gruppe, eintrag, anzahl, mitKreuz = false) {
+  const lhb = !!gruppe && (mitKreuz || (!!eintrag && lhbAnspruch(eintrag, rezept, gruppe.hoechstmenge, anzahl).besteht));
+  if (lhb) {
+    const { grenze, max } = lhbGrenze(rezept.diagnosegruppe, gruppe, rezept.frequenz, anzahl);
+    return { lhb, grenze, max };
+  }
+  const regelmenge = gruppe?.hoechstmenge ?? null;
+  return { lhb, grenze: regelmenge, max: regelmenge };
+}
+
+/**
+ * Zulässige Menge einer Verordnung: so viele Einheiten dürfen erbracht und abgerechnet werden (Anlage 3a f).
+ * EINE Regel für Planung, Serie, Abschluss, Zuzahlung und Kassendatei. Die Verordnung selbst bleibt, wie sie ist.
+ * Bei langfristigem oder besonderem Bedarf gilt `lhbGrenze`, sonst die Höchstmenge der Diagnosegruppe.
+ * @param {{ diagnosegruppe?: string | null, icd10?: unknown, icd10_2?: unknown, frequenz?: string | null, anzahl_einheiten?: unknown, heilmittel_items?: any, patient_geburtsdatum?: string | null, ausstellungsdatum?: string | null }} rezept
+ * @param {Record<string, any> | null | undefined} gruppe  Katalogeintrag; unbekannt heißt: kein geratener Deckel
+ * @param {Record<string, any> | null | undefined} eintrag  der Diagnoseliste
+ * @returns {{ verordnet: number, zulaessig: number, grenze: number | null, ueber: boolean, lhb: boolean, zeilen: number[] }}
+ */
+export function zulaessigeMenge(rezept, gruppe, eintrag) {
+  const jeZeile = verordneteZeilen(rezept);
+  const verordnet = jeZeile.reduce((a, b) => a + b, 0);
+  const { lhb, grenze } = mengenGrenze(rezept, gruppe, eintrag, verordnet);
+  const zulaessig = grenze === null ? verordnet : Math.min(verordnet, grenze);
+  return { verordnet, zulaessig, grenze, ueber: verordnet > zulaessig, lhb, zeilen: verteileMenge(jeZeile, zulaessig) };
+}
+
+/**
+ * Meldung über der Höchstmenge, wenn der Deckel gilt (`bereichsRegeln().mengendeckel`). Server und Browser.
+ * @param {string} dg @param {number} max @param {number} anzahl
+ * @param {string} [grund] warum die LHB/BVB-Ausnahme nicht greift
+ */
+export function ueberHoechstmengeText(dg, max, anzahl, grund = '') {
+  return `Von ${anzahl} verordneten Einheiten sind höchstens ${max} abrechenbar. ${max} ist die Höchstmenge der Diagnosegruppe ${dg}. `
+    + `${grund ? `${grund} ` : ''}Die Verordnung bleibt gültig und muss nicht geändert werden. Bitte die Arztpraxis über die Überschreitung informieren.`;
+}
+
+/**
+ * Menge auf mehrere Zeilen verteilen: Verhältnis der verordneten Mengen abrunden, Rest nach größtem
+ * Nachkommaanteil, bei Gleichstand die erste Zeile (plan-gkv302.md 22.2). Für Logopädie nicht belegt, Auslegung
+ * nach dem Vorbild von Physio und Ergo.
+ * @param {number[]} jeZeile @param {number} max
+ * @returns {number[]}
+ */
+export function verteileMenge(jeZeile, max) {
+  const summe = jeZeile.reduce((a, b) => a + b, 0);
+  if (summe <= max) return [...jeZeile];
+  // Ganzzahlig gerechnet: 6 × 10 / 14 hat den Rest 60 mod 14, ohne Rundungsfehler.
+  const ab = jeZeile.map(n => Math.floor((n * max) / summe));
+  let rest = max - ab.reduce((a, b) => a + b, 0);
+  const reihenfolge = jeZeile.map((n, i) => ({ i, bruch: (n * max) % summe })).sort((a, b) => b.bruch - a.bruch || a.i - b.i);
+  for (const { i } of reihenfolge) if (rest > 0) { ab[i]++; rest--; }
+  return ab;
+}
+
+/**
+ * Darf die Praxis so aufteilen? Je Zeile nur ab- oder aufgerundet, Summe genau die zulässige Menge.
+ * @param {number[]} jeZeile @param {number} max @param {unknown} wunsch
+ * @returns {wunsch is number[]}
+ */
+export function aufteilungErlaubt(jeZeile, max, wunsch) {
+  const summe = jeZeile.reduce((a, b) => a + b, 0);
+  if (!Array.isArray(wunsch) || wunsch.length !== jeZeile.length || !wunsch.every(Number.isInteger)) return false;
+  const ziel = Math.min(summe, max);
+  return wunsch.reduce((a, b) => a + b, 0) === ziel
+    && wunsch.every((w, i) => w >= Math.floor((jeZeile[i] * ziel) / summe) && w <= Math.ceil((jeZeile[i] * ziel) / summe));
+}
+
+/**
+ * Letzter Tag, an dem Leistungen auf diese Verordnung erbracht werden dürfen: 7 Monate ab Ausstellung bis zu zehn
+ * verordneten Einheiten, darüber und bei langfristigem oder besonderem Bedarf 9 Monate (Vertrag § 7 (5)).
+ * Nur wo `bereichsRegeln().gueltigkeitAbAusstellung` gilt. Im Entlassmanagement gelten eigene Fristen: null.
+ * @param {{ ausstellungsdatum?: string | null, anzahl_einheiten?: unknown, heilmittel_items?: any, entlassmanagement?: boolean | null, is_lhb_bvb?: boolean | null }} rezept
+ * @param {boolean} [lhb]  Ergebnis von `zulaessigeMenge().lhb`
+ * @returns {string | null} JJJJ-MM-TT
+ */
+export function letzterGueltigerTag(rezept, lhb = false) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text(rezept.ausstellungsdatum));
+  if (!m || rezept.entlassmanagement === true) return null;
+  const summe = verordneteZeilen(rezept).reduce((a, b) => a + b, 0);
+  const monate = lhb || rezept.is_lhb_bvb || summe > 10 ? 9 : 7;
+  const [jahr, monat, tag] = [Number(m[1]), Number(m[2]) - 1 + monate, Number(m[3])];
+  // Gibt es den Tag im Zielmonat nicht, endet die Frist am Monatsletzten (§ 188 Abs. 3 BGB).
+  const letzter = new Date(Date.UTC(jahr, monat + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(jahr, monat, Math.min(tag, letzter))).toISOString().slice(0, 10);
 }
 
 /** @type {Record<string, string>} */
@@ -422,14 +580,16 @@ export function pruefeKatalog(dg, gruppe, angaben) {
 
   const items = Array.isArray(angaben.heilmittelItems) ? angaben.heilmittelItems.filter(Boolean) : [];
   const zeilen = heilmittelZeilen(angaben);
-  warnungen.push(...pruefeErgoPositionen(angaben));
+  // Ohne Heilmittelliste an der Gruppe (Logopädie) bleiben Frequenz, Leitsymptomatik und Menge zu prüfen.
+  const mitHeilmitteln = Array.isArray(gruppe.heilmittel_vorrangig);
+  if (mitHeilmitteln) warnungen.push(...pruefeErgoPositionen(angaben));
 
   /** @type {string[]} */
   const erlaubt = gruppe.heilmittel_vorrangig || [];
   const gemeldet = new Set();
   /** @type {(string | null)[]} */
   const arten = [];
-  for (const z of zeilen) {
+  for (const z of mitHeilmitteln ? zeilen : []) {
     if (!text(z.position) && !text(z.name)) continue;
     const art = heilmittelArt(z.position, z.name);
     arten.push(art);
@@ -458,7 +618,7 @@ export function pruefeKatalog(dg, gruppe, angaben) {
   // HeilM-RL § 40: Thermotherapie (Abs. 1) und temporäre Schiene (Abs. 2) gehören zur
   // motorisch-funktionellen (§ 36) oder sensomotorisch-perzeptiven Behandlung (§ 37).
   let thermo = false;
-  if (text(angaben.ergaenzendesHeilmittel) || text(angaben.ergaenzendPosition)) {
+  if (mitHeilmitteln && (text(angaben.ergaenzendesHeilmittel) || text(angaben.ergaenzendPosition))) {
     /** @type {string[]} */
     const ergaenzend = gruppe.heilmittel_ergaenzend || [];
     const art = heilmittelArt(angaben.ergaenzendPosition, angaben.ergaenzendesHeilmittel);

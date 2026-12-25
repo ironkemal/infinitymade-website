@@ -23,7 +23,8 @@
 //   }
 // }
 
-import { getDiagnosegruppe, getIcdDgRules } from './catalog.js';
+import { getDiagnosegruppe, getIcdDgRules, sektorDerGruppe } from './catalog.js';
+import { bereichsRegeln, ueberHoechstmengeText } from './katalogRules.js';
 import { checkIcdDg } from './icdDgRules.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
@@ -81,7 +82,9 @@ export function validateStandard(rezept) {
     // The licensed therapist must confirm whether a doctor-authorised exception (BVB/LHB) applies.
     warnings.push({
       code: 'OVER_HOECHSTMENGE',
-      msg: `Für Diagnosegruppe ${dg} liegt die Regelhöchstmenge bei ${maxSessions} Behandlungseinheiten je Verordnung (angegeben: ${anzahl}). Bitte prüfen Sie, ob ein ärztlich genehmigter Ausnahmefall (BVB/LHB) vorliegt. Die therapeutische Entscheidung obliegt dem behandelnden Therapeuten.`,
+      msg: bereichsRegeln(sektorDerGruppe(dg)).mengendeckel
+        ? ueberHoechstmengeText(String(dg), maxSessions, anzahl)
+        : `Für Diagnosegruppe ${dg} liegt die Regelhöchstmenge bei ${maxSessions} Behandlungseinheiten je Verordnung (angegeben: ${anzahl}). Bitte prüfen Sie, ob ein ärztlich genehmigter Ausnahmefall (BVB/LHB) vorliegt. Die therapeutische Entscheidung obliegt dem behandelnden Therapeuten.`,
       field: 'anzahl_einheiten',
       max_allowed: maxSessions,
       requested: anzahl,

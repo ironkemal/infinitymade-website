@@ -65,7 +65,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
-import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt, standVeraltet } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -77,6 +77,8 @@ import { startWarnungen } from './lib/start-pruefungen.js';
 import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
+import { itemsMitDeckel, itemsNachAenderung } from './lib/mengendeckel.js';
+import { bestaetigeMenge, mitGespeicherterBestaetigung } from './lib/mengen-klaerung.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
 import { erzeugeLizenzDienst, starteLizenzJob } from './merkez-istemci/lizenz.js';
 import { createLizenzRouter, lizenzAnzeige } from './routes/lizenz.js';
@@ -2695,9 +2697,13 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     // Auflösung braucht — siehe dortigen Dateikopf. ---
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept, await ersatzBereichLaden(supabase, { tenantId, rezept }));
-    const finalItems = itemsPruefung.items;
+    // Gespeichert wird wie verordnet; in der Logopädie kommt die zulässige Menge je Zeile dazu.
+    const finalItems = itemsMitDeckel({
+      ...rezept, ...artFelder, ...entlassFelder, heilmittel_items: itemsPruefung.items, heilmittel_position: heilmittelPosition,
+      anzahl_einheiten: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: dob,
+    }, therapieBereich, rezept.aufteilung);
     const finalAnzahl = itemsPruefung.summeEinheiten ?? (rezept.anzahl_einheiten ?? null);
-    const finalVorrangig = (finalItems && finalItems[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null;
+    const finalVorrangig = (itemsPruefung.items && itemsPruefung.items[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null;
 
     // --- Insert prescription row ---
     const { data: rx, error: rxErr } = await supabase
@@ -2790,6 +2796,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
       arzt_id: arztId,
       rezept_typ: rezeptTyp,
       status: entwurf ? 'parsed' : 'confirmed',
+      heilmittel_items: finalItems,
       entwurf_gruende: entwurfGruende,
       validation
     });
@@ -2858,19 +2865,12 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     if (!bestehend) return res.status(404).json({ error: 'Verordnung nicht gefunden' });
     if (bestehend.owner_id !== tenantId) return res.status(403).json({ error: 'Kein Zugriff' });
     // K-4 (#419): Optimistic Locking gegen stille Überschreibung aus parallelen Tabs.
-    if (expected_updated_at && bestehend.updated_at) {
-      const tSoll = Date.parse(String(expected_updated_at));
-      const tIst = Date.parse(String(bestehend.updated_at));
-      const abweichend = (Number.isFinite(tSoll) && Number.isFinite(tIst))
-        ? tSoll !== tIst
-        : String(expected_updated_at) !== String(bestehend.updated_at);
-      if (abweichend) {
-        return res.status(409).json({
-          code: 'KONFLIKT_VERALTET',
-          error: 'Diese Verordnung wurde zwischenzeitlich in einem anderen Tab geändert. Bitte neu laden und erneut prüfen.',
-          updated_at: bestehend.updated_at,
-        });
-      }
+    if (standVeraltet(expected_updated_at, bestehend.updated_at)) {
+      return res.status(409).json({
+        code: 'KONFLIKT_VERALTET',
+        error: 'Diese Verordnung wurde zwischenzeitlich in einem anderen Tab geändert. Bitte neu laden und erneut prüfen.',
+        updated_at: bestehend.updated_at,
+      });
     }
     let computed;
     try { computed = computedMitErfassung(null, req.body?.erfassung, bestehend.computed); }
@@ -2973,6 +2973,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     const ergoGesperrt = await ergoSperreBeimSpeichern(supabase, { tenantId, gespeichert: bestehend.therapie_bereich, vorher: bestehend, rezept: {
       heilmittel_position: heilmittelPosition, ergaenzend_position: ergaenzendPosition, is_blanko: !!rezept.is_blanko,
       heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
+      heilmittel: rezept.heilmittel, heilmittel_feld_text: rezept.heilmittel_feld_text, rezept_typ: rezept.rezept_typ,
+      rezeptart: artFelder.rezeptart ?? bestehend.rezeptart,
     } });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
 
@@ -2987,6 +2989,16 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       praxis_name:  arzt.praxis_name
     }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
     const arztId = arztResult.id;
+
+    const neuerStand = {
+      ...rezept, rezeptart: artFelder.rezeptart ?? bestehend.rezeptart, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: patient.geburtsdatum,
+      entlassmanagement: rezeptForValidator.entlassmanagement, heilmittel_position: heilmittelPosition,
+      anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? rezept.anzahl_einheiten,
+    };
+    Object.assign(patchItemsFelder, itemsNachAenderung({ rx: neuerStand, bereich: bestehend.therapie_bereich || rezept.therapiebereich,
+      gesendet: patchItemsFelder.heilmittel_items, gespeichert: bestehend.heilmittel_items, wunsch: rezept.aufteilung }));
+    validation = await mitGespeicherterBestaetigung(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, validation,
+      rx: { ...neuerStand, heilmittel_items: patchItemsFelder.heilmittel_items } });
 
     const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
     const status = entwurf ? 'parsed' : (bestehend.status === 'parsed' ? 'confirmed' : bestehend.status);
@@ -3078,12 +3090,27 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       arzt_id: arztId,
       status,
       updated_at: patch.updated_at,
+      ...('heilmittel_items' in patchItemsFelder ? { heilmittel_items: patchItemsFelder.heilmittel_items } : {}),
       entwurf_gruende: entwurfGruende,
       validation
     });
   } catch (err) {
     console.error('[rezept/update]', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Logopädie: Klärung „mehr verordnet als zulässig“ schließen. Regeln und Ablage: lib/mengen-klaerung.js.
+app.post('/api/rezept/:id/menge-bestaetigen', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await bestaetigeMenge(supabase, {
+      tenantId: req.auth.tenantId, userId: req.auth.userId, id: req.params.id, arztInformiertAm: req.body?.arzt_informiert_am ?? null,
+      erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
+    });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/menge-bestaetigen]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Die Bestätigung konnte nicht gespeichert werden.' });
   }
 });
 

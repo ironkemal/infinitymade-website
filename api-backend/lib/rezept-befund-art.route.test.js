@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
-  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
+  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
+import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
+import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
@@ -27,7 +29,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     let operation = 'select';
     /** @type {any} */
     const chain = {
-      select() { return chain; }, eq() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; },
+      select() { return chain; }, eq() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; }, order() { return chain; },
       ilike() { return chain; }, single() { return chain; }, maybeSingle() { return chain; },
       insert(/** @type {any} */ v) { operation = 'insert'; if (table === 'prescriptions') geschrieben.push(v); if (table === 'prescription_validations') protokoll = v; return chain; },
       update(/** @type {any} */ v) { operation = 'update'; if (table === 'prescriptions') geschrieben.push(v); return chain; },
@@ -37,6 +39,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
         let antwort = data;
         if (table === 'prescriptions' && operation === 'select') antwort = { id: 'synthetic', owner_id: 'tenant', status: 'parsed' };
         else if (table === 'prescriptions' && operation === 'update') antwort = [data];
+        else if (table === 'prescription_validations' && operation === 'select') antwort = null;
         return Promise.resolve({ data: antwort, error: null }).then(ok, nein);
       },
     };
@@ -46,7 +49,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, validateRezept: validator,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
     console: { error: (/** @type {unknown[]} */ ...a) => assert.fail(String(a[1] ?? a[0])) },
@@ -119,16 +122,23 @@ const PODO = { therapiebereich: 'podo', heilmittel: 'Nagelspangenbehandlung', ic
 const FAELLE = [
   ['R13.0+SC, 60 Jahre, 30 Einheiten', R13, { geburtsdatum: ALT_60 }, 'parsed', ['LHB_BVB_ALTER']],
   ['R13.0+SC, 60 Jahre, 10 Einheiten', { ...R13, anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 }, 'confirmed', []],
-  ['R13.0+SC, 80 Jahre, 30 Einheiten', R13, { geburtsdatum: ALT_80 }, 'confirmed', []],
+  ['R13.0+SC, 80 Jahre, 30 Einheiten, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: ALT_80 }, 'confirmed', []],
   ['R13.0+SC, Tag vor dem 70. Geburtstag', R13, { geburtsdatum: '1956-11-03' }, 'parsed', ['LHB_BVB_ALTER']],
-  ['R13.0+SC, am 70. Geburtstag', R13, { geburtsdatum: '1956-11-02' }, 'confirmed', []],
-  ['R13.0+SC, Tag nach dem 70. Geburtstag', R13, { geburtsdatum: '1956-11-01' }, 'confirmed', []],
-  ['F80.1+SP1, 6 Jahre, 30 Einheiten', F80, { geburtsdatum: KIND_6 }, 'confirmed', []],
+  ['R13.0+SC, am 70. Geburtstag, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: '1956-11-02' }, 'confirmed', []],
+  ['R13.0+SC, Tag nach dem 70. Geburtstag, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: '1956-11-01' }, 'confirmed', []],
+  ['F80.1+SP1, 6 Jahre, 30 Einheiten, Kreuz', { ...F80, is_lhb_bvb: true }, { geburtsdatum: KIND_6 }, 'confirmed', []],
   ['F80.1+SP1, 13 Jahre, 30 Einheiten', F80, { geburtsdatum: KIND_13 }, 'parsed', ['LHB_BVB_ALTER']],
   ['F80.1+SP1, 13 Jahre, 10 Einheiten', { ...F80, anzahl_einheiten: 10 }, { geburtsdatum: KIND_13 }, 'confirmed', []],
-  ['F80.1+SP1, Tag vor dem 12. Geburtstag', F80, { geburtsdatum: '2014-11-03' }, 'confirmed', []],
+  ['F80.1+SP1, Tag vor dem 12. Geburtstag, Kreuz', { ...F80, is_lhb_bvb: true }, { geburtsdatum: '2014-11-03' }, 'confirmed', []],
   ['F80.1+SP1, am 12. Geburtstag', F80, { geburtsdatum: '2014-11-02' }, 'parsed', ['LHB_BVB_ALTER']],
   ['F80.1+SP1, Tag nach dem 12. Geburtstag', F80, { geburtsdatum: '2014-11-01' }, 'parsed', ['LHB_BVB_ALTER']],
+  // Ohne Kreuz ginge Verordnungsart 03 statt 04 an die Kasse (S4S5 Punkt 8).
+  ['R13.0+SC, 80 Jahre, 30 Einheiten, Kreuz fehlt', R13, { geburtsdatum: ALT_80 }, 'parsed', ['LHB_KREUZ_FEHLT']],
+  ['R13.0+SC, 80 Jahre, 10 Einheiten, Kreuz fehlt', { ...R13, anzahl_einheiten: 10 }, { geburtsdatum: ALT_80 }, 'confirmed', []],
+  ['F80.1+SP1, 6 Jahre, 30 Einheiten, Kreuz fehlt', F80, { geburtsdatum: KIND_6 }, 'parsed', ['LHB_KREUZ_FEHLT']],
+  ['F80.1+SP1, 6 Jahre, 40 Einheiten, Kreuz fehlt', { ...F80, anzahl_einheiten: 40 }, { geburtsdatum: KIND_6 }, 'parsed', ['OVER_12_WEEKS_HEURISTIC']],
+  ['Kreuz, Diagnose nicht auf der Liste', { ...R13, icd10: 'R47.0', diagnosegruppe: 'SP5', is_lhb_bvb: true }, { geburtsdatum: ALT_60 }, 'parsed', ['OVER_HOECHSTMENGE', 'NOT_ON_LHB_BVB_LIST']],
+  ['Kreuz, Diagnose nicht auf der Liste, 10 Einheiten', { ...R13, icd10: 'R47.0', diagnosegruppe: 'SP5', is_lhb_bvb: true, anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 }, 'parsed', ['NOT_ON_LHB_BVB_LIST']],
   ['Geburtsdatum fehlt, über Höchstmenge', F80, { geburtsdatum: null }, 'parsed', ['OVER_HOECHSTMENGE']],
   ['Geburtsdatum fehlt, 10 Einheiten', { ...F80, anzahl_einheiten: 10 }, { geburtsdatum: null }, 'confirmed', []],
   ['LHB-Kreuz trotz falschem Alter', { ...F80, anzahl_einheiten: 10, is_lhb_bvb: true }, { geburtsdatum: KIND_13 }, 'parsed', ['LHB_BVB_HINWEIS']],

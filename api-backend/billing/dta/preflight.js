@@ -33,6 +33,8 @@ import { isValidTwoDecimalPrecision } from './builder.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
 import { hasKvnrChecksum, isDtaDecimal } from './strict-fields.js';
 import { DIAGNOSEGRUPPEN } from '../../ai/catalogs/rezept-optionen.js';
+import { bereichsRegeln } from '../../ai/validators/katalogRules.js';
+import { FACHBEREICHE, fachbereichAusAbrechnungscode } from '../codes/fachbereich.js';
 
 const DIAGNOSEGRUPPEN_KODE_SET = new Set(/** @type {readonly string[]} */ (DIAGNOSEGRUPPEN));
 
@@ -893,6 +895,8 @@ export function preflight(input) {
       const istPodo = ['71', '72'].includes(String(p.tarif?.abrechnungscode || ''));
       const istPhysio = ['21', '22'].includes(String(p.tarif?.abrechnungscode || ''));
       const maxPause = istPodo ? 84 : 14;
+      const kanon = fachbereichAusAbrechnungscode(p.tarif?.abrechnungscode);
+      const pauseNurWarnung = !!kanon && bereichsRegeln(FACHBEREICHE[kanon].sektor).pauseNurWarnung;
       if (p.sessions.length > 1) {
         const sorted = [...p.sessions].sort((a, b) => {
           const da = parseDate(a.datumLeistung);
@@ -905,14 +909,16 @@ export function preflight(input) {
           if (prevD && currD) {
             const diffTime = currD.getTime() - prevD.getTime();
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            // §125-Vertrag §7(3a): documented T/K/F exceptions apply only
-            // to Physiotherapie; neither free text nor a client approval flag suffices.
-            const pauseBelegt = istPhysio && Array.isArray(p.verordnung?.unterbrechungen)
+            // §125-Vertrag §7(3a) Physiotherapie; Logopädie nur für die Warnung unten. Ergo und Podologie: kein Kürzel.
+            // Neither free text nor a client approval flag suffices.
+            const pauseBelegt = (istPhysio || pauseNurWarnung) && Array.isArray(p.verordnung?.unterbrechungen)
               && p.verordnung.unterbrechungen.some(n => n?.von === sorted[k - 1].datumLeistung
                 && n?.bis === sorted[k].datumLeistung && ['T', 'K', 'F'].includes(/** @type {string} */ (n.grund))
                 && n.dokumentiert === true);
             if (diffDays > maxPause && !pauseBelegt) {
-              E(errors, 'S:01010', `${at}.sessions`, istPodo
+              if (pauseNurWarnung) W(warnings, 'S:01010', `${at}.sessions`,
+                `Pause von ${diffDays} Tagen zwischen ${sorted[k - 1].datumLeistung} und ${sorted[k].datumLeistung}. Bitte den Grund (Ferien, Krankheit oder Therapie) in der Akte festhalten. Gab es keinen Grund, ist die Verordnung ungültig und es braucht eine neue.`);
+              else E(errors, 'S:01010', `${at}.sessions`, istPodo
                 ? `Behandlungspause von ${diffDays} Tagen zwischen ${sorted[k - 1].datumLeistung} und ${sorted[k].datumLeistung} — nach mehr als 12 Kalenderwochen ist die Verordnung ungültig (Podologie-Vertrag § 7 Abs. 7). Spätere Behandlungen gehören auf eine neue Verordnung.`
                 : `Unzulässige Behandlungsunterbrechung von ${diffDays} Tagen zwischen den Sitzungen vom ${sorted[k - 1].datumLeistung} und ${sorted[k].datumLeistung} (maximal 14 Tage erlaubt)`);
             }

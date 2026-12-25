@@ -4,9 +4,10 @@
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
-import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225m1';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261225s46';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -260,11 +261,10 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
     const gestartet = rx?.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : (rxId && erbracht?.get(rxId)) || null;
 
     if (!gestartet && rx?.ausstellungsdatum) {
-      const fristIso = behandlungsbeginnFrist(String(rx.ausstellungsdatum).slice(0, 10), dringend);
+      const { frist: fristIso, tage: gesamtTage, nachEntlassung } = beginnFrist({ ...rx, ausstellungsdatum: String(rx.ausstellungsdatum).slice(0, 10) });
       if (fristIso) {
         const diff = tageDifferenzIso(heuteIso, fristIso);
         if (diff !== null && diff <= 28) {
-          const gesamtTage = dringend ? BEHANDLUNGSBEGINN_TAGE.dringend : BEHANDLUNGSBEGINN_TAGE.normal;
           const verstrichen = Math.max(0, gesamtTage - diff);
           const fortschrittProzent = Math.min(100, Math.max(6, Math.round((verstrichen / gesamtTage) * 100)));
           const kategorie = diff < 0 ? 'ueberfaellig' : diff <= 7 ? 'bald' : 'geplant';
@@ -298,7 +298,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
               stichtagDe: datumDe(fristIso, '—'),
               tageDiff: diff,
               fristLabel,
-              artLabel: dringend ? '14-Tage-Beginnfrist' : 'Behandlungsbeginn',
+              artLabel: nachEntlassung ? '7 Tage nach Entlassung' : dringend ? '14-Tage-Beginnfrist' : 'Behandlungsbeginn',
               kontextMeta,
               fortschrittProzent,
               anzahl: 1,
@@ -309,14 +309,16 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
     }
 
     if (gestartet) {
-      const frist9m = addiereTageIso(gestartet, 274);
+      // Logopädie: 7 oder 9 Monate ab Ausstellung statt 274 Tage ab Beginn. Nur Warnung, frühere Termine bleiben abrechenbar.
+      const abAusstellung = regelnDerVerordnung(rx).gueltigkeitAbAusstellung;
+      const frist9m = abAusstellung ? gueltigBis(rx) : addiereTageIso(gestartet, 274);
       if (frist9m) {
         const diff = tageDifferenzIso(heuteIso, frist9m);
         if (diff !== null && diff <= 60) {
           const verstrichen = Math.max(0, 274 - diff);
           const fortschrittProzent = Math.min(100, Math.max(10, Math.round((verstrichen / 274) * 100)));
-          const kategorie = diff <= 0 ? 'ueberfaellig' : 'abrechnung';
-          const schwere = diff <= 0 ? 'danger' : diff <= 14 ? 'warning' : 'neutral';
+          const kategorie = diff <= 0 && !abAusstellung ? 'ueberfaellig' : 'abrechnung';
+          const schwere = diff <= 0 && !abAusstellung ? 'danger' : diff <= 14 ? 'warning' : 'neutral';
           const fristLabel = diff < 0
             ? (Math.abs(diff) === 1 ? 'Seit 1 Tag abgelaufen' : `Seit ${Math.abs(diff)} Tagen abgelaufen`)
             : diff === 0
@@ -346,7 +348,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
               stichtagDe: datumDe(frist9m, '—'),
               tageDiff: diff,
               fristLabel,
-              artLabel: 'Abrechnungsfrist (9 Mon.)',
+              artLabel: abAusstellung ? 'Gültigkeit der Verordnung' : 'Abrechnungsfrist (9 Mon.)',
               kontextMeta,
               fortschrittProzent,
               anzahl: 1,
@@ -841,7 +843,8 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       : 0;
     const sollEinheiten = rx.is_blanko
       ? 0
-      : (Number(rx.anzahl_einheiten) || Number(rx.vorrangig_einheiten) || itemEinheiten || 0);
+      : istGedeckelt(rx) ? rx.heilmittel_items.reduce((/** @type {number} */ n, /** @type {any} */ it) => n + (Number(zeilenMenge(it)) || 0), 0)
+        : (Number(rx.anzahl_einheiten) || Number(rx.vorrangig_einheiten) || itemEinheiten || 0);
     const offeneEinheiten = sollEinheiten > 0 ? Math.max(0, sollEinheiten - absolviert) : null;
     const istPodo = rx.therapie_bereich === 'podo';
 
@@ -850,7 +853,15 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
     // 1) 14-Tage-Unterbrechung (§ 16 Abs. 4 HeilM-RL) — bewusst NICHT für Podologie
     if (!istPodo && (offeneEinheiten === null || offeneEinheiten > 0) && letzterTag) {
       const tageSeit = tageDifferenzIso(letzterTag, heuteIso);
-      if (!naechsterTag && tageSeit !== null && tageSeit >= 14) {
+      const nurWarnung = regelnDerVerordnung(rx).pauseNurWarnung;   // Logopädie: Grund festhalten, kein Verlust der Verordnung
+      if (nurWarnung && !naechsterTag && tageSeit !== null && tageSeit >= 14) {
+        treffer = {
+          art: 'unterbrechung',
+          schwere: 'warning',
+          etikett: tageSeit > 14 ? 'Unterbrechung >14 T.' : 'Unterbrechung droht',
+          hinweis: tageSeit > 14 ? `Seit ${tageSeit} T. ohne Termin, Grund festhalten` : 'Heute ist der 14. Tag ohne Termin',
+        };
+      } else if (!naechsterTag && tageSeit !== null && tageSeit >= 14) {
         treffer = {
           art: 'unterbrechung',
           schwere: 'danger',
@@ -872,7 +883,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
             art: 'unterbrechung',
             schwere: 'warning',
             etikett: 'Lücke >14 T.',
-            hinweis: `${abstand} T. zwischen Terminen — Begründung nötig`,
+            hinweis: nurWarnung ? `${abstand} T. zwischen Terminen, Grund festhalten` : `${abstand} T. zwischen Terminen — Begründung nötig`,
           };
         }
       }

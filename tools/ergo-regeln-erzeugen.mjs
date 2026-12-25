@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Erzeugt aus den geprüften Quellen alles, was Server und Browser für die
- * Ergotherapie-Prüfung brauchen:
- *   - Abschnitt `ergo` in api-backend/ai/validators/diagnosegruppen.json
- *   - module/verordnung-regeln-ergo.js   (dieselben Daten für den Browser)
+ * Prüfung in Ergotherapie und Logopädie brauchen:
+ *   - Abschnitte `ergo` und `logo` in api-backend/ai/validators/diagnosegruppen.json
+ *   - module/verordnung-regeln-ergo.js, module/verordnung-regeln-logo.js   (dieselben Daten für den Browser)
  *   - module/lhb-bvb-liste.js            (LHB/BVB-Liste aus heilmittel-catalog.json)
  *   - module/katalog-regeln.js           (Kopie von katalogRules.js)
  *
  * Aufruf: node tools/ergo-regeln-erzeugen.mjs
- * Die Aktualität prüft module/verordnung-ergo.test.js.
+ * Die Aktualität prüfen module/verordnung-ergo.test.js und module/verordnung-logo.test.js.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -28,10 +28,25 @@ function art(name) {
 }
 const arten = namen => [...new Set(namen.map(art))];
 
+const QUELLE = 'tools/daten-seiten/daten/diagnosegruppen-geprueft.json';
+const gruppenDer = bereich => JSON.parse(lies(QUELLE)).gruppen.filter(g => g.bereich === bereich);
+/** „x“ ist die patientenindividuelle Leitsymptomatik (Feld d) und kein Katalogtext. */
+const leitsymptome = g => Object.fromEntries(g.leitsymptomatik.filter(l => l.buchstabe !== 'x').map(l => [l.buchstabe, l.text]));
+
+/** Logopädie: Heilmittel werden hier nicht je Gruppe geprüft, deshalb stehen keine im Eintrag. */
+function logoKatalog(server) {
+  return Object.fromEntries(gruppenDer('logo').map(g => [g.code, {
+    name: server[g.code]?.name ?? g.bezeichnung,
+    leitsymptomatik: leitsymptome(g),
+    hoechstmenge: g.hoechstmenge_je_vo,
+    orientierende_menge: g.orientierende_behandlungsmenge,
+    frequency_hint: server[g.code]?.frequency_hint ?? g.frequenzempfehlung,
+  }]));
+}
+
 function ergoKatalog(server) {
-  const quelle = JSON.parse(lies('tools/daten-seiten/daten/diagnosegruppen-geprueft.json'));
   const katalog = {};
-  for (const g of quelle.gruppen.filter(g => g.bereich === 'ergo')) {
+  for (const g of gruppenDer('ergo')) {
     const orient = g.orientierende_behandlungsmenge;
     // EN1 steht als Satz in der Quelle: „bis zu 40 …; bis zu 60 … bis zur Vollendung des 18. …“
     const staffel = typeof orient === 'string'
@@ -40,8 +55,7 @@ function ergoKatalog(server) {
     if (typeof orient === 'string' && !staffel) throw new Error(`Orientierende Menge ${g.code} nicht lesbar: ${orient}`);
     katalog[g.code] = {
       name: server[g.code]?.name ?? g.bezeichnung,
-      // „x“ ist die patientenindividuelle Leitsymptomatik (Feld d) und kein Katalogtext.
-      leitsymptomatik: Object.fromEntries(g.leitsymptomatik.filter(l => l.buchstabe !== 'x').map(l => [l.buchstabe, l.text])),
+      leitsymptomatik: leitsymptome(g),
       heilmittel_vorrangig: arten(g.heilmittel_vorrangig),
       heilmittel_ergaenzend: arten(g.heilmittel_ergaenzend),
       hoechstmenge: g.hoechstmenge_je_vo,
@@ -55,12 +69,12 @@ function ergoKatalog(server) {
   return katalog;
 }
 
-/** Nur den Abschnitt `ergo` ersetzen — der Rest der Datei ist von Hand gesetzt. */
-function mitErgoAbschnitt(json, katalog) {
-  const start = json.indexOf('\n  "ergo": {');
+/** Nur diesen Abschnitt ersetzen — der Rest der Datei ist von Hand gesetzt. */
+function mitAbschnitt(json, name, katalog) {
+  const start = json.indexOf(`\n  "${name}": {`);
   const ende = json.indexOf('\n  }', start + 1);
-  if (start < 0 || ende < 0) throw new Error('Abschnitt "ergo" nicht gefunden');
-  const block = JSON.stringify({ ergo: katalog }, null, 2).slice(1, -2);
+  if (start < 0 || ende < 0) throw new Error(`Abschnitt "${name}" nicht gefunden`);
+  const block = JSON.stringify({ [name]: katalog }, null, 2).slice(1, -2);
   return json.slice(0, start) + block + json.slice(ende + '\n  }'.length);
 }
 
@@ -107,11 +121,12 @@ export const LHB_LISTE = {
 /** @returns {Promise<Record<string, string>>} Pfad → Soll-Inhalt */
 export async function erzeuge() {
   const json = lies('api-backend/ai/validators/diagnosegruppen.json');
-  const katalog = ergoKatalog(JSON.parse(json).ergo);
+  const ergo = ergoKatalog(JSON.parse(json).ergo);
+  const logo = logoKatalog(JSON.parse(json).logo);
   return {
-    'api-backend/ai/validators/diagnosegruppen.json': mitErgoAbschnitt(json, katalog),
-    'module/verordnung-regeln-ergo.js': KOPF('tools/daten-seiten/daten/diagnosegruppen-geprueft.json')
-      + `export const ERGO_KATALOG = ${JSON.stringify(katalog, null, 2)};\n`,
+    'api-backend/ai/validators/diagnosegruppen.json': mitAbschnitt(mitAbschnitt(json, 'ergo', ergo), 'logo', logo),
+    'module/verordnung-regeln-ergo.js': KOPF(QUELLE) + `export const ERGO_KATALOG = ${JSON.stringify(ergo, null, 2)};\n`,
+    'module/verordnung-regeln-logo.js': KOPF(QUELLE) + `export const LOGO_KATALOG = ${JSON.stringify(logo, null, 2)};\n`,
     'module/lhb-bvb-liste.js': lhbListe(),
     'module/katalog-regeln.js': lies('api-backend/ai/validators/katalogRules.js'),
   };

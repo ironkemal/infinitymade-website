@@ -57,7 +57,7 @@
  */
 
 /**
- * @typedef {{ einheiten?: number | string | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput
+ * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput
  * @typedef {{
  *   heilmittel_items?: Array<HeilmittelItemInput | string> | null,
  *   anzahl_einheiten?: number | string | null,
@@ -139,6 +139,63 @@ export function istMehrfachItems(items) {
 }
 
 /**
+ * Wie viele Einheiten einer Zeile geplant werden dürfen: die verordneten, höchstens die zulässigen.
+ * `einheiten_zulaessig` setzt nur der Server (api-backend/lib/mengendeckel.js), heute nur in der Logopädie; die
+ * Kassenabrechnung rechnet den Deckel selbst neu und verlässt sich nicht auf dieses Feld.
+ * @param {HeilmittelItemInput | null | undefined} it
+ */
+export function zeilenMenge(it) {
+  const max = it?.einheiten_zulaessig;
+  return Number.isInteger(max) && Number(max) >= 0 ? Math.min(Number(it?.einheiten) || 0, Number(max)) : it?.einheiten;
+}
+
+/** Hat der Server eine zulässige Menge gesetzt? @param {RxTerminZielInput | null | undefined} rx */
+export function istGedeckelt(rx) {
+  return istMehrfachItems(rx?.heilmittel_items) && !!rx?.heilmittel_items?.some((it) => typeof it === 'object' && Number.isInteger(it?.einheiten_zulaessig));
+}
+
+/**
+ * Verordnung so, wie die Kasse sie bezahlt: Menge je Zeile höchstens die zulässige, dazu nur so viele erbrachte
+ * Sitzungen, die frühesten zuerst. Warum: Die Zuzahlung im Browser rechnete sonst 14 statt 10 Einheiten.
+ * Ohne Deckel kommt dieselbe Verordnung zurück. Zuerst benutzt: zuzahlung-rechnen.js `zuzahlungFuerRezept()`.
+ * @param {any} rx
+ * @returns {any}
+ */
+export function aufZulaessigeMenge(rx) {
+  if (!istGedeckelt(rx)) return rx;
+  const items = rx.heilmittel_items.map((/** @type {any} */ it) => ({ ...it, einheiten: Number(zeilenMenge(it)) || 0 }));
+  const frei = items.map((/** @type {any} */ it) => (it.doppelbehandlung ? Math.ceil(it.einheiten / 2) : it.einheiten));
+  const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s?.status === 'done')
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.done_at || '').localeCompare(String(b.done_at || '')))
+    .filter((/** @type {any} */ s) => frei[s.heilmittel_index ?? 0]-- > 0);
+  return {
+    ...rx, heilmittel_items: items, prescription_sessions: erbracht,
+    anzahl_einheiten: items.reduce((/** @type {number} */ a, /** @type {any} */ it) => a + it.einheiten, 0),
+  };
+}
+
+/**
+ * Aktive Sitzungen ohne die freien Zeilen über der zulässigen Menge. Solche Zeilen gibt es, wenn die Verordnung
+ * angelegt wurde, bevor der Deckel galt oder bevor die Menge sank; gelöscht wird nie. Ohne Deckel unverändert.
+ * Zuerst benutzt: Terminmaske (termin-verordnung.js), Seitenbereich im Kalender, Terminserie.
+ * @template {{ status?: string | null, booking_id?: string | null, heilmittel_index?: number | null, session_number?: number }} S
+ * @param {RxTerminZielInput | null | undefined} rx @param {S[]} aktive
+ * @returns {S[]}
+ */
+export function planbareSitzungen(rx, aktive) {
+  if (!istGedeckelt(rx)) return aktive;
+  const zeilen = rx?.heilmittel_items || [];
+  const zeile = (/** @type {S} */ s) => (zeilen.length > 1 ? s.heilmittel_index ?? 0 : 0);
+  const belegt = (/** @type {S} */ s) => !!s.booking_id || ['done', 'completed'].includes(s.status || '');
+  const frei = zeilen.map((roh, i) => {
+    const it = typeof roh === 'object' ? roh : null;
+    return Math.max(0, (Number(terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung))) || 0) - aktive.filter((s) => zeile(s) === i && belegt(s)).length);
+  });
+  const behalten = new Set([...aktive].sort((a, b) => (a.session_number || 0) - (b.session_number || 0)).filter((s) => belegt(s) || frei[zeile(s)]-- > 0));
+  return aktive.filter((s) => behalten.has(s));
+}
+
+/**
  * Gesamt-Terminziel einer Verordnung (bei mehreren Heilmittel-Items: Summe
  * der Terminziele je Item; sonst: terminZiel(anzahl_einheiten, doppelbehandlung)).
  *
@@ -151,7 +208,7 @@ export function terminZielToplam(rx) {
     let sum = 0;
     for (const rawIt of rx.heilmittel_items || []) {
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const z = terminZiel(it?.einheiten, Boolean(it?.doppelbehandlung));
+      const z = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
       const n = Number.parseInt(String(z ?? ''), 10);
       if (Number.isFinite(n) && n > 0) sum += n;
     }
@@ -204,7 +261,7 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
     for (let i = 0; i < itemsListe.length; i++) {
       const rawIt = itemsListe[i];
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const count = terminZiel(it?.einheiten, Boolean(it?.doppelbehandlung));
+      const count = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
       if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
         itemSlots.push({ index: i, count });
       }
@@ -227,7 +284,7 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
     for (let i = 0; i < itemsListe.length; i++) {
       const rawIt = itemsListe[i];
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const ziel = terminZiel(it?.einheiten, Boolean(it?.doppelbehandlung));
+      const ziel = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
       if (typeof ziel !== 'number' || !Number.isFinite(ziel) || ziel <= 0) continue;
 
       const vorhandenFuerItem = (vorhandene || []).filter(s =>

@@ -66,14 +66,16 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225m1';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225m1';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225m1';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261225s46';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225s46';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261225s46';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261225s46';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
@@ -111,6 +113,8 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
         z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
+        // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
+        for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) (z.hinweise ||= []).push({ art: 'warn', text });
         continue;
       }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
@@ -857,7 +861,8 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   const out = [];
   if (issues.isReportMissing) out.push({ art: 'warn', text: `Therapiebericht ausstehend (${rx.bericht_status || 'offen'}) — Abrechnen ist möglich, die Entscheidung wird protokolliert.` });
   if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}' für die Sitzung am ${issues.missingCertDate}.` });
-  if (issues.has14DayGap)              out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  if (issues.has14DayGap && issues.pauseNurWarnung) out.push({ art: 'warn', text: `Pause von ${issues.gapDays} Tagen (${issues.gapDates}). ${PAUSE_GRUND_TEXT}` });
+  else if (issues.has14DayGap)         out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });

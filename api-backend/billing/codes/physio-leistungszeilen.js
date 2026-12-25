@@ -21,6 +21,7 @@
 //     Umfeld, X9953 in der sozialen Einrichtung, höchstens einer je Tag. Ohne Ort wird angehalten, nicht geraten.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { kuerzeAufDeckel, mengenDeckel } from '../../lib/mengendeckel.js';
 
 export const HAUSBESUCH_POSITION = Object.freeze({
   haeuslich: 'X9950',
@@ -101,6 +102,42 @@ function fehler(msg, code) {
  *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
  */
 export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
+  return teileLeistungen(rx, sessions, bereich).zeilen;
+}
+
+/**
+ * Leistungszeilen und daneben das Erbrachte, das die Kasse nicht bezahlt (Logopädie: über der zulässigen Menge oder
+ * nach Ablauf der Verordnung). Warum: Es darf weder in Datei und Zuzahlung landen noch still verschwinden.
+ * Zuerst benutzt: GET /zuzahlung/soll/:id (Anzeige „nicht mit der Kasse abrechenbar“) und der §302-Mapper.
+ * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions @param {string} [bereich]
+ * @returns {{ zeilen: ReturnType<typeof verordneteLeistungszeilen>, nicht: import('../../lib/mengendeckel.js').NichtAbrechenbar[] }}
+ */
+export function teileLeistungen(rx, sessions, bereich = 'physio') {
+  const zeilen = verordneteLeistungszeilen(rx, sessions, bereich);
+  const deckel = mengenDeckel(rx, bereich);
+  return deckel ? kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))) : { zeilen, nicht: [] };
+}
+
+/**
+ * Zeitstempel der Sitzungen, die in der Kassendatei stehen. Ohne Mengendeckel sind das alle, gerechnet wird dann nichts.
+ * Zuerst benutzt: § 302-Mapper und `betraegeDerKassendatei`, beide für die Zuzahlung je Leistungstag.
+ * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions @param {string} bereich
+ * @returns {(string | null | undefined)[]}
+ */
+export function abrechenbareTage(rx, sessions, bereich) {
+  if (!mengenDeckel(rx, bereich)) return sessions.map((s) => s.done_at);
+  const inDatei = new Set(teileLeistungen(rx, sessions, bereich).zeilen.map((z) => z.sessionId));
+  return sessions.filter((s) => inDatei.has(String(s.id))).map((s) => s.done_at);
+}
+
+/**
+ * @param {PhysioRxInput} rx prescriptions-Zeile
+ * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
+ * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
+ * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
+ *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
+ */
+function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
   /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;

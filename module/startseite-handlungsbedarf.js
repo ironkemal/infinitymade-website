@@ -95,11 +95,11 @@ export function berechneHandlungsbedarf(input) {
         // Mittag verhindert eine Tagesverschiebung durch lokale setDate/DST-Arithmetik
         // des bestehenden Helfers; dessen 14/28-Tage-Regel bleibt einzige Fristformel.
         const ausstellung = r.ausstellungsdatum + 'T12:00:00Z';
-        const frist = behandlungsbeginnFrist(ausstellung, r.dringend);
+        const frist = r.beginnBis || behandlungsbeginnFrist(ausstellung, r.dringend);
         if (!tag(frist)) unbekannt(['beginnVerpasst', 'beginnBald'], id, 'BEGINNFRIST_UNBEKANNT');
         else if (frist < heute) {
           const pruefung = pruefeBehandlungsbeginn({ ersterTermin: heute, ausstellungsdatum: ausstellung, istDringend: r.dringend, behandlungsbeginn: null });
-          if (!pruefung.ok) treffer('beginnVerpasst', id);
+          if (r.beginnBis || !pruefung.ok) treffer('beginnVerpasst', id);
           else unbekannt(['beginnVerpasst'], id, 'BEGINNFRIST_WIDERSPRUCH');
         } else if (tagesabstand(heute, frist) <= 7) {
           if (!t.bekannt) unbekannt(['beginnBald'], id, 'TERMINE_UNVOLLSTAENDIG');
@@ -109,7 +109,7 @@ export function berechneHandlungsbedarf(input) {
     } else if (tag(r.ausstellungsdatum) && typeof r.dringend === 'boolean') {
       // V9.05 (gkv-302 17.11.2026, § 15 Abs. 2): verspäteter erster Beginn = VO war schon ungültig → weiter „Beginn verpasst“.
       const erster = [r.behandlungsbeginn, ...h.erfolgt.map(b => b.behandlungsdatum)].filter(d => tag(d) && d <= heute).sort()[0];
-      const frist = behandlungsbeginnFrist(r.ausstellungsdatum + 'T12:00:00Z', r.dringend);
+      const frist = r.beginnBis || behandlungsbeginnFrist(r.ausstellungsdatum + 'T12:00:00Z', r.dringend);
       if (erster && tag(frist) && erster > frist) treffer('beginnVerpasst', id);
     }
     if (r.bereich === 'podologie') {

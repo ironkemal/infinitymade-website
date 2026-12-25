@@ -26,6 +26,7 @@
 // nicht abgerechnet.
 
 import { alsBerlinDatum } from './berlin-datum.js';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?
@@ -63,6 +64,7 @@ export function istBerichtOffen(rx) {
  * @param {any} [therapistCertsMap]
  * @returns {{
  *   has14DayGap: boolean,
+ *   pauseNurWarnung: boolean,
  *   gapDays: number,
  *   gapDates: string,
  *   missingCert: boolean,
@@ -84,6 +86,7 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
 
   const issues = {
     has14DayGap: false,
+    pauseNurWarnung: regelnDerVerordnung(rx).pauseNurWarnung,   // Logopädie: Warnung statt Riegel
     gapDays: 0,
     gapDates: '',
     missingCert: false,
@@ -140,12 +143,13 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
  * Fehlendes Zertifikat und die 14-Tage-Unterbrechung bleiben harte Riegel: das
  * eine ist eine Frage der Leistungsberechtigung, das andere macht die Verordnung
  * nach HeilM-RL § 16 Abs. 4 ungültig. Beides lässt sich nicht durch eine
- * Begründung heilen.
+ * Begründung heilen. Ausnahme Logopädie: Dort setzt die Kasse wegen einer Pause
+ * nichts ab, der Grund gehört nur in die Akte (`bereichsRegeln().pauseNurWarnung`).
  * @param {Record<string, any> | null | undefined} issues
  * @returns {boolean}
  */
 export function istHarterRiegel(issues) {
-  return !!(issues && (issues.missingCert || issues.has14DayGap || issues.missingEntlassmanagement));
+  return !!(issues && (issues.missingCert || (issues.has14DayGap && !issues.pauseNurWarnung) || issues.missingEntlassmanagement));
 }
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, c => /** @type {string} */ (

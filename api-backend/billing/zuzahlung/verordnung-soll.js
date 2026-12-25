@@ -21,7 +21,7 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
-import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
@@ -37,7 +37,7 @@ export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmit
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
-  + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, '
+  + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
@@ -371,8 +371,8 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
     .sort((/** @type {any} */ a, /** @type {any} */ b) => new Date(a.done_at).getTime() - new Date(b.done_at).getTime());
   try {
     // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
-    zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: fertig.map((/** @type {any} */ s) => s.done_at) });
     const bereich = fachbereichDerVerordnung(rx, sector);
+    zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: physioLeistungszeilen(rx, fertig, bereich), geburtsdatum });
   } catch (e) {
     const fehler = /** @type {any} */ (e);
@@ -399,11 +399,9 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
       totals: { brutto: 0, netto: 0, gesZuzahlung: 0, prozZuzahlung: 0, pauschZuzahlung: 0, befreiungsgrund: null },
     };
   }
-  // Auch ohne erbrachte Sitzung: eine gesperrte Ergo-Verordnung hat kein Soll, und eine ältere Korrektur gibt keins frei.
-  if (fachbereichDerVerordnung(rx, sector) === 'ergo') {
-    const sperre = ergoGeldsperre(rx, sector);
-    if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
-  }
+  // Auch ohne erbrachte Sitzung: eine gesperrte Verordnung (Ergo, Logo-Blanko) hat kein Soll, und eine ältere Korrektur gibt keins frei.
+  const sperre = ergoGeldsperre(rx, sector);
+  if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;
   let voll = false;

@@ -96,15 +96,17 @@ test('ein gepflegter Datenbankwert gewinnt gegen den Rückfall', () => {
 
 test('fehlende Regeldaten werden als Lücke benannt, nicht verschwiegen', () => {
   const zeile = { hoechstmenge: null, icd_accept: [], icd_exclude: [], icd_accept_unsicher: [] };
-  const logo = regelnFuerBereich('logopaedie', [{ code: 'ST1', ...zeile }]);
-  assert.equal(logo.luecken.length, 3);
-  assert.ok(logo.luecken.some(l => /Höchstmengen/.test(l)));
-  assert.ok(logo.luecken.some(l => /ICD-Zuordnung/.test(l)));
-  assert.ok(logo.luecken.some(l => /Leitsymptomatik/.test(l)));
-  // Ergotherapie ist erfasst: Höchstmenge und Leitsymptomatik kommen aus dem Katalog.
-  const ergo = regelnFuerBereich('ergotherapie', [{ code: 'SB1', ...zeile }]);
-  assert.equal(ergo.luecken.length, 1);
-  assert.ok(ergo.luecken.some(l => /ICD-Zuordnung/.test(l)));
+  const physio = regelnFuerBereich('physiotherapy', [{ code: 'EX', ...zeile }]);
+  assert.equal(physio.luecken.length, 3);
+  assert.ok(physio.luecken.some(l => /Höchstmengen/.test(l)));
+  assert.ok(physio.luecken.some(l => /ICD-Zuordnung/.test(l)));
+  assert.ok(physio.luecken.some(l => /Leitsymptomatik/.test(l)));
+  // Ergotherapie und Logopädie sind erfasst: Höchstmenge und Leitsymptomatik kommen aus dem Katalog.
+  for (const [bereich, code] of [['ergotherapie', 'SB1'], ['logopaedie', 'ST1']]) {
+    const { luecken } = regelnFuerBereich(bereich, [{ code, ...zeile }]);
+    assert.equal(luecken.length, 1, bereich);
+    assert.ok(luecken.some(l => /ICD-Zuordnung/.test(l)), bereich);
+  }
 });
 
 // ── Der saubere Fall ────────────────────────────────────────────────────────

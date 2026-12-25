@@ -11,8 +11,8 @@
  */
 
 import { gespeicherterKodeHinweis } from '../katalog-suche.js?v=20261225m1';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225m1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225m1';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225s46';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 
 export const ARZT_KORREKTUR = 'Korrektur nur durch den Arzt (neue Unterschrift + Datum).';
 

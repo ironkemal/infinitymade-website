@@ -32,6 +32,7 @@ export const BEFUND_ART = Object.freeze({
   ICD_DG_MISMATCH_STRENG: 'klaerung',
   OVER_HOECHSTMENGE: 'klaerung',
   LHB_BVB_ALTER: 'klaerung',
+  LHB_KREUZ_FEHLT: 'klaerung',
   OVER_12_WEEKS_HEURISTIC: 'klaerung',
   // Ergotherapie: ohne Änderung durch die Arztpraxis nicht abrechenbar.
   HM_ERGAENZEND_NICHT_ZULAESSIG: 'klaerung',

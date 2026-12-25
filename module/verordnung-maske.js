@@ -42,21 +42,23 @@
 
 import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225m1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225m1';
+import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225s46';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
-import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225m1';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225m1';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225s46';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225s46';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261225m1';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261225m1';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225s46';
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225m1';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225m1';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225s46';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
 
 /**
@@ -140,6 +142,12 @@ export function bearbeitung() { return _bearbeitung; }
  * verliert seine Eingabe, ohne dass etwas passiert wäre, das ihn betrifft.
  */
 export function istVeraendert() { return _bearbeitung?.veraendert === true; }
+
+/** Angaben, für die „Höchstens X abrechnen“ gespeichert ist, sonst null. @param {any} rx */
+function bestaetigterStand(rx) {
+  const vo = voAusGespeicherterVerordnung(rx);
+  return vo.mengeBestaetigt ? mengenStand(vo) : null;
+}
 
 /** Steht die Maske gerade in der Seite statt im Modal? */
 export function istEingebettet() {
@@ -235,6 +243,7 @@ export async function maskeEinbetten({ host, rx }) {
       ? rx.heilmittel_items
       : (rx.heilmittel_position || rx.heilmittel ? [{ code: rx.heilmittel_position || '', bezeichnung: rx.heilmittel || '', einheiten: rx.anzahl_einheiten, doppelbehandlung: !!rx.doppelbehandlung }] : []),
     sitzungen: rx.prescription_sessions || [],
+    bestaetigterStand: bestaetigterStand(rx),
   };
   const lauf = _bearbeitung;
 
@@ -784,6 +793,8 @@ export function nutzlastAusMaske(v) {
   const hmZeilen = liesHeilmittelZeilenAusMaske();
   const spiegel = hmZeilen.spiegel;
 
+  const entlass = entlassNutzlastAusMaske(document, { istBlanko: an('rzBlanko') });
+  const beginn = beginnFrist({ ...entlass, therapie_bereich: txt('rzTherapieBereich'), ausstellungsdatum: v.ausstDate, is_dringend: v.isDringend });
   return {
     patient_id: v.patientId,
     // Immer ausdrücklich (kassen|privat|selbstzahler|bg) — nie `gkv`, nie NULL (PE-006 A).
@@ -798,7 +809,7 @@ export function nutzlastAusMaske(v) {
     // (`abrechnung.routes.js`). Leeres Feld heisst `null`, nicht „unverändert":
     // wer den zweiten Kode löscht, will ihn los sein.
     icd10_2: nurIcdKode(txt('rzIcd2')) || null,
-    gueltig_bis: v.gueltigBis,
+    gueltig_bis: beginn.nachEntlassung ? beginn.frist : v.gueltigBis,   // Logopädie nach Entlassung: 7 Tage
     anzahl_einheiten: spiegel.anzahl_einheiten ?? v.anzahl,
     vorrangig_einheiten: spiegel.vorrangig_einheiten ?? (v.anzahl || null),
     is_dringend: v.isDringend,
@@ -839,7 +850,7 @@ export function nutzlastAusMaske(v) {
     // das Feld ist aus der Maske raus (siehe podoVerordnungsfelder()).
     ...podoVerordnungsfelder(),
     // Entlassmerkmal Physio (leer, solange Migration 0112 nicht live oder Container inaktiv).
-    ...entlassNutzlastAusMaske(document, { istBlanko: an('rzBlanko') }),
+    ...entlass,
     // Gescannt? Dann gehoeren Beleg, Vertrauen und Herkunft dazu — sonst
     // bleibt `quelle` auf dem Vorgabewert `papier`.
     ..._scanHerkunft ? {
@@ -891,6 +902,9 @@ export async function sendeAnServer(supabase, { methode, pfad, rumpf, apiBasis =
   return json;
 }
 
+/** Die Zeilen, wie der Server sie gespeichert hat (mit zulässiger Menge), sonst wie gesendet. @param {any} json @param {any} nutzlast */
+const gespeicherteItems = (json, nutzlast) => (json?.heilmittel_items !== undefined ? json.heilmittel_items : nutzlast.heilmittel_items) || null;
+
 export async function schreibeVerordnung(supabase, v) {
   const editId = _bearbeitung?.id || null;
   if (editId) {
@@ -930,11 +944,11 @@ export async function schreibeVerordnung(supabase, v) {
       erbracht: 0,
       anzahl: nutzlast.anzahl_einheiten ?? null,
       riegel: null,
-      items: nutzlast.heilmittel_items || null,
+      items: gespeicherteItems(json, nutzlast),
       sitzungen: [],
       veraendert: false,
     };
-    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: nutzlast.heilmittel_items || null };
+    return { id: json.prescription_id, aktualisiert: false, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: gespeicherteItems(json, nutzlast) };
   }
 
   // AENDERN laeuft seit Ops #289 auch ueber den Server — derselbe Grund wie
@@ -948,7 +962,7 @@ export async function schreibeVerordnung(supabase, v) {
   const json = await sendeAnServer(supabase, { methode: 'PATCH', pfad: `/rezept/${editId}`, rumpf });
   if (json?.updated_at) _bearbeitung.updatedAt = json.updated_at;
   _bearbeitung.anzahl = nutzlast.anzahl_einheiten;
-  _bearbeitung.items = nutzlast.heilmittel_items || null;
+  _bearbeitung.items = gespeicherteItems(json, nutzlast);
   // Gespeichert heisst: die Maske und die Datenbank sagen wieder dasselbe —
   // ein Neuzeichnen von aussen darf jetzt wieder durch (siehe `istVeraendert`).
   _bearbeitung.veraendert = false;
@@ -973,7 +987,7 @@ export async function schreibeVerordnung(supabase, v) {
     }
   }
 
-  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: nutzlast.heilmittel_items || null };
+  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: gespeicherteItems(json, nutzlast) };
 }
 
 /**

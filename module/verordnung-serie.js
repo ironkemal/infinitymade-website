@@ -5,13 +5,13 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225m1';
+import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261225s46';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225m1';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261225m1';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261225s46';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261225s46';
 
 const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch';
 
@@ -33,9 +33,9 @@ async function offeneEinheiten(supabase, ownerId, rx) {
     // Fehlende Sitzungszeilen zuerst anlegen, sonst plant die Serie zu wenige (module/sitzung-abgleich.js).
     const { fehler } = await gleicheSitzungenAb({ supabase, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten, status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items });
     if (fehler) throw new Error(fehler);
-    const { data, error } = await supabase.from('prescription_sessions').select('id, status, booking_id, bookings(status)').eq('prescription_id', rx.id);
+    const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id, bookings(status)').eq('prescription_id', rx.id);
     if (error) throw error;
-    offen = aktiveSitzungszeilen(data || []).filter((/** @type {any} */ s) => !s.booking_id && !['done', 'completed'].includes(s.status)).length;
+    offen = planbareSitzungen(rx, aktiveSitzungszeilen(data || [])).filter((/** @type {any} */ s) => !s.booking_id && !['done', 'completed'].includes(s.status)).length;
   }
   if (melder.fehler()) throw new Error('Termine nicht geladen');
   return offen;
