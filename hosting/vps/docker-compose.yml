@@ -1,0 +1,28 @@
+# /opt/praxura-web-api/ auf dem Hetzner-VPS. Eigene .env (0600), nie .env.calendar: dort würde
+# SMTP_* den Mailversand der Praxen umschalten (onprem O-298).
+# Erreichbar nur vom Webserver auf kobi; öffentlich ist allein praxura.de/api/*.
+services:
+  web-api:
+    image: ghcr.io/ironkemal/infinitymade-website/web-api:live
+    container_name: praxura-web-api
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    env_file: [.env]
+    networks: [web]
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.web-api.rule=Host(`api.praxura.de`) && PathPrefix(`/web/`)"
+      - traefik.http.routers.web-api.entrypoints=websecure
+      - traefik.http.routers.web-api.tls=true
+      - traefik.http.routers.web-api.tls.certresolver=le
+      - traefik.http.routers.web-api.middlewares=nur-kobi
+      - traefik.http.middlewares.nur-kobi.ipallowlist.sourcerange=46.62.229.114/32
+      - traefik.http.services.web-api.loadbalancer.server.port=3000
+      - com.centurylinklabs.watchtower.enable=true
+networks:
+  web:
+    external: true

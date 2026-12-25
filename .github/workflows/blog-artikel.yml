@@ -19,6 +19,7 @@ jobs:
   freigabe:
     permissions:
       contents: write
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,9 +60,22 @@ jobs:
           done
           exit 1
 
-      - name: Auf Vercel-Deploy warten
+      - name: Webserver neu bauen lassen
         if: steps.freigabe.outputs.gepushed == 'true'
-        run: sleep 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish-website.yml --ref main
+
+      # IndexNow erst melden, wenn die Seite wirklich steht (Bau + Abholen auf dem Server).
+      - name: Auf Auslieferung warten
+        if: steps.freigabe.outputs.gepushed == 'true'
+        run: |
+          URL=$(node -p 'require("./tools/blog/_lauf.json").neu[0] || "https://praxura.de/blog/"')
+          for i in $(seq 1 24); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL")" = 200 ] && exit 0
+            sleep 15
+          done
+          echo "::warning::$URL nach 6 Minuten nicht erreichbar"
 
       - name: IndexNow
         id: indexnow

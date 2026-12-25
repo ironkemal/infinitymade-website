@@ -1,0 +1,10 @@
+[Unit]
+Description=Praxura-Webserver aktualisieren
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/praxura-website
+ExecStart=/usr/bin/docker compose pull -q
+ExecStart=/usr/bin/docker compose up -d --quiet-pull

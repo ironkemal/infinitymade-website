@@ -1,0 +1,10 @@
+[Unit]
+Description=Praxura-Webserver jede Minute auf neuen Stand prüfen
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

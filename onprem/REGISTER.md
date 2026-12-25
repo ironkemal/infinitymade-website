@@ -7667,3 +7667,15 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Auflagen (umgesetzt)** | Kein `COMPOSE_PROFILES`; Gesundheitsprüfung zählt den Dienst nicht, sein Ausfall ändert das Updateergebnis nie; Angleichen erst nach `ok`; kein `depends_on`; Deinstallation und `--neu` nehmen ihn mit; altes Image wird aufgeräumt; `onprem_image` 9→10; `tools/onprem-diktat.test.js`. |
 | **Merkezden kutuya yol** | Neue Version in `onprem/diktat/package.json` → Workflow veröffentlicht (überschreibt nie) → Digest in `.env.template` → Bundle → `update.sh` zieht nach `ok` nach. |
 | **Durum** | Offen; Abschluss nach Einschalten und Update auf einer echten Box. |
+
+### O-298 — Website, App-Oberfläche und Ops weg von Vercel: Caddy-Image auf kobi, `api/` als eigener Dienst `web-api` (Ön kontrol 25.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Kemal'in 25.12.2026 kararı: praxura.de, www, app, admin ve ops.infinitymade.de kobi'den yayınlanır (`hosting/erzeuge.mjs` → Caddyfile + dosyalar, kaynak `vercel.json` + `.vercelignore`). 10 Vercel fonksiyonu `api/`'de kalır, SaaS VPS'inde ayrı `web-api` kabında çalışır (`api.praxura.de/web/*`, yalnız kobi IP'si). |
+| **Nerede** | `hosting/` (kontrol anında commit edilmemiş taslak) · `api/` değişmiyor · `vercel.json` ve `.vercelignore` kaynak olarak kalır |
+| **Tip** | **G** (merkez/SaaS), yan etkide **E** ve **F** |
+| **Kutuda ne olur** | Hiçbir şey. İki kutu imajı izin listeli COPY ile kurulur, `hosting/` ve `api/` listede yok; `publish-calendar-api.yml` `paths` listesinde de yok. Dolaylı bağ: ilk kurulum `praxura.de/install.sh` ve `install.ps1`'i kobi'den indirir, kobi kapalıyken yeni kurulum başlamaz (kod okundu, denenmedi). |
+| **Reddedilen ilk tasarım** | Fonksiyonları `api-backend/web/`'e taşımak: kod kutu imajına girerdi. `SMTP_HOST` SaaS backend'inde bugün boş (fortschritte 23.12.2026); set edilseydi `umgebungsKanal()` (`lib/mail.js`) randevu yolunda hastalara Praxura SMTP'sinden mail atmaya başlardı. |
+| **Auflagen** | (1) `web-api` kendi env dosyasını kullanır, `.env.calendar` paylaşılmaz; `SMTP_*` ve `NEXT_PUBLIC_URL` yalnız `web-api` env dosyasına yazılır, `.env.calendar` dosyasına yazılmaz. (2) `SUPABASE_PUBLIC_URL` SaaS'ta hiçbir yerde set edilmez (`istKutu()` işareti). (3) `/api/config` `web-api`'den gelir, `calendar-api`'nin aynı adlı ucundan değil (SaaS'ta boş `supabaseUrl` döner, giriş ekranı açılmaz). (4) Mail drosseli gerçek istemci adresini görmeli (yoksa bütün ziyaretçiler tek adres sayılır, 6. istek 429); taslakta `WEB_API=1` + `X-Praxura-Client-Ip` ile çözüldü, canlıda denenmedi. (5) `GITHUB_TOKEN` ile yapılan push workflow başlatmaz: `blog-artikel.yml` ve `daten-seiten.yml` site imajını `gh workflow run` ile ayrıca başlatmalı. (6) `vercel.json` ve `.vercelignore` silinmez. (7) Ayrı compose klasörü, `calendar-api` bloğuna dokunulmaz (§8, O-84). |
+| **Durum** | `geplant` — Ops kartı gerekli; Auflagen builder'da. Yayından sonra denetlenir. |

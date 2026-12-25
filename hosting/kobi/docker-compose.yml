@@ -1,0 +1,33 @@
+# /opt/praxura-website/ auf kobi. Läuft neben Coolify an dessen Traefik, ändert dort nichts.
+# Weitere Adressen (app, admin, ops) kommen erst dazu, wenn ihr DNS hierher zeigt:
+# vorher scheitert das Zertifikat und verbraucht das Let's-Encrypt-Kontingent.
+services:
+  website:
+    image: ghcr.io/ironkemal/infinitymade-website/website:live
+    container_name: praxura-website
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    environment:
+      API_ZIEL: ${API_ZIEL:-vercel}
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.services.praxura-website.loadbalancer.server.port=8080
+      - traefik.http.middlewares.praxura-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.praxura-https.redirectscheme.permanent=true
+      - traefik.http.routers.praxura-web.rule=${WEB_REGEL:?fehlt}
+      - traefik.http.routers.praxura-web.entrypoints=https
+      - traefik.http.routers.praxura-web.tls.certresolver=letsencrypt
+      - traefik.http.routers.praxura-web.service=praxura-website
+      - traefik.http.routers.praxura-web-http.rule=${WEB_REGEL:?fehlt}
+      - traefik.http.routers.praxura-web-http.entrypoints=http
+      - traefik.http.routers.praxura-web-http.middlewares=praxura-https
+      - traefik.http.routers.praxura-web-http.service=praxura-website
+networks:
+  coolify:
+    external: true

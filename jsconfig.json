@@ -753,7 +753,11 @@
     "tools/stripe-url-contract.test.js",
     "tools/tabellenkarte.mjs",
     "tools/test-browser-config.mjs",
-    "tools/vendor-lizenzen.mjs"
+    "tools/vendor-lizenzen.mjs",
+    "tools/hosting.test.js",
+    "hosting/erzeuge.mjs",
+    "hosting/vergleich.mjs",
+    "hosting/web-api.mjs"
   ],
   "exclude": [
     "node_modules",

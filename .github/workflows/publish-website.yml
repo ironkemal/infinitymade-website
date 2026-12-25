@@ -1,0 +1,67 @@
+name: Website ausliefern
+
+# Baut den eigenen Webserver (praxura.de) und den Dienst web-api. kobi holt :live per Timer,
+# der VPS holt web-api per Watchtower. Ein Push mit GITHUB_TOKEN startet keinen Lauf:
+# automatische Freigaben rufen diesen Workflow deshalb selbst auf (workflow_dispatch).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['api-backend/**', 'onprem/**', 'merkez/**', 'db/**', 'funktionen/**', 'fortschritte/**', 'archive/**', 'wissensbank/**', '**/*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BILD: ghcr.io/ironkemal/infinitymade-website
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Tests
+        run: node --test tools/hosting.test.js tools/mail-endpunkte.test.js
+      - name: Bauen
+        run: |
+          set -euo pipefail
+          node hosting/erzeuge.mjs hosting/dist
+          docker build -t website -f hosting/website.Dockerfile hosting/dist &
+          docker build -t web-api -f hosting/web-api.Dockerfile . &
+          wait %1; wait %2
+      - name: Rauchtest
+        run: |
+          set -euo pipefail
+          docker run -d --read-only --tmpfs /tmp --cap-drop ALL -p 18090:8080 website
+          docker run -d --read-only --tmpfs /tmp --cap-drop ALL -p 18091:3000 web-api
+          sleep 3
+          [ "$(curl -fsS http://127.0.0.1:18090/-/gesund)" = ok ]
+          curl -fsS -H 'Host: praxura.de' http://127.0.0.1:18090/ | cmp - index.html
+          curl -fsS -H 'Host: ops.infinitymade.de' http://127.0.0.1:18090/ | cmp - ops/index.html
+          for p in vercel.json package.json api/config.js.map ops/SETUP.md .env; do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: ops.infinitymade.de' "http://127.0.0.1:18090/$p")" != 200 ]
+          done
+          curl -fsS http://127.0.0.1:18091/gesund
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Veröffentlichen
+        run: |
+          set -euo pipefail
+          for b in website web-api; do
+            for t in "${GITHUB_SHA::7}" live; do docker tag "$b" "$BILD/$b:$t"; docker push -q "$BILD/$b:$t"; done
+          done
