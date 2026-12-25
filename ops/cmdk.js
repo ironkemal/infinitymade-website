@@ -1,20 +1,19 @@
 // Praxura Cockpit — Befehlspalette (Strg/⌘ K): springen, Praxis finden, Aktion starten.
-import { sb, $, esc, showView, canAccessView } from './app.js?v=20261224c';
-import { t, setLang } from './i18n.js?v=20261224c';
-import { icon, openLeadModal, openLeadDrawer, openLogModal } from './crm.js?v=20261224c';
+import { sb, $, esc, showView, canAccessView } from './app.js?v=20261225a';
+import { t, setLang } from './i18n.js?v=20261225a';
+import { icon, openLeadModal, oeffneKontakt, openLogModal } from './crm.js?v=20261225a';
 
 const NAV = [
-  ['cockpit', 'home', 'nav.today'], ['pipeline', 'pipeline', 'nav.pipeline'], ['calendar', 'calendar', 'nav.calendar'],
-  ['customers', 'users', 'nav.customers'], ['praxen', 'shield', 'nav.praxen'], ['tickets', 'inbox', 'nav.tickets'], ['radar', 'flag', 'nav.radar'],
-  ['boxes', 'box', 'nav.boxes'], ['growth', 'trend', 'nav.growth'], ['todo', 'tasks', 'nav.todo'],
-  ['ausgaben', 'wallet', 'nav.ausgaben'], ['ki-costs', 'zap', 'nav.kiCosts'], ['ekip', 'bot', 'nav.ekip'], ['meetings', 'doc', 'nav.meetings'],
-  ['decisions', 'scale', 'nav.decisions'], ['wissen', 'book', 'nav.wissen'], ['files', 'folder', 'nav.files'],
-  ['fahrtenbuch', 'car', 'nav.fahrtenbuch'], ['team', 'shield', 'nav.team'],
+  ['cockpit', 'home', 'page.cockpit'], ['kontakte', 'users', 'page.kontakte'], ['posteingang', 'inbox', 'page.posteingang'],
+  ['calendar', 'calendar', 'page.calendar'], ['growth', 'trend', 'nav.growth'], ['todo', 'tasks', 'nav.todo'], ['meetings', 'doc', 'nav.meetings'],
+  ['ausgaben', 'wallet', 'page.ausgaben'], ['ki-costs', 'zap', 'nav.kiCosts'], ['fahrtenbuch', 'car', 'nav.fahrtenbuch'],
+  ['wissen', 'book', 'page.wissen'], ['decisions', 'scale', 'nav.decisions'], ['files', 'folder', 'nav.files'],
+  ['team', 'users', 'nav.team'], ['ekip', 'bot', 'nav.ekip'], ['boxes', 'box', 'nav.boxes'], ['praxen', 'shield', 'nav.praxen'],
 ];
 
 function actions() {
   return [
-    { ico: 'user-plus', label: t('crm.lead.new'), run: () => openLeadModal(null, (c) => openLeadDrawer(c.id)), kw: 'lead praxis kunde neu new yeni' },
+    { ico: 'user-plus', label: t('kt.new'), run: () => openLeadModal(), kw: 'lead praxis kunde neu new yeni' },
     { ico: 'phone', label: t('cmdk.logContact'), run: () => open('', 'log'), kw: 'anruf call arama kontakt log' },
     { ico: 'megaphone', label: t('gr.newContent'), run: async () => { showView('growth'); }, kw: 'post beitrag content marketing içerik' },
     { ico: 'tasks', label: t('cmdk.newTask'), run: () => { showView('todo'); setTimeout(() => $('#addTodoBtn')?.click(), 120); }, kw: 'aufgabe task görev todo' },
@@ -72,7 +71,7 @@ async function refresh(q) {
   const out = [];
   const cust = await customers();
   if (my !== searchSeq) return;
-  const custHits = cust.filter((c) => !nq || norm([c.display_name, c.address_city, c.contact_name].join(' ')).includes(nq)).slice(0, nq ? 8 : 5);
+  const custHits = cust.filter((c) => !nq || norm([c.display_name, c.address_city, c.contact_name, c.contact_email].join(' ')).includes(nq)).slice(0, nq ? 8 : 5);
 
   if (mode === 'log') {
     out.push({ sec: t('cmdk.pickPractice') });
@@ -85,7 +84,7 @@ async function refresh(q) {
     } else {
       if (custHits.length) {
         out.push({ sec: t('cmdk.practices') });
-        for (const c of custHits) out.push({ ico: 'users', label: c.display_name, meta: [c.address_city, t('cust.stage.' + c.lifecycle_stage)].filter(Boolean).join(' · '), run: () => { close(); openLeadDrawer(c.id); } });
+        for (const c of custHits) out.push({ ico: 'users', label: c.display_name, meta: [c.address_city, t('cust.stage.' + c.lifecycle_stage)].filter(Boolean).join(' · '), run: () => { close(); oeffneKontakt(c.id); } });
       }
       if (acts.length) { out.push({ sec: t('cmdk.actions') }); out.push(...acts.map((a) => ({ ...a, run: () => { close(); a.run(); } }))); }
       if (nav.length) { out.push({ sec: t('cmdk.goto') }); out.push(...nav.map(([v, ico, k]) => ({ ico, label: t(k), run: () => { close(); showView(v); } }))); }
@@ -127,8 +126,6 @@ export function initCmdk() {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const key = $('#cmdkKey'); if (key) key.textContent = mac ? '⌘K' : 'Strg K';
   $('#cmdkOpen')?.addEventListener('click', () => open());
-  $('#quickAdd')?.addEventListener('click', () => open('', 'new'));
-  $('#quickLead')?.addEventListener('click', () => openLeadModal(null, (c) => openLeadDrawer(c.id)));
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); back && !back.hidden ? close() : open(); }
   });

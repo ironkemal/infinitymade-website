@@ -179,19 +179,26 @@ Marketing und Firma an einem Ort. Neue Teile:
 | `ui.css` | Gestaltungsschicht über `app.css` (Knopf, Feld, Tabelle, Abzeichen, Panel, Schublade, Dialog, Palette) |
 | `views.css` | Bausteine der neuen Ansichten (Board, Agenda, Verlauf, Kacheln) |
 | `theme-boot.js` | Hell/Dunkel vor dem ersten Zeichnen (System oder Schalter unten links) |
-| `cockpit-home.js` | **Heute**: fällige Wiedervorlagen, Demos, Handlungsbedarf, Pipeline, Marketing, Team-Verlauf |
-| `kundenbereich.js` | Praxis-Schublade → **Kundenbereich**: Zugänge, Rechnungen, Dokumente, Kündigungen (nur über `/api/cockpit/kunden/*`) |
+| `cockpit-home.js` | **Heute**: eine Liste nach Dringlichkeit, darunter „Demnächst“ |
+| `kontakte.js` | **Kontakte** (seit 25.12.2026, ersetzt Pipeline, Kunden und Radar): Interessenten / Kunden / Ehemalige, rechts die Karte; Zusammenführen doppelter Personen |
+| `customers.js` | Reiter der Karte: Daten, Angebot/Vertrag, Einrichtung |
+| `posteingang.js` | **Posteingang**: Formularnachrichten, Tickets und KI-Entwürfe in einer Liste; `tickets.js` zeichnet die Ticketkarte |
+| `schema-anfragen.sql` | `ops_anfragen`, Zuordnung nach E-Mail, Vorschlag bei ähnlichem Namen, Zusammenführen, Löschfristen; live seit 25.12.2026 |
+| `kundenbereich.js` | Kontaktkarte → **Kundenbereich**: Zugänge, Rechnungen, Dokumente, Kündigungen (nur über `/api/cockpit/kunden/*`) |
 | `schema-kundenbereich.sql` | `ops_kunden_*` (7 Tabellen), `ops_customers.vertrag_uebergabe_am`, Speicher `kunden-dokumente`, Löschjob; live seit 23.12.2026 |
 | `ekip.js` | **KI-Ekip**: Stand des internen Assistenten, Vorgänge, Eingriffe von Hand (nur founder) |
 | `ekip-ajan.js` | Seite je Rolle: Postfach (Eingang, Entwurf, Gesendet mit Vergleich), Kennzahlen und Ergebnisse der Rolle |
 | `schema-ekip.sql` | `ops_ekip_durum`, `ops_ekip_kayitlar` (Kopie, Texte 30 Tage), `ops_ekip_komutlar`, RPC `ops_ekip_komut_ver`, Löschjob; Gegenstück im Repo des Assistenten; live seit 23.12.2026, der Assistent selbst läuft noch nicht |
-| `crm.js` | Vertriebskern: Lead anlegen, Kontakt erfassen, Stufe, Wiedervorlage, Verkaufs-Schublade, Live-Abgleich |
-| `pipeline.js` | **Pipeline**: Board (ziehen = Stufe), Liste, Angebote |
+| `crm.js` | Vertriebskern: Lead anlegen, Kontakt erfassen, Stufe, Wiedervorlage, Live-Abgleich |
 | `growth.js` | **Marketing**: Redaktionsplan, Kampagnen (Kosten pro Lead), Kanäle, GEO-Tagesfreigabe |
 | `cmdk.js` | Befehlspalette `Strg/⌘ K`: Praxis finden, Aktion starten, Seite springen |
 | `i18n-ext.js` | Texte DE/TR/EN der neuen Teile |
 | `fonts/` | IBM Plex Sans/Mono lokal (OFL, `fonts/OFL-IBM-Plex.txt`) — kein CDN |
 | `schema-crm.sql` | `ops_activities`, `ops_content`, Vertriebsfelder + Stufen `angebot`/`verloren` an `ops_customers` |
+
+**Sieben Seiten** (`PAGES` in `app.js`): Heute · Kontakte · Posteingang · Kalender · Aufgaben · Finanzen · Wissen, dazu Einstellungen über den eigenen
+Namen. Ähnliches kommt als Reiter auf eine vorhandene Seite, nicht als neuer Menüpunkt. Durchklicken mit erfundenen Daten:
+`node tools/browser-probe/cockpit-probe.mjs`.
 
 Farben nur über Tokens in `app.css :root` (Logo-Palette: Espresso · Bronze · Champagner).
 Keine festen Farben in neuen Dateien. Versionen: alle `?v=` gleich halten (sonst lädt der

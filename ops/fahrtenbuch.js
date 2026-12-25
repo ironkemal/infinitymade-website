@@ -1,6 +1,6 @@
 // Praxura Ops-Dashboard — Fahrtenbuch & Kfz-Kosten Modul (GoBD & EÜR)
 // Rechtsträger: Einzelunternehmen Yavuz Kemal Demir
-import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, closeModal, confirmDialog } from './app.js?v=20261224c';
+import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, closeModal, confirmDialog } from './app.js?v=20261225a';
 
 let vehicles = [];
 let entries = [];
@@ -13,59 +13,54 @@ let activeSubTab = 'trips'; // 'trips' | 'costs' | 'vehicles'
 
 export async function renderFahrtenbuch(root) {
   root.innerHTML = `
-    <div class="finance-header-bar">
-      <div>
-        <div class="finance-eyebrow">KFZ-KOSTEN & FAHRTENBUCH</div>
-        <h2 class="finance-title">🚗 Fahrtenbuch & Fahrzeugkosten</h2>
-      </div>
-      <div class="f-header-actions">
+    <div class="view-bar">
+      <button id="fb_add_trip_btn" class="btn btn-primary">Neue Fahrt</button>
         <select id="fb_year_filter" class="f-select-compact">
           <option value="2026" ${selectedYear === '2026' ? 'selected' : ''}>2026</option>
           <option value="2025" ${selectedYear === '2025' ? 'selected' : ''}>2025</option>
           <option value="2027" ${selectedYear === '2027' ? 'selected' : ''}>2027</option>
         </select>
-        <button id="fb_export_btn" class="f-btn f-btn-secondary">📥 Fahrtenbuch Export (CSV/EÜR)</button>
-        <button id="fb_add_trip_btn" class="f-btn f-btn-primary">+ Neue Fahrt</button>
-      </div>
+      <span class="spacer"></span>
+      <button id="fb_export_btn" class="btn">Export (CSV)</button>
     </div>
 
     <!-- Vehicle Selector & Sub-Tabs -->
     <div class="fb-controls-row">
       <div class="fb-vehicle-select-group">
         <label for="fb_vehicle_select">Fahrzeug:</label>
-        <select id="fb_vehicle_select" class="f-select" style="min-width: 260px;">
+        <select id="fb_vehicle_select" class="f-select" style="max-width: 260px;">
           <option value="">Lade Fahrzeuge...</option>
         </select>
-        <button id="fb_add_vehicle_btn" class="btn btn-ghost" title="Fahrzeug bearbeiten / hinzufügen" style="padding: 6px 10px;">⚙️ Fahrzeug verwalten</button>
+        <button id="fb_add_vehicle_btn" class="btn btn-ghost" title="Fahrzeug bearbeiten / hinzufügen" style="padding: 6px 10px;">Fahrzeug verwalten</button>
       </div>
 
       <div class="fb-sub-tabs">
-        <button class="fb-sub-tab-btn ${activeSubTab === 'trips' ? 'active' : ''}" data-tab="trips">🗺️ Fahrten</button>
-        <button class="fb-sub-tab-btn ${activeSubTab === 'costs' ? 'active' : ''}" data-tab="costs">⛽ Kfz-Kosten</button>
-        <button class="fb-sub-tab-btn ${activeSubTab === 'vehicles' ? 'active' : ''}" data-tab="vehicles">🚘 Fahrzeuge</button>
+        <button class="fb-sub-tab-btn ${activeSubTab === 'trips' ? 'active' : ''}" data-tab="trips">Fahrten</button>
+        <button class="fb-sub-tab-btn ${activeSubTab === 'costs' ? 'active' : ''}" data-tab="costs">Kfz-Kosten</button>
+        <button class="fb-sub-tab-btn ${activeSubTab === 'vehicles' ? 'active' : ''}" data-tab="vehicles">Fahrzeuge</button>
       </div>
     </div>
 
     <!-- KPI Summary Cards -->
-    <div class="finance-kpis-grid" id="fb_kpi_grid">
+    <div class="f-kpi-grid" id="fb_kpi_grid">
       <div class="f-kpi-card">
-        <div class="f-kpi-label">Gesamtstrecke (${selectedYear})</div>
+        <div class="f-kpi-title">Gesamtstrecke (${selectedYear})</div>
         <div class="f-kpi-val" id="fb_kpi_total_km">0 km</div>
         <div class="f-kpi-sub" id="fb_kpi_trips_count">0 Fahrten erfasst</div>
       </div>
-      <div class="f-kpi-card" style="border-left: 3px solid #10b981;">
-        <div class="f-kpi-label">Geschäftliche Fahrten</div>
-        <div class="f-kpi-val" id="fb_kpi_business_km" style="color: #10b981;">0 km</div>
+      <div class="f-kpi-card">
+        <div class="f-kpi-title">Geschäftliche Fahrten</div>
+        <div class="f-kpi-val" id="fb_kpi_business_km">0 km</div>
         <div class="f-kpi-sub" id="fb_kpi_business_pct">0% Anteil</div>
       </div>
-      <div class="f-kpi-card" style="border-left: 3px solid #f59e0b;">
-        <div class="f-kpi-label">Arbeitsweg (Wohnung ↔ Betrieb)</div>
-        <div class="f-kpi-val" id="fb_kpi_commute_km" style="color: #f59e0b;">0 km</div>
+      <div class="f-kpi-card">
+        <div class="f-kpi-title">Arbeitsweg</div>
+        <div class="f-kpi-val" id="fb_kpi_commute_km">0 km</div>
         <div class="f-kpi-sub" id="fb_kpi_commute_pct">0% Anteil</div>
       </div>
-      <div class="f-kpi-card" style="border-left: 3px solid #6366f1;">
-        <div class="f-kpi-label">EÜR-Betriebsausgabe (Kfz)</div>
-        <div class="f-kpi-val" id="fb_kpi_euer_deduction" style="color: #6366f1;">0,00 €</div>
+      <div class="f-kpi-card">
+        <div class="f-kpi-title">Betriebsausgabe</div>
+        <div class="f-kpi-val" id="fb_kpi_euer_deduction">0,00 €</div>
         <div class="f-kpi-sub" id="fb_kpi_deduction_basis">Kilometersatz (0,30 €/km)</div>
       </div>
     </div>
@@ -302,9 +297,9 @@ function renderTripsTab(container) {
         <label>Art der Fahrt:</label>
         <select id="fb_type_filter" class="f-select-compact">
           <option value="all" ${selectedTripType === 'all' ? 'selected' : ''}>Alle Fahrtarten</option>
-          <option value="geschaeftlich" ${selectedTripType === 'geschaeftlich' ? 'selected' : ''}>🟢 Geschäftlich</option>
-          <option value="arbeitsweg" ${selectedTripType === 'arbeitsweg' ? 'selected' : ''}>🟡 Arbeitsweg</option>
-          <option value="privat" ${selectedTripType === 'privat' ? 'selected' : ''}>🔴 Privat</option>
+          <option value="geschaeftlich" ${selectedTripType === 'geschaeftlich' ? 'selected' : ''}>Geschäftlich</option>
+          <option value="arbeitsweg" ${selectedTripType === 'arbeitsweg' ? 'selected' : ''}>Arbeitsweg</option>
+          <option value="privat" ${selectedTripType === 'privat' ? 'selected' : ''}>Privat</option>
         </select>
       </div>
 
@@ -320,7 +315,7 @@ function renderTripsTab(container) {
           <tr>
             <th>Datum / Zeit</th>
             <th>Art</th>
-            <th>Start ➔ Ziel</th>
+            <th>Start → Ziel</th>
             <th>Zweck / Kunde</th>
             <th>Tachostand</th>
             <th style="text-align: right;">km</th>
@@ -338,10 +333,10 @@ function renderTripsTab(container) {
           ` : filtered.map(t => {
             const km = parseFloat(t.distance_km) || (t.odometer_end - t.odometer_start) || 0;
             const typeBadge = t.trip_type === 'geschaeftlich'
-              ? '<span class="fb-badge fb-badge-biz">🟢 Geschäftlich</span>'
+              ? '<span class="fb-badge fb-badge-biz">Geschäftlich</span>'
               : (t.trip_type === 'arbeitsweg'
-                ? '<span class="fb-badge fb-badge-commute">🟡 Arbeitsweg</span>'
-                : '<span class="fb-badge fb-badge-private">🔴 Privat</span>');
+                ? '<span class="fb-badge fb-badge-commute">Arbeitsweg</span>'
+                : '<span class="fb-badge fb-badge-private">Privat</span>');
 
             return `
               <tr>
@@ -351,7 +346,7 @@ function renderTripsTab(container) {
                 </td>
                 <td>${typeBadge}</td>
                 <td>
-                  <strong>${esc(t.start_location)}</strong> ➔ <strong>${esc(t.end_location)}</strong>
+                  <strong>${esc(t.start_location)}</strong> → <strong>${esc(t.end_location)}</strong>
                   ${t.route_description ? `<div class="f-cell-sub">${esc(t.route_description)}</div>` : ''}
                 </td>
                 <td>
@@ -359,7 +354,7 @@ function renderTripsTab(container) {
                   ${t.client_name ? `<div class="f-cell-sub">Kunde: ${esc(t.client_name)}</div>` : ''}
                 </td>
                 <td>
-                  <span class="fb-odometer">${t.odometer_start.toLocaleString('de-DE')}</span> ➔ 
+                  <span class="fb-odometer">${t.odometer_start.toLocaleString('de-DE')}</span> → 
                   <span class="fb-odometer">${t.odometer_end.toLocaleString('de-DE')}</span>
                 </td>
                 <td style="text-align: right; font-weight: 700;">
@@ -402,7 +397,7 @@ function renderTripsTab(container) {
     btn.onclick = () => {
       const trip = entries.find(t => t.id === btn.dataset.id);
       if (!trip) return;
-      confirmDialog('Fahrt löschen', `Fahrt vom ${fmtDate(trip.trip_date)} (${trip.start_location} ➔ ${trip.end_location}) wirklich löschen?`, async () => {
+      confirmDialog('Fahrt löschen', `Fahrt vom ${fmtDate(trip.trip_date)} (${trip.start_location} → ${trip.end_location}) wirklich löschen?`, async () => {
         const { error } = await sb.from('ops_fahrtenbuch_entries').delete().eq('id', trip.id);
         if (error) {
           toast('Fehler beim Löschen: ' + error.message, true);
@@ -514,7 +509,7 @@ function renderVehiclesTab(container) {
                   : '<span class="fb-badge fb-badge-biz">Betriebsvermögen (Firmenwagen)</span>'}
               </td>
               <td>${(v.initial_odometer || 0).toLocaleString('de-DE')} km</td>
-              <td>${v.is_active ? '🟢 Aktiv' : '⚪ Inaktiv'}</td>
+              <td>${v.is_active ? 'Aktiv' : 'Inaktiv'}</td>
               <td style="text-align: center;">
                 <button class="btn btn-ghost edit-veh-btn" data-id="${v.id}" style="padding: 3px 7px;">✎</button>
               </td>
@@ -556,9 +551,9 @@ function openTripModal(trip = null) {
         <label class="fld">
           <span>Fahrtart *</span>
           <select id="t_type" required>
-            <option value="geschaeftlich" ${trip?.trip_type === 'geschaeftlich' ? 'selected' : ''}>🟢 Geschäftlich (Betriebsausgabe)</option>
-            <option value="arbeitsweg" ${trip?.trip_type === 'arbeitsweg' ? 'selected' : ''}>🟡 Arbeitsweg (Wohnung ↔ Betrieb)</option>
-            <option value="privat" ${trip?.trip_type === 'privat' ? 'selected' : ''}>🔴 Privatfahrt</option>
+            <option value="geschaeftlich" ${trip?.trip_type === 'geschaeftlich' ? 'selected' : ''}>Geschäftlich (Betriebsausgabe)</option>
+            <option value="arbeitsweg" ${trip?.trip_type === 'arbeitsweg' ? 'selected' : ''}>Arbeitsweg (Wohnung ↔ Betrieb)</option>
+            <option value="privat" ${trip?.trip_type === 'privat' ? 'selected' : ''}>Privatfahrt</option>
           </select>
         </label>
       </div>
@@ -705,14 +700,14 @@ function openCostModal() {
         <label class="fld">
           <span>Kostenart *</span>
           <select id="c_type" required>
-            <option value="kraftstoff">⛽ Kraftstoff / Tanken / Laden</option>
-            <option value="versicherung">🛡️ Kfz-Versicherung (Haftpflicht/Kasko)</option>
-            <option value="steuer">🏛️ Kfz-Steuer</option>
-            <option value="wartung">🔧 Wartung & Inspektion</option>
-            <option value="reparatur">🛠️ Reparatur</option>
-            <option value="leasing">📄 Leasingrate</option>
-            <option value="parkgebuehr">🅿️ Parkgebühren / Maut</option>
-            <option value="sonstiges">📦 Sonstige Fahrzeugkosten</option>
+            <option value="kraftstoff">Kraftstoff / Tanken / Laden</option>
+            <option value="versicherung">Kfz-Versicherung (Haftpflicht/Kasko)</option>
+            <option value="steuer">Kfz-Steuer</option>
+            <option value="wartung">Wartung & Inspektion</option>
+            <option value="reparatur">Reparatur</option>
+            <option value="leasing">Leasingrate</option>
+            <option value="parkgebuehr">Parkgebühren / Maut</option>
+            <option value="sonstiges">Sonstige Fahrzeugkosten</option>
           </select>
         </label>
       </div>

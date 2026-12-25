@@ -1,8 +1,8 @@
 // Aufgaben-Board — Kemal | Pool | Melih
 // Zwei Ebenen: Oberaufgabe (Thema) → aufklappbare Unteraufgaben.
 // Zusätzlich "Zuerst: …" — eine Aufgabe kann auf andere warten.
-import { sb, state, $, esc, md, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, memberById } from './app.js?v=20261224c';
-import { DONE_ARCHIVE_DAYS } from './config.js?v=20261224c';
+import { sb, state, $, esc, md, toast, fail, fmtDate, fmtDateTime, openModal, confirmDialog, memberById } from './app.js?v=20261225a';
+import { DONE_ARCHIVE_DAYS } from './config.js?v=20261225a';
 
 let todos = [];
 let showArchived = false;

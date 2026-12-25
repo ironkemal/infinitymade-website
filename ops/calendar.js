@@ -1,10 +1,10 @@
 // Praxura Cockpit — Kalender & Website-Termine (Faz 5E)
-import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261224c';
-import { t, getLang, onLangChange } from './i18n.js?v=20261224c';
-import { getDemoBookings } from './cockpit-api.js?v=20261224c';
-import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261224c';
+import { sb, $, esc, toast, fail, fmtDate, myRole, openModal, confirmDialog, state } from './app.js?v=20261225a';
+import { t, getLang, onLangChange } from './i18n.js?v=20261225a';
+import { getDemoBookings } from './cockpit-api.js?v=20261225a';
+import { getStepsForVariant, resolveSetupVariant } from './onboarding-tree.js?v=20261225a';
 
-const CATEGORIES = ['eigene', 'demos', 'trials', 'followups', 'onboarding', 'itsg'];
+const CATEGORIES = ['eigene', 'demos', 'marketing', 'trials', 'followups', 'onboarding', 'itsg'];
 const OWN_KINDS = ['fest', 'option', 'frist'];
 
 // Texte für eigene Termine: bewusst hier statt in i18n.js, damit das Modul allein
@@ -39,7 +39,7 @@ const OWN_TEXT = {
   },
 };
 const ot = (key) => (OWN_TEXT[getLang()] || OWN_TEXT.de)[key] ?? OWN_TEXT.de[key] ?? key;
-const catLabel = (cat) => (cat === 'eigene' ? ot('chip') : t('cal.chip.' + cat));
+const catLabel = (cat) => (cat === 'eigene' ? ot('chip') : cat === 'marketing' ? t('nav.growth') : t('cal.chip.' + cat));
 const hhmm = (v) => (v ? String(v).slice(0, 5) : '');
 const canCreateCustomer = (role = myRole()) => role === 'founder' || role === 'sales' || role === 'tech';
 
@@ -51,6 +51,7 @@ let activeFilters = new Set(CATEGORIES);
 let customers = [];
 let bookings = [];
 let ownEvents = [];
+let beitraege = [];
 let bookingsApiRes = null;
 let schemaMissing = false;
 let ownSchemaMissing = false;
@@ -105,9 +106,9 @@ async function fetchCalendarData() {
   const futureEnd = addDaysIso(today, 45);
   const to = last > futureEnd ? last : futureEnd;
 
-  const [custRes, demoRes, ownRes] = await Promise.all([
+  const [custRes, demoRes, ownRes, mktRes] = await Promise.all([
     sb.from('ops_customers')
-      .select('id, display_name, contact_name, contact_email, lifecycle_stage, deployment_mode, setup_variant, trial_ends_at, next_followup_at, billing_start_date, itsg_cert_expires_at, onboarding_flow, demo_booking_id')
+      .select('id, display_name, contact_name, contact_email, weitere_emails, lifecycle_stage, deployment_mode, setup_variant, trial_ends_at, next_followup_at, billing_start_date, itsg_cert_expires_at, onboarding_flow, demo_booking_id')
       .order('display_name'),
     getDemoBookings(from, to),
     sb.from('ops_events')
@@ -116,6 +117,7 @@ async function fetchCalendarData() {
       .lte('event_date', to)
       .order('event_date')
       .order('start_time', { nullsFirst: true }),
+    sb.from('ops_content').select('id, title, channel, publish_at').gte('publish_at', from).lte('publish_at', to),
   ]);
 
   schemaMissing = isMissingTableError(custRes.error);
@@ -125,6 +127,7 @@ async function fetchCalendarData() {
   ownSchemaMissing = isMissingTableError(ownRes.error);
   if (ownRes.error && !ownSchemaMissing) fail('Kalender eigene Termine', ownRes.error);
   ownEvents = ownRes.data || [];
+  beitraege = mktRes.data || []; // ohne Marketing-Recht leer
   bookingsApiRes = demoRes;
   bookings = demoRes.ok && Array.isArray(demoRes.data?.bookings) ? demoRes.data.bookings : [];
 }
@@ -132,8 +135,10 @@ async function fetchCalendarData() {
 function buildEvents() {
   const events = [];
   const linkedByDemoId = new Map();
+  const linkedByMail = new Map(); // Buchungen von der Website sind schon Kontakte
   for (const c of customers) {
     if (c.demo_booking_id) linkedByDemoId.set(String(c.demo_booking_id), c);
+    for (const m of [c.contact_email, ...(c.weitere_emails || [])]) if (m) linkedByMail.set(String(m).toLowerCase(), c);
   }
 
   // 0. Eigene Termine (ops_events)
@@ -158,7 +163,7 @@ function buildEvents() {
   for (const b of bookings) {
     const date = String(b.booking_date || '').slice(0, 10);
     if (!date) continue;
-    const linked = linkedByDemoId.get(String(b.id)) || null;
+    const linked = linkedByDemoId.get(String(b.id)) || linkedByMail.get(String(b.email || '').toLowerCase()) || null;
     events.push({
       id: `demo:${b.id}`,
       category: 'demos',
@@ -171,6 +176,10 @@ function buildEvents() {
       linkedCustomer: linked,
       customerId: linked?.id || null,
     });
+  }
+
+  for (const m of beitraege) {
+    events.push({ id: `mkt:${m.id}`, category: 'marketing', date: String(m.publish_at).slice(0, 10), time: '', title: m.title, subtitle: t('gr.ch.' + m.channel) });
   }
 
   // 2. Kunden-Termine & Fristen
@@ -196,7 +205,7 @@ function buildEvents() {
         title: `${c.display_name} — ${t('cal.ev.followup')}`,
         subtitle: c.contact_name || t(`cust.stage.${c.lifecycle_stage || 'lead'}`),
         customerId: c.id,
-        openTab: 'stammdaten',
+        openTab: 'log',
       });
     }
     if (c.billing_start_date) {
@@ -413,25 +422,20 @@ function renderCalendar() {
 
   root.innerHTML = `
     <div class="ck-head">
-      <div>
-        <div class="ck-eyebrow">${esc(t('cal.eyebrow'))}</div>
-        <h2 class="ck-title">${esc(t('cal.title'))}</h2>
-        <p class="ck-sub">${esc(t('cal.subtitle'))}</p>
-      </div>
       <div class="ck-head-actions">
-        ${ownSchemaMissing ? '' : `<button type="button" class="btn btn-primary" id="calAddEventBtn">${esc(ot('add'))}</button>`}
         <button type="button" class="btn btn-ghost" id="calPrevBtn">‹</button>
         <button type="button" class="btn btn-ghost" id="calTodayBtn">${esc(t('cal.today'))}</button>
         <strong class="cal-month-title">${esc(monthTitle(viewYear, viewMonth))}</strong>
         <button type="button" class="btn btn-ghost" id="calNextBtn">›</button>
-        <button type="button" class="btn btn-ghost" id="calRefreshBtn">${esc(t('common.refresh'))}</button>
+        <span class="spacer"></span>
+        ${ownSchemaMissing ? '' : `<button type="button" class="btn btn-primary" id="calAddEventBtn">${esc(ot('add').replace('+ ', ''))}</button>`}
       </div>
     </div>
 
     ${banner}
 
     <div class="cal-filter-bar">
-      ${CATEGORIES.map((cat) => {
+      ${CATEGORIES.filter((cat) => counts[cat] || !activeFilters.has(cat)).map((cat) => {
         const on = activeFilters.has(cat);
         return `
           <button type="button" class="cal-chip cat-${esc(cat)} ${on ? 'is-on' : ''}" data-cal-chip="${esc(cat)}">
@@ -504,13 +508,13 @@ function renderCalendar() {
                       <button type="button" class="btn btn-ghost ck-btn-sm" data-own-del="${esc(ev.own.id)}">${esc(ot('del'))}</button>
                     ` : ev.category === 'demos' ? (
                       ev.linkedCustomer
-                        ? `<button type="button" class="btn btn-ghost ck-btn-sm" data-open-cust="${esc(ev.linkedCustomer.id)}">✓ ${esc(t('cal.linkedOpen'))}</button>`
+                        ? `<button type="button" class="btn btn-ghost ck-btn-sm" data-open-cust="${esc(ev.linkedCustomer.id)}">${esc(t('cal.linkedOpen'))}</button>`
                         : (canCreate
-                            ? `<button type="button" class="btn btn-primary ck-btn-sm" data-create-from-demo="${esc(ev.booking.id)}">→ ${esc(t('cal.createPractice'))}</button>`
+                            ? `<button type="button" class="btn btn-primary ck-btn-sm" data-create-from-demo="${esc(ev.booking.id)}">${esc(t('cal.createPractice'))}</button>`
                             : '')
                     ) : (
                       ev.customerId
-                        ? `<button type="button" class="btn btn-ghost ck-btn-sm" data-open-cust="${esc(ev.customerId)}" data-open-tab="${esc(ev.openTab || 'stammdaten')}">${esc(t('radar.openCustomer'))} →</button>`
+                        ? `<button type="button" class="btn btn-ghost ck-btn-sm" data-open-cust="${esc(ev.customerId)}" data-open-tab="${esc(ev.openTab || 'stammdaten')}">${esc(t('hm.open'))}</button>`
                         : ''
                     )}
                   </div>
@@ -544,7 +548,6 @@ function renderCalendar() {
     renderCalendar();
   });
 
-  $('#calRefreshBtn', root)?.addEventListener('click', () => mountCalendar());
   $('#calAddEventBtn', root)?.addEventListener('click', () => openOwnEventForm(null));
 
   root.querySelectorAll('[data-own-edit]').forEach((btn) => {
@@ -609,7 +612,7 @@ function renderCalendar() {
   root.querySelectorAll('[data-open-cust]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-open-cust');
-      const tab = btn.getAttribute('data-open-tab') || 'stammdaten';
+      const tab = btn.getAttribute('data-open-tab') || 'log';
       window.__praxuraOpenCustomer?.(id, { tab });
     });
   });

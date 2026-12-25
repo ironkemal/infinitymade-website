@@ -1,9 +1,9 @@
 // Praxura Cockpit — Praxen: Plan, Grenzen, Einrichtungsstand und Standortverwaltung.
 // Datenquelle: GET /api/cockpit/praxen und /praxen/:ownerId (Whitelist, keine Personen/Patienten).
-import { $, esc, toast, openModal, myRole } from './app.js?v=20261224c';
-import { t, onLangChange, extendDict } from './i18n.js?v=20261224c';
-import { cockpitFetch } from './cockpit-api.js?v=20261224c';
-import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261224c';
+import { $, esc, toast, openModal, myRole } from './app.js?v=20261225a';
+import { t, onLangChange, extendDict } from './i18n.js?v=20261225a';
+import { cockpitFetch } from './cockpit-api.js?v=20261225a';
+import { ladeBoxPraxen, renderBoxPraxen, bindBoxPraxen } from './praxen-box.js?v=20261225a';
 
 const DE = {
   'prx.saasTitle': 'SaaS-Praxen', 'prx.ex.plus': '+1 Mitarbeiter:in', 'prx.ex.plusUnl': 'Erhöht die Grenze um eine Person. Bei „unbegrenzt“ zuerst eine Zahl eintragen.', 'prx.title': 'Praxen', 'prx.subtitle': 'Paket, Nutzung und Einrichtung je Praxis. Detailabrufe werden protokolliert.',
@@ -242,14 +242,14 @@ function render() {
   const res = state.res;
   if (!res.ok) {
     const msg = res.reason === 'NOT_CONFIGURED' ? t('common.apiNotConfigured') : t('common.apiOffline', { reason: res.reason || 'offline' });
-    root.innerHTML = `<div class="ck-head"><div><h2 class="ck-title">${esc(t('prx.title'))}</h2></div></div><div class="ck-banner ck-banner-info">${esc(msg)}</div>`;
+    root.innerHTML = `<div class="ck-banner ck-banner-info">${esc(msg)}</div>`;
     return;
   }
   const all = res.data?.praxen || [];
   const rows = filtered(all);
   const uniq = (k) => [...new Set(all.map((p) => p[k]).filter(Boolean))].sort();
   root.innerHTML = `
-    <div class="ck-head"><div><h2 class="ck-title">${esc(t('prx.title'))}</h2><p class="ck-sub">${esc(t('prx.subtitle'))}</p></div>
+    <div class="ck-head">
       <div class="ck-head-actions"><span class="ck-badge">${esc(t('prx.count', { n: rows.length }))}</span>
         <button class="btn btn-ghost" id="prxRefresh">${esc(t('common.refresh'))}</button></div></div>
     ${res.data?.abgeschnitten ? `<div class="ck-banner ck-banner-warn">${esc(t('prx.truncated'))}</div>` : ''}

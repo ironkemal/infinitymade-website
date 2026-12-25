@@ -1,5 +1,5 @@
 // Meetings — wöchentliche Notiz + daraus entstandene Aufgaben
-import { sb, state, $, esc, md, toast, fail, fmtDate, openModal, confirmDialog } from './app.js?v=20261224c';
+import { sb, state, $, esc, md, toast, fail, fmtDate, openModal, confirmDialog } from './app.js?v=20261225a';
 
 let meetings = [];
 let counts = {};   // 'YYYY-MM-DD' → { open, done }

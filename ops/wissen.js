@@ -1,5 +1,5 @@
 // Wissensbank — Notizen, Erkenntnisse, Logs
-import { sb, state, $, esc, md, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261224c';
+import { sb, state, $, esc, md, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261225a';
 
 let items = [];
 let query = '';
@@ -85,7 +85,7 @@ function render() {
       </div>
       <div class="card-body">${md(it.body)}</div>
       ${(it.attachments || []).length ? `<div class="atts">${(it.attachments || []).map(a =>
-        `<button class="pill att" data-path="${esc(a.path)}" title="${esc(a.name)}">📎 ${esc(a.name)} · ${esc(kb(a.size))}</button>`
+        `<button class="pill att" data-path="${esc(a.path)}" title="${esc(a.name)}">${esc(a.name)} · ${esc(kb(a.size))}</button>`
       ).join('')}</div>` : ''}
       <div class="card-actions">
         <button class="btn btn-ghost" data-act="edit">Bearbeiten</button>
@@ -124,7 +124,7 @@ function form(it = null) {
         <div class="fld"><span>Vorhandene Dateien — abwählen zum Löschen</span>
           <div class="att-list">${it.attachments.map(a => `
             <label class="chk-inline"><input type="checkbox" class="w_keep" value="${esc(a.path)}" checked>
-              <span>📎 ${esc(a.name)} · ${esc(kb(a.size))}</span></label>`).join('')}</div>
+              <span>${esc(a.name)} · ${esc(kb(a.size))}</span></label>`).join('')}</div>
         </div>` : ''}
       <label class="fld"><span>Dateien anhängen — max. ${MAX_MB} MB pro Datei</span>
         <input type="file" id="w_files" multiple></label>`,

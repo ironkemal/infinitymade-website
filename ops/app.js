@@ -1,73 +1,54 @@
 // Praxura Ops-Dashboard / Cockpit — Shell: Auth, RBAC, Router, i18n, gemeinsame Helfer
-import { createClient } from './vendor/supabase-js.js?v=20261224c';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261224c';
-import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261224c';
-import './i18n-ext.js?v=20261224c';
+import { createClient } from './vendor/supabase-js.js?v=20261225a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261225a';
+import { t, setLang, onLangChange, applyI18n, registerLangSync, LANGS } from './i18n.js?v=20261225a';
+import './i18n-ext.js?v=20261225a';
 
 const AUTH_STORAGE_KEY = 'praxura-ops-auth';
 const VALID_ROLES = ['founder', 'tech', 'support', 'sales'];
 
 const VIEW_ROLES = {
   cockpit:     ['founder', 'tech', 'support', 'sales'],
-  pipeline:    ['founder', 'sales', 'tech', 'support'],
-  growth:      ['founder', 'sales'],
+  kontakte:    ['founder', 'tech', 'support', 'sales'],
+  posteingang: ['founder', 'tech', 'support', 'sales'],
   calendar:    ['founder', 'sales', 'tech', 'support'],
-  customers:   ['founder', 'tech', 'support', 'sales'],
-  praxen:      ['founder', 'tech', 'support', 'sales'],
-  tickets:     ['founder', 'tech', 'support', 'sales'],
-  boxes:       ['founder', 'tech'],
-  'ki-costs':  ['founder', 'tech'],
-  ekip:        ['founder'],
-  radar:       ['founder', 'tech', 'support', 'sales'],
+  growth:      ['founder', 'sales'],
   todo:        ['founder', 'tech', 'support', 'sales'],
-  ausgaben:    ['founder'],
   meetings:    ['founder', 'tech', 'support', 'sales'],
-  decisions:   ['founder', 'tech', 'support', 'sales'],
-  wissen:      ['founder', 'tech', 'support', 'sales'],
+  ausgaben:    ['founder'],
+  'ki-costs':  ['founder', 'tech'],
   fahrtenbuch: ['founder'],
+  wissen:      ['founder', 'tech', 'support', 'sales'],
+  decisions:   ['founder', 'tech', 'support', 'sales'],
   files:       ['founder', 'tech', 'support', 'sales'],
   team:        ['founder'],
+  ekip:        ['founder'],
+  boxes:       ['founder', 'tech'],
+  praxen:      ['founder', 'tech', 'support', 'sales'],
 };
 
-const VIEW_I18N = {
-  cockpit:     'nav.today',
-  pipeline:    'nav.pipeline',
-  growth:      'nav.growth',
-  calendar:    'nav.calendar',
-  customers:   'nav.customers',
-  praxen:      'nav.praxen',
-  tickets:     'nav.tickets',
-  boxes:       'nav.boxes',
-  'ki-costs':  'nav.kiCosts',
-  ekip:        'nav.ekip',
-  radar:       'nav.radar',
-  todo:        'nav.todo',
-  ausgaben:    'nav.ausgaben',
-  meetings:    'nav.meetings',
-  decisions:   'nav.decisions',
-  wissen:      'nav.wissen',
-  fahrtenbuch: 'nav.fahrtenbuch',
-  files:       'nav.files',
-  team:        'nav.team',
+/** Sieben Seiten plus Einstellungen. Ähnliche Bereiche stehen auf derselben Seite und wechseln oben über Reiter. */
+const PAGES = {
+  cockpit: ['cockpit'], kontakte: ['kontakte'], posteingang: ['posteingang'],
+  calendar: ['calendar', 'growth'], todo: ['todo', 'meetings'],
+  ausgaben: ['ausgaben', 'ki-costs', 'fahrtenbuch'], wissen: ['wissen', 'decisions', 'files'],
+  team: ['team', 'ekip', 'boxes', 'praxen'],
 };
-
-// Menügruppe je Ansicht (Brotkrumen oben)
-const VIEW_GROUP = {
-  pipeline: 'nav.group.sales', calendar: 'nav.group.sales',
-  customers: 'nav.group.customers', praxen: 'nav.group.customers', tickets: 'nav.group.customers', radar: 'nav.group.customers', boxes: 'nav.group.customers',
-  growth: 'nav.group.growth',
-  todo: 'nav.group.company', ausgaben: 'nav.group.company', 'ki-costs': 'nav.group.company', ekip: 'nav.group.company', meetings: 'nav.group.company',
-  decisions: 'nav.group.company', wissen: 'nav.group.company', files: 'nav.group.company', fahrtenbuch: 'nav.group.company', team: 'nav.group.company',
-};
+/** Alte Adressen (Lesezeichen, Telegram) führen auf die neue Seite. */
+const ALIAS = { finance: 'ausgaben', finanzen: 'ausgaben', pipeline: 'kontakte', customers: 'kontakte', radar: 'cockpit', tickets: 'posteingang' };
+const pageOf = (name) => Object.keys(PAGES).find((p) => PAGES[p].includes(name)) || 'cockpit';
+const bereiche = (page) => PAGES[page].filter((v) => canAccessView(v));
+const TAB_I18N = { calendar: 'tab.calendar', growth: 'nav.growth', todo: 'nav.todo', meetings: 'nav.meetings', ausgaben: 'tab.ausgaben', 'ki-costs': 'nav.kiCosts', fahrtenbuch: 'nav.fahrtenbuch', wissen: 'tab.wissen', decisions: 'nav.decisions', files: 'nav.files', team: 'nav.team', ekip: 'nav.ekip', boxes: 'nav.boxes', praxen: 'nav.praxen' };
 
 function setViewTitle(name) {
-  const titleEl = $('#viewTitle');
-  if (titleEl) titleEl.textContent = t(VIEW_I18N[name] || 'nav.today');
-  const g = VIEW_GROUP[name];
-  const groupEl = $('#viewGroup'), sepEl = $('#viewSep');
-  if (groupEl) groupEl.textContent = g ? t(g) : '';
-  if (sepEl) sepEl.hidden = !g;
-  document.title = `${t(VIEW_I18N[name] || 'nav.today')} · Praxura Cockpit`;
+  const page = pageOf(name), titel = t('page.' + page), tabs = bereiche(page);
+  const titleEl = $('#viewTitle'), leiste = $('#viewTabs');
+  if (titleEl) titleEl.textContent = titel;
+  if (leiste) {
+    leiste.hidden = tabs.length < 2;
+    leiste.innerHTML = tabs.length < 2 ? '' : tabs.map((v) => `<button type="button" class="seg-btn tab ${v === name ? 'is-on' : ''}" data-view="${v}" ${v === name ? 'aria-current="page"' : ''}>${esc(t(TAB_I18N[v]))}</button>`).join('');
+  }
+  document.title = `${titel} · Praxura Cockpit`;
 }
 
 // ── Theme ──────────────────────────────────────────────────────────────
@@ -289,26 +270,15 @@ function setSidebarOpen(open) {
 }
 
 function applyRoleGating() {
-  const role = myRole();
-  $$('.nav-item[data-view]').forEach((el) => {
-    el.hidden = !canAccessView(el.dataset.view, role);
-  });
-  $$('.nav-group').forEach((grp) => {
-    const visible = $$('.nav-item[data-view]', grp).some((el) => !el.hidden);
-    grp.hidden = !visible;
+  $$('.nav-item[data-view], .side-me[data-view]').forEach((el) => {
+    const frei = bereiche(el.dataset.view).length > 0;
+    if (el.classList.contains('side-me')) el.disabled = !frei; else el.hidden = !frei;
   });
 }
 
 function updateUserBadge() {
   if (!state.me) return;
   const role = myRole();
-  const who = $('#who');
-  const pill = $('#rolePill');
-  if (who) who.textContent = state.me.display_name;
-  if (pill) {
-    pill.textContent = t(`role.${role}`);
-    pill.className = `role-pill role-${role}`;
-  }
   const nm = $('#meName'), rl = $('#meRole'), av = $('#meAvatar');
   if (nm) nm.textContent = state.me.display_name;
   if (rl) rl.textContent = t(`role.${role}`);
@@ -323,20 +293,22 @@ function updateUserBadge() {
 const views = (globalThis.__praxuraOpsViews ??= {});
 let activeViewName = 'cockpit';
 
-const LIVE_VIEWS = new Set(['cockpit', 'pipeline', 'growth', 'ekip']);
+const LIVE_VIEWS = new Set(['cockpit', 'kontakte', 'posteingang', 'calendar', 'growth', 'ekip']);
 
 export function registerView(name, mount) { views[name] = { mount, mounted: false }; }
 
 export function showView(name) {
-  if (name === 'finance' || name === 'finanzen') name = 'ausgaben';
-  const role = myRole();
-  if (!canAccessView(name, role) || !views[name]) {
-    name = canAccessView('cockpit', role) && views.cockpit ? 'cockpit' : 'todo';
-  }
+  name = ALIAS[name] || name;
+  // Darf jemand den ersten Bereich einer Seite nicht sehen, öffnet sich der nächste erlaubte.
+  if (!canAccessView(name) && PAGES[name]) name = bereiche(name)[0] || 'cockpit';
+  if (!canAccessView(name) || !views[name]) name = views.cockpit ? 'cockpit' : 'todo';
   activeViewName = name;
 
-  $$('.nav-item[data-view], .tab[data-view]').forEach(el =>
-    el.classList.toggle('is-active', el.dataset.view === name));
+  const page = pageOf(name);
+  $$('.nav-item[data-view], .side-me[data-view]').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.view === page);
+    if (el.dataset.view === page) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  });
   $$('.view').forEach(v => { v.hidden = v.id !== `view-${name}`; });
 
   setViewTitle(name);
@@ -358,7 +330,7 @@ export function showView(name) {
 /** Selbsttätige Auffrischung (Tabwechsel, neues Token). Nie, solange jemand etwas offen hat: Neuzeichnen löscht halb Getipptes. */
 export function remountCurrent() {
   const feld = document.activeElement;
-  if (document.querySelector('.ck-drawer-back:not([hidden]), #modalBack:not([hidden])')
+  if (document.querySelector('.ck-drawer-back:not([hidden]), #modalBack:not([hidden]), .view:not([hidden]) [data-offen]')
     || (feld?.matches?.('input, textarea') && feld.value)) return;
   const name = location.hash.replace('#', '') || 'cockpit';
   const target = views[name] ? name : 'cockpit';
@@ -448,25 +420,23 @@ const withTimeout = (p, ms) =>
 
 async function showApp() {
   const modules = [
-    ['cockpit',     './cockpit-home.js?v=20261224c', 'mountCockpit'],
-    ['pipeline',    './pipeline.js?v=20261224c',     'mountPipeline'],
-    ['growth',      './growth.js?v=20261224c',       'mountGrowth'],
-    ['calendar',    './calendar.js?v=20261224c',     'mountCalendar'],
-    ['customers',   './customers.js?v=20261224c',    'mountCustomers'],
-    ['praxen',      './praxen.js?v=20261224c',       'mountPraxen'],
-    ['tickets',     './tickets.js?v=20261224c',      'mountTickets'],
-    ['boxes',       './boxes.js?v=20261224c',        'mountBoxes'],
-    ['ki-costs',    './ki-costs.js?v=20261224c',     'mountKiCosts'],
-    ['ekip',        './ekip.js?v=20261224c',         'mountEkip'],
-    ['radar',       './radar.js?v=20261224c',        'mountRadar'],
-    ['todo',        './board.js?v=20261224c', 'mountTodo'],
-    ['wissen',      './wissen.js?v=20261224c',       'mountWissen'],
-    ['decisions',   './decisions.js?v=20261224c',    'mountDecisions'],
-    ['meetings',    './meetings.js?v=20261224c',     'mountMeetings'],
-    ['ausgaben',    './finance.js?v=20261224c',      'mountFinance'],
-    ['fahrtenbuch', './fahrtenbuch.js?v=20261224c',  'mountFahrtenbuch'],
-    ['files',       './files.js?v=20261224c',        'mountFiles'],
-    ['team',        './team.js?v=20261224c',         'mountTeam'],
+    ['cockpit',     './cockpit-home.js?v=20261225a', 'mountCockpit'],
+    ['kontakte',    './kontakte.js?v=20261225a',     'mountKontakte'],
+    ['posteingang', './posteingang.js?v=20261225a',  'mountPosteingang'],
+    ['growth',      './growth.js?v=20261225a',       'mountGrowth'],
+    ['calendar',    './calendar.js?v=20261225a',     'mountCalendar'],
+    ['praxen',      './praxen.js?v=20261225a',       'mountPraxen'],
+    ['boxes',       './boxes.js?v=20261225a',        'mountBoxes'],
+    ['ki-costs',    './ki-costs.js?v=20261225a',     'mountKiCosts'],
+    ['ekip',        './ekip.js?v=20261225a',         'mountEkip'],
+    ['todo',        './board.js?v=20261225a', 'mountTodo'],
+    ['wissen',      './wissen.js?v=20261225a',       'mountWissen'],
+    ['decisions',   './decisions.js?v=20261225a',    'mountDecisions'],
+    ['meetings',    './meetings.js?v=20261225a',     'mountMeetings'],
+    ['ausgaben',    './finance.js?v=20261225a',      'mountFinance'],
+    ['fahrtenbuch', './fahrtenbuch.js?v=20261225a',  'mountFahrtenbuch'],
+    ['files',       './files.js?v=20261225a',        'mountFiles'],
+    ['team',        './team.js?v=20261225a',         'mountTeam'],
   ];
 
   const broken = [];
@@ -491,7 +461,7 @@ async function showApp() {
   if (broken.length) toast('Ansicht nicht geladen: ' + broken.join(', '), true);
 
   applyThemeIcon();
-  import('./cmdk.js?v=20261224c').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
+  import('./cmdk.js?v=20261225a').then((m) => m.initCmdk()).catch((e) => console.error('[ops:cmdk]', e));
   refreshNavCounts();
 
   showView(location.hash.replace('#', '') || 'cockpit');
@@ -519,7 +489,7 @@ function bindShellEvents() {
       setLang(langBtn.dataset.lang);
       return;
     }
-    const navBtn = e.target.closest('.nav-item[data-view], .tab[data-view]');
+    const navBtn = e.target.closest('.nav-item[data-view], .side-me[data-view], .tab[data-view]');
     if (navBtn) {
       showView(navBtn.dataset.view);
     }
@@ -548,11 +518,6 @@ function bindShellEvents() {
     await sb.auth.signOut();
     location.reload();
   });
-  $('#logoutBtn')?.addEventListener('click', async () => {
-    await sb.auth.signOut();
-    location.reload();
-  });
-
   $('#modalClose')?.addEventListener('click', closeModal);
   // showView setzt den Hash selbst; ohne diese Prüfung lädt jede Live-Ansicht bei jedem Klick doppelt.
   window.addEventListener('hashchange', () => { const ziel = location.hash.replace('#', ''); if (ziel !== activeViewName) showView(ziel); });
@@ -587,12 +552,12 @@ async function refreshNavCounts() {
   try {
     const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
     const iso = today.toISOString().slice(0, 10);
-    const [fu, tk, pl] = await Promise.all([
+    const [fu, tk, an] = await Promise.all([
       sb.from('ops_customers').select('id', { count: 'exact', head: true }).lte('next_followup_at', iso).not('lifecycle_stage', 'in', '(verloren,gekuendigt)'),
       sb.from('ops_tickets').select('id', { count: 'exact', head: true }).neq('status', 'geloest'),
-      sb.from('ops_customers').select('id', { count: 'exact', head: true }).in('lifecycle_stage', ['lead', 'demo', 'angebot']),
+      sb.from('ops_anfragen').select('id', { count: 'exact', head: true }).is('erledigt_at', null),
     ]);
-    globalThis.__praxuraNavCounts({ today: fu.count || 0, tickets: tk.count || 0, pipeline: pl.count || 0 });
+    globalThis.__praxuraNavCounts({ today: fu.count || 0, posteingang: (tk.count || 0) + (an.count || 0) });
   } catch (e) { console.warn('[ops:counts]', e); }
 }
 

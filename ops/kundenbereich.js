@@ -1,9 +1,9 @@
 // Praxura Cockpit — Tab „Kundenbereich“ in der Praxis-Schublade (founder, sales).
 // Zugänge einladen/sperren, Rechnungen und Dokumente ablegen, Kündigungen bearbeiten.
 // Alles über /api/cockpit/kunden/* (api-backend/kundenbereich/betreiber.js), nie direkt auf die Tabellen.
-import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261224c';
-import { t } from './i18n.js?v=20261224c';
-import { cockpitFetch } from './cockpit-api.js?v=20261224c';
+import { sb, $, esc, toast, fail, fmtDate, fmtDateTime, myRole, openModal, showView } from './app.js?v=20261225a';
+import { t } from './i18n.js?v=20261225a';
+import { cockpitFetch } from './cockpit-api.js?v=20261225a';
 
 const MAX_PDF = 5 * 1024 * 1024;
 const euro = (cent) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cent / 100);
@@ -87,7 +87,7 @@ export async function mountKundenbereich(el, crm) {
   // Der Kopf der Schublade zeigt sonst weiter nur „Aktiv“, obwohl gekündigt ist.
   const gekuendigt = kuendigungen.find((k) => k.status !== 'einvernehmlich_fortgesetzt');
   document.getElementById('kbBadge')?.remove();
-  if (gekuendigt) el.parentElement?.querySelector('.ck-drawer-top-badges')?.insertAdjacentHTML('beforeend', `<span class="ck-badge is-amber" id="kbBadge">${esc(gekuendigt.berechnetes_ende ? t('kb.badge', { d: fmtDate(gekuendigt.berechnetes_ende) }) : t('kb.badgeOpen'))}</span>`);
+  if (gekuendigt) document.querySelector('#ktKarte .kt-name')?.insertAdjacentHTML('beforeend', `<span class="ck-badge is-amber" id="kbBadge">${esc(gekuendigt.berechnetes_ende ? t('kb.badge', { d: fmtDate(gekuendigt.berechnetes_ende) }) : t('kb.badgeOpen'))}</span>`);
   el.innerHTML = `
     ${kuendigungen.length ? block(t('kb.cancellations'), kuendigungen.map(kuendigungsZeile), '') : ''}
     <section class="ck-drawer-sec"><div id="kbUeb" ${crm.vertrag_uebergabe_am ? '' : 'hidden'} style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${esc(t('kb.handover'))} <strong>${crm.vertrag_uebergabe_am ? esc(fmtDate(crm.vertrag_uebergabe_am)) : ''}</strong></span>${neu('ueb-auf', t('kb.change'), 'btn-ghost')}</div>

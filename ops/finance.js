@@ -1,9 +1,9 @@
 // Praxura Ops-Dashboard — Finanzen, Anlage EÜR & GoBD Modul v2.0
 // Rechtsträger: Einzelunternehmen Yavuz Kemal Demir (EÜR nach § 4 Abs. 3 EStG)
-import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261224c';
-import { INVOICE_FOLDER_URL } from './config.js?v=20261224c';
-import { t as tr, onLangChange } from './i18n.js?v=20261224c';
-import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261224c';
+import { sb, state, $, $$, esc, toast, fail, fmtDate, openModal, confirmDialog, memberById } from './app.js?v=20261225a';
+import { INVOICE_FOLDER_URL } from './config.js?v=20261225a';
+import { t as tr, onLangChange } from './i18n.js?v=20261225a';
+import { getOverview, currentMonthUtc } from './cockpit-api.js?v=20261225a';
 
 let expenses = [];
 let query = '';
@@ -16,7 +16,7 @@ let selectedVendor = 'all';
 let onlyRecurring = false;
 let channel = null;
 
-// Unit Economics & Monatsmarge (Cockpit) — liest Fixkosten aus renderKPIs ohne EÜR-Logik zu duplizieren
+// Monatsmarge — liest Fixkosten aus renderKPIs ohne EÜR-Logik zu duplizieren
 let unitEconExpanded = true;
 let unitEconLangUnsub = null;
 let latestMonthlyRecurringEst = 0;
@@ -175,50 +175,50 @@ function renderUnitEconomics() {
 
 export function normalizeVendor(rawName) {
   const s = String(rawName || '').trim();
-  if (/godaddy/i.test(s)) return { key: 'godaddy', name: 'GoDaddy', icon: '🌐', color: '#00a4a6' };
-  if (/anthropic/i.test(s)) return { key: 'anthropic', name: 'Anthropic (Claude)', icon: '🤖', color: '#d97706' };
-  if (/openrouter/i.test(s)) return { key: 'openrouter', name: 'OpenRouter', icon: '⚡', color: '#2563eb' };
-  if (/microsoft|azure/i.test(s)) return { key: 'microsoft', name: 'Microsoft Azure', icon: '☁️', color: '#0284c7' };
-  if (/hetzner/i.test(s)) return { key: 'hetzner', name: 'Hetzner Online', icon: '🖥️', color: '#dc2626' };
-  if (/exafunction|codeium/i.test(s)) return { key: 'codeium', name: 'Codeium (Exafunction)', icon: '💻', color: '#059669' };
-  if (/stripe/i.test(s)) return { key: 'stripe', name: 'Stripe Payments', icon: '💳', color: '#7c3aed' };
-  if (/google/i.test(s)) return { key: 'google', name: 'Google Workspace / Cloud', icon: '🔍', color: '#ea4335' };
-  if (/openai/i.test(s)) return { key: 'openai', name: 'OpenAI', icon: '🧠', color: '#10a37f' };
-  if (/supabase/i.test(s)) return { key: 'supabase', name: 'Supabase', icon: '⚡', color: '#3ecf8e' };
+  if (/godaddy/i.test(s)) return { key: 'godaddy', name: 'GoDaddy', icon: '', color: '#00a4a6' };
+  if (/anthropic/i.test(s)) return { key: 'anthropic', name: 'Anthropic (Claude)', icon: '', color: '#d97706' };
+  if (/openrouter/i.test(s)) return { key: 'openrouter', name: 'OpenRouter', icon: '', color: '#2563eb' };
+  if (/microsoft|azure/i.test(s)) return { key: 'microsoft', name: 'Microsoft Azure', icon: '', color: '#0284c7' };
+  if (/hetzner/i.test(s)) return { key: 'hetzner', name: 'Hetzner Online', icon: '', color: '#dc2626' };
+  if (/exafunction|codeium/i.test(s)) return { key: 'codeium', name: 'Codeium (Exafunction)', icon: '', color: '#059669' };
+  if (/stripe/i.test(s)) return { key: 'stripe', name: 'Stripe Payments', icon: '', color: '#7c3aed' };
+  if (/google/i.test(s)) return { key: 'google', name: 'Google Workspace / Cloud', icon: '', color: '#ea4335' };
+  if (/openai/i.test(s)) return { key: 'openai', name: 'OpenAI', icon: '', color: '#10a37f' };
+  if (/supabase/i.test(s)) return { key: 'supabase', name: 'Supabase', icon: '', color: '#3ecf8e' };
   if (/vercel/i.test(s)) return { key: 'vercel', name: 'Vercel', icon: '▲', color: '#ffffff' };
-  if (/github/i.test(s)) return { key: 'github', name: 'GitHub', icon: '🐙', color: '#24292f' };
-  if (/adobe/i.test(s)) return { key: 'adobe', name: 'Adobe', icon: '🎨', color: '#ff0000' };
+  if (/github/i.test(s)) return { key: 'github', name: 'GitHub', icon: '', color: '#24292f' };
+  if (/adobe/i.test(s)) return { key: 'adobe', name: 'Adobe', icon: '', color: '#ff0000' };
 
   const clean = s || 'Unbekannt';
-  return { key: clean.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: clean, icon: '🏢', color: '#64748b' };
+  return { key: clean.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: clean, icon: '', color: '#64748b' };
 }
 
 export const EUER_CATEGORIES = {
-  'software_cloud': { label: 'Software & Cloud-Dienste', icon: '☁️', desc: 'SaaS, Hosting, Vercel, Supabase, OpenAI, GitHub, Domains', isAsset: false },
-  'telecom_internet': { label: 'Telekommunikation & Internet', icon: '📱', desc: 'Mobilfunk, Telefon, Internetanschluss', isAsset: false },
-  'office_supplies': { label: 'Büromaterial & Arbeitsmittel', icon: '📎', desc: 'Schreibwaren, Druckerpapier, Kleinmaterial', isAsset: false },
-  'gwg_assets': { label: 'GWG (Geringwertige Wirtschaftsgüter)', icon: '💻', desc: 'Hardware & Geräte netto ≤ 800 € (Tastatur, Monitor, Headset)', isAsset: false },
-  'asset_acquisition': { label: 'Anlagevermögen (Sammelposten / AfA)', icon: '🖥️', desc: 'Hardware > 800 € Netto — wird über AVEÜR abgeschrieben', isAsset: true },
-  'travel_mobility': { label: 'Reise- & Fahrtkosten', icon: '🚆', desc: 'ÖPNV, Deutsche Bahn, Fahrtkosten', isAsset: false },
-  'education_training': { label: 'Fortbildung & Fachliteratur', icon: '📚', desc: 'Fachbücher, Kurse, Zertifikate', isAsset: false },
-  'marketing_sales': { label: 'Marketing & Vertrieb', icon: '📣', desc: 'Online-Ads (Google/Meta), Werbung, Branding', isAsset: false },
-  'bank_fees': { label: 'Bank- & Nebenkosten des Geldverkehrs', icon: '💳', desc: 'Kontoführung, Transaktionsgebühren, Zahlungsdienstleister', isAsset: false },
-  'rent_lease': { label: 'Miete & Raumkosten', icon: '🏢', desc: 'Büromiete, Coworking, Lagerräume', isAsset: false },
-  'insurance': { label: 'Betriebliche Versicherungen', icon: '🛡️', desc: 'Berufshaftpflicht, Elektronikversicherung', isAsset: false },
-  'professional_services': { label: 'Fremdleistungen & Dienstleister', icon: '🤝', desc: 'Freelancer, Entwicklungs- & Design-Dienstleistungen', isAsset: false },
-  'legal_tax_advisory': { label: 'Rechts- & Steuerberatung', icon: '⚖️', desc: 'Steuerberater, Elster-Tools, Rechtsberatung', isAsset: false },
-  'repairs_maintenance': { label: 'Reparaturen & Instandhaltung', icon: '🔧', desc: 'Wartung und Reparatur von Betriebsgeräten', isAsset: false },
-  'business_meals': { label: 'Geschäftliche Bewirtung (§ 4 Abs. 5)', icon: '🍽️', desc: 'Geschäftliche Bewirtungskosten (steuerlich abzugsfähiger Anteil)', isAsset: false },
-  'post_shipping': { label: 'Porto & Versand', icon: '📦', desc: 'Briefe, DHL, Kurierdienste', isAsset: false },
-  'other_operational': { label: 'Sonstige Betriebsausgaben', icon: '🏷️', desc: 'Sonstige betrieblich veranlasste Ausgaben', isAsset: false },
-  'private_expense': { label: 'Private Ausgabe (Nicht in EÜR)', icon: '🚫', desc: 'Private Ausgaben Dritter (z. B. Melih privat) — kein EÜR-Abzug', isAsset: false }
+  'software_cloud': { label: 'Software & Cloud-Dienste', icon: '', desc: 'SaaS, Hosting, Vercel, Supabase, OpenAI, GitHub, Domains', isAsset: false },
+  'telecom_internet': { label: 'Telekommunikation & Internet', icon: '', desc: 'Mobilfunk, Telefon, Internetanschluss', isAsset: false },
+  'office_supplies': { label: 'Büromaterial & Arbeitsmittel', icon: '', desc: 'Schreibwaren, Druckerpapier, Kleinmaterial', isAsset: false },
+  'gwg_assets': { label: 'GWG (Geringwertige Wirtschaftsgüter)', icon: '', desc: 'Hardware & Geräte netto ≤ 800 € (Tastatur, Monitor, Headset)', isAsset: false },
+  'asset_acquisition': { label: 'Anlagevermögen (Sammelposten / AfA)', icon: '', desc: 'Hardware > 800 € Netto — wird über AVEÜR abgeschrieben', isAsset: true },
+  'travel_mobility': { label: 'Reise- & Fahrtkosten', icon: '', desc: 'ÖPNV, Deutsche Bahn, Fahrtkosten', isAsset: false },
+  'education_training': { label: 'Fortbildung & Fachliteratur', icon: '', desc: 'Fachbücher, Kurse, Zertifikate', isAsset: false },
+  'marketing_sales': { label: 'Marketing & Vertrieb', icon: '', desc: 'Online-Ads (Google/Meta), Werbung, Branding', isAsset: false },
+  'bank_fees': { label: 'Bank- & Nebenkosten des Geldverkehrs', icon: '', desc: 'Kontoführung, Transaktionsgebühren, Zahlungsdienstleister', isAsset: false },
+  'rent_lease': { label: 'Miete & Raumkosten', icon: '', desc: 'Büromiete, Coworking, Lagerräume', isAsset: false },
+  'insurance': { label: 'Betriebliche Versicherungen', icon: '', desc: 'Berufshaftpflicht, Elektronikversicherung', isAsset: false },
+  'professional_services': { label: 'Fremdleistungen & Dienstleister', icon: '', desc: 'Freelancer, Entwicklungs- & Design-Dienstleistungen', isAsset: false },
+  'legal_tax_advisory': { label: 'Rechts- & Steuerberatung', icon: '', desc: 'Steuerberater, Elster-Tools, Rechtsberatung', isAsset: false },
+  'repairs_maintenance': { label: 'Reparaturen & Instandhaltung', icon: '', desc: 'Wartung und Reparatur von Betriebsgeräten', isAsset: false },
+  'business_meals': { label: 'Geschäftliche Bewirtung (§ 4 Abs. 5)', icon: '', desc: 'Geschäftliche Bewirtungskosten (steuerlich abzugsfähiger Anteil)', isAsset: false },
+  'post_shipping': { label: 'Porto & Versand', icon: '', desc: 'Briefe, DHL, Kurierdienste', isAsset: false },
+  'other_operational': { label: 'Sonstige Betriebsausgaben', icon: '', desc: 'Sonstige betrieblich veranlasste Ausgaben', isAsset: false },
+  'private_expense': { label: 'Private Ausgabe (Nicht in EÜR)', icon: '', desc: 'Private Ausgaben Dritter (z. B. Melih privat) — kein EÜR-Abzug', isAsset: false }
 };
 
 export const FUNDING_SOURCES = {
-  'business_account': { label: 'Geschäftskonto Kemal', icon: '🏢', cls: 'pill-kemal' },
-  'kemal_private': { label: 'Privatkonto Kemal (Einlage)', icon: '👤', cls: 'pill-joint' },
-  'melih_private': { label: 'Melih privat (Nicht in EÜR)', icon: '🚫', cls: 'pill-melih' },
-  'other': { label: 'Sonstige', icon: '💳', cls: 'pill-once' }
+  'business_account': { label: 'Geschäftskonto Kemal', icon: '', cls: 'pill-kemal' },
+  'kemal_private': { label: 'Privatkonto Kemal (Einlage)', icon: '', cls: 'pill-joint' },
+  'melih_private': { label: 'Melih privat (Nicht in EÜR)', icon: '', cls: 'pill-melih' },
+  'other': { label: 'Sonstige', icon: '', cls: 'pill-once' }
 };
 
 export const ECONOMIC_CLASSIFICATIONS = {
@@ -373,14 +373,6 @@ export function getEffectiveAmount(item) {
   };
 }
 
-let copilotExpanded = false;
-let copilotMessages = [
-  {
-    role: 'assistant',
-    text: '👋 Merhaba Kemal Bey! Ben Praxura Finans Asistanınızım. Fatura düzeltmeleri yapabilir ("GoDaddy faturalarını yıllık yap", "Hetzner KDV kontrol et"), abonelik masraflarınızı hesaplayabilir ve vergi durumunuzu özetleyebilirim. Nasıl yardımcı olabilirim?'
-  }
-];
-
 function renderFixcostDetail(recurringItems, monthlyRecurringEst) {
   const container = $('#financeFixcostDetail');
   if (!container) return;
@@ -396,7 +388,7 @@ function renderFixcostDetail(recurringItems, monthlyRecurringEst) {
     <div class="f-fixcost-box">
       <div class="f-fb-head">
         <div class="f-fb-title">
-          <span style="font-size:22px">🔄</span>
+          <span style="font-size:22px"></span>
           <div>
             <h4 style="margin:0;font-size:15px;color:var(--text-bright)">Laufende Abos & Fixkosten-Aufschlüsselung (~${fmtEuro(monthlyRecurringEst)} / Monat)</h4>
             <span class="hint">Wiederkehrende Software- & Infrastrukturkosten (Jahresverträge wie GoDaddy werden exakt durch 12 geteilt)</span>
@@ -416,11 +408,11 @@ function renderFixcostDetail(recurringItems, monthlyRecurringEst) {
             <div class="f-fb-card">
               <div class="f-fb-top">
                 <span class="f-fb-vendor">${esc(item.vendor_name)}</span>
-                <span class="pill pill-abo">${isYearly ? '📅 Jährlich (12 Mo)' : isQuarterly ? '3-Monate' : 'Monatlich'}</span>
+                <span class="pill pill-abo">${isYearly ? 'Jährlich (12 Mo)' : isQuarterly ? '3-Monate' : 'Monatlich'}</span>
               </div>
               <div class="f-fb-math">
                 <span class="f-fb-calc">${isYearly ? `${fmtEuro(gross)} / 12` : fmtEuro(gross)}</span>
-                <span class="f-fb-arrow">➔</span>
+                <span class="f-fb-arrow">→</span>
                 <span class="f-fb-mo"><strong>${fmtEuro(monthlyEst)}</strong> / Mo</span>
               </div>
               <div class="f-subtext" style="font-size:11px">${esc(item.description || item.invoice_number || 'Abonnement')}</div>
@@ -438,180 +430,6 @@ function renderFixcostDetail(recurringItems, monthlyRecurringEst) {
       const chk = $('#fOnlyRecurring');
       if (chk) chk.checked = false;
       render();
-    };
-  }
-}
-
-async function handleCopilotCommand(promptText) {
-  copilotMessages.push({ role: 'user', text: promptText });
-  renderAICopilot();
-
-  const lower = promptText.toLowerCase();
-
-  // 1. GoDaddy Yıllık Yapma komutu
-  if (lower.includes('godaddy') && (lower.includes('yıllık') || lower.includes('12') || lower.includes('yillik') || lower.includes('jahres'))) {
-    toast('GoDaddy faturaları güncelleniyor...');
-    const { error } = await sb
-      .from('ops_finance_expenses')
-      .update({ is_recurring: true, recurring_interval: 'yearly' })
-      .ilike('vendor_name', '%godaddy%')
-      .eq('is_deductible', true);
-
-    if (error) {
-      copilotMessages.push({ role: 'assistant', text: `❌ Güncelleme sırasında hata oluştu: ${error.message}` });
-    } else {
-      copilotMessages.push({
-        role: 'assistant',
-        text: `✅ **İşlem Tamamlandı:** Tüm GoDaddy alan adı ve hosting faturaları **"Yıllık Abonelik (recurring_interval: yearly)"** olarak ayarlandı.\n\n📊 **Aylık Yansıma:** Yıllık faturalar 12'ye bölünerek aylık fixcost'unuza ~2,13 €/ay olarak eklendi.`
-      });
-      await loadExpenses();
-    }
-  }
-  // 2. 15,46 € İade kontrolü
-  else if (lower.includes('15,46') || lower.includes('15.46') || (lower.includes('iade') && lower.includes('godaddy')) || lower.includes('gutschrift')) {
-    const godaddyItems = expenses.filter(i => (i.vendor_name || '').toLowerCase().includes('godaddy') && i.is_deductible !== false);
-    const refund = godaddyItems.find(i => i.document_type === 'credit_note' || Number(i.gross_amount) < 0);
-    const grossTotal = godaddyItems.filter(i => i.document_type !== 'credit_note').reduce((s, i) => s + (Number(i.gross_amount) || 0), 0);
-    const netSpend = grossTotal - (refund ? Math.abs(Number(refund.gross_amount)) : 0);
-
-    copilotMessages.push({
-      role: 'assistant',
-      text: `🔍 **15,46 € GoDaddy İade Durumu:**\n\n• **GoDaddy Brüt Harcamaları:** ${fmtEuro(grossTotal)}\n• **↩️ GoDaddy Teilerstattung (Gutschrift):** +15,46 €\n• **Net GoDaddy Gideriniz:** **${fmtEuro(netSpend)}**\n\n*İade tutarı GoDaddy harcama kartından ve genel EÜR gider toplamından başarıyla düşürülmüştür.*`
-    });
-  }
-  // 3. Fixkosten / Sabit abonelik masrafları
-  else if (lower.includes('sabit') || lower.includes('fixcost') || lower.includes('abo') || lower.includes('masraf')) {
-    const recList = expenses.filter(i => i.is_recurring && i.is_deductible !== false && i.status !== 'archived' && i.document_type !== 'credit_note');
-    const monthlySum = recList.reduce((sum, item) => {
-      const gross = Number(item.gross_amount) || 0;
-      if (item.recurring_interval === 'yearly') return sum + (gross / 12);
-      if (item.recurring_interval === 'quarterly') return sum + (gross / 3);
-      return sum + gross;
-    }, 0);
-
-    const lines = recList.map(i => {
-      const g = Number(i.gross_amount) || 0;
-      const isY = i.recurring_interval === 'yearly';
-      const m = isY ? (g / 12) : g;
-      return `• **${i.vendor_name}:** ${fmtEuro(g)} (${isY ? 'Yıllık ÷ 12 ➔ ~' + fmtEuro(m) + '/ay' : 'Aylık'})`;
-    }).join('\n');
-
-    copilotMessages.push({
-      role: 'assistant',
-      text: `📊 **Aktif Abonelikler & Aylık Fixcost Hesabı:**\n\n${lines}\n\n━━━━━━━━━━━━━━━━━━━━\n🎯 **Tahmini Toplam Aylık Yük:** **~${fmtEuro(monthlySum)} / Ay**`
-    });
-    onlyRecurring = true;
-    const chk = $('#fOnlyRecurring');
-    if (chk) chk.checked = true;
-    render();
-  }
-  // 4. İnceleme gerekenler / Şüpheli
-  else if (lower.includes('inceleme') || lower.includes('şüpheli') || lower.includes('kontrol') || lower.includes('prüf')) {
-    const needRev = expenses.filter(i => i.status === 'review_needed' || i.needs_review);
-    if (!needRev.length) {
-      copilotMessages.push({
-        role: 'assistant',
-        text: `🎉 **Harika Haber:** Şu anda sistemde bekleyen veya şüpheli hiçbir fatura yok. Tüm faturalar GoBD ve vergi kurallarına uygun olarak işlendi!`
-      });
-    } else {
-      const listStr = needRev.map(i => `• [${i.invoice_number || 'No-Nr'}] ${i.vendor_name} (${fmtEuro(i.gross_amount)}) - ${i.review_codes?.join(', ') || 'İnceleme gerekli'}`).join('\n');
-      copilotMessages.push({
-        role: 'assistant',
-        text: `⚠️ **İnceleme Gereken ${needRev.length} Fatura Bulundu:**\n\n${listStr}\n\n*Düzenlemek için faturanın yanındaki ✎ butonuna basabilirsiniz.*`
-      });
-      selectedStatus = 'review_needed';
-      render();
-    }
-  }
-  // 5. Genel soru
-  else {
-    copilotMessages.push({
-      role: 'assistant',
-      text: `💡 **Finans Durum Özeti:**\n\nŞu anda sistemde **${expenses.length} adet fatura/beleg** kayıtlıdır. Tüm hesaplamalar **Einzelunternehmen Yavuz Kemal Demir** ve **Anlage EÜR** kurallarına göre yapılmaktadır. Fatura düzeltmeleri veya vergi sorguları için bana doğrudan komut verebilirsiniz!`
-    });
-  }
-
-  renderAICopilot();
-}
-
-function renderAICopilot() {
-  const container = $('#financeAICopilot');
-  if (!container) return;
-
-  container.innerHTML = `
-    <div class="f-copilot-card">
-      <div class="f-cp-head">
-        <div class="f-cp-title">
-          <span class="f-cp-avatar">🤖</span>
-          <div>
-            <strong style="color:var(--text-bright)">Praxura Finans Asistanı (AI Copilot)</strong>
-            <div class="hint">Finans verilerinizi denetleyin, sorular sorun veya kayıtları doğrudan güncelleyin</div>
-          </div>
-        </div>
-        <button class="btn btn-ghost btn-sm" id="toggleCopilotBtn">
-          ${copilotExpanded ? '▲ Asistanı Gizle' : '▼ Asistanı Aç (Chat)'}
-        </button>
-      </div>
-
-      ${copilotExpanded ? `
-        <div class="f-cp-body">
-          <div class="f-cp-pills">
-            <button class="f-pill-btn" data-prompt="GoDaddy faturalarımı yıllık (12'ye böl) olarak işaretle">⚡ GoDaddy'yi Yıllık Yap (÷12)</button>
-            <button class="f-pill-btn" data-prompt="Aylık aboneliklerimi ve fixcost hesaplamamı listele">📊 Aylık Sabit Masraflarım</button>
-            <button class="f-pill-btn" data-prompt="15,46 € GoDaddy iadesini ve net bakiyeyi kontrol et">🔍 15,46 € İadeyi Kontrol Et</button>
-            <button class="f-pill-btn" data-prompt="İnceleme gereken veya şüpheli faturaları bul">⚠️ İnceleme Gereken Faturalar</button>
-          </div>
-
-          <div class="f-cp-chatbox" id="copilotChat">
-            ${copilotMessages.map(m => `
-              <div class="f-msg f-msg-${m.role}">
-                <div class="f-msg-content">${m.text.replace(/\n/g, '<br>')}</div>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="f-cp-input-row">
-            <input type="text" class="search" id="copilotInput" placeholder="Örn: 'GoDaddy faturalarını yıllık yap', 'KDV toplamım ne kadar?'..." style="flex:1">
-            <button class="btn btn-primary" id="copilotSendBtn">Gönder ➔</button>
-          </div>
-        </div>
-      ` : ''}
-    </div>
-  `;
-
-  // Bind Copilot events
-  const toggleBtn = $('#toggleCopilotBtn');
-  if (toggleBtn) {
-    toggleBtn.onclick = () => {
-      copilotExpanded = !copilotExpanded;
-      renderAICopilot();
-    };
-  }
-
-  $$('.f-pill-btn', container).forEach(btn => {
-    btn.onclick = () => {
-      handleCopilotCommand(btn.dataset.prompt);
-    };
-  });
-
-  const sendBtn = $('#copilotSendBtn');
-  const inputEl = $('#copilotInput');
-  if (sendBtn && inputEl) {
-    sendBtn.onclick = () => {
-      const txt = inputEl.value.trim();
-      if (txt) {
-        inputEl.value = '';
-        handleCopilotCommand(txt);
-      }
-    };
-    inputEl.onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        const txt = inputEl.value.trim();
-        if (txt) {
-          inputEl.value = '';
-          handleCopilotCommand(txt);
-        }
-      }
     };
   }
 }
@@ -687,8 +505,7 @@ function renderVendorPortfolio(allList, currentFiltered) {
     <div class="f-vendor-section">
       <div class="f-vendor-head">
         <div class="f-vendor-title-group">
-          <h3 class="f-vendor-title">🏢 Anbieter-Portfolio & Ausgabenanalyse</h3>
-          <span class="hint">Klicken Sie auf einen Anbieter, um dessen Rechnungen chronologisch zu filtern (Gutschriften/Erstattungen werden korrekt gegengerechnet)</span>
+          <h3 class="f-vendor-title">Nach Anbieter</h3>
         </div>
         ${selectedVendor !== 'all' ? `
           <button class="btn btn-ghost btn-sm f-vendor-reset-btn" id="resetVendorFilterBtn">
@@ -701,7 +518,6 @@ function renderVendorPortfolio(allList, currentFiltered) {
         <!-- Master "Alle Anbieter" Card -->
         <div class="f-vendor-card f-vendor-master-card ${selectedVendor === 'all' ? 'is-active' : ''}" data-vendor="all">
           <div class="f-vc-top">
-            <div class="f-vc-icon" style="background:rgba(255,255,255,0.06);color:var(--text)">🌐</div>
             <div class="f-vc-head-text">
               <span class="f-vc-name">Alle Anbieter</span>
               <span class="f-vc-count">${allList.length} Rechnungen</span>
@@ -719,7 +535,6 @@ function renderVendorPortfolio(allList, currentFiltered) {
           return `
             <div class="f-vendor-card ${isActive ? 'is-active' : ''}" data-vendor="${esc(v.key)}">
               <div class="f-vc-top">
-                <div class="f-vc-icon" style="background:${v.color}22;color:${v.color}">${v.icon}</div>
                 <div class="f-vc-head-text">
                   <span class="f-vc-name" title="${esc(v.name)}">${esc(v.name)}</span>
                   <span class="f-vc-count">${v.count} ${v.count === 1 ? 'Beleg' : 'Belege'}</span>
@@ -733,7 +548,7 @@ function renderVendorPortfolio(allList, currentFiltered) {
                 </div>
               ` : ''}
               <div class="f-vc-meta">
-                ${v.isRecurring ? `<span class="pill pill-abo" style="font-size:10px;padding:2px 6px">🔄 Abo</span>` : `<span class="f-subtext" style="font-size:10.5px">Einmalig</span>`}
+                ${v.isRecurring ? `<span class="pill pill-abo" style="font-size:10px;padding:2px 6px">Abo</span>` : `<span class="f-subtext" style="font-size:10.5px">Einmalig</span>`}
                 ${v.hasReverseCharge ? `<span class="f-subtext" style="color:var(--gold);font-size:10.5px">§ 13b RC</span>` : `<span class="f-subtext" style="font-size:10.5px">Inland USt</span>`}
                 ${v.latestDate ? `<span class="f-subtext" style="margin-left:auto;font-size:10.5px">${esc(fmtDate(v.latestDate))}</span>` : ''}
               </div>
@@ -804,34 +619,30 @@ function renderKPIs(list) {
   if (!kpiContainer) return;
 
   kpiContainer.innerHTML = `
-    <div class="f-kpi-card f-kpi-clickable ${selectedPayer === 'euer_only' ? 'is-active' : ''}" data-kpi="euer" title="Klicken: Nur abzugsfähige EÜR-Ausgaben filtern">
-      <span class="f-kpi-title">EÜR Betriebsausgaben (Netto)</span>
+    <div class="f-kpi-card f-kpi-clickable ${selectedPayer === 'euer_only' ? 'is-active' : ''}" data-kpi="euer">
+      <span class="f-kpi-title">Betriebsausgaben netto</span>
       <span class="f-kpi-val">${fmtEuro(euerNet)}</span>
       <span class="f-kpi-sub">Brutto: ${fmtEuro(euerGross)} (${deductibleList.length} EÜR-Belege)</span>
     </div>
-    <div class="f-kpi-card f-kpi-clickable ${selectedVatFilter === 'standard' ? 'is-active' : ''}" data-kpi="vorsteuer" title="Klicken: Nur Inland-Vorsteuer (§15) filtern">
-      <span class="f-kpi-title">Abziehbare Vorsteuer (§ 15)</span>
+    <div class="f-kpi-card f-kpi-clickable ${selectedVatFilter === 'standard' ? 'is-active' : ''}" data-kpi="vorsteuer">
+      <span class="f-kpi-title">Vorsteuer (§ 15)</span>
       <span class="f-kpi-val">${fmtEuro(totalInputVat)}</span>
-      <span class="f-kpi-sub">Erstattungsfähig Inland</span>
+      <span class="f-kpi-sub">Inland</span>
     </div>
-    <div class="f-kpi-card f-kpi-clickable ${selectedVatFilter === 'reverse_charge' ? 'is-active' : ''}" data-kpi="reverse_charge" title="Klicken: Nur § 13b Reverse Charge Belege filtern">
-      <span class="f-kpi-title">§ 13b Reverse Charge (B2B)</span>
+    <div class="f-kpi-card f-kpi-clickable ${selectedVatFilter === 'reverse_charge' ? 'is-active' : ''}" data-kpi="reverse_charge">
+      <span class="f-kpi-title">Reverse Charge (§ 13b)</span>
       <span class="f-kpi-val">${fmtEuro(totalRcNet)} <small style="font-size:13px;color:var(--gold)">(USt: ${fmtEuro(totalRcTax)})</small></span>
       <span class="f-kpi-sub">${rcList.length} Auslands-SaaS Belege</span>
     </div>
-    <div class="f-kpi-card f-kpi-clickable ${onlyRecurring ? 'is-active' : ''}" data-kpi="recurring" title="Klicken: Alle laufenden Fixkosten im Detail aufschlüsseln">
-      <span class="f-kpi-title">Laufende Abos / Fixkosten</span>
+    <div class="f-kpi-card f-kpi-clickable ${onlyRecurring ? 'is-active' : ''}" data-kpi="recurring">
+      <span class="f-kpi-title">Laufende Abos</span>
       <span class="f-kpi-val">${recurringItems.length} <small style="font-size:14px;color:var(--text-dim)">(~${fmtEuro(monthlyRecurringEst)}/Mo)</small></span>
-      <span class="f-kpi-sub">Monatliche Fixkosten (Jahresabos ÷ 12)</span>
+      <span class="f-kpi-sub">Jahresabos durch 12</span>
     </div>
-    <div class="f-kpi-card f-kpi-clickable f-kpi-partner-card ${selectedStatus === 'review_needed' ? 'is-active' : ''}" data-kpi="review" title="Klicken: Prüffälle filtern">
-      <span class="f-kpi-title">GoBD & Plausibilitäts-Status</span>
-      <div class="f-partner-pills">
-        <span class="pill ${reviewNeeded === 0 ? 'st-ok' : 'st-warn'}">
-          ${reviewNeeded === 0 ? '✓ Alle Belege plausibel' : `⚠️ ${reviewNeeded} Belege in Prüfung`}
-        </span>
-      </div>
-      <span class="f-kpi-sub">Rechtsträger: Einzelunternehmen Kemal</span>
+    <div class="f-kpi-card f-kpi-clickable ${selectedStatus === 'review_needed' ? 'is-active' : ''}" data-kpi="review">
+      <span class="f-kpi-title">Zu prüfen</span>
+      <span class="f-kpi-val">${reviewNeeded}</span>
+      <span class="f-kpi-sub">${reviewNeeded ? 'Belege unklar' : 'Alle Belege plausibel'}</span>
     </div>
   `;
 
@@ -901,7 +712,7 @@ function renderCategoryBreakdown(list) {
       </div>
       <div class="f-breakdown-list">
         ${sortedCats.map(([catKey, data]) => {
-          const info = EUER_CATEGORIES[catKey] || { label: catKey, icon: '🏷️' };
+          const info = EUER_CATEGORIES[catKey] || { label: catKey, icon: '' };
           const pct = totalNet > 0 ? Math.round((Math.max(0, data.net) / totalNet) * 100) : 0;
           return `
             <div class="f-cat-row" data-cat="${esc(catKey)}">
@@ -945,7 +756,7 @@ function renderList(list) {
       ${selectedVendor !== 'all' ? `
         <div class="f-active-vendor-banner">
           <div class="f-avb-left">
-            <span style="font-size:20px">🔍</span>
+            <span style="font-size:20px"></span>
             <div class="f-avb-text">
               <div class="f-avb-title">Keine Belege für diesen Anbieter im gewählten Zeitraum gefunden.</div>
             </div>
@@ -1006,7 +817,7 @@ function renderList(list) {
         <tbody>
           ${list.map(item => {
             const catKey = item.tax_category || item.euer_category || 'other_operational';
-            const catInfo = EUER_CATEGORIES[catKey] || { label: catKey, icon: '🏷️' };
+            const catInfo = EUER_CATEGORIES[catKey] || { label: catKey, icon: '' };
             const statusInfo = STATUS_LABELS[item.status] || { label: item.status, cls: 'st-mute' };
             const sourceKey = item.funding_source || item.payer_type || 'business_account';
             const sourceInfo = FUNDING_SOURCES[sourceKey] || FUNDING_SOURCES['business_account'];
@@ -1018,10 +829,10 @@ function renderList(list) {
                 <td>
                   <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">
                     <span class="pill ${statusInfo.cls}">${esc(statusInfo.label)}</span>
-                    ${item.original_file_hash ? `<span class="f-subtext" style="color:var(--text-dim)" title="SHA-256: ${esc(item.original_file_hash)}">🔒 Hash OK</span>` : ''}
-                    ${item.document_type === 'payment_receipt' ? `<span class="pill pill-once" style="font-size:9.5px;color:var(--text-dim)" title="Zahlungsbestätigung (Kein Doppelabzug in EÜR)">💳 Zahlungsnachweis</span>` : ''}
+                    ${item.original_file_hash ? `<span class="f-subtext" style="color:var(--text-dim)" title="SHA-256: ${esc(item.original_file_hash)}">Hash OK</span>` : ''}
+                    ${item.document_type === 'payment_receipt' ? `<span class="pill pill-once" style="font-size:9.5px;color:var(--text-dim)" title="Zahlungsbestätigung (Kein Doppelabzug in EÜR)">Zahlungsnachweis</span>` : ''}
                     ${eff.isCredit ? `<span class="pill pill-kemal" style="font-size:9.5px" title="Erstattung / Gutschrift (Guthaben)">↩️ Erstattung (+)</span>` : ''}
-                    ${item.duplicate_candidate && item.document_type !== 'payment_receipt' ? `<span class="pill pill-melih" style="font-size:9.5px">⚠️ Duplikat?</span>` : ''}
+                    ${item.duplicate_candidate && item.document_type !== 'payment_receipt' ? `<span class="pill pill-melih" style="font-size:9.5px">Duplikat?</span>` : ''}
                   </div>
                 </td>
                 <td>
@@ -1034,11 +845,11 @@ function renderList(list) {
                   <div class="f-vendor-cell">
                     <span class="f-vendor-name">${esc(item.vendor_name)}</span>
                     <span class="f-country-tag" title="Land">${esc(item.vendor_country || 'DE')}</span>
-                    ${item.is_recurring ? `<span class="pill pill-abo" title="Wiederkehrendes Abo (${item.recurring_interval === 'yearly' ? 'Jährlich ÷ 12' : 'Monatlich'})">🔄 ${item.recurring_interval === 'yearly' ? 'Abo (Jährlich)' : 'Abo'}</span>` : ''}
+                    ${item.is_recurring ? `<span class="pill pill-abo" title="Wiederkehrendes Abo (${item.recurring_interval === 'yearly' ? 'Jährlich ÷ 12' : 'Monatlich'})">${item.recurring_interval === 'yearly' ? 'Abo (Jährlich)' : 'Abo'}</span>` : ''}
                   </div>
                   ${item.email_sender ? `
                     <div class="f-email-tag" title="Weitergeleitet von Quell-Postfach">
-                      <span style="opacity:0.7">✉️</span> <code>${esc(item.email_sender)}</code>
+                      <span style="opacity:0.7"></span> <code>${esc(item.email_sender)}</code>
                     </div>
                   ` : ''}
                   ${item.invoice_number ? `<div class="f-subtext">Nr. ${esc(item.invoice_number)}</div>` : ''}
@@ -1052,13 +863,13 @@ function renderList(list) {
                     </span>
                     ${item.reverse_charge ? `
                       <span class="pill pill-abo" style="font-size:10.5px" title="${esc(item.reverse_charge_reason || '§ 13b UStG')}">
-                        ⚡ § 13b RC (Rechnung 0% / 19% RC)
+                        § 13b RC (Rechnung 0% / 19% RC)
                       </span>
                     ` : ''}
                     ${Number(item.deductible_percentage) < 100 && !isNonDeductible ? `
                       <span class="f-subtext" style="color:var(--gold)">${item.deductible_percentage}% abzugsfähig</span>
                     ` : ''}
-                    ${isNonDeductible ? `<span class="pill pill-melih" style="font-size:10px">🚫 Kein Doppelabzug</span>` : ''}
+                    ${isNonDeductible ? `<span class="pill pill-melih" style="font-size:10px">Kein Doppelabzug</span>` : ''}
                   </div>
                 </td>
                 <td>
@@ -1091,14 +902,14 @@ function renderList(list) {
                 <td style="text-align:center">
                   ${item.drive_web_view_link ? `
                     <a href="${esc(item.drive_web_view_link)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm f-beleg-btn" title="PDF in Google Drive öffnen">
-                      📄 PDF ↗
+                      PDF ↗
                     </a>
                   ` : `<span class="f-subtext">—</span>`}
                 </td>
                 <td style="text-align:right">
                   <div class="f-actions">
                     <button class="btn btn-ghost btn-sm" data-act="edit" title="Bearbeiten">✎</button>
-                    <button class="btn btn-danger btn-sm" data-act="del" title="Löschen">🗑</button>
+                    <button class="btn btn-danger btn-sm" data-act="del" title="Löschen" aria-label="Löschen">✕</button>
                   </div>
                 </td>
               </tr>
@@ -1134,7 +945,6 @@ function render() {
   }
 
   renderKPIs(filtered);
-  renderAICopilot();
   renderVendorPortfolio(expenses, filtered);
   renderCategoryBreakdown(filtered);
   renderList(filtered);
@@ -1229,9 +1039,9 @@ function formExpense(it = null) {
         <label class="fld">
           <span>Mittelherkunft / Konto *</span>
           <select id="f_funding_source" required>
-            <option value="business_account" ${currentFunding === 'business_account' ? 'selected' : ''}>🏢 Geschäftskonto (Kemal)</option>
-            <option value="kemal_private" ${currentFunding === 'kemal_private' ? 'selected' : ''}>👤 Privatkonto Kemal (Privateinlage)</option>
-            <option value="melih_private" ${currentFunding === 'melih_private' ? 'selected' : ''}>🚫 Melih privat (Nicht in EÜR)</option>
+            <option value="business_account" ${currentFunding === 'business_account' ? 'selected' : ''}>Geschäftskonto (Kemal)</option>
+            <option value="kemal_private" ${currentFunding === 'kemal_private' ? 'selected' : ''}>Privatkonto Kemal (Privateinlage)</option>
+            <option value="melih_private" ${currentFunding === 'melih_private' ? 'selected' : ''}>Melih privat (Nicht in EÜR)</option>
             <option value="other" ${currentFunding === 'other' ? 'selected' : ''}>Sonstige</option>
           </select>
         </label>

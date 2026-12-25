@@ -3,9 +3,9 @@
 // Schreiben: POST /api/cockpit/merkez/boxes/:name/lizenz (nur founder). Merkez prüft, signiert neu (lizenz_nr + 1);
 // die Box übernimmt die Lizenz beim nächsten Abruf. Gezählt werden Behandler:innen inkl. Inhaber:in, Empfang ist frei.
 // Die Grenze gehört allein nach Merkez (LIZENZ-VERTRAG.md §5) — hier wird nichts gespeichert.
-import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261224c';
-import { t, extendDict } from './i18n.js?v=20261224c';
-import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261224c';
+import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261225a';
+import { t, extendDict } from './i18n.js?v=20261225a';
+import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261225a';
 
 /** Standardplätze je Box-Paket (Gleichlauf mit api-backend/lib/pakete.js, Test tools/ops-praxen-box.test.js). */
 export const BOX_PAKET_PLAETZE = Object.freeze({ solo: 1, praxis: 5, team: 10 });

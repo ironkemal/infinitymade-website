@@ -1,6 +1,6 @@
 // Praxura Cockpit — Team & Rollenverwaltung (nur Founder)
-import { sb, state, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261224c';
-import { t, onLangChange } from './i18n.js?v=20261224c';
+import { sb, state, $, esc, toast, fail, fmtDate, myRole } from './app.js?v=20261225a';
+import { t, onLangChange } from './i18n.js?v=20261225a';
 
 const ROLES = ['founder', 'tech', 'support', 'sales'];
 
@@ -92,11 +92,6 @@ function renderTeam() {
 
   root.innerHTML = `
     <div class="ck-head">
-      <div>
-        <div class="ck-eyebrow">${esc(t('team.eyebrow'))}</div>
-        <h2 class="ck-title">${esc(t('team.title'))}</h2>
-        <p class="ck-sub">${esc(t('team.subtitle'))}</p>
-      </div>
       <div class="ck-head-actions">
         <span class="ck-badge">${esc(t('team.summaryBadge', { active: activeCount, total: members.length, founders: founderCount }))}</span>
         <button type="button" class="btn btn-ghost" id="teamRefreshBtn">${esc(t('common.refresh'))}</button>
@@ -168,11 +163,7 @@ function renderTeam() {
           }).join('')}
     </div>
 
-    <div class="team-bottom-grid">
-      <section class="ck-panel">
-        <div class="ck-panel-head">
-          <h3>${esc(t('team.matrix.title'))}</h3>
-        </div>
+      <details class="kt-mehr"><summary>${esc(t('team.matrix.title'))}</summary>
         <div class="ck-table-wrap">
           <table class="ck-table">
             <thead>
@@ -197,20 +188,14 @@ function renderTeam() {
             </tbody>
           </table>
         </div>
-      </section>
-
-      <aside class="ck-panel team-guide">
-        <div class="ck-panel-head">
-          <h3>${esc(t('team.guide.title'))}</h3>
-        </div>
-        <p class="ck-sub" style="margin-top:0">${esc(t('team.guide.intro'))}</p>
+      </details>
+      <details class="kt-mehr"><summary>${esc(t('team.guide.title'))}</summary>
         <ol class="team-guide-steps">
           <li>${esc(t('team.guide.step1'))}</li>
           <li>${esc(t('team.guide.step2'))}</li>
           <li>${esc(t('team.guide.step3'))}</li>
         </ol>
-      </aside>
-    </div>
+      </details>
   `;
 
   $('#teamRefreshBtn', root)?.addEventListener('click', () => mountTeam());

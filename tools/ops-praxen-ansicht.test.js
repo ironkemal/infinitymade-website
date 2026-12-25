@@ -7,14 +7,14 @@ const lies = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const app = lies('ops/app.js');
 const praxen = lies('ops/praxen.js');
 
-test('praxen ist in Rollen, Titeln, Gruppe, Modulliste, Navigation und View eingehängt', () => {
+test('praxen ist in Rollen, Titeln, Einstellungen, Modulliste und View eingehängt', () => {
   assert.match(app, /praxen:\s+\['founder', 'tech', 'support', 'sales'\]/);
-  assert.match(app, /praxen:\s+'nav\.praxen'/);
+  assert.match(app, /praxen: 'nav\.praxen'/);
   assert.match(app, /\['praxen',\s+'\.\/praxen\.js\?v=\d+[a-z]?',\s+'mountPraxen'\]/);
-  assert.match(lies('ops/index.html'), /data-view="praxen"/);
+  assert.match(app, /team: \['team', [^\]]*'praxen'\]/);
   assert.match(lies('ops/index.html'), /id="view-praxen"/);
   assert.match(lies('ops/cmdk.js'), /\['praxen'/);
-  for (const sprache of ['Praxen', 'Muayenehaneler', 'Practices']) assert.ok(lies('ops/i18n-ext.js').includes(`'nav.praxen': '${sprache}'`));
+  for (const sprache of ['Praxiskonten', 'Muayenehane hesapları', 'Practice accounts']) assert.ok(lies('ops/i18n-ext.js').includes(`'${sprache}'`));
 });
 
 test('praxen.js schreibt über Paket-, Ausnahme- und Standortendpunkte als founder', () => {

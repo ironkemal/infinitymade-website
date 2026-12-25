@@ -1,6 +1,6 @@
 // Praxura Cockpit — Client für /api/cockpit/* (SaaS-Backend)
-import { COCKPIT_API_URL } from './config.js?v=20261224c';
-import { sb } from './app.js?v=20261224c';
+import { COCKPIT_API_URL } from './config.js?v=20261225a';
+import { sb } from './app.js?v=20261225a';
 
 export function currentMonthUtc() {
   return new Date().toISOString().slice(0, 7);

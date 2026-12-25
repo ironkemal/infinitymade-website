@@ -2,9 +2,10 @@
 // Seite je Rolle: ekip-ajan.js. Liest ops_ekip_durum / ops_ekip_kayitlar / ops_ekip_komutlar, schreibt ausschließlich über die RPC ops_ekip_komut_ver (ops/schema-ekip.sql).
 // Der Assistent holt Befehle alle 10 Sekunden ab. „Angefordert“ und „ausgeführt“ sind deshalb zwei Zustände.
 // Die Sätze zu einem Vorgang (neden, uyarilar) schickt der Assistent fertig auf Türkisch, wie in Telegram.
-import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261224c';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261224c';
-import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261224c';
+import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261225a';
+import { oeffneKontakt } from './crm.js?v=20261225a';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261225a';
+import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261225a';
 
 extendDict('de', {
   'ek.title': 'KI-Ekip', 'ek.sub': 'Was das KI-Ekip gerade tut. Es schreibt Entwürfe, senden kannst nur du.', 'ek.refresh': 'Aktualisieren',
@@ -87,7 +88,7 @@ const leer = (k) => `<p class="empty">${esc(t(k))}</p>`;
 function nochNicht() {
   const satz = (r) => t(`ea.d.${r}`).split(/(?<=\.) /)[0];
   return `<section class="ck-panel"><div class="ck-panel-head"><h3>${esc(t('ek.n.title'))}</h3></div><div class="ek-neu"><p>${esc(t('ek.n.what'))}</p><p>${esc(t('ek.n.start'))}</p><p>${esc(t('ek.n.then'))}</p>
-    <h4>${esc(t('ek.n.roles'))}</h4><dl>${ROLLEN_FOLGE.map((r) => `<div><dt>${esc(rolle(r))}</dt><dd>${esc(satz(r))}</dd></div>`).join('')}</dl></div></section>`;
+    <details class="kt-mehr"><summary>${esc(t('ek.n.roles'))}</summary><dl>${ROLLEN_FOLGE.map((r) => `<div><dt>${esc(rolle(r))}</dt><dd>${esc(satz(r))}</dd></div>`).join('')}</dl></details></div></section>`;
 }
 
 function banner() {
@@ -104,8 +105,7 @@ function banner() {
 function kopf() {
   const v = s.stand?.veri; const still = minuten() >= STILL_MIN;
   const [art, label] = still ? ['is-red', 'ek.silent'] : v?.kapali ? ['is-amber', 'ek.stopped'] : ['is-green', 'ek.running'];
-  return `<div class="ck-head"><div><h2 class="ck-title">${esc(t('ek.title'))}</h2><p class="ck-sub">${esc(t('ek.sub'))}</p></div>
-    <div class="ck-head-actions">${v ? `<span class="ck-badge ${art}">${esc(t(label))}</span>` : ''}
+  return `<div class="ck-head"><div class="ck-head-actions">${v ? `<span class="ck-badge ${art}">${esc(t(label))}</span>` : ''}
       <button type="button" class="btn btn-ghost btn-sm" id="ekNeu">${esc(t('ek.refresh'))}</button>
       ${!v ? '' : v.kapali ? (v.kapatan === 'telegram' ? '' : knopf('ac', '', t('ek.start'), 'btn-primary')) : knopf('kapat', '', t('ek.stop'), 'btn-danger')}</div></div>`;
 }
@@ -233,7 +233,7 @@ function binden(el) {
     if (fach) { s.fach[s.seite] = fach; s.wahl[s.seite] = null; render(); await textLaden(); return; }
     if (kayit) { s.wahl[s.seite] = kayit; render(); if (s.schmal) $('#eaLese')?.scrollIntoView({ block: 'start' }); await textLaden(); return; }
     if (zurueck) { s.wahl[s.seite] = null; render(); return; }
-    if (kunde) { (await import('./customers.js?v=20261224c')).openCustomerById(kunde); return; }
+    if (kunde) { oeffneKontakt(kunde); return; }
     if (b.dataset.ek === 'unut') { confirmDialog(t('ea.forget'), t('ea.forget.q'), () => { befehl('unut', b.dataset.hedef); }); return; }
     if (b.dataset.filter) { s.filter = b.dataset.filter; render(); return; }
     if (b.dataset.auf) { const id = Number(b.dataset.auf); if (!s.offen.delete(id)) s.offen.add(id); render(); return; }

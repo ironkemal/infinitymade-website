@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
 <title>Praxura Cockpit</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f4136'/><text x='16' y='22' font-family='Arial' font-size='17' font-weight='700' fill='%23f3e4d2' text-anchor='middle'>P</text></svg>">
-<script src="theme-boot.js?v=20261224c"></script>
+<script src="theme-boot.js?v=20261225a"></script>
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=20261224c">
-<link rel="stylesheet" href="ui.css?v=20261224c">
-<link rel="stylesheet" href="views.css?v=20261224c">
+<link rel="stylesheet" href="app.css?v=20261225a">
+<link rel="stylesheet" href="ui.css?v=20261225a">
+<link rel="stylesheet" href="views.css?v=20261225a">
 </head>
 <body>
 
@@ -112,111 +112,43 @@
     </button>
 
     <nav class="sidebar-nav" id="tabs">
-      <div class="nav-group">
-        <button class="nav-item is-active" data-view="cockpit">
-          <span class="nav-ico"><svg class="i"><use href="#i-home"/></svg></span>
-          <span data-i18n="nav.today">Heute</span>
-          <span class="nav-count" data-count="today"></span>
-        </button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-group-label" data-i18n="nav.group.sales">Vertrieb</div>
-        <button class="nav-item" data-view="pipeline">
-          <span class="nav-ico"><svg class="i"><use href="#i-pipeline"/></svg></span>
-          <span data-i18n="nav.pipeline">Pipeline</span>
-          <span class="nav-count" data-count="pipeline"></span>
-        </button>
-        <button class="nav-item" data-view="calendar">
-          <span class="nav-ico"><svg class="i"><use href="#i-calendar"/></svg></span>
-          <span data-i18n="nav.calendar">Kalender</span>
-        </button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-group-label" data-i18n="nav.group.customers">Kunden</div>
-        <button class="nav-item" data-view="customers">
-          <span class="nav-ico"><svg class="i"><use href="#i-users"/></svg></span>
-          <span data-i18n="nav.customers">Kunden</span>
-        </button>
-        <button class="nav-item" data-view="praxen">
-          <span class="nav-ico"><svg class="i"><use href="#i-shield"/></svg></span>
-          <span data-i18n="nav.praxen">Praxen</span>
-        </button>
-        <button class="nav-item" data-view="tickets">
-          <span class="nav-ico"><svg class="i"><use href="#i-inbox"/></svg></span>
-          <span data-i18n="nav.tickets">Tickets</span>
-          <span class="nav-count" data-count="tickets"></span>
-        </button>
-        <button class="nav-item" data-view="radar">
-          <span class="nav-ico"><svg class="i"><use href="#i-flag"/></svg></span>
-          <span data-i18n="nav.radar">Onboarding & Fristen</span>
-        </button>
-        <button class="nav-item" data-view="boxes">
-          <span class="nav-ico"><svg class="i"><use href="#i-box"/></svg></span>
-          <span data-i18n="nav.boxes">Boxen & KI-Fabrik</span>
-        </button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-group-label" data-i18n="nav.group.growth">Wachstum</div>
-        <button class="nav-item" data-view="growth">
-          <span class="nav-ico"><svg class="i"><use href="#i-trend"/></svg></span>
-          <span data-i18n="nav.growth">Marketing</span>
-        </button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-group-label" data-i18n="nav.group.company">Unternehmen</div>
-        <button class="nav-item" data-view="todo">
-          <span class="nav-ico"><svg class="i"><use href="#i-tasks"/></svg></span>
-          <span data-i18n="nav.todo">Aufgaben</span>
-        </button>
-        <button class="nav-item" data-view="ausgaben">
-          <span class="nav-ico"><svg class="i"><use href="#i-wallet"/></svg></span>
-          <span data-i18n="nav.ausgaben">Finanzen</span>
-        </button>
-        <button class="nav-item" data-view="ki-costs">
-          <span class="nav-ico"><svg class="i"><use href="#i-zap"/></svg></span>
-          <span data-i18n="nav.kiCosts">KI & Kosten</span>
-        </button>
-        <button class="nav-item" data-view="ekip">
-          <span class="nav-ico"><svg class="i"><use href="#i-bot"/></svg></span>
-          <span data-i18n="nav.ekip">KI-Ekip</span>
-        </button>
-        <button class="nav-item" data-view="meetings">
-          <span class="nav-ico"><svg class="i"><use href="#i-doc"/></svg></span>
-          <span data-i18n="nav.meetings">Meetings</span>
-        </button>
-        <button class="nav-item" data-view="decisions">
-          <span class="nav-ico"><svg class="i"><use href="#i-scale"/></svg></span>
-          <span data-i18n="nav.decisions">Entscheidungen</span>
-        </button>
-        <button class="nav-item" data-view="wissen">
-          <span class="nav-ico"><svg class="i"><use href="#i-book"/></svg></span>
-          <span data-i18n="nav.wissen">Wissensbank</span>
-        </button>
-        <button class="nav-item" data-view="files">
-          <span class="nav-ico"><svg class="i"><use href="#i-folder"/></svg></span>
-          <span data-i18n="nav.files">Dateien</span>
-        </button>
-        <button class="nav-item" data-view="fahrtenbuch">
-          <span class="nav-ico"><svg class="i"><use href="#i-car"/></svg></span>
-          <span data-i18n="nav.fahrtenbuch">Fahrtenbuch</span>
-        </button>
-        <button class="nav-item" data-view="team" data-roles="founder">
-          <span class="nav-ico"><svg class="i"><use href="#i-shield"/></svg></span>
-          <span data-i18n="nav.team">Team & Rollen</span>
-        </button>
-      </div>
+      <button class="nav-item is-active" data-view="cockpit">
+        <span class="nav-ico"><svg class="i"><use href="#i-home"/></svg></span>
+        <span data-i18n="page.cockpit">Heute</span>
+        <span class="nav-count" data-count="today"></span>
+      </button>
+      <button class="nav-item" data-view="kontakte">
+        <span class="nav-ico"><svg class="i"><use href="#i-users"/></svg></span>
+        <span data-i18n="page.kontakte">Kontakte</span>
+      </button>
+      <button class="nav-item" data-view="posteingang">
+        <span class="nav-ico"><svg class="i"><use href="#i-inbox"/></svg></span>
+        <span data-i18n="page.posteingang">Posteingang</span>
+        <span class="nav-count" data-count="posteingang"></span>
+      </button>
+      <button class="nav-item" data-view="calendar">
+        <span class="nav-ico"><svg class="i"><use href="#i-calendar"/></svg></span>
+        <span data-i18n="page.calendar">Kalender</span>
+      </button>
+      <button class="nav-item" data-view="todo">
+        <span class="nav-ico"><svg class="i"><use href="#i-tasks"/></svg></span>
+        <span data-i18n="page.todo">Aufgaben</span>
+      </button>
+      <button class="nav-item" data-view="ausgaben">
+        <span class="nav-ico"><svg class="i"><use href="#i-wallet"/></svg></span>
+        <span data-i18n="page.ausgaben">Finanzen</span>
+      </button>
+      <button class="nav-item" data-view="wissen">
+        <span class="nav-ico"><svg class="i"><use href="#i-book"/></svg></span>
+        <span data-i18n="page.wissen">Wissen</span>
+      </button>
     </nav>
 
     <div class="side-foot">
-      <span class="avatar" id="meAvatar">?</span>
-      <div class="who-block">
-        <div class="who-name" id="meName"></div>
-        <div class="who-role" id="meRole"></div>
-      </div>
+      <button class="side-me" type="button" data-view="team" aria-label="Einstellungen" data-i18n-aria="page.team">
+        <span class="avatar" id="meAvatar">?</span>
+        <span class="who-block"><span class="who-name" id="meName"></span><span class="who-role" id="meRole"></span></span>
+      </button>
       <button class="btn btn-ghost btn-icon btn-sm" id="themeBtn" type="button" aria-label="Hell/Dunkel" title="Hell/Dunkel">
         <svg class="i"><use href="#i-moon"/></svg>
       </button>
@@ -224,40 +156,31 @@
         <svg class="i"><use href="#i-logout"/></svg>
       </button>
     </div>
+    <div class="lang-switch" role="group" aria-label="Sprache">
+      <button type="button" class="lang-btn" data-lang="de">DE</button>
+      <button type="button" class="lang-btn" data-lang="tr">TR</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+    </div>
   </aside>
 
   <div class="workspace">
     <header class="top">
       <button class="btn btn-ghost btn-icon menu-btn" id="menuBtn" aria-label="Menü"><svg class="i"><use href="#i-menu"/></svg></button>
-      <div class="top-title"><span class="crumb-group" id="viewGroup"></span><span class="crumb-sep" id="viewSep">/</span><span id="viewTitle" data-i18n="nav.today">Heute</span></div>
-
-      <div class="top-right">
-        <button class="btn btn-sm top-hide-mobile" id="quickLead" type="button"><svg class="i i-sm"><use href="#i-user-plus"/></svg><span data-i18n="shell.newLead">Neuer Lead</span></button>
-        <button class="btn btn-primary btn-sm" id="quickAdd" type="button"><svg class="i i-sm"><use href="#i-plus"/></svg><span data-i18n="shell.new">Neu</span></button>
-        <div class="lang-switch" role="group" aria-label="Sprache">
-          <button type="button" class="lang-btn" data-lang="de">DE</button>
-          <button type="button" class="lang-btn" data-lang="tr">TR</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-        </div>
-        <span class="who" id="who"></span>
-        <span class="role-pill" id="rolePill"></span>
-        <button class="btn btn-ghost" id="logoutBtn" data-i18n="auth.logout">Abmelden</button>
-      </div>
+      <h1 class="top-title" id="viewTitle" data-i18n="page.cockpit">Heute</h1>
+      <nav class="seg top-tabs" id="viewTabs" hidden></nav>
     </header>
 
     <main class="main">
 
       <section class="view" id="view-cockpit"></section>
-      <section class="view" id="view-pipeline" hidden></section>
+      <section class="view" id="view-kontakte" hidden></section>
+      <section class="view" id="view-posteingang" hidden></section>
       <section class="view" id="view-growth" hidden></section>
       <section class="view" id="view-calendar" hidden></section>
-      <section class="view" id="view-customers" hidden></section>
       <section class="view" id="view-praxen" hidden></section>
-      <section class="view" id="view-tickets" hidden></section>
       <section class="view" id="view-boxes" hidden></section>
       <section class="view" id="view-ki-costs" hidden></section>
       <section class="view" id="view-ekip" hidden></section>
-      <section class="view" id="view-radar" hidden></section>
 
       <!-- ── Aufgaben ───────────────────────────────────────────────── -->
       <section class="view" id="view-todo" hidden>
@@ -292,7 +215,6 @@
           <button class="btn btn-primary" id="addDecisionBtn">+ Entscheidung</button>
           <input class="search" id="decisionSearch" type="search" placeholder="Suchen …">
           <div class="spacer"></div>
-          <span class="hint">Warum haben wir das so gemacht</span>
         </div>
         <div class="timeline" id="decisionList"></div>
       </section>
@@ -302,7 +224,6 @@
         <div class="view-bar">
           <button class="btn btn-primary" id="addMeetingBtn">+ Meeting</button>
           <div class="spacer"></div>
-          <span class="hint">Notiz einfügen → Claude macht Aufgaben daraus</span>
         </div>
         <div class="cards" id="meetingList"></div>
       </section>
@@ -314,26 +235,33 @@
           <select class="search f-filter-select" id="fYearFilter" style="max-width:130px">
             <option value="all">Alle Jahre</option>
           </select>
+          <input class="search" id="financeSearch" type="search" placeholder="Lieferant, Text, USt-ID">
+          <div class="spacer"></div>
+          <button class="btn btn-ghost" id="exportCsvBtn" title="Anlage EÜR CSV für Elster exportieren">EÜR CSV</button>
+          <button class="btn btn-ghost" id="exportJsonBtn" title="Anlage EÜR JSON exportieren">JSON</button>
+          <a class="btn btn-ghost" id="financeDriveLink" target="_blank" rel="noopener" hidden>Belegordner ↗</a>
+        </div>
+        <details class="kt-mehr f-filter"><summary>Filter</summary><div class="view-bar">
           <select class="search f-filter-select" id="fCatFilter" style="max-width:210px">
             <option value="all">Alle Steuerkategorien</option>
-            <option value="software_cloud">☁️ Software & Cloud</option>
-            <option value="telecom_internet">📱 Telekom & Internet</option>
-            <option value="office_supplies">📎 Büromaterial</option>
-            <option value="gwg_assets">💻 GWG (≤ 800 €)</option>
-            <option value="digital_assets_afa">🖥️ Digital (Sofort-AfA)</option>
-            <option value="travel_mobility">🚆 Reise- & Fahrtkosten</option>
-            <option value="education_training">📚 Fortbildung</option>
-            <option value="marketing_sales">📣 Marketing & Ads</option>
-            <option value="bank_fees">💳 Bankgebühren</option>
-            <option value="rent_lease">🏢 Miete & Raumkosten</option>
-            <option value="insurance">🛡️ Versicherungen</option>
-            <option value="professional_services">🤝 Fremdleistungen</option>
-            <option value="legal_tax_advisory">⚖️ Rechts- & Steuerberatung</option>
-            <option value="repairs_maintenance">🔧 Reparaturen</option>
-            <option value="business_meals">🍽️ Bewirtung</option>
-            <option value="post_shipping">📦 Porto & Versand</option>
-            <option value="other_operational">🏷️ Sonstige Betriebsausgaben</option>
-            <option value="private_expense">🚫 Privat (Nicht in EÜR)</option>
+            <option value="software_cloud">Software & Cloud</option>
+            <option value="telecom_internet">Telekom & Internet</option>
+            <option value="office_supplies">Büromaterial</option>
+            <option value="gwg_assets">GWG (≤ 800 €)</option>
+            <option value="digital_assets_afa">Digital (Sofort-AfA)</option>
+            <option value="travel_mobility">Reise- & Fahrtkosten</option>
+            <option value="education_training">Fortbildung</option>
+            <option value="marketing_sales">Marketing & Ads</option>
+            <option value="bank_fees">Bankgebühren</option>
+            <option value="rent_lease">Miete & Raumkosten</option>
+            <option value="insurance">Versicherungen</option>
+            <option value="professional_services">Fremdleistungen</option>
+            <option value="legal_tax_advisory">Rechts- & Steuerberatung</option>
+            <option value="repairs_maintenance">Reparaturen</option>
+            <option value="business_meals">Bewirtung</option>
+            <option value="post_shipping">Porto & Versand</option>
+            <option value="other_operational">Sonstige Betriebsausgaben</option>
+            <option value="private_expense">Privat (Nicht in EÜR)</option>
           </select>
           <select class="search f-filter-select" id="fPaidByFilter" style="max-width:170px">
             <option value="all">Alle Zahlungskonten</option>
@@ -356,25 +284,22 @@
             <input type="checkbox" id="fOnlyRecurring">
             <span>Nur Abos</span>
           </label>
-          <input class="search" id="financeSearch" type="search" placeholder="Suchen … (Lieferant, Land, USt-ID, Text)">
-          <div class="spacer"></div>
-          <button class="btn btn-ghost" id="exportCsvBtn" title="Anlage EÜR CSV für Elster exportieren">📊 EÜR CSV</button>
-          <button class="btn btn-ghost" id="exportJsonBtn" title="Anlage EÜR JSON exportieren">JSON</button>
-          <a class="btn btn-ghost" id="financeDriveLink" target="_blank" rel="noopener" hidden>Belegordner ↗</a>
-        </div>
+        </div></details>
 
-        <div id="financeUnitEconomics"></div>
         <div class="f-kpi-grid" id="financeKPIs"></div>
         <div id="financeFixcostDetail" hidden></div>
-        <div id="financeAICopilot"></div>
-        <div id="financeVendorPortfolio"></div>
-        <div id="financeBreakdown"></div>
 
         <div class="f-list-head">
-          <h3 style="margin:0;font-size:15px">Buchungen & Belege (Finanzen)</h3>
+          <h3 style="margin:0;font-size:15px">Buchungen</h3>
           <span class="hint" id="financeCount"></span>
         </div>
         <div id="financeList"></div>
+
+        <details class="kt-mehr"><summary>Auswertung</summary>
+          <div id="financeUnitEconomics"></div>
+          <div id="financeVendorPortfolio"></div>
+          <div id="financeBreakdown"></div>
+        </details>
       </section>
 
       <!-- ── Dateien ────────────────────────────────────────────────── -->
@@ -416,6 +341,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=20261224c"></script>
+<script type="module" src="app.js?v=20261225a"></script>
 </body>
 </html>

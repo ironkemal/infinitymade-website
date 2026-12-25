@@ -1,8 +1,8 @@
 // Praxura Cockpit — KI-Ekip: eigene Seite je Rolle (Postfach mit Lesebereich, Kennzahlen, Ergebnisse der Rolle).
 // Liest ops_ekip_kayitlar: eine KOPIE für founder. Beleg ist immer Outlook. Text eingehender E-Mails kommt hier nie an.
 // Alles Fremde läuft durch esc(); Adressen im Text werden nicht zu Links.
-import { esc, fmtDate, fmtDateTime } from './app.js?v=20261224c';
-import { t, extendDict } from './i18n.js?v=20261224c';
+import { esc, fmtDate, fmtDateTime } from './app.js?v=20261225a';
+import { t, extendDict } from './i18n.js?v=20261225a';
 
 extendDict('de', {
   'ea.overview': 'Überblick', 'ea.nav': 'Rolle wählen', 'ea.search': 'Kunde, Adresse oder Betreff suchen', 'ea.back': 'Zur Liste', 'ea.pick': 'Links einen Eintrag wählen.', 'ea.none': 'Hier ist noch nichts.', 'ea.nohit': 'Nichts gefunden.', 'ea.err': 'Einträge konnten nicht geladen werden: {m}', 'ea.off': 'Texte und Empfänger sind noch abgeschaltet. Eingeschaltet wird das auf dem Server (KURULUM.md, „Ops paneli“).',

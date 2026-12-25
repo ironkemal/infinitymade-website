@@ -28,5 +28,5 @@ test('Ticket-Drawer bindet die Plan-Anfrage ein; Versionen gezogen', () => {
   assert.match(tickets, /import \{ planAnfrageHtml, bindePlanAnfrage \} from '\.\/plan-anfrage\.js\?v=\d+[a-z0-9]*';/);
   assert.match(tickets, /\$\{planAnfrageHtml\(tkt, role\)\}/);
   assert.match(tickets, /bindePlanAnfrage\(back, tkt,/);
-  assert.match(lies('ops/app.js'), /\['tickets',\s+'\.\/tickets\.js\?v=\w+'/);
+  assert.match(lies('ops/posteingang.js'), /from '\.\/tickets\.js\?v=\w+'/);
 });
