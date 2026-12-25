@@ -292,6 +292,8 @@
   /* Rechts: Bild neben Name und Geburtsdatum, Linie darunter über die volle Breite. */
   [data-design="neu"] .ga-detail > .pb { float: left; margin-right: 16px; }
   [data-design="neu"] .ga-detail > .pb ~ :is(.ga-paare, .pk-bloecke) { clear: left; }
+  /* Lange Namen laufen neben dem Bild weiter, nicht darunter. */
+  [data-design="neu"] .ga-detail > .pb ~ :is(h2, .ga-unter) { margin-left: 72px; }
   [data-design="neu"] .ga-leer > .pb { display: block; margin: 0 auto 12px; }
 
   /* Terminpanel */
@@ -401,13 +403,18 @@
 @media screen {
   [data-design="neu"] .pk-bloecke { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0; }
   [data-design="neu"] .ga-detail > .pk-bloecke { padding-top: 4px; }
+  /* Vier Angaben: zwei mal zwei, sonst steht die Notiz allein in der zweiten Reihe. */
+  @media (min-width: 1000px) { [data-design="neu"] .ga-detail > .pk-bloecke:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   [data-design="neu"] .pk-block--wert h3 { margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
-  [data-design="neu"] .pk-block--wert p { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text-main); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  [data-design="neu"] .pk-block--wert p { margin: 0; white-space: pre-line; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text-main); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   [data-design="neu"] .ga .ga-alles .pk-bloecke { margin: 8px 0 0; }
   /* Verlauf: Knopf beginnt auf derselben Kante wie Überschrift und Datum. */
   [data-design="neu"] #pdBescheinigung { padding: 14px 10px 20px !important; } /* gegen Inline-Abstand 20px */
 
   /* ── Terminpanel: ein Name, eine Überschriftenform, ein betonter Knopf ── */
+  /* Kein „Hans …“: Der Name steht nur noch hier, also darf er zwei Zeilen haben. */
+  [data-design="neu"] #bkActionModal #bkKopfTitel { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.25; }
+  [data-design="neu"] #bkActionModal .px-local-back { flex: none; }
   /* Der Name steht im Kopf. Das Suchfeld trägt ihn weiter als Wert, zeigt ihn aber erst beim Hineingehen. */
   [data-design="neu"] #bkActPatWrap:has(> input:not(:placeholder-shown):not(:focus))::before {
     content: 'Patient wechseln';
@@ -483,7 +490,15 @@
   [data-design="neu"] .pk-block--wert { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; }
   [data-design="neu"] .pk-block--wert h3 { margin: 0; }
 }
+@media screen and (min-width: 768px) {
+  [data-design="neu"][data-px-shell="v2"] .px-suche { margin-inline-end: 8px; } /* bei 1024 px klebte das Feld an „+ Neu“ */
+}
 /* Pflichtstern: 3,76:1 im hellen Design, nötig sind 4,5:1. */
 @media screen {
   [data-design="neu"] .form-label .req { color: var(--danger); }
+}
+@media screen and (max-width: 360px) {
+  [data-design="neu"] #bkActionModal .modal-header .pb { display: none; } /* der Name braucht den Platz */
+  /* Drei Knöpfe nebeneinander haben hier keinen Platz, „Patientenakte“ lief in „Termin bearbeiten“. */
+  [data-design="neu"] #bkActionModal #bkFuss .bk-akt-leiste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -298,7 +298,7 @@ async function zeigeNotiz(r) {
   const text = String(eintrag?.text || data?.therapist_notes || '').trim(), stand = eintrag ? eintrag.datum : alsBerlinDatum(data?.updated_at);
   notiz = { id: r.id, text: doku?.fehler || (!eintrag && error) ? NICHT_GELADEN : !text ? 'Keine Notiz vorhanden'
     : `${text.length > NOTIZ_ZEICHEN ? `${text.slice(0, NOTIZ_ZEICHEN).trimEnd()} …` : text}${stand ? `\n${eintrag ? `${eintrag.wichtig ? 'Wichtig, ' : ''}dokumentiert am` : 'Notizen geändert am'} ${datumDe(stand)}` : ''}` };
-  const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd');
+  const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd, .pk-block--wert > p'); // Liste im alten, Block im neuen Design
   if (dd) dd.textContent = notiz.text;   // nur diese Zeile: Kacheln und Auswahl bleiben stehen
 }
 
