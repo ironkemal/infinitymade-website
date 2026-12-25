@@ -6,11 +6,17 @@
  * NICHT in Kalender/Terminliste, E-Mail, PDF/Export, Abrechnung. Wer hier einen weiteren
  * Aufrufer einbaut, ändert diese Entscheidung — vorher `legal-de` fragen.
  *
+ * Ergotherapie (legal-de 23.12.2026, E4a) — eigener Weg, NICHT über dieses Modul: Warnzeichen stehen
+ * als Text in der bewusst GEÖFFNETEN Terminkarte, nur für Inhaber und Konten mit `ist_behandler = true`.
+ * Gefiltert wird in der Abfrage (`ladeFuerTerminkarte`), nicht erst beim Zeichnen. Krisengefahr heißt
+ * dort „Hinweis beachten", Klartext nur in der Akte nach einem Tipp. Weiterhin nie in Übersicht, Liste,
+ * Tooltip, Benachrichtigung, Google-Kalender, Mail, Druck der Terminliste oder Export.
+ *
  * Quelle der Rozets ist ausschließlich die gültige Podo-Anamnese (`felder`), nie
  * `pat_fussbefund.befund.risiken`. Eine Infektion erscheint nur als neutrales „Hygiene".
  */
 
-import { rozetsAusFelder, begrenzeRozets, ROZET_MAX } from './anamnese-formulare.js?v=20261001r';
+import { rozetsAusFelder, begrenzeRozets, ROZET_MAX } from './anamnese-formulare.js?v=20261225e4a';
 
 /**
  * @param {?object} row   gültige Podo-Anamnese (`felder`, `geprueft_am`) oder null

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FORMULARE, formular, fachbereichAusSektor, istSichtbar, istPflicht, validiere, antwortAusForm, spaltenAusFelder,
   anzeigeZeilen, baueInsert, bestaetigungsKopie, rozetsAusFelder, begrenzeRozets, konsistenzHinweis, risikoKopie,
-  vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel, risikoZeilen, befundRisikoHinweis, DIABETES_KONFLIKT_NOTIZ, ENTWURF_HINWEIS,
+  vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel, defFuerRow, risikoZeilen, befundRisikoHinweis, DIABETES_KONFLIKT_NOTIZ, ENTWURF_HINWEIS,
 } from './anamnese-formulare.js';
 
 const podo = FORMULARE.podo;
@@ -66,10 +66,11 @@ test('Validierung: Allergien-Freitext allein reicht; HbA1c/Diabetologe nie Pflic
   assert.equal(istPflicht(feld('diabetologe'), voll), false);
 });
 
-test('Validierung: Kiosk prüft die nurPraxis-Felder nicht (und Physio/Ergo/Logo haben keine Pflicht)', () => {
+test('Validierung: Kiosk prüft die nurPraxis-Felder nicht (und Physio/Logo haben keine Pflicht)', () => {
   assert.deepEqual(validiere(podo, MINIMAL, { kiosk: true }), []);
   assert.deepEqual(validiere(FORMULARE.physio, {}), []);
-  assert.deepEqual(validiere(FORMULARE.ergo, {}), []);
+  // Ergo hat seit Fassung 2 Pflichtfelder (E4a), siehe anamnese-ergo.test.js.
+  assert.deepEqual(validiere(FORMULARE.ergo, {}).map((f) => f.id), ['formularart']);
   assert.deepEqual(validiere(FORMULARE.logo, {}), []);
 });
 
@@ -283,20 +284,20 @@ test('Kiosk: Hinweis nur bei Podologin-Feldern; „unbekannt" heißt „weiß ni
   assert.equal(kioskOptionLabel(feld('diabetes'), { w: 'nein', l: 'nein' }, true), 'nein');
 });
 
-test('Ergo/Logo: Entwurf, gemeinsamer Kern + Fachfelder', () => {
-  for (const fb of ['ergo', 'logo']) {
-    const d = FORMULARE[fb];
+test('Logo und Ergo Fassung 1: Entwurf, gemeinsamer Kern + Fachfelder', () => {
+  const ergo1 = defFuerRow(FORMULARE.ergo, { form_version: 1, felder: {} });
+  for (const [fb, d] of [['ergo', ergo1], ['logo', FORMULARE.logo]]) {
     assert.equal(d.entwurf, true);
     for (const id of ['hauptanliegen', 'vorerkrankungen', 'medikamente', 'allergien', 'einschraenkungen', 'hausarzt', 'bemerkungen']) {
       assert.ok(d.felder.some((f) => f.id === id), `${fb}:${id}`);
     }
   }
-  for (const id of ['adl', 'hilfsmittel', 'kognition']) assert.ok(FORMULARE.ergo.felder.some((f) => f.id === id), id);
+  for (const id of ['adl', 'hilfsmittel', 'kognition']) assert.ok(ergo1.felder.some((f) => f.id === id), id);
   for (const id of ['bereiche', 'hoerstatus', 'hoergeraet', 'muttersprache']) assert.ok(FORMULARE.logo.felder.some((f) => f.id === id), id);
   assert.equal(FORMULARE.podo.entwurf, false);
   assert.match(ENTWURF_HINWEIS, /Entwurf — fachlich noch nicht abgestimmt/);
   // Ortsgebundene Kernfelder laufen in die festen Spalten
-  const { spalten, felder } = antwortAusForm(FORMULARE.ergo, { hauptanliegen: 'Feinmotorik', medikamente: 'ASS', allergien: 'keine', adl: ['waschen'], hausarzt: { name: 'Dr. X', telefon: '2' } });
+  const { spalten, felder } = antwortAusForm(ergo1, { hauptanliegen: 'Feinmotorik', medikamente: 'ASS', allergien: 'keine', adl: ['waschen'], hausarzt: { name: 'Dr. X', telefon: '2' } });
   assert.equal(spalten.hauptbeschwerde, 'Feinmotorik');
   assert.equal(spalten.medikamente, 'ASS');
   assert.equal(spalten.arzt_name, 'Dr. X');

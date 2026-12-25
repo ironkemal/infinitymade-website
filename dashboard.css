@@ -8309,6 +8309,16 @@ textarea:focus-visible,
 .anam-tag-zusatz { display: block; font-size: 12px; color: var(--text-muted); }
 .anam-neu-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 14px; }
 .anam-neu-zeile .form-group { flex: 0 1 220px; margin: 0; }
+/* Ergo-Bogen (E4a): Tippflächen ab 44 px, auch am Handy der Praxis. Andere Fachbereiche unverändert. */
+/* Seit E4a echte <label>: wie die Titel der Auswahlgruppen über dem Feld, nicht daneben. */
+.anam-dyn .anf-feld > label.form-label { display: block; }
+.anam-dyn + .anam-fortschritt { margin-top: 14px; }
+.anam-dyn[data-fachbereich="ergo"] :is(.anam-radio-row, .anam-grid) label,
+.anam-dyn[data-fachbereich="ergo"] :is(.form-input, .anam-other, .anam-gruppe-kopf),
+#anamDynForm[data-fb="ergo"] :is(.anam-jump-pill, [data-anam-toggle-all]) { min-height: 44px; }
+.anam-dyn[data-fachbereich="ergo"] .anam-radio-row label { padding: 0 6px; }
+.anam-dyn[data-fachbereich="ergo"] :is(.anam-radio-row, .anam-grid) input { width: 20px; height: 20px; flex-shrink: 0; }
+.anam-dyn[data-fachbereich="ergo"] .anam-gruppe-kopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 /* Mit #panel-anamnese: praxura-handwerk.css setzt im alten Design sonst 34 px (höhere Spezifität als eine Klasse). */
 #panel-anamnese :is(.anam-neu-zeile, .anam-aktionen) > button,
 #panel-anamnese :is(#anamZurueckBtn, #anamSkalaLeer, #anamSaveBtn, #anamRezeptBtn, .anam-kopf-aktionen button),

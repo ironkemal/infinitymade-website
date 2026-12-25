@@ -94,8 +94,8 @@
  */
 
 import { resolveSector } from '../nav-registry.js?v=20261201nav2';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
-import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261001r';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261225e4a';
+import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261225e4a';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
 import { alsBerlinDatum } from './berlin-datum.js';

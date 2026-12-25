@@ -195,7 +195,7 @@ export function zeichnePatientAbzeichen({ lead, befreiung, aufBefreiung }) {
  * @param {HTMLElement} karte    #bkAnamneseCard
  * @param {HTMLElement} inhalt   #bkAnamneseContent
  * @param {HTMLElement} datumEl  #bkAnamneseDatum
- * @param {object|null} daten    Zeile aus `anamnese`
+ * @param {object|null} daten    Antwort von `ladeFuerTerminkarte`
  */
 export function zeichneAnamnese(karte, inhalt, datumEl, daten) {
   if (!karte || !inhalt) return;
@@ -208,14 +208,19 @@ export function zeichneAnamnese(karte, inhalt, datumEl, daten) {
     ? `<span style="background:${daten.schmerz_skala >= 7 ? 'rgba(239,68,68,0.15)' : daten.schmerz_skala >= 4 ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)'};color:${daten.schmerz_skala >= 7 ? '#f87171' : daten.schmerz_skala >= 4 ? '#fbbf24' : '#4ade80'};border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;">${daten.schmerz_skala}/10</span>`
     : '';
 
+  // Ergo-Warnzeichen kommen nur an, wenn die Abfrage sie liefern durfte (ladeFuerTerminkarte). Kein title, keine Farbe.
+  const warn = Array.isArray(daten.warnzeichen) && daten.warnzeichen.length
+    ? `<div class="bk-warnzeichen" style="grid-column:1/-1;">${aRow(`Warnzeichen${daten.warnzeichenUngeprueft ? ' (ungeprüft)' : ''}`, daten.warnzeichen.join(' · '))}</div>` : '';
+
   inhalt.innerHTML = [
+    warn,
     daten.hauptbeschwerde ? `<div style="grid-column:1/-1;"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;">Hauptbeschwerde</div><div style="color:var(--text-main);font-weight:500;">${escapeHtml(daten.hauptbeschwerde)}</div></div>` : '',
     daten.diagnose ? `<div style="grid-column:1/-1;"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;">Diagnose</div><div style="color:var(--text-main);font-weight:500;">${escapeHtml(daten.diagnose)}</div></div>` : '',
     daten.schmerz_skala != null ? `<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;">Schmerzskala</div><div>${skalaBadge}${daten.schmerz_art ? ' · ' + escapeHtml(daten.schmerz_art) : ''}</div></div>` : '',
     aRow('Arzt', daten.arzt_name),
     aRow('Medikamente', daten.medikamente),
     aRow('Allergien', daten.allergien),
-    aRow('Vorerkrankungen', daten.vorerkrankungen),
+    aRow(daten.vorerkrankungenLabel || 'Vorerkrankungen', daten.vorerkrankungen),
     daten.besondere_wuensche ? `<div style="grid-column:1/-1;">${aRow('Besondere Wünsche', daten.besondere_wuensche)}</div>` : '',
     daten.notizen ? `<div style="grid-column:1/-1;">${aRow('Notizen', daten.notizen)}</div>` : '',
   ].filter(Boolean).join('');

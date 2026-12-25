@@ -14,7 +14,7 @@
  * statt „keine Anamnese" zu behaupten).
  */
 
-import { bestaetigungsKopie } from './anamnese-formulare.js?v=20261001r';
+import { bestaetigungsKopie } from './anamnese-formulare.js?v=20261225e4a';
 
 function q(sb, leadId, fachbereich, ownerId) {
   let a = sb.from('anamnese').select('*').eq('patient_id', leadId).eq('ist_aktuell', true);
@@ -34,23 +34,24 @@ export async function ladeAktuelle(sb, leadId, fachbereich, ownerId = null) {
 }
 
 /** Alle gültigen Anamnesen des Patienten (höchstens eine je Fachbereich). */
-export async function ladeAlleAktuellen(sb, leadId) {
+export async function ladeAlleAktuellen(sb, leadId, ownerId = null) {
   if (!sb || !leadId) return { rows: [], fehler: true };
   try {
-    const { data, error } = await q(sb, leadId, null, null).limit(8);
+    const { data, error } = await q(sb, leadId, null, ownerId).limit(8);
     if (error) return { rows: [], fehler: error.message || true };
     return { rows: data || [], fehler: false };
   } catch (e) { return { rows: [], fehler: (e && e.message) || true }; }
 }
 
 /** Versionsverlauf eines Fachbereichs, neueste zuerst (nur Kopfdaten). */
-export async function ladeVersionen(sb, leadId, fachbereich) {
+export async function ladeVersionen(sb, leadId, fachbereich, ownerId = null) {
   if (!sb || !leadId) return [];
   try {
-    const { data } = await sb.from('anamnese')
+    let a = sb.from('anamnese')
       .select('id,version,created_at,quelle,geprueft_am,ist_aktuell,uebernommen_von')
-      .eq('patient_id', leadId).eq('fachbereich', fachbereich)
-      .order('version', { ascending: false }).limit(20);
+      .eq('patient_id', leadId).eq('fachbereich', fachbereich);
+    if (ownerId) a = a.eq('owner_id', ownerId);
+    const { data } = await a.order('version', { ascending: false }).limit(20);
     return data || [];
   } catch { return []; }
 }
@@ -59,8 +60,8 @@ export async function ladeVersionen(sb, leadId, fachbereich) {
  * Hat der Patient eine gültige Podo-Anamnese? `true`/`false`, `null` = nicht ermittelbar
  * (Fehler, kein Patient) — dann erscheint KEIN „fehlt"-Hinweis.
  */
-export async function hatAktuelle(sb, leadId, fachbereich) {
-  const { row, fehler } = await ladeAktuelle(sb, leadId, fachbereich);
+export async function hatAktuelle(sb, leadId, fachbereich, ownerId = null) {
+  const { row, fehler } = await ladeAktuelle(sb, leadId, fachbereich, ownerId);
   if (fehler) return null;
   return !!row;
 }
@@ -85,11 +86,13 @@ export async function bestaetige(sb, row, { userId, heute } = {}) {
  * „Geprüft": einziges erlaubtes UPDATE (Trigger `anamnese_unveraenderlich`).
  * `.is('geprueft_am', null)` — eine schon geprüfte Zeile wird nicht überschrieben.
  */
-export async function markiereGeprueft(sb, id, userId) {
+export async function markiereGeprueft(sb, id, userId, ownerId = null) {
   try {
-    const { error } = await sb.from('anamnese')
+    let a = sb.from('anamnese')
       .update({ geprueft_am: new Date().toISOString(), geprueft_von: userId || null })
-      .eq('id', id).is('geprueft_am', null);
+      .eq('id', id);
+    if (ownerId) a = a.eq('owner_id', ownerId);
+    const { error } = await a.is('geprueft_am', null);
     return error ? { error: error.message || 'Fehlgeschlagen' } : {};
   } catch (e) { return { error: (e && e.message) || 'Fehlgeschlagen' }; }
 }
@@ -98,12 +101,14 @@ export async function markiereGeprueft(sb, id, userId) {
  * Übergang: jüngster Fußbefund des Patienten mit `befund.risiken` — Quelle der VORSCHLÄGE für eine
  * noch nicht vorhandene Podo-Anamnese. @returns {{risiken:object, datum:string}|null}
  */
-export async function ladeAltrisiken(sb, leadId) {
+export async function ladeAltrisiken(sb, leadId, ownerId = null) {
   if (!sb || !leadId) return null;
   try {
-    const { data } = await sb.from('pat_fussbefund')
+    let a = sb.from('pat_fussbefund')
       .select('befund,erstellt_am')
-      .eq('lead_id', leadId).eq('ist_aktuell', true).is('storniert_am', null)   // 0168
+      .eq('lead_id', leadId).eq('ist_aktuell', true);
+    if (ownerId) a = a.eq('owner_id', ownerId);
+    const { data } = await a.is('storniert_am', null)   // 0168
       .order('erstellt_am', { ascending: false }).limit(10);
     const z = (data || []).find((r) => r?.befund?.risiken && typeof r.befund.risiken === 'object'
       && !r.befund.risiken.anamnese_id);

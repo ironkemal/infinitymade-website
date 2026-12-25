@@ -27,8 +27,8 @@ test('Exklusive Optionen tragen data-exklusiv; Freitext zu Allergien vorhanden',
   assert.match(h, /id="anf_allergien_text"/);
 });
 
-test('Entwurfsnotiz nur bei Ergo/Logo', () => {
-  assert.match(formHtml(FORMULARE.ergo), new RegExp(ENTWURF_HINWEIS));
+test('Entwurfsnotiz nur noch bei Logo (Ergo seit E4a abgestimmt)', () => {
+  assert.doesNotMatch(formHtml(FORMULARE.ergo, { art: 'erwachsen' }), /Entwurf/);
   assert.match(formHtml(FORMULARE.logo), new RegExp(ENTWURF_HINWEIS));
   assert.doesNotMatch(formHtml(FORMULARE.podo), /Entwurf/);
 });

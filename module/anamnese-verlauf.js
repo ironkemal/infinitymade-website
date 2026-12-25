@@ -20,8 +20,8 @@
  */
 
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { anzeigeWert, anzeigeZeilen, istSichtbar } from './anamnese-formulare.js?v=20261001r';
-import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261130aqua2';
+import { anzeigeWert, anzeigeZeilen, istSichtbar, defFuerRow, hebeAn } from './anamnese-formulare.js?v=20261225e4a';
+import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261225e4a';
 
 export const NICHT_ERFASST = 'nicht erfasst';
 export const VERLAUF_MAX = 200;
@@ -91,8 +91,9 @@ const NEU_LEER = {
  * erhalten: sonst verschwände z. B. „keine Behandlung am Hals" aus dem gültigen Stand.
  */
 /** `einzeln` (Physio mit eigener Beschwerde-Tabelle): alle Beschwerdefelder gehören nicht mehr zur Vorlage. */
-export function vorlageFuerNeu(def, row, einzeln = false) {
-  if (!row) return null;
+export function vorlageFuerNeu(def, alt, einzeln = false) {
+  if (!alt) return null;
+  const row = hebeAn(def, alt);
   const kopie = { ...row, felder: { ...(row.felder || {}) } };
   for (const id of einzeln ? BESCHWERDE_FELDER : NEU_LEER[def.fachbereich] || []) {
     if (def.fachbereich === 'physio') kopie[id] = null;
@@ -104,11 +105,11 @@ export function vorlageFuerNeu(def, row, einzeln = false) {
 /**
  * Kiosk-Fassung: Felder, die der Patient nie sieht (`nurPraxis`), behalten den zuletzt GESPEICHERTEN
  * Praxiswert. Ohne das verschwand mit jeder Kiosk-Anamnese der Hygiene-Hinweis aus dem gültigen
- * Stand. Werte aus dem Bogen zählen hier nie.
+ * Stand. Werte aus dem Bogen zählen hier nie. Mit `welche` ebenso für Felder, die dieses Konto nicht sieht.
  */
-export function mitPraxisWerten(def, felder, gueltig) {
+export function mitPraxisWerten(def, felder, gueltig, welche = (f) => f.nurPraxis) {
   const out = { ...felder };
-  for (const f of def.felder.filter((x) => x.nurPraxis)) {
+  for (const f of def.felder.filter(welche)) {
     delete out[f.id];
     const wert = gueltig?.felder?.[f.id];
     if (wert != null && wert !== '') out[f.id] = wert;
@@ -149,7 +150,8 @@ function fussRisikoText(def, felder) {
 }
 
 /** Höchstens sieben dokumentierte Angaben, wörtlich und ohne Bewertung. */
-export function kurzZeilen(def, row, einzeln = false) {
+export function kurzZeilen(formDef, row, einzeln = false) {
+  const def = defFuerRow(formDef, row);
   const felder = row.felder || {};
   const wert = (id) => {
     const f = def.felder.find((x) => x.id === id);
@@ -190,6 +192,13 @@ export function kurzZeilen(def, row, einzeln = false) {
     return zeilen;
   }
 
+  if (def.arten) {
+    // Ergo Fassung 2: Warnzeichen fehlen hier mit Absicht (legal-de 23.12.2026: nie in der Übersicht).
+    const ids = felder.formularart === 'kind'
+      ? ['hauptanliegen', 'gesundheit', 'selbststaendigkeit', 'auffaellig', 'foerderung', 'einrichtung']
+      : ['hauptanliegen', 'gesundheit', 'adl', 'hilfsmittel', 'pflegegrad', 'wohnen'];
+    return ids.map((id) => zeile(def.felder.find((f) => f.id === id).label, wert(id)));
+  }
   return ['hauptanliegen', 'vorerkrankungen', 'medikamente', 'allergien', 'einschraenkungen']
     .map((id) => zeile(def.felder.find((f) => f.id === id)?.label || id, wert(id)));
 }
@@ -208,11 +217,20 @@ export function ordneFassungen(a, b) {
 }
 
 /** Nur unterschiedliche Angaben: `{ id, label, alt, neu }`. Infektion bleibt neutral. */
-export function vergleicheFassungen(def, alt, neu, einzeln = false) {
+export function vergleicheFassungen(formDef, alt, neu, einzeln = false) {
+  // Jede Seite wird mit der Definition gelesen, mit der sie ausgefüllt wurde (Fassung und Formularart).
+  const defAlt = defFuerRow(formDef, alt); const defNeu = defFuerRow(formDef, neu);
+  const def = defAlt === defNeu ? defNeu
+    : { ...defNeu, felder: [...defNeu.felder, ...defAlt.felder.filter((f) => !defNeu.felder.some((n) => n.id === f.id))] };
   const zuerst = VERGLEICH_ZUERST[def.fachbereich] || [];
   const rang = (f) => { const i = zuerst.indexOf(f.id); return i < 0 ? zuerst.length : i; };
-  const text = (f, row) => (f.nurSpalte || istSichtbar(f, row.felder || {}) ? anzeigeWert(f, row) : '');
+  const text = (seite, id, row) => {
+    const f = seite.felder.find((x) => x.id === id);
+    return f && (f.nurSpalte || istSichtbar(f, row.felder || {})) ? anzeigeWert(f, row) : '';
+  };
   const out = [];
+  const bogen = (row) => formDef.arten?.find((a) => a.w === row.felder?.formularart)?.l || 'frühere Fassung';
+  if (formDef.arten && bogen(alt) !== bogen(neu)) out.push({ id: 'formularart', label: 'Bogen', alt: bogen(alt), neu: bogen(neu) });
   for (const f of def.felder.filter((x) => !(einzeln && BESCHWERDE_FELDER.includes(x.id))).sort((x, y) => rang(x) - rang(y))) {
     if (f.id === 'infektion') {
       const a = alt.felder?.infektion ?? null; const b = neu.felder?.infektion ?? null;
@@ -221,8 +239,8 @@ export function vergleicheFassungen(def, alt, neu, einzeln = false) {
       out.push({ id: f.id, label: 'Hygiene', alt: ta, neu: ta === tb ? `${tb} (Angabe geändert)` : tb });
       continue;
     }
-    const a = text(f, alt); const b = text(f, neu);
-    if (a !== b) out.push({ id: f.id, label: f.label, alt: a || NICHT_ERFASST, neu: b || NICHT_ERFASST });
+    const a = text(defAlt, f.id, alt); const b = text(defNeu, f.id, neu);
+    if (a !== b) out.push({ id: f.id, label: f.neutral?.label || f.label, alt: a || NICHT_ERFASST, neu: b || NICHT_ERFASST });
   }
   return out;
 }

@@ -25,7 +25,7 @@
 
 import { REGIONEN, SEITEN } from './physio-befund-katalog.js';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { anzeigeZeilen } from './anamnese-formulare.js?v=20261001r';
+import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261225e4a';
 
 /** Angaben zu EINER Beschwerde. Gleichnamige Spalten in `anamnese` sind Altbestand. */
 export const FELDER = ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art',
@@ -325,15 +325,32 @@ export async function markiereEintragGeprueft(sb, { ownerId, patientId }, id) {
   } catch { return { error: 'Fehlgeschlagen' }; }
 }
 
+const KARTE_SPALTEN = 'owner_id,hauptbeschwerde,diagnose,schmerz_skala,schmerz_art,medikamente,allergien,vorerkrankungen,arzt_name,besondere_wuensche,notizen,created_at';
+const KARTE_ERGO = 'owner_id,form_version,hauptbeschwerde,medikamente,allergien,vorerkrankungen,arzt_name,notizen,created_at,geprueft_am,warnhinweise:felder->warnhinweise,infektion:felder->>infektion,krise:felder->>krise';
+/** Ohne Behandlerrecht verlässt nichts Klinisches die Datenbank (legal-de 23.12.2026, Punkt 1). */
+const KARTE_ERGO_EMPFANG = 'owner_id,arzt_name,created_at';
+
+/** Rohwerte werden sofort zu Kartentexten; Krise und Infektion erreichen den Aufrufer nie im Klartext. */
+function ergoKarte(antwort, behandler) {
+  if (antwort.error || !antwort.data) return antwort;
+  if (!behandler) return antwort.data.arzt_name ? antwort : { ...antwort, data: null };
+  const { warnhinweise, infektion, krise, ...rest } = antwort.data;
+  return { ...antwort, data: { ...rest, warnzeichen: warnzeichenFuerKarte({ warnhinweise, infektion, krise }), warnzeichenUngeprueft: !rest.geprueft_am,
+    vorerkrankungenLabel: rest.form_version >= 2 ? 'Erkrankungen, Medikamente, Allergien' : null } };
+}
+
 /**
- * Anamnese für die Terminkarte. Physio: Beschwerden kommen aus der eigenen Tabelle. Sind sie nicht
+ * Anamnese für die Terminkarte. Ergo: Warnzeichen nur mit `behandler` (Inhaber oder ist_behandler),
+ * und zwar schon in der Spaltenliste der Abfrage. Physio: Beschwerden kommen aus der eigenen Tabelle. Sind sie nicht
  * lesbar, steht das dort — statt veralteter oder scheinbar fehlender Beschwerden.
  */
-export async function ladeFuerTerminkarte(sb, patientId, fachbereich) {
-  const antwort = await sb.from('anamnese')
-    .select('owner_id,hauptbeschwerde,diagnose,schmerz_skala,schmerz_art,medikamente,allergien,vorerkrankungen,arzt_name,besondere_wuensche,notizen,created_at')
-    .eq('patient_id', patientId).eq('ist_aktuell', true).eq('fachbereich', fachbereich)
-    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+export async function ladeFuerTerminkarte(sb, patientId, fachbereich, { ownerId: mandant = null, behandler = false } = {}) {
+  const ergo = fachbereich === 'ergo';
+  let q = sb.from('anamnese').select(ergo ? (behandler ? KARTE_ERGO : KARTE_ERGO_EMPFANG) : KARTE_SPALTEN)
+    .eq('patient_id', patientId).eq('ist_aktuell', true).eq('fachbereich', fachbereich);
+  if (mandant) q = q.eq('owner_id', mandant);
+  const antwort = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (ergo) return ergoKarte(antwort, behandler);
   if (fachbereich !== 'physio' || antwort.error) return antwort;
   const nichtLesbar = { ...antwort, data: { ...(antwort.data || {}), diagnose: null, schmerz_skala: null, schmerz_art: null, arzt_name: null,
     hauptbeschwerde: 'Beschwerden konnten nicht geladen werden.' } };

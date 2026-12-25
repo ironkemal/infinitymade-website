@@ -22,6 +22,8 @@
  *   gültige Antwort und darf nicht wie „nicht beantwortet" (null) aussehen.
  *   Freitext zu einer Auswahl steht als `<id>_text`.
  *
+ * Formularart (Ergo seit Fassung 2): `felder.formularart` = 'kind' | 'erwachsen', siehe unten.
+ *
  * Alle Sichtbarkeits-, Pflicht- und Rozet-Regeln sind reine Funktionen — die
  * Tests (anamnese-formulare.test.js) nageln sie fest.
  */
@@ -162,7 +164,7 @@ const PODO_FELDER = [
 ];
 
 // ───────────────────────────────────────────────────────────────────────────
-// Ergo / Logo — ENTWÜRFE (Vertikal-Reihenfolge: erst Podologie, Feinschliff später)
+// Gemeinsamer Kern: Logo (Entwurf) und Ergo Fassung 1
 // ───────────────────────────────────────────────────────────────────────────
 
 const KERN_GRUPPEN = [
@@ -184,7 +186,8 @@ const kernAerzte = () => [
   { id: 'bemerkungen', gruppe: 'F', typ: 'langtext', label: 'Bemerkungen', spalte: 'notizen' },
 ];
 
-const ERGO_FELDER = [
+/** Ergo Fassung 1 (bis 12/2026): nur noch zum Lesen alter Bögen. Nicht ändern — § 630f BGB. */
+const ERGO_FELDER_V1 = [
   ...kern(),
   {
     id: 'adl', gruppe: 'S', typ: 'mehrfach', label: 'Alltagsaktivitäten (ADL) mit Einschränkung', exklusiv: 'keine',
@@ -204,6 +207,128 @@ const ERGO_FELDER = [
     id: 'kognition', gruppe: 'S', typ: 'wahl', label: 'Kognition / Orientierung',
     optionen: [{ w: 'unauffaellig', l: 'unauffällig' }, { w: 'leicht', l: 'leicht eingeschränkt' }, { w: 'deutlich', l: 'deutlich eingeschränkt' }, { w: 'unbekannt', l: 'unbekannt' }],
   },
+  ...kernAerzte(),
+];
+
+// ───────────────────────────────────────────────────────────────────────────
+// Ergo Fassung 2 (E4a, 25.12.2026): ein Bogen für Erwachsene, einer für Kinder
+// ───────────────────────────────────────────────────────────────────────────
+//
+// `arten` an der Definition schaltet die Formularart ein (Logo kann sie später ebenso setzen).
+// Felder mit `art` gehören nur zu dieser Art; die gewählte Art steht in `felder.formularart`.
+//
+// Was hier absichtlich FEHLT (legal-de 23.12.2026, Punkte 2, 3 und 7): Sorgeberechtigte, Sorgeform,
+// Abholberechtigte, Kita-Ansprechperson, Schweigepflicht, Betreuung und Krisenkontakt. `anamnese` ist
+// append-only; Kontaktdaten Dritter ohne Aufbewahrungspflicht wären dort nicht löschbar. Sie kommen
+// mit eigenen Tabellen (E17).
+//
+// `nurPraxis`: nie am Patienten-Tablet. `nurBehandler`: im Bogen nur für Behandelnde.
+// `neutral`: so — und nur so — erscheint der Wert in Übersicht, Vergleich, Akte und Druck.
+
+export const FORMULARARTEN = [{ w: 'erwachsen', l: 'Erwachsene' }, { w: 'kind', l: 'Kind' }];
+
+const ERGO_GRUPPEN = [
+  { id: 'A', titel: 'A · Anliegen & Warnhinweise' },
+  { id: 'B', titel: 'B · Gesundheit & Vorgeschichte' },
+  { id: 'S', titel: 'C · Alltag & Umfeld' },
+  { id: 'F', titel: 'D · Weiteres' },
+];
+
+const JN = [{ w: 'ja', l: 'ja' }, { w: 'nein', l: 'nein' }];
+const adlUndHilfsmittel = ERGO_FELDER_V1.filter((f) => ['adl', 'hilfsmittel'].includes(f.id));
+const KIND = 'kind';
+const ERW = 'erwachsen';
+
+const ERGO_FELDER = [
+  { id: 'hauptanliegen', art: ERW, gruppe: 'A', typ: 'langtext', label: 'Hauptanliegen', pflicht: true, spalte: 'hauptbeschwerde' },
+  { id: 'hauptanliegen', art: KIND, gruppe: 'A', typ: 'langtext', label: 'Anliegen der Eltern', pflicht: true, spalte: 'hauptbeschwerde' },
+  {
+    id: 'warnhinweise', gruppe: 'A', typ: 'mehrfach', label: 'Warnhinweise', pflicht: true, exklusiv: 'keine',
+    optionen: [
+      { w: 'keine', l: 'keine' }, { w: 'sturz', l: 'Sturzgefahr' }, { w: 'anfaelle', l: 'Anfälle' }, { w: 'schlucken', l: 'Schluckstörung' },
+      { w: 'herz', l: 'Herz / Belastung' }, { w: 'sonstiges', l: 'Sonstiges' },
+    ],
+  },
+  {
+    id: 'warnhinweis_sonstiges', gruppe: 'A', typ: 'text', label: 'Welcher sonstige Hinweis?', unter: true, pflicht: true,
+    sichtbarWenn: (f) => Array.isArray(f.warnhinweise) && f.warnhinweise.includes('sonstiges') && !f.warnhinweise.includes('keine'),
+  },
+  {
+    id: 'infektion', gruppe: 'A', typ: 'wahl', label: 'Übertragbare Infektion', nurPraxis: true,
+    optionen: [
+      { w: 'nein', l: 'nein' }, { w: 'mrsa', l: 'multiresistenter Erreger (z. B. MRSA)' },
+      { w: 'andere', l: 'andere übertragbare Infektion' }, { w: 'unbekannt', l: 'nicht geklärt' },
+    ],
+    hinweis: 'Nur für die Praxis. In Übersicht, Akte und Ausdruck steht nur „Hygiene“.',
+    neutral: { label: 'Hygiene', texte: { nein: 'kein Hinweis angegeben', unbekannt: 'nicht geklärt' }, sonst: 'Hygiene-Hinweis vorhanden' },
+  },
+  {
+    id: 'krise', gruppe: 'A', typ: 'wahl', label: 'Krisengefahr', nurPraxis: true, nurBehandler: true,
+    optionen: [{ w: 'nein', l: 'nein' }, { w: 'ja', l: 'ja' }, { w: 'unbekannt', l: 'nicht geklärt' }],
+    hinweis: 'Im Gespräch klären. Überall sonst steht nur „Hinweis beachten“.',
+    neutral: { label: 'Hinweis', texte: { nein: 'kein Hinweis angegeben', unbekannt: 'nicht geklärt' }, sonst: 'Hinweis beachten' },
+  },
+
+  { id: 'seit', art: ERW, gruppe: 'B', typ: 'text', label: 'Seit wann / Ereignis' },
+  { id: 'op', art: ERW, gruppe: 'B', typ: 'text', label: 'Operation' },
+  { id: 'op_datum', art: ERW, gruppe: 'B', typ: 'datum', label: 'Operation am', unter: true, sichtbarWenn: (f) => !leerWert(f.op) },
+  { id: 'gesundheit', gruppe: 'B', typ: 'langtext', label: 'Erkrankungen, Medikamente, Allergien', spalte: 'vorerkrankungen' },
+  { id: 'entwicklung', art: KIND, gruppe: 'B', typ: 'langtext', label: 'Geburt und Entwicklung' },
+  {
+    id: 'sehen_hoeren', art: ERW, gruppe: 'B', typ: 'mehrfach', label: 'Sehen / Hören', exklusiv: 'ok',
+    optionen: [{ w: 'ok', l: 'ohne Einschränkung' }, { w: 'brille', l: 'Brille' }, { w: 'hoergeraet', l: 'Hörgerät' }, { w: 'eingeschraenkt', l: 'eingeschränkt' }],
+  },
+  { id: 'sehen_hoeren_geprueft', art: KIND, gruppe: 'B', typ: 'wahl', label: 'Sehen und Hören geprüft', optionen: JN },
+  {
+    id: 'haendigkeit', art: ERW, gruppe: 'B', typ: 'wahl', label: 'Dominante Hand',
+    optionen: [{ w: 'rechts', l: 'rechts' }, { w: 'links', l: 'links' }, { w: 'beide', l: 'beide' }],
+  },
+  {
+    id: 'haendigkeit', art: KIND, gruppe: 'B', typ: 'wahl', label: 'Händigkeit',
+    optionen: [{ w: 'rechts', l: 'rechts' }, { w: 'links', l: 'links' }, { w: 'unklar', l: 'unklar' }],
+  },
+  { id: 'therapien', art: ERW, gruppe: 'B', typ: 'text', label: 'Therapien aktuell / früher' },
+  { id: 'praxiswechsel', art: ERW, gruppe: 'B', typ: 'wahl', label: 'Praxiswechsel', optionen: JN },
+  {
+    id: 'foerderung', art: KIND, gruppe: 'B', typ: 'mehrfach', label: 'Weitere Förderung', exklusiv: 'keine',
+    optionen: [
+      { w: 'keine', l: 'keine' }, { w: 'fruehfoerderung', l: 'Frühförderung' }, { w: 'spz', l: 'SPZ' }, { w: 'logo', l: 'Logopädie' },
+      { w: 'physio', l: 'Physiotherapie' }, { w: 'psychotherapie', l: 'Psychotherapie' },
+    ],
+  },
+
+  ...adlUndHilfsmittel.map((f) => ({ ...f, art: ERW, ...(f.id === 'adl' ? { label: 'Einschränkungen im Alltag' } : {}) })),
+  {
+    id: 'pflegegrad', art: ERW, gruppe: 'S', typ: 'wahl', label: 'Pflegegrad',
+    optionen: [{ w: '0', l: 'keiner' }, ...['1', '2', '3', '4', '5'].map((w) => ({ w, l: w }))],
+  },
+  {
+    id: 'wohnen', art: ERW, gruppe: 'S', typ: 'wahl', label: 'Wohnen',
+    optionen: [{ w: 'allein', l: 'allein' }, { w: 'angehoerige', l: 'mit Angehörigen' }, { w: 'heim', l: 'Heim' }, { w: 'betreut', l: 'betreut' }],
+  },
+  { id: 'barrieren', art: ERW, gruppe: 'S', typ: 'text', label: 'Barrieren in der Wohnung', platzhalter: 'z. B. Treppe, enge Dusche' },
+  { id: 'beruf', art: ERW, gruppe: 'S', typ: 'text', label: 'Beruf' },
+  { id: 'arbeitsunfaehig_seit', art: ERW, gruppe: 'S', typ: 'datum', label: 'Arbeitsunfähig seit' },
+  { id: 'interessen', art: ERW, gruppe: 'S', typ: 'text', label: 'Interessen' },
+  { id: 'sicht_kind', art: KIND, gruppe: 'S', typ: 'langtext', label: 'Sicht des Kindes' },
+  { id: 'einrichtung', art: KIND, gruppe: 'S', typ: 'text', label: 'Kita / Schule' },
+  { id: 'klasse', art: KIND, gruppe: 'S', typ: 'text', label: 'Klasse / Gruppe' },
+  {
+    id: 'selbststaendigkeit', art: KIND, gruppe: 'S', typ: 'mehrfach', label: 'Selbstständigkeit auffällig bei', exklusiv: 'nichts',
+    optionen: [
+      { w: 'nichts', l: 'nichts davon' }, { w: 'anziehen', l: 'Anziehen' }, { w: 'essen', l: 'Essen' }, { w: 'toilette', l: 'Toilette' }, { w: 'schlaf', l: 'Schlaf' },
+      { w: 'schreiben', l: 'Stifthalten / Schreiben' }, { w: 'schere', l: 'Schere' }, { w: 'spiel', l: 'Spiel' },
+    ],
+  },
+  {
+    id: 'auffaellig', art: KIND, gruppe: 'S', typ: 'mehrfach', label: 'Auffällig sind', exklusiv: 'nichts',
+    optionen: [
+      { w: 'nichts', l: 'nichts davon' }, { w: 'konzentration', l: 'Konzentration' }, { w: 'verhalten', l: 'Verhalten' },
+      { w: 'sozialkontakt', l: 'Sozialkontakt' }, { w: 'reize', l: 'Reize' },
+    ],
+  },
+  { id: 'familiensprache', art: KIND, gruppe: 'S', typ: 'text', label: 'Familiensprache' },
+
   ...kernAerzte(),
 ];
 
@@ -240,7 +365,12 @@ const PHYSIO_FELDER = [
 export const FORMULARE = {
   physio: { fachbereich: 'physio', version: 1, titel: 'Anamnese Physiotherapie', entwurf: false, gruppen: [{ id: 'P', titel: 'Anamnese' }], felder: PHYSIO_FELDER },
   podo: { fachbereich: 'podo', version: 1, titel: 'Anamnese Podologie', entwurf: false, gruppen: PODO_GRUPPEN, felder: PODO_FELDER },
-  ergo: { fachbereich: 'ergo', version: 1, titel: 'Anamnese Ergotherapie', entwurf: true, gruppen: KERN_GRUPPEN, felder: ERGO_FELDER },
+  ergo: {
+    fachbereich: 'ergo', version: 2, titel: 'Anamnese Ergotherapie', entwurf: false, gruppen: ERGO_GRUPPEN, felder: ERGO_FELDER, arten: FORMULARARTEN,
+    // Nur in der Praxis, je Art. Keine Sperre und keine Aussage über das Sorgerecht (legal-de 23.12.2026, Punkt 3).
+    artHinweis: { kind: 'Telefonnummer der Eltern bitte in den Stammdaten eintragen. Bei gemeinsamer Sorge bitte klären, ob der andere Elternteil einverstanden ist.' },
+    frueher: { fachbereich: 'ergo', version: 1, titel: 'Anamnese Ergotherapie', entwurf: true, gruppen: KERN_GRUPPEN, felder: ERGO_FELDER_V1 },
+  },
   logo: { fachbereich: 'logo', version: 1, titel: 'Anamnese Logopädie', entwurf: true, gruppen: KERN_GRUPPEN, felder: LOGO_FELDER },
 };
 
@@ -249,11 +379,91 @@ export function formular(fachbereich) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// Formularart (Kind / Erwachsen)
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Vorschlag aus dem Geburtsdatum am Tag `heute` ('YYYY-MM-DD'): unter 18 „kind", ab dem 18. Geburtstag
+ * „erwachsen". Ohne brauchbares Geburtsdatum `null` — dann fragt der Bogen, statt zu raten.
+ * Nur für NEUE Bögen: gelesen und gedruckt wird immer mit der gespeicherten Art.
+ */
+export function vorschlagFormularart(geburtsdatum, heute) {
+  const g = /^(\d{4})-(\d{2}-\d{2})/.exec(String(geburtsdatum || ''));
+  if (!g || !heute || g[0] > heute) return null;
+  // Vergleich als Text: der 29. Februar wird so in Nicht-Schaltjahren am 1. März volljährig (§ 188 BGB).
+  return heute >= `${Number(g[1]) + 18}-${g[2]}` ? ERW : KIND;
+}
+
+/** Gültige Art aus `felder` oder Rohantworten, sonst null. */
+export function formularartVon(def, felder = {}) {
+  return (def.arten || []).some((a) => a.w === felder?.formularart) ? felder.formularart : null;
+}
+
+/** Definition mit nur den Feldern einer Art. Ohne `arten` unverändert. */
+export function fuerArt(def, art) {
+  return def.arten ? { ...def, felder: def.felder.filter((f) => !f.art || f.art === art) } : def;
+}
+
+/** Die Definition, mit der diese Zeile ausgefüllt wurde: ältere Fassung bzw. ihre Formularart. */
+export function defFuerRow(def, row) {
+  if (!def.arten) return def;
+  const art = formularartVon(def, row?.felder);
+  return !art && def.frueher ? def.frueher : fuerArt(def, art);
+}
+
+/**
+ * Zeile einer älteren Fassung als Vorlage für den heutigen Bogen. Nichts verschwindet still:
+ * Was kein eigenes Feld mehr hat, steht mit seiner alten Beschriftung im passenden Freitext.
+ */
+export function hebeAn(def, row) {
+  if (!row || !def.frueher || defFuerRow(def, row) !== def.frueher) return row;
+  const felder = { ...(row.felder || {}) };
+  const sammle = (ids, ohneLabel) => ids.map((id) => {
+    const f = def.frueher.felder.find((x) => x.id === id);
+    const text = anzeigeWert(f, row);
+    delete felder[id];
+    return text && (id === ohneLabel ? text : `${f.label}: ${text}`);
+  }).filter(Boolean).join('\n');
+  const gesundheit = sammle(['vorerkrankungen', 'medikamente', 'allergien'], 'vorerkrankungen');
+  const bemerkungen = sammle(['bemerkungen', 'einschraenkungen', 'kognition'], 'bemerkungen');
+  if (gesundheit) felder.gesundheit = gesundheit;
+  if (bemerkungen) felder.bemerkungen = bemerkungen;
+  return { ...row, felder };
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Warnzeichen (Ergo) — legal-de 23.12.2026, Punkt 1
+// ───────────────────────────────────────────────────────────────────────────
+
+/** Warnzeichen sehen nur Inhaber und Konten mit `ist_behandler = true`. Unbekannt heißt nein. */
+export function darfWarnzeichen(profil) {
+  return profil?.role === 'owner' || profil?.ist_behandler === true;
+}
+
+/** Text für die geöffnete Terminkarte. Aufzählung in fester Reihenfolge: keine Einstufung, keine Farbe. */
+export function warnzeichenFuerKarte(felder) {
+  const w = Array.isArray(felder?.warnhinweise) ? felder.warnhinweise : [];
+  return [
+    w.includes('anfaelle') && 'Anfälle', w.includes('sturz') && 'Sturzgefahr', w.includes('schlucken') && 'Schluckstörung',
+    ['mrsa', 'andere'].includes(felder?.infektion) && 'Hygiene', felder?.krise === 'ja' && 'Hinweis beachten',
+    (w.includes('herz') || w.includes('sonstiges')) && 'Weitere Hinweise in der Akte',
+  ].filter(Boolean);
+}
+
+/** Klartext gibt es nur in der Akte und erst nach einem Tipp. */
+export function hatKrisenhinweis(row) { return row?.felder?.krise === 'ja'; }
+
+// ───────────────────────────────────────────────────────────────────────────
 // Regeln
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Ist das Feld bei diesem Antwortstand überhaupt sichtbar? (`nurPraxis` regelt der Aufrufer über `kiosk`.) */
-export function istSichtbar(feld, felder = {}, { kiosk = false } = {}) {
+/**
+ * Ist das Feld bei diesem Antwortstand überhaupt sichtbar? `nurPraxis` regelt der Aufrufer über `kiosk`.
+ * Die Formularart kommt aus `art`, sonst aus `felder.formularart` — nie aus dem heutigen Alter.
+ */
+export function istSichtbar(feld, felder = {}, { kiosk = false, behandler = true, art = felder.formularart } = {}) {
+  if (feld.art && feld.art !== art) return false;
+  if (feld.nurBehandler && !behandler) return false;
   if (kiosk && feld.nurPraxis) return false;
   return typeof feld.sichtbarWenn === 'function' ? !!feld.sichtbarWenn(felder) : true;
 }
@@ -293,6 +503,9 @@ function feldBeantwortet(feld, felder) {
  * @returns {{id:string,label:string,meldung:string}[]}
  */
 export function validiere(def, felder = {}, opt = {}) {
+  if (def.arten && !formularartVon(def, felder)) {
+    return [{ id: 'formularart', label: 'Bogen', meldung: 'Bitte wählen: Bogen für Erwachsene oder für ein Kind' }];
+  }
   const fehler = [];
   for (const f of def.felder) {
     if (!istSichtbar(f, felder, opt) || !istPflicht(f, felder)) continue;
@@ -317,9 +530,10 @@ function zuZahl(v) {
  * @returns {{felder:object, spalten:object}}
  */
 export function antwortAusForm(def, roh = {}, opt = {}) {
-  const felder = {};
+  const art = formularartVon(def, roh);
+  const felder = art ? { formularart: art } : {};
   // Zwei Durchläufe: Sichtbarkeit hängt von anderen Antworten ab (Diabetes → Therapie).
-  const vorlaeufig = {};
+  const vorlaeufig = { ...felder };
   for (const f of def.felder) {
     if (f.typ === 'arzt') continue;
     const w = roh[f.id];
@@ -407,6 +621,7 @@ export function anzeigeWert(feld, row = {}) {
     return w == null ? '' : String(w);
   }
   const w = felder[feld.id];
+  if (feld.neutral) return leerWert(w) ? '' : (feld.neutral.texte[w] || feld.neutral.sonst);
   const text = felder[`${feld.id}_text`];
   const teile = [];
   switch (feld.typ) {
@@ -425,14 +640,17 @@ export function anzeigeWert(feld, row = {}) {
  * Pflichtfelder ohne Antwort erscheinen als „—", sonstige leere entfallen.
  * @returns {{id:string,label:string,text:string,gruppe:string}[]}
  */
-export function anzeigeZeilen(def, row = {}) {
+export function anzeigeZeilen(formDef, row = {}) {
   const felder = row.felder || {};
+  const def = defFuerRow(formDef, row);
   const out = [];
+  const art = (def.arten || []).find((a) => a.w === felder.formularart);
+  if (art) out.push({ id: 'formularart', label: 'Bogen', text: art.l, gruppe: 'A' });
   for (const f of def.felder) {
     if (!f.nurSpalte && !istSichtbar(f, felder)) continue;
     const text = anzeigeWert(f, row);
     if (!text && !(f.pflicht && !f.nurSpalte)) continue;
-    out.push({ id: f.id, label: f.label, text: text || '—', gruppe: f.gruppe });
+    out.push({ id: f.id, label: f.neutral?.label || f.label, text: text || '—', gruppe: f.gruppe });
   }
   return out;
 }

@@ -34,27 +34,30 @@ import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
   validiere, antwortAusForm, baueInsert, vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel,
-} from './anamnese-formulare.js?v=20261001r';
+  fuerArt, formularartVon, vorschlagFormularart, hebeAn, darfWarnzeichen, hatKrisenhinweis,
+} from './anamnese-formulare.js?v=20261225e4a';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261209f1';
-import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
+} from './anamnese-daten.js?v=20261225e4a';
+import { rozetHtml } from './anamnese-rozet.js?v=20261225e4a';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261223kd1';
+} from './anamnese-verlauf.js?v=20261225e4a';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
   MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261130aqua2';
+} from './anamnese-beschwerden.js?v=20261225e4a';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261223kd1';
+} from './anamnese-beschwerden-ansicht.js?v=20261225e4a';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261225e4a';
+export { darfWarnzeichen };
+import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225lg';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
@@ -85,6 +88,7 @@ let standNr = 0;                    // verwirft veraltete Antworten beim schnell
 let vergleichNr = 0;
 let startwerte = {};                // Podologie ohne Anamnese: Vorschläge + verordnender Arzt
 let kioskNotizen = null;            // interne Physio-Notizen, während der Patient das Tablet hält
+let formularart = null;             // Ergo: 'kind' | 'erwachsen' des offenen Bogens, null = noch zu wählen
 let praxisWerte = {};               // nurPraxis-Antworten (Infektion), solange der Kiosk-Bogen sie nicht enthält
 let speicherLauf = null;            // laufender Schreibvorgang: Panel gesperrt, Patientenwechsel wartet
 let panelNr = 0;                    // verwirft überholte Panel-Aufrufe und Patientenwechsel
@@ -166,12 +170,12 @@ const beschwerdeZiel = (beschwerdeId = null) => ({ patientId: aktuellerPatient, 
 function optionenHtml(f, { kiosk }) {
   const name = `anf_${f.id}`;
   if (f.typ === 'wahl') {
-    return `<div class="anam-radio-row anf-optionen" id="${name}">${f.optionen.map((o) =>
+    return `<div class="anam-radio-row anf-optionen" id="${name}" role="group" aria-labelledby="${name}_titel">${f.optionen.map((o) =>
       `<label><input type="radio" name="${name}" value="${esc(o.w)}" /> ${esc(kioskOptionLabel(f, o, kiosk))}</label>`).join('')}</div>`;
   }
-  const boxen = `<div class="anam-grid anf-optionen" id="${name}">${f.optionen.map((o) =>
+  const boxen = `<div class="anam-grid anf-optionen" id="${name}" role="group" aria-labelledby="${name}_titel">${f.optionen.map((o) =>
     `<label><input type="checkbox" name="${name}" value="${esc(o.w)}"${f.exklusiv ? ` data-exklusiv="${esc(f.exklusiv)}"` : ''} /> ${esc(o.l)}</label>`).join('')}</div>`;
-  return boxen + (f.text ? `<input type="text" class="anam-other" id="${name}_text" placeholder="Weitere / Freitext…" />` : '');
+  return boxen + (f.text ? `<input type="text" class="anam-other" id="${name}_text" placeholder="Weitere / Freitext…" aria-label="${esc(f.label)}: weitere Angaben" />` : '');
 }
 
 function eingabeHtml(f, opt) {
@@ -182,7 +186,7 @@ function eingabeHtml(f, opt) {
     case 'jahr': return `<input type="number" class="form-input" id="${name}" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" step="1" placeholder="JJJJ" style="max-width:140px;" />`;
     case 'datum': return `<input type="date" class="form-input" id="${name}" max="${alsISODatum(new Date())}" style="max-width:200px;" />`;
     case 'langtext': return `<textarea class="form-textarea" id="${name}" rows="2"></textarea>`;
-    case 'arzt': return `<div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><input type="text" class="form-input" id="${name}_name" placeholder="Name der Praxis / Arzt" autocomplete="off" /><input type="text" class="form-input" id="${name}_tel" placeholder="Telefonnummer" /></div>`;
+    case 'arzt': return `<div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><input type="text" class="form-input" id="${name}_name" placeholder="Name der Praxis / Arzt" aria-label="${esc(f.label)}: Name" autocomplete="off" /><input type="text" class="form-input" id="${name}_tel" placeholder="Telefonnummer" aria-label="${esc(f.label)}: Telefonnummer" /></div>`;
     default: return `<input type="text" class="form-input" id="${name}"${f.platzhalter ? ` placeholder="${esc(f.platzhalter)}"` : ''} />`;
   }
 }
@@ -191,7 +195,7 @@ function eingabeHtml(f, opt) {
  * Berechnet den Ausfüllfortschritt einer dynamischen Anamnese (rein, testbar).
  * Zählt nur im aktuellen Zustand sichtbare Felder.
  */
-export function berechneAnamneseFortschritt(def, roh = {}, { kiosk = false } = {}) {
+export function berechneAnamneseFortschritt(def, roh = {}, opt = {}) {
   const gruppen = {};
   let gesamt = 0;
   let beantwortet = 0;
@@ -203,8 +207,7 @@ export function berechneAnamneseFortschritt(def, roh = {}, { kiosk = false } = {
   }
 
   for (const f of def.felder || []) {
-    if (kiosk && f.nurPraxis) continue;
-    if (!istSichtbar(f, roh, { kiosk })) continue;
+    if (!istSichtbar(f, roh, opt)) continue;
     const w = roh[f.id];
     const hatWert = f.typ === 'mehrfach'
       ? Array.isArray(w) && w.length > 0
@@ -231,23 +234,41 @@ export function berechneAnamneseFortschritt(def, roh = {}, { kiosk = false } = {
   return { pflichtGesamt, pflichtAusgefuellt, beantwortet, gesamt, prozent, gruppen };
 }
 
-/** HTML des Formulars. Alle Felder sind im Markup, bedingte per `hidden` (siehe `aktualisiereSichtbarkeit`). */
-export function formHtml(def, { kiosk = false } = {}) {
-  const sicht = def.felder.filter((f) => !(kiosk && f.nurPraxis));
+/** Auswahl „Erwachsene / Kind" über dem Bogen. Ohne Geburtsdatum ist nichts vorbelegt. */
+function artWahlHtml(def, art, text) {
+  return `<div class="card anam-art" data-anf-feld="formularart">
+    <div class="form-label" id="anf_formularart_titel">Für wen ist der Bogen?</div>
+    <div class="anam-radio-row anf-optionen" id="anf_formularart" role="group" aria-labelledby="anf_formularart_titel">${def.arten.map((a) =>
+      `<label><input type="radio" name="anf_formularart" value="${esc(a.w)}"${a.w === art ? ' checked' : ''} /> ${esc(a.l)}</label>`).join('')}</div>
+    <div class="anf-hinweis">${esc(art ? text : 'Kein Geburtsdatum in der Akte. Bitte wählen.')}</div>
+    <div class="anf-fehler" role="alert" hidden></div>
+  </div>`;
+}
+
+/**
+ * HTML des Formulars. Alle Felder sind im Markup, bedingte per `hidden` (siehe `aktualisiereSichtbarkeit`).
+ * Bei Bögen mit Formularart stehen nur die Felder der gewählten Art darin; ohne Art nur die Auswahl.
+ */
+export function formHtml(formDef, { kiosk = false, art = null, behandler = true, artText = '' } = {}) {
+  const def = fuerArt(formDef, art);
+  const wahl = def.arten ? artWahlHtml(def, art, artText) : '';
+  if (def.arten && !art) return `<div class="anam-dyn" data-fachbereich="${esc(def.fachbereich)}">${wahl}</div>`;
+  const sicht = def.felder.filter((f) => !(kiosk && f.nurPraxis) && !(f.nurBehandler && !behandler));
+  const artHinweis = !kiosk && def.artHinweis?.[art] ? `<p class="anam-hinweis anam-art-hinweis" role="note">${esc(def.artHinweis[art])}</p>` : '';
   const sichtbareGruppen = def.gruppen.filter((g) => sicht.some((f) => f.gruppe === g.id));
-  const gruppen = sichtbareGruppen.map((g) => {
+  const gruppen = sichtbareGruppen.map((g, i) => {
     const fs = sicht.filter((f) => f.gruppe === g.id);
     const felder = fs.map((f) => {
       const hinweis = [f.hinweis, kiosk ? kioskHinweis(f) : ''].filter(Boolean).map((h) => `<div class="anf-hinweis">${esc(h)}</div>`).join('');
       return `<div class="anf-feld${f.unter ? ' anf-unter' : ''}" data-anf-feld="${esc(f.id)}">
-        <label class="form-label">${esc(f.label)}<span class="anf-stern" hidden> *</span></label>
+        ${beschriftung(f)}
         ${eingabeHtml(f, { kiosk })}
         ${hinweis}
         <div class="anf-vorschlag" data-anf-vorschlag="${esc(f.id)}" hidden></div>
         <div class="anf-fehler" role="alert" hidden></div>
       </div>`;
     }).join('');
-    return `<details open class="card anam-gruppe" data-gruppe="${esc(g.id)}" style="margin-bottom:14px;">
+    return `<details ${!def.arten || i === 0 ? 'open ' : ''}class="card anam-gruppe" data-gruppe="${esc(g.id)}" style="margin-bottom:14px;">
       <summary class="anam-gruppe-kopf">
         <span class="anam-gruppe-titel">${esc(g.titel)}</span>
         <span class="anam-gruppe-badge" data-gruppe-badge="${esc(g.id)}">0 / ${fs.length}</span>
@@ -264,17 +285,25 @@ export function formHtml(def, { kiosk = false } = {}) {
       <div class="anam-fortschritt-zeile">
         <span class="anam-fortschritt-text" data-anam-fortschritt-text>Ausgefüllt: 0 %</span>
         <span class="anam-fortschritt-pflicht" data-anam-fortschritt-pflicht></span>
-        ${!kiosk ? '<button type="button" class="btn-ghost btn-sm" data-anam-toggle-all="zu">Alle einklappen</button>' : ''}
+        ${!kiosk ? `<button type="button" class="btn-ghost btn-sm" data-anam-toggle-all="${def.arten ? 'auf' : 'zu'}">Alle ${def.arten ? 'aufklappen' : 'einklappen'}</button>` : ''}
       </div>
       <div class="anam-progress-track" aria-hidden="true"><div class="anam-progress-fill" data-anam-progress-fill style="width:0%"></div></div>
       ${sichtbareGruppen.length > 1 ? `<div class="anam-jump-pills" role="navigation" aria-label="Anamnese-Abschnitte">${navPills}</div>` : ''}
     </div>`;
-  return `${entwurf}${fortschritt}<div class="anam-dyn" data-fachbereich="${esc(def.fachbereich)}">${gruppen}</div>`;
+  return `${entwurf}${wahl && `<div class="anam-dyn" data-fachbereich="${esc(def.fachbereich)}">${wahl}${artHinweis}</div>`}${fortschritt}<div class="anam-dyn" data-fachbereich="${esc(def.fachbereich)}">${gruppen}</div>`;
+}
+
+/** Auswahlgruppen und das Arztfeld haben mehrere Eingaben: ihr Titel ist über aria-labelledby bzw. aria-label verbunden. */
+function beschriftung(f) {
+  const stern = '<span class="anf-stern" hidden> *</span>';
+  return ['wahl', 'mehrfach', 'arzt'].includes(f.typ)
+    ? `<div class="form-label" id="anf_${esc(f.id)}_titel">${esc(f.label)}${stern}</div>`
+    : `<label class="form-label" for="anf_${esc(f.id)}">${esc(f.label)}${stern}</label>`;
 }
 
 /** Rohantworten aus dem Formular lesen (Strings / String[]); Gegenstück: `schreibeForm`. */
 export function liesForm(root, def) {
-  const roh = {};
+  const roh = def.arten ? { formularart: root.querySelector('input[name="anf_formularart"]:checked')?.value ?? null } : {};
   for (const f of def.felder) {
     const name = `anf_${f.id}`;
     if (f.typ === 'wahl') { roh[f.id] = root.querySelector(`input[name="${name}"]:checked`)?.value ?? null; }
@@ -284,6 +313,17 @@ export function liesForm(root, def) {
     } else if (f.typ === 'arzt') {
       roh[f.id] = { name: root.querySelector(`#${name}_name`)?.value ?? '', telefon: root.querySelector(`#${name}_tel`)?.value ?? '' };
     } else roh[f.id] = root.querySelector(`#${name}`)?.value ?? '';
+  }
+  return roh;
+}
+
+/** Gelesene Antworten über die gemerkten legen. Ein gemeinsames Feld bietet nicht in jeder Formularart dieselben
+ *  Antworten an („beide" nur bei Erwachsenen): Was dieser Bogen nicht zeigen konnte, gilt nicht als geleert. */
+export function merkeAntworten(def, gelesen, gemerkt = {}) {
+  const roh = { ...gemerkt, ...gelesen };
+  for (const f of def.felder) {
+    const w = gemerkt[f.id];
+    if (f.typ === 'wahl' && roh[f.id] == null && w != null && !f.optionen.some((o) => o.w === w)) roh[f.id] = w;
   }
   return roh;
 }
@@ -308,7 +348,7 @@ export function schreibeForm(root, def, roh = {}) {
 /** Aus einer gespeicherten Zeile die Rohantworten fürs Formular. */
 export function rohAusRow(def, row = {}) {
   const felder = row.felder || {};
-  const roh = {};
+  const roh = def.arten ? { formularart: formularartVon(def, felder) } : {};
   for (const f of def.felder) {
     if (f.typ === 'arzt') { roh[f.id] = { name: row[f.spalten[0]] || '', telefon: row[f.spalten[1]] || '' }; continue; }
     roh[f.id] = felder[f.id] ?? (f.typ === 'mehrfach' ? [] : null);
@@ -317,16 +357,23 @@ export function rohAusRow(def, row = {}) {
   return roh;
 }
 
+/** Was dieses Konto an diesem Gerät im Bogen sieht. */
+const bogenOpt = (kiosk = istKiosk()) => ({ kiosk, behandler: darfWarnzeichen(d.getProfile?.()) });
+
+/** Das offene Formular: nur die Felder der gewählten Formularart. */
+const bogenDef = () => fuerArt(formular(fachbereich()), formularart);
+
 function aktualisiereSichtbarkeit(root, def, kiosk) {
+  const opt = bogenOpt(kiosk);
   const roh = liesForm(root, def);
   for (const f of def.felder) {
     const el = root.querySelector(`[data-anf-feld="${f.id}"]`);
     if (!el) continue;
-    el.hidden = !istSichtbar(f, roh, { kiosk });
+    el.hidden = !istSichtbar(f, roh, opt);
     const stern = el.querySelector('.anf-stern');
     if (stern) stern.hidden = !(istPflicht(f, roh) && !el.hidden);
   }
-  const f = berechneAnamneseFortschritt(def, roh, { kiosk });
+  const f = berechneAnamneseFortschritt(def, roh, opt);
   const textEl = root.querySelector('[data-anam-fortschritt-text]');
   if (textEl) textEl.textContent = `${f.beantwortet} von ${f.gesamt} Feldern ausgefüllt (${f.prozent} %)`;
   const pflichtEl = root.querySelector('[data-anam-fortschritt-pflicht]');
@@ -358,6 +405,7 @@ function aktualisiereSichtbarkeit(root, def, kiosk) {
 function verdrahteForm(root, def, kiosk) {
   root.addEventListener('change', (e) => {
     const cb = e.target;
+    if (cb?.name === 'anf_formularart') { wechsleArt(cb.value); return; }
     if (cb?.matches?.('input[type="checkbox"][data-exklusiv]')) {
       const gruppe = root.querySelectorAll(`input[name="${cb.name}"]`);
       waehleExklusiveAnamOption(gruppe, cb, cb.dataset.exklusiv);
@@ -403,26 +451,40 @@ function zeigeVorschlaege(root) {
   });
 }
 
+/** Andere Formularart: neu zeichnen. Schon Eingetragenes bleibt und kommt beim Zurückwechseln wieder. */
+function wechsleArt(art) {
+  zeichneFormular(true, art);
+  $('anamDynForm')?.querySelector(`input[name="anf_formularart"][value="${art}"]`)?.focus?.();
+}
+
 /** Zeichnet das zum Fachbereich passende Formular (oder zeigt das feste Physio-Markup). */
-function zeichneFormular(erhalteWerte = false) {
+function zeichneFormular(erhalteWerte = false, neueArt = formularart) {
   const phys = $('anamPhysioForm'); const dyn = $('anamDynForm');
   const fb = fachbereich(); const def = formular(fb); const kiosk = istKiosk();
   if (!phys || !dyn) return;
   if (fb === 'physio') { phys.hidden = false; dyn.hidden = true; dyn.innerHTML = ''; return; }
-  const alt = erhalteWerte && dyn.dataset.fb === fb && dyn.firstChild ? liesForm(dyn, def) : null;
+  let alt = erhalteWerte && dyn.dataset.fb === fb && dyn.firstChild ? liesForm(dyn, fuerArt(def, formularart)) : null;
+  if (alt && def.arten) {
+    // Ohne gewählte Art stand noch kein Feld im Bogen: dann gilt nur, was die Vorlage mitbringt.
+    alt = formularart ? merkeAntworten(fuerArt(def, formularart), alt, bogen?.werte || {}) : { ...bogen?.werte };
+    if (neueArt !== formularart && bogen) bogen.artText = '';
+    formularart = neueArt;
+  }
   if (alt) {
     for (const f of def.felder.filter((x) => x.nurPraxis)) {
       if (dyn.querySelector(`[data-anf-feld="${f.id}"]`)) praxisWerte[f.id] = alt[f.id];
       else alt[f.id] = praxisWerte[f.id] ?? null;
     }
+    if (def.arten && bogen) bogen.werte = alt;
   }
   phys.hidden = true; dyn.hidden = false;
   const neu = dyn.cloneNode(false);            // frisches Element: alte Listener verfallen mit ihm
-  neu.hidden = false; neu.dataset.fb = fb; neu.innerHTML = formHtml(def, { kiosk });
+  neu.hidden = false; neu.dataset.fb = fb; neu.innerHTML = formHtml(def, { ...bogenOpt(kiosk), art: formularart, artText: bogen?.artText });
   dyn.replaceWith(neu);
-  verdrahteForm(neu, def, kiosk);
-  if (alt) schreibeForm(neu, def, alt);
-  aktualisiereSichtbarkeit(neu, def, kiosk);
+  const gezeigt = fuerArt(def, formularart);
+  verdrahteForm(neu, gezeigt, kiosk);
+  if (alt) schreibeForm(neu, gezeigt, alt);
+  aktualisiereSichtbarkeit(neu, gezeigt, kiosk);
   zeigeVorschlaege(neu);
 }
 
@@ -458,7 +520,7 @@ function aktualisiereKopf() {
 
 async function pruefeKlick(b) {
   const id = b.dataset.anamnesePruefen; if (!id) return;
-  const r = await markiereGeprueft(d.supabase, id, d.getUserId?.());
+  const r = await markiereGeprueft(d.supabase, id, d.getUserId?.(), d.getOwnerId());
   if (r.error) { d.showToast('Fehler: ' + r.error, 'error'); return; }
   d.showToast('Anamnese als geprüft markiert.');
   b.remove?.();
@@ -778,16 +840,16 @@ function internOffen() {
   if (ansicht === 'beschwerde') return schmutzig && !istKiosk();
   if (ansicht !== 'formular' || istKiosk()) return false;
   const gleich = (a, b) => String(a ?? '').trim() === String(b ?? '').trim();
-  const def = formular(fachbereich());
+  const def = bogenDef(); const { behandler } = bogenOpt();
   if (def.fachbereich === 'physio') return !gleich($('anamNotizen').value, aktuelleRow?.notizen);
   const wurzel = $('anamDynForm'); if (!wurzel?.firstChild) return false;
   const roh = liesForm(wurzel, def);
-  return def.felder.some((f) => f.nurPraxis && !gleich(roh[f.id], aktuelleRow?.felder?.[f.id]));
+  return def.felder.some((f) => f.nurPraxis && (behandler || !f.nurBehandler) && !gleich(roh[f.id], aktuelleRow?.felder?.[f.id]));
 }
 
 /** Bogen schließen und seine Werte aus dem DOM nehmen. */
 function schliesseBogen() {
-  bogen = null; beBogen = null; schmutzig = false; kioskNotizen = null; praxisWerte = {};
+  bogen = null; beBogen = null; schmutzig = false; kioskNotizen = null; praxisWerte = {}; formularart = null;
   $('anamSaveBtn').disabled = true;
   if ($('anamAbgleich')) $('anamAbgleich').checked = false;
   leerePhysio();
@@ -1101,8 +1163,12 @@ function oeffneBogen(modus, { leer = false } = {}) {
 
   schliesseBogen();
   // Einzeln gespeicherte Beschwerden stehen in keinem Bogen — der Kiosk würde sie sonst als neue Angabe speichern.
-  const basis = leer ? null : modus === 'neu' || einzeln() ? vorlageFuerNeu(def, aktuelleRow, einzeln()) : aktuelleRow;
-  bogen = { modus, basis, leer: leer && !!aktuelleRow, beschwerdeId: neueId(), versuch: {} };
+  const basis = leer ? null : modus === 'neu' || einzeln() ? vorlageFuerNeu(def, aktuelleRow, einzeln()) : hebeAn(def, aktuelleRow);
+  // Eine Korrektur behält die Art des Bogens. Ein neuer Bogen richtet sich nach dem Geburtsdatum; ohne Datum wird gefragt.
+  const gespeichert = modus === 'korrektur' ? formularartVon(def, aktuelleRow.felder) : null;
+  if (def.arten) formularart = gespeichert || vorschlagFormularart(leadGeburtsdatum(patienten.find((l) => l.id === aktuellerPatient)), alsISODatum(new Date()));
+  bogen = { modus, basis, leer: leer && !!aktuelleRow, beschwerdeId: neueId(), versuch: {},
+    artText: gespeichert ? 'Wie im gespeicherten Bogen.' : 'Vorschlag nach Geburtsdatum.', werte: {} };
   ansicht = 'formular';
   vorschlaege = {};
   zeichneFormular();
@@ -1113,6 +1179,7 @@ function oeffneBogen(modus, { leer = false } = {}) {
     if (basis) {
       const roh = rohAusRow(def, basis);
       for (const f of def.felder) if (f.nurPraxis) praxisWerte[f.id] = roh[f.id];
+      bogen.werte = roh;
       schreibeForm(wurzel, def, roh);
     }
     else if (!aktuelleRow) {
@@ -1120,7 +1187,7 @@ function oeffneBogen(modus, { leer = false } = {}) {
       vorschlaege = startwerte.vorschlaege || {};
       if (startwerte.arzt) schreibeForm(wurzel, def, { ...liesForm(wurzel, def), hausarzt: startwerte.arzt });
     }
-    aktualisiereSichtbarkeit(wurzel, def, istKiosk());
+    aktualisiereSichtbarkeit(wurzel, bogenDef(), istKiosk());
     zeigeVorschlaege(wurzel);
   }
   beschrifteBogen();
@@ -1292,7 +1359,7 @@ async function waehlePatient(patientId, { direkt = false, zeige: gewuenscht = nu
     if (nr !== ladeNr) return false;
     if (fehler) { d.showToast('Anamnese konnte nicht geladen werden.', 'error'); return false; }
     if (!row && fb === 'podo') {
-      const [alt, arzt] = await Promise.all([ladeAltrisiken(d.supabase, patientId), verordnenderArzt(patientId)]);
+      const [alt, arzt] = await Promise.all([ladeAltrisiken(d.supabase, patientId, ownerId), verordnenderArzt(patientId)]);
       if (nr !== ladeNr) return false;
       startwerte = { vorschlaege: alt ? vorschlaegeAusRisiken(alt.risiken) : {}, arzt };
     }
@@ -1341,7 +1408,7 @@ async function speichere() {
   if (!patientId) { d.showToast('Bitte wählen Sie einen Patienten aus.', 'error'); return; }
   const nr = ladeNr;
   if (geladeneNr !== nr || aktuellerPatient !== patientId || $('anamSaveBtn').disabled || !bogen) return;
-  const fb = fachbereich(); const def = formular(fb); const kiosk = istKiosk();
+  const fb = fachbereich(); const def = bogenDef(); const kiosk = istKiosk(); const opt = bogenOpt(kiosk);
   if (!beschwerdenOk) {
     d.showToast(kiosk ? 'Noch nicht gespeichert. Bitte geben Sie das Tablet an das Praxisteam.' : BESCHWERDEN_UNKLAR, 'error');
     return;
@@ -1373,18 +1440,21 @@ async function speichere() {
   } else {
     const wurzel = $('anamDynForm');
     const roh = liesForm(wurzel, def);
-    const fehler = validiere(def, antwortAusForm(def, roh, { kiosk }).felder, { kiosk });
+    const fehler = validiere(def, antwortAusForm(def, roh, opt).felder, opt);
     wurzel.querySelectorAll('.anf-fehler').forEach((x) => { x.hidden = true; });
     if (fehler.length) {
       fehler.forEach((f) => {
         const box = wurzel.querySelector(`[data-anf-feld="${f.id}"] .anf-fehler`);
         if (box) { box.textContent = f.meldung; box.hidden = false; }
       });
-      wurzel.querySelector(`[data-anf-feld="${fehler[0].id}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      const erstes = wurzel.querySelector(`[data-anf-feld="${fehler[0].id}"]`);
+      const gruppe = erstes?.closest?.('details'); if (gruppe) gruppe.open = true;
+      erstes?.querySelector?.('input, textarea')?.focus?.({ preventScroll: true });
+      erstes?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       d.showToast('Bitte die markierten Pflichtfelder beantworten.', 'error');
       return;
     }
-    ({ felder, spalten } = antwortAusForm(def, roh, { kiosk }));
+    ({ felder, spalten } = antwortAusForm(def, roh, opt));
   }
   // Physio: Beschwerden gehen in ihre eigene Tabelle; in `anamnese` bleiben die Altspalten leer.
   let vomPatienten = null;
@@ -1413,6 +1483,8 @@ async function speichere() {
     // Herkunft der nie gezeigten Angaben: quelle='kiosk' + uebernommen_von (siehe db/REGISTER.md).
     if (hatPraxisWerte(def, payload)) payload.uebernommen_von = aktuelleRow.id;
   }
+  // Dieses Konto hat das Feld nicht gesehen: der gespeicherte Wert bleibt, statt still zu verschwinden.
+  if (!opt.behandler) payload.felder = mitPraxisWerten(def, payload.felder, aktuelleRow, (f) => f.nurBehandler);
   const basisId = aktuelleRow?.id || null; const { beschwerdeId, versuch } = bogen;
   const btn = $('anamSaveBtn'); btn.disabled = true;
   let fehler;
@@ -1582,7 +1654,7 @@ export async function ladePatientenAnamnese(leadId) {
       w.innerHTML = html;
     });
   }
-  const { rows, fehler } = await ladeAlleAktuellen(d.supabase, leadId);
+  const { rows, fehler } = await ladeAlleAktuellen(d.supabase, leadId, d.getOwnerId());
   const be = fb === 'physio' ? await ladeBeschwerden(d.supabase, { patientId: leadId, ownerId: d.getOwnerId() }) : null;
   const liste = be?.verfuegbar ? be.liste : null;
   if (akteLead !== leadId) return;          // Modal wurde inzwischen für jemand anderen geöffnet
@@ -1590,8 +1662,12 @@ export async function ladePatientenAnamnese(leadId) {
   if (fehler) { content.innerHTML = '<div class="pd-empty">Anamnese konnte nicht geladen werden.</div>'; return; }
   const row = rows.find((r) => (r.fachbereich || 'physio') === fb);
   const beFehler = be?.fehler ? '<div class="pd-empty">Beschwerden konnten nicht geladen werden.</div>' : '';
+  // Krisengefahr: hier steht nur „Hinweis beachten". Den Klartext holt erst ein Tipp, nur für Behandelnde.
+  const krise = row && hatKrisenhinweis(row) && darfWarnzeichen(d.getProfile?.());
+  const knopf = (z) => (krise && z.id === 'krise'
+    ? ' <button type="button" class="btn-ghost btn-sm" data-anam-krise aria-expanded="false" style="min-height:44px;margin-left:10px;">Klartext anzeigen</button>' : '');
   const abschnitte = (zeilen) => zeilen.map((z) =>
-    `<div class="pd-section"><div class="pd-section-title">${esc(z.label)}</div><div class="pd-text" style="white-space:pre-line;">${esc(z.text)}</div></div>`).join('');
+    `<div class="pd-section"><div class="pd-section-title">${esc(z.label)}</div><div class="pd-text" style="white-space:pre-line;"><span>${esc(z.text)}</span>${knopf(z)}</div></div>`).join('');
   if (!row && (beFehler || liste?.length)) {
     content.innerHTML = `${beFehler}${abschnitte(alleZeilen(def, null, liste))}<div class="pd-empty">Allgemeine Angaben sind noch nicht erfasst.</div>`;
     return;
@@ -1604,7 +1680,7 @@ export async function ladePatientenAnamnese(leadId) {
   if (fb === 'podo' && host) host.insertAdjacentHTML('beforeend', rozetHtml(row, esc));
 
   const ersteller = await nameVon(row);
-  const versionen = await ladeVersionen(d.supabase, leadId, fb);
+  const versionen = await ladeVersionen(d.supabase, leadId, fb, d.getOwnerId());
   if (akteLead !== leadId) return;
 
   let html = `<div class="anam-kopf" style="margin:12px 20px;">
@@ -1623,6 +1699,12 @@ export async function ladePatientenAnamnese(leadId) {
   }
   content.innerHTML = html;
 
+  if (krise) content.querySelector('[data-anam-krise]')?.addEventListener('click', ({ currentTarget: b }) => {
+    const auf = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(auf));
+    b.textContent = auf ? 'Klartext ausblenden' : 'Klartext anzeigen';
+    b.previousElementSibling.textContent = auf ? 'Krisengefahr: ja' : 'Hinweis beachten';
+  });
   $('pdAnamViewBtn')?.addEventListener('click', () => { d.closeModal('patientDetailModal'); oeffneAnamneseFuer(leadId); });
   $('pdAnamBestaetigenBtn')?.addEventListener('click', () =>
     bestaetigeUnveraendert(row, () => ladePatientenAnamnese(leadId), () => akteLead === leadId));

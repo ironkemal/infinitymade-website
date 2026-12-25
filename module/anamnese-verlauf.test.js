@@ -146,7 +146,9 @@ test('vorlageFuerNeu Ergo/Logo: Hauptanliegen leer, Rest bleibt', () => {
   for (const fb of ['ergo', 'logo']) {
     const neu = vorlageFuerNeu(FORMULARE[fb], { felder: { hauptanliegen: 'a', medikamente: 'b' } });
     assert.equal(neu.felder.hauptanliegen, undefined, fb);
-    assert.equal(neu.felder.medikamente, 'b', fb);
+    // Ergo Fassung 2 hat EIN Feld für Erkrankungen, Medikamente und Allergien: der alte Wert steht dort mit Beschriftung.
+    if (fb === 'ergo') assert.equal(neu.felder.gesundheit, 'Medikamente: b');
+    else assert.equal(neu.felder.medikamente, 'b', fb);
   }
 });
 
