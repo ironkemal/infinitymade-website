@@ -693,6 +693,7 @@ Ablaufhemmung nach § 147 Abs. 3 S. 5 AO Sache der Praxis ist):**
 | Grundaufzeichnungen | `rechnung_zahlungen`, `abrechnung_zahlung`, `belegliste`, `zuzahlung_korrekturen`, `fahrten` **+** `fahrten_aenderungen` (Fahrtenbuch, konservativ) | 10 J. | § 147 Abs. 1 Nr. 1, Abs. 3 AO | letzte Eintragung |
 | Patienten-Stammsatz | `leads` — **nur** auf das reduziert, was die gesperrten Unterlagen zuordenbar hält (Name, Geburtsdatum, Versichertennummer, Anschrift soweit in Rechnung/Abrechnung); Telefon, E-Mail, Notizen, Tags u. ä. löschen | wie längste abhängige Kategorie | Art. 5 Abs. 1 lit. c, e DSGVO | — |
 | alles andere | `bookings`, `warteliste`, `booking_requests`, `email_logs`, `mahnungen`, Kalender-/Stammdaten usw.; Scans unbehandelter/abgelehnter VO | sofort löschen | Art. 17 Abs. 1 | — |
+| Ausnahme (25.12.2026) | angenommene `booking_requests` **mit Beilage** (vollständig stornierte: höchstens 6 Monate, auch wenn die Akte Behandlungen enthält), wenn eine Behandlung zustande kam (Termin erledigt oder dokumentiert, oder Behandlungsdokumentation in der Akte), samt Datei, Termin und gekürztem Interessenten (Name, Geburtsdatum). Ausfallrechnung oder Fahrt allein genügt nicht | 10 J. | § 630f Abs. 3 BGB | letzte Behandlung |
 
 **Korrekturen am heutigen `api/dsgvo.js`:**
 1. `anamnese`, `pat_fussbefund`, `messreihen`, `patient_notes`, `prescription_documents`,

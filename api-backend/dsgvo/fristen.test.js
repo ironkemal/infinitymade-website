@@ -9,7 +9,7 @@ function fakeSupabase(daten = {}) {
   /** @type {any[]} */
   const log = [];
   const from = (/** @type {string} */ table) => {
-    /** @type {{ table: string, op: string, filter: any[], cols?: any, opt?: any, range?: number[] }} */
+    /** @type {{ table: string, op: string, filter: any[], cols?: any, opt?: any, leer?: boolean }} */
     const q = { table, op: 'select', filter: [] };
     const api = {
       select(/** @type {any} */ cols) { q.cols = cols; return api; },
@@ -17,21 +17,19 @@ function fakeSupabase(daten = {}) {
       lt(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['lt', f, v]); return api; },
       in(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['in', f, v]); return api; },
       is(/** @type {string} */ f, /** @type {any} */ v) { q.filter.push(['is', f, v]); return api; },
-      not() { return api; },
-      limit() { q.range = [1, 0]; return api; }, // Zeilen mit Datei: siehe blaettern.test.js
+      not() { q.leer = true; return api; }, // Zeilen mit Datei: siehe blaettern.test.js
+      gt() { q.leer = true; return api; }, // nur eine Seite
+      limit() { return api; },
       order() { return api; },
-      range(/** @type {number} */ a, /** @type {number} */ b) { q.range = [a, b]; return api; },
       then(/** @type {any} */ res, /** @type {any} */ rej) {
         log.push(q);
         let out;
         if (q.op === 'delete') {
           const inIds = q.filter.find((f) => f[0] === 'in' && f[1] === 'id');
           out = { error: null, count: inIds ? inIds[2].length : (daten[`${table}:count`] ?? 0) };
-        } else if (q.range) {
-          out = { data: q.range[0] === 0 ? (daten[table] || []) : [], error: null };
         } else {
-          const ids = (/** @type {any[]} */ (q.filter.find((f) => f[0] === 'in')))[2];
-          out = { data: (daten[table] || []).filter((/** @type {any} */ r) => ids.includes(r.patient_id)), error: null };
+          const nur = q.filter.find((f) => f[0] === 'in');
+          out = { data: q.leer ? [] : (daten[table] || []).filter((/** @type {any} */ r) => !nur || nur[2].includes(r[nur[1]])), error: null };
         }
         return Promise.resolve(out).then(res, rej);
       },
@@ -65,7 +63,7 @@ test('Lauf: Status-Filter, approved bleibt; patients nur ohne Verweis', async ()
   const sb = fakeSupabase({
     'booking_requests:count': 3,
     patients: [{ id: 'p1' }, { id: 'p2' }],
-    booking_requests: [{ patient_id: 'p2' }],
+    booking_requests: [{ id: 'b1', patient_id: 'p2' }],
   });
   const r = await fristenSchritt(sb, { jetzt: Date.parse('2026-10-09T00:00:00Z') });
   const br = sb.log.find((q) => q.table === 'booking_requests' && q.op === 'delete');

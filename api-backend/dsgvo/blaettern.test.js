@@ -1,4 +1,4 @@
-// S-98/S-99: Löschen mit mehr als 1000 Zeilen und Beilagen abgelaufener Terminanfragen.
+// S-98/S-99/S-102/S-103: Löschen mit mehr als 1000 Zeilen, Beilagen von Terminanfragen, Praxisaufgaben.
 // Die Fake-Datenbank filtert, sortiert und kappt wie PostgREST (still bei 1000 Zeilen).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,9 +14,9 @@ const reihe = (/** @type {number} */ n, /** @type {(i: number) => any} */ f) => 
 
 /**
  * @param {Record<string, any[]>} tabellen
- * @param {{ dateien?: Record<string, string[]>, lesefehlerAb?: Record<string, number>, removeFehler?: string, beimAuflisten?: () => void, nachSeite?: (t: string) => void }} [o]
+ * @param {{ dateien?: Record<string, string[]>, lesefehlerAb?: Record<string, number>, removeFehler?: string, beimAuflisten?: () => void, loeschFehler?: string, nachSeite?: (t: string) => void }} [o]
  */
-function fakeDb(tabellen, { dateien = {}, lesefehlerAb = {}, removeFehler = '', beimAuflisten, nachSeite } = {}) {
+function fakeDb(tabellen, { dateien = {}, lesefehlerAb = {}, removeFehler = '', beimAuflisten, nachSeite, loeschFehler } = {}) {
   /** @type {string[]} */ const ablauf = [];
   /** @type {string[]} */ const ohneSortierung = [];
   const db = {
@@ -49,7 +49,8 @@ function fakeDb(tabellen, { dateien = {}, lesefehlerAb = {}, removeFehler = '', 
           const alle = tabellen[t] || [];
           const treffer = alle.filter((r) => f.every((p) => p(r)));
           let out;
-          if (op === 'delete') {
+          if (op === 'delete' && t === loeschFehler) out = { data: null, error: { message: 'Verbindung weg' } };
+          else if (op === 'delete') {
             tabellen[t] = alle.filter((r) => !treffer.includes(r));
             if (treffer.length) ablauf.push(`zeile:${t}`);
             out = { data: null, error: null, count: treffer.length };
@@ -175,6 +176,131 @@ test('Praxisexport: Dokumentpfade jenseits von 1000 Zeilen, sortiert gelesen', a
   const m = await praxisExportSchreiben(db, { ownerId: O, istKutu: true, schreibe: () => {} });
   assert.equal(m.dokumente.length, 2100);
   assert.deepEqual(db.ohneSortierung, []);
+});
+
+// ── S-102 / S-103 ─────────────────────────────────────────────────────────────
+const VERGANGEN = '2026-01-05T09:00:00Z';
+/** Eine Anfrage je Fall: eigener Termin, eigener Interessent, eigene Akte und eigene Beilage. */
+const faelle = (/** @type {Record<string, any>} */ was) => {
+  /** @type {Record<string, any[]>} */
+  const t = { profiles: [{ id: O }], booking_requests: [], bookings: [], patients: [], leads: [] };
+  /** @type {string[]} */ const dateien = [];
+  for (const [n, { anfrage: a = {}, termin = {}, zeilen = {} }] of Object.entries(was)) {
+    const pfad = `${O}/anfragen/${n}.pdf`;
+    t.patients.push({ id: `p-${n}`, owner_id: O, nachname: n, email: 'x', telefon: 'x' });
+    t.leads.push({ id: `l-${n}`, owner_id: O, email: 'x' });
+    if (termin) t.bookings.push({ id: `t-${n}`, owner_id: O, lead_id: `l-${n}`, status: 'confirmed', start_time: VERGANGEN, ...termin });
+    t.booking_requests.push({ id: n, owner_id: O, status: 'approved', patient_id: `p-${n}`, booking_id: `t-${n}`, booking_ids: [`t-${n}`], notizen: 'x', dokument_name: 'x.pdf', dokument_pfad: pfad, ...a });
+    dateien.push(pfad);
+    for (const [tab, z] of Object.entries(zeilen)) (t[tab] ||= []).push({ id: `${tab}-${n}`, owner_id: O, ...z });
+  }
+  return { t, dateien: { 'patient-documents': dateien } };
+};
+
+test('kontoLoeschen: Beilage einer behandelten Anfrage bleibt mit Termin und Sperre, alles andere geht (S-102)', async () => {
+  const bleibt = {
+    erledigt: { termin: { status: 'completed' } },
+    notiz: { zeilen: { behandlungsnotizen: { booking_id: 't-notiz' } } },
+    sitzung: { zeilen: { prescription_sessions: { booking_id: 't-sitzung', status: 'done' } } },
+    akte: { zeilen: { anamnese: { patient_id: 'l-akte' } } },
+    verordnung: { zeilen: { prescriptions: { patient_id: 'l-verordnung', status: 'billed' } } },
+    'ohne-akte': { termin: { lead_id: null } },
+    'ohne-termin': { termin: null },
+    kaputt: { anfrage: { booking_ids: ['kein-uuid', 7, 't-kaputt'] }, termin: { status: 'completed' } },
+  };
+  const geht = {
+    nie: {},
+    offen: { zeilen: { prescriptions: { patient_id: 'l-offen', status: 'issued' } } },
+    geplant: { zeilen: { prescription_sessions: { booking_id: 't-geplant', status: 'planned' } } },
+    ausfall: { termin: { no_show: true }, zeilen: { ausfallrechnungen: { booking_id: 't-ausfall', patient_id: 'l-ausfall' } } },
+    kuenftig: { termin: { lead_id: null, start_time: '2099-01-01T00:00:00Z' } },
+    'ohne-beilage': { anfrage: { dokument_pfad: null }, termin: { status: 'completed' } },
+    storniert: { anfrage: { status: 'cancelled' }, termin: { status: 'cancelled' }, zeilen: { anamnese: { patient_id: 'l-storniert' } } },
+    wartend: { anfrage: { status: 'pending', booking_id: null, booking_ids: null }, termin: null },
+  };
+  const { t, dateien } = faelle({ ...bleibt, ...geht });
+  const db = fakeDb(t, { dateien });
+  const erg = await kontoLoeschen(db, { ownerId: O, vorgangId: 'v' });
+  assert.deepEqual(erg.unerwartet, []);
+  const namen = Object.keys(bleibt);
+  assert.deepEqual(t.booking_requests.map((r) => r.id), namen);
+  assert.deepEqual(dateien['patient-documents'], namen.map((n) => `${O}/anfragen/${n}.pdf`));
+  assert.deepEqual(t.booking_requests.map((r) => [r.notizen, r.dokument_name]), namen.map(() => [null, null]));
+  assert.deepEqual(t.patients.map((p) => [p.nachname, p.email, p.telefon]), namen.map((n) => [n, null, null]));
+  // t-geplant und t-ausfall bleiben nach Schritt 4c wegen Sitzung und Rechnung, ihre Beilage nicht.
+  assert.deepEqual(t.bookings.map((b) => b.id), [...namen.filter((n) => n !== 'ohne-termin').map((n) => `t-${n}`), 't-geplant', 't-ausfall']);
+});
+
+test('kontoLoeschen: greift nur der erledigte Termin, wird die Behandlungsdokumentation trotzdem gesperrt', async () => {
+  const { t, dateien } = faelle({ nur: { termin: { status: 'completed' } } });
+  const erg = await kontoLoeschen(fakeDb(t, { dateien }), { ownerId: O, vorgangId: 'v' });
+  assert.deepEqual(erg.gesperrt.map((g) => g.kategorie), ['behandlung']);
+  assert.equal(erg.status, 'teilweise_geloescht');
+});
+
+test('kontoLoeschen: scheitern die Anfragen, bleiben die Termine; der zweite Lauf hält Unbehandeltes nicht fest', async () => {
+  const { t, dateien } = faelle({ nie: {}, erledigt: { termin: { status: 'completed' } } });
+  const db = fakeDb(t, { dateien, loeschFehler: 'booking_requests' });
+  const erster = await kontoLoeschen(db, { ownerId: O, vorgangId: 'v' });
+  assert.deepEqual(erster.unerwartet, ['booking_requests', 'bookings']);
+  assert.equal(t.bookings.length, 2);
+  const zweiter = await kontoLoeschen(fakeDb(t, { dateien }), { ownerId: O, vorgangId: 'v' });
+  assert.deepEqual(zweiter.unerwartet, []);
+  assert.deepEqual(t.booking_requests.map((r) => r.id), ['erledigt']);
+  assert.deepEqual(t.patients.map((r) => r.id), ['p-erledigt']);
+  assert.deepEqual(dateien['patient-documents'], [`${O}/anfragen/erledigt.pdf`]);
+});
+
+test('kontoLoeschen: Lesefehler bei der Einstufung der Anfragen → Abbruch, nichts gelöscht', async () => {
+  const { t, dateien } = faelle({ a: { termin: { status: 'completed' } } });
+  t.anamnese = [{ id: 'a1', owner_id: O, patient_id: 'l-a' }];
+  const vorher = structuredClone(t);
+  const db = fakeDb(t, { dateien, lesefehlerAb: { anamnese: 0 } });
+  const erg = await kontoLoeschen(db, { ownerId: O, vorgangId: 'v' });
+  assert.equal(erg.status, 'fehler');
+  assert.deepEqual(erg.unerwartet, ['booking_requests:classify']);
+  assert.deepEqual(t, vorher);
+  assert.equal(dateien['patient-documents'].length, 1);
+});
+
+test('kontoLoeschen: Praxisaufgaben gehen, ihr Patient bleibt nicht gekürzt stehen (S-103); Vorlage nur bei Unterschrift', async () => {
+  const db = fakeDb({
+    profiles: [{ id: O }], leads: [{ id: 'l1', owner_id: O }],
+    employee_services: [{ id: 'e1', employee_id: O }],
+    praxis_aufgaben: [{ id: 'a1', owner_id: O, lead_id: 'l1', text: 'x' }],
+    praxis_formulare: [{ id: 'f1', owner_id: O }, { id: 'f2', owner_id: O }],
+    patient_dokumente: [{ id: 'd1', owner_id: O, formular_id: 'f2' }],
+  });
+  const erg = await kontoLoeschen(db, { ownerId: O, vorgangId: 'v' });
+  assert.deepEqual(erg.unerwartet, []);
+  assert.deepEqual(db.tabellen.praxis_aufgaben, []);
+  assert.deepEqual(db.tabellen.employee_services, [], 'auch die Leistungszuordnung des Inhabers');
+  assert.deepEqual(db.tabellen.leads, []);
+  assert.deepEqual(db.tabellen.praxis_formulare.map((f) => f.id), ['f2']);
+});
+
+test('Frist: Interessent mit Anfrage jenseits von 1000 Verweisen bleibt', async () => {
+  const db = fakeDb({
+    patients: [{ id: 'p1', created_at: '2026-01-01T00:00:00Z' }, { id: 'p2', created_at: '2026-01-01T00:00:00Z' }, { id: 'p3', created_at: '2026-01-01T00:00:00Z' }],
+    booking_requests: reihe(1201, (i) => ({ id: id('r', i), patient_id: i < 1200 ? 'p1' : 'p2' })),
+  });
+  const [r] = await fristenSchritt(db, { tabellen: TABELLEN.filter((t) => t.table === 'patients'), jetzt: Date.parse('2026-12-24T00:00:00Z') });
+  assert.deepEqual(r, { table: 'patients', geloescht: 1 });
+  assert.deepEqual(db.tabellen.patients.map((p) => p.id), ['p1', 'p2']);
+});
+
+test('Frist: dreimal in Folge gescheitert → genau eine Meldung', async () => {
+  const db = fakeDb({ booking_requests: [anfrage('r1')] }, { removeFehler: 'r1' });
+  let uhr = JETZT;
+  /** @type {string[][]} */ const gemeldet = [];
+  const h = starteFristen({ supabase: db, env: {}, jetzt: () => uhr, log: { log() {} }, melde: (t) => { gemeldet.push(t); },
+    timer: /** @type {any} */ ({ setTimeout: () => null, setInterval: () => null }) });
+  for (const soll of [0, 0, 1, 1]) {
+    await h?.tick();
+    assert.equal(gemeldet.length, soll);
+    uhr += 3_600_000;
+  }
+  assert.deepEqual(gemeldet, [['booking_requests']]);
 });
 
 // ── S-99 ──────────────────────────────────────────────────────────────────────

@@ -4151,7 +4151,12 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
 
 starteIpAbgleich();
 // Löschfristen aus dsgvo/klassifikation.js (O-182/O-146): täglich, nur Instanz 0, holt nach.
-starteFristen({ supabase });
+starteFristen({ supabase, melde: (tabellen) => {
+  // Sentry bekommt nur die Codestelle (instrument.js schwärzt Texte), die Tabellen stehen im Log.
+  const fehler = new Error(`[fristen] Löschlauf dreimal in Folge gescheitert: ${tabellen.join(', ')}`);
+  console.error(fehler.message);
+  Sentry.captureException(fehler);
+} });
 if (istKutu()) starteLizenzJob({ dienst: lizenzDienst }); // O-33 Schritt 4: nachts erneuern, nur Worker 0, nur mit Lizenzschlüssel im Image
 starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mit Praxis-SMTP, Schalter profiles.terminerinnerung_aktiv
 

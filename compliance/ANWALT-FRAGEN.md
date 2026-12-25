@@ -390,6 +390,16 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Auslöser:** Bau von Y3 wird beschlossen.
 - **Ergebnis Anwalt:**
 
+### AF-29 — Kontolöschung: Beilage einer Terminanfrage behalten?
+- **Frage:** Genügt es, bei der Kontolöschung nur Terminanfragen **mit** hochgeladener Verordnung oder Arztmeldung zu
+  sperren, wenn behandelt wurde, und Anfragen ohne Beilage (nur Eigenangaben des Patienten) zu löschen?
+- **Kontext:** § 630f Abs. 3 BGB; `api-backend/dsgvo/loeschen.js` (`anfragenMitBehandlung`); LEGAL_DECISIONS.
+- **Unsere Prognose:** Ja, maßgeblich ist, was die Praxis in Verordnung und Akte übernommen hat. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Nur mit Beilage sperren, im Zweifel behalten.
+- **Umsetzung:** umgesetzt 25.12.2026.
+- **Falls Anwalt abweicht:** auch Anfragen ohne Beilage sperren.
+- **Ergebnis Anwalt:**
+
 ### AF-23 — Partner-Schnittstelle
 - **Frage:** Rolle eines Partners (eigener Verantwortlicher oder Auftragsverarbeiter der Praxis), nötige
   Partner-Nutzungsbedingungen und AVV-Anhang für eine nur eingehende Schnittstelle.

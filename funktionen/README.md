@@ -117,6 +117,12 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 25.12.2026 · Kontolöschung: Beilage behandelter Terminanfragen bleibt
+
+- Neu in `api-backend/dsgvo/loeschen.js`: `anfragenMitBehandlung` (intern). Niye: ekli online talep yalnız tedavi görmüş hastada saklanır (§ 630f BGB), karar silmeden önce verilir. İlk kullanım: `kontoLoeschenIntern` Schritt 2b. Yardımcıları `loescheAusser` (bir kısım satırı kalan tablolar) ve `paketeAus` (100'lük ID paketleri), ikisi de orada.
+- `alleNachId` artık dışa açık; ikinci kullanım: `dsgvo/fristen.js` (`patients` ← `booking_requests`).
+- `starteFristen` yeni seçenek `melde`: üst üste üçüncü hatalı turda bir kez haber verir; ilk kullanım `server.js`.
+
 ### 25.12.2026 · Löschen über 1000 Zeilen, Beilagen abgelaufener Terminanfragen
 
 - Neu `alleNachId` in `api-backend/dsgvo/loeschen.js` (intern). Niye: silme/saklama kararını veren listeler eksiksiz okunur, `id` üzerinden ilerler; silme sırasında ekip yazabildiği için offset'li `alleSeiten` satır atlayabilirdi. İlk kullanım: `kontoLoeschenIntern`, `bereinigeStorage`. Kopya sanma: silme yoksa `lib/praxis-nutzung.js` → `alleSeiten`.

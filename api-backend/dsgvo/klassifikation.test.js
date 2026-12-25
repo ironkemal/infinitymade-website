@@ -140,3 +140,12 @@ test('Löschen-Drift: jede Fristkategorie-Tabelle steht in KATEGORIE_TABELLEN od
     }
   }
 });
+
+test('Löschen-Drift: jede Tabelle der Kategorie „loeschen" wird in loeschen.js gelöscht (guvenlik S-103)', () => {
+  const quelle = readFileSync(new URL('./loeschen.js', import.meta.url), 'utf8');
+  // Fallen mit ihrem Termin per CASCADE; die der bleibenden Termine bleiben (Schritt 4b).
+  const ausnahmen = ['booking_leistungen'];
+  const fehlt = TABELLEN.filter((t) => t.kategorie === 'loeschen' && !ausnahmen.includes(t.table)
+    && !quelle.includes(`'${t.table}'`)).map((t) => t.table);
+  assert.deepEqual(fehlt, [], 'neue Tabelle → in dsgvo/loeschen.js löschen');
+});

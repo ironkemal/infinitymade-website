@@ -11,9 +11,10 @@
 // Box und SaaS gleich (G7); läuft lokal gegen Postgres, kein Außenaufruf.
 
 import { TABELLEN } from './klassifikation.js';
+import { alleNachId } from './loeschen.js';
 import { istPraxisPfad } from '../lib/storage-pfad.js';
 
-const BATCH = 500;
+const BATCH = 100; // IDs je URL
 
 /**
  * @typedef {object} LoeschfristConfig
@@ -128,23 +129,20 @@ async function loescheEintrag(supabase, eintrag, grenze) {
   if (f.nurOhneVerweis) {
     // Nur Zeilen löschen, auf die nichts mehr zeigt (z. B. patients ← booking_requests.patient_id).
     let summe = 0;
-    for (let runde = 0; runde < 20; runde++) {
-      const { data: kandidaten, error: kErr } = await supabase.from(eintrag.table)
-        .select('id').lt(feld, grenze).order('id').range(runde * BATCH, runde * BATCH + BATCH - 1);
-      if (kErr) throw new Error(`${eintrag.table}: ${kErr.message}`);
-      if (!kandidaten?.length) break;
-      const ids = kandidaten.map((/** @type {{ id: string }} */ k) => k.id);
-      const { table: refTab, spalte } = f.nurOhneVerweis;
-      const { data: refs, error: rErr } = await supabase.from(refTab).select(spalte).in(spalte, ids);
-      if (rErr) throw new Error(`${refTab}: ${rErr.message}`);
-      const belegt = new Set((refs || []).map((/** @type {Record<string, string>} */ r) => r[spalte]));
+    const { table: refTab, spalte } = f.nurOhneVerweis;
+    const lies = (/** @type {string} */ tab, /** @type {() => any} */ baue) => alleNachId(baue)
+      .catch((e) => { throw new Error(`${tab}: ${e.message}`); });
+    const kandidaten = await lies(eintrag.table, () => supabase.from(eintrag.table).select('id').lt(feld, grenze));
+    for (let i = 0; i < kandidaten.length; i += BATCH) {
+      const ids = kandidaten.slice(i, i + BATCH).map((/** @type {{ id: string }} */ k) => k.id);
+      const refs = await lies(refTab, () => supabase.from(refTab).select(`id, ${spalte}`).in(spalte, ids));
+      const belegt = new Set(refs.map((/** @type {Record<string, string>} */ r) => r[spalte]));
       const frei = ids.filter((/** @type {string} */ id) => !belegt.has(id));
       if (frei.length) {
         const { error: dErr, count } = await supabase.from(eintrag.table).delete({ count: 'exact' }).in('id', frei);
         if (dErr) throw new Error(`${eintrag.table}: ${dErr.message}`);
         summe += count ?? frei.length;
       }
-      if (kandidaten.length < BATCH) break;
     }
     return summe;
   }
@@ -254,6 +252,7 @@ export async function bereinigeAusfallMelder(supabase, { jetzt = Date.now(), mon
  * @param {{ setTimeout: typeof setTimeout, setInterval: typeof setInterval, clearTimeout?: typeof clearTimeout, clearInterval?: typeof clearInterval }} [opts.timer]
  * @param {{ log: (...args: any[]) => void, warn?: (...args: any[]) => void }} [opts.log]
  * @param {string} [opts.tz]
+ * @param {(tabellen: string[]) => void} [opts.melde] einmal je Fehlerstrecke, beim dritten fehlerhaften Lauf in Folge (gut zwei Stunden)
  */
 export function starteFristen({
   supabase,
@@ -262,6 +261,7 @@ export function starteFristen({
   timer = { setTimeout, setInterval },
   log = console,
   tz = 'Europe/Berlin',
+  melde,
 } = {}) {
   if (!supabase) return null;
   if (env.NODE_APP_INSTANCE !== undefined && env.NODE_APP_INSTANCE !== null && String(env.NODE_APP_INSTANCE) !== '0') return null;
@@ -270,6 +270,7 @@ export function starteFristen({
   let erledigtFuer = null;
   let laeuft = false;
   let wartenBis = 0;
+  let fehlerFolge = 0;
   const tick = async () => {
     if (laeuft || Number(new Date(jetzt())) < wartenBis) return;
     const heute = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(jetzt()));
@@ -288,8 +289,14 @@ export function starteFristen({
           log.log(`[fristen] ${s.table}: ${s.fehler ? 'FEHLER ' + s.fehler : `${s.geleert} geleert`}`);
         }
       }
-      if (!fehler.length) erledigtFuer = heute;
-      else wartenBis = Number(new Date(jetzt())) + 3_600_000; // bei Fehler: in einer Stunde erneut
+      if (!fehler.length) {
+        erledigtFuer = heute;
+        fehlerFolge = 0;
+      } else {
+        wartenBis = Number(new Date(jetzt())) + 3_600_000; // bei Fehler: in einer Stunde erneut
+        fehlerFolge += 1;
+        if (fehlerFolge === 3) melde?.(fehler.map((x) => x.table));
+      }
     } catch (err) {
       try { (log.warn || log.log)(`[fristen] Unerwarteter Fehler: ${/** @type {Error} */ (err)?.message || err}`); } catch {}
     } finally {
