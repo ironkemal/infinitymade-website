@@ -2509,3 +2509,8 @@ Negative Schrittweite als mögliche Endlosschleife im Quellcode bestätigt; Rout
 - [x] Neue Selbstzahlerrechnung über 1,00 € → Abschließen → INV-2026-0006, „Zahlbar ohne Abzug bis zum 08.01.2027“, DB gleich; Entwurf ohne Datum.
 - [x] Mahnwesen: nicht gelistet; `POST /mahnwesen/create` vor Ablauf → 409, nichts geschrieben. Offene Posten: gelistet. 390 px: 0 px Überlauf.
 - [ ] Ab 09.01.2027: INV-2026-0006 steht im Mahnwesen, „Überfällig seit 09.01.2027“; Zahlungserinnerung drucken. Rechnung bis dahin nicht bezahlen oder stornieren.
+
+### Neues Design für alle — alle Menübereiche — Live 25.12.2026 (`0d51a9b9`, `-s=praxura-qa`, Inhaber, nur lesend) — GEÇTİ
+- [x] `dashboard.js?v=20261225nd2`, `data-design=neu`; 25 Bereiche bei 375 px, fünf Hauptbereiche bei 820 und 1440 px: 0 px Überlauf, 0 Konsolenfehler.
+- [x] Ärzte bei 375 px: 10 von 10 Knöpfen (Bearbeiten, Löschen) im Bild (Ops #429).
+- [ ] Nicht geprüft: Mitarbeiterkonto live · Testkonto Physio live (Anmeldung) · echtes Telefon, Tablet, Safari.
