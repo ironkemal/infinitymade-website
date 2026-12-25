@@ -89,9 +89,9 @@ function zeichneListe(host, ctx) {
   const { daten } = akte;
   if (!liste || !daten) return;
   const treffer = filtere(daten.gruppen, akte);
-  const wer = { userId: ctx.userId(), ownerId: ctx.getOwnerId() };
+  const wer = { userId: ctx.userId(), ownerId: ctx.getOwnerId() }, heute = heuteBerlin();
   liste.innerHTML = treffer.length
-    ? treffer.slice(0, akte.grenze).map((g) => `<section class="doku-gruppe"><h4>${escapeHtml([tag(g.datum), g.titel].join(' · '))}</h4>
+    ? treffer.slice(0, akte.grenze).map((g) => `<section class="doku-gruppe${g.datum === heute ? ' ist-heute' : ''}"><h4><span class="doku-tag">${tag(g.datum)}${g.datum === heute ? ', heute' : ''}</span><span class="doku-titel"> · ${escapeHtml(g.titel)}</span></h4>
         ${g.eintraege.map((e) => eintragHtml(e, { namen: daten.namen, datum: g.datum, aendern: darfAendern(e, wer) })).join('')}</section>`).join('')
       + (treffer.length > akte.grenze ? '<button type="button" class="btn-ghost doku-mehr" data-doku="mehr">Ältere Einträge anzeigen</button>' : '')
     : `<div class="pd-empty">${daten.gruppen.length ? 'Kein Eintrag passt zu Filter oder Suche.' : LEER}</div>`;

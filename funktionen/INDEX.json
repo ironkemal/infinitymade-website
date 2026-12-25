@@ -51799,6 +51799,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],
@@ -54426,6 +54427,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],
@@ -178979,6 +178981,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],
@@ -190015,6 +190018,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],
@@ -191751,6 +191755,7 @@
     "escapeHtml",
     "filtere",
     "getOwnerId",
+    "heuteBerlin",
     "tag"
    ],
    "calledBy": [
@@ -415328,6 +415333,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],
@@ -510047,6 +510053,7 @@
     "wochentagNr",
     "zeichneDetail",
     "zeichneDokuKarte",
+    "zeichneListe",
     "zeigeAnwesenheit",
     "zeigeAnwesenheitsVerlauf"
    ],

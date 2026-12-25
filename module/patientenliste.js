@@ -26,7 +26,7 @@ import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.j
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224ph3';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { personenBild } from './personen-bild.js?v=20261225pb1';
+import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261224bd1';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */

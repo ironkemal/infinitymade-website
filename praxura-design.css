@@ -489,6 +489,8 @@
   }
 
   [data-design="neu"] .btn-icon { border-radius: var(--radius-sm); }
+  /* Kleine Knöpfe hatten als einzige scharfe Ecken. */
+  [data-design="neu"] .btn-sm { border-radius: 10px !important; } /* gegen dashboard.css .btn-sm 4px !important */
 
   /* Gegen dashboard.css 7031–7063: Anheben und Schatten auf allen Knöpfen. */
   [data-design="neu"] :is(.btn-primary, .btn-ghost, .btn-ghost-sm, .btn-danger, .btn-icon, .btn-outline-sm):hover {

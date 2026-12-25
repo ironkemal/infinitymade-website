@@ -235,7 +235,7 @@
   }
   [data-design="neu"] #panel-calendar .month-event-pill { color: var(--text-main); font-size: 12px; line-height: 16px; padding: 1px 6px; }
 
-  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calAusfallMeldenBtn) { border-radius: var(--radius-sm) !important; } /* gegen dashboard.css .btn-sm 4px !important */
+  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calAusfallMeldenBtn) { border-radius: var(--radius-sm) !important; } /* gegen .btn-sm !important; so rund wie die 44-px-Nachbarn */
 }
 /* Drücken: kurze, kleine Rückmeldung. Ohne Bewegung, wenn das im System so eingestellt ist. */
 @media screen and (prefers-reduced-motion: no-preference) {

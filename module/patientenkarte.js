@@ -35,7 +35,7 @@ import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=2026122
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { datumDe } from './datum.js?v=20261001a';
-import { setzePersonenBild } from './personen-bild.js?v=20261225pb1';
+import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 
 const DE = (iso) => {
   if (!iso) return '—';
