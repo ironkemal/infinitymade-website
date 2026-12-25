@@ -9186,3 +9186,6 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .data-table.inv-ohne-vo :is(th, td):nth-child(6) { display: none; }
 .inv-titel { margin: 0; padding: 14px 16px 10px; font-size: 15px; }
 #invListBody .inv-view-btn + .inv-pay-btn { margin-left: 8px; }
+
+/* Handy-Teile (module/mobil-shell.js, kalender-mobil.js) stehen immer im Dokument; design/mobil.css zeigt sie nur in der Handy-Ansicht. Beide Designs. */
+@media screen { .px-mobil-titel, .px-mobil-leiste, .px-kal { display: none; } }

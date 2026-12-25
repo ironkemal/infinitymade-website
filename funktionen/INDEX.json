@@ -536682,8 +536682,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 8,
-   "end": 14,
+   "start": 9,
+   "end": 15,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -536695,6 +536695,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "konsoleBeobachten",
     "oeffneDashboard",
     "ruhe"
    ],
@@ -536775,8 +536776,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 15,
-   "end": 23,
+   "start": 16,
+   "end": 24,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -536849,8 +536850,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 16,
-   "end": 23,
+   "start": 17,
+   "end": 24,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -536955,8 +536956,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 17,
-   "end": 23,
+   "start": 18,
+   "end": 24,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -537064,8 +537065,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 19,
-   "end": 23,
+   "start": 20,
+   "end": 24,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -537132,8 +537133,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 24,
-   "end": 30,
+   "start": 25,
+   "end": 31,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -537162,8 +537163,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 26,
-   "end": 33,
+   "start": 27,
+   "end": 34,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -537494,8 +537495,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 30,
-   "end": 30,
+   "start": 31,
+   "end": 31,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -537572,8 +537573,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 83,
-   "end": 100,
+   "start": 84,
+   "end": 101,
    "lines": 18,
    "spiegelHinweis": null,
    "tables": [],
@@ -591234,7 +591235,7 @@
     "module/textbausteine.js:167",
     "ops/kontakte.js:222",
     "tools/browser-probe/abrechnung-reiter-probe.mjs:8",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:8",
+    "tools/browser-probe/mobil-ansicht-probe.mjs:9",
     "tools/browser-probe/v303-emoji.mjs:8",
     "tools/browser-probe/v402-abschnitte.mjs:8",
     "tools/browser-probe/v701-rechte.mjs:7",
@@ -591283,7 +591284,7 @@
     "module/startseite-handlungsbedarf.js:7",
     "tools/browser-probe/anamnese-ablauf-probe.mjs:776",
     "tools/browser-probe/cockpit-fixture.js:2",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:17"
+    "tools/browser-probe/mobil-ansicht-probe.mjs:18"
    ],
    "aynalar": []
   },
@@ -591321,7 +591322,7 @@
     "module/kiosk.js:58",
     "module/termin-rechtstexte.js:20",
     "ops/i18n.js:1529",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:26",
+    "tools/browser-probe/mobil-ansicht-probe.mjs:27",
     "tools/rechtekonzept.mjs:43",
     "tools/redesign-shots.mjs:111"
    ],
@@ -591769,7 +591770,7 @@
     "module/schublade-neu.js:43",
     "module/shell-ansicht.js:31",
     "tools/browser-probe/abrechnung-reiter-probe.mjs:9",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:16",
+    "tools/browser-probe/mobil-ansicht-probe.mjs:17",
     "tools/browser-probe/verwerfen-probe.mjs:24"
    ],
    "aynalar": []
@@ -592639,7 +592640,7 @@
    "name": "art",
    "orte": [
     "tools/browser-probe/ergo-anamnese-probe.mjs:110",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:15",
+    "tools/browser-probe/mobil-ansicht-probe.mjs:16",
     "tools/browser-probe/v805-fingerziele.mjs:62",
     "tools/ergo-regeln-erzeugen.mjs:21"
    ],
@@ -592751,7 +592752,7 @@
     "module/einrichtung-ring.js:62",
     "module/mein-profil.js:111",
     "ops/kontakte.js:204",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:30"
+    "tools/browser-probe/mobil-ansicht-probe.mjs:31"
    ],
    "aynalar": []
   },
@@ -593959,7 +593960,7 @@
    "orte": [
     "module/datum.js:38",
     "module/kalender-woche.js:60",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:83"
+    "tools/browser-probe/mobil-ansicht-probe.mjs:84"
    ],
    "aynalar": []
   },
