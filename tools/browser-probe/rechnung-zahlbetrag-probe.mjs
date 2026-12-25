@@ -107,7 +107,8 @@ try {
   assert.equal(payload.netto_gesamt, 319);
   assert.equal(payload.steuer_gesamt, 38);
   assert.deepEqual(payload.line_items.map(l => [l.quantity, l.ust_satz, l.netto_einzelpreis]), [[2, 19, 100], [1, 0, undefined]]);
-  await page.locator('#_zeAbbrechen').click();
+  // Gespeichert wird ein Entwurf (#419): keine Zahlungsmaske, die Rechnung öffnet direkt.
+  assert.equal(await page.locator('#_zeAbbrechen').count(), 0);
   await page.locator('#invvTotal').waitFor();
   assert.match(await page.locator('#invvTotal').innerText(), /357,00/);
   assert.match(await page.locator('#invvLineBody').innerText(), /100,00.*netto/);

@@ -43,6 +43,15 @@ try {
     await waehle('notizen'); assert.equal(await panel(), 'panel-notizen'); assert.equal(await wert('notesPatient'), leadId, 'Notiz: Patient');
     await waehle('fussbefund'); assert.equal(await panel(), 'panel-fussstatus'); assert.equal(await wert('fbpPatient'), leadId, 'Fußbefund: Patient');
     await waehle('rechnung'); assert.equal(await panel(), 'panel-rechnungen'); assert.equal(await wert('invPatientSelect'), leadId, 'Rechnung: Patient');
+    // Rückweg: Leiste nennt den Weg, ein Klick öffnet dieselbe Akte; ein dritter Bereich räumt sie weg.
+    const rueck = page.locator('#akteRueckweg button');
+    assert.ok(await rueck.isVisible(), 'Rechnung: „Zurück zur Akte“ sichtbar');
+    if (process.env.BILD) await page.screenshot({ path: process.env.BILD.replace('.png', `-rueck-${design}.png`) });
+    await rueck.click(); await ruhe(page, 1200);
+    const frage = page.locator('#_vwVerwerfen, [data-verwerfen]'); if (await frage.count() && await frage.first().isVisible()) { await frage.first().click(); await ruhe(page, 900); }
+    assert.equal(await page.locator('#patientDetailModal').isVisible(), true, 'Zurück: Akte wieder offen'); assert.equal(await rueck.isVisible(), false, 'Akte offen: Leiste weg');
+    await waehle('notizen'); assert.ok(await rueck.isVisible()); await page.evaluate(() => window.switchPanel('calendar')); await ruhe(page, 700);
+    assert.equal(await rueck.isVisible(), false, 'Dritter Bereich: Leiste weg');
     await waehle('termin'); assert.equal(await page.locator('#patientDetailModal').isVisible(), false, 'Termin: Akte geschlossen');
     erg[design] = await page.evaluate(() => [...document.querySelectorAll('.modal-overlay')].filter((m) => !m.hidden).map((m) => m.id));
     assert.ok(erg[design].length, 'Termin: Maske offen');

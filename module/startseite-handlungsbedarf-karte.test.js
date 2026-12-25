@@ -115,24 +115,24 @@ test('fehlender Scope erzeugt Unknown, Loader bleibt unberührt', async () => {
 });
 const K5 = (o = {}) => ({ beginnVerpasst: { anzahl: 0, bekanntAnzahl: 0 }, pauseDroht: { anzahl: 0, bekanntAnzahl: 0 }, pauseVerpasst: { anzahl: 0, bekanntAnzahl: 0 },
   beginnBald: { anzahl: 0, bekanntAnzahl: 0 }, ohneFolgetermin: { anzahl: 0, bekanntAnzahl: 0 }, ...o });
-test('Renderer: Unknown als „–“ und Teilmenge statt Fake-Null, keine IDs und keine Gesamtfallzahl', () => {
+test('Renderer: Unknown als „mind. n“ statt Fake-Null, keine IDs und keine Gesamtfallzahl', () => {
   const h = handlungsbedarfHtml({ daten: { kategorien: { beginnBald: { anzahl: null, bekanntAnzahl: 2, ids: ['SECRET'] } } } });
-  assert.match(h, /Teilmenge 2/); assert.match(h, /<span class="zahl">–<\/span>/); assert.match(h, /Teilweise ungeklärt/);
+  assert.match(h, /<span class="zahl">mind\. 2<\/span>/); assert.match(h, /Nicht alle Verordnungen konnten geprüft werden/);
   assert.doesNotMatch(h, /SECRET|Kein Handlungsbedarf|Gesamt|Alles im Plan|<span class="zahl">0<\/span>/);
   assert.match(handlungsbedarfHtml({}, { eigene: true }), /Eigener Verordnungsumfang noch nicht bestätigt/);
   assert.match(handlungsbedarfHtml({ laden: true }), /wird geladen/);
 });
-test('Renderer: fünf Kacheln in fester Reihenfolge mit kurzen Etiketten, Null grau, Hinweis bei Beginn verpasst', () => {
+test('Renderer: nur Kacheln mit Treffer, feste Reihenfolge, kurze Etiketten, Hinweis bei Beginn verpasst', () => {
   const h = handlungsbedarfHtml({ daten: { kategorien: K5({ beginnVerpasst: { anzahl: 2, bekanntAnzahl: 2 }, pauseVerpasst: { anzahl: 1, bekanntAnzahl: 1 } }) } });
   const lbl = [...h.matchAll(/class="lbl">([^<]+)</g)].map(m => m[1]);
-  assert.deepEqual(lbl, ['Beginn verpasst', 'Pause droht', 'Pause überschritten', 'Beginn ohne Termin', 'Ohne Folgetermin']);
+  assert.deepEqual(lbl, ['Beginn verpasst', 'Pause überschritten']);
   assert.match(h, /px-ton-bad" title="Kein dokumentierter Behandlungsbeginn bis Fristende \(HeilM-RL § 15\) – bitte prüfen"/);
-  assert.equal((h.match(/px-mini px-null/g) || []).length, 3); assert.doesNotMatch(h, /Alles im Plan|Teilweise ungeklärt/);
+  assert.doesNotMatch(h, /Alles im Plan|Nicht alle Verordnungen|>0</);
 });
 test('Renderer: nichts bekannt ergibt eine Zeile statt fünf Strichen, nie „0“ oder „Alles im Plan“', () => {
   const u = { anzahl: null, bekanntAnzahl: 0 };
   const h = handlungsbedarfHtml({ daten: { kategorien: K5({ beginnVerpasst: u, pauseDroht: u, pauseVerpasst: u, beginnBald: u, ohneFolgetermin: u }) } });
-  assert.match(h, /Verordnungsprüfung gerade nicht möglich/); assert.doesNotMatch(h, /px-mini|Alles im Plan|>0</);
+  assert.match(h, /konnten gerade nicht geprüft werden/); assert.doesNotMatch(h, /px-mini|Alles im Plan|>0</);
   assert.match(h, /data-aktion="bedarf-neu"/);
 });
 test('Renderer: alle fünf bekannt und 0 ergibt „Alles im Plan“ statt Kacheln', () => {
@@ -143,9 +143,9 @@ test('Renderer V9.06: null geprüfte Verordnungen ergibt „Noch keine laufenden
   const h = handlungsbedarfHtml({ daten: { geprueft: 0, kategorien: K5() } });
   assert.match(h, /Noch keine laufenden Verordnungen/); assert.doesNotMatch(h, /Alles im Plan|px-mini/);
 });
-test('Renderer: Podo-Kacheln nur bei ohnePodo ausgeblendet, außer bei echtem Treffer', () => {
+test('Renderer: Podo-Kacheln erscheinen nur bei echtem Treffer, auch mit ohnePodo', () => {
   const daten = { kategorien: K5({ beginnBald: { anzahl: 1, bekanntAnzahl: 1 } }) };
-  assert.match(handlungsbedarfHtml({ daten }), /Pause droht/);
+  assert.doesNotMatch(handlungsbedarfHtml({ daten }), /Pause droht/, 'bekannte 0: keine Kachel');
   assert.doesNotMatch(handlungsbedarfHtml({ daten }, { ohnePodo: true }), /Pause droht/);
   daten.kategorien.pauseDroht = { anzahl: 1, bekanntAnzahl: 1 };
   const h = handlungsbedarfHtml({ daten }, { ohnePodo: true });

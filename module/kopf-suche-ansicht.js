@@ -3,8 +3,8 @@
  * Current picker has refresh/close, not the older design checkout's invalidate API.
  */
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
-import { createDokumentSuche, dokumenteErlaubt, dokumentHinweis, dokumentScopeKey, mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225bt3';
+import { createDokumentSuche, dokumenteErlaubt, dokumentHinweis, dokumentScopeKey, mitFehlerMelder } from './kopf-dokumente.js?v=20261225sa4';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261225sa4';
 
 const ART_TEXT = { patient: 'Patient', verordnung: 'Verordnung', rechnung: 'Rechnung' };
 const ART_PLATZ = { patient: 'Patient suchen', verordnung: 'Verordnung suchen (Nummer oder Name)', rechnung: 'Rechnung suchen (Nummer oder Name)' };

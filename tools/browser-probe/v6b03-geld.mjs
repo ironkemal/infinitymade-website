@@ -28,7 +28,7 @@ try {
     await page.evaluate(() => { document.documentElement.dataset.design = 'alt'; }); await ruhe(page, 300);
     await page.evaluate(() => { document.documentElement.dataset.design = 'neu'; }); await ruhe(page, 900);
     const nachWechsel = protokoll.api.filter(a => a === STAT).length;
-    await page.click('.px-k-geld [data-ziel="statistik"]').catch(() => {}); await ruhe(page, 400);
+    await page.click('.px-k-geld [data-ziel="abrechnung-start"]').catch(() => {}); await ruhe(page, 400);
     const panel = await page.evaluate(() => document.querySelector('.panel.active')?.id || '');
     return { vorher, nachWechsel, panel };
   });
@@ -42,7 +42,7 @@ try {
   assert.doesNotMatch(owner.stand.text, /Umsatz/, 'E10: kein „Umsatz“');
   assert.equal(owner.extra.vorher, 1, 'genau ein Request beim Laden');
   assert.equal(owner.extra.nachWechsel, 2, 'nach neu → alt → neu genau ein weiterer');
-  assert.equal(owner.extra.panel, 'panel-statistik', 'Sprung „Statistik öffnen“');
+  assert.equal(owner.extra.panel, 'panel-abrechnung-start', 'Sprung „Abrechnung öffnen“');
   erg.owner = { vorher: owner.extra.vorher, nachWechsel: owner.extra.nachWechsel, panel: owner.extra.panel };
 
   const ma = await lauf({ design: 'neu', rolle: 'employee' });

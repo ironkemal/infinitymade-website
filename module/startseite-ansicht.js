@@ -5,7 +5,7 @@
 import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken } from './startseite-darstellung.js?v=20261113f603';
 import { uhrzeitBerlin } from './termin-heute.js?v=20261004m113';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261123p3';
+import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261225sa4';
 import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SVG = (p, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -187,7 +187,7 @@ export function montiereStartansicht(k) {
  const geldNeu = voNeu && typeof k.api === 'function' && !!k.api();
  if(istOwner()){
   const finance=document.createElement('section');finance.className='px-karte px-k-geld';
-  finance.innerHTML='<div class="px-karte-kopf"><div><h2>Abrechnung</h2>'+(geldNeu?'<p>Alle Standorte</p>':'')+'</div></div>'+(geldNeu?'<div data-start-insel="geld"></div>':'<div class="px-karte-zustand"><p>Finanzübersicht ist hier noch nicht verfügbar.</p></div>')+'<div class="px-karte-fuss"><button type="button" class="px-fuss-knopf" data-ziel="rechnungen">Rechnungen öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="belegliste">Zahlungsjournal öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="statistik">Auswertungen öffnen</button></div>';
+  finance.innerHTML='<div class="px-karte-kopf"><div><h2>Abrechnung</h2>'+(geldNeu?'<p>Alle Standorte</p>':'')+'</div></div>'+(geldNeu?'<div data-start-insel="geld"></div>':'<div class="px-karte-zustand"><p>Finanzübersicht ist hier noch nicht verfügbar.</p></div>')+'<div class="px-karte-fuss"><button type="button" class="px-fuss-knopf" data-ziel="abrechnung-start">Abrechnung öffnen</button></div>';
   root.querySelector('.px-start-raster').append(finance);
  }
  const moves = [ ['#startAufgaben','aufgaben'], ...(voNeu ? [] : [['#physioRezKpi','vo']]), ['.gaps-section','frei'], ['.today-section','kalender'] ].map(([sel,slot])=>{
@@ -255,7 +255,8 @@ export function montiereStartansicht(k) {
   else if(b.dataset.aktion==='bedarf-neu')bedarf?.laden({erzwingen:true});
   else if(b.dataset.aktion==='geld-neu')geldLaden({erzwingen:true});
   else if(b.dataset.aktion==='akte')k.akte?.(b.dataset.lead);
-  else {const target=b.dataset.ziel || (b.dataset.aktion==='kalender'?'calendar':null);if(target && inLeiste(target))k.springe?.(target);}
+  else {let target=b.dataset.ziel || (b.dataset.aktion==='kalender'?'calendar':null);if(target==='abrechnung-start' && !inLeiste(target))target='rechnungen'; // nur ein Geldbereich: kein Sammeleintrag
+   if(target && inLeiste(target))k.springe?.(target);}
  });
  const obs=new MutationObserver(redraw);
  for(const id of ['gapsList','gapsDateLabel']){const node=document.getElementById(id);if(node)obs.observe(node,{childList:true,subtree:true,characterData:true});}

@@ -23,13 +23,13 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225sa2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261225sa4" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
   <link rel="stylesheet" href="design/kalender.css?v=20261225zt8">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
+  <link rel="stylesheet" href="design/startseite.css?v=20261225sa4">
   <link rel="stylesheet" href="design/seiten.css?v=20261225sa1">
   <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
@@ -1345,6 +1345,7 @@
           <div class="card" id="offenePosten" style="margin-bottom:16px;"><div id="offenePostenInhalt"></div></div>
 
           <div class="table-wrap" id="invListWrap">
+            <h3 class="inv-titel">Alle Rechnungen</h3>
             <table class="data-table">
               <thead>
                 <tr>
@@ -4093,7 +4094,7 @@
                Fußbefund · Verordnungen (= „rezepte") · Dokumente · Rechnungen. Für Physio
                sind Fußbefund/Dokumente ausgeblendet, die Reihenfolge dort unverändert. -->
           <button class="pd-tab" data-tab="fussbefund" id="pdTabFussbefund" style="display:none;">Fußbefund</button>
-          <button class="pd-tab" data-tab="rezepte" id="pdTabRezepte" style="display:none;">Rezepte</button>
+          <button class="pd-tab" data-tab="rezepte" id="pdTabRezepte" style="display:none;">Verordnungen</button>
           <button class="pd-tab" data-tab="befund" id="pdTabBefund" style="display:none;">Befund</button>
           <button class="pd-tab" data-tab="messreihen" id="pdTabMessreihen" style="display:none;">Messreihen</button>
           <button class="pd-tab" data-tab="dokumente" id="pdTabDokumente" style="display:none;">Dokumente</button>
@@ -5827,7 +5828,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225sa3"></script>
+  <script type="module" src="dashboard.js?v=20261225sa4"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

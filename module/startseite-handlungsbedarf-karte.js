@@ -94,19 +94,20 @@ export function handlungsbedarfHtml(state = {}, { erreichbar = false, eigene = f
     const nichtsBekannt = sichtbar.every(([id]) => !zahlOk(id) && !(kat[id]?.bekanntAnzahl > 0));
     // V9.06 (physio-Bildabnahme 17.11.): „Alles im Plan“ bei null Verordnungen klingt nach Prüfung, die nicht stattfand.
     if (alleNull) rumpf = `<div class="px-karte-zustand px-karte-zustand--ruhig"><p>${state.daten.geprueft === 0 ? 'Noch keine laufenden Verordnungen.' : 'Alles im Plan'}</p></div>`;
-    else if (nichtsBekannt) rumpf = '<div class="px-karte-zustand"><p>Verordnungsprüfung gerade nicht möglich: Quellen unvollständig.</p></div>';
+    else if (nichtsBekannt) rumpf = '<div class="px-karte-zustand"><p>Die Verordnungen konnten gerade nicht geprüft werden.</p></div>';
     else {
-      rumpf = `<div class="px-minis px-handlungsbedarf">${sichtbar.map(([id, label, ton]) => {
+      // Nur was zu tun ist (Kemal 25.12.2026): Kacheln mit bekannter 0 bleiben weg, Unbekanntes nennt der Satz darunter.
+      const zeigen = sichtbar.filter(([id]) => (zahlOk(id) ? kat[id].anzahl : kat[id]?.bekanntAnzahl) > 0);
+      rumpf = zeigen.length ? `<div class="px-minis px-handlungsbedarf">${zeigen.map(([id, label, ton]) => {
         const k = kat[id], teil = Number.isSafeInteger(k?.bekanntAnzahl) ? k.bekanntAnzahl : 0;
         const bekannt = zahlOk(id), n = bekannt ? k.anzahl : null;
-        const klasse = !bekannt ? ' px-unbekannt' : n === 0 ? ' px-null' : ` px-ton-${ton}`;
-        const sub = !bekannt && teil > 0 ? `<span class="teil">Teilmenge ${teil}</span>` : '';
+        const klasse = !bekannt ? ' px-unbekannt' : ` px-ton-${ton}`;
         const titel = id === 'beginnVerpasst' ? ` title="${BEGINN_HINWEIS}"` : '';
-        return `<div class="px-mini${klasse}"${titel}><span class="zahl">${bekannt ? String(n) : '–'}</span><span class="lbl">${label}</span>${sub}</div>`;
-      }).join('')}</div>`;
+        return `<div class="px-mini${klasse}"${titel}><span class="zahl">${bekannt ? String(n) : `mind. ${teil}`}</span><span class="lbl">${label}</span></div>`;
+      }).join('')}</div>` : '';
       const verpasst = kat.beginnVerpasst;
       if (zahlOk('beginnVerpasst') ? verpasst.anzahl > 0 : verpasst?.bekanntAnzahl > 0) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>${BEGINN_HINWEIS}</p></div>`;
-      if (teilweise) rumpf += '<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>Teilweise ungeklärt: Quellen unvollständig, weitere Hinweise bleiben unbekannt.</p></div>';
+      if (teilweise) rumpf += '<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>Nicht alle Verordnungen konnten geprüft werden. Es können weitere dazukommen.</p></div>';
     }
   }
   return `${rumpf}<div class="px-karte-fuss">${erreichbar ? '<button type="button" class="px-fuss-knopf" data-ziel="verordnungen">Alle Verordnungen</button>' : ''}<button type="button" class="px-fuss-knopf" data-aktion="bedarf-neu">Erneut prüfen</button></div>`;

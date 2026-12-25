@@ -191,6 +191,7 @@ export function montiereTageszentrale(k) {
   /** @type {any} */
   let offenePosten = null;
   let geldGeladen = false;
+  let geldLaeuft = false;
   let letzterTerminLauf = 0;
 
   const teamMap = () => {
@@ -280,8 +281,10 @@ export function montiereTageszentrale(k) {
     geldGeladen = true;
     if (geldCtrl) geldCtrl.abort();
     geldCtrl = new AbortController();
+    geldLaeuft = true;
     const erg = await ladeGeld({ supabase: k.supabase, apiBase, signal: geldCtrl.signal });
-    if (erg.status === 'abgebrochen') return;
+    if (erg.status === 'abgebrochen') return;   // ein neuerer Lauf ist unterwegs
+    geldLaeuft = false;
     state.geld = erg.status === 'ok' ? { ...erg, daten: mitOffenenPosten(erg.daten, offenePosten) } : erg;
     renderGeld();
   };
@@ -718,8 +721,8 @@ export function montiereTageszentrale(k) {
   });
   const onUebersicht = () => {
     state.morgenGeprueftIso = '';
-    geldGeladen = false;
-    void ladeOwnerGeld();
+    // Beim Start kommen Zeichnen und „Überblick geöffnet“ fast gleichzeitig: ein laufender Abruf genügt.
+    if (!geldLaeuft) { geldGeladen = false; void ladeOwnerGeld(); }
     leseLueckenAusDom();
     renderHead();
     renderHero();

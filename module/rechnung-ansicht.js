@@ -281,6 +281,7 @@ function renderInvListAlt(tbody, empty, liste) {
     return;
   }
   if (tabelle) tabelle.hidden = false;
+  verordnungsspalte(tabelle, liste);
   empty.hidden = true;
   if (kopf) {
     kopf.hidden = false;
@@ -325,6 +326,11 @@ export function betragZelleHtml(inv, formatEur) {
   return formatEur(pat);
 }
 
+/** Spalte „Verordnung“ nur, wenn mindestens eine Rechnung eine hat (reine Privatpraxis: sonst nur Striche). */
+function verordnungsspalte(tabelle, liste) {
+  tabelle?.classList?.toggle('inv-ohne-vo', !liste.some(inv => inv.prescriptions));
+}
+
 /** Rezeptbezug als ruhige Kennzeichen statt Farbflecken (Alt-Design). */
 function rezeptKennungen(inv) {
   const rx = inv.prescriptions;
@@ -359,27 +365,22 @@ export function renderInvList() {
     return;
   }
   empty.hidden = true;
-  const statusMap = { draft: 'Entwurf', sent: 'Ausgestellt', paid: 'Bezahlt', cancelled: 'Storniert' };
-  const statusCls = { draft: 'badge-gray', sent: 'badge-blue', paid: 'badge-green', cancelled: 'badge-red' };
+  const tonCls = { gruen: 'badge-green', blau: 'badge-blue', bernstein: 'badge-yellow' };
+  verordnungsspalte(tabelle, invListCache);
   tbody.innerHTML = invListCache.map(inv => {
     const date = datumDe(inv.issued_at || inv.created_at);
     const total = betragZelleHtml(inv, d.formatEur);
-    const st = inv.status || 'draft';
-    // V9.06 (physio-Bildabnahme 17.11.2026): Belegstatus „Bezahlt“ und Zahlstatus „✓ Bezahlt“ nicht doppelt zeigen.
-    const payBadge = inv.payment_status === 'paid'
-      ? (st === 'paid' ? '' : `<span class="badge badge-green" title="${inv.payment_method || ''}" style="margin-left:4px;">✓ Bezahlt</span>`)
-      // Stornierte Belege und Gegenbelege (negativ) sind keine offene Forderung (canli-test 10.10.2026).
-      : (inv.payment_status === 'pending' && st !== 'cancelled' && !inv.storno_von && !(Number(inv.total_patient) < 0)
-          ? '<span class="badge badge-gray" style="margin-left:4px;">Offen</span>' : '');
+    // EIN Status je Rechnung, wie im bisherigen Design (vorher „Entwurf“ + „Offen“ nebeneinander).
+    const st = rechnungsStatus(inv);
     const invTypeBadgeHtml = inv.invoice_type
       ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${inv.invoice_type==='gkv' ? 'background:rgba(59,130,246,0.15);color:var(--info);' : 'background:rgba(177,137,27,0.15);color:var(--bronze);'}">${typKennzeichen(inv.invoice_type)}</span>`
       : '';
     return `<tr>
-      <td><strong>${d.escapeHtml(inv.invoice_number || '—')}</strong>${invTypeBadgeHtml}</td>
+      <td><strong>${d.escapeHtml(inv.invoice_number || 'ohne Nr.')}</strong>${invTypeBadgeHtml}</td>
       <td>${d.escapeHtml(inv.patient_name || '')}</td>
       <td>${date}</td>
       <td style="white-space:nowrap;">${total}</td>
-      <td><span class="badge ${statusCls[st] || 'badge-gray'}">${statusMap[st] || st}</span>${payBadge}</td>
+      <td><span class="badge ${tonCls[st.ton] || 'badge-gray'}"${inv.payment_method && st.key === 'bezahlt' ? ` title="${d.escapeHtml(inv.payment_method)}"` : ''}>${st.label}</span></td>
       <td>${renderRezeptBadges(inv)}</td>
       <td><button class="btn-ghost-sm inv-view-btn" data-id="${inv.id}">Ansehen</button>${
         zahlungsknopfZeigen(inv)

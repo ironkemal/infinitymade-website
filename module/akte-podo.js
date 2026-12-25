@@ -61,7 +61,7 @@ export function akteReiterPlan({ isPhysio, isPodo }) {
     sichtbar.fussbefund = false;
     sichtbar.dokumente = true;
   }
-  return { sichtbar, rezepteText: isPodo ? 'Verordnungen' : 'Rezepte' };
+  return { sichtbar, rezepteText: 'Verordnungen' };
 }
 
 /**
@@ -145,6 +145,8 @@ export function setzeAkteReiter(f, doc = document) {
  * @param {(leadId:string)=>any} deps.anamnese
  * @param {(leadId:string)=>any} deps.fussbefund
  * @param {(leadId:string)=>any} deps.notizen
+ * @param {{fuehreAus:(leadId:string,name:string,tun:()=>unknown)=>Promise<void>}} [deps.rueckweg]  module/akte-rueckweg.js
+ * @param {()=>string} [deps.name]   Name für „Zurück zur Akte“
  * @param {Document} [doc]
  * @returns {(art:string, leadId:?string|undefined)=>Promise<void>}
  */
@@ -184,6 +186,7 @@ export function erstelleAkteOeffner(deps, doc = document) {
     if (inAkte[art]) { await inAkte[art](leadId); return; }
     if (!eigenerBereich[art]) return;
     deps.closeModal('patientDetailModal');
-    await eigenerBereich[art](leadId);
+    const tun = () => eigenerBereich[art](leadId);
+    await (deps.rueckweg ? deps.rueckweg.fuehreAus(leadId, deps.name?.() || '', tun) : tun());
   };
 }

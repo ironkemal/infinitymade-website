@@ -14,7 +14,7 @@ test('Podologie: genau die sechs Reiter, Rezepte heisst „Verordnungen"', () =>
 
 test('Physio: Rezepte + Messreihen + Dokumente sichtbar, Fußbefund nicht', () => {
   const p = akteReiterPlan({ isPhysio: true, isPodo: false });
-  assert.equal(p.rezepteText, 'Rezepte');
+  assert.equal(p.rezepteText, 'Verordnungen', 'ein Name in allen Fachbereichen');
   assert.deepEqual(sichtbarListe(p).sort(),
     ['verlauf', 'notes', 'anamnese', 'einwilligung', 'ueberweisung', 'rezepte', 'befund', 'messreihen', 'dokumente', 'rechnungen', 'termine', 'mail'].sort());
 });
@@ -71,7 +71,7 @@ test('setzeAkteReiter Physio: nichts wird verschoben, Kopf-Knöpfe bleiben zu', 
   d.byId.pdVerlaufNotizenBox.hidden = true; d.byId.pdRezLoading.hidden = false;
   setzeAkteReiter({ isPhysio: true, isPodo: false }, d);
   assert.equal(d.tabEl.rezepte.style.display, '');
-  assert.equal(d.tabEl.rezepte.textContent, 'Rezepte');
+  assert.equal(d.tabEl.rezepte.textContent, 'Verordnungen');
   assert.equal(d.tabEl.fussbefund.style.display, 'none');
   assert.equal(d.tabEl.dokumente.style.display, '');
   assert.equal(d.byId.pdPanelNotes.parentElement, null);

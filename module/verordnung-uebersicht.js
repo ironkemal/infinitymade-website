@@ -1,6 +1,6 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225sa4';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,

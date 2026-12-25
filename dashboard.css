@@ -9130,3 +9130,16 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .ar-schritte .btn-ghost { margin-left: 42px; min-height: 44px; }
 }
 @media print { .ar-leiste { display: none; } }
+
+/* „Zurück zur Akte: Name“ nach „+ Hinzufügen“ (module/akte-rueckweg.js). Beide Designs. */
+.akte-rueckweg { flex: none; margin-bottom: 12px; }
+.akte-rueckweg[hidden], .akte-rueckweg:not([hidden]) ~ #panel-rechnungen #invEditorBackBtn { display: none; }
+.akte-rueckweg .btn-ghost { max-width: 100%; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main-area:has(> .panel.active > .ga) > .akte-rueckweg { margin: 0; padding: 12px 24px 0; }
+@media (max-width: 640px) { .main-area:has(> .panel.active > .ga) > .akte-rueckweg { padding: 8px 12px 0; } }
+@media print { .akte-rueckweg { display: none; } }
+
+/* Rechnungsliste: Spalte „Verordnung“ entfällt, wenn keine Rechnung eine hat (module/rechnung-ansicht.js). */
+.data-table.inv-ohne-vo :is(th, td):nth-child(6) { display: none; }
+.inv-titel { margin: 0; padding: 14px 16px 10px; font-size: 15px; }
+#invListBody .inv-view-btn + .inv-pay-btn { margin-left: 8px; }

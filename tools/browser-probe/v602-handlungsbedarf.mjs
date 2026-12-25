@@ -37,27 +37,27 @@ try {
   });
   const altLauf = await lauf({ design: 'alt', rolle: 'owner' });
   // a)
-  // Drei gültige Zustände (V6.F06): fünf Kacheln · „Alles im Plan“ · eine Zeile, wenn nichts bekannt ist (nie „0“).
-  const kompakt = /Verordnungsprüfung gerade nicht möglich/.test(neu.stand.voText || '');
+  // Drei gültige Zustände (V6.F06, 25.12.2026): nur Kacheln mit Treffer · „Alles im Plan“ · eine Zeile, wenn nichts bekannt ist (nie „0“).
+  const kompakt = /konnten gerade nicht geprüft werden/.test(neu.stand.voText || '');
   assert.equal(neu.stand.karte + (neu.stand.alles ? 1 : 0) + (kompakt ? 1 : 0) >= 1, true, 'a) Karte da');
   if (kompakt) assert.ok(!/(^|\D)0(\D|$)/.test(neu.stand.voText.replace(/Erneut prüfen|Alle Verordnungen/g, '')) && !neu.stand.alles, 'a) kompakt ohne 0 und ohne Entwarnung');
   else if (neu.stand.karte) {
-    assert.deepEqual(neu.stand.kachel.map(k => k.lbl), ORDER, 'a) Reihenfolge der fünf Kacheln');
+    assert.deepEqual(neu.stand.kachel.map(k => k.lbl), ORDER.filter(l => neu.stand.kachel.some(k => k.lbl === l)), 'a) feste Reihenfolge');
     for (const k of neu.stand.kachel) {
-      if (k.klasse.includes('px-unbekannt')) assert.equal(k.zahl, '–', 'a) unbekannt = „–“: ' + k.lbl);
-      if (k.zahl === '0') assert.ok(k.klasse.includes('px-null'), 'a) 0 nur grau: ' + k.lbl);
+      if (k.klasse.includes('px-unbekannt')) assert.match(k.zahl, /^mind\. [1-9]/, 'a) unvollständig = „mind. n“: ' + k.lbl);
+      assert.notEqual(k.zahl, '0', 'a) keine Kachel mit 0: ' + k.lbl);
     }
   } else assert.match(neu.stand.voText, /Alles im Plan/);
   assert.equal(neu.stand.voAlt.sichtbar, false, 'a) #physioRezKpi im Neu-Design unsichtbar'); assert.equal(neu.stand.voAlt.inSlot, false, 'a) nicht im Slot');
-  assert.ok(neu.stand.kachel.some(k => k.zahl === '–') ? /Teilweise ungeklärt/.test(neu.stand.voText) : true, 'a) Hinweis bei Unbekanntem');
+  assert.ok(neu.stand.kachel.some(k => k.zahl.startsWith('mind.')) ? /Nicht alle Verordnungen konnten geprüft werden/.test(neu.stand.voText) : true, 'a) Hinweis bei Unbekanntem');
   assert.ok(neu.stand.next && neu.stand.liste, 'a) andere Karten da');
   // d)
   assert.deepEqual({ eltern: neu.extra.eltern, ersetzt: neu.extra.ersetzt, start: neu.extra.start }, { eltern: 'panel-overview', ersetzt: false, start: true }, 'd) Altknoten an Originalstelle, Neu-Start aus');
-  assert.equal(neu.extra.sichtbar, altLauf.stand.voAlt.sichtbar, 'd) Sichtbarkeit wie im Alt-Design');
+  assert.equal(neu.extra.sichtbar, true, 'd) nach dem Umschalten wieder sichtbar (die Tageszentrale ersetzt sie erst beim nächsten Laden)');
   assert.equal(altLauf.stand.karte, 0, 'Alt: keine Karte');
   // b)
   const fehl = await lauf({ design: 'neu', rolle: 'owner', szenario: 'fehler' });
-  assert.ok(fehl.stand.karte >= 1 || /nicht verfügbar|ungeklärt|nicht möglich/.test(fehl.stand.voText), 'b) Fehler/ungeklärt sichtbar');
+  assert.ok(fehl.stand.karte >= 1 || /nicht verfügbar|nicht geprüft werden|Nicht alle Verordnungen/.test(fehl.stand.voText), 'b) Fehler/ungeklärt sichtbar');
   assert.ok(!fehl.stand.kachel.some(k => k.zahl === '0'), 'b) keine 0 bei Fehler');
   assert.ok(fehl.stand.next && fehl.stand.liste, 'b) Als Nächstes und Termine heute bleiben');
   // V9.03 (podoloji 16.11.2026): scheitern die Termine, darf weder Alt-Liste noch Neu-Karte freie Zeit zeigen (Doppelbuchung)
@@ -84,23 +84,21 @@ try {
   const maNeu = await lauf({ design: 'neu', rolle: 'employee' }), maAlt = await lauf({ design: 'alt', rolle: 'employee' });
   assert.equal(maNeu.stand.karte, 0, 'c) keine Karte'); assert.equal(maNeu.stand.bedarfInDom, false, 'c) keine Insel');
   assert.equal(maNeu.stand.voAlt?.inSlot, true, 'c) Altknoten wie bisher im Slot');
-  // Neu liest je Tabelle höchstens so oft wie Alt; weniger nur bei Tabellen des Aktivitätsfeeds, den das neue Design
-  // nicht lädt (V6.F05, E8). prescriptions darf sich nicht ändern (keine neue Handlungsbedarf-Abfrage für Mitarbeiterin).
-  const FEED = new Set(['bookings', 'fahrten', 'invoices', 'leads', 'patient_notes']);
+  // Neu liest je Tabelle höchstens so oft wie Alt (keine Handlungsbedarf-Abfrage für Mitarbeiterin). Weniger ist gewollt:
+  // Aktivitätsfeed (V6.F05, E8) und Tageszentrale gibt es nur im bisherigen Design.
   for (const t of new Set([...Object.keys(maNeu.reads), ...Object.keys(maAlt.reads)])) {
     const n = maNeu.reads[t] || 0, a = maAlt.reads[t] || 0;
     assert.ok(n <= a, `c) Mitarbeiterin neu liest ${t} nicht öfter als alt (${n} > ${a})`);
-    if (n < a) assert.ok(FEED.has(t), `c) weniger Reads nur bei Feed-Tabellen (${t})`);
   }
-  assert.equal(maNeu.reads.prescriptions || 0, maAlt.reads.prescriptions || 0, 'c) prescriptions unverändert');
-  // V6.F07: Podologie (Fixture) – „in Therapie“ nur im neuen Design weg; Alt unverändert.
-  if (maAlt.stand.therapie !== null) { assert.equal(maNeu.stand.therapie, false, 'c) Podologie neu ohne „in Therapie“'); assert.equal(maAlt.stand.therapie, true, 'c) Alt zeigt „in Therapie“'); }
+  assert.ok((maNeu.reads.prescriptions || 0) <= (maAlt.reads.prescriptions || 0), 'c) prescriptions nicht öfter');
+  // V6.F07: Podologie (Fixture) – „in Therapie“ im neuen Design weg; Alt zeigt dort inzwischen die Tageszentrale.
+  if (maAlt.stand.therapie !== null) { assert.equal(maNeu.stand.therapie, false, 'c) Podologie neu ohne „in Therapie“'); }
   // V6.F07: DOM-Folge = Telefon-Folge (Verordnungen vor Termine heute), für Inhaberin und Mitarbeiterin.
   for (const [n, l] of Object.entries({ neu, maNeu })) { const f = l.stand.kartenFolge; assert.ok(f.indexOf('px-k-vo') >= 0 && f.indexOf('px-k-vo') < f.indexOf('px-k-list') && f.indexOf('px-k-list') < f.indexOf('px-k-frei'), `V6.F07 ${n}: DOM-Folge ${f.join(',')}`); }
   // e)
   const klein = await lauf({ design: 'neu', rolle: 'owner', breite: 390 });
   assert.ok(klein.stand.ueberlauf <= 0, 'e) kein Dokument-Überlauf'); assert.equal(klein.stand.aussen, 0, 'e) Karte vollständig im Viewport');
-  assert.ok(klein.stand.karte ? klein.stand.kachel.length === 5 : (klein.stand.alles || /Verordnungsprüfung gerade nicht möglich/.test(klein.stand.voText || '')), 'e) fünf Kacheln, Alles im Plan oder Kompaktzeile');
+  assert.ok(klein.stand.karte ? klein.stand.kachel.length === 5 : (klein.stand.alles || /konnten gerade nicht geprüft werden/.test(klein.stand.voText || '')), 'e) fünf Kacheln, Alles im Plan oder Kompaktzeile');
   // f)
   for (const [n, l] of Object.entries({ neu, fehl, maNeu, klein })) { assert.deepEqual(l.fehler, [], `f) ${n}: 0 Seitenfehler`); assert.equal(l.writes, 0, `f) ${n}: 0 Schreibversuche`); }
   erg.ok = true; erg.kacheln = neu.stand.kachel.map(k => `${k.lbl}=${k.zahl}`); erg.ownerReads = neu.reads; erg.maReads = maNeu.reads; erg.maAltReads = maAlt.reads;

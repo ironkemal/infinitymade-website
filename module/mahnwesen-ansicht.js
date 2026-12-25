@@ -16,7 +16,7 @@
  * Abgleich ab, wird Mahnen nicht vorgeschlagen: Die Forderung kann schon bei der Kasse liegen (VKZ 03).
  */
 import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261225bt2';
+import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261225sa4';
 import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261214e1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
