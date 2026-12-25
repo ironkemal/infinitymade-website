@@ -26,11 +26,11 @@
   <link rel="stylesheet" href="dashboard.css?v=20261224bd1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225dk1" />
-  <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
-  <link rel="stylesheet" href="design/kalender.css?v=20261225dk1">
+  <link rel="stylesheet" href="design/shell.css?v=20261225zt1">
+  <link rel="stylesheet" href="design/kalender.css?v=20261225zt3">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261225dk3">
+  <link rel="stylesheet" href="design/seiten.css?v=20261225zt3">
   <link rel="stylesheet" href="design/leistungen.css?v=20261224px1">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261223kd1">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261223kd1">
   <link rel="stylesheet" href="geteilte-ansicht.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261224gp1">
+  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225zt1">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -486,7 +486,7 @@
           </div>
           <!-- Verordnungen als Tabelle: über „Mehr“ neben dem Titel (madde 14) -->
           <div id="patDetailTable" class="pat-tabelle" hidden>
-            <button type="button" id="patTableViewToggle" class="px-local-back">← Zurück zur Patientenliste</button>
+            <button type="button" id="patTableViewToggle" class="px-local-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Patientenliste</button>
             <div style="overflow-x:auto;">
               <table class="data-table" id="patRxTable">
                 <thead>
@@ -508,7 +508,7 @@
             <div id="patRxDetailPanel" hidden style="margin-top:12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;padding:18px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
                 <h3 id="patRxDetailName" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">—</h3>
-                <button type="button" id="patRxDetailClose" class="px-local-back">← Zurück</button>
+                <button type="button" id="patRxDetailClose" class="px-local-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
               </div>
               <div id="patRxDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">Laden…</div>
             </div>
@@ -812,7 +812,7 @@
           <div id="teamDetailView" hidden>
             <div class="emp-detail">
               <div class="emp-detail-header">
-                <button class="emp-detail-back btn-icon" id="empDetailBack" type="button" aria-label="Zurück zur Teamliste">←</button>
+                <button class="emp-detail-back btn-icon" id="empDetailBack" type="button" aria-label="Zurück zur Teamliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
                 <div class="emp-avatar" id="empDetailAvatar"></div>
                 <div class="emp-info">
                   <div class="emp-name" id="empDetailName"></div>
@@ -1210,13 +1210,13 @@
               <button class="btn-ghost" id="invvMailBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Per E-Mail senden</button>
               <button class="btn-ghost" id="invvEditBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Bearbeiten</button>
               <button class="btn-ghost" id="invvDmrzBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
-              <button class="btn-ghost" id="invvBackBtn">← Zurück zur Liste</button>
+              <button class="btn-ghost" id="invvBackBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Liste</button>
             </div>
           </div>
 
           <div id="invEditor" hidden>
             <div style="margin-bottom:12px;">
-              <button type="button" class="px-local-back" id="invEditorBackBtn">← Zurück zur Liste</button>
+              <button type="button" class="px-local-back" id="invEditorBackBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Liste</button>
             </div>
             <p class="preflight-check-item warning" role="status" id="invEditorPraxisHinweis" hidden></p>
             <div class="card" style="margin-bottom:16px;">
@@ -4062,7 +4062,7 @@
     <div class="modal modal-xl">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="modal-title" id="pdModalTitle">Patientendetails</span>
           <!-- Nur Podologie: Warn-Rozets der gültigen Anamnese (module/anamnese.js). NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
           <span id="pdRozetHost"></span>
@@ -4795,7 +4795,7 @@
     <div class="modal-header" style="position:sticky;top:0;z-index:1;background:var(--bg-card-solid,#1f2937);flex-direction:column;align-items:stretch;gap:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="bkActionModal" aria-label="Zurück zum Kalender">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="bkActionModal" aria-label="Zurück zum Kalender"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="bk-kopf"><span class="modal-title" id="bkKopfTitel">Termin-Aktionen</span><span class="bk-kopf-meta" id="bkKopfMeta"></span></span>
         </div>
         <button class="modal-close" data-modal="bkActionModal">✕</button>
@@ -5396,7 +5396,7 @@
     <div class="modal" style="max-width:760px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="arztDetailModal" aria-label="Zurück zur Ärzteliste">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="arztDetailModal" aria-label="Zurück zur Ärzteliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="modal-title" id="arztDetailTitel">Arzt</span>
         </div>
         <button class="modal-close" data-modal="arztDetailModal">✕</button>
@@ -5829,7 +5829,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225dk2"></script>
+  <script type="module" src="dashboard.js?v=20261225zt1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

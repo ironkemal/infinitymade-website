@@ -181,8 +181,6 @@
   [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-unter {
     font-size: 13px;
     color: var(--text-muted);
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--border);
   }
 
   /* Eckdaten als ruhige, sofort scanbare Info-Fläche. */
@@ -236,8 +234,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border-subtle);
   }
 
   [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-btn {

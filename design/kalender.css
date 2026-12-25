@@ -257,3 +257,12 @@
   [data-design="neu"] #panel-calendar :is(#calTodayBtn, .cal-view-nav, .cal-view-toggle, .my-booking-link) { margin-bottom: 8px; }
   [data-design="neu"] #panel-calendar > .panel-header { margin: 0 0 8px auto; }
 }
+
+/* V5.08 Woche: 28 px je halbe Stunde. Mit line-height 1 schnitt overflow die Unterlängen ab („pod. Beh. gr.“).
+   14 + 12 + 2 px Rand füllen die Karte genau; die Höhe des Rasters bleibt. */
+@media screen {
+  [data-design="neu"] #weekViewGrid .wv-booking-block { padding-block: 1px; line-height: 1; }
+  [data-design="neu"] #dayViewGrid .kb-zeile1 .kb-leistung { line-height: 14px; } /* gleiche Ursache im Tag */
+  [data-design="neu"] #weekViewGrid .wv-booking-name { flex: none; line-height: 14px; }
+  [data-design="neu"] #weekViewGrid .wv-booking-meta { flex: none; margin-top: 0; line-height: 12px; }
+}
