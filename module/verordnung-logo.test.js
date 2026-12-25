@@ -59,6 +59,9 @@ function beide(vo) {
   return { klaeren, browser, server };
 }
 
+/** Text der Leitsymptomatik-Meldung vom Server. @param {string} dg @param {string} leitsymptomatik */
+const lsText = (dg, leitsymptomatik) => beide(fall(dg, { leitsymptomatik })).server.warnings.find((/** @type {any} */ w) => w.code.startsWith('LS_')).msg;
+
 test('Daten: 14 Gruppen in Quelle, Datenbank-Migration, Server und Browser gleich', () => {
   const server = JSON.parse(lies('api-backend/ai/validators/diagnosegruppen.json')).logo;
   const quelle = JSON.parse(lies('tools/daten-seiten/daten/diagnosegruppen-geprueft.json')).gruppen
@@ -84,6 +87,7 @@ for (const [dg, [max, ls]] of Object.entries(SOLL)) {
     assert.deepEqual(beide(fall(dg, { anzahl: max + 1 })).klaeren, ['UEBER_HOECHSTMENGE']);
     assert.deepEqual(beide(fall(dg, { leitsymptomatik: 'c' })).klaeren, ls.includes('c') ? [] : ['LS_UNBEKANNT']);
     assert.deepEqual(beide(fall(dg, { leitsymptomatik: '' })).klaeren, ['LS_FEHLT']);
+    for (const leitsymptomatik of ls.includes('c') ? [''] : ['', 'c']) assert.match(lsText(dg, leitsymptomatik), /Eine neue Arztunterschrift ist nicht nötig/);
     assert.deepEqual(beide(fall(dg, { leitsymptomatik: '', leitsymptomatikFreitext: 'spricht im Störschall undeutlich' })).klaeren, []);
   });
 }

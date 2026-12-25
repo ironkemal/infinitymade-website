@@ -490,7 +490,7 @@ test('Ergo-Import: d/x ohne Freitext wird gespeichert, bleibt aber Entwurf mit p
   }
   const freitext = importiere('Greifen fällt schwer');
   assert.equal(freitext.gespeichert, null);
-  assert.match(freitext.zeile.entwurfGrund, /Keine Leitsymptomatik/);
+  assert.match(freitext.zeile.entwurfGrund, /Leitsymptomatik fehlt.*Eine neue Arztunterschrift ist nicht nötig/);
 });
 
 test('Schiene und Analyse zählen nicht zu den vorrangigen Einheiten', () => {

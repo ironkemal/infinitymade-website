@@ -577,6 +577,9 @@ export function pruefeKatalog(dg, gruppe, angaben) {
   const notiere = (/** @type {string} */ code, /** @type {string} */ msg, /** @type {string} */ field) =>
     hinweise.push({ code, msg, field });
   const AENDERN = 'Bitte von der Arztpraxis mit Unterschrift und Datum ändern lassen.';
+  // Leitsymptomatik: Die Praxis trägt nach Absprache selbst nach (Anlage 3a Logo Buchst. l, FAK Ergo Buchst. l).
+  const LS_SELBST = (/** @type {string} */ was) => `Bitte mit der Arztpraxis abstimmen und selbst auf der Verordnung ${was}, `
+    + 'mit Ihrer Unterschrift und Datum daneben. Eine neue Arztunterschrift ist nicht nötig.';
 
   const items = Array.isArray(angaben.heilmittelItems) ? angaben.heilmittelItems.filter(Boolean) : [];
   const zeilen = heilmittelZeilen(angaben);
@@ -671,13 +674,13 @@ export function pruefeKatalog(dg, gruppe, angaben) {
         warne('LS_FEHLT',
           (angekreuzt.includes('d')
             ? 'Patientenindividuelle Leitsymptomatik (Feld d) ohne Text.'
-            : 'Keine Leitsymptomatik angegeben.')
-            + ' Bitte von der Arztpraxis mit Unterschrift und Datum ergänzen lassen.',
+            : 'Leitsymptomatik fehlt.')
+            + ` ${LS_SELBST('nachtragen')}`,
           'leitsymptomatik');
       }
     } else if (fremd.length) {
       warne('LS_UNBEKANNT',
-        `${dg} kennt nur die Leitsymptomatik ${leitsymptome.map(l => `${l})`).join(', ')}; ${fremd.map(l => `${l})`).join(', ')} gibt es hier nicht. ${AENDERN}`,
+        `Leitsymptomatik ${fremd.map(l => `${l})`).join(', ')} passt nicht zur Diagnosegruppe ${dg} (möglich: ${leitsymptome.map(l => `${l})`).join(', ')}). ${LS_SELBST('berichtigen')}`,
         'leitsymptomatik');
     }
   }
