@@ -411,7 +411,7 @@ function merkerGesetzt() {
 function hintergrundInert(an) {
   const overlay = $('kioskOverlay');
   // Topbar steht unter #app (nicht body > header) — P1 canli-test 30.09.2026: Tab erreichte „Abmelden".
-  document.querySelectorAll('#app > header.topbar, .dashboard-layout').forEach(el => {
+  document.querySelectorAll('#app > header.topbar, .dashboard-layout, .px-mobil-leiste').forEach(el => {
     if (overlay && el.contains(overlay)) return;   // nie das Overlay selbst sperren
     el.inert = an;
   });

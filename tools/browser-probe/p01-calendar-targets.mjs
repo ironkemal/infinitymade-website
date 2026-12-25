@@ -38,7 +38,13 @@ try {
       await page.waitForSelector('#sidebarNav .sidebar-item', { state: 'attached' }); await page.waitForFunction(() => { const a = document.getElementById('app'); return a && a.style.display !== 'none'; });
       await wechsle(page, 'calendar');
       await page.waitForTimeout(300);
-      if (variant === 'neu') {
+      if (variant === 'neu' && width === 390) {   // Telefon: eigene Kopfzeile (module/kalender-mobil.js)
+        const targets = await page.locator('.px-kal button:visible').evaluateAll(l => l.map(e => ({ id: e.className || e.dataset.tag, width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height })));
+        assert.ok(targets.length >= 10 && targets.every(t => t.width >= 44 && t.height >= 44), JSON.stringify(targets));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'viewport overflow');
+        await page.screenshot({ path: `${out}/${width}-${theme}.png`, animations: 'disabled' });
+        results.push({ width, theme, targets });
+      } else if (variant === 'neu') {
         const targets = await page.locator('#panel-calendar :is(#dayViewPrev, #dayViewNext, #calTodayBtn, #myBookingCopy, #calAddLeaveBtn, #calAddBookingBtn, .cal-view-btn, .cal-emp-chip)').evaluateAll(elements => elements.filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => ({ id: e.id || e.className, width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height })));
         for (const id of ['dayViewPrev', 'dayViewNext', 'calTodayBtn', 'myBookingCopy', 'calAddLeaveBtn', 'calAddBookingBtn']) assert.ok(targets.some(t => t.id === id), `missing ${id}`);
         assert.ok(targets.filter(t => t.id.includes('cal-view-btn')).length === 3, 'three view controls');

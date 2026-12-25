@@ -9,13 +9,13 @@ const oeffne = async (o) => { const n = await oeffneDashboard(browser, { basis: 
 const aktiv = (p) => p.evaluate(() => document.querySelector('.panel.active')?.id);
 const lage = (p) => p.evaluate(() => {
   const l = document.getElementById('abrechnungReiter'), r = l.getBoundingClientRect(), panel = document.querySelector('.panel.active').getBoundingClientRect();
-  return { ueber: document.documentElement.scrollWidth - innerWidth, klein: [...l.children].filter((b) => b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().right > innerWidth + 1).length,
+  return { ueber: document.documentElement.scrollWidth - innerWidth, klein: [...l.children].filter((b) => b.getBoundingClientRect().height < 44 || (getComputedStyle(l).overflowX !== 'auto' && b.getBoundingClientRect().right > innerWidth + 1)).length,
     ueberlappt: panel.top < r.bottom - 1, sichtbar: l.offsetParent !== null, jetzt: l.querySelector('[aria-current]')?.dataset.reiter };
 });
 try {
   for (const o of [{ design: 'neu' }, { design: 'alt', theme: 'dunkel' }, { design: 'neu', breite: 820 }, { design: 'neu', breite: 390 }, { design: 'alt', breite: 390 }]) {
     const n = await oeffne(o); const p = n.page; const name = `${o.design}-${o.breite || 1440}`;
-    if ((o.breite || 1440) < 1025) { await p.locator('#hamburger').click(); await ruhe(p, 400); }
+    if ((o.breite || 1440) < 1025) { await p.locator('#hamburger:visible, #pxMobilMenue:visible').click(); await ruhe(p, 400); }
     assert.equal(await p.locator('#sidebarNav [data-group-id="abrechnung"]').count(), 0, `${name}: keine zweite Gruppe`);
     const eintrag = p.locator('#sidebarNav [data-panel="abrechnung-start"]');
     await eintrag.click(); await ruhe(p, 500);

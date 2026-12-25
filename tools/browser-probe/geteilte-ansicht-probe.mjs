@@ -75,7 +75,7 @@ async function anfragenHandy(page) {
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [true, false]);
   await page.locator('#anfragenList .ga-e').nth(1).click();
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [false, true]);
-  await page.locator('#anfragenDetail [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [true, false]);
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset.gaId === document.querySelector('#anfragenList .ga-e[aria-current="true"]')?.getAttribute('data-ga-id')), true);
   ok('Handy: erst Liste, nach dem Tippen die Person, zurück mit Fokus auf der Zeile');
@@ -199,8 +199,8 @@ async function mahnwesenRechnung(page) {
   await page.waitForFunction(() => [...document.querySelectorAll('.modal, dialog, [role="dialog"]')].some((m) => /INV-2026-r1/.test(m.textContent || '')));
   assert.ok(zahlungen.some((z) => z.endsWith('/rechnungen/r1/zahlungen')), 'Zahlung über den vorhandenen Rechnungsweg');
   await page.keyboard.press('Escape');
-  const zurueck = box.locator('[data-ga-zurueck]');
-  if (await zurueck.isVisible()) await zurueck.click();   // Handy: Die Liste liegt hinter der Person
+  const zurueck = page.locator('.px-mobil-leiste').isVisible().then((m) => (m ? page.locator('#pxGlobalBackBtn') : box.locator('[data-ga-zurueck]')));
+  if (await (await zurueck).isVisible()) await (await zurueck).click();   // Handy: Die Liste liegt hinter der Person
   await page.locator('#mwGeteilt .ga-e', { hasText: 'Kim Privat' }).click();
   assert.match(await box.innerText(), /die gesetzliche Vertretung \(Patient ist unter 18\)/);
   ok('Mahnwesen: überfällige Privatrechnung mahnen und kassieren, Hinweis bei Minderjährigen');
@@ -368,7 +368,7 @@ async function verordnungenHandy(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'kein seitliches Scrollen');
   await page.locator('#pxGlobalBackBtn').click();
   await page.locator('#vordKurz h2').waitFor();
-  await page.locator('#vordKurz [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.equal(await page.locator('#vordTbody').isVisible(), true);
   ok('Handy: Liste, Kurzansicht, ganze Verordnung und derselbe Weg zurück');
 }

@@ -283658,8 +283658,8 @@
    "lang": "js",
    "file": "module/mobil-shell.js",
    "start": 70,
-   "end": 232,
-   "lines": 163,
+   "end": 234,
+   "lines": 165,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -284179,8 +284179,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/mobil-shell.js",
-   "start": 220,
-   "end": 220,
+   "start": 222,
+   "end": 222,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -573909,7 +573909,7 @@
    "name": "plane",
    "orte": [
     "module/kalender-mobil.js:174",
-    "module/mobil-shell.js:220",
+    "module/mobil-shell.js:222",
     "module/mobil-zurueck.js:68"
    ],
    "aynalar": []

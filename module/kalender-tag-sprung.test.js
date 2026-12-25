@@ -17,6 +17,6 @@ test('jeder oeffneKalenderTag wartet auf switchPanel, bevor er die Tagesansicht 
   }
 });
 
-test('switchPanel setzt beim Öffnen des Kalenders die Woche (Pflichtpunkt 1)', () => {
-  assert.match(src, /setCalendarView\('week'\); \/\/ Pflichtpunkt 1/);
+test('switchPanel setzt beim Öffnen des Kalenders die Woche (Pflichtpunkt 1), nur am Telefon den Tag', () => {
+  assert.match(src, /dataset\.pxMobil === 'telefon'\) setCalendarView\('day'\); else setCalendarView\('week'\); \/\/ Pflichtpunkt 1/);
 });

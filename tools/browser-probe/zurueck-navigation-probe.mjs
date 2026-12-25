@@ -38,13 +38,17 @@ try {
     try {
       await ruhe(page, 400);
       const backBtn = page.locator('#pxGlobalBackBtn');
-      if (!(await backBtn.isVisible())) befunde.push(`${label}: #pxGlobalBackBtn nicht sichtbar`);
+      const telefon = cfg.breite === 390 && cfg.design === 'neu';   // oberste Ebene ohne Pfeil, dort führt die Leiste unten
+      if ((await backBtn.isVisible()) === telefon) befunde.push(`${label}: #pxGlobalBackBtn auf der Startseite ${telefon ? 'sichtbar' : 'nicht sichtbar'}`);
       if (!(await backBtn.isDisabled())) befunde.push(`${label}: #pxGlobalBackBtn auf Startseite nicht deaktiviert`);
 
+      if (telefon) { await wechsle(page, 'settings'); await ruhe(page, 200); }
       const box = await backBtn.boundingBox();
       if (cfg.breite === 390 && (!box || box.width < 44 || box.height < 44)) {
         befunde.push(`${label}: Mobil-Touchziel zu klein (${Math.round(box?.width || 0)}x${Math.round(box?.height || 0)})`);
       }
+
+      if (telefon) { await backBtn.click(); await ruhe(page, 300); }
 
       const ueberlauf = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (ueberlauf > 1) befunde.push(`${label}: Horizontaler Überlauf ${ueberlauf}px`);
@@ -84,7 +88,8 @@ try {
         if (d) d.style.display = 'flex';
       });
       await ruhe(page, 150);
-      await backBtn.click();
+      // Telefon: „Patienten“ ist oberste Ebene, der Pfeil im Kopf fehlt dort; das Terminblatt hat seinen eigenen.
+      if (cfg.breite === 390) await page.locator('[data-px-back-modal="bkActionModal"]').click(); else await backBtn.click();
       await ruhe(page, 200);
       const drawerOffen = await page.evaluate(() => getComputedStyle(document.getElementById('bkActionModal')).display !== 'none');
       if (drawerOffen) befunde.push(`${label}: Topbar-Zurück schloss bkActionModal nicht`);
@@ -99,7 +104,7 @@ try {
       const panel1 = await page.evaluate(() => document.querySelector('.panel.active')?.id);
       if (panel1 !== 'panel-kunden') befunde.push(`${label}: Zurück von Einstellungen landete auf ${panel1} statt panel-kunden`);
 
-      await backBtn.click();
+      if (cfg.breite === 390) await page.locator('[data-ziel="overview"]').click(); else await backBtn.click();
       await ruhe(page, 350);
       const panel2 = await page.evaluate(() => document.querySelector('.panel.active')?.id);
       if (panel2 !== 'panel-overview') befunde.push(`${label}: Zurück von Patienten landete auf ${panel2} statt panel-overview`);

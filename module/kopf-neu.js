@@ -52,16 +52,21 @@ function lage() {
   };
 }
 
-function fuellen({ menue, eintrag }) {
+/** Erlaubte Einträge samt Handlung — eine Liste für das Menü oben und das „+“ der Handy-Leiste (module/mobil-shell.js). */
+export function neuAktionen() {
   const l = lage();
-  const aktion = {
-    termin: () => eintrag('Termin', SYMBOL.termin, () => l.oeffneTermin(null)),
-    patient: () => eintrag('Patient', SYMBOL.patient, () => l.leadKnopf.click()),
-    verordnung: () => eintrag('Verordnung', SYMBOL.verordnung, () => l.oeffneVerordnung(null, null)),
-    rechnung: () => eintrag('Rechnung schreiben', SYMBOL.rechnung, async () => { await window.switchPanel?.('rechnungen'); if (document.getElementById('panel-rechnungen')?.classList.contains('active')) l.rechnungKnopf.click(); }),
-    scannen: () => eintrag('Rezept scannen', SYMBOL.scannen, () => document.getElementById('rezeptScanBtn')?.click()),
+  const alle = {
+    termin: { text: 'Termin', symbol: SYMBOL.termin, tun: () => l.oeffneTermin(null) },
+    patient: { text: 'Patient', symbol: SYMBOL.patient, tun: () => l.leadKnopf.click() },
+    verordnung: { text: 'Verordnung', symbol: SYMBOL.verordnung, tun: () => l.oeffneVerordnung(null, null) },
+    rechnung: { text: 'Rechnung schreiben', symbol: SYMBOL.rechnung, tun: async () => { await window.switchPanel?.('rechnungen'); if (document.getElementById('panel-rechnungen')?.classList.contains('active')) l.rechnungKnopf.click(); } },
+    scannen: { text: 'Rezept scannen', symbol: SYMBOL.scannen, tun: () => document.getElementById('rezeptScanBtn')?.click() },
   };
-  for (const id of neuEintraege(l)) menue.appendChild(aktion[id]());
+  return neuEintraege(l).map((id) => ({ id, ...alle[id] }));
+}
+
+function fuellen({ menue, eintrag }) {
+  for (const a of neuAktionen()) menue.appendChild(eintrag(a.text, a.symbol, a.tun));
 }
 
 let fertig = false;

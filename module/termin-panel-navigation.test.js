@@ -19,6 +19,7 @@ function harness({ denied = false } = {}) {
     showToast() {}, getSidebarItems: () => [], moveBooking: null,
     notizenController: { invalidate() {} }, panelVerlauf: { merkePanel() {} }, activePanel: 'calendar', bkActionTimer: 123,
     document: {
+      documentElement: { dataset: {} },
       querySelectorAll: () => [],
       getElementById: id => id === 'bkActionModal' ? modal : id === 'mainArea' ? { style: { removeProperty: name => padding.delete(name) } } : { classList: { add() {} } },
     },

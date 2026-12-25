@@ -5,12 +5,15 @@
  */
 import { verdrahteFlyout, kopfRollen, schliesseFlyout } from './leiste-flyout.js?v=20261110p01shell3';
 import { verdrahteProfil, profilAuffrischen } from './kopf-profil.js?v=20261110p01shell3';
-import { verdrahteNeu } from './kopf-neu.js?v=20261225sa3';
-import { verdrahteSchublade } from './schublade-neu.js?v=20261113v212b';
+import { verdrahteNeu } from './kopf-neu.js?v=20261225mo1';
+import { verdrahteSchublade } from './schublade-neu.js?v=20261225mo1';
 import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261225sa4';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
+import { montiereMobil } from './mobil-shell.js?v=20261225mo1';
+import { montiereKalenderMobil } from './kalender-mobil.js?v=20261225mo1';
+import { wacheNeueVersion } from './neue-version.js?v=20261225mo1';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
 /** @type {Record<string, string>} */
@@ -76,6 +79,10 @@ export function montiereShellansicht(k) {
   const neu = verdrahteNeu(aktiv);
   const schublade = verdrahteSchublade(aktiv);
   const suche = montierePatientensuche(k.suche, aktiv);
+  // Telefon und Tablet hochkant: Leiste unten, eigener Kalenderkopf (Kemal 25.12.2026).
+  const kalenderMobil = k.kalender ? montiereKalenderMobil(k.kalender, { uid, rolle }) : null;
+  const mobil = montiereMobil({ aktiv, name: () => k.name?.() || '', verlassenErlaubt: k.verlassenErlaubt, nachWechsel: () => kalenderMobil?.aktualisieren() });
+  wacheNeueVersion({ gesperrt: () => gesperrt || !!document.querySelector('#kioskOverlay:not([hidden])')?.getClientRects().length, verlassenErlaubt: k.verlassenErlaubt });
   // Einstellungen nutzt module/einstellungen-nav.js (design/praxis-seiten.css) — keine doppelte px-abschnitte-Leiste.
   const abschnitte = [];
   const widgets = [marke, einklappen, profil?.wrap, neu?.wrap].filter(Boolean);
@@ -119,6 +126,7 @@ export function montiereShellansicht(k) {
     const panel = document.querySelector('.panel.active')?.id.replace(/^panel-/, '');
     if (an && /^[a-z0-9-]{1,40}$/.test(panel || '')) html.dataset.pxPanel = panel;
     else delete html.dataset.pxPanel;
+    mobil?.aktualisieren(); kalenderMobil?.aktualisieren();
   }
   const designObserver = new MutationObserver(aktualisieren);
   designObserver.observe(html, { attributes: true, attributeFilter: ['data-design'] });
