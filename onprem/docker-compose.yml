@@ -553,6 +553,8 @@ services:
       # A5 Kill-Switch (O-265): '1' schaltet automatische Eingangsbestaetigungen
       # global aus (DB-Schalter praxis_mailversand.eingangsbestaetigung_aktiv ist ohnehin Default false).
       MAIL_EINGANGSBESTAETIGUNG_AUS: ${MAIL_EINGANGSBESTAETIGUNG_AUS:-}
+      # Notschalter Aussehen (O-245): '1' zeigt allen in der Praxis wieder die bisherige Oberflaeche.
+      DESIGN_NEU_AUS: ${DESIGN_NEU_AUS:-}
 
       # KI — K4/K-20: AI_MODE=jeton holt einen Kurzzeit-Jeton vom Zentrum und geht
       # direkt zu Azure; Inhalte laufen nicht ueber das Zentrum (K6). AI_MODE=aus

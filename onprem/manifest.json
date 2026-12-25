@@ -1,8 +1,8 @@
 {
   "surum": "0.7.1",
   "dateien": [
-    { "yol": "docker-compose.yml", "sha256": "41c05eb5267d04a57d5b760135e03a3995e36ffb987dcbd351bde0e5d28d2141" },
-    { "yol": ".env.template", "sha256": "939a66346b3b8223853599164950c2c883e42070b038fdeb847bbfabdce3abdb" },
+    { "yol": "docker-compose.yml", "sha256": "9a5afdef444c54aae437cb7dbb47eb3d22ebbd4fd6d3873cf8524df1d46bac3b" },
+    { "yol": ".env.template", "sha256": "91b2831984db13ff508d668ea75b392204086adc0a985671a283ecba81ef74f3" },
     { "yol": "install.sh", "sha256": "e7bfd197c76712da59d46825bc3707a9eba35dd3b06555a2201eda7881a286cd" },
     { "yol": "update.sh", "sha256": "c20e77024f7bfdc2b7bae74103b148f9af7f8dfc11691f323810027c1c003442" },
     { "yol": "lib-health.sh", "sha256": "0a46c9a46352c564e35d0d801bd18bec6c55a05997a3f01ceffc83ae21e42db9" },

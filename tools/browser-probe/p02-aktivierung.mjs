@@ -1,5 +1,5 @@
 /** P02 Aktivierungsvertrag (A01–A03, A08–A11, A13, A20): entirely synthetic; fences before page creation.
- *  Läuft ohne designVorschau (= wie SaaS/Box), nur die Server-Entscheidung zählt. */
+ *  Läuft ohne designVorschau (= wie SaaS/Box), Neu ist Standard (25.12.2026), nur neu:false oder ?design=alt heißt Alt. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { starteServer, starteBrowser, WURZEL } from '../redesign-harness.mjs';
@@ -49,7 +49,7 @@ async function fall(name, { query = '', speicher = null, vorschau = false, antwo
 }
 const json = (neu) => (route) => route.fulfill({ json: { neu } });
 try {
-  // A01/A02: nicht freigegeben, ?design=neu und gespeichertes Neu → Alt, Anwendung läuft
+  // A01/A02: Notschalter (neu:false) gewinnt auch gegen ?design=neu und gespeichertes Neu → Alt, Anwendung läuft
   let r = await fall('A02-nicht-freigegeben', { query: '?design=neu', antwort: json(false) });
   assert.deepEqual([r.design, r.marken, r.shell], [null, 0, null]);
   r = await fall('A02-gespeichert-neu', { speicher: 'neu', antwort: json(false) });
@@ -59,10 +59,10 @@ try {
   assert.deepEqual([r.design, r.marken, r.shell], ['neu', 1, 'v2']);
   assert.equal(r.log.entscheidungen.length, 1); assert.match(r.log.auth[0], /^Bearer .+/);
   assert.ok(r.log.urls.every(u => !/token|tenant|role/i.test(new URL(u).search)), 'keine Parameter in URL');
-  // A08: 500, 403, ungültiges JSON, falscher Typ → Alt
-  for (const [n, a] of [['500', route => route.fulfill({ status: 500, json: { neu: true } })], ['403', route => route.fulfill({ status: 403, json: { neu: true } })],
-    ['json', route => route.fulfill({ status: 200, body: 'kaputt{', contentType: 'application/json' })], ['typ', route => route.fulfill({ json: { neu: 'true' } })], ['abbruch', route => route.abort()]]) {
-    r = await fall('A08-' + n, { antwort: a }); assert.deepEqual([r.design, r.marken], [null, 0], n);
+  // A08: 500, 403, ungültiges JSON, falscher Typ, Abbruch = keine Antwort → Neu bleibt
+  for (const [n, a] of [['500', route => route.fulfill({ status: 500, json: { neu: false } })], ['403', route => route.fulfill({ status: 403, json: { neu: false } })],
+    ['json', route => route.fulfill({ status: 200, body: 'kaputt{', contentType: 'application/json' })], ['typ', route => route.fulfill({ json: { neu: 'false' } })], ['abbruch', route => route.abort()]]) {
+    r = await fall('A08-' + n, { antwort: a }); assert.deepEqual([r.design, r.marken, r.shell], ['neu', 1, 'v2'], n);
   }
   // A10: freigegeben, aber ausdrücklich Alt → Alt, gespeichertes Neu wird nicht erzwungen
   r = await fall('A10-alt-gewaehlt', { query: '?design=alt', speicher: 'neu', antwort: json(true) });
@@ -73,7 +73,7 @@ try {
   r = await fall('A18-vorschau-ohne-wunsch', { vorschau: true, antwort: json(false) });
   assert.equal(r.design, null);
 
-  // A09: localStorage wirft → kein Absturz; Freigabe nur vom Server, Wunsch aus Query reicht nicht
+  // A09: localStorage wirft → kein Absturz; Notschalter gilt trotzdem
   r = await fall('A09-storage-defekt-freigegeben', { speicherDefekt: true, antwort: json(true) });
   assert.deepEqual([r.design, r.marken], ['neu', 1]);
   r = await fall('A09-storage-defekt-query', { query: '?design=neu', speicherDefekt: true, antwort: json(false) });

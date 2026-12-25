@@ -30,7 +30,7 @@ const MESSEN = ({ panel, gewollt }) => {
       const st = getComputedStyle(q);
       if (st.overflowX === 'visible' || st.display === 'contents') continue;   // contents hat keine eigene Fläche
       const k = q.getBoundingClientRect(), name = q.id || String(q.className).slice(0, 40);
-      if (re.test(name)) break;
+      if (re.test(name) && !name.includes('arzt-register')) break;   // Ärzteliste wird schmal zu Blöcken, dort ist nichts gewollt
       if (r.right > k.right + 2) { funde.add(`abgeschnitten: ${(el.id || el.innerText || el.type || '').trim().slice(0, 40)} ragt ${Math.round(r.right - k.right)} px aus ${name}`); break; }
     }
   }

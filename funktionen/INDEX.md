@@ -3,7 +3,7 @@
 > Üretim: 2026-12-25 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**8400 fonksiyon** (8260 JS · 113 bash · 27 ps1) · 990 dosya · 41 sidebar modülü
+**8399 fonksiyon** (8259 JS · 113 bash · 27 ps1) · 990 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -714,8 +714,8 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `zeige` — module/anamnese.js:801 · module/anfragen-auto-annahme.js:41 · module/app-installieren.js:67 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/mail-entwurf.js:72 · module/plan-anfrage.js:162 · module/termin-konflikte.js:47 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:160
 - `cleanup` — dashboard.js:5644 · dashboard.js:5732 · dashboard.js:15150 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:564 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
 - `datumDe` — api-backend/lib/mail-entwurf.js:29 · api-backend/lib/system-mails.js:62 · module/ausfall-melden.js:73 · module/datum.js:78 · module/ehemalige-mitarbeiter.js:29 · module/kopf-dokumente.js:36 · module/paket-abo.js:16 · module/standort-plan.js:394 · tools/blog/render.mjs:35
-- `liste` — api-backend/routes/design.js:21 · ops/ekip-ajan.js:179 · tools/browser-probe/v805-fingerziele.mjs:29 · tools/pruefstand-zitate.mjs:130 · tools/quellen-waechter.mjs:227 · tools/redesign-geometrie.mjs:25 · tools/redesign-shots.mjs:34 · tools/redesign-smoke.mjs:34 · tools/redesign-zustaende.mjs:27
 - `schluessel` — api-backend/ai/diktat-fachwoerter.js:41 · api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/anfrage-bearbeiten.js:242 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128
+- `zahl` — api-backend/lib/datev.js:400 · module/frequenz-pruefung.js:150 · module/rechnung-summen.js:14 · module/rezept-abgleich.js:77 · module/rezept-in-maske.js:271 · module/startseite-darstellung.js:168 · module/startseite-geld.js:18 · ops/ekip-ajan.js:93 · ops/ekip.js:122
 
 ## Shell (onprem/)
 

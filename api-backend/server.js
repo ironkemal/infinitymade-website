@@ -708,7 +708,7 @@ app.use('/api', dsgvoRouter);
 app.use('/api', praxisExportRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));
-// Redesign-Pilot (Phase 2, onprem O-245): Freischaltung nur SaaS per Env, Box bleibt Alt.
+// Neues Design: Standard für alle, SaaS und Box (onprem O-245). Notschalter: DESIGN_NEU_AUS=1.
 app.use('/api', createDesignRouter());
 // Therapiebericht versenden (Mail verschlüsselt / Fax / Druck) — legal-de + onprem O-216, 22.10.2026.
 app.use('/api', createDokumentMailRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));

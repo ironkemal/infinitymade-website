@@ -382,7 +382,7 @@ export function renderArztRegister(containerId, suche = '') {
   }
 
   host.innerHTML = `
-    <div class="table-wrap">
+    <div class="table-wrap arzt-register-wrap">
       <table class="data-table arzt-register-table">
         <thead>
           <tr>
@@ -400,9 +400,9 @@ export function renderArztRegister(containerId, suche = '') {
                 title="Zuweisungen dieses Arztes ansehen">
               <td><strong>${esc(a.nachname || a.arzt_name)}</strong></td>
               <td>${esc(a.vorname) || '<span class="text-muted">—</span>'}</td>
-              <td class="mono">${esc(a.lanr) || '<span class="text-muted">—</span>'}</td>
-              <td class="mono">${esc(a.bsnr) || '<span class="text-muted">—</span>'}</td>
-              <td>${esc(a.fachrichtung) || '<span class="text-muted">—</span>'}</td>
+              <td class="mono" data-feld="Arzt-Nr.">${esc(a.lanr) || '<span class="text-muted">—</span>'}</td>
+              <td class="mono" data-feld="Betriebs-Nr.">${esc(a.bsnr) || '<span class="text-muted">—</span>'}</td>
+              <td data-feld="Fachgebiet">${esc(a.fachrichtung) || '<span class="text-muted">—</span>'}</td>
               <td class="arzt-zeile-aktionen">
                 <button class="btn-outline" data-arzt-edit="${esc(a.id)}">Bearbeiten</button>
                 <button class="btn-danger" data-arzt-del="${esc(a.id)}">Löschen</button>

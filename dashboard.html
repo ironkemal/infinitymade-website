@@ -5,9 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Theme: apply saved dark mode before paint to avoid flash of light theme.
-       Design-Wunsch (Redesign Phase 2): ?design=neu/alt und localStorage px-design sind nur ein unverbindlicher
-       WUNSCH (window.__pxDesignWunsch). data-design="neu" setzt erst module/design-entscheidung.js in init(),
-       nach Anmeldung: lokale Vorschau (dev_server) oder Server-Freigabe. Fehler = Alt. praxura-design.css wirkt nur unter dem Attribut. -->
+       Design: Neu ist Standard für alle (25.12.2026). ?design=alt ist der Rückfall je Aufruf, DESIGN_NEU_AUS
+       auf dem Server der Notschalter. data-design="neu" setzt module/design-entscheidung.js in init().
+       praxura-design.css wirkt nur unter dem Attribut. -->
   <script>(function(){var h=document.documentElement;try{if(localStorage.getItem('im-theme')==='dark'){h.setAttribute('data-theme','dark');}}catch(e){}var d=null;try{d=new URLSearchParams(location.search).get('design');}catch(e){}var w=null;try{if(d==='neu'){localStorage.setItem('px-design','neu');w='neu';}else if(d==='alt'){localStorage.removeItem('px-design');w='alt';}else if(localStorage.getItem('px-design')==='neu'){w='neu';}}catch(e){if(d==='neu'||d==='alt'){w=d;}}window.__pxDesignWunsch=w;})();</script>
   <!-- Sentry error tracking (loader + custom init with PII scrub) -->
   <script src="/sentry-init.js?v=20261201m1"></script>
@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225sa4" />
+  <link rel="stylesheet" href="dashboard.css?v=20261225nd2" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="design/seiten.css?v=20261225sa1">
   <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261223kd1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261225nd2">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261225bt3">
@@ -5828,7 +5828,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225mr1"></script>
+  <script type="module" src="dashboard.js?v=20261225nd2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

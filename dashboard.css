@@ -7664,6 +7664,39 @@ textarea:focus-visible,
   white-space: nowrap;
   text-align: right;
 }
+/* Zu wenig Platz (Telefon, schmale Spalte in den Einstellungen): jeder Arzt wird ein Block,
+   damit Bearbeiten und Löschen ohne Wischen erreichbar sind. Maß ist die Liste, nicht das Fenster. */
+.arzt-register-wrap { container-type: inline-size; }
+@container (max-width: 860px) {
+  .arzt-register-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arzt-register-table,
+  .arzt-register-table tbody { display: block; width: 100%; min-width: 0; }
+  .arzt-register-table tbody tr.arzt-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .arzt-register-table tbody tr.arzt-zeile:last-child { border-bottom: 0; }
+  .arzt-register-table tbody tr.arzt-zeile > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .arzt-register-table tbody tr.arzt-zeile > td[data-feld] { flex: 1 1 100%; font-size: 13px; }
+  .arzt-register-table tbody tr.arzt-zeile > td[data-feld]::before { content: attr(data-feld) ": "; color: var(--text-muted); }
+  .arzt-register-table tbody tr.arzt-zeile > td.arzt-zeile-aktionen {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .arzt-register-table td.arzt-zeile-aktionen > button { flex: 0 1 180px; min-height: 44px; }
+}
 
 .arzt-detail-summe {
   margin: 0 0 14px;

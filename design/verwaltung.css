@@ -26,6 +26,9 @@
   [data-design="neu"] #panel-doctors :is(.table, .data-table) td {
     height: 60px;
   }
+  @container (max-width: 860px) {
+    [data-design="neu"] #panel-doctors .arzt-register-table td { height: auto; }
+  }
   [data-design="neu"] #panel-team .employee-list {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 24px;

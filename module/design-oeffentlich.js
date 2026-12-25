@@ -1,11 +1,9 @@
 /**
- * design-oeffentlich.js — Neu-Design auf öffentlichen Seiten (Redesign Phase 8, nur Vorschau).
+ * design-oeffentlich.js — Neu-Design auf öffentlichen Seiten (Redesign Phase 8).
  *
- * Login, Onboarding, Buchung und Terminanfrage haben keine Anmeldung und damit keinen Mandanten für die
- * Server-Entscheidung (module/design-entscheidung.js). Deshalb gilt hier nur der lokale Vorschaumodus:
- * `data-design="neu"` wird gesetzt, wenn /api/config `designVorschau:true` liefert (nur dev_server.cjs)
- * UND der Wunsch „neu“ (?design=neu oder gespeichert) vorliegt. SaaS und Box: Feld fehlt → Alt, immer.
- * Ein öffentlicher Schalter für den Livebetrieb ist bewusst nicht gebaut (offene Produktentscheidung).
+ * Login, Onboarding, Buchung und Terminanfrage haben keine Anmeldung und damit keine Server-Entscheidung
+ * (module/design-entscheidung.js). Neu ist hier seit 26.11.2026 Standard, SaaS und Box; `?design=alt` ist
+ * der Rückfall je Aufruf (design-oeffentlich-logik.js).
  */
 import { DESIGN_VORSCHAU } from '../supabase-config.js';
 import { wendeAn } from './design-oeffentlich-logik.js';
