@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import { createMailRateLimiter } from '../api/_lib/mail-rate-limit.js';
 import { escHtml } from '../api/_lib/mail-html.js';
@@ -85,6 +86,15 @@ test('Kontakt und Demo: erfolgreiche Fake-Anfragen, danach 429 ohne SMTP/DB/Goog
     await contact(/** @type {any} */ ({ method: 'POST', headers: {}, socket: { remoteAddress: '192.0.2.31' }, body: contactBody }), /** @type {any} */ (res));
     assert.equal(res.statusCode, 200);
   }
+  // Vormerkung (vorregistrierung.html): genau die Felder, die das Formular sendet; Nachricht und Praxis sind freiwillig.
+  const vormerkung = async (/** @type {any} */ body) => { const res = response(); await contact(/** @type {any} */ ({ method: 'POST', headers: {}, socket: { remoteAddress: '192.0.2.33' }, body }), /** @type {any} */ (res)); return res.statusCode; };
+  const formular = readFileSync(new URL('../vorregistrierung.html', import.meta.url), 'utf8');
+  for (const feld of ["art: 'vormerkung'", 'name: name', 'email: email', 'firma: praxis', 'fachbereich: fach', 'nachricht: msg']) assert.ok(formular.includes(feld), feld);
+  assert.equal(await vormerkung({ art: 'vormerkung', name: 'Eva', email: 'eva@example.invalid', firma: '', fachbereich: 'Podologie', nachricht: '' }), 200);
+  assert.match(mails[5].html, /Neue Vormerkung[\s\S]*Podologie/);
+  assert.equal(await vormerkung({ art: 'vormerkung', name: '', email: 'eva@example.invalid' }), 400);
+  assert.equal(await vormerkung({ vorname: 'Eva', nachname: '', email: 'eva@example.invalid', nachricht: 'x' }), 400);
+  mails.splice(5);
   assert.match(mails[0].html, /&lt;b&gt;&amp;&quot;&#39;/);
   assert.match(mails[0].html, /mailto:test&quot;&amp;&#39;@example.invalid/);
   assert.doesNotMatch(mails[0].html, /<b>|mailto:test"/);

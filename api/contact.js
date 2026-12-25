@@ -38,13 +38,15 @@ async function handler(req, res) {
   try { body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; }
   catch { return json(res, 400, { error: 'Invalid JSON' }); }
 
-  const vorname  = sanitize(body?.vorname);
-  const nachname = sanitize(body?.nachname);
+  // Zwei Formulare: kontakt.html (Vor- und Nachname, Nachricht Pflicht) und vorregistrierung.html (ein Namensfeld, Nachricht freiwillig).
+  const vormerkung = body?.art === 'vormerkung';
+  const name     = vormerkung ? sanitize(body?.name) : [sanitize(body?.vorname), sanitize(body?.nachname)].filter(Boolean).join(' ');
   const firma    = sanitize(body?.firma);
+  const fach     = vormerkung ? sanitize(body?.fachbereich) : '';
   const email    = sanitize(body?.email);
   const nachricht = sanitize(body?.nachricht);
 
-  if (!vorname || !nachname || !email || !nachricht)
+  if (!name || !email || (!vormerkung && (!sanitize(body?.vorname) || !sanitize(body?.nachname) || !nachricht)))
     return json(res, 400, { error: 'Pflichtfelder fehlen' });
 
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,16 +60,17 @@ async function handler(req, res) {
 
   const html = `
     <div style="font-family:'Helvetica Neue',Arial,sans-serif;max-width:560px;margin:0 auto;background:#FFFEFB;padding:32px;border-radius:12px;border:1px solid #e8e0d0">
-      <p style="color:#6B5538;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Praxura · Kontaktformular</p>
-      <h2 style="font-size:20px;font-weight:600;color:#1A1611;margin-bottom:20px">Neue Kontaktanfrage</h2>
+      <p style="color:#6B5538;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Praxura · ${vormerkung ? 'Vormerkung' : 'Kontaktformular'}</p>
+      <h2 style="font-size:20px;font-weight:600;color:#1A1611;margin-bottom:20px">${vormerkung ? 'Neue Vormerkung' : 'Neue Kontaktanfrage'}</h2>
       <table style="width:100%;border-collapse:collapse;font-size:14px;color:#1A1611">
-        <tr><td style="padding:8px 0;color:#6E6458;width:130px;vertical-align:top">Name</td><td style="padding:8px 0"><strong>${escHtml(vorname)} ${escHtml(nachname)}</strong></td></tr>
+        <tr><td style="padding:8px 0;color:#6E6458;width:130px;vertical-align:top">Name</td><td style="padding:8px 0"><strong>${escHtml(name)}</strong></td></tr>
         <tr><td style="padding:8px 0;color:#6E6458;vertical-align:top">Firma</td><td style="padding:8px 0">${escHtml(firma || '—')}</td></tr>
+        ${fach ? `<tr><td style="padding:8px 0;color:#6E6458;vertical-align:top">Fachbereich</td><td style="padding:8px 0">${escHtml(fach)}</td></tr>` : ''}
         <tr><td style="padding:8px 0;color:#6E6458;vertical-align:top">E-Mail</td><td style="padding:8px 0"><a href="mailto:${escHtml(email)}" style="color:#6B5538">${escHtml(email)}</a></td></tr>
-        <tr><td style="padding:8px 0;color:#6E6458;vertical-align:top">Nachricht</td><td style="padding:8px 0;white-space:pre-wrap">${escHtml(nachricht)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6E6458;vertical-align:top">Nachricht</td><td style="padding:8px 0;white-space:pre-wrap">${escHtml(nachricht || '—')}</td></tr>
       </table>
       <hr style="border:none;border-top:1px solid #e8e0d0;margin:24px 0">
-      <p style="font-size:11px;color:#6E6458">Eingegangen über praxura.de/kontakt.html · ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}</p>
+      <p style="font-size:11px;color:#6E6458">Eingegangen über praxura.de/${vormerkung ? 'vorregistrierung' : 'kontakt'}.html · ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}</p>
     </div>`;
 
   try {
@@ -76,7 +79,7 @@ async function handler(req, res) {
       from: FROM,
       to: RECIPIENT,
       replyTo: email,
-      subject: `[Praxura Kontakt] ${vorname} ${nachname}${firma ? ` · ${firma}` : ''}`,
+      subject: `[Praxura ${vormerkung ? 'Vormerkung' : 'Kontakt'}] ${name}${firma ? ` · ${firma}` : ''}`,
       html,
     });
     return json(res, 200, { ok: true });

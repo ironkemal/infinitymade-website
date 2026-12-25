@@ -519,11 +519,6 @@
     var praxis = document.getElementById('vrPraxis').value.trim();
     var msg    = document.getElementById('vrMsg').value.trim();
 
-    var body = 'Vorregistrierung\n\nName: ' + name + '\nE-Mail: ' + email
-      + (praxis ? '\nPraxis: ' + praxis : '')
-      + (fach   ? '\nFachbereich: ' + fach : '')
-      + (msg    ? '\n\nNachricht:\n' + msg : '');
-
     btn.disabled = true;
     btn.innerHTML = 'Wird gesendet&hellip;';
 
@@ -532,10 +527,12 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          art: 'vormerkung',
           name: name,
           email: email,
-          subject: 'Vorregistrierung — ' + (fach || 'Praxura'),
-          message: body
+          firma: praxis,
+          fachbereich: fach,
+          nachricht: msg
         })
       });
 

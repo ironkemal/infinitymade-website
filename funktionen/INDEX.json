@@ -92402,8 +92402,8 @@
    "lang": "js",
    "file": "api/contact.js",
    "start": 33,
-   "end": 87,
-   "lines": 55,
+   "end": 90,
+   "lines": 58,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -92418,6 +92418,7 @@
     "createTransport",
     "error",
     "escHtml",
+    "html",
     "json",
     "parse",
     "sanitize"
@@ -259327,6 +259328,7 @@
     "(datei) module/termin-aktionsleiste.js",
     "(datei) tools/check-redesign-ids.mjs",
     "(datei) tools/check-security-definer-grants.mjs",
+    "handler",
     "zeichneLeistungen"
    ],
    "modules": [
