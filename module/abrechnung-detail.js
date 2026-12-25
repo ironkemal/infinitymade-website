@@ -503,7 +503,7 @@ export function schritteFuer(ab) {
   if (entwurf && !ab.signed_storage_path && ab.storage_path) da.set('signieren', 'Signieren');
   if (ab.status === 'gesendet' || ab.status === 'heruntergeladen') da.set('annahme-bestaetigen', 'Annahme bestätigt');
   if (ab.status === 'rejected' || ab.status === 'accepted') da.set('fehler', 'ZAA-Fehler');
-  if (etikettFuer(ab).zahlungKnoepfe) { da.set('zahlung-erfassen', 'Zahlung erfassen'); da.set('zaa', 'ZAA hochladen'); }
+  if (etikettFuer(ab).zahlungKnoepfe) { da.set('zahlung-erfassen', 'Zahlung buchen'); da.set('zaa', 'ZAA hochladen'); }
   da.set('anleitung', 'E-Mail-Versand');
   if (ab.storage_path || ab.signed_storage_path) da.set('versionen', 'Dateiversionen');
 
@@ -676,7 +676,7 @@ async function _vkz01Ausnahme(btn, ab) {
 }
 
 /**
- * „Zahlung erfassen" (Plan Phase 4, Punkt 1) — Betrag + Datum (Wertstellung)
+ * „Zahlung buchen" (Plan Phase 4, Punkt 1) — Betrag + Datum (Wertstellung)
  * + optional Gesamtrechnung + Notiz, über das bestehende `showHtmlModal`
  * (kein neues Modal-Gerüst). POST /abrechnung/:id/zahlung ist append-only —
  * eine zweite Zahlung überschreibt die erste nicht, sie addiert sich dazu
@@ -690,7 +690,7 @@ function _erfasseZahlung(ab, gruppen) {
     : '';
 
   ctx.showHtmlModal({
-    title: 'Zahlung erfassen',
+    title: 'Zahlung buchen',
     confirmText: 'Erfassen',
     html: `
       <div style="display:flex;flex-direction:column;gap:10px;">

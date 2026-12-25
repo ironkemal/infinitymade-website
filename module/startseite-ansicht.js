@@ -6,7 +6,7 @@ import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tages
 import { uhrzeitBerlin } from './termin-heute.js?v=20261004m113';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261123p3';
-import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261214c1';
+import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SVG = (p, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
@@ -187,7 +187,7 @@ export function montiereStartansicht(k) {
  const geldNeu = voNeu && typeof k.api === 'function' && !!k.api();
  if(istOwner()){
   const finance=document.createElement('section');finance.className='px-karte px-k-geld';
-  finance.innerHTML='<div class="px-karte-kopf"><div><h2>Abrechnung</h2>'+(geldNeu?'<p>Alle Standorte</p>':'')+'</div></div>'+(geldNeu?'<div data-start-insel="geld"></div>':'<div class="px-karte-zustand"><p>Finanzübersicht ist hier noch nicht verfügbar.</p></div>')+'<div class="px-karte-fuss"><button type="button" class="px-fuss-knopf" data-ziel="rechnungen">Rechnungen öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="belegliste">Belegliste öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="statistik">Statistik öffnen</button></div>';
+  finance.innerHTML='<div class="px-karte-kopf"><div><h2>Abrechnung</h2>'+(geldNeu?'<p>Alle Standorte</p>':'')+'</div></div>'+(geldNeu?'<div data-start-insel="geld"></div>':'<div class="px-karte-zustand"><p>Finanzübersicht ist hier noch nicht verfügbar.</p></div>')+'<div class="px-karte-fuss"><button type="button" class="px-fuss-knopf" data-ziel="rechnungen">Rechnungen öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="belegliste">Zahlungsjournal öffnen</button><button type="button" class="px-fuss-knopf" data-ziel="statistik">Auswertungen öffnen</button></div>';
   root.querySelector('.px-start-raster').append(finance);
  }
  const moves = [ ['#startAufgaben','aufgaben'], ...(voNeu ? [] : [['#physioRezKpi','vo']]), ['.gaps-section','frei'], ['.today-section','kalender'] ].map(([sel,slot])=>{

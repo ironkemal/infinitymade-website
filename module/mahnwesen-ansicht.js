@@ -135,7 +135,7 @@ export const nurInOffenenPosten = (posten, liste) => posten.filter((p) => p.art 
 
 /** @param {Forderung} f @param {Lage} lage @param {boolean} istInhaber @param {string} [hinweis] @returns {{ haupt: { akt: string, text: string } | null, neben: Array<{ akt: string, text: string }>, mehr: Array<{ akt: string, text: string }> }} */
 export function schritteVon(f, lage, istInhaber, hinweis = '') {
-  const kasse = kannKassieren(f, istInhaber) ? { akt: 'kassieren', text: 'Zahlung kassieren' } : null;
+  const kasse = kannKassieren(f, istInhaber) ? { akt: 'kassieren', text: 'Zahlung buchen' } : null;
   const mahnen = f.faellig && lage.stufe && istInhaber ? { akt: 'mahnen', text: `${STUFE[lage.stufe]} erstellen und drucken` } : null;
   const drucken = f.art === 'ausfall' ? { akt: 'drucken', text: 'Rechnung drucken' } : null;
   const haupt = (lage.haupt === 'mahnen' && !hinweis && mahnen) || (lage.haupt !== 'drucken' && lage.haupt && kasse) || (lage.haupt === 'drucken' && drucken) || null;
@@ -360,7 +360,7 @@ async function fuehreAus(akt, f) {
   const status = akt === 'vermerk-bezahlt' ? 'bezahlt' : akt === 'vermerk-abgeschrieben' ? 'abgeschrieben' : '';
   if (!status || !f.mahnung) return false;
   if (!await frage(status === 'bezahlt'
-    ? { title: 'Mahnung als bezahlt vermerken', message: 'Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung kassieren". Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Vermerken', cancelText: 'Abbrechen' }
+    ? { title: 'Mahnung als bezahlt vermerken', message: 'Das ändert nur die Mahnung. Die Zahlung wird damit nicht gebucht; dafür gibt es „Zahlung buchen". Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Vermerken', cancelText: 'Abbrechen' }
     : { title: 'Mahnung abschreiben', message: 'Die Mahnung wird als abgeschrieben vermerkt. Die Forderung selbst bleibt offen. Die Mahnung zählt danach nicht mehr als Nachweis gegenüber der Kasse. Das lässt sich nicht zurücknehmen.', confirmText: 'Abschreiben', cancelText: 'Abbrechen', variant: 'danger' })) return false;
   const res = await fetch(`${apiBase}/billing/mahnwesen/${f.mahnung.id}/status`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await sitzung()}` }, body: JSON.stringify({ status }),

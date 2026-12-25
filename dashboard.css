@@ -9096,3 +9096,37 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .anw-link { display: inline-flex; align-items: center; min-height: 44px; }
   #panel-team details > summary { padding-block: 12px; }
 }
+
+/* Abrechnung: ein Menüeintrag, Reiter über den Bereichen, Übersicht „Wer zahlt?“ (module/abrechnung-reiter.js). Beide Designs. */
+.ar-leiste { display: flex; flex-wrap: wrap; gap: 4px; flex: none; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.ar-leiste[hidden] { display: none; }
+.main-area:has(> .panel.active > .ga) > .ar-leiste { margin: 0; padding: 12px 24px 8px; }
+.ar-reiter { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.ar-reiter:hover { background: var(--bg-hover, var(--bg-main)); color: var(--text-main); }
+.ar-reiter[aria-current] { background: var(--bg-hover, var(--bg-main)); color: var(--text-main); font-weight: 600; }
+#panel-abrechnung-start { max-width: 1120px; color: var(--text-main); }
+.ar-kopf h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.ar-kopf p { max-width: 68ch; margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+.ar-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; margin: 24px 0 20px; }
+.ar-karte { padding: 20px 24px 8px; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 14px; }
+.ar-karte h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.ar-schritte { margin: 0; padding: 0; list-style: none; counter-reset: ar; }
+.ar-schritte li { display: flex; align-items: center; gap: 14px; padding: 14px 0; counter-increment: ar; }
+.ar-schritte li + li { border-top: 1px solid var(--border); }
+.ar-schritte li::before { content: counter(ar); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ar-text { flex: 1; min-width: 0; }
+.ar-text strong, .ar-nachschlagen strong { display: block; font-size: 14px; font-weight: 600; }
+.ar-text span, .ar-nachschlagen span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.ar-schritte .btn-ghost { flex: none; min-height: 40px; }
+.ar-unten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.ar-nachschlagen { min-height: 44px; padding: 14px 18px; text-align: left; background: transparent; border: 1px solid var(--border); border-radius: 12px; color: var(--text-main); font: inherit; cursor: pointer; }
+.ar-nachschlagen:hover { background: var(--bg-hover, var(--bg-main)); }
+@media (max-width: 640px) {
+  .main-area:has(> .panel.active > .ga) > .ar-leiste { padding: 8px 12px; }
+  .ar-reiter { padding: 0 10px; }
+  .ar-karte { padding: 16px 16px 4px; }
+  .ar-schritte li { flex-wrap: wrap; }
+  .ar-text { flex-basis: calc(100% - 42px); }
+  .ar-schritte .btn-ghost { margin-left: 42px; min-height: 44px; }
+}
+@media print { .ar-leiste { display: none; } }

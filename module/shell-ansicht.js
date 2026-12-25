@@ -14,7 +14,7 @@ import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
 /** @type {Record<string, string>} */
-const KURZ_DIREKT = { settings: 'Einstell.', calendar: 'Kalender', warteliste: 'Warten', verordnungen: 'Verordn.', fahrtenbuch: 'Fahrten' };
+const KURZ_DIREKT = { settings: 'Einstell.', calendar: 'Kalender', warteliste: 'Warten', verordnungen: 'Verordn.', fahrtenbuch: 'Fahrten', 'abrechnung-start': 'Abrechn.' };
 let instanz = null;
 
 export function montiereShellansicht(k) {

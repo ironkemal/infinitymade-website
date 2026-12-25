@@ -299,7 +299,7 @@ function renderInvListAlt(tbody, empty, liste) {
     const typ = inv.invoice_type ? `<span class="hw-kennung">${esc(typKennzeichen(inv.invoice_type))}</span>` : '';
     // Regel für den Knopf: zahlungsknopfZeigen (nicht aus dem Anzeigestatus abgeleitet).
     const zahlung = zahlungsknopfZeigen(inv)
-      ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung</button>`
+      ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung buchen</button>`
       : '';
     return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''}`)}">
       <td>${inv.invoice_number ? `<span class="inv-nr">${esc(nr)}</span>` : '<span class="inv-nr hw-leise">ohne Nr.</span>'}${typ}</td>
@@ -359,7 +359,7 @@ export function renderInvList() {
     return;
   }
   empty.hidden = true;
-  const statusMap = { draft: 'Entwurf', sent: 'Gesendet', paid: 'Bezahlt', cancelled: 'Storniert' };
+  const statusMap = { draft: 'Entwurf', sent: 'Ausgestellt', paid: 'Bezahlt', cancelled: 'Storniert' };
   const statusCls = { draft: 'badge-gray', sent: 'badge-blue', paid: 'badge-green', cancelled: 'badge-red' };
   tbody.innerHTML = invListCache.map(inv => {
     const date = datumDe(inv.issued_at || inv.created_at);
@@ -383,7 +383,7 @@ export function renderInvList() {
       <td>${renderRezeptBadges(inv)}</td>
       <td><button class="btn-ghost-sm inv-view-btn" data-id="${inv.id}">Ansehen</button>${
         zahlungsknopfZeigen(inv)
-          ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${inv.id}" title="Zahlungseingang verbuchen">Zahlung</button>`
+          ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${inv.id}" title="Zahlungseingang verbuchen">Zahlung buchen</button>`
           : ''}</td>
     </tr>`;
   }).join('');

@@ -500,7 +500,7 @@ export function oeffneZahlungseingang(opts) {
         style="background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;
                padding:24px;max-width:460px;width:100%;color:var(--text-main);font-family:inherit;
                max-height:90vh;overflow-y:auto;">
-        <div id="_zeTitle" style="font-size:15px;font-weight:700;margin-bottom:2px;">Zahlungseingang verbuchen</div>
+        <div id="_zeTitle" style="font-size:15px;font-weight:700;margin-bottom:2px;">Zahlung buchen</div>
         <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">
           ${esc(kopf.unterzeile)}
         </div>

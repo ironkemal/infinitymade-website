@@ -126,13 +126,9 @@ try {
   page.on('download', download => downloads.push(download));
   await page.clock.setFixedTime(new Date(uhr));
   await page.goto(`${server.basis}/dashboard.html?design=alt`);
-  const abrechnung = page.locator('#sidebarNav [data-group-id="abrechnung"]');
-  const rechnungen = abrechnung.locator('[data-panel="rechnungen"]');
-  await rechnungen.waitFor({ state: 'attached' });
-  if (!await rechnungen.isVisible()) {
-    await abrechnung.locator('.nav-group-header').click();
-  }
-  await rechnungen.click();
+  // Ein Menüeintrag „Abrechnung“, Rechnungen ist ein Reiter darin (module/abrechnung-reiter.js).
+  await page.locator('#sidebarNav [data-panel="abrechnung-start"]').click();
+  await page.locator('#abrechnungReiter [data-reiter="rechnungen"]').click();
   await page.locator('#invListBody tr').filter({ hasText: 'SYN-GKV' }).waitFor();
 
   const exportKnopf = page.getByRole('button', { name: 'DMRZ XML', exact: true });

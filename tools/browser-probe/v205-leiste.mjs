@@ -54,7 +54,7 @@ try {
     });
     const { s } = neu;
     for (const x of [alt.s, s]) {
-      assert.deepEqual(x.direkt, [['overview', 'Überblick'], ['settings', 'Einstellungen']], name + ': direkte Einträge');
+      assert.deepEqual(x.direkt, [['overview', 'Überblick'], ['abrechnung-start', 'Abrechnung'], ['settings', 'Einstellungen']], name + ': direkte Einträge');
       assert.equal(x.letzter, 'settings', name + ': Einstellungen ganz unten');
       assert.equal(x.gruppen.find(g => g.id === 'einstellungen').titel, 'Verwaltung');
       assert.equal(gruppeVon(x, 'settings'), undefined);
@@ -63,7 +63,7 @@ try {
     assert.deepEqual(ids(s), ids(alt.s), name + ': gleiche Panel-ID-Menge wie alt');
     assert.equal(neu.extra.mutationen, 0, name + ': Leiste stabil (0 Mutationen in 1 s)');
     if (name === 'podologie') {
-      assert.equal(gruppeVon(s, 'podologie-billing'), 'abrechnung');
+      assert.equal(gruppeVon(s, 'podologie-billing'), 'patienten');
       assert.equal(gruppeVon(s, 'services'), 'team'); assert.equal(gruppeVon(s, 'b2c'), 'team');
     } else {
       assert.equal(gruppeVon(s, 'verordnungen'), 'patienten'); assert.equal(hinter(s, 'patienten', 'verordnungen'), 'kunden');

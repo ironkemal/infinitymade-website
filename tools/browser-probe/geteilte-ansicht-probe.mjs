@@ -154,7 +154,7 @@ async function mahnwesenInhaber(page) {
   ok('Mahnwesen: Druckfenster zuerst, blockiert heißt keine Mahnung, sonst genau eine mit der nächsten Stufe');
 
   await wahl('Karl Testmann').click();
-  assert.equal(await haupt.innerText(), 'Zahlung kassieren');
+  assert.equal(await haupt.innerText(), 'Zahlung buchen');
   await haupt.click();
   await page.locator('.zahlart-chip').first().waitFor();
   await page.keyboard.press('Escape');
@@ -164,7 +164,7 @@ async function mahnwesenInhaber(page) {
   await page.locator('#mwFilter [data-filter="alle"]').click();
   assert.equal(await zeilen.count(), 7);
   await wahl('Petra Probe').click();
-  assert.equal(await haupt.innerText(), 'Zahlung kassieren', 'Frist läuft noch');
+  assert.equal(await haupt.innerText(), 'Zahlung buchen', 'Frist läuft noch');
   await wahl('Maria Muster').click();
   assert.equal(await haupt.innerText(), 'Rechnung drucken');
   ok('Mahnwesen: Kassieren über den vorhandenen Dialog, Vermerk mit Rückfrage, alle Ausfallrechnungen erreichbar');
