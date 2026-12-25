@@ -10,7 +10,7 @@ const sourcePaths = ['design/shell.css', 'module/shell-ansicht.js', 'module/kopf
 const sourceHashes = await Promise.all(sourcePaths.map(async path => ({ path, sha256: createHash('sha256').update(await readFile(`${WURZEL}/${path}`)).digest('hex') })));
 const server = await starteServer(), browser = await starteBrowser(), results = [];
 try {
-  for (const width of (process.env.P01_SHELL_CONTROL ? [390] : [390, 1024, 1025, 1440])) for (const theme of (process.env.P01_SHELL_CONTROL ? ['light'] : ['light', 'dark'])) for (const role of (process.env.P01_SHELL_CONTROL ? ['owner'] : ['owner', 'employee'])) {
+  for (const width of (process.env.P01_SHELL_CONTROL ? [390] : process.env.P01_BREITE ? [Number(process.env.P01_BREITE)] : [390, 1024, 1025, 1440]) /* P01_BREITE=1440: nur eine Breite, ohne Nachweisdateien */) for (const theme of (process.env.P01_SHELL_CONTROL ? ['light'] : ['light', 'dark'])) for (const role of (process.env.P01_SHELL_CONTROL ? ['owner'] : ['owner', 'employee'])) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
     const violations = [];
     await context.routeWebSocket('**/*', socket => { violations.push('WebSocket'); socket.close(); });
@@ -55,11 +55,11 @@ try {
       await writeFile(`${out}/control.json`, JSON.stringify(control, null, 2)); console.log(JSON.stringify(control));
       await context.close(); continue;
     }
-    const denied = await page.evaluate(async () => (await import('/module/shell-ansicht.js?v=20261225sa2')).montiereShellansicht({}) === null);
+    const denied = await page.evaluate(async () => (await import('/module/shell-ansicht.js?v=20261225sa3')).montiereShellansicht({}) === null);
     assert.equal(denied, true, 'unauthenticated mount denied');
     await page.evaluate(async role => {
       window.__shellIdentity = { uid: 'synthetic-user', role, scope: 'synthetic-scope' };
-      const { montiereShellansicht } = await import('/module/shell-ansicht.js?v=20261225sa2');
+      const { montiereShellansicht } = await import('/module/shell-ansicht.js?v=20261225sa3');
       window.__shellSearchCalls = { load: 0, matches: 0, label: 0 };
       window.__shell = montiereShellansicht({ uid: () => window.__shellIdentity.uid, rolle: () => window.__shellIdentity.role, scope: () => window.__shellIdentity.scope, name: () => role === 'owner' ? 'Synthetische Inhaberin' : 'Synthetischer Mitarbeiter',
         suche: { ensureLeadsCache: async () => { window.__shellSearchCalls.load++; return [{ id: 'synthetic-search-patient', first_name: 'Suchprobe', last_name: 'Synthetisch' }]; },
@@ -108,7 +108,7 @@ try {
       assert.equal(await page.locator('#hamburger').evaluate(el => document.activeElement === el && el.getAttribute('aria-expanded') === 'false'), true);
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('.topbar-right, .topbar .px-suche')].every(el => !el.inert)), true, 'topbar inert restored');
       await page.locator('#hamburger').click(); await page.waitForTimeout(250);
-      await page.locator('#sidebarNav .sidebar-item:not(.active)').first().click(); await page.waitForTimeout(400);
+      await page.locator('#sidebarNav .sidebar-item:not(.active):visible').first().click(); await page.waitForTimeout(400);
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement !== document.body), true, 'focus after drawer navigation not on body');
       await page.locator('#hamburger').click(); await page.waitForTimeout(250);
       await page.locator('#sidebarNav .sidebar-item[data-panel="overview"]').click(); await page.waitForTimeout(400);
@@ -146,5 +146,5 @@ try {
     results.push(entry); await context.close();
   }
   for (const source of sourceHashes) assert.equal(createHash('sha256').update(await readFile(`${WURZEL}/${source.path}`)).digest('hex'), source.sha256, `source changed during probe: ${source.path}`);
-  if (!process.env.P01_SHELL_CONTROL) { await writeFile(`${out}/sources.json`, JSON.stringify(sourceHashes, null, 2)); await writeFile(`${out}/results.json`, JSON.stringify(results, null, 2)); console.log(JSON.stringify({ cases: results.length, functionalPassed: true, dynamicControlMismatches: results.filter(r => !r.restoredAltMatchesControl).map(r => ({ width: r.width, theme: r.theme, role: r.role })) })); }
+  if (!process.env.P01_SHELL_CONTROL && !process.env.P01_BREITE) { await writeFile(`${out}/sources.json`, JSON.stringify(sourceHashes, null, 2)); await writeFile(`${out}/results.json`, JSON.stringify(results, null, 2)); console.log(JSON.stringify({ cases: results.length, functionalPassed: true, dynamicControlMismatches: results.filter(r => !r.restoredAltMatchesControl).map(r => ({ width: r.width, theme: r.theme, role: r.role })) })); }
 } finally { await browser.close(); await server.stop(); }

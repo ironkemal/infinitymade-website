@@ -1,12 +1,13 @@
 /**
  * kopf-neu.js — „+ Neu“ in der Kopfleiste des neuen Designs (Redesign v2, PLAN-V2 V2.10, E7).
  *
- * Ein Knopf, ein Menü: Termin, Patient, Verordnung erfassen, Rezept scannen. „Rezept scannen“
+ * Ein Knopf, ein Menü: Termin, Patient, Verordnung, Rechnung, Rezept scannen (Namen wie „Hinzufügen“ in der Akte). „Rezept scannen“
  * wandert damit aus der Kopfleiste hier hinein. Jeder Eintrag löst nur den bestehenden Öffner
  * aus dashboard.js aus — keine zweite Anlage-Logik:
  *   Termin            → window.openBookingModal(null)         (wie #calAddBookingBtn, dashboard.js:2154)
  *   Patient           → #leadAddBtn.click()                   (dashboard.js:8006)
  *   Verordnung        → window.openRezeptModal(null, null)    (wie „+ Neue Verordnung“, dashboard.js:13937)
+ *   Rechnung schreiben → #invNewBtn.click()                 (wie „+ Neue Rechnung“)
  *   Rezept scannen    → #rezeptScanBtn.click()                (module/rezept-barcode-dialog.js:30)
  * Rechte: ein Eintrag erscheint nur, wenn sein Bereich in der Leiste steht (Rolle/Plan/Sichtbarkeit
  * entscheidet dashboard.js) bzw. der Scan-Knopf von initBarcodeDialog freigeschaltet wurde.
@@ -18,6 +19,7 @@ const SYMBOL = {
   termin: SVG('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>'),
   patient: SVG('<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/>'),
   verordnung: SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/>'),
+  rechnung: SVG('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   scannen: SVG('<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>'),
 };
 
@@ -25,11 +27,12 @@ const inLeiste = (panel) => !!document.querySelector(`#sidebarNav .sidebar-item[
 const fn = (name) => (typeof window[name] === 'function' ? window[name] : null);
 
 /** Reine Hilfe (testbar): welche Einträge erlaubt sind, aus dem, was dashboard.js freigeschaltet hat. */
-export function neuEintraege({ kalender, patienten, verordnungen, scan, oeffneTermin, oeffneVerordnung, leadKnopf }) {
+export function neuEintraege({ kalender, patienten, verordnungen, scan, oeffneTermin, oeffneVerordnung, leadKnopf, rechnungen, rechnungKnopf }) {
   const liste = [];
   if (kalender && oeffneTermin) liste.push('termin');
   if (patienten && leadKnopf) liste.push('patient');
   if (verordnungen && oeffneVerordnung) liste.push('verordnung');
+  if (rechnungen && rechnungKnopf) liste.push('rechnung');
   if (scan) liste.push('scannen');
   return liste;
 }
@@ -44,6 +47,8 @@ function lage() {
     oeffneTermin: fn('openBookingModal'),
     oeffneVerordnung: fn('openRezeptModal'),
     leadKnopf: document.getElementById('leadAddBtn'),
+    rechnungen: inLeiste('rechnungen'),
+    rechnungKnopf: document.getElementById('invNewBtn'),
   };
 }
 
@@ -52,7 +57,8 @@ function fuellen({ menue, eintrag }) {
   const aktion = {
     termin: () => eintrag('Termin', SYMBOL.termin, () => l.oeffneTermin(null)),
     patient: () => eintrag('Patient', SYMBOL.patient, () => l.leadKnopf.click()),
-    verordnung: () => eintrag('Verordnung erfassen', SYMBOL.verordnung, () => l.oeffneVerordnung(null, null)),
+    verordnung: () => eintrag('Verordnung', SYMBOL.verordnung, () => l.oeffneVerordnung(null, null)),
+    rechnung: () => eintrag('Rechnung schreiben', SYMBOL.rechnung, async () => { await window.switchPanel?.('rechnungen'); if (document.getElementById('panel-rechnungen')?.classList.contains('active')) l.rechnungKnopf.click(); }),
     scannen: () => eintrag('Rezept scannen', SYMBOL.scannen, () => document.getElementById('rezeptScanBtn')?.click()),
   };
   for (const id of neuEintraege(l)) menue.appendChild(aktion[id]());

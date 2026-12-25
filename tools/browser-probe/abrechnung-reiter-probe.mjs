@@ -35,6 +35,12 @@ try {
     assert.equal(await p.locator('#abrechnungReiter').isVisible(), false, `${name}: Leiste weg`);
     assert.deepEqual(n.protokoll.seitenfehler, []); erg.push(name); await n.kontext.close();
   }
+  // „+ Neu“ → „Rechnung schreiben“: springt in den Bereich Rechnungen und öffnet dort den Editor.
+  const r = await oeffne({}); await r.page.locator('.px-neu').click();
+  await r.page.locator('#pxNeuMenue [role=menuitem]', { hasText: 'Rechnung schreiben' }).click(); await ruhe(r.page, 900);
+  assert.equal(await aktiv(r.page), 'panel-rechnungen', '+ Neu: Bereich Rechnungen');
+  assert.ok(await r.page.locator('#invSaveBtn').isVisible(), '+ Neu: Rechnungseditor offen');
+  assert.deepEqual(r.protokoll.seitenfehler, []); erg.push('neu-rechnung'); await r.kontext.close();
   const m = await oeffne({ rolle: 'employee' });
   assert.equal(await m.page.locator('#sidebarNav [data-panel="abrechnung-start"], #sidebarNav [data-panel="abrechnung"]').count(), 0, 'Mitarbeiter: kein gebündelter Eintrag, kein §302');
   await m.kontext.close();
