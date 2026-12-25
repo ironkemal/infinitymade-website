@@ -38,6 +38,7 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20260914';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261225kv1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis } from './kalender-standort-hinweis.js?v=20261209sr1';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
@@ -136,6 +137,7 @@ export function verteileWochenkarten(termine, vonStunde = START_STUNDE) {
  * @param {string}   o.dateStr        Irgendein Tag der gewünschten Woche
  * @param {string}   o.ownerId
  * @param {string|null} [o.businessId] Gespeicherter Terminstandort; null erhält die Praxisansicht.
+ * @param {Array<number|string>} [o.geschlosseneTage]  businesses.closed_days des Standorts (0 = Sonntag)
  * @param {Array}    o.teamMembers
  * @param {string}   o.calEmpFilter   Mitarbeiter-Id oder 'all'
  * @param {function} o.farbeFuer      (booking) => { flaeche, rand }
@@ -153,6 +155,7 @@ export async function renderWoche({
   dateStr,
   ownerId,
   businessId = null,
+  geschlosseneTage = [],
   teamMembers = [],
   calEmpFilter = 'all',
   farbeFuer,
@@ -221,12 +224,12 @@ export async function renderWoche({
   // leer — lieber ein Klick mehr als ein Termin still beim Falschen.
   const eindeutigerEmp = calEmpFilter !== 'all' ? calEmpFilter : null;
 
-  const abwesenheiten = await ladeAbwesenheiten(supabase, {
-    empIds,
-    vonISO: vonDatum.toISOString(),
-    bisISO: bisDatum.toISOString(),
-  });
+  const [abwesenheiten, plan] = await Promise.all([
+    ladeAbwesenheiten(supabase, { empIds, vonISO: vonDatum.toISOString(), bisISO: bisDatum.toISOString() }),
+    ladeVerfuegbarkeit(supabase, { ownerId, empIds, von: alsISODatum(tage[0]), bis: alsISODatum(tage[6]), geschlossen: geschlosseneTage }),
+  ]);
   if (meins !== laufendeAbfrage) return;
+  zeigeLegende(plan);
 
   // ── Zeitleiste links ─────────────────────────────────────────────────────
   // Erst nach dem Laden: ein Termin um 07:00 lag sonst über dem Rasteranfang
@@ -323,6 +326,8 @@ export async function renderWoche({
         inner.appendChild(feld);
       }
     }
+
+    zeichneBaender(inner, plan, { empIds, datum: tagISO, vonStunde: von, bisStunde: bis, slotPx: WV_SLOT_PX });
 
     if (tagesAbwesenheitEmp) {
       const balken = document.createElement('div');

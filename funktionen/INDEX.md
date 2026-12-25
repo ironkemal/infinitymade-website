@@ -1,6 +1,6 @@
 # Funktionskarte
 
-> Üretim: 2026-12-24 · `node tools/funktionskarte.mjs`
+> Üretim: 2026-12-25 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
 **8251 fonksiyon** (8111 JS · 113 bash · 27 ps1) · 971 dosya · 41 sidebar modülü
@@ -533,17 +533,6 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 **Yol 3 — `createMailversandRouter()`** · Ekran: _UI yolu çözülemedi_
 - `createMailversandRouter()` — [api-backend/routes/mailversand.js:141](api-backend/routes/mailversand.js#L141-L365) · 225 satır · praxis_mailversand:upsert, praxis_mailversand:update
 
-### `prescription_documents` — 3 bağımsız yazma yolu
-
-**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
-- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · prescription_documents:delete
-
-**Yol 2 — `speichereBeleg()`** · Ekran: _UI yolu çözülemedi_
-- `speichereBeleg()` — [module/rezept-beleg.js:110](module/rezept-beleg.js#L110-L135) · 26 satır · prescription_documents:insert
-
-**Yol 3 — `ladeLhbNachweisHoch()`** · Ekran: _UI yolu çözülemedi_
-- `ladeLhbNachweisHoch()` — [module/verordnung-nachweis.js:119](module/verordnung-nachweis.js#L119-L158) · 40 satır · prescription_documents:insert
-
 ### `rooms` — 3 bağımsız yazma yolu
 
 **Yol 1 — `speichereRaum()`** · Ekran: _UI yolu çözülemedi_
@@ -606,6 +595,14 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 2 — `feiertageKnopf()`** · Ekran: _UI yolu çözülemedi_
 - `feiertageKnopf()` — [module/feiertage-knopf.js:39](module/feiertage-knopf.js#L39-L102) · 64 satır · custom_days:upsert
+
+### `employee_scope_overrides` — 2 bağımsız yazma yolu
+
+**Yol 1 — `kontoLoeschenIntern()`** · Ekran: _UI yolu çözülemedi_
+- `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:115](api-backend/dsgvo/loeschen.js#L115-L841) · 727 satır · employee_scope_overrides:delete
+
+**Yol 2 — `saveEmpPermissions()`** · Ekran: _UI yolu çözülemedi_
+- `saveEmpPermissions()` — [dashboard.js:8845](dashboard.js#L8845-L8886) · 42 satır · employee_scope_overrides:delete, employee_scope_overrides:insert
 
 ## Çift render adayları — aynı DOM id'ye HTML basan, birbirini çağırmayan fonksiyonlar
 
@@ -671,7 +668,7 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 `aynalar` doluysa o konum bilinçli ayna; boşsa isim çakışması başka bir şeydir, incele.
 
 - `esc` — api-backend/billing/pdf/mahnung.template.js:7 · api-backend/lib/mail-signatur.js:21 · arzt-suche.js:34 · katalog-suche.js:86 · katalog-suche.js:98 · module/abrechnung-artefakte.js:22 · module/abrechnung-auswahl.js:818 · module/abrechnung-detail.js:182 · module/abrechnung-freigabe.js:148 · module/abrechnung-stand.js:13 · module/abwesenheit-termine.js:29 · module/anamnese.js:95 · module/anfrage-behandlungsart.js:62 · module/arzt-register.js:127 · module/ausfall-melden.js:54 · module/behandelt-von.js:18 · module/branding-ui.js:16 · module/datev-einstellungen.js:35 · module/einrichtung-ring.js:13 · module/erst-checkin.js:23 · module/extern-abgerechnet.js:15 · module/geteilte-ansicht.js:17 · module/itsg-zertifikat-assistent.js:438 · module/ki-nutzung.js:27 · module/ki-vorschau-dialog.js:35 · module/koerperkarte.js:103 · module/krankenkasse-suche.js:642 · module/leistungen-praxis.js:18 · module/leistungs-raum.js:7 · module/liste-werkzeug.js:17 · module/mail-entwurf.js:62 · module/mail-ki.js:28 · module/mail-signatur-editor.js:3 · module/mail-signatur.js:21 · module/mitarbeiter-app-einstellungen.js:35 · module/mitarbeiter-rechte.js:95 · module/nur-lesen.js:14 · module/offene-posten.js:24 · module/paket-abo.js:11 · module/patienten-einwilligung.js:61 · module/patienten-import.js:361 · module/patientenkarte.js:45 · module/plan-anfrage.js:105 · module/podo-einheiten.js:380 · module/podo-vorgeschichte-form.js:17 · module/raum-tagesansicht.js:98 · module/rechnung-mail.js:19 · module/rechnung-zahlungseingang.js:280 · module/start-aufgaben.js:6 · module/startseite-ansicht.js:10 · module/startseite-geld.js:17 · module/support-kontakt.js:60 · module/systemstatus.js:17 · module/tagesplan-druck.js:20 · module/tageszentrale-ansicht.js:32 · module/team-anwesenheit.js:25 · module/termin-hinweise.js:46 · module/textbausteine.js:139 · module/therapiebericht.js:32 · module/ueber.js:26 · module/verordnung-einheiten.js:56 · module/verordnung-feldmarker.js:80 · module/verordnung-uebersicht.js:121 · module/zuzahlung-befreiung.js:467 · module/zuzahlung-korrektur.js:60 · ops/app.js:146 · sosyal/galerie.mjs:11 · tools/blog/render.mjs:10 · tools/redesign-kontaktbogen.mjs:40
-- `escapeHtml` — admin.js:61 · api-backend/billing/pdf/ausfallrechnung.template.js:17 · api-backend/billing/pdf/begleitzettel.template.js:29 · api-backend/billing/pdf/rechnung.template.js:11 · api-backend/billing/pdf/rezeptvorderseite.template.js:12 · api-backend/billing/pdf/rzg-quittung.template.js:9 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:14 · dashboard.js:534 · module/abrechnung-status.js:209 · module/abrechnungsstatus.js:751 · module/anstellung.js:101 · module/ausfallrechnung.js:19 · module/behandlungsbestaetigung.js:37 · module/diagnosegruppen-regeln.js:32 · module/ehemalige-mitarbeiter.js:15 · module/fax-deckblatt.js:30 · module/formular-editor.js:172 · module/formular-unterschreiben.js:102 · module/fussbefund.js:210 · module/kalender-raster.js:29 · module/kalender-woche.js:46 · module/leistung-farbwahl.js:30 · module/leistungen-liste.js:28 · module/patient-dokumente.js:40 · module/patient-termine.js:2 · module/physio-befund.js:49 · module/raum-streifen.js:108 · module/raum-verwaltung.js:20 · module/rezeptinfo-geld.js:75 · module/sondertag-mitteilung.js:11 · module/sondertag.js:29 · module/standort-plan.js:93 · module/termin-aktionen.js:43 · module/termin-druck.js:27 · module/termin-panel.js:34 · module/warteliste-nachruecker.js:84 · tools/daten-seiten/render.mjs:63
+- `escapeHtml` — admin.js:61 · api-backend/billing/pdf/ausfallrechnung.template.js:17 · api-backend/billing/pdf/begleitzettel.template.js:29 · api-backend/billing/pdf/rechnung.template.js:11 · api-backend/billing/pdf/rezeptvorderseite.template.js:12 · api-backend/billing/pdf/rzg-quittung.template.js:9 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:14 · dashboard.js:534 · module/abrechnung-status.js:209 · module/abrechnungsstatus.js:751 · module/anstellung.js:101 · module/ausfallrechnung.js:19 · module/behandlungsbestaetigung.js:37 · module/diagnosegruppen-regeln.js:32 · module/ehemalige-mitarbeiter.js:15 · module/fax-deckblatt.js:30 · module/formular-editor.js:172 · module/formular-unterschreiben.js:102 · module/fussbefund.js:210 · module/kalender-raster.js:29 · module/kalender-woche.js:47 · module/leistung-farbwahl.js:30 · module/leistungen-liste.js:28 · module/patient-dokumente.js:40 · module/patient-termine.js:2 · module/physio-befund.js:49 · module/raum-streifen.js:108 · module/raum-verwaltung.js:20 · module/rezeptinfo-geld.js:75 · module/sondertag-mitteilung.js:11 · module/sondertag.js:29 · module/standort-plan.js:93 · module/termin-aktionen.js:43 · module/termin-druck.js:27 · module/termin-panel.js:34 · module/warteliste-nachruecker.js:84 · tools/daten-seiten/render.mjs:63
 - `zeile` — api-backend/billing/api/extern-abgerechnet.routes.js:55 · api-backend/lib/therapiebericht.js:421 · module/anamnese-beschwerden-ansicht.js:23 · module/anamnese-verlauf.js:158 · module/branding-ui.js:39 · module/fax-deckblatt.js:54 · module/leistungen-ansicht.js:34 · module/mahnwesen-ansicht.js:259 · module/mitarbeiter-rechte.js:109 · module/rechnung-druck.js:34 · module/team-anwesenheit.js:362 · module/verfuegbarkeit-ansicht.js:93 · module/verordnung-detail.js:295 · module/verordnung-detail.js:447 · module/verordnung-detail.js:515 · module/verordnung-pruefen-knopf.js:122 · ops/cockpit-home.js:101 · ops/ekip-ajan.js:133 · ops/ekip.js:126 · ops/kundenbereich.js:29 · tools/blog/render.mjs:59 · tools/box-abnahme-mail/smtp-sink.mjs:14 · tools/browser-probe/anamnese-ablauf-probe.mjs:31 · tools/browser-probe/geteilte-ansicht-probe.mjs:281 · tools/browser-probe/layout-probe.mjs:52 · tools/browser-probe/verwerfen-probe.mjs:69
 - `el` — module/anfragen-ansicht.js:122 · module/arzt-register.js:253 · module/fahrtenbuch-ansicht.js:38 · module/freie-zeiten-wahl.js:44 · module/fussbefund.js:238 · module/leistungen-ansicht.js:57 · module/mahnwesen-ansicht.js:168 · module/mailversand.js:63 · module/mein-profil.js:36 · module/notizen-ansicht.js:31 · module/patient-notizen.js:16 · module/patientenliste.js:112 · module/post-ansicht.js:46 · module/rechnung-editor-betraege.js:68 · module/termin-aktionsleiste.js:51 · module/termin-panel.js:39 · module/verfuegbarkeit-ansicht.js:35 · module/verordnung-liste.js:49 · module/verordnung-maske.js:771 · module/vorlagen-ansicht.js:23 · module/warteliste-ansicht.js:41
 - `pruefe` — api-backend/dsgvo/loeschen.js:513 · api-backend/tools/lizenzen-erzeugen.mjs:232 · module/anstellung.js:65 · module/team-anwesenheit.js:265 · tools/box-abnahme-mail/smtp-sink.mjs:13 · tools/browser-probe/abwesenheit-rechte-probe.mjs:18 · tools/browser-probe/anamnese-ablauf-probe.mjs:154 · tools/browser-probe/anfrage-maske-probe.mjs:10 · tools/browser-probe/anfrage-serie-probe.mjs:10 · tools/browser-probe/buchung-daten-probe.mjs:34 · tools/browser-probe/konsole.mjs:19 · tools/browser-probe/leistungen-probe.mjs:149 · tools/browser-probe/login-fehler-probe.mjs:11 · tools/browser-probe/offene-posten-probe.mjs:21 · tools/browser-probe/paket-abo-probe.mjs:10 · tools/browser-probe/verwerfen-probe.mjs:19 · tools/browser-probe/vier-bereiche-probe.mjs:11 · tools/check-nur-lesen-trigger.mjs:65 · tools/fremde-hosts.mjs:136 · tools/redesign-geometrie.mjs:83

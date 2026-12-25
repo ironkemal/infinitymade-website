@@ -25,6 +25,7 @@
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261214e1';
+import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261225kv1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anzeigeName } from './kalender-block.js?v=20261214c1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
@@ -97,6 +98,7 @@ function sprungAbbrechen() {
  * @param {number}   o.month           0-basiert, wie bei Date
  * @param {string}   o.ownerId
  * @param {string|null} [o.businessId] Gespeicherter Terminstandort; null erhält die Praxisansicht.
+ * @param {Array<number|string>} [o.geschlosseneTage]  businesses.closed_days des Standorts (0 = Sonntag)
  * @param {Array}    o.teamMembers
  * @param {string}   o.calEmpFilter
  * @param {function} o.farbeFuer       (booking) => { flaeche, rand }
@@ -111,6 +113,7 @@ export async function renderMonat({
   month,
   ownerId,
   businessId = null,
+  geschlosseneTage = [],
   teamMembers = [],
   calEmpFilter = 'all',
   farbeFuer,
@@ -164,12 +167,12 @@ export async function renderMonat({
 
   const monatsStart = new Date(year, month, 1);
   const monatsEnd = new Date(year, month + 1, 0, 23, 59, 59);
-  const abwesenheiten = await ladeAbwesenheiten(supabase, {
-    empIds,
-    vonISO: monatsStart.toISOString(),
-    bisISO: monatsEnd.toISOString(),
-  });
+  const [abwesenheiten, plan] = await Promise.all([
+    ladeAbwesenheiten(supabase, { empIds, vonISO: monatsStart.toISOString(), bisISO: monatsEnd.toISOString() }),
+    ladeVerfuegbarkeit(supabase, { ownerId, empIds, von: alsISODatum(monatsStart), bis: alsISODatum(monatsEnd), geschlossen: geschlosseneTage }),
+  ]);
   if (meins !== laufendeAbfrage) return;
+  zeigeLegende(plan, { monat: true });
 
   if (setzeDatumsLabel) setzeDatumsLabel(`${MONATE_DE[month]} ${year}`);
 
@@ -183,6 +186,10 @@ export async function renderMonat({
       + (otherMonth ? ' month-cell--other-month' : '')
       + (ds === heute ? ' month-cell--today' : '');
     zelle.dataset.datum = ds;
+    if (!otherMonth && ganzZu(plan, { empIds, datum: ds })) {
+      zelle.classList.add('kv-tag-zu');
+      zelle.title = 'Nicht verfügbar';
+    }
 
     const tagesZahl = document.createElement('div');
     tagesZahl.className = 'month-cell-day';
@@ -217,6 +224,7 @@ export async function renderMonat({
       // Das Kontextmenü liest den Termin vom Element.
       pille._termin = b;
       pille.style.backgroundColor = farben.flaeche || 'var(--primary)';
+      pille.style.setProperty?.('--kalender-termin-farbe', farben.flaeche || 'var(--primary)');   // neues Design mischt daraus eine helle Fläche
       // Der Rand trägt den Mitarbeiter — in dieser Ansicht die einzige Stelle,
       // an der er überhaupt noch abzulesen ist.
       pille.style.borderLeft = `3px solid ${farben.rand || farben.flaeche || 'var(--primary)'}`;

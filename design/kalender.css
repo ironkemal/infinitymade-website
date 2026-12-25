@@ -166,3 +166,94 @@
   [data-design="neu"] #panel-calendar .cal-emp-chip:hover { border-color: var(--border-strong); background: var(--bg-hover); }
   [data-design="neu"] #panel-calendar .cal-emp-chip.active { border-color: var(--text-main); background: var(--nav-active); }
 }
+
+/* ── V5.06 Frei, Pause, nicht verfügbar (module/kalender-verfuegbarkeit.js) ─────
+   Frei bleibt leer: es ist der größte Teil des Tages, und die Termine sollen vorn stehen.
+   Gestreift = nicht verfügbar, gepunktet = Pause. Muster statt Farbe, dazu Legende, Wort und Tooltip.
+   Die Bänder liegen über den Rasterfeldern und unter den Terminen und nehmen keine Klicks an. */
+@media screen {
+  [data-design="neu"] {
+    --kv-strich: color-mix(in srgb, var(--text-main) 9%, transparent);
+    --kv-punkt: color-mix(in srgb, var(--text-main) 24%, transparent);
+    --kv-grund: color-mix(in srgb, var(--text-main) 2.5%, transparent);
+    --kv-streifen: repeating-linear-gradient(135deg, var(--kv-strich) 0 1px, transparent 1px 7px);
+    --kv-punkte: radial-gradient(circle at center, var(--kv-punkt) 1px, transparent 1.4px) 0 0 / 8px 8px;
+  }
+  [data-design="neu"][data-theme="dark"] {
+    --kv-strich: color-mix(in srgb, var(--text-main) 13%, transparent);
+    --kv-punkt: color-mix(in srgb, var(--text-main) 30%, transparent);
+    --kv-grund: color-mix(in srgb, var(--bg-main) 45%, transparent);
+  }
+  [data-design="neu"] .kv-band { position: absolute; inset-inline: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  [data-design="neu"] :is(.kv-band--zu, .kv-muster--zu, .kv-tag-zu:not(.month-cell--today)) { background: var(--kv-streifen), var(--kv-grund); }
+  [data-design="neu"] :is(.kv-band--pause, .kv-muster--pause) { background: var(--kv-punkte); }
+  /* Das Wort steht auf einer ruhigen Fläche, damit das Muster nicht durch die Buchstaben läuft. */
+  [data-design="neu"] .kv-band > span {
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-card-solid);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+  }
+  /* Abwesenheit (Urlaub, krank) ist auch „nicht verfügbar“: gleiches Muster, der Grund bleibt lesbar. */
+  [data-design="neu"] #panel-calendar .dv-absent { background: var(--kv-streifen), var(--kv-grund); font-size: 13px; font-weight: 500; color: var(--text-main); }
+
+  [data-design="neu"] .kv-legende:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-bottom: 8px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+  [data-design="neu"] .kv-legende > span { display: inline-flex; align-items: center; gap: 6px; }
+  [data-design="neu"] .kv-legende[data-monat="true"] > span:has(.kv-muster--pause) { display: none; }
+  [data-design="neu"] .kv-muster { width: 22px; height: 14px; border: 1px solid var(--border-strong); border-radius: 4px; background-color: var(--bg-card-solid); }
+}
+
+/* ── V5.07 Terminblöcke: im Dunkeln erkennbar, im Monat lesbar, spürbar beim Drücken ───
+   Die Leistungsfarben bleiben (kalender-farben.js). Im Dunkeln verschwanden dunkle Töne wie Braun auf
+   dem dunklen Grund: Farbe zuerst aufhellen, dann mischen, dazu eine Kante im selben Ton.
+   Geschlossene Sondertage behalten ihr Rot (dashboard.css, data-sondertag). */
+@media screen {
+  [data-design="neu"][data-theme="dark"] #panel-calendar :is(.dv-booking-block, .wv-booking-block, .month-event-pill) {
+    --kv-ton: color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 72%, white);
+  }
+  [data-design="neu"][data-theme="dark"] #panel-calendar :is(.dv-booking-block, .wv-booking-block, .month-event-pill):not([data-sondertag="geschlossen"]) {
+    background: color-mix(in srgb, var(--kv-ton) 30%, var(--bg-card-solid)) !important; /* gegen Inline-Fläche und feinschliff.css */
+  }
+  [data-design="neu"][data-theme="dark"] #panel-calendar .dv-booking-block--past:not([data-sondertag="geschlossen"]) {
+    background: color-mix(in srgb, var(--kv-ton) 17%, var(--bg-card-solid)) !important; /* gegen die Regel darüber */
+  }
+  [data-design="neu"][data-theme="dark"] #dayViewGrid .dv-booking-block:not(.termin-gewaehlt, [data-sondertag="geschlossen"]) {
+    box-shadow: inset 3px 0 0 var(--kv-ton), inset 0 0 0 1px color-mix(in srgb, var(--kv-ton) 34%, transparent) !important; /* gegen Inline- und Hover-Schatten */
+  }
+  /* Tag im Hellen: dieselbe Kante links, damit Beginn und Ende auch bei blassen Tönen klar sind. */
+  [data-design="neu"]:not([data-theme="dark"]) #dayViewGrid .dv-booking-block:not(.termin-gewaehlt, [data-sondertag="geschlossen"]) {
+    box-shadow: inset 3px 0 0 var(--kalender-termin-farbe, var(--primary)), inset 0 0 0 1px color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 22%, transparent) !important; /* gegen feinschliff.css :hover */
+  }
+  [data-design="neu"] #dayViewGrid .dv-booking-block { padding-left: 10px; }
+
+  /* Monat: weiße Schrift auf hellen Leistungsfarben war nicht lesbar. Gleiche ruhige Fläche wie Tag und Woche. */
+  [data-design="neu"]:not([data-theme="dark"]) #panel-calendar .month-event-pill:not([data-sondertag="geschlossen"]) {
+    background: color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 22%, var(--bg-card-solid)) !important; /* gegen Inline-Fläche aus kalender-monat.js */
+  }
+  [data-design="neu"] #panel-calendar .month-event-pill { color: var(--text-main); font-size: 12px; line-height: 16px; padding: 1px 6px; }
+
+  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calAusfallMeldenBtn) { border-radius: var(--radius-sm) !important; } /* gegen dashboard.css .btn-sm 4px !important */
+}
+/* Drücken: kurze, kleine Rückmeldung. Ohne Bewegung, wenn das im System so eingestellt ist. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-design="neu"] #panel-calendar :is(.dv-booking-block, .wv-booking-block, .month-event-pill, .cal-emp-chip, .cal-view-btn, #calTodayBtn, #dayViewPrev, #dayViewNext) {
+    transition: transform var(--dur-schnell) var(--ease-standard), background-color var(--dur-schnell) var(--ease-standard), border-color var(--dur-schnell) var(--ease-standard);
+  }
+  [data-design="neu"] #panel-calendar :is(.dv-booking-block, .wv-booking-block, .month-event-pill):active { transform: scale(0.985) !important; } /* gegen feinschliff.css :hover transform: none */
+  [data-design="neu"] #panel-calendar :is(.cal-emp-chip, .cal-view-btn, #calTodayBtn, #dayViewPrev, #dayViewNext):active { transform: scale(0.97); }
+}
+/* Tablet hochkant: die ganze Woche bis Sonntag, auch wenn an zwei Tagen Termine nebeneinander liegen. */
+@media screen and (min-width: 700px) and (max-width: 900px) {
+  [data-design="neu"] #weekViewGrid { --wv-spur: 80px; }
+}
+/* Telefon: „+ Termin“ stand allein in einer dritten Zeile. Leiste auflösen, dann passt der Knopf neben Tag | Woche | Monat. */
+@media screen and (max-width: 480px) {
+  [data-design="neu"] #panel-calendar > .cal-view-toolbar { display: contents; }
+  [data-design="neu"] #panel-calendar > .panel-header { order: 1; }
+  [data-design="neu"] #panel-calendar.active { column-gap: 8px; }
+  [data-design="neu"] #panel-calendar :is(#calTodayBtn, .cal-view-nav, .cal-view-toggle, .my-booking-link) { margin-bottom: 8px; }
+  [data-design="neu"] #panel-calendar > .panel-header { margin: 0 0 8px auto; }
+}

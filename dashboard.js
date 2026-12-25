@@ -123,8 +123,8 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261214c1';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261224m1';
-import { renderMonat } from './module/kalender-monat.js?v=20261209sr1';
+import { renderWoche } from './module/kalender-woche.js?v=20261225kv1';
+import { renderMonat } from './module/kalender-monat.js?v=20261225kv1'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261225kv1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
 import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20260914';
@@ -1864,8 +1864,8 @@ async function renderDayView(dateStr) {
     .neq('status', 'cancelled');
 
   if (!aktuell()) return; const bookings = termineDesStandorts(geladeneTermine || [], businessId); zeigeStandortHinweis(geladeneTermine, bookings); emps = await planSpalten(supabase, { team: emps, bookings, datum: dateStr, businessId, ownerId }); const empIds = emps.map(e => e.id);
-  if (!aktuell()) return; const abwesenheiten = await ladeAbwesenheiten(supabase, { empIds, vonISO: dStart, bisISO: dEnd });
-  if (!aktuell()) return; const { von: DV_VON, bis: DV_BIS } = rasterStunden(bookings); const _grid = timeCol.closest('.day-view-grid'); if (_grid) Object.assign(_grid.dataset, { von: DV_VON, bis: DV_BIS });
+  if (!aktuell()) return; const [abwesenheiten, plan] = await Promise.all([ladeAbwesenheiten(supabase, { empIds, vonISO: dStart, bisISO: dEnd }), ladeVerfuegbarkeit(supabase, { ownerId, empIds, von: dateStr, bis: dateStr, geschlossen: currentBusiness?.closed_days })]);
+  if (!aktuell()) return; zeigeLegende(plan); const { von: DV_VON, bis: DV_BIS } = rasterStunden(bookings); const _grid = timeCol.closest('.day-view-grid'); if (_grid) Object.assign(_grid.dataset, { von: DV_VON, bis: DV_BIS });
   for (let h = DV_VON; h < DV_BIS; h++) {
     for (let m = 0; m < 60; m += 30) {
       const slot = document.createElement('div');
@@ -1944,7 +1944,7 @@ async function renderDayView(dateStr) {
       }
     }
 
-    // Live "Jetzt"-Linie (nur heute, innerhalb des Rasters DV_VON–DV_BIS)
+    zeichneBaender(slotWrap, plan, { empIds: [emp.id], datum: dateStr, vonStunde: DV_VON, bisStunde: DV_BIS, slotPx: 56 });   // „Jetzt“-Linie danach: nur heute, im Raster
     if (isToday && nowMin >= DV_VON * 60 && nowMin < DV_BIS * 60) {
       const nowLine = document.createElement('div');
       nowLine.className = 'dv-now-line'; nowLine.dataset.zeit = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -2024,7 +2024,7 @@ async function renderWeekView(dateStr) {
   await renderWoche({
     supabase,
     dateStr,
-    ownerId: getOwnerId(), businessId: currentBusiness?.id || null,
+    ownerId: getOwnerId(), businessId: currentBusiness?.id || null, geschlosseneTage: currentBusiness?.closed_days || [],
     teamMembers,
     calEmpFilter,
     moveAktiv: !!moveBooking,
@@ -2052,7 +2052,7 @@ async function renderMonthView(year, month) {
   await renderMonat({
     supabase,
     year, month,
-    ownerId: getOwnerId(), businessId: currentBusiness?.id || null,
+    ownerId: getOwnerId(), businessId: currentBusiness?.id || null, geschlosseneTage: currentBusiness?.closed_days || [],
     teamMembers,
     calEmpFilter,
     farbeFuer: (b) => terminFarben(b, { teamMembers, empFarben: EMP_COLORS }),

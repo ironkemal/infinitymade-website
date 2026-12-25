@@ -1,5 +1,5 @@
 {
- "erzeugt": "2026-12-24",
+ "erzeugt": "2026-12-25",
  "dateien": 971,
  "funktionen": 8251,
  "module": [
@@ -12709,6 +12709,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -30844,6 +30845,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -43228,6 +43230,7 @@
    "calls": [],
    "calledBy": [
     "abrechenbareBehandlungstage",
+    "baender",
     "behandlungstageJeDatum",
     "beschrifteBogen",
     "bestehenderBehandlungstag",
@@ -50092,6 +50095,7 @@
    "calledBy": [
     "serienDaten",
     "setze",
+    "tagVon",
     "verdrahteSerienStarttag"
    ],
    "modules": [
@@ -58886,6 +58890,7 @@
     "rendereSeiten",
     "requireRole",
     "resolveSpans",
+    "rest",
     "restClient",
     "rezeptPruefbedarfAufbereiten",
     "rozetsAusFelder",
@@ -59008,6 +59013,7 @@
     "verbindungenListe",
     "verdrahte",
     "verdrahteIcdDg",
+    "vereint",
     "verfuegbareVorgangTabs",
     "vergleich",
     "vergleiche",
@@ -69300,7 +69306,8 @@
     "konflikte",
     "minBerlin",
     "planErlaubt",
-    "pruefeArbeitstag"
+    "pruefeArbeitstag",
+    "spanne"
    ],
    "modules": [
     "abrechnung",
@@ -73100,6 +73107,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -75852,7 +75860,6 @@
     "baueBegleitzettel",
     "beantworteAltbestand",
     "berechneVerschluesselung",
-    "bereiteBelegVor",
     "betragNullsetzen",
     "bindBusiness",
     "bindShellEvents",
@@ -75878,7 +75885,6 @@
     "erzeugeLizenzDienst",
     "formExpense",
     "fuelleTherapeuten",
-    "haengeBelegAn",
     "handleReportOutcome",
     "handler",
     "heuteAktualisieren",
@@ -90594,7 +90600,6 @@
     "baueZuBelegZeile",
     "beZieleSpalte",
     "begrenzeFeld",
-    "belegMass",
     "berechneAnamneseFortschritt",
     "berechneJournalSummen",
     "berechneRasterScrollTop",
@@ -104132,7 +104137,6 @@
     "balkenHtml",
     "begrenzeAnzahl",
     "begrenzeFeld",
-    "belegMass",
     "berechneAngebot",
     "berechneAusfallTage",
     "berechneKiKostenEur",
@@ -104253,6 +104257,7 @@
     "renderStandorte",
     "rendereSeiten",
     "resolveSpans",
+    "rest",
     "rezeptOcrFaktor",
     "ringStrich",
     "run",
@@ -105492,6 +105497,7 @@
     "abwesenheitsGrund",
     "add",
     "aktuell",
+    "all",
     "anzeigeName",
     "ermittleSitzungKuerzel",
     "formatDateDE",
@@ -105500,6 +105506,7 @@
     "handleSessionDrop",
     "istAbwesend",
     "ladeAbwesenheiten",
+    "ladeVerfuegbarkeit",
     "mitDeckkraft",
     "openCalRightPanel",
     "parse",
@@ -105512,6 +105519,8 @@
     "rgba",
     "terminFarben",
     "termineDesStandorts",
+    "zeichneBaender",
+    "zeigeLegende",
     "zeigeStandortHinweis"
    ],
    "calledBy": [
@@ -136195,6 +136204,7 @@
     "ladePodoZuzahlung",
     "ladeSnapshot",
     "ladeStornoVorschau",
+    "ladeVerfuegbarkeit",
     "ladeVerlauf",
     "ladeVorrangquellen",
     "ladeWoche",
@@ -136253,8 +136263,11 @@
     "renderBoard",
     "renderBookingCalendar",
     "renderDatevSettings",
+    "renderDayView",
     "renderHoursMiniCal",
+    "renderMonat",
     "renderStandorte",
+    "renderWoche",
     "rendereVeroKarten",
     "requireRole",
     "run",
@@ -164816,6 +164829,7 @@
    ],
    "calledBy": [
     "abrechenbareBehandlungstage",
+    "baender",
     "behandlungstageJeDatum",
     "beschrifteBogen",
     "bestehenderBehandlungstag",
@@ -191240,6 +191254,7 @@
    ],
    "calledBy": [
     "abrechenbareBehandlungstage",
+    "baender",
     "behandlungstageJeDatum",
     "beschrifteBogen",
     "bestehenderBehandlungstag",
@@ -217749,6 +217764,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -222607,7 +222623,8 @@
    ],
    "calledBy": [
     "baueMeldung",
-    "sitzungsplan"
+    "sitzungsplan",
+    "tagVon"
    ],
    "modules": [
     "abrechnung",
@@ -235380,8 +235397,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-monat.js",
-   "start": 54,
-   "end": 79,
+   "start": 55,
+   "end": 80,
    "lines": 26,
    "spiegelHinweis": null,
    "tables": [],
@@ -235446,8 +235463,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-monat.js",
-   "start": 87,
-   "end": 89,
+   "start": 88,
+   "end": 90,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -235511,9 +235528,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-monat.js",
-   "start": 108,
-   "end": 265,
-   "lines": 158,
+   "start": 110,
+   "end": 273,
+   "lines": 164,
    "spiegelHinweis": null,
    "tables": [
     "bookings"
@@ -235532,16 +235549,21 @@
    "domRender": true,
    "calls": [
     "abwesendeMitarbeiterIds",
+    "add",
+    "all",
     "alsBerlinDatum",
     "alsISODatum",
     "anzeigeName",
     "aufLangenDruck",
+    "ganzZu",
     "ladeAbwesenheiten",
+    "ladeVerfuegbarkeit",
     "monatsKacheln",
     "parseNameMitGeburt",
     "sprungAbbrechen",
     "termineDesStandorts",
     "uhr",
+    "zeigeLegende",
     "zeigeStandortHinweis"
    ],
    "calledBy": [
@@ -235595,8 +235617,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-monat.js",
-   "start": 225,
-   "end": 241,
+   "start": 233,
+   "end": 249,
    "lines": 17,
    "spiegelHinweis": null,
    "tables": [],
@@ -236739,12 +236761,720 @@
    ]
   },
   {
+   "name": "ladeVerfuegbarkeit",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 38,
+   "end": 53,
+   "lines": 16,
+   "spiegelHinweis": null,
+   "tables": [
+    "working_hours",
+    "breaks"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "all",
+    "ladeSondertage"
+   ],
+   "calledBy": [
+    "renderDayView",
+    "renderMonat",
+    "renderWoche"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "vereint",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 56,
+   "end": 65,
+   "lines": 10,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "push"
+   ],
+   "calledBy": [
+    "baender",
+    "rest",
+    "tagVon"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "rest",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 68,
+   "end": 77,
+   "lines": 10,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "min",
+    "push",
+    "vereint"
+   ],
+   "calledBy": [
+    "(datei) api-backend/lib/status.js",
+    "baender",
+    "tagVon"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "spanne",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 80,
+   "end": 83,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "zeitInMinuten"
+   ],
+   "calledBy": [
+    "baueMeldung",
+    "sitzungsplan",
+    "tagVon"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "wochentag",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 86,
+   "end": 88,
+   "lines": 3,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "serienDaten",
+    "setze",
+    "tagVon",
+    "verdrahteSerienStarttag"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "tagVon",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 89,
+   "end": 99,
+   "lines": 11,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "find",
+    "rest",
+    "spanne",
+    "vereint",
+    "wochentag"
+   ],
+   "calledBy": [
+    "abrechenbareBehandlungstage",
+    "baender",
+    "behandlungstageJeDatum",
+    "beschrifteBogen",
+    "bestehenderBehandlungstag",
+    "datumsGrenzen",
+    "eintragHtml",
+    "gruppiereNachTag",
+    "herkunftText",
+    "kopf",
+    "oeffneBogen",
+    "ordneFassungen",
+    "pruefeAufnahme",
+    "pruefeNeuereFassung",
+    "standHtml",
+    "terminText",
+    "vergleichHtml",
+    "wer",
+    "zuVieleBehandlungenJeTag"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "baender",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 108,
+   "end": 120,
+   "lines": 13,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "rest",
+    "tagVon",
+    "vereint"
+   ],
+   "calledBy": [
+    "ganzZu",
+    "zeichneBaender"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "ganzZu",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 123,
+   "end": 126,
+   "lines": 4,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "baender"
+   ],
+   "calledBy": [
+    "renderMonat"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "zeichneBaender",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 135,
+   "end": 153,
+   "lines": 19,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "baender"
+   ],
+   "calledBy": [
+    "renderDayView",
+    "renderWoche"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "zeigeLegende",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/kalender-verfuegbarkeit.js",
+   "start": 160,
+   "end": 173,
+   "lines": 14,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [
+    "kvLegende",
+    "monthViewWrap"
+   ],
+   "domRenderIds": [
+    "kvLegende"
+   ],
+   "domRender": true,
+   "calls": [
+    "aus"
+   ],
+   "calledBy": [
+    "renderDayView",
+    "renderMonat",
+    "renderWoche"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "escapeHtml",
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 46,
-   "end": 69,
+   "start": 47,
+   "end": 70,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -236992,8 +237722,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 59,
-   "end": 69,
+   "start": 60,
+   "end": 70,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -237062,8 +237792,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 78,
-   "end": 85,
+   "start": 79,
+   "end": 86,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -237126,8 +237856,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 88,
-   "end": 95,
+   "start": 89,
+   "end": 96,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -237192,8 +237922,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 98,
-   "end": 100,
+   "start": 99,
+   "end": 101,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -237257,8 +237987,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 108,
-   "end": 129,
+   "start": 109,
+   "end": 130,
    "lines": 22,
    "spiegelHinweis": null,
    "tables": [],
@@ -237323,9 +238053,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 151,
-   "end": 393,
-   "lines": 243,
+   "start": 153,
+   "end": 398,
+   "lines": 246,
    "spiegelHinweis": null,
    "tables": [
     "bookings"
@@ -237344,6 +238074,7 @@
     "abwesendeMitarbeiterIds",
     "abwesenheitsGrund",
     "add",
+    "all",
     "alsISODatum",
     "aufLangenDruck",
     "escapeHtml",
@@ -237351,6 +238082,7 @@
     "kuerzelAusKatalog",
     "kurz",
     "ladeAbwesenheiten",
+    "ladeVerfuegbarkeit",
     "mitDeckkraft",
     "parseNameMitGeburt",
     "pixelFuerMinute",
@@ -237358,6 +238090,8 @@
     "termineDesStandorts",
     "verteileWochenkarten",
     "wochenTage",
+    "zeichneBaender",
+    "zeigeLegende",
     "zeigeStandortHinweis",
     "zwei"
    ],
@@ -237412,8 +238146,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/kalender-woche.js",
-   "start": 168,
-   "end": 178,
+   "start": 171,
+   "end": 181,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -238608,7 +239342,6 @@
    ],
    "calledBy": [
     "(datei) ops/vendor/supabase-js.js",
-    "bereiteBelegVor",
     "dekodiere",
     "dekodiereDateiText",
     "dekodiereKostentraegerDatei",
@@ -284203,7 +284936,6 @@
     "oeffneBefreiungsFormular",
     "reserviereUndLadeHoch",
     "speichereAuftragsdatei",
-    "speichereBeleg",
     "speichereEinwilligung",
     "stempelHochladen",
     "uploadPicked",
@@ -299329,6 +300061,7 @@
    "calls": [],
    "calledBy": [
     "abrechenbareBehandlungstage",
+    "baender",
     "behandlungstageJeDatum",
     "beschrifteBogen",
     "bestehenderBehandlungstag",
@@ -305774,6 +306507,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -330999,291 +331733,6 @@
    "uiPfad": []
   },
   {
-   "name": "merkeBeleg",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 28,
-   "end": 28,
-   "lines": 1,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "verwerfeBeleg",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 29,
-   "end": 29,
-   "lines": 1,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "belegVorgemerkt",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 30,
-   "end": 30,
-   "lines": 1,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "belegMass",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 36,
-   "end": 39,
-   "lines": 4,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "min",
-    "round"
-   ],
-   "calledBy": [
-    "bereiteBelegVor"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "neueKennung",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 41,
-   "end": 43,
-   "lines": 3,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [
-    "bereiteBelegVor"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "alsJpeg",
-   "kind": "arrow",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 46,
-   "end": 52,
-   "lines": 7,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [
-    "bereiteBelegVor"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "bereiteBelegVor",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 55,
-   "end": 89,
-   "lines": 35,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "alsJpeg",
-    "belegMass",
-    "decode",
-    "neueKennung",
-    "warn"
-   ],
-   "calledBy": [],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "belegPfad",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 92,
-   "end": 94,
-   "lines": 3,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [
-    "speichereBeleg"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "istSchonDa",
-   "kind": "arrow",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 97,
-   "end": 100,
-   "lines": 4,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [],
-   "calledBy": [
-    "speichereBeleg"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "speichereBeleg",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 110,
-   "end": 135,
-   "lines": 26,
-   "spiegelHinweis": null,
-   "tables": [
-    "prescription_documents"
-   ],
-   "rpcs": [],
-   "writes": [
-    "prescription_documents:insert"
-   ],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "belegPfad",
-    "istSchonDa",
-    "upload"
-   ],
-   "calledBy": [
-    "haengeBelegAn"
-   ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
-   "name": "haengeBelegAn",
-   "kind": "function",
-   "lang": "js",
-   "file": "module/rezept-beleg.js",
-   "start": 146,
-   "end": 162,
-   "lines": 17,
-   "spiegelHinweis": null,
-   "tables": [],
-   "rpcs": [],
-   "writes": [],
-   "endpoints": [],
-   "storage": [],
-   "domIds": [],
-   "domRenderIds": [],
-   "domRender": false,
-   "calls": [
-    "speichereBeleg",
-    "warn"
-   ],
-   "calledBy": [],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
-  },
-  {
    "name": "merkmalZuAuswahl",
    "kind": "function",
    "lang": "js",
@@ -331668,7 +332117,8 @@
     "pruefen",
     "saveEmployee",
     "verdrahteAktionsleiste",
-    "waehleVerordnungFuerPanel"
+    "waehleVerordnungFuerPanel",
+    "zeigeLegende"
    ],
    "modules": [
     "abrechnung",
@@ -338461,6 +338911,7 @@
    "calledBy": [
     "serienDaten",
     "setze",
+    "tagVon",
     "verdrahteSerienStarttag"
    ],
    "modules": [
@@ -341833,7 +342284,8 @@
    "calls": [],
    "calledBy": [
     "baueMeldung",
-    "sitzungsplan"
+    "sitzungsplan",
+    "tagVon"
    ],
    "modules": [
     "abrechnung",
@@ -343036,6 +343488,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "ladeVerfuegbarkeit",
     "mountSondertagAnzeige",
     "sondertagGesperrt",
     "zeichnen"
@@ -344489,7 +344942,8 @@
     "konflikte",
     "minBerlin",
     "planErlaubt",
-    "pruefeArbeitstag"
+    "pruefeArbeitstag",
+    "spanne"
    ],
    "modules": [
     "abrechnung",
@@ -492548,12 +493002,78 @@
    ]
   },
   {
+   "name": "ladeVerfuegbarkeit",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "tools/browser-probe/kalender-tag-antwort.mjs",
+   "start": 38,
+   "end": 38,
+   "lines": 1,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "renderDayView",
+    "renderMonat",
+    "renderWoche"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 36 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "pass",
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/kalender-tag-antwort.mjs",
-   "start": 77,
-   "end": 77,
+   "start": 78,
+   "end": 78,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -492579,8 +493099,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/kalender-tag-antwort.mjs",
-   "start": 78,
-   "end": 81,
+   "start": 79,
+   "end": 82,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -518267,6 +518787,7 @@
     "szenarioE",
     "szenarioKInnen",
     "tag",
+    "tagVon",
     "tagesEndeBerlin",
     "tagesStatusBeschreibung",
     "tageszeitAus",
@@ -532259,6 +532780,7 @@
     "renderCalendar",
     "renderDayView",
     "renderLeistungenAnsicht",
+    "renderMonat",
     "renderSideItems",
     "renderSlots",
     "renderStatus",
@@ -542420,63 +542942,6 @@
    ]
   },
   {
-   "tabelle": "prescription_documents",
-   "anzahl": 3,
-   "pfade": [
-    {
-     "leitfunktion": "kontoLoeschenIntern",
-     "funktionen": [
-      {
-       "name": "kontoLoeschenIntern",
-       "file": "api-backend/dsgvo/loeschen.js",
-       "start": 115,
-       "end": 841,
-       "lines": 727,
-       "writes": [
-        "prescription_documents:delete"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "speichereBeleg",
-     "funktionen": [
-      {
-       "name": "speichereBeleg",
-       "file": "module/rezept-beleg.js",
-       "start": 110,
-       "end": 135,
-       "lines": 26,
-       "writes": [
-        "prescription_documents:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    },
-    {
-     "leitfunktion": "ladeLhbNachweisHoch",
-     "funktionen": [
-      {
-       "name": "ladeLhbNachweisHoch",
-       "file": "module/verordnung-nachweis.js",
-       "start": 119,
-       "end": 158,
-       "lines": 40,
-       "writes": [
-        "prescription_documents:insert"
-       ],
-       "modules": [],
-       "uiPfad": []
-      }
-     ]
-    }
-   ]
-  },
-  {
    "tabelle": "rooms",
    "anzahl": 3,
    "pfade": [
@@ -545354,6 +545819,46 @@
    ]
   },
   {
+   "tabelle": "prescription_documents",
+   "anzahl": 2,
+   "pfade": [
+    {
+     "leitfunktion": "kontoLoeschenIntern",
+     "funktionen": [
+      {
+       "name": "kontoLoeschenIntern",
+       "file": "api-backend/dsgvo/loeschen.js",
+       "start": 115,
+       "end": 841,
+       "lines": 727,
+       "writes": [
+        "prescription_documents:delete"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    },
+    {
+     "leitfunktion": "ladeLhbNachweisHoch",
+     "funktionen": [
+      {
+       "name": "ladeLhbNachweisHoch",
+       "file": "module/verordnung-nachweis.js",
+       "start": 119,
+       "end": 158,
+       "lines": 40,
+       "writes": [
+        "prescription_documents:insert"
+       ],
+       "modules": [],
+       "uiPfad": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "tabelle": "user_preferences",
    "anzahl": 2,
    "pfade": [
@@ -545778,7 +546283,7 @@
     "module/formular-unterschreiben.js:102",
     "module/fussbefund.js:210",
     "module/kalender-raster.js:29",
-    "module/kalender-woche.js:46",
+    "module/kalender-woche.js:47",
     "module/leistung-farbwahl.js:30",
     "module/leistungen-liste.js:28",
     "module/patient-dokumente.js:40",
@@ -547208,6 +547713,17 @@
    "aynalar": []
   },
   {
+   "name": "tagVon",
+   "orte": [
+    "api-backend/billing/utils/behandlungstage.js:33",
+    "module/anamnese-verlauf.js:32",
+    "module/behandlungsdoku.js:36",
+    "module/kalender-verfuegbarkeit.js:89",
+    "module/podo-behandlungstag-regel.js:31"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "val",
    "orte": [
     "api-backend/preise_pruefen.mjs:124",
@@ -547518,7 +548034,7 @@
    "name": "kurz",
    "orte": [
     "api-backend/routes/sondertag-mitteilung.js:155",
-    "module/kalender-woche.js:168",
+    "module/kalender-woche.js:171",
     "module/verordnung-ansicht.js:23",
     "ops/pakete.js:11"
    ],
@@ -547635,16 +548151,6 @@
    "aynalar": []
   },
   {
-   "name": "tagVon",
-   "orte": [
-    "api-backend/billing/utils/behandlungstage.js:33",
-    "module/anamnese-verlauf.js:32",
-    "module/behandlungsdoku.js:36",
-    "module/podo-behandlungstag-regel.js:31"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "taste",
    "orte": [
     "module/arzt-register.js:321",
@@ -547659,7 +548165,7 @@
    "orte": [
     "module/behandlungsdoku.js:37",
     "module/fahrtenbuch-ansicht.js:42",
-    "module/kalender-monat.js:225",
+    "module/kalender-monat.js:233",
     "module/warteliste-ansicht.js:43"
    ],
    "aynalar": []
@@ -548398,6 +548904,15 @@
    "aynalar": []
   },
   {
+   "name": "spanne",
+   "orte": [
+    "module/frequenz-pruefung.js:407",
+    "module/kalender-verfuegbarkeit.js:80",
+    "module/sitzungsplan.js:76"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "start",
    "orte": [
     "module/app-installieren.js:102",
@@ -548502,6 +549017,15 @@
     "ops/board.js:316",
     "ops/cockpit-home.js:232",
     "ops/pipeline.js:195"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "wochentag",
+   "orte": [
+    "api-backend/booking/series.js:58",
+    "module/kalender-verfuegbarkeit.js:86",
+    "module/serien-termine.js:60"
    ],
    "aynalar": []
   },
@@ -549799,6 +550323,14 @@
    "aynalar": []
   },
   {
+   "name": "ladeVerfuegbarkeit",
+   "orte": [
+    "module/kalender-verfuegbarkeit.js:38",
+    "tools/browser-probe/kalender-tag-antwort.mjs:38"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "ladeVerlauf",
    "orte": [
     "module/anamnese-verlauf.js:310",
@@ -550743,14 +551275,6 @@
    "aynalar": []
   },
   {
-   "name": "spanne",
-   "orte": [
-    "module/frequenz-pruefung.js:407",
-    "module/sitzungsplan.js:76"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "spiegle",
    "orte": [
     "module/datum-dreiteilig.js:155",
@@ -551167,14 +551691,6 @@
    "aynalar": []
   },
   {
-   "name": "wochentag",
-   "orte": [
-    "api-backend/booking/series.js:58",
-    "module/serien-termine.js:60"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "wochentagVon",
    "orte": [
     "api-backend/lib/standort-plan.js:27",
@@ -551346,7 +551862,7 @@
    "name": "zwei",
    "orte": [
     "module/datum.js:38",
-    "module/kalender-woche.js:59"
+    "module/kalender-woche.js:60"
    ],
    "aynalar": []
   }
