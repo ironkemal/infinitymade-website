@@ -114,7 +114,8 @@ Eigenschaften der echten Azure-Ressource, des Ausstellers oder der produktiven B
 - **Datenklassen:** A = taskbezogen freigegebene Strukturfelder mit lokalen Platzhaltern;
   Jeton ausschließlich A. B = Freitext, standardmäßig gesperrt; Ausnahme ausschließlich
   innerhalb freigegebener direkt-Taskregeln mit Maskierung/Restscan/gebundener Rückfrage.
-  C = Bilder/PDF/OCR, gesperrt. Der M3-Barcodepfad verarbeitet lokal.
+  C = Bilder/PDF/OCR, gesperrt. Der M3-Barcodepfad verarbeitet lokal. Seit 25.12.2026 wird der Scan
+  nach der Bestätigung im Speicher der Praxis abgelegt (`patient-documents`, nicht an einen KI-Dienst).
 - **NER nicht ausgeliefert:** Kandidat scheitert mit 4/139 Restlecks und 6/7 negativen
   Fehlalarmen sowie ONNX-Importfehler auf Alpine ARM64/AMD64. Die Messung gilt für die
   synthetischen Korpora; sie belegt keine allgemeine Sicherheitsquote der Runtime.
@@ -326,7 +327,7 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 | Patient-Stammdaten | Vertrag + 10 Jahre (Heilberufe) | Soft-Delete + Cron-Hard-Delete nach 10J |
 | Abrechnungsdateien (§ 302): Entwurf, unsignierte Datei, verschlüsselte Datei | Entwurf bei Neuerstellung/Storno; unsignierte Datei nach Signatur; verschlüsselte Datei nach Annahme/Quittung | Abrechnungslauf (S-31) |
 | Abrechnungsdateien (§ 302): signierte Datei | 8 Jahre ab 31.12. des Einreichungsjahres (§ 147 AO) | gesperrt, danach Löschung |
-| Rezept-Scans behandelter Verordnungen | 10 Jahre (§ 630f Abs. 3 BGB) | gesperrt, danach Löschung (Löschkonzept) |
+| Rezept-Scans behandelter Verordnungen (auch Kopie `verordnung_scan`) | 10 Jahre (§ 630f Abs. 3 BGB) | gesperrt, danach Löschung (Löschkonzept); falsch zugeordnete Scans einzeln durch Inhaber oder hochladende Person, mit Grund protokolliert |
 | Abrechnungs-PDF (Begleitzettel) | 8 Jahre (§ 14b UStG, § 147 AO) | manuelle Archivierung |
 | Inaktives Kundenkonto | Anonymisierung nach 6 Monaten Inaktivität ab Vertragsende | Quartals-Cron |
 

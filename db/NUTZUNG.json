@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-12-24",
+ "erzeugt": "2026-12-25",
  "quellen": {
   "schema": "db/SCHEMA.sql (Stand 2026-12-14)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-24)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-25)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 120,
@@ -137,7 +137,7 @@
     {
      "name": "handleEmpfaengerPruefung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2573,
+     "start": 2575,
      "module": [],
      "uiPfad": []
     },
@@ -190,7 +190,7 @@
     {
      "name": "ladeHeader",
      "file": "api-backend/billing/api/artefakt-historie.js",
-     "start": 48,
+     "start": 49,
      "module": [
       "abrechnung",
       "anamnese",
@@ -236,14 +236,14 @@
     {
      "name": "ladeKopfStand",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 953,
+     "start": 954,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "mandantUndAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2826,
+     "start": 2828,
      "module": [],
      "uiPfad": []
     },
@@ -296,7 +296,7 @@
     {
      "name": "physioPublikationV1Create",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 845,
+     "start": 846,
      "module": [],
      "uiPfad": []
     },
@@ -349,14 +349,14 @@
     {
      "name": "verarbeiteVerschluesselungsSchritt",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1982,
+     "start": 1984,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "verwirfOhneVerordnungen",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 989,
+     "start": 990,
      "module": [],
      "uiPfad": []
     }
@@ -597,14 +597,14 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "ladeArtefaktVersion",
      "file": "api-backend/billing/api/artefakt-historie.js",
-     "start": 97,
+     "start": 98,
      "module": [
       "abrechnung",
       "anamnese",
@@ -650,7 +650,7 @@
     {
      "name": "listeArtefaktVersionen",
      "file": "api-backend/billing/api/artefakt-historie.js",
-     "start": 58,
+     "start": 59,
      "module": [],
      "uiPfad": []
     },
@@ -872,7 +872,7 @@
     {
      "name": "bereichFuerAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 318,
+     "start": 319,
      "module": [],
      "uiPfad": []
     },
@@ -932,7 +932,7 @@
     {
      "name": "loadPodologieBilling",
      "file": "module/podologie-abrechnung.js",
-     "start": 520,
+     "start": 521,
      "module": [
       "abrechnung",
       "anamnese",
@@ -1549,7 +1549,7 @@
     {
      "name": "createAiRouter",
      "file": "api-backend/ai/router.js",
-     "start": 250,
+     "start": 254,
      "module": [],
      "uiPfad": []
     },
@@ -1563,14 +1563,14 @@
     {
      "name": "fetchMonthPages",
      "file": "api-backend/ai/router.js",
-     "start": 562,
+     "start": 580,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "makeUsageAggregateSupplier",
      "file": "api-backend/ai/audit.js",
-     "start": 184,
+     "start": 186,
      "module": [
       "abrechnung",
       "anamnese",
@@ -1616,7 +1616,7 @@
     {
      "name": "runPageQuery",
      "file": "api-backend/ai/audit.js",
-     "start": 247,
+     "start": 249,
      "module": [
       "abrechnung",
       "anamnese",
@@ -1671,7 +1671,7 @@
     {
      "name": "logCall",
      "file": "api-backend/ai/audit.js",
-     "start": 111,
+     "start": 113,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -2355,7 +2355,8 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
     "api-backend/lib/anwesenheit-korrektur.js",
-    "tools/browser-probe/anwesenheit-probe.mjs"
+    "tools/browser-probe/anwesenheit-probe.mjs",
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
    ],
    "register": true,
    "status": "aktiv",
@@ -2573,7 +2574,7 @@
     {
      "name": "schliesse",
      "file": "api-backend/server.js",
-     "start": 4115,
+     "start": 4122,
      "module": [
       "abrechnung",
       "anamnese",
@@ -2698,7 +2699,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -3035,7 +3036,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 143,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3127,7 +3128,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 142,
+     "start": 181,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3703,6 +3704,7 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/klassifikation.test.js",
     "module/termin-dauer.test.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs"
    ],
@@ -3886,9 +3888,9 @@
     "api-backend/booking/mail-status.test.js",
     "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-handlers.test.js",
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/fristen.test.js",
     "api-backend/dsgvo/klassifikation.js",
-    "api-backend/dsgvo/loeschen.js",
     "onboarding.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs",
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
@@ -3899,6 +3901,13 @@
    "seit": "28.06.2026 · `booking_request_system`",
    "ungeklaert": false,
    "leser": [
+    {
+     "name": "anfragenMitBehandlung",
+     "file": "api-backend/dsgvo/loeschen.js",
+     "start": 960,
+     "module": [],
+     "uiPfad": []
+    },
     {
      "name": "ladeUeberblickAnsicht",
      "file": "module/ueberblick-ansicht.js",
@@ -3994,7 +4003,7 @@
     {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4332,
+     "start": 4344,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4040,6 +4049,7 @@
    ],
    "schreiber": [],
    "dateien": [
+    "api-backend/dsgvo/loeschen.js",
     "api-backend/server.js",
     "module/ueberblick-ansicht.js"
    ],
@@ -4164,6 +4174,7 @@
     "api-backend/booking/offer-handlers.test.js",
     "api-backend/booking/public-handlers.test.js",
     "api-backend/booking/slot-parameter.test.js",
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/terminerinnerung-job.test.js",
     "api-backend/routes/ausfall-melden.test.js",
@@ -4297,6 +4308,13 @@
      ]
     },
     {
+     "name": "anfragenMitBehandlung",
+     "file": "api-backend/dsgvo/loeschen.js",
+     "start": 960,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "ausgefalleneEinheiten",
      "file": "module/termin-nicht-erschienen.js",
      "start": 195,
@@ -4359,21 +4377,21 @@
     {
      "name": "clientFuerToken",
      "file": "api-backend/server.js",
-     "start": 729,
+     "start": 732,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "fahrtBeendenKlick",
      "file": "module/podologie-abrechnung.js",
-     "start": 1424,
+     "start": 1426,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 143,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4419,7 +4437,7 @@
     {
      "name": "fragFolgetermin",
      "file": "module/podologie-abrechnung.js",
-     "start": 1331,
+     "start": 1333,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4511,7 +4529,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 855,
+     "start": 858,
      "module": [],
      "uiPfad": []
     },
@@ -4610,7 +4628,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1838,
+     "start": 1841,
      "module": [],
      "uiPfad": []
     },
@@ -4960,7 +4978,7 @@
     {
      "name": "ladePatientenkontext",
      "file": "module/fussbefund.js",
-     "start": 534,
+     "start": 535,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5381,7 +5399,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 142,
+     "start": 181,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6028,7 +6046,7 @@
     {
      "name": "podGeplanteHpnr",
      "file": "module/podologie-abrechnung.js",
-     "start": 350,
+     "start": 351,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6233,7 +6251,7 @@
     {
      "name": "renderMonat",
      "file": "module/kalender-monat.js",
-     "start": 108,
+     "start": 110,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6371,7 +6389,7 @@
     {
      "name": "renderWoche",
      "file": "module/kalender-woche.js",
-     "start": 151,
+     "start": 153,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6528,9 +6546,16 @@
      "uiPfad": []
     },
     {
+     "name": "termineVon",
+     "file": "api-backend/dsgvo/loeschen.js",
+     "start": 968,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "unbekannt",
      "file": "api-backend/server.js",
-     "start": 4332,
+     "start": 4344,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6576,7 +6601,7 @@
     {
      "name": "verdrahteAktionsPatientensuche",
      "file": "module/termin-aktionen.js",
-     "start": 96,
+     "start": 99,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6675,7 +6700,7 @@
     {
      "name": "wendePresetAn",
      "file": "module/fussbefund.js",
-     "start": 1636,
+     "start": 1638,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6767,7 +6792,7 @@
     {
      "name": "zeigeFahrtHinweis",
      "file": "module/podologie-abrechnung.js",
-     "start": 1413,
+     "start": 1415,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7189,7 +7214,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8033,6 +8058,7 @@
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "module/kalender-verfuegbarkeit.test.js",
     "tools/browser-probe/geteilte-ansicht-rest-probe.mjs"
    ],
    "register": true,
@@ -8044,9 +8070,55 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1838,
+     "start": 1841,
      "module": [],
      "uiPfad": []
+    },
+    {
+     "name": "ladeVerfuegbarkeit",
+     "file": "module/kalender-verfuegbarkeit.js",
+     "start": 38,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 36 modülden çağrılıyor"
+     ]
     },
     {
      "name": "ladeWoche",
@@ -8263,6 +8335,7 @@
     "api-backend/booking/termin-planung.js",
     "api-backend/server.js",
     "dashboard.js",
+    "module/kalender-verfuegbarkeit.js",
     "module/verfuegbarkeit-ansicht.js"
    ],
    "module": [
@@ -8398,7 +8471,7 @@
     {
      "name": "clientFuerToken",
      "file": "api-backend/server.js",
-     "start": 729,
+     "start": 732,
      "module": [],
      "uiPfad": []
     },
@@ -8440,7 +8513,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 855,
+     "start": 858,
      "module": [],
      "uiPfad": []
     },
@@ -8708,7 +8781,7 @@
     {
      "name": "standort",
      "file": "api-backend/server.js",
-     "start": 1130,
+     "start": 1133,
      "module": [],
      "uiPfad": []
     },
@@ -8847,7 +8920,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9021,7 +9094,7 @@
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 855,
+     "start": 858,
      "module": [],
      "uiPfad": []
     },
@@ -9037,7 +9110,7 @@
     {
      "name": "clientFuerToken",
      "file": "api-backend/server.js",
-     "start": 729,
+     "start": 732,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -9289,7 +9362,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1838,
+     "start": 1841,
      "module": [],
      "uiPfad": []
     },
@@ -9614,7 +9687,8 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/routes/ausfall-melden.test.js",
     "api-backend/routes/cockpit-praxen.test.js",
-    "api-backend/routes/dsgvo.test.js"
+    "api-backend/routes/dsgvo.test.js",
+    "api-backend/routes/verordnung-scan.test.js"
    ],
    "register": true,
    "status": "aktiv",
@@ -9673,6 +9747,16 @@
      ]
     },
     {
+     "name": "createVerordnungScanRouter",
+     "file": "api-backend/routes/verordnung-scan.js",
+     "start": 27,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "insert"
+     ]
+    },
+    {
      "name": "logAccess",
      "file": "api-backend/_lib/access-log.js",
      "start": 109,
@@ -9709,6 +9793,7 @@
     "api-backend/routes/ausfall-melden.js",
     "api-backend/routes/cockpit-praxen.js",
     "api-backend/routes/dsgvo.js",
+    "api-backend/routes/verordnung-scan.js",
     "api/admin/data.js",
     "tools/ops-praxen-ansicht.test.js"
    ],
@@ -10616,7 +10701,7 @@
     {
      "name": "ladeEmpfaengerZertifikat",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1785,
+     "start": 1786,
      "module": [],
      "uiPfad": []
     }
@@ -10659,14 +10744,14 @@
     {
      "name": "clientFuerToken",
      "file": "api-backend/server.js",
-     "start": 729,
+     "start": 732,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 855,
+     "start": 858,
      "module": [],
      "uiPfad": []
     },
@@ -10883,7 +10968,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11120,7 +11205,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11215,7 +11300,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11423,7 +11508,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -12262,7 +12347,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -12553,7 +12638,7 @@
     {
      "name": "ladeOffeneRechnung",
      "file": "module/verordnung-maske.js",
-     "start": 333,
+     "start": 340,
      "module": [
       "abrechnung",
       "anamnese",
@@ -13173,7 +13258,7 @@
     {
      "name": "baueBegleitzettel",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 383,
+     "start": 384,
      "module": [],
      "uiPfad": []
     },
@@ -13867,7 +13952,7 @@
     {
      "name": "createFormularSignierenRouter",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 124,
+     "start": 125,
      "module": [],
      "uiPfad": []
     },
@@ -15384,7 +15469,7 @@
     {
      "name": "mountFussbefund",
      "file": "module/fussbefund.js",
-     "start": 1565,
+     "start": 1567,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15437,7 +15522,7 @@
     {
      "name": "noopMiddleware",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 128,
+     "start": 129,
      "module": [],
      "uiPfad": []
     },
@@ -15766,7 +15851,7 @@
     {
      "name": "pruefeLeadId",
      "file": "api-backend/server.js",
-     "start": 1454,
+     "start": 1457,
      "module": [],
      "uiPfad": []
     },
@@ -16168,7 +16253,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -16534,7 +16619,7 @@
     {
      "name": "bereinigeMailPruefwerte",
      "file": "api-backend/dsgvo/fristen.js",
-     "start": 139,
+     "start": 189,
      "module": [],
      "uiPfad": []
     }
@@ -17423,7 +17508,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 143,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17561,7 +17646,7 @@
     {
      "name": "ladePatientenkontext",
      "file": "module/fussbefund.js",
-     "start": 534,
+     "start": 535,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17621,7 +17706,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 142,
+     "start": 181,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17759,7 +17844,7 @@
     {
      "name": "verdrahteFussbefundKnopf",
      "file": "module/fussbefund.js",
-     "start": 1737,
+     "start": 1739,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17807,7 +17892,7 @@
     {
      "name": "befundStornieren",
      "file": "module/fussbefund.js",
-     "start": 1160,
+     "start": 1161,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17856,7 +17941,7 @@
     {
      "name": "speichern",
      "file": "module/fussbefund.js",
-     "start": 804,
+     "start": 805,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18091,7 +18176,7 @@
     {
      "name": "createFormularSignierenRouter",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 124,
+     "start": 125,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18101,7 +18186,7 @@
     {
      "name": "noopMiddleware",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 128,
+     "start": 129,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18268,8 +18353,8 @@
    "dsgvoLoeschung": false,
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/klassifikation.js",
-    "api-backend/dsgvo/loeschen.js",
     "api-backend/routes/formular-signieren.test.js",
     "tools/browser-probe/behandlungsdoku-probe.mjs",
     "tools/browser-probe/physio-ablauf-fixture.mjs"
@@ -18280,6 +18365,13 @@
    "seit": "31.10.2026 · `0093_physio_akte_dokumente`",
    "ungeklaert": false,
    "leser": [
+    {
+     "name": "kontoLoeschenIntern",
+     "file": "api-backend/dsgvo/loeschen.js",
+     "start": 116,
+     "module": [],
+     "uiPfad": []
+    },
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
@@ -18331,7 +18423,7 @@
     {
      "name": "createFormularSignierenRouter",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 124,
+     "start": 125,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18351,7 +18443,7 @@
     {
      "name": "ladeDokumente",
      "file": "module/patient-dokumente.js",
-     "start": 330,
+     "start": 332,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18361,7 +18453,7 @@
     {
      "name": "noopMiddleware",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 128,
+     "start": 129,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -18370,6 +18462,7 @@
     }
    ],
    "dateien": [
+    "api-backend/dsgvo/loeschen.js",
     "api-backend/routes/formular-signieren.js",
     "module/behandlungsdoku-daten.js",
     "module/patient-dokumente.js"
@@ -18676,7 +18769,7 @@
     {
      "name": "zeigeNotiz",
      "file": "module/patientenliste.js",
-     "start": 267,
+     "start": 289,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18870,6 +18963,7 @@
     "api-backend/ai/ki-woerterbuch.js",
     "api-backend/ai/ki-woerterbuch.test.js",
     "api-backend/booking/public-handlers.test.js",
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/fristen.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
@@ -18897,7 +18991,7 @@
     {
      "name": "patientenLookupHandler",
      "file": "api-backend/server.js",
-     "start": 4165,
+     "start": 4177,
      "module": [],
      "uiPfad": []
     },
@@ -18939,7 +19033,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": []
     }
@@ -19244,7 +19338,7 @@
     {
      "name": "beimTermin",
      "file": "module/patientenkarte.js",
-     "start": 187,
+     "start": 226,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19304,7 +19398,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 143,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19601,7 +19695,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 142,
+     "start": 181,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19877,7 +19971,7 @@
     {
      "name": "podBehandlungenDerVerordnung",
      "file": "module/podologie-abrechnung.js",
-     "start": 308,
+     "start": 309,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19976,7 +20070,7 @@
     {
      "name": "podPatientBehandlungen",
      "file": "module/podologie-abrechnung.js",
-     "start": 251,
+     "start": 252,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20104,7 +20198,7 @@
     {
      "name": "loadPodologieBilling",
      "file": "module/podologie-abrechnung.js",
-     "start": 520,
+     "start": 521,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20277,6 +20371,7 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs",
     "tools/browser-probe/physio-demo-p01.mjs",
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
@@ -20586,6 +20681,7 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js",
     "api-backend/routes/formular-signieren.test.js",
     "tools/browser-probe/physio-ablauf-fixture.mjs",
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
@@ -20599,14 +20695,14 @@
     {
      "name": "createFormularSignierenRouter",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 124,
+     "start": 125,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "noopMiddleware",
      "file": "api-backend/routes/formular-signieren.js",
-     "start": 128,
+     "start": 129,
      "module": [],
      "uiPfad": []
     },
@@ -20902,7 +20998,7 @@
     {
      "name": "kutuInEinrichtung",
      "file": "api-backend/server.js",
-     "start": 615,
+     "start": 617,
      "module": [],
      "uiPfad": []
     },
@@ -20976,13 +21072,69 @@
      "start": 132,
      "module": [],
      "uiPfad": []
+    },
+    {
+     "name": "ladeBelege",
+     "file": "module/verordnung-belege.js",
+     "start": 47,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 36 modülden çağrılıyor"
+     ]
     }
    ],
    "schreiber": [
     {
+     "name": "createVerordnungScanRouter",
+     "file": "api-backend/routes/verordnung-scan.js",
+     "start": 27,
+     "module": [],
+     "uiPfad": [],
+     "ops": [
+      "delete"
+     ]
+    },
+    {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -20992,9 +21144,58 @@
     {
      "name": "ladeLhbNachweisHoch",
      "file": "module/verordnung-nachweis.js",
-     "start": 116,
+     "start": 119,
      "module": [],
      "uiPfad": [],
+     "ops": [
+      "insert"
+     ]
+    },
+    {
+     "name": "speichereBeleg",
+     "file": "module/rezept-beleg.js",
+     "start": 89,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 36 modülden çağrılıyor"
+     ],
      "ops": [
       "insert"
      ]
@@ -21003,9 +21204,49 @@
    "dateien": [
     "api-backend/billing/api/zuzahlungsforderung.routes.js",
     "api-backend/dsgvo/loeschen.js",
+    "api-backend/routes/verordnung-scan.js",
+    "module/rezept-beleg.js",
+    "module/verordnung-belege.js",
     "module/verordnung-nachweis.js"
    ],
-   "module": [],
+   "module": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
    "sqlTreffer": 45,
    "codeStumm": false
   },
@@ -21636,7 +21877,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 225,
+     "start": 229,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21928,7 +22169,7 @@
     {
      "name": "schreibeVerordnung",
      "file": "module/verordnung-maske.js",
-     "start": 884,
+     "start": 891,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -22256,7 +22497,7 @@
     {
      "name": "bereichFuerAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 318,
+     "start": 319,
      "module": [],
      "uiPfad": []
     },
@@ -22489,7 +22730,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 143,
+     "start": 182,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22956,7 +23197,7 @@
     {
      "name": "ladeRx",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1124,
+     "start": 1125,
      "module": [],
      "uiPfad": []
     },
@@ -23069,7 +23310,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 142,
+     "start": 181,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24243,7 +24484,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 225,
+     "start": 229,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24390,7 +24631,7 @@
     {
      "name": "betragNullsetzen",
      "file": "module/zuzahlung-befreiung.js",
-     "start": 453,
+     "start": 454,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24567,7 +24808,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -25002,6 +25243,7 @@
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/kiosk-pin-reset.test.js",
     "api-backend/lib/praxis-nutzung.test.js",
+    "api-backend/lib/rezept-erfassung-routes.test.js",
     "api-backend/lib/therapiebericht.test.js",
     "api-backend/merkez-istemci/lizenz-zaehler.test.js",
     "api-backend/merkez-istemci/lizenz.test.js",
@@ -25187,7 +25429,7 @@
     {
      "name": "bereichFuerAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 318,
+     "start": 319,
      "module": [],
      "uiPfad": []
     },
@@ -25331,14 +25573,14 @@
     {
      "name": "gehoertZurPraxis",
      "file": "api-backend/server.js",
-     "start": 4298,
+     "start": 4310,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
-     "start": 855,
+     "start": 858,
      "module": [],
      "uiPfad": []
     },
@@ -25352,7 +25594,7 @@
     {
      "name": "handleEmpfaengerPruefung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2573,
+     "start": 2575,
      "module": [],
      "uiPfad": []
     },
@@ -25525,7 +25767,7 @@
     {
      "name": "ladeLegende",
      "file": "module/fussbefund.js",
-     "start": 243,
+     "start": 244,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25727,7 +25969,7 @@
     {
      "name": "ladePraxisBundeslandVkg",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 225,
+     "start": 226,
      "module": [],
      "uiPfad": []
     },
@@ -25875,7 +26117,7 @@
     {
      "name": "mandantUndAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2826,
+     "start": 2828,
      "module": [],
      "uiPfad": []
     },
@@ -25974,14 +26216,14 @@
     {
      "name": "nichtGefunden",
      "file": "api-backend/server.js",
-     "start": 3718,
+     "start": 3725,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "nurInhaber",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1549,
+     "start": 1550,
      "module": [],
      "uiPfad": []
     },
@@ -26390,7 +26632,7 @@
     {
      "name": "slotsHandler",
      "file": "api-backend/server.js",
-     "start": 1031,
+     "start": 1034,
      "module": [],
      "uiPfad": []
     },
@@ -26583,7 +26825,7 @@
     {
      "name": "clientFuerToken",
      "file": "api-backend/server.js",
-     "start": 729,
+     "start": 732,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26664,7 +26906,7 @@
     {
      "name": "kontoLoeschenIntern",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 115,
+     "start": 116,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -26861,7 +27103,7 @@
     {
      "name": "renderLegendeSettings",
      "file": "module/fussbefund.js",
-     "start": 1822,
+     "start": 1824,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -27925,7 +28167,7 @@
     {
      "name": "anfrageKorrekturenPruefen",
      "file": "api-backend/server.js",
-     "start": 4766,
+     "start": 4781,
      "module": [],
      "uiPfad": []
     },
@@ -27999,7 +28241,7 @@
     {
      "name": "leistungen",
      "file": "api-backend/server.js",
-     "start": 4213,
+     "start": 4225,
      "module": [],
      "uiPfad": []
     },
@@ -29562,7 +29804,8 @@
     "module/mein-urlaub.test.js",
     "tools/browser-probe/abwesenheit-rechte-probe.mjs",
     "tools/browser-probe/physio-ablauf-fixture.mjs",
-    "tools/browser-probe/render-probe.html"
+    "tools/browser-probe/render-probe.html",
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs"
    ],
    "register": true,
    "status": "aktiv",
@@ -29665,14 +29908,14 @@
     {
      "name": "bereinigeAusfallMelder",
      "file": "api-backend/dsgvo/fristen.js",
-     "start": 172,
+     "start": 222,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1838,
+     "start": 1841,
      "module": [],
      "uiPfad": []
     },
@@ -30775,6 +31018,7 @@
     "nav-registry.js",
     "onboarding.js",
     "tools/browser-probe/geteilte-ansicht-probe.mjs",
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
     "tools/browser-probe/vier-bereiche-probe.mjs",
     "tools/redesign-harness.mjs"
    ],
@@ -31014,6 +31258,7 @@
     "api-backend/attendance-report.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/dsgvo/loeschen.js",
+    "module/kalender-verfuegbarkeit.test.js",
     "module/mein-urlaub.test.js",
     "tools/browser-probe/geteilte-ansicht-rest-probe.mjs",
     "tools/browser-probe/kalender-tag-antwort.mjs",
@@ -31142,7 +31387,7 @@
     {
      "name": "horizonDays",
      "file": "api-backend/server.js",
-     "start": 1838,
+     "start": 1841,
      "module": [],
      "uiPfad": []
     },
@@ -31304,6 +31549,52 @@
      "start": 92,
      "module": [],
      "uiPfad": []
+    },
+    {
+     "name": "ladeVerfuegbarkeit",
+     "file": "module/kalender-verfuegbarkeit.js",
+     "start": 38,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 36 modülden çağrılıyor"
+     ]
     },
     {
      "name": "ladeWoche",
@@ -31732,6 +32023,7 @@
     "module/abwesenheit-termine.js",
     "module/anfrage-bearbeiten.js",
     "module/anstellung.js",
+    "module/kalender-verfuegbarkeit.js",
     "module/termin-folge.js",
     "module/termin-modal-picker.js",
     "module/verfuegbarkeit-ansicht.js",
@@ -31987,7 +32279,7 @@
     {
      "name": "ladeBefreiungen",
      "file": "module/zuzahlung-befreiung.js",
-     "start": 126,
+     "start": 127,
      "module": [
       "abrechnung",
       "anamnese",
@@ -32033,7 +32325,7 @@
     {
      "name": "ladeVorjahresBefreiungHinweis",
      "file": "module/zuzahlung-befreiung.js",
-     "start": 148,
+     "start": 149,
      "module": [],
      "uiPfad": []
     },
@@ -32132,7 +32424,7 @@
     {
      "name": "patient",
      "file": "module/zuzahlung-befreiung.js",
-     "start": 127,
+     "start": 128,
      "module": [
       "abrechnung",
       "anamnese",
@@ -32180,7 +32472,7 @@
     {
      "name": "oeffneBefreiungsFormular",
      "file": "module/zuzahlung-befreiung.js",
-     "start": 173,
+     "start": 174,
      "module": [
       "abrechnung",
       "anamnese",

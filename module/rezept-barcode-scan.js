@@ -2,6 +2,7 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -119,41 +120,95 @@ async function leseLeinwand(canvas, signal) {
   return gefunden;
 }
 
-/** @param {string|File} quelle */
-export async function scanneRezeptLokal(quelle, { signal, textFallback = false } = {}) {
+/** PDF lokal öffnen. `stop` räumt auf und gehört in `finally`; ein Abbruch räumt selbst auf. */
+async function oeffnePdf(datei, bytes, signal) {
+  const daten=datei ? new Uint8Array(await datei.arrayBuffer().catch(()=>{
+    abbrechen(signal);
+    throw new Error('Die Datei konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
+  })) : bytes;
+  abbrechen(signal);
+  if(!/%PDF-\d\.\d/.test(new TextDecoder().decode(daten.subarray(0,1024)))) throw new Error(PDF_UNGUELTIG);
+  if(!pdfLib) pdfLib=import('../vendor/pdfjs/pdf.mjs').catch(()=>{pdfLib=null;throw new Error('Lokaler PDF-Leser nicht verfügbar.');});
+  const pdf=await pdfLib;
+  abbrechen(signal);
+  pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;
+  const task=pdf.getDocument({data:daten,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,disableAutoFetch:true,
+    standardFontDataUrl:new URL('../vendor/pdfjs/standard_fonts/',import.meta.url).href});
+  const pdfFehler=error=>{
+    abbrechen(signal);
+    if(error.name==='PasswordException') throw new Error('Das PDF ist passwortgeschützt. Bitte eine ungeschützte Kopie auswählen oder von Hand erfassen.');
+    if(error.name==='InvalidPDFException') throw new Error(PDF_UNGUELTIG);
+    throw new Error('Das PDF konnte nicht gelesen werden. Bitte das PDF erneut exportieren oder von Hand erfassen.');
+  };
+  let teardown;
+  const stop=()=>teardown ??= task.destroy().catch(()=>{ /* PDF-Aufräumen ist nach einem Abbruch best effort. */ });
+  signal?.addEventListener('abort',stop,{once:true});
+  return {task,pdfFehler,stop:async()=>{signal?.removeEventListener('abort',stop);await stop();}};
+}
+
+/** Bild auf eine Leinwand zeichnen (höchstens MAX_PIXELS). Der Aufrufer gibt sie frei. */
+async function bildAlsLeinwand(quelle, signal) {
+  const objectUrl=quelle instanceof Blob ? URL.createObjectURL(quelle) : null;
+  const image=new Image();
+  try {
+    image.src=objectUrl || quelle;
+    await image.decode().catch(() => {
+      abbrechen(signal);
+      throw new Error('Das Bild konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
+    });
+    abbrechen(signal);
+    const mass=bildMass(image.naturalWidth,image.naturalHeight);
+    const canvas=neueLeinwand(mass.breite,mass.hoehe);
+    canvas.getContext('2d').drawImage(image,0,0,mass.breite,mass.hoehe);
+    return canvas;
+  } finally {
+    image.removeAttribute('src');
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Eine Datei als Seite zeichnen, ohne sie zu lesen — für den nachgereichten Scan (module/verordnung-belege.js).
+ * Ein PDF darf nur eine Seite haben: Bei einem Stapel-Scan wüsste niemand, welche Seite in die Akte gehört.
+ * @param {File} datei @returns {Promise<HTMLCanvasElement>} Der Aufrufer gibt die Leinwand frei.
+ */
+export async function seiteAlsLeinwand(datei) {
+  if(pruefeScanDatei(datei)!==PDF_MIME) return bildAlsLeinwand(datei);
+  const {task,pdfFehler,stop}=await oeffnePdf(datei,null);
+  try {
+    const doc=await task.promise.catch(pdfFehler);
+    if(doc.numPages!==1) throw new Error('Bitte ein PDF mit genau einer Seite auswählen.');
+    const page=await doc.getPage(1).catch(pdfFehler);
+    const base=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:pdfStufen(base.width,base.height)[0]});
+    const canvas=neueLeinwand(viewport.width,viewport.height);
+    await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler);
+    return canvas;
+  } finally {await stop();}
+}
+
+/**
+ * @param {string|File} quelle
+ * @param {{ signal?: AbortSignal, textFallback?: boolean, mitBeleg?: boolean }} [optionen]
+ *   `mitBeleg`: die gelesene Seite zusätzlich als `beleg` liefern (Kopie für die Akte, module/rezept-beleg.js).
+ */
+export async function scanneRezeptLokal(quelle, { signal, textFallback = false, mitBeleg = false } = {}) {
   abbrechen(signal);
   const datei=quelle instanceof Blob ? quelle : null;
   const { mime,bytes }=datei ? {mime:pruefeScanDatei(datei),bytes:null} : scanBytes(quelle);
   const gefunden=new Map();
   let textErgebnis;
+  let beleg=null;
   async function lesen(canvas) {
     for(const text of await leseLeinwand(canvas,signal)) {
-      if(!gefunden.has(text)) gefunden.set(text,canvas.toDataURL('image/png'));
+      if(gefunden.has(text)) continue;
+      gefunden.set(text,canvas.toDataURL('image/png'));
+      if(mitBeleg) beleg=await belegAusLeinwand(canvas);
     }
     if(gefunden.size>1) throw new Error('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.');
   }
   if(mime===PDF_MIME) {
-    const daten=datei ? new Uint8Array(await datei.arrayBuffer().catch(()=>{
-      abbrechen(signal);
-      throw new Error('Die Datei konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
-    })) : bytes;
-    abbrechen(signal);
-    if(!/%PDF-\d\.\d/.test(new TextDecoder().decode(daten.subarray(0,1024)))) throw new Error(PDF_UNGUELTIG);
-    if(!pdfLib) pdfLib=import('../vendor/pdfjs/pdf.mjs').catch(()=>{pdfLib=null;throw new Error('Lokaler PDF-Leser nicht verfügbar.');});
-    const pdf=await pdfLib;
-    abbrechen(signal);
-    pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;
-    const task=pdf.getDocument({data:daten,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,disableAutoFetch:true,
-      standardFontDataUrl:new URL('../vendor/pdfjs/standard_fonts/',import.meta.url).href});
-    const pdfFehler=error=>{
-      abbrechen(signal);
-      if(error.name==='PasswordException') throw new Error('Das PDF ist passwortgeschützt. Bitte eine ungeschützte Kopie auswählen oder von Hand erfassen.');
-      if(error.name==='InvalidPDFException') throw new Error(PDF_UNGUELTIG);
-      throw new Error('Das PDF konnte nicht gelesen werden. Bitte das PDF erneut exportieren oder von Hand erfassen.');
-    };
-    let teardown;
-    const stop=()=>teardown ??= task.destroy().catch(()=>{ /* PDF-Aufräumen ist nach einem Abbruch best effort. */ });
-    signal?.addEventListener('abort',stop,{once:true});
+    const {task,pdfFehler,stop}=await oeffnePdf(datei,bytes,signal);
     try {
       const doc=await task.promise.catch(pdfFehler);
       if(doc.numPages>5) throw new Error('Bitte ein PDF mit höchstens fünf Seiten auswählen.');
@@ -190,44 +245,30 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false }
             if(!parsed) continue;
             if(textErgebnis) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
             textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
+            if(mitBeleg) beleg=await belegAusLeinwand(canvas);
           } finally { canvas.width=canvas.height=0;page.cleanup(); }
         }
         if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
       }
-    } finally { signal?.removeEventListener('abort',stop); await stop(); }
+    } finally { await stop(); }
   } else {
-    const image=new Image();
-    const objectUrl=datei ? URL.createObjectURL(datei) : null;
+    const canvas=await bildAlsLeinwand(datei || quelle,signal);
     try {
-      image.src=objectUrl || quelle;
-      await image.decode().catch(() => {
-        abbrechen(signal);
-        throw new Error('Das Bild konnte nicht geöffnet werden. Bitte erneut auswählen oder von Hand erfassen.');
-      });
-      abbrechen(signal);
-      const mass=bildMass(image.naturalWidth,image.naturalHeight);
-      const canvas=neueLeinwand(mass.breite,mass.hoehe);
-      try {
-        canvas.getContext('2d').drawImage(image,0,0,mass.breite,mass.hoehe);
-        await lesen(canvas);
-        if(textFallback && !gefunden.size) {
-          const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
-          const parsed=await textScan.liesRezeptBildtext(canvas,signal);
-          if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
-          textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
-        }
+      await lesen(canvas);
+      if(textFallback && !gefunden.size) {
+        const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+        const parsed=await textScan.liesRezeptBildtext(canvas,signal);
+        if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+        textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
+        if(mitBeleg) beleg=await belegAusLeinwand(canvas);
       }
-      finally {canvas.width=canvas.height=0;}
-    } finally {
-      image.removeAttribute('src');
-      if(objectUrl) URL.revokeObjectURL(objectUrl);
-    }
+    } finally {canvas.width=canvas.height=0;}
   }
   abbrechen(signal);
-  if(textErgebnis) return textErgebnis;
+  if(textErgebnis) return mitBeleg ? {...textErgebnis,beleg} : textErgebnis;
   if(gefunden.size!==1) throw new Error(mime===PDF_MIME ? PDF_KEIN_BARCODE : KEIN_BARCODE);
   const [text,preview]=gefunden.entries().next().value;
-  return {...parseMuster13Barcode(text),dataUri:preview,storage_path:null,ocr_confidence:null};
+  return {...parseMuster13Barcode(text),dataUri:preview,storage_path:null,ocr_confidence:null,...(mitBeleg ? {beleg} : {})};
 }
 
 // Only numeric aggregates, local to this browser. No identities or raw input.

@@ -31,10 +31,11 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261224ph1';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261225rb1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 
 const g = (id) => document.getElementById(id);
@@ -98,6 +99,9 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   //    ankommt: was die KI nicht gelesen hat, soll leer stehen und nicht der
   //    Rest einer vorherigen Eingabe sein.
   fuelleMuster13(ocrAlsVerordnung(parsed), { alsVorlage: false, lokalerScan });
+
+  // Erst hier, denn `oeffneMaske()` oben verwirft den Beleg der vorherigen Verordnung.
+  if ('beleg' in payload) { merkeBeleg(payload.beleg); zeichneAblage(payload.beleg); } else zeichneAblage(undefined);
 
   if (lokalerScan) {
     setzeScanHerkunft(null);
@@ -181,6 +185,11 @@ function belegEl() {
     <div id="rzBelegBild" style="padding:0 12px 12px;">
       <img id="rzBelegImg" alt="Gescanntes Rezept"
         style="width:100%;max-height:42vh;object-fit:contain;border-radius:6px;background:#fff;">
+    </div>
+    <div id="rzBelegAblage" hidden style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      padding:10px 12px;border-top:1px solid var(--border);font-size:13px;color:var(--text-main);">
+      <span id="rzBelegAblageText" role="status" style="flex:1 1 240px;"></span>
+      <button type="button" class="btn btn-secondary btn-sm" id="rzBelegAblageKnopf" style="min-height:44px;padding:0 14px;cursor:pointer;"></button>
     </div>`;
   wrap.insertBefore(el, wrap.firstChild);
   g('rzBelegKnopf')?.addEventListener('click', () => {
@@ -192,6 +201,30 @@ function belegEl() {
     if (pfeil) pfeil.textContent = zu ? '▾' : '▸';
   });
   return el;
+}
+
+/**
+ * Sagen, was beim Speichern mit dem Scan geschieht — und es abwählbar machen. Ein Knopf statt eines Kästchens:
+ * Kästchen zählen in der Maske als Angabe zur Verordnung und nähmen die Bestätigung zurück.
+ *
+ * @param {?object|undefined} beleg `undefined`: dieser Weg legt keinen Scan ab, dann steht auch nichts da
+ */
+function zeichneAblage(beleg) {
+  if (!belegEl()) return;
+  const zeile = g('rzBelegAblage'), text = g('rzBelegAblageText'), knopf = g('rzBelegAblageKnopf');
+  zeile.hidden = beleg === undefined;
+  zeile.style.display = beleg === undefined ? 'none' : 'flex';
+  const stand = () => {
+    const an = !!belegVorgemerkt();
+    text.textContent = an
+      ? 'Der Scan wird mit der Verordnung in der Patientenakte gespeichert. Kopie für die Patientenakte. Die Papierverordnung wird für die Abrechnung weiterhin benötigt.'
+      : beleg ? 'Der Scan wird nicht gespeichert.'
+        : 'Kein Bild des ganzen Blatts vorhanden. Sie können den Scan nach dem Speichern in der Verordnung hinzufügen.';
+    knopf.style.display = beleg ? '' : 'none';
+    knopf.textContent = an ? 'Scan nicht speichern' : 'Scan doch speichern';
+  };
+  knopf.onclick = () => { merkeBeleg(belegVorgemerkt() ? null : beleg); stand(); };
+  stand();
 }
 
 /**

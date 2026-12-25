@@ -1,5 +1,6 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261130tx1';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261222h1';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261225rb1';
+import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261225rb1';
+import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
 
 export function initBarcodeDialog(deps) {
@@ -7,12 +8,23 @@ export function initBarcodeDialog(deps) {
   if(!g('rezeptScanBtn')) return;
   if(deps.sichtbar()) g('rezeptScanBtn').style.display='';
   let stream=null, controller=null, epoch=0, reading=false, failed=false, handoff=null, liveTimer=null;
+  // Live gelesener Barcode: Das Bild dazu zeigt nur den Rahmen. Für die Akte fehlt dann noch das ganze Blatt.
+  let gelesen=null;
   // Live-Sucher: nur der rote Rahmen (Anteile des Videobilds, wie #rxScanFrame) wird gelesen.
   const RAHMEN={x:0.08,y:0.32,w:0.84,h:0.36};
   function rahmenFarbe(farbe) {const el=g('rxScanFrame');if(el) el.style.borderColor=farbe;}
   function error(text) {g('rxScanError').textContent=text;g('rxScanError').style.display='';}
   function chooser() {g('rxScanCamera').style.display='none';g('rxScanProcessing').style.display='none';g('rxScanChooser').style.display='flex';}
-  function stopCamera() {clearTimeout(liveTimer);liveTimer=null;stream?.getTracks().forEach(t=>t.stop());stream=null;g('rxScanVideo').srcObject=null;rahmenFarbe('#e11d48');}
+  function blattSchritt(an) {
+    g('rxScanFrame').style.display=an ? 'none' : '';
+    g('rxScanHint').textContent=an
+      ? 'Barcode gelesen. Jetzt das ganze Blatt ins Bild halten und aufnehmen, damit der Scan in die Patientenakte kommt.'
+      : 'Barcode in den Rahmen halten. Ohne Barcode die ganze Vorderseite zeigen und aufnehmen.';
+    g('rxScanShotText').textContent=an ? 'Blatt aufnehmen' : 'Aufnehmen';
+    g('rxScanOhneBildBtn').hidden=!an;
+    if(an) g('rxScanShotBtn').focus();
+  }
+  function stopCamera() {clearTimeout(liveTimer);liveTimer=null;stream?.getTracks().forEach(t=>t.stop());stream=null;gelesen=null;g('rxScanVideo').srcObject=null;rahmenFarbe('#e11d48');blattSchritt(false);}
   function cancel() {epoch++;controller?.abort();controller=null;reading=false;handoff=null;stopCamera();chooser();}
   async function scan(quelle, token) {
     const scanController=controller;
@@ -20,7 +32,7 @@ export function initBarcodeDialog(deps) {
     g('rxScanChooser').style.display='none';g('rxScanCamera').style.display='none';g('rxScanProcessing').style.display='';g('rxScanError').style.display='none';
     let leseFehler=true;
     try {
-      const result=await scanneRezeptLokal(quelle,{signal:scanController.signal,textFallback:true});
+      const result=await scanneRezeptLokal(quelle,{signal:scanController.signal,textFallback:true,mitBeleg:true});
       leseFehler=false;
       if(token!==epoch || scanController.signal.aborted) return;
       await uebernehmen(result,token,scanController);
@@ -57,15 +69,25 @@ export function initBarcodeDialog(deps) {
       } catch { result=null; } finally { canvas.width=canvas.height=0; }
       if(camToken!==epoch || !stream || reading) return;
       if(result) {
-        const token=begin();if(token==null) return;
-        rahmenFarbe('#16a34a');stopCamera();
-        try { await uebernehmen(result,token,controller); }
-        catch { if(token===epoch){failed=true;chooser();error('Barcode konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.');} }
-        finally { if(handoff===token) handoff=null; if(token===epoch) reading=false; }
+        gelesen=result;blattSchritt(true);
         return;
       }
     }
     liveTimer=setTimeout(()=>void liveTick(camToken),500);
+  }
+  /** Den live gelesenen Barcode übernehmen, mit dem Bild des ganzen Blatts oder (blatt=null) ohne. */
+  async function liveUebernehmen(blatt) {
+    const result=gelesen;if(!result) return;
+    const token=begin();if(token==null) return;
+    const scanController=controller;
+    try {
+      const beleg=blatt ? await belegAusLeinwand(blatt) : null;
+      const dataUri=blatt ? blatt.toDataURL('image/jpeg',0.85) : result.dataUri;
+      if(token!==epoch) return;
+      stopCamera();
+      await uebernehmen({...result,dataUri,beleg},token,scanController);
+    } catch { if(token===epoch){stopCamera();failed=true;chooser();error('Barcode konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.');} }
+    finally { if(handoff===token) handoff=null; if(token===epoch) reading=false; }
   }
   function begin() {if(reading) return null;reading=true;controller=new AbortController();return ++epoch;}
   g('rezeptScanBtn').addEventListener('click',()=>{cancel();failed=false;g('rxScanError').style.display='none';deps.wahl(null);});
@@ -100,13 +122,20 @@ export function initBarcodeDialog(deps) {
   });
   g('rxScanShotBtn').addEventListener('click',()=>{
     const video=g('rxScanVideo');if(!video.videoWidth || !video.videoHeight || reading) return;
-    const token=begin();const canvas=g('rxScanCanvas');
+    const canvas=g('rxScanCanvas');
+    if(gelesen) {
+      canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);
+      void liveUebernehmen(canvas).finally(()=>{canvas.width=canvas.height=0;});
+      return;
+    }
+    const token=begin();
     try {
       canvas.width=video.videoWidth;canvas.height=video.videoHeight;
       canvas.getContext('2d').drawImage(video,0,0);const image=canvas.toDataURL('image/png');stopCamera();void scan(image,token);
     } catch {cancel();error('Aufnahme fehlgeschlagen. Bitte Bild/PDF auswählen.');}
     finally {canvas.width=canvas.height=0;}
   });
+  g('rxScanOhneBildBtn').addEventListener('click',()=>void liveUebernehmen(null));
   g('rxScanCancelCamBtn').addEventListener('click',cancel);
   g('rxScanCancelReadBtn')?.addEventListener('click',cancel);
   g('rxScanManuellBtn').addEventListener('click',()=>{if(failed) zaehleBarcode('fallback_manuell');failed=false;cancel();});
@@ -117,7 +146,7 @@ export function initBarcodeDialog(deps) {
   observer.observe(g('rezeptScanModal'),{attributes:true,attributeFilter:['hidden']});
   const recipeModal=g('rezeptModal');
   if(recipeModal) new MutationObserver(()=>{
-    if(recipeModal.hidden){cancel();entferneBarcodeBestaetigung();}
+    if(recipeModal.hidden){cancel();entferneBarcodeBestaetigung();verwerfeBeleg();}
   }).observe(recipeModal,{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('pagehide',cancel);
 }

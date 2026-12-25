@@ -21,7 +21,7 @@
   const check=(name,pass)=>{results.push({name,pass:!!pass});update();};
   let scanned;
   try {
-    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261130tx1');
+    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261225rb1');
     for (const [file, succeeds] of [
       ['muster13.png',true], ['muster13-rotated.png',true],
       ['muster13.pdf',true], ['muster13-page2.pdf',true],
@@ -61,6 +61,15 @@
       }
       update();
     }
+    {
+      // Ein Stapel-PDF: in die Akte gehört nur die Seite mit der Verordnung, neu gezeichnet als JPEG.
+      const pdf=await(await fetch('./fixtures/m3/muster13-page2.pdf')).blob();
+      const r=await scanneRezeptLokal(new File([pdf],'Müller Zoë.pdf',{type:'application/pdf'}),{mitBeleg:true});
+      const b=await createImageBitmap(r.beleg.blob);
+      const nurSeite=await scanneRezeptLokal(new File([await r.beleg.blob.arrayBuffer()],'x.jpg',{type:'image/jpeg'}));
+      check('Beleg aus einem PDF ist ein JPEG genau der gelesenen Seite',r.beleg.blob.type==='image/jpeg' && b.width>1000 && nurSeite.parsed.patient.last_name==='Müller');
+      check('Ohne Auftrag kein Beleg',!('beleg' in scanned));
+    }
     const cold=await import('/module/rezept-barcode-scan.js?abort-review');
     const pdfBlob=await(await fetch('./fixtures/m3/muster13.pdf')).blob();
     const pdfData=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(pdfBlob);});
@@ -76,9 +85,10 @@
     const html=await (await fetch('/dashboard.html')).text();
     const doc=new DOMParser().parseFromString(html,'text/html');
     document.getElementById('mask-host').append(document.importNode(doc.getElementById('rezeptModal'),true));
-    const maske=await import('/module/verordnung-maske.js?v=20261224ph1');
-    const {uebernehmeRezeptInMaske}=await import('/module/rezept-in-maske.js?v=20261130tx1');
+    const maske=await import('/module/verordnung-maske.js?v=20261225rb1');
+    const {uebernehmeRezeptInMaske}=await import('/module/rezept-in-maske.js?v=20261225rb1');
     const confirm=await import('/module/rezept-barcode-bestaetigung.js?v=20261130tx1');
+    const beleg=await import('/module/rezept-beleg.js?v=20261225rb1');
     const g=id=>document.getElementById(id);
     const {installiereModalEscape}=await import('/module/modal-escape.js?v=20261007m3');
     installiereModalEscape({closeModal:id=>{g(id).hidden=true;}});
@@ -147,7 +157,7 @@
     // Acquisition races use real dialog markup, but never open a physical camera.
     const scanModal=document.importNode(doc.getElementById('rezeptScanModal'),true);
     document.getElementById('mask-host').append(scanModal,document.importNode(doc.getElementById('rezeptScanBtn'),true));
-    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261130tx1');
+    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261225rb1');
     initBarcodeDialog({sichtbar:()=>true,wahl:()=>{scanModal.hidden=false;},schliessen:()=>{scanModal.hidden=true;},
       verdrahten:()=>{},maske:async()=>{maske.maskeHeimschicken();g('rezeptModal').hidden=false;g('rzTherapieBereich').value='podo';},patienten:()=>[]});
     const oldCapture=navigator.mediaDevices.getUserMedia;
@@ -193,11 +203,27 @@
       try {
         g('rezeptScanBtn').click();g('rxScanWebcamBtn').click();
         const liveUntil=Date.now()+25000;
-        while(!g('rzBarcodeBestaetigungWrap') && Date.now()<liveUntil) await new Promise(r=>setTimeout(r,100));
-        check('Live-Sucher erkennt Barcode im roten Rahmen ohne Aufnehmen',!!g('rzBarcodeBestaetigungWrap')
-          && g('rzPatName').value==='Müller' && scanModal.hidden && liveStream.getTracks().every(t=>t.readyState==='ended'));
+        while(g('rxScanOhneBildBtn').hidden && Date.now()<liveUntil) await new Promise(r=>setTimeout(r,100));
+        check('Live-Sucher erkennt Barcode im roten Rahmen und bittet um das ganze Blatt',!g('rxScanOhneBildBtn').hidden
+          && /ganze Blatt/.test(g('rxScanHint').textContent) && g('rxScanShotText').textContent==='Blatt aufnehmen'
+          && !g('rzBarcodeBestaetigungWrap') && !scanModal.hidden && beleg.belegVorgemerkt()===null);
+        g('rxScanShotBtn').click();
+        const blattUntil=Date.now()+10000;
+        while(!g('rzBarcodeBestaetigungWrap') && Date.now()<blattUntil) await new Promise(r=>setTimeout(r,50));
+        const live=beleg.belegVorgemerkt();
+        const bild=live && await createImageBitmap(live.blob);
+        check('Aufnahme übernimmt Barcode-Daten und das ganze Kamerabild als Scan',g('rzPatName').value==='Müller' && scanModal.hidden
+          && liveStream.getTracks().every(t=>t.readyState==='ended') && live?.blob.type==='image/jpeg' && bild.width===1920 && bild.height===1440
+          && g('rxScanOhneBildBtn').hidden && g('rxScanShotText').textContent==='Aufnehmen');
+        g('rzBarcodeBestaetigt').click();
+        check('Vorschau sagt, dass der Scan gespeichert wird',/in der Patientenakte gespeichert.*Papierverordnung/.test(g('rzBelegAblageText').textContent));
+        g('rzBelegAblageKnopf').click();await new Promise(r=>setTimeout(r,300));
+        const abgewaehlt=beleg.belegVorgemerkt()===null && /wird nicht gespeichert/.test(g('rzBelegAblageText').textContent);
+        g('rzBelegAblageKnopf').click();await new Promise(r=>setTimeout(r,300));
+        check('Scan ist abwählbar, ohne die Bestätigung zurückzusetzen',abgewaehlt && beleg.belegVorgemerkt()===live && g('rzBarcodeBestaetigt').checked);
       } finally {clearInterval(keep);liveStream.getTracks().forEach(t=>t.stop());navigator.mediaDevices.getUserMedia=oldCapture;}
       g('rezeptModal').hidden=true;await tick();
+      check('Schließen ohne Speichern verwirft den Scan',beleg.belegVorgemerkt()===null);
     }
     // Leere Muster und unlesbare Raster dürfen keinen Entwurf erzeugen.
     {
@@ -325,7 +351,7 @@
     maske.setzeMaskeBruecke({apiBasis:'/synthetic-api',setTherapiebereich:k=>{g('rzTherapieBereich').value=k;}});
     await maske.maskeEinbetten({host:g('mask-host'),rx:saved});
     check('Gespeicherte Barcode-Verordnung verlangt frischen Papiervergleich',!!g('rzBarcodeBestaetigungWrap') && !g('rzBarcodeBestaetigt').checked);
-    const patches=[];window.fetch=async(url,options)=>{patches.push({url,options});return new Response(JSON.stringify({success:true,prescription_id:saved.id}),{status:200});};
+    const patches=[];window.fetch=async(url,options)=>{if(!String(url).startsWith('/synthetic-api')) return realFetch(url,options);patches.push({url,options});return new Response(JSON.stringify({success:true,prescription_id:saved.id}),{status:200});};
     try {
       let blocked=false;try {await maske.schreibeVerordnung(auth,{});} catch(e) {blocked=/Papier/.test(e.message);}
       check('Wiedergeöffnete Barcode-Verordnung ohne Bestätigung sendet keinen PATCH',blocked && patches.length===0);
@@ -335,7 +361,42 @@
       const patchBody=JSON.parse(patches[0].options.body);
       check('PATCH trägt frische Bestätigung und korrigierte Barcode-Herkunft',patches[0].options.method==='PATCH'
         && patchBody.erfassung?.bestaetigt===true && patchBody.erfassung.quelle==='barcode+korrigiert');
+      // Dokumente zur gespeicherten Verordnung: anzeigen, nachreichen, Rechte, keine HTML-Einsetzung.
+      const zeilen=[
+        {id:1,art:'verordnung_scan',storage_path:'o/p/a.jpg',created_at:'2026-12-25T10:00:00Z',uploaded_by:'ich',prescription_id:'rx'},
+        {id:2,art:'verordnung_scan',storage_path:'o/p/b.jpg',created_at:'2026-12-25T09:00:00Z',uploaded_by:'andere',prescription_id:'rx'},
+        {id:3,art:'lhb_genehmigung',storage_path:'o/p/c.pdf',created_at:'2026-12-24T09:00:00Z',uploaded_by:'ich',prescription_id:'rx'}];
+      const hoch=[], meldungen=[];
+      const frage=()=>{const q={select:()=>q,eq:()=>q,limit:async()=>({data:[],error:null}),order:()=>q,then:r=>Promise.resolve({data:[...zeilen],error:null}).then(r),
+        insert:async z=>{zeilen.unshift({id:9,created_at:'2026-12-25T11:00:00Z',...z});return {error:null};}};return q;};
+      const sb={from:frage,storage:{from:()=>({upload:async(pfad,blob)=>{hoch.push({pfad,blob});return {error:null};}})}};
+      maske.setzeMaskeBruecke({apiBasis:'/synthetic-api',setTherapiebereich:k=>{g('rzTherapieBereich').value=k;},
+        belegUmgebung:()=>({supabase:sb,apiBasis:'/synthetic-api',ownerId:'o',userId:'ich',showToast:t=>meldungen.push(t)})});
+      await maske.maskeEinbetten({host:g('mask-host'),rx:{...saved,id:'rx',patient_id:'p',computed:{}}});
+      await new Promise(r=>setTimeout(r,100));
+      const zeile=id=>document.querySelector(`#rzBelegeKasten [data-beleg="${id}"]`);
+      const tasten=id=>[...zeile(id).querySelectorAll('button')].map(b=>b.textContent);
+      check('Gespeicherte Verordnung zeigt ihre Dokumente; entfernen nur beim eigenen Scan',tasten(1).includes('Entfernen')
+        && !tasten(2).includes('Entfernen') && !tasten(3).includes('Entfernen') && [1,2,3].every(id=>tasten(id)[0]==='Öffnen')
+        && /LHB-Genehmigung/.test(zeile(3).textContent));
+      const klick=HTMLInputElement.prototype.click;let feld;
+      HTMLInputElement.prototype.click=function(){if(this.type==='file') feld=this; else klick.call(this);};
+      try {
+        [...g('rzBelegeKasten').querySelectorAll('button')].find(b=>b.textContent==='Scan hinzufügen').click();
+      } finally {HTMLInputElement.prototype.click=klick;}
+      const dt=new DataTransfer();dt.items.add(new File([pdfBytes],'Name des Patienten.pdf',{type:'application/pdf'}));
+      feld.files=dt.files;feld.dispatchEvent(new Event('change'));
+      const nachUntil=Date.now()+15000;while(!zeile(9) && Date.now()<nachUntil) await new Promise(r=>setTimeout(r,50));
+      check('Nachgereichter Scan landet als JPEG bei dieser Verordnung, ohne den Dateinamen',!!zeile(9) && hoch.length===1
+        && /^o\/p\/rezept\/rx\/verordnung_scan_[\w-]+\.jpg$/.test(hoch[0].pfad) && hoch[0].blob.type==='image/jpeg'
+        && !JSON.stringify(zeilen).includes('Name des') && !maske.istVeraendert() && meldungen.includes('Scan gespeichert.'));
+      const zwei=new DataTransfer();zwei.items.add(new File([await(await realFetch('./fixtures/m3/six-pages.pdf')).blob()],'x.pdf',{type:'application/pdf'}));
+      feld.files=zwei.files;feld.dispatchEvent(new Event('change'));
+      const zweiUntil=Date.now()+15000;while(meldungen.length<2 && Date.now()<zweiUntil) await new Promise(r=>setTimeout(r,50));
+      check('Mehrseitiges PDF wird beim Nachreichen abgelehnt',/genau einer Seite/.test(meldungen[1]) && hoch.length===1);
+      maske.setzeMaskeBruecke({apiBasis:'/synthetic-api',setTherapiebereich:k=>{g('rzTherapieBereich').value=k;}});
       await maske.maskeEinbetten({host:g('mask-host'),rx:{...saved,id:'synthetic-manual',computed:{}}});
+      check('Andere Verordnung zeigt keine fremden Dokumente',!g('rzBelegeKasten'));
       check('Wechsel auf manuelle Verordnung entfernt Barcode-Bestätigung',!g('rzBarcodeBestaetigungWrap') && !confirm.istBarcodeAktiv());
     } finally {window.fetch=realFetch;maske.maskeHeimschicken();maske.setzeMaskeBruecke(null);}
   } catch (error) { results.push({ pass:false,error:error.message }); }

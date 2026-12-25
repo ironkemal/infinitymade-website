@@ -128,6 +128,14 @@ En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 - Neu `alleNachId` in `api-backend/dsgvo/loeschen.js` (intern). Niye: silme/saklama kararını veren listeler eksiksiz okunur, `id` üzerinden ilerler; silme sırasında ekip yazabildiği için offset'li `alleSeiten` satır atlayabilirdi. İlk kullanım: `kontoLoeschenIntern`, `bereinigeStorage`. Kopya sanma: silme yoksa `lib/praxis-nutzung.js` → `alleSeiten`.
 - Neu `loescheMitDatei` in `api-backend/dsgvo/fristen.js` (intern). Niye: süresi dolan satırın dosyası satırdan önce silinir. İlk kullanım: `loescheEintrag`, ayar `loeschfrist.datei` (`dsgvo/klassifikation.js`, bugün yalnız `booking_requests`).
 
+### 25.12.2026 · Scan der Verordnung in der Patientenakte (Migration 0193)
+
+- Neu `module/rezept-beleg.js`: `merkeBeleg`/`verwerfeBeleg`/`belegVorgemerkt`, `belegAusLeinwand`, `speichereBeleg`, `haengeBelegAn`. Niye: taranan sayfayı onaya kadar yalnız bellekte tutar, reçete kaydedildikten sonra yükler. İlk kullanım: `dashboard.js` → `saveRezept`. Modülün durumu var: her yerde aynı `?v=` ile import edilir.
+- Neu `module/verordnung-belege.js`: `zeigeBelegeInMaske`, `zeigeBelegeInAkte`, `ladeBelege`, `entferneScan`. Niye: `prescription_documents` kayıtlarını gösterir, açar, sonradan tarama ekler. İlk kullanım: `maskeEinbetten` ve `patient-dokumente.js` (`zusatz` kancası). Arama hep `prescription_id` üzerinden, `patient_id` kolonu bayatlayabilir.
+- `module/rezept-barcode-scan.js`: neu `seiteAlsLeinwand` (dosyayı okumadan çizer, PDF tek sayfa), intern `oeffnePdf`, `bildAlsLeinwand`; seçenek `mitBeleg`. İlk kullanım: "Scan hinzufügen".
+- Neu `api-backend/routes/verordnung-scan.js`: `POST /api/verordnung-scan/:id/entfernen`. Niye: yanlış hastaya giden taramayı gerekçe ve kayıtla siler; tarayıcı hesabının silme hakkı yoktur.
+- Kopya sanma: `ladeLhbNachweisHoch` seçilen dosyayı olduğu gibi yükler, `haengeBelegAn` yeniden çizilmiş JPEG'i; ikisi aynı tabloya, farklı `art` ile yazar.
+
 ### 24.12.2026 · Lokales Sprachdiktat der Box (Commit `757cfff6`, yalnız kutu, varsayılan kapalı)
 
 - Neu `api-backend/ai/diktat-lokal.js`: `lokalesDiktatAktiv`, `wavSekunden`, `sendeImKutuNetz`, `transkribiereLokal`. Niye: sesi yalnız kutudaki `diktat` konteynerine gönderir; Azure'a kaçış yok. İlk kullanım: `api-backend/ai/router.js` → `lokalTranskribieren` (`POST /transkribieren`). `sendeImKutuNetz` haritada `calledBy: []` görünür ama ölü değildir: `transkribiereLokal`'in `fetchImpl` varsayılanıdır.

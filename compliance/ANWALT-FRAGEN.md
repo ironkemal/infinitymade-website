@@ -447,6 +447,17 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Falls Anwalt abweicht:** Fachwort-Korrektur abschalten bzw. Teil nicht mehr anbieten.
 - **Ergebnis Anwalt:**
 
+### AF-28 — Scan-Kopie der Verordnung und lokaler Feldabgleich
+- **Frage:** (a) Darf die Praxis die Bildkopie der Verordnung nach der Bestätigung automatisch in der Patientenakte
+  speichern und 10 Jahre halten (§ 630f Abs. 3 BGB), obwohl das Papier maßgeblich bleibt? (b) Ist der lokale Abgleich
+  „Barcode gegen gedruckten Text“ kein Medizinprodukt, weil er nur Unterschiede in Verwaltungsangaben anzeigt?
+- **Kontext:** LEGAL_DECISIONS 25.12.2026; Migration 0193; `module/rezept-beleg.js`, `module/verordnung-belege.js`.
+- **Unsere Prognose:** Beides ja. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Speichern nach Bestätigung, vorher abwählbar; Abgleich entscheidet nie, das Papier gilt.
+- **Umsetzung:** Teil (a) umgesetzt 25.12.2026; Teil (b) folgt.
+- **Falls Anwalt abweicht:** Ablage standardmäßig aus oder kürzere Frist; Abgleich entfernen.
+- **Ergebnis Anwalt:**
+
 ---
 
 ## Für Steuerberater

@@ -3964,7 +3964,7 @@
           <p class="rx-wege-frage">Wie möchten Sie die Verordnung erfassen?</p>
           <button class="rx-weg rx-weg--haupt" id="rxScanWebcamBtn" type="button">
             <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Verordnung vor die Kamera halten, der Barcode wird automatisch erkannt</small></span>
+            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Erst wird der Barcode automatisch erkannt, dann nehmen Sie das ganze Blatt auf</small></span>
             <span class="rx-weg-pfeil" aria-hidden="true">›</span>
           </button>
           <button class="rx-weg" id="rxScanFileBtn" type="button">
@@ -3978,7 +3978,7 @@
             <span class="rx-weg-pfeil" aria-hidden="true">›</span>
           </button>
           <input type="file" id="rxScanFileInput" accept="image/*,application/pdf,.pdf" hidden />
-          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen.</p>
+          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
         </div>
         <div id="rxScanCamera" style="display:none;">
           <!-- Sucher: roter Rahmen = Bereich, der live auf den PDF417-Barcode gelesen wird (module/rezept-barcode-dialog.js) -->
@@ -3990,8 +3990,9 @@
           </div>
           <p id="rxScanHint" style="text-align:center;font-size:14px;color:var(--text-main);margin-top:10px;">
             Barcode in den Rahmen halten. Ohne Barcode die ganze Vorderseite zeigen und aufnehmen.</p>
-          <div style="display:flex;gap:8px;margin-top:10px;justify-content:center;">
-            <button class="btn-primary" id="rxScanShotBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Aufnehmen</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center;">
+            <button class="btn-primary" id="rxScanShotBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> <span id="rxScanShotText">Aufnehmen</span></button>
+            <button class="btn-ghost" id="rxScanOhneBildBtn" type="button" hidden>Ohne Scan weiter</button>
             <button class="btn-ghost" id="rxScanCancelCamBtn" type="button">Abbrechen</button>
           </div>
           <canvas id="rxScanCanvas" hidden></canvas>
@@ -5829,7 +5830,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225zt5"></script>
+  <script type="module" src="dashboard.js?v=20261225rb1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

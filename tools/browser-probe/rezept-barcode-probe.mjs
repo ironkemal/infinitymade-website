@@ -28,12 +28,12 @@ await page.route('**/*',async route=>{
 let result;
 try {
   await page.goto('http://localhost:8081/tools/browser-probe/rezept-barcode-probe.html');
-  // 54 PDFs im Kaltstart: auf ausgelastetem Rechner 44–102 s gemessen (10.12.2026), 60 s riss sporadisch.
+  // 64 Prüfungen im Kaltstart: auf ausgelastetem Rechner 44–102 s gemessen (10.12.2026), 60 s riss sporadisch.
   await page.waitForFunction(()=>window.m3Probe?.complete,null,{timeout:180000});
   result=await page.evaluate(()=>window.m3Probe.results);
 } finally {await browser.close();}
 for(const row of result) console.log(`${row.pass?'PASS':'FAIL'} ${row.name || row.file || row.error}`);
-const pass=result.length===54 && new Set(result.map(row=>row.name || row.file)).size===54
+const pass=result.length===64 && new Set(result.map(row=>row.name || row.file)).size===64
   && result.every(row=>row.pass) && !errors.length && !konsolenfehler.length && !foreign.length && !writes.length && !fontWarnings.length && fonts.length>0;
 console.log(JSON.stringify({passed:result.filter(row=>row.pass).length,total:result.length,pageErrors:errors,consoleErrors:konsolenfehler,
   blockedForeignOrigins:foreign,networkWrites:writes,fontWarnings,localFontRequests:fonts.length}));

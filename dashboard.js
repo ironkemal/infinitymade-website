@@ -59,19 +59,19 @@ import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260
 import { initExternBetrieb, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN, anzeigeStatus } from './module/extern-betrieb.js?v=20261214c1'; import { renderExternSettings } from './module/extern-abgerechnet.js?v=20261214jz1'; import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261201einsttypo1';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
 import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261224dl1'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, befundUngespeichert, verwerfeBefund, BEFUND_UNGESPEICHERT } from './module/physio-befund.js?v=20261214b1';
-import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261224bd1'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261224dl1'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261225dk2'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
+import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261224bd1'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261225rb1'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261225rb1'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261214c1';
 import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln.js?v=20261210team1';
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
 import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261224ph3';
-import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261224ph3';
+import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261003e'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261103s'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261225rb1';
 import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261214p1';
 import { markiereNichtErschienen, ausgefalleneEinheiten, rueckfahrkarteRxId, nichtErschienenSperrgrund } from './module/termin-nicht-erschienen.js?v=20261214p1';
 import { montiereVerordnungPruefen, pruefeMaske } from './module/verordnung-pruefen-knopf.js?v=20261224ph3';
 // Die Muster-13-Maske gibt es genau EINMAL. Sie wohnt im Rezept-Modal und zieht in die untere Hälfte der Seite „Verordnungen" um, wenn dort eine gespeicherte Verordnung aufgeschlagen wird (module/verordnung-maske.js).
 import { setzeMaskeBruecke, maskeHeimschicken, pruefeAenderungErlaubt, schreibeVerordnung, pruefeSertHeilmittelFehler, istPatientNeu, scanHerkunft, nurIcdKode, istVeraendert, vorauswahlArtAusPatient, bgHinweiseAusMaske, maskeIstKasse, entwurfMeldung }
-  from './module/verordnung-maske.js?v=20261224ph1'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
+  from './module/verordnung-maske.js?v=20261225rb1'; import { istKasse } from './module/rezeptart.js?v=20261006a'; import { feiertageKnopf } from './module/feiertage-knopf.js?v=20261110fn';
 import { behandlungsbeginnFrist } from './module/heilmittel-fristen.js?v=20261121f01';
 import { istLokalerRezepttextAktiv, pruefeBarcodeBestaetigung } from './module/rezept-barcode-bestaetigung.js?v=20261130tx1';
 import { beginRezeptSpeicherlauf } from './module/rezept-speicher-riegel.js?v=20261214b1';
@@ -79,8 +79,8 @@ import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=202
 import { installiereModalEscape } from './module/modal-escape.js?v=20261214b1'; import { fokusHinein, beobachteAlleDialoge } from './module/fokus-falle.js?v=20261214b1';
 import { montiereVerwerfenSchutz, darfVerwerfen } from './module/verwerfen-schutz.js?v=20261214b1'; import { verdrahteM13Kaestchen } from './module/m13-kaestchen.js?v=20261214b1';
 import { belegnummerText } from './module/belegnummer.js?v=20260817';
-import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261224sp1';
-import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261224sp1';
+import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261225rb1';
+import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261225rb1';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261214t1';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
 import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261222h1'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261214jz1'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261009rs'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261123sp1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261129ubl1';
@@ -107,9 +107,9 @@ import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, 
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern } from './module/termin-verordnung.js?v=20261214e1';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20260918';
 import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261224bd1';
-import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261222h1';
-import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261214b1';
-import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20261224sp1';
+import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261225rb1';
+import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261225rb1';
+import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20261224sp1'; import { haengeBelegAn } from './module/rezept-beleg.js?v=20261225rb1'; import { zeigeBelegeInAkte } from './module/verordnung-belege.js?v=20261225rb1';
 import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261119physio';
 import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261224bd1';
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
@@ -150,7 +150,7 @@ import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
   verteileOffeneSitzungen, zeichneRezeptFortschritt, uebernimmSerienfrequenzAusRx, setFreqValue,
-} from './module/termin-aktionen.js?v=20261225dk2';
+} from './module/termin-aktionen.js?v=20261225rb1';
 import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261224bd1'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel, darfNichtErschienen } from './module/termin-aktionsleiste.js?v=20261224bd1'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
 import { gleicheSitzungenAb, terminZielToplam } from './module/sitzung-abgleich.js?v=20261103q';
 import { bindeSitzungenAnTermin } from './module/sitzung-bindung.js?v=20261103q';
@@ -5627,7 +5627,7 @@ document.getElementById('aiSuggestConfirm').addEventListener('click', async () =
   }
 });
 
-function showConfirmModal(options = {}) { return zeigeBestaetigungsDialog(options, { openModal, closeModal }); }
+function belegUmgebung() { return { supabase, apiBasis: API, ownerId: getOwnerId(), userId: currentSession?.user?.id || null, showToast }; } function showConfirmModal(options = {}) { return zeigeBestaetigungsDialog(options, { openModal, closeModal }); }
 
 function showInputModal({ title = 'Eingabe', message = '', placeholder = '', defaultValue = '', confirmText = 'Bestätigen', cancelText = 'Abbrechen', cancelValue = null, variant = 'primary', inputLabel, inputPlaceholder } = {}) {
   return new Promise(resolve => {
@@ -7355,7 +7355,7 @@ document.querySelectorAll('.pd-tab').forEach(tab => {
     }
   });
 });
-verdrahteAkteKopf({ ...folgeDeps, leadId: () => pdCurrentLeadId }); verdrahteDokumente({ supabase, getOwnerId, showToast, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null }); verdrahteBehandlungsdoku({ ...dokuCtx(), getLeadId: () => pdCurrentLeadId, aktiv: () => getSector() !== 'podologie' }); verdrahtePhysioBefund({ supabase, getOwnerId, showToast, frage: showConfirmModal, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, getBusinessId: () => currentBusiness?.id || null, istBehandler: () => currentProfile?.ist_behandler, behandlerListe: () => teamMembers, getTherapeutName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.full_name || currentSession?.user?.user_metadata?.full_name || null });   // „+ Termin" / „+ Verordnung" im Akte-Kopf (Podologie)
+verdrahteAkteKopf({ ...folgeDeps, leadId: () => pdCurrentLeadId }); verdrahteDokumente({ supabase, getOwnerId, showToast, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, zusatz: (host, leadId) => zeigeBelegeInAkte(host, belegUmgebung(), leadId) }); verdrahteBehandlungsdoku({ ...dokuCtx(), getLeadId: () => pdCurrentLeadId, aktiv: () => getSector() !== 'podologie' }); verdrahtePhysioBefund({ supabase, getOwnerId, showToast, frage: showConfirmModal, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, getBusinessId: () => currentBusiness?.id || null, istBehandler: () => currentProfile?.ist_behandler, behandlerListe: () => teamMembers, getTherapeutName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.full_name || currentSession?.user?.user_metadata?.full_name || null });   // „+ Termin" / „+ Verordnung" im Akte-Kopf (Podologie)
 
 document.getElementById('leadAddBtn').addEventListener('click', () => openLeadModal(null));
 
@@ -12218,7 +12218,7 @@ async function saveRezept() {
     const nw = await ladeLhbNachweisHoch(supabase, {
       ownerId, patientId: patId, prescriptionId: rx.id, userId: currentSession?.user?.id || null,
     });
-    if (!nw.ok) showToast('Verordnung gespeichert — Genehmigung konnte nicht angehängt werden, bitte in der Patientenakte nachreichen.', 'error');
+    if (!nw.ok) showToast('Verordnung gespeichert — Genehmigung konnte nicht angehängt werden, bitte in der Patientenakte nachreichen.', 'error'); if (!await haengeBelegAn(supabase, { ownerId, patientId: patId, prescriptionId: rx.id, userId: currentSession?.user?.id || null }, () => showConfirmModal({ title: 'Scan nicht gespeichert', message: 'Die Verordnung ist gespeichert, der Scan noch nicht. Erneut versuchen? Sie können ihn auch später in der Verordnung unter „Dokumente zur Verordnung“ hinzufügen.', confirmText: 'Erneut versuchen', cancelText: 'Ohne Scan weiter' }))) showToast('Verordnung gespeichert, Scan nicht. Bitte in der Verordnung unter „Dokumente zur Verordnung“ hinzufügen.', 'warning', 10000);
 
     // 6. Patientenstammdaten abgleichen: leere Felder übernehmen + bei
     // Namensabweichung Übernahme bestätigen lassen (Ops #268) — siehe
@@ -12791,7 +12791,7 @@ async function init() {
       setTherapiebereich: setM13Therapy,
       setHausbesuch: setM13Hausbesuch, verdrahteToggles: wireM13Toggles,   // auch für die eingebettete Maske
       verdrahteKasse: populateKkDatalist, ladePatienten: ladeRzPatientenCache,   // dito (Kassensuche + Karten-IK-Hinweis, P1 30.09.) — sonst leere Patientensuche dort (Ops #302 QA-Nachtrag)
-      setFrequenz: setFreqValue, supabase, bereich: _getDiagnoseBereich,
+      setFrequenz: setFreqValue, supabase, belegUmgebung, bereich: _getDiagnoseBereich,
       // Stellt sicher, dass rzIcd/rzDg verdrahtet sind, BEVOR fuelleMuster13()
       // Werte hineinschreibt (module/verordnung-maske.js) — ohne Fokus des
       // Anwenders passiert das sonst nie (Ops: DG-Autofill nach KI-Scan tot).

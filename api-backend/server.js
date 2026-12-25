@@ -58,6 +58,7 @@ import { createAusfallMeldenRouter } from './routes/ausfall-melden.js';
 import { createMailversandRouter } from './routes/mailversand.js';
 import { createMailSendenRouter } from './routes/mail-senden.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
+import { createVerordnungScanRouter } from './routes/verordnung-scan.js';
 import { createCockpitRouter } from './routes/cockpit.js';
 import { haengeKundenbereichEin } from './routes/kundenbereich.js';
 import { createSupportRouter } from './routes/support.js';
@@ -719,6 +720,7 @@ app.use('/api', createSondertagMitteilungRouter({ supabase, gmail: { newOAuthCli
 // Konsey 29.11.2026: Kurzfristigen Ausfall melden (Option B klein — technisch über DB-EXECUTE gesperrt bis RLS-Migration).
 app.use('/api', createAusfallMeldenRouter({ supabase }));
 app.use('/api', createFormularSignierenRouter({ supabase }));
+app.use('/api', createVerordnungScanRouter({ supabase }));
 // Praxura Cockpit (SaaS-only, niemals auf Kundenbox). Auth über separates Ops-Supabase.
 if (!istKutu()) {
   app.use('/api/cockpit', createCockpitRouter({ supabase }));

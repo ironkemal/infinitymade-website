@@ -52,6 +52,8 @@ import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezept
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261110chip';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
+import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225rb1';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js';
 
@@ -162,6 +164,7 @@ export function maskeHeimschicken() {
   _bearbeitung = null;
   _scanHerkunft = null;
   _patientNeu = false;
+  verwerfeBeleg(); entferneBelegeAusMaske();
   entferneBarcodeBestaetigung();
   leereHeilmittelZeilen();
   // Neuanlage ist über dieses Formular immer GKV — ein von der vorherigen
@@ -207,6 +210,9 @@ export async function maskeEinbetten({ host, rx }) {
   if (!wrap || !host || !rx?.id) return false;
   _bruecke?.verwerfePatientenkopf?.();
   entferneBarcodeBestaetigung();
+  // Scan und Vorschau gehören zur vorherigen Eingabe; hier liegt eine gespeicherte Verordnung.
+  verwerfeBeleg(); entferneBelegeAusMaske();
+  const vorschau = document.getElementById('rzScanBeleg'); if (vorschau) vorschau.hidden = true;
 
   _bearbeitung = {
     id: rx.id,
@@ -318,6 +324,7 @@ export async function maskeEinbetten({ host, rx }) {
     // Die Papierkästchen sind keine Felder und melden weder `input` noch `change` (B-16).
     wrap.addEventListener('click', (e) => { if (/** @type {Element} */ (e.target)?.closest?.('.m13-chk[data-th], .m13-chk[data-hb]')) merken(); }, true);
   }
+  if (_bruecke?.belegUmgebung) zeigeBelegeInMaske(wrap, _bruecke.belegUmgebung(), rx);
   const quelle = rx.computed?.erfassung?.quelle;
   if (quelle === 'barcode' || quelle === 'barcode+korrigiert') {
     mountBarcodeBestaetigung({ container: wrap, korrigiert: quelle === 'barcode+korrigiert',

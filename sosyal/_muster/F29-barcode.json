@@ -4,7 +4,7 @@
   "stimme": "Sulafat",
   "sprechweise": "Natürliche warme, ruhige Frauenstimme wie in einem hochwertigen Produktfilm. Souverän, nicht übertrieben. Normales Sprechtempo.",
   "tempo": 1.05,
-  "caption": "Barcode scannen. Fertig. Und das Bild der Verordnung? Bleibt auf Ihrem Rechner.\n\nPraxura liest die Verordnungsdaten lokal aus dem Barcode, schlägt die Felder vor, Sie bestätigen. Formfehler fallen vor der Behandlung auf.\n\nMehr auf praxura.de\n\n(Bilder und Stimme KI-generiert)\n\n#Podologie #Verordnung #Praxisalltag #Heilmittel #Praxissoftware",
+  "caption": "Barcode scannen. Fertig. Und das Bild der Verordnung? Kommt in die Patientenakte Ihrer Praxis.\n\nPraxura liest die Verordnungsdaten lokal aus dem Barcode, schlägt die Felder vor, Sie bestätigen. Formfehler fallen vor der Behandlung auf.\n\nMehr auf praxura.de\n\n(Bilder und Stimme KI-generiert)\n\n#Podologie #Verordnung #Praxisalltag #Heilmittel #Praxissoftware",
   "szenen": [
     {
       "typ": "foto",
@@ -30,8 +30,8 @@
         "Felder vorgeschlagen",
         "Von Ihnen bestätigt"
       ],
-      "ergebnis": "Bild bleibt auf Ihrem Rechner",
-      "sprecher": "Praxura liest den Barcode lokal. Die Felder werden vorgeschlagen, Sie bestätigen. Das Bild verlässt den Rechner nicht."
+      "ergebnis": "Scan in der Patientenakte",
+      "sprecher": "Praxura liest den Barcode lokal. Die Felder werden vorgeschlagen, Sie bestätigen. Der Scan kommt in die Patientenakte."
     },
     {
       "typ": "geraet",

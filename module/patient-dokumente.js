@@ -180,8 +180,9 @@ export async function oeffneDatei(supabase, pfad) {
  *   getOwnerId: () => string|string,
  *   showToast: (msg:string, typ?:string) => void,
  *   getLeadId: () => string|string,
- *   userId: () => string|null|string|null
- * }} deps
+ *   userId: () => string|null|string|null,
+ *   zusatz?: (host: HTMLElement, leadId: string) => unknown
+ * }} deps `zusatz` hängt einen weiteren Abschnitt an (Dokumente zu Verordnungen, module/verordnung-belege.js)
  * @param {Document} [doc]
  */
 export function verdrahteDokumente(deps, doc = document) {
@@ -212,6 +213,7 @@ export function verdrahteDokumente(deps, doc = document) {
       if (fileInput) fileInput.value = '';
     }
 
+    void deps.zusatz?.(host, leadId);
     await ladeDokumente(host, deps, { ownerId, leadId });
   }
 

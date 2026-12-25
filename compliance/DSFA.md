@@ -19,6 +19,7 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 - Verwaltung der Patient*innen-Stammdaten und Verordnungen
 - OCR-Erkennung handschriftlich/digital ausgestellter Verordnungen
 - Erstellung der § 302 SGB V Abrechnungsdateien (EDIFACT) für DMRZ
+- Ablage einer Bildkopie der Verordnung in der Patientenakte (seit 25.12.2026): Lesen lokal im Browser ohne KI-Dienst, Upload erst nach Bestätigung, vorher abwählbar, nur die gelesene Seite. Kein neuer Speicherort (`patient-documents`), Zugriff über den Mandanten; die Papierverordnung bleibt maßgeblich
 
 **Datenarten:** Name, Geburtsdatum, Adresse, Kontaktdaten, **KVNR**, **Versichertenstatus**, **ICD-10-Diagnose**, **Diagnosetext**, Heilmittel-Positionen, Behandlungssitzungen, ggf. Notizen aus Therapieberichten.
 
