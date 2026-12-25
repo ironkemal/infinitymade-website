@@ -120,7 +120,8 @@ import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261225bt3';
+import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261225bt4';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261225bt4';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261225bt3';
@@ -465,6 +466,8 @@ function podVordBehandlungsposition(vord) {
 // (s. dort), damit ein späteres Neuladen (Speichern, Toggle) nicht am alten
 // Termin-Datum kleben bleibt. Eine neue Verordnungsauswahl per Klick löscht
 // es ebenfalls sofort (Klick-Handler unten).
+/** Vorwahl des Formulars, das gerade zu sehen ist. @type {any} */
+let gezeigteVorwahl = {};
 let _podState = { nachgeladen: new Map(), selectedVordId: null, verordnungen: [], verordnungenAbgerechnet: [], zeigeAbgerechnet: false, vorwahlDatum: null, fahrtBookingId: null, folgeOffen: null };
 
 function findVord(id) {
@@ -483,7 +486,7 @@ const POD_ANLASS_DEFAULT = 'Podologische Komplexbehandlung';
 // Ende von loadPodologieBilling(), nach Kassenliste/Heilmittel/Katalogen: warf
 // etwas dazwischen, waren die Knöpfe sichtbar aber tot ("Status lässt sich nicht
 // klicken"). Am document ist er unabhängig davon, wie weit das Rendern kommt.
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   if (e.target.closest?.('#podFahrtBeendenBtn')) return fahrtBeendenKlick(e);   // S3.13
   if (!e.target.closest?.('#podVordList')) return;
   const toggleBtn = e.target.closest('.pod-abgerechnet-toggle');
@@ -508,7 +511,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   const row = e.target.closest('[data-vord-id]');
-  if (!row) return;
+  if (!row || !await bereichVerlassenErlaubt('podologie-billing', ctx.showConfirmModal) || !await fussbefundVerlassenErlaubt()) return;
   _podState.selectedVordId = row.dataset.vordId === _podState.selectedVordId ? null : row.dataset.vordId;
   // Manuelle Auswahl beendet die Termin-Vorwahl (falls eine offen war) —
   // sonst würde ein späterer Klick auf eine ANDERE Verordnung fälschlich
@@ -984,6 +987,14 @@ async function loadPodologieBilling() {
 
   mountEmpfangsnachweise(el, dokumentiert, ctx);
 
+  // Begonnene Tagesbehandlung: jede eigene Eingabe markiert das Formular; ein Neuzeichnen (auch nach dem
+  // Speichern) liefert ein frisches Element ohne Marke. Der eingebettete Fußbefund bewacht sich selbst.
+  gezeigteVorwahl = { selectedVordId: _podState.selectedVordId, fahrtBookingId: _podState.fahrtBookingId };
+  const behPanel = document.getElementById('podBehPanel');
+  behPanel?.addEventListener('input', (e) => {
+    if (e.isTrusted && !e.target.closest('#podFussbefundHost')) behPanel.dataset.begonnen = '1';
+  });
+
   // ---- Event Listeners ----
 
   // Die Verdrahtung des Verordnungsformulars stand bis zum 06.09.2026 hier
@@ -1067,6 +1078,8 @@ async function loadPodologieBilling() {
   verdrahteTextbausteine();   // Phase F: Knopf „Textbaustein“ an der Behandlungsnotiz
   verdrahteNotizDiktat('podBehNotizen', () => String(_podState.selectedVordId || ''));
   document.getElementById('podSaveBehBtn')?.addEventListener('click', async () => {
+    // Der eingebettete Fußbefund speichert getrennt; das Neuzeichnen nach dem Speichern verwürfe ihn sonst still.
+    if (!await fussbefundVerlassenErlaubt()) return;
     const datum   = document.getElementById('podBehDatum').value;
     const checks  = [...document.querySelectorAll('.pod-hpnr-cb:checked')].map(cb => cb.value);
     // Der Nagel der Verordnung hat Vorrang vor dem Freitextfeld; das Feld
@@ -1469,6 +1482,12 @@ async function fahrtBeendenKlick(e) {
 /** Einstieg aus dem Router (`switchPanel('podologie-billing')`). */
 export async function mountPodologieAbrechnung(deps) {
   ctx = deps;
+  schuetzeBereich('podologie-billing', {
+    geaendert: () => document.getElementById('podBehPanel')?.dataset.begonnen === '1',
+    was: 'Die begonnene Tagesbehandlung',
+    // Ein Sprung hat die Vorwahl schon umgestellt: ohne Rücksetzen speicherte das offene Formular auf die falsche Verordnung.
+    geblieben: () => { Object.assign(_podState, gezeigteVorwahl, { vorwahlDatum: null }); },
+  });
   return loadPodologieBilling();
 }
 

@@ -25,7 +25,7 @@ import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261225bt2';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 
 'use strict';
 

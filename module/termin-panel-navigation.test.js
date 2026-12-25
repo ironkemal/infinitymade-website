@@ -13,7 +13,7 @@ function harness({ denied = false } = {}) {
   const modal = { hidden: false, style: { display: 'flex' } };
   const padding = new Set(['padding-right']);
   const cleared = [];
-  const context = vm.createContext({ fussbefundVerlassenErlaubt: async () => true,
+  const context = vm.createContext({ fussbefundVerlassenErlaubt: async () => true, bereichVerlassenErlaubt: async () => true, showConfirmModal: async () => true,
     currentProfile: { role: denied ? 'employee' : 'owner' },
     SIDEBAR_TO_MODULE: { team: 'team' }, hasModuleAccess: () => !denied,
     showToast() {}, getSidebarItems: () => [], moveBooking: null,

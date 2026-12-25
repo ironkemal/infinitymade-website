@@ -11,6 +11,7 @@
 
 'use strict';
 
+import { schuetzeBereich } from './bereich-verlassen.js?v=20261225bt4';
 import { wochenStundenZusammenfassung } from './arbeitszeiten-kalender.js?v=20261127tpk1';
 import { datumDe } from './datum.js?v=20261001a';
 import { eintragHtml, esc, markiere, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
@@ -231,6 +232,7 @@ function verdrahten() {
     },
   });
   el('hoursSaveBtn').addEventListener('click', speichere);
+  schuetzeBereich('hours', { geaendert: () => !el('hoursWoche').hidden && geaendert(), was: 'Die Änderung an den Arbeitszeiten', verworfen: () => { grundlage = ''; } });
   el('hoursStandortSelect').addEventListener('change', () => { standortId = el('hoursStandortSelect').value; zeichneOeffnungstage(); });
   el('hoursStandortDays').addEventListener('change', (/** @type {any} */ e) => { if (e.target.dataset.wzOffen) setzeOeffnungstag(Number(e.target.dataset.wzOffen), e.target.checked); });
   const raster = el('hoursGrid');

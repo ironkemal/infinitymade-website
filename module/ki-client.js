@@ -1,6 +1,6 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
 import { attachDiktatToMailInputs, setzeDiktatLokal } from './diktat.js?v=20261224dl1';
-import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261222ki1';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261225bt4';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
 const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'series-rank', 'series_meta']);

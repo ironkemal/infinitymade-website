@@ -11,7 +11,7 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { oeffneDatei } from './patient-dokumente.js?v=20261225bt2';
+import { oeffneDatei } from './patient-dokumente.js?v=20261225bt4';
 // @ts-ignore TS2307
 import { BELEG_ART, belegAusLeinwand, speichereBeleg } from './rezept-beleg.js?v=20261225rb1';
 

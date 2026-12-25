@@ -7,6 +7,9 @@
  *
  * Eingehängt in `openModal` (dashboard.js). Etliche Wege setzen `hidden` direkt (Warteliste,
  * Schnellerfassung, Scan): die fängt `beobachteAlleDialoge` am Attribut ab, ebenso jedes Schließen.
+ * Im Code gebaute Dialoge (Absage, Kassieren, Abwesenheit …) hängen erst beim Öffnen am `body` und
+ * verschwinden beim Schließen wieder; dieselbe Beobachtung fängt auch sie. Esc drückt dort „Abbrechen“,
+ * falls der Dialog die Taste nicht selbst verarbeitet.
  */
 import { naechsterIndex } from './kopf-menue.js?v=20261110p01shell3';
 import { liegtOben } from './oberste-ebene.js?v=20261214b1';
@@ -24,13 +27,13 @@ let tabWacht = false;
 
 /** @param {HTMLElement} modal */
 function beschrifte(modal) {
-  const fenster = /** @type {HTMLElement} */ (modal.querySelector('.modal') || modal);
+  const fenster = /** @type {HTMLElement} */ (modal.querySelector('.modal, [role="dialog"], [role="alertdialog"]') || modal);
   if (!fenster.hasAttribute('role')) fenster.setAttribute('role', 'dialog');
   fenster.setAttribute('aria-modal', 'true');
   fenster.tabIndex = -1;
   fenster.style.outline = 'none';
-  const titel = fenster.querySelector('.modal-title');
-  if (titel && !fenster.hasAttribute('aria-labelledby')) {
+  const titel = fenster.querySelector('.modal-title, h2, h3');
+  if (titel && !fenster.hasAttribute('aria-labelledby') && !fenster.hasAttribute('aria-label')) {
     if (!titel.id) titel.id = `${modal.id}Titel`;
     fenster.setAttribute('aria-labelledby', titel.id);
   }
@@ -61,7 +64,7 @@ function onTab(e) {
   const schritt = e.shiftKey ? -1 : 1;
   // Innerhalb des Fensters wandert der Browser selbst; nur Rand und „draußen“ werden umgelenkt.
   if (oben.modal.contains(aktiv)) {
-    const amRand = schritt > 0 ? i === kette.length - 1 : (i === 0 || aktiv.matches('.modal'));
+    const amRand = schritt > 0 ? i === kette.length - 1 : (i === 0 || aktiv.tabIndex < 0);
     if (!amRand) return;
   }
   e.preventDefault();
@@ -81,6 +84,39 @@ function beobachte(modal, Observer) {
 /** Einmal beim Start: auch Dialoge, die ohne `openModal` aufgehen. @param {Document} [doc] */
 export function beobachteAlleDialoge(doc = document) {
   doc.querySelectorAll('.modal-overlay').forEach((m) => beobachte(/** @type {HTMLElement} */ (m), globalThis.MutationObserver));
+  new MutationObserver((eintraege) => {
+    for (const e of eintraege) {
+      e.removedNodes.forEach((n) => { if (!n.isConnected) geschlossen(/** @type {HTMLElement} */ (n)); });
+      e.addedNodes.forEach((n) => {
+        if (!n.isConnected || !(n instanceof HTMLElement)) return;
+        if (n.classList.contains('modal-overlay')) { beobachte(n, MutationObserver); if (!n.hidden) fokusHinein(n); }
+        else if (istGebauterDialog(n)) fokusHinein(n);
+      });
+    }
+  }).observe(doc.body, { childList: true });
+  doc.defaultView?.addEventListener('keydown', onEscape);
+}
+
+/** Bildschirmfüllende feste Ebene mit Knöpfen, direkt am `body`. @param {HTMLElement} n */
+function istGebauterDialog(n) {
+  if (n.hidden || getComputedStyle(n).position !== 'fixed' || !n.querySelector('button')) return false;
+  const r = n.getBoundingClientRect();
+  return r.width >= innerWidth - 1 && r.height >= innerHeight - 1;
+}
+
+/** Liegt ein im Code gebauter Dialog offen? Dann gehört Esc ihm, nicht dem Terminfenster darunter. */
+export function gebauterDialogOffen() {
+  return stapel.some(({ modal }) => modal.isConnected && !modal.hidden && !modal.classList.contains('modal-overlay'));
+}
+
+/** Esc im gebauten Dialog = „Abbrechen“. Läuft nach den eigenen Zuhörern der Dialoge. @param {KeyboardEvent} e */
+function onEscape(e) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const oben = stapel[stapel.length - 1]?.modal;
+  if (!oben?.isConnected || oben.hidden || oben.classList.contains('modal-overlay') || !liegtOben(oben, oben.ownerDocument)) return;
+  const zu = [...oben.querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length > 0)
+    .find((b) => /^(Abbrechen|Schließen|Zurück|✕|×)$/.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+  if (zu) { e.preventDefault(); zu.click(); }
 }
 
 /**
@@ -89,7 +125,7 @@ export function beobachteAlleDialoge(doc = document) {
  * @param {typeof MutationObserver} [Observer]
  */
 export function fokusHinein(modal, Observer = globalThis.MutationObserver) {
-  if (!modal?.classList?.contains('modal-overlay')) return;
+  if (!modal?.classList || !(modal.classList.contains('modal-overlay') || istGebauterDialog(modal))) return;
   const doc = modal.ownerDocument;
   const fenster = beschrifte(modal);
   if (!tabWacht) { tabWacht = true; doc.addEventListener('keydown', onTab); }

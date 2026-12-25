@@ -53,7 +53,7 @@ import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.j
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261110chip';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225bt2';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225bt4';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js';
 

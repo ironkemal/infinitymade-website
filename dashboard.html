@@ -936,7 +936,7 @@
                 <div class="form-group" id="empStandortWrap" hidden>
                   <label class="form-label">Standorte</label>
                   <div id="empStandortList" class="perm-grid"></div>
-                  <div class="form-hint">Wählen Sie aus, in welchen Ihrer Geschäfte dieser Mitarbeiter arbeitet. Mindestens ein Standort erforderlich.</div>
+                  <div class="form-hint">Wählen Sie aus, an welchen Standorten diese Person arbeitet. Mindestens ein Standort erforderlich.</div>
                 </div>
                 <div class="form-group">
                   <label for="empPermGroup" class="form-label">Berechtigungen für: <strong id="empPermBusinessLabel">—</strong></label>
@@ -1434,7 +1434,7 @@
                 <button type="button" class="ga-btn" id="abVerlaufRichtung" hidden><span class="sort-icon" aria-hidden="true"></span></button>
               </div>
               <div class="ga-liste" id="abVerlaufTbody"></div>
-              <p class="ga-leer" id="abVerlaufEmpty" hidden>Noch keine Abrechnungen erstellt.</p>
+              <p class="ga-leer" id="abVerlaufEmpty" hidden>Fertige Abrechnungen erscheinen hier.</p>
             </div>
             <div class="ga-rechts">
               <p class="ga-leer" data-ab-ansicht="einstieg">Wählen Sie „Neue Abrechnung“ oder eine bisherige Abrechnung.</p>
@@ -2389,10 +2389,10 @@
                 <div class="settings-section-title">Standorte</div>
                 <div class="settings-section-body">
                   <p class="form-hint" style="margin-bottom:12px;">
-                    Verwalten Sie Ihre Standorte. Jedes Geschäft hat eigene Leistungen, Arbeitszeiten und Personal.
+                    Verwalten Sie Ihre Standorte. Jeder Standort hat eigene Leistungen, Arbeitszeiten und eigenes Personal.
                   </p>
                   <div id="businessesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
-                  <button class="btn-primary" id="addBusinessBtn" type="button">＋ Neues Geschäft hinzufügen</button>
+                  <button class="btn-primary" id="addBusinessBtn" type="button">＋ Neuen Standort hinzufügen</button>
                   <p class="form-hint" id="businessApprovalHint" data-i18n="standort_freigabe_hinweis" hidden>Zusatzstandorte werden von Praxura freigeschaltet.</p>
                 </div>
               </div>
@@ -2858,14 +2858,14 @@
           <div class="modal-overlay" id="businessModal" hidden>
             <div class="modal">
               <div class="modal-header">
-                <span class="modal-title" id="businessModalTitle">Neues Geschäft</span>
+                <span class="modal-title" id="businessModalTitle">Neuer Standort</span>
                 <button class="modal-close" data-close="businessModal" type="button">✕</button>
               </div>
               <div class="modal-body">
                 <form id="businessForm">
                   <input type="hidden" id="bizFormId" />
                   <div class="form-group">
-                    <label for="bizFormName" class="form-label">Geschäftsname *</label>
+                    <label for="bizFormName" class="form-label">Name des Standorts *</label>
                     <input class="form-input" id="bizFormName" type="text" required maxlength="120" />
                   </div>
                   <div class="form-row">
@@ -2902,7 +2902,7 @@
                     <select class="form-select" id="bizCopyServicesFrom">
                       <option value="">— Nicht kopieren —</option>
                     </select>
-                    <div class="form-hint">Übernimmt die Liste der Leistungen aus einem bestehenden Geschäft.</div>
+                    <div class="form-hint">Übernimmt die Liste der Leistungen von einem bestehenden Standort.</div>
                   </div>
                   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
                     <button type="button" class="btn-secondary" data-close="businessModal">Abbrechen</button>
@@ -3330,7 +3330,7 @@
   <div class="modal-overlay" id="schnellerfassungModal" hidden>
     <div class="modal" style="max-width:440px;">
       <div class="modal-header">
-        <span class="modal-title">⚡ Schnellerfassung — Neuer Patient</span>
+        <span class="modal-title">Schnellerfassung: neuer Patient</span>
         <button class="modal-close" id="schnellModalClose">✕</button>
       </div>
       <div class="modal-body">
@@ -3384,7 +3384,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-ghost" id="sfCancelBtn">Abbrechen</button>
-        <button class="btn-primary" id="sfSaveBtn">⚡ Speichern &amp; in Termin eintragen</button>
+        <button class="btn-primary" id="sfSaveBtn">Speichern und in Termin eintragen</button>
       </div>
     </div>
   </div>
@@ -5831,7 +5831,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225bt3"></script>
+  <script type="module" src="dashboard.js?v=20261225bt4"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

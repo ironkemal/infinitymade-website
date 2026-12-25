@@ -40,7 +40,7 @@ import {
   standardVerordnungId,
 } from './physio-befund-logik.js?v=20261213p2c';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 

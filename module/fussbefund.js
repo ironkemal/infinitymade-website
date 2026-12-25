@@ -98,7 +98,7 @@ import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261001r';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
@@ -489,7 +489,7 @@ export function fussbefundUngespeichert() {
 export async function fussbefundVerlassenErlaubt() {
   if (!fussbefundUngespeichert()) return true;
   const ok = await darfVerwerfen(ctx?.showConfirmModal, 'Der Fußbefund');
-  if (ok) grundstand = null;
+  if (ok) grundstand = eingabeStand();
   return ok;
 }
 

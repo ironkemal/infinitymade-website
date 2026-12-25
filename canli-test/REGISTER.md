@@ -2492,3 +2492,11 @@ Negative Schrittweite als mögliche Endlosschleife im Quellcode bestätigt; Rout
 - [x] V-01 „+ Arzt anlegen“ übernimmt den Suchnamen, bei LANR-Suche nicht · M-07 Mo–So · M-08 hell und dunkel lesbar · M-02 31.02. → „ungültiges Datum“, leer → „erforderlich“ · M-12 Detail 4284 → 60 px · M-01 Ladezeile `aria-busy`.
 - [x] V-06 Befund: leer → Regions-Taste, Knie ohne NRS → NRS-Tasten Knie, ohne Ziel → Zielfeld. Feld jeweils im Bild. 0 Seitenfehler.
 - [ ] Nicht geprüft: Durchklicken auf app.praxura.de selbst (Vercel-Checkpoint, nicht umgehen) · vom Tester ungeprüfte Bereiche 11, 13, 14, 17–26, 28, 29.
+
+### Großer Prüfdurchgang 25.12.2026 — TEST-Podologie QA (Inhaber, neues Design) — Live 25.12.2026 (Claude, Playwright, schreibend nur `TEST-`Daten) + Harness (Inhaber/Mitarbeiter, beide Designs) — GEÇTİ
+**Kapılar:** `dashboard.js?v=20261225bt3` · Typecheck grün · Regeln `PRUEFREGELN.md` · Einzelheiten `fortschritte/2026-12-25.md`.
+- [x] Alle 24 Menübereiche: **0** Konsolenfehler, **0** HTTP ≥ 400, **0** px Überlauf (1280 px).
+- [x] Patient anlegen: leer → „Vorname und Nachname sind erforderlich.“, danach „Gespeichert.“, steht in der Liste.
+- [x] Termin: Abwesenheit → Hinweis mit „Trotzdem eintragen“; verschieben 10:00 → 11:00; absagen mit Grund, Tag danach leer. Während des Server-Neustarts nach einem Deploy: „Keine Verbindung zum Server“, Maske bleibt offen, zweiter Versuch speichert.
+- [x] Fußbefund: ungespeichert → „Eingaben verwerfen?“; nach „Befund gespeichert ✓“ keine Frage.
+- [ ] Nicht geprüft: Rechnung, Mail, Fax, §302 live (absichtlich) · Testkonto Physio (Anmeldung) · echtes Tablet, Handy, Safari.
