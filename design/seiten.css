@@ -291,7 +291,7 @@
   [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:active { background: var(--nav-active); }
   /* Rechts: Bild neben Name und Geburtsdatum, Linie darunter über die volle Breite. */
   [data-design="neu"] .ga-detail > .pb { float: left; margin-right: 16px; }
-  [data-design="neu"] .ga-detail > .pb ~ .ga-paare { clear: left; }
+  [data-design="neu"] .ga-detail > .pb ~ :is(.ga-paare, .pk-bloecke) { clear: left; }
   [data-design="neu"] .ga-leer > .pb { display: block; margin: 0 auto 12px; }
 
   /* Terminpanel */
@@ -309,14 +309,13 @@
   [data-design="neu"] .pk-block dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-main); overflow-wrap: anywhere; hyphens: auto; font-variant-numeric: tabular-nums; }
   [data-design="neu"] .pk-leise { font-size: 12px; font-weight: 400; color: var(--text-muted); }
   [data-design="neu"] .pk-block a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-  [data-design="neu"] .pk-block a:hover { text-decoration-color: currentColor; }
   [data-design="neu"] .pk-auto { display: inline-flex; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 
   /* Verlauf: Art als ruhige Pille, Datum bündig, Zeile reagiert auf Zeiger und Finger. */
   [data-design="neu"] #pdVerlaufContent > h3 { margin: 24px 0 6px; padding-left: 10px; font-size: 14px; line-height: 20px; font-weight: 600; }
   [data-design="neu"] #pdVerlaufContent > h3:first-child { margin-top: 12px; }
   [data-design="neu"] .pk-verlauf-zeile { min-height: 44px; font-variant-numeric: tabular-nums; border-radius: 0; transition: background-color var(--dur-schnell) var(--ease-standard); }
-  [data-design="neu"] .pk-verlauf-zeile:is(:hover, :active) { background: var(--bg-hover) !important; } /* gegen Inline background: transparent */
+  [data-design="neu"] .pk-verlauf-zeile:active { background: var(--bg-hover) !important; } /* gegen Inline background: transparent */
   [data-design="neu"] .pk-art > span {
     display: inline-block;
     padding: 2px 8px;
@@ -372,7 +371,6 @@
   [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-zeile { grid-column: 1; align-items: center; min-height: 32px; }
   [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-aktionen { grid-area: 1 / 2; margin: 0; gap: 4px; }
   [data-design="neu"] #pdDokuHost .doku-aktionen .btn-sm { min-height: 32px; padding: 0 10px !important; border-color: transparent; background: none; font-size: 13px !important; font-weight: 500; color: var(--text-muted); } /* gegen dashboard.css .btn-sm !important */
-  [data-design="neu"] #pdDokuHost .doku-aktionen .btn-sm:hover { background: var(--bg-hover); color: var(--text-main); }
   [data-design="neu"] #pdDokuHost .doku-text { max-width: 72ch; }
 
   [data-design="neu"] .doku-kat { padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-hover); font-weight: 500; line-height: 16px; }
@@ -397,4 +395,91 @@
 /* Finger statt Zeiger: volle Trefferhöhe. */
 @media screen and (pointer: coarse) {
   [data-design="neu"] #pdDokuHost :is(.doku-aktionen .btn-sm, .doku-chip) { min-height: 44px; }
+}
+
+/* ── Gewählte Person: dieselben Blöcke wie in der Akte (module/person-bloecke.js) ── */
+@media screen {
+  [data-design="neu"] .pk-bloecke { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0; }
+  [data-design="neu"] .ga-detail > .pk-bloecke { padding-top: 4px; }
+  [data-design="neu"] .pk-block--wert h3 { margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+  [data-design="neu"] .pk-block--wert p { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text-main); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  [data-design="neu"] .ga .ga-alles .pk-bloecke { margin: 8px 0 0; }
+  /* Verlauf: Knopf beginnt auf derselben Kante wie Überschrift und Datum. */
+  [data-design="neu"] #pdBescheinigung { padding: 14px 10px 20px !important; } /* gegen Inline-Abstand 20px */
+
+  /* ── Terminpanel: ein Name, eine Überschriftenform, ein betonter Knopf ── */
+  /* Der Name steht im Kopf. Das Suchfeld trägt ihn weiter als Wert, zeigt ihn aber erst beim Hineingehen. */
+  [data-design="neu"] #bkActPatWrap:has(> input:not(:placeholder-shown):not(:focus))::before {
+    content: 'Patient wechseln';
+    position: absolute;
+    inset: 0 12px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  [data-design="neu"] #bkActionModal #bkActPatSearch { background: var(--bg-hover); border-color: transparent; }
+  [data-design="neu"] #bkActionModal #bkActPatSearch:not(:placeholder-shown):not(:focus) { color: transparent; }
+  [data-design="neu"] #bkActionModal #bkActPatSearch:focus { background: var(--bg-card-solid); border-color: var(--border-strong); }
+
+  [data-design="neu"] #bkActionModal [style*="text-transform:uppercase"] { text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; line-height: 16px; } /* gegen Inline-Versalien */
+  [data-design="neu"] #bkActionModal [style*="text-transform:uppercase"]:is([style*="font-weight:600"], [style*="font-weight:700"]) { font-size: 14px !important; line-height: 20px; color: var(--text-main) !important; } /* gegen Inline-Gold und 11 px */
+  [data-design="neu"] #bkActionModal :is(#bkPatientCard, #bkVerlaufCard, #bkAnamneseCard, #bkPatNotesCard) > div:first-child { padding-inline: 2px !important; background: transparent !important; border-bottom: 0 !important; } /* gegen Inline-Kopfband */
+  [data-design="neu"] #bkActionModal :is(#bkPatNotesContent, #bkAnamneseContent) { padding: 2px 2px 14px !important; } /* gegen Inline-Abstand */
+
+  /* Nebenwege als ruhige Fläche ohne Rahmen; Rahmen und Schwarz bleiben dem nächsten Schritt. */
+  [data-design="neu"] #bkActionModal :is(#bkRxSerieBtn, #bkRxLeistungenBtn, .bk-akt-leiste > .btn-ghost, #bkPatNotesContent .btn-ghost) { border-color: transparent; background: var(--bg-hover); }
+  [data-design="neu"] #bkActionModal #bkFuss .bk-akt-leiste > .bk-akt-mehr { background: transparent; color: var(--text-muted); }
+}
+@media screen and (hover: hover) {
+  [data-design="neu"] .pk-verlauf-zeile:hover { background: var(--bg-hover) !important; } /* gegen Inline background: transparent */
+  [data-design="neu"] .pk-block a:hover { text-decoration-color: currentColor; }
+  [data-design="neu"] #pdDokuHost .doku-aktionen .btn-sm:hover { background: var(--bg-hover); color: var(--text-main); }
+  [data-design="neu"] #bkActionModal :is(#bkRxSerieBtn, #bkRxLeistungenBtn, .bk-akt-leiste > .btn-ghost, #bkPatNotesContent .btn-ghost):hover { background: var(--nav-active); }
+}
+
+/* ── Masken: eine Grundlinie je Zeile ── */
+@media screen {
+  /* Speichern bleibt in langen Masken sichtbar, vorher lag es halb unter dem Rand. */
+  [data-design="neu"] :is(#leadModal, #bookingModal) .modal-footer { position: sticky; bottom: 0; z-index: 3; background: var(--bg-card-solid); }
+}
+@media screen and (min-width: 601px) {
+  /* Neuer Termin: „Von“ hat einen Knopf in der Beschriftung, „Anzahl“ nicht. Unten bündig statt versetzt. */
+  [data-design="neu"] #bookingModal .form-row:has(#bkAnzahl) { align-items: end; }
+  [data-design="neu"] #bookingModal .form-row:has(#bkAnzahl) > .form-group { margin-bottom: 0; }
+  /* Neuer Patient: die Versicherungsart steht allein in ihrer Zeile, also darf sie die ganze nutzen. */
+  [data-design="neu"] #lead-insurance-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen {
+  [data-design="neu"] #lead-insurance-row .form-group > div { gap: 24px !important; } /* gegen Inline-Abstand 10px */
+  [data-design="neu"] #lead-insurance-row .form-group > div label { min-height: 32px; }
+
+  /* ── Finger (Telefon und Tablet) ── */
+  /* Kein Warten auf einen zweiten Tipp, kein markierter Knopftext beim langen Drücken. */
+  [data-design="neu"] :is(button, summary, [role="button"], a, .tab-btn) { touch-action: manipulation; }
+  [data-design="neu"] :is(button, summary, [role="button"], .tab-btn) { -webkit-user-select: none; user-select: none; }
+  /* Der graue Kasten des Browsers entfällt nur dort, wo wir selbst auf Druck antworten. */
+  [data-design="neu"] :is(.ga-e, .pk-verlauf-zeile, .doku-chip, .wv-booking-block, .dv-booking-block, .month-event-pill, .cal-emp-chip, .cal-view-btn) { -webkit-tap-highlight-color: transparent; }
+}
+@media screen and (pointer: coarse) {
+  /* Unter 16 px zoomt Safari beim Hineintippen in das Feld und nicht wieder heraus. */
+  [data-design="neu"] :is(.form-input, .form-select, .form-textarea, .ga-suche, .px-suche-feld, #bkActPatSearch, .doku-felder select) { font-size: 16px !important; } /* gegen Inline-Größen */
+  [data-design="neu"] #bkActionModal .bk-akt-btn { min-height: 44px; } /* dashboard-feinschliff.css setzt 34 px ab 700 px Breite, auch am Tablet */
+}
+/* Knöpfe antworten sofort auf Druck. Kurz, weil sie den ganzen Tag gedrückt werden. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-design="neu"] :is(.ga-btn, .ga-kacheln button, #bkActionModal .modal-body button, .px-local-back, .px-back-btn):active:not(:disabled) { transform: scale(0.98); }
+}
+@media screen and (max-width: 600px) {
+  /* Neuer Termin: Datum und Uhrzeit dürfen umbrechen, vorher lag die Uhrzeit rechts außerhalb der Maske. */
+  [data-design="neu"] #bookingModal .form-row { grid-template-columns: minmax(0, 1fr); }
+  [data-design="neu"] #bookingModal .form-row .form-group { min-width: 0; }
+  [data-design="neu"] #bookingModal .form-group > div:has(> #bkStart) { flex-wrap: wrap; }
+  [data-design="neu"] #bookingModal #bkStart { flex: 1 1 100% !important; } /* gegen Inline flex: 1 */
+  [data-design="neu"] #bookingModal #bkStartZeit { flex: 1 1 auto !important; } /* gegen Inline flex-shrink: 0 */
+  /* Eckdaten am Telefon: eine Zeile je Angabe, damit die Knöpfe ohne Scrollen erreichbar bleiben. */
+  [data-design="neu"] .ga-detail > .pk-bloecke { gap: 8px; margin: 16px 0; }
+  [data-design="neu"] .pk-block--wert { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; }
+  [data-design="neu"] .pk-block--wert h3 { margin: 0; }
 }

@@ -36,11 +36,12 @@ import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=202
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
+import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 
 const DE = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso);
-  return isNaN(d) ? '—' : d.toLocaleDateString('de-DE');
+  return isNaN(d) ? '—' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
 
 function esc(s) {
@@ -119,13 +120,6 @@ export function renderStammdaten(grid, lead, deps = {}) {
     </div>`).join('');
 }
 
-/** Linien-Symbole der Blocktitel, 24er-Raster wie in module/geteilte-ansicht.js. */
-const BLOCK_SYMBOL = {
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
-  versicherung: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>',
-  kontakt: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>',
-};
-
 /**
  * Kopf der Akte im neuen Design: Bild am Namen, darunter drei benannte Blöcke. Der Name steht schon in der
  * Fensterzeile und wird nicht wiederholt. Telefon und E-Mail sind Links. Fehlt etwas, steht dort „—“: Die Lücke soll auffallen.
@@ -139,7 +133,7 @@ function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
   const leise = (/** @type {string} */ t) => ` <span class="pk-leise">${t}</span>`;
   const ruf = (/** @type {string|null|undefined} */ nr, /** @type {string} */ art) => nr ? `<a href="tel:${esc(String(nr).replace(/[^\d+]/g, ''))}">${esc(nr)}</a>${leise(art)}` : '';
   const km = lead.distance_km != null ? leise(`${Number(lead.distance_km).toFixed(1).replace('.', ',')} km${lead.duration_min != null ? ` · ${esc(lead.duration_min)} Min.` : ''}`) : '';
-  /** @type {Array<[keyof typeof BLOCK_SYMBOL, string, Array<[string, string]>]>} */
+  /** @type {Array<[import('./person-bloecke.js').BlockArt, string, Array<[string, string]>]>} */
   const bloecke = [
     ['person', 'Person', [
       ['Geboren', geburt ? `${datumDe(geburt, '—')}${alter !== null ? leise(`${alter} Jahre`) : ''}` : ''],
@@ -157,9 +151,7 @@ function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
       ...(leadHausbesuch(lead) ? /** @type {Array<[string, string]>} */ ([['Hausbesuch', `${auto ? `<span class="svg-icon pk-auto">${auto}</span>` : ''}Ja${km}`]]) : []),
     ]],
   ];
-  grid.innerHTML = bloecke.map(([art, titel, zeilen]) => `<section class="pk-block">
-      <h3><svg viewBox="0 0 24 24" aria-hidden="true">${BLOCK_SYMBOL[art]}</svg>${titel}</h3>
-      <dl>${zeilen.map(([k, w]) => `<div><dt>${k}</dt><dd>${w || '—'}</dd></div>`).join('')}</dl></section>`).join('');
+  grid.innerHTML = bloecke.map(([art, titel, zeilen]) => zeilenBlock(art, titel, zeilen)).join('');
 }
 
 function berechneAlter(iso) {
