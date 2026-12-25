@@ -38,6 +38,7 @@ import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
 import { fuelleMuster13 } from './verordnung-maske.js?v=20261224ph1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
+import { setzePersonenBild } from './personen-bild.js?v=20261225pb1';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261214g3';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -58,6 +59,8 @@ export function setzeAktionsKopf({ patientName = '', dob = null } = {}) {
   // darunter bleibt, wie es war — es ist der Weg zu einem anderen Patienten.
   const titel = document.getElementById('bkKopfTitel');
   if (titel) titel.textContent = patientName || 'Termin';
+  // Erst neutral: Das Geschlecht kommt mit der Akte nach (setzePatientenKarte). So bleibt nie das Bild der vorigen Person stehen.
+  setzePersonenBild(titel?.parentElement || null, dob ? {} : null);
   const meta = document.getElementById('bkKopfMeta');
   if (meta) meta.textContent = dob ? `geb. ${new Date(dob).toLocaleDateString('de-DE')}` : '';
   const el = document.getElementById('bkActPatSearch');
@@ -181,6 +184,7 @@ export function setzePatientenKarte({ lead, booking, oeffneAkte }) {
   // die Akte startet ohnehin auf dem Reiter „Verlauf" (gekommen / nicht
   // gekommen). Ein Ziel, ein Knopf.
   const hatAkte = !!(lead && oeffneAkte);
+  if (lead) setzePersonenBild(document.getElementById('bkKopfTitel')?.parentElement || null, lead);
   if (datenBtn) {
     datenBtn.style.display = hatAkte ? '' : 'none';
     datenBtn.onclick = hatAkte ? oeffneAkte : null;

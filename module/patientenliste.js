@@ -26,6 +26,7 @@ import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.j
 import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
 import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261224ph3';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
+import { personenBild } from './personen-bild.js?v=20261225pb1';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261224bd1';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
@@ -170,7 +171,7 @@ function zeichneListe() {
     // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
     const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
     const termin = tag ? `Nächster Termin ${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : naechste ? 'Kein Termin' : '';
-    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } });
+    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
   }).join('');
   // „Keine Patienten" und „die Suche passt nicht" sind zwei Dinge; das zweite sah am 15.08. wie Datenverlust aus.
   leer.hidden = fehler || !!treffer.length;
@@ -201,7 +202,7 @@ function zeichneDetail() {
   clearTimeout(warten);
   zeiten.stoppe();
   const r = aktueller();
-  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.') : ''; return; }
+  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.').replace('>', () => `>${personenBild(null, 'gross')}`) : ''; return; }
   const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
   const planen = ohneTermin && rechte.termin;   // ohne Kalenderrecht weder Zeiten noch „Termin buchen"
   const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
@@ -215,7 +216,7 @@ function zeichneDetail() {
   const fokusZiel = !fokus ? '' : fokus.dataset.gaAkt ? `[data-ga-akt="${fokus.dataset.gaAkt}"]` : fokus.matches('[data-ga-zurueck]') ? '[data-ga-zurueck]' : fokus.matches('summary') ? 'summary' : '';
   const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
   box.dataset.person = r.id;
-  box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${paareHtml([
+  box.innerHTML = `${zurueckHtml(TITEL)}${personenBild(r, 'gross')}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${paareHtml([
     ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : ''],
     ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende'],
     ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : ''],

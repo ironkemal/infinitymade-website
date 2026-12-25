@@ -35,6 +35,7 @@ import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=2026122
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { datumDe } from './datum.js?v=20261001a';
+import { setzePersonenBild } from './personen-bild.js?v=20261225pb1';
 
 const DE = (iso) => {
   if (!iso) return '—';
@@ -51,6 +52,7 @@ function esc(s) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
+ * Altes Design: gleich große Kästchen. Neues Design: drei Blöcke (Person, Versicherung, Kontakt), siehe zeichneBloecke.
  * @param {HTMLElement} grid       Zielelement (#pdInfoGrid)
  * @param {object} lead            Patient aus `leads`
  * @param {object} deps            { name: (lead)=>string, icons: {car} }
@@ -76,6 +78,8 @@ export function renderStammdaten(grid, lead, deps = {}) {
   // Beschriftung kommt aus module/geschlecht.js — die eine Stelle, an der die
   // Kodierung m/f/d festgelegt ist. Vorher stand hier eine eigene Tabelle.
   const sex = geschlechtLabel(lead.geschlecht || md.geschlecht);
+
+  if (document.documentElement.dataset.design === 'neu') { zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto: deps.icons?.car || '' }); return; }
 
   // Reihenfolge = Häufigkeit im Gebrauch. Die frühere Karte zeigte
   // Entfernung, Fahrzeit und den CRM-Status gleichrangig neben dem Namen;
@@ -113,6 +117,49 @@ export function renderStammdaten(grid, lead, deps = {}) {
       <div style="color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;">${label}</div>
       <div style="font-weight:500;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${wert}</div>
     </div>`).join('');
+}
+
+/** Linien-Symbole der Blocktitel, 24er-Raster wie in module/geteilte-ansicht.js. */
+const BLOCK_SYMBOL = {
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
+  versicherung: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>',
+  kontakt: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>',
+};
+
+/**
+ * Kopf der Akte im neuen Design: Bild am Namen, darunter drei benannte Blöcke. Der Name steht schon in der
+ * Fensterzeile und wird nicht wiederholt. Telefon und E-Mail sind Links. Fehlt etwas, steht dort „—“: Die Lücke soll auffallen.
+ * @param {HTMLElement} grid
+ * @param {any} lead
+ * @param {{ geburt: string, alter: number|null, sex: string, adresse: string, auto: string }} o
+ */
+function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
+  const md = lead.metadata || {};
+  setzePersonenBild(document.getElementById('pdModalTitle'), lead);
+  const leise = (/** @type {string} */ t) => ` <span class="pk-leise">${t}</span>`;
+  const ruf = (/** @type {string|null|undefined} */ nr, /** @type {string} */ art) => nr ? `<a href="tel:${esc(String(nr).replace(/[^\d+]/g, ''))}">${esc(nr)}</a>${leise(art)}` : '';
+  const km = lead.distance_km != null ? leise(`${Number(lead.distance_km).toFixed(1).replace('.', ',')} km${lead.duration_min != null ? ` · ${esc(lead.duration_min)} Min.` : ''}`) : '';
+  /** @type {Array<[keyof typeof BLOCK_SYMBOL, string, Array<[string, string]>]>} */
+  const bloecke = [
+    ['person', 'Person', [
+      ['Geboren', geburt ? `${datumDe(geburt, '—')}${alter !== null ? leise(`${alter} Jahre`) : ''}` : ''],
+      ['Geschlecht', esc(sex)],
+      ['Patienten-Nr.', lead.patientennummer != null ? esc(lead.patientennummer) : ''],
+    ]],
+    ['versicherung', 'Versicherung', [
+      ['Krankenkasse', esc(lead.krankenkasse || md.krankenkasse || '')],
+      ['Versicherten-Nr.', esc(lead.versichertennummer || md.krankenkassennummer || '')],
+    ]],
+    ['kontakt', 'Kontakt', [
+      ['Telefon', [ruf(lead.phone, 'Festnetz'), ruf(lead.handy, 'Handy')].filter(Boolean).join('<br>')],
+      ['E-Mail', lead.email ? `<a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a>` : ''],
+      ['Adresse', esc(adresse === '—' ? '' : adresse)],
+      ...(leadHausbesuch(lead) ? /** @type {Array<[string, string]>} */ ([['Hausbesuch', `${auto ? `<span class="svg-icon pk-auto">${auto}</span>` : ''}Ja${km}`]]) : []),
+    ]],
+  ];
+  grid.innerHTML = bloecke.map(([art, titel, zeilen]) => `<section class="pk-block">
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true">${BLOCK_SYMBOL[art]}</svg>${titel}</h3>
+      <dl>${zeilen.map(([k, w]) => `<div><dt>${k}</dt><dd>${w || '—'}</dd></div>`).join('')}</dl></section>`).join('');
 }
 
 function berechneAlter(iso) {
@@ -290,7 +337,7 @@ export function renderVerlauf(el, zeilen, onSprung) {
              text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--border);
              background:transparent;color:var(--text-main);font-size:13px;cursor:pointer;">
       <span style="color:var(--text-muted);">${DE(z.datum)}</span>
-      <span style="color:${z.farbe || FARBE[z.art] || 'var(--text-muted)'};font-weight:600;font-size:12px;">${esc(z.art)}</span>
+      <span class="pk-art" style="--pk-art:${z.farbe || FARBE[z.art] || 'var(--text-muted)'};color:var(--pk-art);font-weight:600;font-size:12px;"><span>${esc(z.art)}</span></span>
       <span${z.farbe ? ` style="color:${z.farbe};"` : ''}>${esc(z.text)}${z.notiz ? `<span style="display:block;margin-top:2px;color:var(--text-muted);white-space:pre-line;overflow-wrap:anywhere;">${esc(z.notiz)}</span>` : ''}</span>
     </button>`).join('')).join('');
 

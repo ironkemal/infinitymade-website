@@ -242,3 +242,94 @@
   [data-design="neu"] #invListBody > tr:has(> td:not([colspan])) { border-bottom-color: var(--px-linie, var(--border)); }
 }
 
+/* ── Personenbild (module/personen-bild.js) ───────────────────────────────────
+   Frau, Mann und neutral haben dieselben ruhigen Farben: Die Form unterscheidet, nicht Rosa und Blau. */
+@media screen {
+  [data-design="neu"] .pb {
+    --pb-ton: color-mix(in srgb, var(--st-info-fg) 42%, var(--text-muted));
+    --pb-hell: color-mix(in srgb, var(--st-info-bg) 55%, white);
+    display: inline-block;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--st-info-line) 62%, var(--bg-hover));
+    vertical-align: middle;
+  }
+  [data-design="neu"] .pb--klein { width: 36px; height: 36px; }
+  [data-design="neu"] .pb--mittel { width: 44px; height: 44px; }
+  [data-design="neu"] .pb--gross { width: 56px; height: 56px; }
+  [data-design="neu"] .pb svg { display: block; width: 100%; height: 100%; }
+  [data-design="neu"] .pb-haar { fill: color-mix(in srgb, var(--pb-ton) 72%, var(--text-main)); }
+  [data-design="neu"] .pb-haut { fill: var(--pb-hell); }
+  [data-design="neu"] .pb-kleid { fill: var(--pb-ton); }
+  [data-design="neu"] .pb-kragen { fill: none; stroke: var(--pb-hell); stroke-width: 2; stroke-linejoin: round; }
+  [data-design="neu"] .pb-form { fill: color-mix(in srgb, var(--pb-ton) 62%, var(--bg-card-solid)); }
+  /* Dunkel: heller Grund, sonst verschwindet das Haar. */
+  [data-design="neu"][data-theme="dark"] .pb { --pb-ton: color-mix(in srgb, var(--st-info-fg) 48%, var(--bg-card-solid)); --pb-hell: color-mix(in srgb, var(--st-info-fg) 14%, white); background: color-mix(in srgb, var(--st-info-fg) 72%, var(--bg-card-solid)); }
+  [data-design="neu"][data-theme="dark"] .pb-haar { fill: color-mix(in srgb, var(--st-info-fg) 16%, var(--bg-card-solid)); }
+  [data-design="neu"][data-theme="dark"] .pb-form { fill: color-mix(in srgb, var(--st-info-fg) 30%, var(--bg-card-solid)); }
+
+  /* Patientenliste: Bild links über beide Zeilen. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:has(> .pb) { grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  [data-design="neu"] .ga-e > .pb { grid-row: 1 / span 2; }
+  [data-design="neu"] .ga-e:has(> .pb) > .ga-e-name { align-self: end; }
+  [data-design="neu"] .ga-e:has(> .pb) > .ga-e-unten { grid-column: 2 / -1; align-self: start; }
+
+  /* Gewählte Person: Kante links, damit klar ist, wen die rechte Seite zeigt. */
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-e:is([aria-current="true"], [aria-pressed="true"]) { box-shadow: inset 3px 0 0 var(--primary); }
+  /* Rechts: Bild neben Name und Geburtsdatum, Linie darunter über die volle Breite. */
+  [data-design="neu"] .ga-detail > .pb { float: left; margin-right: 16px; }
+  [data-design="neu"] .ga-detail > .pb ~ .ga-paare { clear: left; }
+  [data-design="neu"] .ga-leer > .pb { display: block; margin: 0 auto 12px; }
+
+  /* Terminpanel */
+  [data-design="neu"] #bkActionModal .pb { margin-inline: 4px 2px; }
+
+  /* ── Akte: drei benannte Blöcke statt neun gleicher Kästchen (module/patientenkarte.js) ── */
+  [data-design="neu"] #pdInfoBlock { padding: 16px 20px !important; background: var(--bg-sunken); } /* gegen dashboard.css !important und den grünen Verlauf */
+  [data-design="neu"] #pdInfoGrid:has(> .pk-block) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } /* gegen dashboard.css auto-fit !important */
+  [data-design="neu"] .pk-block { min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card-solid); }
+  [data-design="neu"] .pk-block h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-main); }
+  [data-design="neu"] .pk-block h3 svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  [data-design="neu"] .pk-block dl { display: grid; gap: 8px; margin: 0; }
+  [data-design="neu"] .pk-block dl > div { display: grid; grid-template-columns: 1fr; min-width: 0; }
+  [data-design="neu"] .pk-block dt { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-muted); }
+  [data-design="neu"] .pk-block dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-main); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  [data-design="neu"] .pk-leise { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+  [data-design="neu"] .pk-block a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  [data-design="neu"] .pk-block a:hover { text-decoration-color: currentColor; }
+  [data-design="neu"] .pk-auto { display: inline-flex; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+
+  /* Verlauf: Art als ruhige Pille, Datum bündig, Zeile reagiert auf Zeiger und Finger. */
+  [data-design="neu"] #pdVerlaufContent > h3 { margin: 24px 0 6px; padding-left: 10px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  [data-design="neu"] #pdVerlaufContent > h3:first-child { margin-top: 12px; }
+  [data-design="neu"] .pk-verlauf-zeile { min-height: 44px; font-variant-numeric: tabular-nums; border-radius: 0; transition: background-color var(--dur-schnell) var(--ease-standard); }
+  [data-design="neu"] .pk-verlauf-zeile:is(:hover, :active) { background: var(--bg-hover) !important; } /* gegen Inline background: transparent */
+  [data-design="neu"] .pk-art > span {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--pk-art) 10%, var(--bg-card-solid));
+    color: color-mix(in srgb, var(--pk-art) 80%, var(--text-main));
+    font-weight: 500;
+    line-height: 16px;
+  }
+  [data-design="neu"][data-theme="dark"] .pk-art > span { background: color-mix(in srgb, var(--pk-art) 26%, var(--bg-card-solid)); color: color-mix(in srgb, var(--pk-art) 30%, var(--text-main)); }
+}
+@media screen and (max-width: 768px) {
+  [data-design="neu"] #pdInfoBlock { padding: 12px !important; } /* gegen die Regel darüber */
+  [data-design="neu"] #pdInfoGrid:has(> .pk-block) { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; } /* gegen dashboard.css !important */
+  [data-design="neu"] .pk-block { padding: 12px 14px; }
+  [data-design="neu"] .pk-block h3 { margin-bottom: 6px; }
+  [data-design="neu"] .pk-block dl { gap: 4px; }
+  [data-design="neu"] .pk-block dl > div { grid-template-columns: 116px minmax(0, 1fr); align-items: baseline; }
+}
+@media screen and (max-width: 768px) {
+  /* Zurück steht allein in seiner Zeile, das Bild beginnt darunter. */
+  [data-design="neu"] .ga-detail > .ga-zurueck:has(+ .pb) { display: flex; }
+}
+@media screen and (max-width: 560px) {
+  /* Verlauf am Telefon: Datum und Art in einer Zeile, der Text darunter über die volle Breite. */
+  [data-design="neu"] .pk-verlauf-zeile { grid-template-columns: auto minmax(0, 1fr) !important; gap: 4px 10px !important; } /* gegen Inline-Raster aus patientenkarte.js */
+  [data-design="neu"] .pk-verlauf-zeile > :nth-child(3) { grid-column: 1 / -1; line-height: 20px; }
+}
