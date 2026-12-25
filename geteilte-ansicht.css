@@ -73,7 +73,7 @@
     border: 0; border-radius: 10px; background: none; color: var(--text-main);
     font: inherit; text-align: left; cursor: pointer;
   }
-  .ga-e-name { font-weight: 500; overflow-wrap: anywhere; }
+  .ga-e-name { hyphens: auto; font-weight: 500; overflow-wrap: anywhere; }
   .ga-e-rechts { font-size: 13px; line-height: 21px; color: var(--ga-leise); white-space: nowrap; }
   .ga-e-unten { grid-column: 1 / -1; font-size: 13px; color: var(--ga-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ga-e:is(.lead-row, .ab-verlauf-row) .ga-e-unten { white-space: normal; overflow-wrap: anywhere; }   /* Patienten: Geburtsdatum bei Namensgleichheit und Termin nie abschneiden; §302: Dateiname */
@@ -95,7 +95,7 @@
   .ga-unter a { color: inherit; text-decoration: none; }
   .ga-paare { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 24px 0 28px; }
   .ga-paare dt { margin: 0; font-weight: 400; color: var(--ga-leise); }
-  .ga-paare dd { margin: 0; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
+  .ga-paare dd { margin: 0; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; hyphens: auto; }
   .ga .ga-link { padding: 0; border: 0; background: none; color: var(--text-main); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
   .ga .ga-frage { margin: 0 0 10px; font-weight: 500; color: var(--text-main); }
@@ -270,6 +270,19 @@
   .ga .ga-mehr:hover { background: var(--bg-hover); border-color: transparent; }
 }
 
+@media screen and (min-width: 1001px) and (max-width: 1320px) {
+  /* Tablet quer: Pausen unter die Zeiten, sonst ragen Ende und „Pause hinzufügen“ aus der Spalte. */
+  .wz-tag { grid-template-columns: 136px minmax(0, 1fr); }
+  .wz-pausen { grid-column: 2; }
+}
+
+@media screen and (min-width: 769px) and (max-width: 1240px) {
+  /* Zeiten unter den Tagnamen: neben der Liste passen Beginn, Ende und Pause nicht nebeneinander. */
+  .wz-tag { grid-template-columns: minmax(0, 1fr); }
+  .wz-zeit, .wz-pausen, .wz-form { grid-column: 1; }
+  .wz-form { flex-wrap: wrap; }
+}
+
 @media screen and (min-width: 769px) and (max-width: 1000px) {
   .ga { grid-template-columns: 270px minmax(0, 1fr); }
   .ga-detail { padding: 28px 24px 40px; }
@@ -278,7 +291,7 @@
   /* Schmale Spalten: Datumsfelder und Kalender untereinander statt abgeschnitten */
   .fb-zeitraum, .wz-sonder { grid-template-columns: minmax(0, 1fr); }
   .wz-sonder { gap: 24px; }
-  .wz-tag { grid-template-columns: 136px 260px minmax(0, 1fr); }
+  .ga-paare { grid-template-columns: 104px minmax(0, 1fr); gap: 10px 12px; }
 }
 
 /* Volles Detail offen und zu wenig Platz: Liste weg, zurück über „Schließen" */
@@ -346,6 +359,13 @@
   .ga-unter a { display: inline-flex; align-items: center; min-height: 44px; }
   .ga .ga-kopf .ga-mehr, .ga .ga-link, .pat-tabelle .px-local-back { min-height: 44px; }
   .ga-paare .ga-link { margin-block: -11px; }
+}
+
+/* Tablet hochkant und quer ohne Zeigererkennung: dieselben Tippflächen. */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  .ga-rund { width: 44px; min-height: 44px; }
+  .ga .ga-seg button, .ga .ga-link { min-height: 44px; }
+  .ga .ga-suche, .ga :is(.wz-zeit, .wz-form) input { height: 44px; min-height: 44px; }
 }
 
 /* Handy quer: keine Mindesthöhe, sonst scrollt die Seite zusätzlich zu den Spalten. */

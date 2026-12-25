@@ -31,7 +31,7 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261222h1';
+import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261225bt3';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
 export const PARAGRAPH_14C_HINWEIS =
@@ -378,7 +378,7 @@ export function renderInvList() {
       <td><strong>${d.escapeHtml(inv.invoice_number || '—')}</strong>${invTypeBadgeHtml}</td>
       <td>${d.escapeHtml(inv.patient_name || '')}</td>
       <td>${date}</td>
-      <td>${total}</td>
+      <td style="white-space:nowrap;">${total}</td>
       <td><span class="badge ${statusCls[st] || 'badge-gray'}">${statusMap[st] || st}</span>${payBadge}</td>
       <td>${renderRezeptBadges(inv)}</td>
       <td><button class="btn-ghost-sm inv-view-btn" data-id="${inv.id}">Ansehen</button>${

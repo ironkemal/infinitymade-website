@@ -32,7 +32,7 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261223kd1';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
 import { emit } from './signal.js?v=20260813';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261223kd1';

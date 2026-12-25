@@ -358,6 +358,12 @@ export function raeumeAngenommenenVorschlag(zeilen, alt, neu) {
 let ctx = null;
 /** Zusatzzeilen; Zeile 0 lebt im DOM und wird bei Bedarf gelesen. */
 let _extra = [];
+/**
+ * Laufendes oder letztes Nachladen der Zeilen. Speichern wartet darauf und fasst die Zeilen bei
+ * einem Ladefehler nicht an: die Maske kennt dann nur Zeile 0, und das Aufräumen löschte den Rest.
+ * @type {{id:string, fehler:boolean, fertig:Promise<void>}|null}
+ */
+let _ladung = null;
 /** Steht im Dauer-Feld gerade eine von hier gerechnete Kombi-Summe? */
 let _kombiDauerGesetzt = false;
 /** Aktueller Befundungsvorschlag (nur Anzeige, keine Zeile); `null` = keiner. */
@@ -415,13 +421,22 @@ export function setzeLeistungen(serviceIds) {
  *
  * @param {string} bookingId
  */
-export async function ladeLeistungen(bookingId) {
+export function ladeLeistungen(bookingId) {
+  _ladung = { id: bookingId, fehler: false, fertig: Promise.resolve() };
+  const ladung = _ladung;
+  ladung.fertig = ladeZeilen(bookingId).catch(() => { ladung.fehler = true; });
+  return ladung.fertig;
+}
+
+/** @param {string} bookingId */
+async function ladeZeilen(bookingId) {
   if (!ctx?.supabase || !bookingId) return;
-  const { data } = await ctx.supabase
+  const { data, error } = await ctx.supabase
     .from('booking_leistungen')
     .select('service_id, anzahl, sort_order')
     .eq('booking_id', bookingId)
     .order('sort_order', { ascending: true });
+  if (error) throw error;
   if (document.getElementById('bk-id')?.value !== bookingId) return;
   _extra = (data || []).slice(1).map(z => ({
     serviceId: z.service_id, anzahl: begrenzeAnzahl(z.anzahl), auto: false, grund: '',
@@ -477,6 +492,10 @@ export async function speichereLeistungen(bookingIdOrIds) {
   if (!ctx) return { ok: false, error: 'kein Termin' };
   const ids = (Array.isArray(bookingIdOrIds) ? bookingIdOrIds : [bookingIdOrIds]).filter(Boolean);
   if (!ids.length) return { ok: false, error: 'kein Termin' };
+
+  const ladung = _ladung && ids.includes(_ladung.id) ? _ladung : null;
+  if (ladung) await ladung.fertig;
+  if (ladung?.fehler) return { ok: false, error: 'Die bisherigen Leistungen konnten nicht geladen werden und bleiben unverändert. Bitte den Termin neu öffnen.' };
 
   const zeilen = leseLeistungen().filter(z => z.serviceId);
   if (!zeilen.length) return { ok: false, error: 'keine Leistung' };

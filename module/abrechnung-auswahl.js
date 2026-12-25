@@ -68,7 +68,7 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261213f419';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225bt2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225bt3';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';

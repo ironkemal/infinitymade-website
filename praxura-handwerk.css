@@ -532,7 +532,7 @@
   background: var(--success-dim);
 }
 :root:not([data-design="neu"]) .hw-pille-bernstein {
-  color: var(--warning-text);
+  color: color-mix(in srgb, var(--warning-text) 80%, var(--text-main));
   background: var(--warning-dim);
 }
 :root:not([data-design="neu"]) .hw-pille-rot {
@@ -702,4 +702,10 @@
 /* Schmal (Handy, 390 px): Suchfelder nutzten nur ~80 % der Breite. */
 @media (max-width: 560px) {
   :root:not([data-design="neu"]) .hw-suche { flex-basis: 100%; min-width: 0; }
+}
+
+/* Tablet hochkant: „Ansehen“ und „Zahlung“ lagen 61 px außerhalb der Tabelle (25.12.2026). */
+@media screen and (min-width: 769px) and (max-width: 960px) {
+  :root:not([data-design="neu"]) #invListWrap :is(th, td) { padding-inline: 8px; }
+  :root:not([data-design="neu"]) #invListWrap :is(th, td):nth-child(6) { display: none; }
 }

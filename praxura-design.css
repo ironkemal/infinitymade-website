@@ -769,3 +769,24 @@
   [data-design="neu"] .data-table td :is(.btn-icon, .lead-status-btn, .vord-status-btn) { margin-block: -9px; }
   [data-design="neu"] .srv-tabelle td :is(.btn-gkv-setup, .btn-gkv-edit, .srv-del-btn) { margin-block: -6px; }
 }
+
+/* ===== Filterknöpfe aus module/liste-werkzeug.js (chipsHtml): Offene Posten =====
+   Das Aussehen stand nur für das bisherige Design; hier liefen die Knöpfe ohne Abstand ineinander
+   („Alle5Zuzahlungen4“, 25.12.2026). Gleiche Form wie die Filter unter Leistungen. */
+@media screen {
+  [data-design="neu"] .hw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  [data-design="neu"] .hw-chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px;
+    border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-card-solid);
+    color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  }
+  [data-design="neu"] .hw-chip:hover { border-color: var(--border-strong); color: var(--text-main); }
+  [data-design="neu"] .hw-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--bg-card-solid); }
+  [data-design="neu"] .hw-chip-zahl { font-variant-numeric: tabular-nums; }
+  /* Beträge brechen nicht vor dem Eurozeichen um. */
+  [data-design="neu"] td.hw-zahl { white-space: nowrap; }
+  [data-design="neu"] #statOffeneZuz { white-space: nowrap; font-size: clamp(22px, 3.2vw, 30px) !important; }
+}
+@media screen and (max-width: 1024px) {
+  [data-design="neu"] .hw-chip { min-height: 44px; }
+}

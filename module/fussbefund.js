@@ -98,6 +98,7 @@ import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261001r';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261214b1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
@@ -162,6 +163,10 @@ function normalisiereLegende(roh) {
 
 let ctx = null;                 // Abhängigkeiten aus dashboard.js
 let markierungen = [];
+/** Stand der Felder nach dem Laden/Speichern (`eingabeStand`); null = nichts zu schützen. */
+let grundstand = null;
+/** Letzte gültige Terminwahl, falls die Rückfrage „Weiter bearbeiten“ ergibt. */
+let terminVorher = '';
 let legende = STANDARD_LEGENDE;
 let aktiveLegendeId = null;
 let patientsMap = {};
@@ -394,8 +399,8 @@ function renderWerkzeugleiste() {
     <span style="font-size:12px;color:var(--text-muted);font-weight:600;">Werkzeug:</span>
     ${legende.map(e => `
       <button type="button" class="fbp-tool-btn${e.id === aktiveLegendeId ? ' active' : ''}" data-lid="${escapeHtml(e.id)}"
-              style="color:${escapeHtml(e.color)};font-weight:600;">
-        ${escapeHtml(e.symbol)} ${escapeHtml(e.label || 'ohne Bezeichnung')}
+              aria-pressed="${e.id === aktiveLegendeId}" style="font-weight:600;">
+        <span aria-hidden="true" style="color:${escapeHtml(e.color)};">${escapeHtml(e.symbol)}</span> ${escapeHtml(e.label || 'ohne Bezeichnung')}
       </button>`).join('')}
     <span style="font-size:11px;color:var(--text-muted);margin-left:auto;">
       Klick setzt Marker, Klick auf Marker löscht ihn · Legende: Einstellungen
@@ -465,6 +470,27 @@ function schreibeBefundFelder(row) {
 
   renderMarkers();
   renderKartenLegende();
+  grundstand = eingabeStand();
+}
+
+/** Alles Erfasste als Text, zum Vergleich mit dem zuletzt geladenen oder gespeicherten Stand. */
+function eingabeStand() {
+  const { risiken: _risiken, ...befund } = collectBefund();   // Risiken kommen aus der Anamnese, nicht aus der Eingabe
+  return JSON.stringify([befund, markierungen, el('fbpNotiz')?.value || '', el('fbpWagner')?.value || '']);
+}
+
+/** Steht auf der sichtbaren Karte etwas, das noch nicht gespeichert ist? */
+export function fussbefundUngespeichert() {
+  return grundstand !== null && !!aktuelleWurzel?.isConnected && aktuelleWurzel.offsetParent !== null
+    && eingabeStand() !== grundstand;
+}
+
+/** Vor jedem Weg, der die Eingaben ersetzt. true = weiter; danach gilt der Stand als verworfen (keine zweite Frage). */
+export async function fussbefundVerlassenErlaubt() {
+  if (!fussbefundUngespeichert()) return true;
+  const ok = await darfVerwerfen(ctx?.showConfirmModal, 'Der Fußbefund');
+  if (ok) grundstand = null;
+  return ok;
 }
 
 function leereBefundFelder() {
@@ -632,6 +658,7 @@ function renderTerminAuswahl() {
 /** Datumsfeld nur zeigen, wenn kein Termin dahintersteht — sonst ist das Datum
  *  eine Kopie des Termins und zwei Wahrheiten laufen auseinander. */
 function syncDatumsfeld() {
+  terminVorher = el('fbpTermin')?.value || '';
   const wrap = el('fbpDatumWrap');
   const info = el('fbpTerminInfo');
   const sel  = el('fbpTermin');
@@ -858,6 +885,7 @@ async function speichern() {
   const warKorrektur = !!currentEintragId;
   const versionen = { eintrag_id: currentEintragId, serie_id: serieId,
     serie_farbe: serieFarbe || naechsteSerienFarbe(), uebernommen_von: uebernommenVon };
+  const standBeimSpeichern = eingabeStand();
   const job = {}; speicherLauf = job; syncSpeichern();
   try {
     // Refresh risks for the captured patient, never read another form afterwards.
@@ -889,6 +917,7 @@ async function speichern() {
       return;
     }
 
+    grundstand       = standBeimSpeichern;
     currentId        = data.id;
     currentEintragId = data.eintrag_id;
     serieId          = data.serie_id;
@@ -1097,7 +1126,8 @@ function renderBefundListe() {
   container.innerHTML = serienHtml(gruppiereBefunde());
 
   container.querySelectorAll('.fbp-btn-open').forEach(btn => {
-    const oeffnen = () => {
+    const oeffnen = async () => {
+      if (!await fussbefundVerlassenErlaubt()) return;
       const row = befundeDesPatienten.find(r => r.id === btn.dataset.id);
       if (row) oeffneBefund(row);
     };
@@ -1251,8 +1281,8 @@ function zeheZeilen() {
 
 function paarZeile(label, idBase) {
   return `<tr><td>${escapeHtml(label)}</td>
-    <td style="text-align:center;"><input type="checkbox" id="${idBase}_l"></td>
-    <td style="text-align:center;"><input type="checkbox" id="${idBase}_r"></td></tr>`;
+    <td style="text-align:center;"><label class="fbp-paar-feld"><input type="checkbox" id="${idBase}_l" aria-label="${escapeHtml(label)} links"></label></td>
+    <td style="text-align:center;"><label class="fbp-paar-feld"><input type="checkbox" id="${idBase}_r" aria-label="${escapeHtml(label)} rechts"></label></td></tr>`;
 }
 
 function checkbox(id, label) {
@@ -1275,14 +1305,14 @@ function kartenHtml(heute) {
     <!-- Steuerzeile -->
     <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;flex-wrap:wrap;">
       <div style="position:relative;flex:1;min-width:240px;">
-        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Patient</label>
+        <label for="fbpPatientSearch" style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Patient</label>
         <input type="text" id="fbpPatientSearch" placeholder="Patient suchen (Name, Geb.-Datum oder Telefon)…" autocomplete="off" class="input-control" style="${feldStil}">
         <input type="hidden" id="fbpPatient" value="">
         <div id="fbpPatientDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:100;margin-top:2px;"></div>
       </div>
 
       <div style="flex:1;min-width:240px;">
-        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Termin</label>
+        <label for="fbpTermin" style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Termin</label>
         <select id="fbpTermin" class="input-control" style="${feldStil}">
           <option value="">Bitte zuerst Patient wählen</option>
         </select>
@@ -1290,7 +1320,7 @@ function kartenHtml(heute) {
       </div>
 
       <div style="width:160px;" id="fbpDatumWrap" hidden>
-        <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Befund-Datum</label>
+        <label for="fbpDatum" style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600;">Befund-Datum</label>
         <input type="date" id="fbpDatum" value="${heute}" class="input-control" style="${feldStil}">
       </div>
 
@@ -1479,9 +1509,14 @@ function verdrahte(wurzel) {
       if (!item) return;
       const p = patientsMap[item.dataset.id];
       if (!p) return;
+      dropdown.style.display = 'none';
+      if (!await fussbefundVerlassenErlaubt()) {
+        const bisher = patientsMap[hidden?.value];
+        searchInput.value = bisher ? ctx.displayNameWithBirth(bisher) : '';
+        return;
+      }
       if (hidden) hidden.value = p.id;
       searchInput.value = ctx.displayNameWithBirth(p);
-      dropdown.style.display = 'none';
       await patientGewaehlt(p.id);
     });
 
@@ -1496,8 +1531,18 @@ function verdrahte(wurzel) {
     document.addEventListener('click', dokumentKlick);
   }
 
-  el('fbpTermin')?.addEventListener('change', terminGewaehlt);
-  el('fbpNewBtn')?.addEventListener('click', neuerBefund);
+  el('fbpTermin')?.addEventListener('change', async () => {
+    const sel = el('fbpTermin');
+    const neu = sel.value;
+    // Nur ein echter Termin lädt andere Werte in die Felder.
+    if (neu && neu !== '__ohne__' && fussbefundUngespeichert()) {
+      sel.value = terminVorher;
+      if (!await fussbefundVerlassenErlaubt()) return;
+      sel.value = neu;
+    }
+    terminGewaehlt();
+  });
+  el('fbpNewBtn')?.addEventListener('click', async () => { if (await fussbefundVerlassenErlaubt()) neuerBefund(); });
   el('fbpSaveBtn')?.addEventListener('click', speichern);
   verdrahteTextbausteine();   // Phase F: Textbausteine an den Bemerkungen
   verdrahteNotizDiktat('fbpNotiz', () => `${el('fbpPatient')?.value || ''}|${currentEintragId || ''}`);
@@ -1706,7 +1751,7 @@ async function wendePresetAn(preset) {
  * hierher. Erfasst und geaendert wird ausschliesslich an dieser Stelle.
  */
 export async function oeffneFussbefundEintrag(deps, { leadId, befundId }) {
-  if (!leadId) return;
+  if (!leadId || !await fussbefundVerlassenErlaubt()) return;
 
   ausstehenderPreset = { leadId, befundId: befundId || null };
   deps.closePanel?.();
@@ -1723,7 +1768,7 @@ export async function oeffneFussbefundEintrag(deps, { leadId, befundId }) {
  * Der Panelwechsel baut das Modul selbst auf; der Preset liegt so lange bereit.
  */
 export async function oeffneFussbefundFuerTermin(deps, booking) {
-  if (!booking?.lead_id) return;
+  if (!booking?.lead_id || !await fussbefundVerlassenErlaubt()) return;
 
   ausstehenderPreset = { leadId: booking.lead_id, bookingId: booking.id };
   deps.closePanel?.();

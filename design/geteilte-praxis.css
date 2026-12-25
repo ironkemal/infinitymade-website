@@ -367,3 +367,13 @@
     min-height: 44px;
   }
 }
+
+/* Telefon und Tablet: Umschalter, runde Knöpfe, Suche, Einstellungsliste und Leistungsfilter mit 44 px Tippfläche.
+   Steht hier, weil diese Datei zuletzt lädt und die Grundmaße oben sonst gewinnen. */
+@media screen and (max-width: 1024px) {
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-seg button,
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-suche { min-height: 44px; }
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-rund { width: 44px; min-height: 44px; }
+  [data-design="neu"] #panel-services :is(.px-srv-pill, .px-srv-tab),
+  [data-design="neu"] #panel-settings .einst-nav-eintrag { min-height: 44px; }
+}

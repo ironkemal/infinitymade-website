@@ -748,6 +748,8 @@
     text-align: center;
   }
 
+  [data-design="neu"] #panel-services .px-srv-badge { white-space: nowrap; }
+
   [data-design="neu"] #panel-services .px-srv-search-wrap {
     max-width: none;
   }

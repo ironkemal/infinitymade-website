@@ -64,7 +64,7 @@ import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import 
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261210b05';
-import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225bt2';
+import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225bt3';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
@@ -74,7 +74,7 @@ import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js?v=2026
 import { alsISODatum } from './datum.js?v=20261001a';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 // Storno statt Löschen (Entscheidung K3, § 630f Abs. 1 S. 2 BGB) — siehe dort.
-import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261225bt2';
+import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261225bt3';
 import { renderEmpfangsnachweisHost, mountEmpfangsnachweise } from './podo-empfangsnachweis.js?v=20261003m19';
 // 78030/78040: Regel und Begruendung liegen in eingangsbefundung-regel.js,
 // dort neben ihrem Test — diese Datei laesst sich in node nicht importieren.
@@ -113,17 +113,17 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261225bt2';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261225bt3';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261209f1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261001r';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261001r';
-import { mountFussbefund } from './fussbefund.js?v=20261225bt1';
+import { mountFussbefund } from './fussbefund.js?v=20261225bt3';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261225bt2';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261225bt3';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
@@ -327,7 +327,7 @@ async function podBehandlungenDerVerordnung(vordId) {
     .order('behandlungsdatum', { ascending: true });
   // Ein Fehler hier darf den Bildschirm nicht kosten: die Liste ist eine
   // Zugabe, das Erfassen ist die Aufgabe.
-  if (error) { console.warn('[podologie-abrechnung] Behandlungen laden:', error.message); return []; }
+  if (error) { console.warn('[podologie-abrechnung] Behandlungen laden:', error.message); return Object.assign([], { ladefehler: true }); }
   return data || [];
 }
 
@@ -735,6 +735,7 @@ async function loadPodologieBilling() {
   const rezeptPosition = selectedVord ? podVordBehandlungsposition(selectedVord) : '';
 
   // Was an DIESER Verordnung bereits dokumentiert ist.
+  /** @type {any[] & {ladefehler?: boolean}} */
   const dokumentiert = selectedVord ? await podBehandlungenDerVerordnung(selectedVord.id) : [];
 
   const istAbgerechnet = !!selectedVord && _podState.verordnungenAbgerechnet.some(v => v.id === selectedVord.id);
@@ -776,7 +777,9 @@ async function loadPodologieBilling() {
             Bereits dokumentiert${dokumentiert.length ? ` (${dokumentiert.filter(b => !b.storniert_am).length}${dokumentiert.some(b => b.storniert_am) ? ` + ${dokumentiert.filter(b => b.storniert_am).length} storniert` : ''})` : ''}
           </div>
           ${dokumentiert.length === 0
-            ? `<div style="font-size:12px;color:var(--text-muted);">Für diese Verordnung ist noch keine Behandlung erfasst.</div>`
+            ? (dokumentiert.ladefehler
+              ? '<div role="alert" style="font-size:12px;color:var(--danger);">Die bisherigen Behandlungen konnten nicht geladen werden. Bitte die Seite neu laden, bevor Sie eine weitere erfassen.</div>'
+              : '<div style="font-size:12px;color:var(--text-muted);">Für diese Verordnung ist noch keine Behandlung erfasst.</div>')
             : dokumentiert.map(b => {
                 const codes = (Array.isArray(b.hpnr_codes) ? b.hpnr_codes : []).filter(Boolean);
                 // Ein Datum in der Zukunft kann aus der Zeit vor dem 19.09.2026
@@ -828,7 +831,7 @@ async function loadPodologieBilling() {
   const diabetesNotiz = konsistenzHinweis({ dgWurzel: diagRoot, row: anamneseRow });
   let behandlungFormHtml = '';
   if (!selectedVord) {
-    behandlungFormHtml = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">← Wählen Sie eine Verordnung aus der Liste.</div>`;
+    behandlungFormHtml = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">Wählen Sie eine Verordnung aus der Liste „Aktive Verordnungen“.</div>`;
   } else if (dokuLage.stufe === 'sperre') {
     // Kein Formular — aber die Liste bleibt: Stornieren und Empfangsnachweise
     // vorhandener Behandlungen müssen weiter gehen.

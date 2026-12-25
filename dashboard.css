@@ -8015,6 +8015,7 @@ textarea:focus-visible,
 }
 
 .srv-tabelle td {
+  hyphens: auto;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border-subtle, var(--border));
   color: var(--text-main);
@@ -9085,3 +9086,11 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 /* Grund für den gesperrten Druckknopf (PR-06), nur solange er gesperrt ist */
 .inv-erst-speichern { display: none; }
 #invPrintBtn:disabled ~ .inv-erst-speichern { display: inline; }
+
+/* Fußbefund: das ganze Feld ankreuzen statt nur das 13-px-Kästchen. */
+.fbp-paar-feld { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 28px; cursor: pointer; }
+@media screen and (max-width: 1024px) {
+  .fbp-paar-feld { min-height: 44px; }
+  .anw-link { display: inline-flex; align-items: center; min-height: 44px; }
+  #panel-team details > summary { padding-block: 12px; }
+}

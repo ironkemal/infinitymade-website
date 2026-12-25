@@ -220,6 +220,6 @@ export function dateiStatusBadge(key, { kurz = false } = {}) {
   const s = dateiStatusInfo(key);
   const text = kurz ? s.kurz : s.label;
   return `<span title="${escapeHtml(s.hilfe)}" style="display:inline-block;font-size:11px;font-weight:600;`
-       + `padding:2px 8px;border-radius:10px;background:${s.bg};color:${s.farbe};white-space:nowrap;">`
+       + `padding:2px 8px;border-radius:10px;background:${s.bg};color:color-mix(in srgb, ${s.farbe} 62%, var(--text-main));white-space:nowrap;">`
        + `${escapeHtml(text)}</span>`;
 }

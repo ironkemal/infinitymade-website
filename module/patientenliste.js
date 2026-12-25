@@ -16,7 +16,7 @@
 
 'use strict';
 
-import { statusInfo } from './abrechnungsstatus.js?v=20261225bt2';
+import { statusInfo } from './abrechnungsstatus.js?v=20261225bt3';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
@@ -24,7 +24,7 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261225bt2';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225bt2';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225bt3';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261123p3';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';

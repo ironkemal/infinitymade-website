@@ -51,7 +51,7 @@ import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
 } from './buchungskonten.js?v=20260909';
-import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261222h1';
+import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261225bt3';
 import { alsISODatum } from './datum.js?v=20261001a';
 
 /**

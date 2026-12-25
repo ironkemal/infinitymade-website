@@ -315,3 +315,15 @@ test('Schritt 8 (0183): erstatteRechnungszahlung prüft Eingaben und ruft POST .
     globalThis.fetch = origFetch;
   }
 });
+
+test('frageZahlungsstatus: Verordnung nicht ladbar → nichts als bezahlt markieren (25.12.2026)', async () => {
+  const { frageZahlungsstatus } = await import('./rechnung-zahlung.js');
+  const updates = []; const meldungen = [];
+  const supabase = { from: (tab) => { const q = { select: () => q, eq: () => q, update: (w) => { updates.push([tab, w]); return q; },
+    maybeSingle: async () => (tab === 'prescriptions' ? { data: null, error: { message: 'offline' } } : { data: { id: 'i', status: 'sent', snapshot_patient_name: 'x' }, error: null }),
+    then: (ok) => ok({ data: [], error: null }) }; return q; } };
+  const r = await frageZahlungsstatus('i', { supabase, prescriptionId: 'rx', toast: (m, art) => meldungen.push([m, art]) });
+  assert.equal(updates.length, 0);
+  assert.equal(r, undefined);
+  assert.match(meldungen[0]?.[0] || '', /Verordnung konnte nicht geladen werden/);
+});

@@ -94,6 +94,8 @@ export function zeigeSitzungsSeiten({ offen = 0, vergeben = 0 } = {}) {
       knopf.textContent = `${label} (${anzahl[ziel]})`;
       knopf.setAttribute('aria-selected', String(aktiv));
       knopf.classList.toggle('is-active', aktiv);
+      // Leere Seite lässt sich nicht wählen (waehleSeite) — dann soll der Knopf auch nicht so tun.
+      /** @type {HTMLButtonElement} */ (knopf).disabled = !aktiv && !anzahl[ziel];
     }
     if (flaeche) flaeche.hidden = !aktiv;
   });

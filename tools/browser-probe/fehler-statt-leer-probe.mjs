@@ -43,7 +43,7 @@ try {
     // Leertext (ein leeres Raster sagt „niemand da"), darum muss dort der Fehlertext selbst stehen.
     if (!arg('panels')) {
       const zweite = await oeffneDashboard(browser, { basis: server.basis, breite: 1440, theme: 'hell', design, szenario: 'voll' });
-      const s2 = zweite.page; await ruhe(s2, 600);
+      const s2 = zweite.page; await ruhe(s2, 600); const abstuerze = []; s2.on('pageerror', (e) => abstuerze.push(e.message));
       const melde = (ok, wo, text) => { if (!ok) rot++; if (!ok || zeigen) console.log(`${ok ? 'ok  ' : 'FAIL'} ${design} ${wo}: ${text.replace(/\s+/g, ' ').slice(0, 160)}`); };
       await s2.evaluate(() => { window.__rsAntwort = ({ tabelle }) => (['leads', 'profiles', 'businesses'].includes(tabelle) ? undefined : { data: null, error: { message: 'RS_FEHLER', code: 'RS' }, count: null }); });
       await wechsle(s2, 'calendar');
@@ -54,7 +54,10 @@ try {
       }
       await s2.evaluate(() => { const k = window.__rsAntwort; window.__rsAntwort = undefined; window.__rsHaken = k; document.querySelector('#calStandortHinweis [data-hw-aktion="neu-laden"]')?.click(); }); await ruhe(s2, 400);
       const danach = await s2.evaluate(() => document.getElementById('calStandortHinweis').innerText); melde(!FEHLER.test(danach), 'Kalender nach „Erneut laden"', danach || '(Zeile weg)');
-      await s2.evaluate(async () => { window.__rsAntwort = window.__rsHaken; await window.openPatientDetail('20000000-0000-4000-8000-000000000001'); }); await ruhe(s2, 600);
+      // Akte so öffnen wie am Empfang: Termin im Kalender anklicken, dann „Patientenakte“.
+      await s2.evaluate(() => document.querySelector('.cal-view-btn[data-view="week"]').click()); await ruhe(s2, 400);
+      await s2.evaluate(() => document.querySelector('.wv-booking-block').click()); await ruhe(s2, 500);
+      await s2.evaluate(() => { window.__rsAntwort = window.__rsHaken; document.getElementById('bkOpenPatientBtn').click(); }); await ruhe(s2, 600);
       const reiter = await s2.evaluate(() => [...document.querySelectorAll('.pd-tab')].filter((b) => b.checkVisibility()).map((b) => b.dataset.tab));
       melde(reiter.length > 4, 'Patientenakte offen', reiter.join(','));
       for (const r of reiter) {
@@ -63,6 +66,8 @@ try {
         const leer = [...new Set([...t.matchAll(LEER)].map((m) => m[0]))].filter((x) => !FORMULARTEXT.test(x));
         melde(!leer.length || FEHLER.test(t), `Akte ${r}`, `Leertext ${leer.join(' | ') || '–'} · ${t.length ? t : '(kein Text gefunden)'}`);
       }
+      // Akte aus dem Kalender, bevor die Patientenliste je geladen war: der Reiter „Termine“ stürzte ab (25.12.2026).
+      melde(!abstuerze.length, 'keine Abstürze', abstuerze.join(' · ') || 'keine');
       await zweite.kontext.close();
     }
     if (!konsoleAuswerten(konsole, `fehler-statt-leer ${design}`)) rot++;
