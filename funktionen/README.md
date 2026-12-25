@@ -128,6 +128,12 @@ En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 - Neu `alleNachId` in `api-backend/dsgvo/loeschen.js` (intern). Niye: silme/saklama kararını veren listeler eksiksiz okunur, `id` üzerinden ilerler; silme sırasında ekip yazabildiği için offset'li `alleSeiten` satır atlayabilirdi. İlk kullanım: `kontoLoeschenIntern`, `bereinigeStorage`. Kopya sanma: silme yoksa `lib/praxis-nutzung.js` → `alleSeiten`.
 - Neu `loescheMitDatei` in `api-backend/dsgvo/fristen.js` (intern). Niye: süresi dolan satırın dosyası satırdan önce silinir. İlk kullanım: `loescheEintrag`, ayar `loeschfrist.datei` (`dsgvo/klassifikation.js`, bugün yalnız `booking_requests`).
 
+### 25.12.2026 · Abgleich Barcode gegen gedruckten Text
+
+- Neu `module/rezept-abgleich.js`: `vergleicheVerordnung` (saf karşılaştırma), `zeichneAbgleich`, `starteAbgleich`. Niye: karekod ile taranan sayfadaki basılı yazı arasındaki farkı gösterir, hiçbir değeri kendisi yazmaz. İlk kullanım: `module/rezept-in-maske.js` → `uebernehmeRezeptInMaske`.
+- `module/rezept-barcode-bestaetigung.js`: neu `beiEntfernen` (blok kalkınca temizlik), `nimmBestaetigungZurueck` (onayı geri alır, "korrigiert" saymaz). İlk kullanım: `starteAbgleich`.
+- Kopya sanma: normalleştirme `icd-dg-match.js`'ten gelir (`normalizeIcd`, `normDgCode`); burada yalnız karekoda özgü ekler (G/V/Z/A, R/L/B) atılır.
+
 ### 25.12.2026 · Scan der Verordnung in der Patientenakte (Migration 0193)
 
 - Neu `module/rezept-beleg.js`: `merkeBeleg`/`verwerfeBeleg`/`belegVorgemerkt`, `belegAusLeinwand`, `speichereBeleg`, `haengeBelegAn`. Niye: taranan sayfayı onaya kadar yalnız bellekte tutar, reçete kaydedildikten sonra yükler. İlk kullanım: `dashboard.js` → `saveRezept`. Modülün durumu var: her yerde aynı `?v=` ile import edilir.

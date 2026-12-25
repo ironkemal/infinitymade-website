@@ -454,7 +454,7 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Kontext:** LEGAL_DECISIONS 25.12.2026; Migration 0193; `module/rezept-beleg.js`, `module/verordnung-belege.js`.
 - **Unsere Prognose:** Beides ja. Sicherheit: **mittel**.
 - **Unsere Entscheidung:** Speichern nach Bestätigung, vorher abwählbar; Abgleich entscheidet nie, das Papier gilt.
-- **Umsetzung:** Teil (a) umgesetzt 25.12.2026; Teil (b) folgt.
+- **Umsetzung:** umgesetzt 25.12.2026 (Abgleich: `module/rezept-abgleich.js`).
 - **Falls Anwalt abweicht:** Ablage standardmäßig aus oder kürzere Frist; Abgleich entfernen.
 - **Ergebnis Anwalt:**
 

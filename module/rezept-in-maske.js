@@ -31,12 +31,13 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261225rb1';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261225ab1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261225ab1';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
 
 const g = (id) => document.getElementById(id);
 
@@ -146,7 +147,10 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
 
   // 6. Sagen, was passiert ist.
   zeigePatientBefund(befund.status, treffer);
-  if(payload?.quelle==='barcode') mountBarcodeBestaetigung({parsed,hinweise:payload.hinweise || []});
+  if(payload?.quelle==='barcode') {
+    const wrap=mountBarcodeBestaetigung({parsed,hinweise:payload.hinweise || []});
+    void starteAbgleich({wrap,parsed,beleg:payload.beleg});
+  }
 
   return befund;
 }
