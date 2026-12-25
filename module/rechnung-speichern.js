@@ -46,7 +46,7 @@ export function createPendingGuard(getButton, onError) {
 export function einKlick(fn) {
   /** @type {any} */ let knopf = null;
   const sperre = createPendingGuard(() => knopf);
-  return function (/** @type {any} */ e) { knopf = e?.currentTarget || knopf; return sperre.call(this, fn, e); };
+  return /** @this {any} */ function (/** @type {any} */ e) { knopf = e?.currentTarget || knopf; return sperre.call(this, fn, e); };
 }
 
 /**
