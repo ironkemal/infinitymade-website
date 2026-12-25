@@ -150,7 +150,11 @@
     color: var(--text-main);
     font-variant-numeric: tabular-nums;
   }
-  [data-design="neu"] #panel-calendar .month-cell--other-month .month-cell-day { color: var(--text-faint); }
+  /* Nachbarmonat: zurückgenommen durch Fläche und Schriftstärke statt durch 35 % Deckkraft (1,7:1, unlesbar). */
+  [data-design="neu"] #panel-calendar .month-cell--other-month { opacity: 1; background-color: transparent; border-color: var(--border-subtle); }
+  [data-design="neu"] #panel-calendar .month-cell--other-month .month-cell-day { font-weight: 400; color: var(--text-muted); }
+  [data-design="neu"] #panel-calendar .month-cell--other-month .month-cell-events { opacity: 0.8; }
+  [data-design="neu"] #panel-calendar .dv-time-col .dv-slot--past .dv-time-label { opacity: 0.85; } /* 0,75 lag bei 4,3:1 */
   /* Heute: dunkler Kreis statt Signalrot (Rot bleibt der Jetzt-Linie vorbehalten). */
   [data-design="neu"] #panel-calendar .month-cell--today .month-cell-day {
     background: var(--primary);
