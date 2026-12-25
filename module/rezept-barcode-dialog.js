@@ -1,5 +1,5 @@
 import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261225m1';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261225m1';
+import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261226e6f';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
 

@@ -15,6 +15,7 @@ import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, leitetBeginnAb } from './behandlungsbeginn.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const provenance = { quelle:'barcode', format:'PDF417', parser_version:'KBV-BFB-4.80-M13-10', bestaetigt:true };
@@ -90,6 +91,8 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
             reads.push(query);
             if(table==='prescriptions') data=existing ?? null;
             else if(table==='leads') data=foreignPatient ? null : {id:'synthetic-patient'};
+            // Erbrachte Sitzungen liest nur Ergo/Logo; bei Physio und Podologie bleibt es ein unerwarteter Zugriff.
+            else if(table==='prescription_sessions' && leitetBeginnAb(existing?.therapie_bereich)) data=[];
             else throw new Error(`Unexpected read: ${table}`);
           } else if(table==='leads') data={id:'synthetic-patient'};
           else if(table==='prescriptions') data=query.operation==='insert' ? {id:'synthetic-rx'} : [{id:'synthetic-rx'}];
@@ -106,7 +109,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis, therapieBereichAusRezept,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{
@@ -413,7 +416,7 @@ test('Production confirm/PATCH return controlled422 for effective stored dischar
 test('Production POST und PATCH lehnen bei Ergotherapie vier vorrangige Heilmittel ab', async () => {
   const items = ['54102', '54103', '54104', '54105'].map(code => ({ code, einheiten: 2 }));
   for (const methode of /** @type {const} */ (['post', 'patch'])) {
-    const f = fixture({ existing: { id: 'synthetic-rx', owner_id: 'synthetic-tenant', status: 'parsed' } });
+    const f = fixture({ existing: { id: 'synthetic-rx', owner_id: 'synthetic-tenant', status: 'parsed', therapie_bereich: 'ergo' } });
     const b = body();
     const res = await f.invoke(methode, { ...b, parsed: { ...b.parsed, rezept: { ...b.parsed.rezept, therapiebereich: 'ergo', diagnosegruppe: 'EN1', heilmittel_items: items } } });
     assert.equal(res.statusCode, 422, methode);

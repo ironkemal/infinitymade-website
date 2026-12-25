@@ -42,13 +42,13 @@
 
 import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225m1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225m1';
+import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261226e6f';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
-import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225m1';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261226e6f';
 import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225m1';
-import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261225m1';
-import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261225m1';
+import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261226e6f';
+import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261226e6f';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
@@ -56,7 +56,7 @@ import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-ent
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225m1';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225m1';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261226e6f';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
 
 /**
@@ -235,6 +235,8 @@ export async function maskeEinbetten({ host, rx }) {
       ? rx.heilmittel_items
       : (rx.heilmittel_position || rx.heilmittel ? [{ code: rx.heilmittel_position || '', bezeichnung: rx.heilmittel || '', einheiten: rx.anzahl_einheiten, doppelbehandlung: !!rx.doppelbehandlung }] : []),
     sitzungen: rx.prescription_sessions || [],
+    // Nur dieser Beginn übersteht das Speichern (`behandlungsbeginnFuerPatch`, api-backend/lib/rezept-felder.js).
+    altsystemBeginn: /Aus Altsystem übernommen/.test(rx.hinweise || '') ? rx.behandlungsbeginn || '' : '',
   };
   const lauf = _bearbeitung;
 

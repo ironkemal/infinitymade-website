@@ -166,6 +166,16 @@ test('Actual dashboard saves warnings or unavailable checks explicitly as draft'
   }
 });
 
+test('E6f: nur Hinweise → kein Dialog, bestätigt gespeichert; eine Klärung daneben → Entwurf',async()=>{
+  const nurHinweis={befunde:[{schwere:'warnung',art:'hinweis',code:'LHB_BVB_HINWEIS',text:'längstens 1 Jahr'},{schwere:'hinweis',art:'hinweis',code:'FRIST_LAEUFT',text:'läuft'}]};
+  let dialoge=0,dialog;
+  const f=dashboardFixture({prüfung:nurHinweis,showConfirmation:async()=>{dialoge++;return true;}});
+  await f.save();assert.equal(dialoge,0);assert.equal(f.counts.persist,1);assert.equal(f.counts.overridden,false);
+  const g=dashboardFixture({prüfung:{befunde:[...nurHinweis.befunde,{schwere:'warnung',art:'klaerung',code:'HM_NICHT_ZULAESSIG',text:'nicht zulässig'}]},status:'parsed',
+    showConfirmation:async options=>{dialog=options;return true;}});
+  await g.save();assert.equal(g.counts.overridden,true);assert.match(dialog.message,/nicht zulässig/);assert.doesNotMatch(dialog.message,/1 Jahr/);
+});
+
 test('Actual dashboard failed save keeps inputs and never announces success',async()=>{
   const f=dashboardFixture({saveError:new Error('Sitzung konnte nicht bestätigt werden')});
   const before=f.elements.get('rzAnzahl').value;

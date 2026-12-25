@@ -46,6 +46,8 @@ import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261226e6f';
+import { befundArt } from './befund-art.js?v=20261226e6f';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
@@ -143,14 +145,15 @@ export function heilmittelGegenLeitsymptomatik({ buchstabe, dg, steht, position 
  * @param {object} vo  Normalisierte Verordnung:
  *   {bereich, icd, diagnosegruppe, diagnosetext, leitsymptomatik, leitsymptomatikFreitext,
  *    heilmittel, heilmittelPosition, heilmittelItems, ergaenzendesHeilmittel, ergaenzendPosition,
- *    ergaenzendEinheiten, geburtsdatum, blanko,
+ *    ergaenzendEinheiten, geburtsdatum, blanko, lhbKreuz,
  *    anzahl, frequenz, ausstellungsdatum, behandlungsbeginn, dringend,
  *    versichertennummer, kasseIk, arztLanr, arztBsnr, rezeptart}
  * @param {{bereich:string, profil:object|null, gruppen:object, veraltet?:Set<string>, luecken:string[]}} regelsatz
  *   aus `regelnFuerBereich()` bzw. `regelsatzLaden()`.
  * @param {{heute?:string}} [opt]  `heute` nur für Tests.
  * @returns {{ok:boolean, sauber:boolean, befunde:Array, geprueft:string[], ungeprueft:string[]}}
- *   `ok` = kein Blocker. `sauber` = überhaupt kein Befund.
+ *   `ok` = kein Blocker. `sauber` = überhaupt kein Befund. Je Befund steuert `schwere` die
+ *   Darstellung und `art` ('hinweis' | 'klaerung', befund-art.js), ob die Verordnung Entwurf bleibt.
  *   `ungeprueft` benennt, was mangels Regeldaten nicht geprüft werden konnte.
  */
 export function pruefeVerordnung(vo, regelsatz, opt = {}) {
@@ -159,8 +162,8 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const ungeprueft = [...(regelsatz?.luecken || [])];
   const heute = opt.heute || heuteIso();
 
-  const melde = (schwere, code, text, feld, quelle) =>
-    befunde.push({ schwere, code, text, feld: feld || null, quelle: quelle || null });
+  const melde = (schwere, code, text, feld, quelle, extra = {}) =>
+    befunde.push({ schwere, code, text, feld: feld || null, quelle: quelle || null, art: befundArt({ schwere, code, ...extra }, vo || {}) });
 
   const bereich = bereichSchluessel(vo?.bereich || regelsatz?.bereich);
   const gruppen = regelsatz?.gruppen || {};
@@ -354,15 +357,19 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // Ohne Altersgrenze erfüllt; `null` heißt: Geburtsdatum oder Ausstellungstag fehlt.
   const alterErfuellt = lhb && altersgrenze(lhb.hinweis)
     ? altersKriteriumErfuellt(lhb.hinweis, vo?.geburtsdatum, vo?.ausstellungsdatum) : true;
-  const lhbUnbelegt = !!lhb && ueberHoechstmenge
-    && (alterErfuellt === null || zweiterIcdFehlt(lhb, { icd10: [vo?.icd, ...icdCodes].join(',') }));
+  const zweitIcdFehlt = !!lhb && zweiterIcdFehlt(lhb, { icd10: [vo?.icd, ...icdCodes].join(',') });
+  const lhbUnbelegt = !!lhb && ueberHoechstmenge && (alterErfuellt === null || zweitIcdFehlt);
   const lhbGreift = lhbGruppe && alterErfuellt !== false && !lhbUnbelegt;
   if (lhb) {
-    if (lhb.hinweis) {
+    // Mit LHB-Kreuz muss jede Voraussetzung belegt sein, auch unter der Höchstmenge (wie auf dem Server).
+    const belegFehlt = !!vo.lhbKreuz && (alterErfuellt === null || zweitIcdFehlt);
+    if (lhb.hinweis || belegFehlt) {
+      const bitte = belegFehlt && zweitIcdFehlt ? 'Der zweite ICD-10-Code fehlt.'
+        : belegFehlt ? 'Für die Altersbedingung fehlt das Geburtsdatum.' : 'Bitte prüfen.';
       melde(SCHWERE.warnung, 'LHB_BVB_HINWEIS',
-        `Bedingung der LHB/BVB-Anerkennung für ${icdCodes[0]}: „${lhb.hinweis}“. ${alterErfuellt === false
-          ? 'Die Altersbedingung ist am Ausstellungstag nicht erfüllt, es gilt die normale Höchstmenge.' : 'Bitte prüfen.'}`,
-        'icd', profil.quelle);
+        `Bedingung der LHB/BVB-Anerkennung für ${icdCodes[0]}${lhb.hinweis ? `: „${lhb.hinweis}“` : ''}. ${alterErfuellt === false
+          ? 'Die Altersbedingung ist am Ausstellungstag nicht erfüllt, es gilt die normale Höchstmenge.' : bitte}`,
+        'icd', profil.quelle, { alter_erfuellt: alterErfuellt, beleg_fehlt: belegFehlt });
     }
     const grenze = lhbGrenze(vo.diagnosegruppe, katalogGruppe, vo.frequenz, anzahl);
     if (!lhbGruppe) {
@@ -610,10 +617,11 @@ export function voAusGespeicherterVerordnung(row) {
     ergaenzendPosition:     row?.ergaenzend_position || '',
     geburtsdatum:           row?.leads?.geburtsdatum || row?.geburtsdatum || '',
     blanko:                 row?.is_blanko === true,
+    lhbKreuz:               row?.is_lhb_bvb === true,
     anzahl:             row?.anzahl_einheiten ?? row?.behandlungseinheiten,
     frequenz:           row?.frequenz || row?.therapiefrequenz || '',
     ausstellungsdatum:  row?.ausstellungsdatum || '',
-    behandlungsbeginn:  row?.behandlungsbeginn || row?.behandlungsstart || '',
+    behandlungsbeginn:  behandlungsbeginnFuerPruefung(row, row?.prescription_sessions),
     dringend:           row?.is_dringend === true || row?.dringend === true,
     // Beide Felder haben eine zweite, gleichwertige Fundstelle — und ohne sie
     // meldete der Motor an JEDER gespeicherten Verordnung einen Blocker

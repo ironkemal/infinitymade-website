@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e6f';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,7 +86,7 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225m1';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e6f';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225m1';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261224ph3';
@@ -290,12 +290,12 @@ export async function ladeAktiveVerordnungen(
     'id, patient_id, ausstellungsdatum, gueltig_bis, diagnosegruppe, icd10, heilmittel, ' +
     'anzahl_einheiten, frequenz, status, is_dringend, hausbesuch, ' +
     'belegnummer, verordnungsnummer, ' +
-    (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, booking_id, bookings(start_time, status)), ' : 'prescription_sessions(id, status), ') +
+    (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, done_at, booking_id, bookings(start_time, status)), ' : 'prescription_sessions(id, status, done_at), ') +
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
-    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, ' +
+    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, is_lhb_bvb, ' +
     'leads!patient_id(first_name, last_name, patientennummer, geburtsdatum, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +

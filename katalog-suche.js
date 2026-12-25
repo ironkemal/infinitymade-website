@@ -28,6 +28,7 @@
 'use strict';
 
 import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261225m1';
+import { positionText } from './module/heilmittel-anzeige.js?v=20261225m1';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Fachbereiche
@@ -73,7 +74,9 @@ export async function searchHeilmittel(sb, query, opts = {}) {
   const { bereich = null, diagnosegruppe = null, datum = null, limit = 100 } = opts;
   if (!sb) return [];
   const fach = normalizeBereich(bereich);
-  const q = fach === 'ergotherapie' ? ergoSuchwort(query) : String(query || '').trim();
+  // Ergo und Logo: angezeigt wird die echte Nummer (54102), im Katalog steht die Vorlage (X4102).
+  const ziffer = { ergotherapie: '5', logopaedie: '3' }[fach || ''], text = String(query || '').trim();
+  const q = ziffer && /^\d{3,5}$/.test(text) && text[0] === ziffer ? `X${text.slice(1)}` : fach === 'ergotherapie' ? ergoSuchwort(query) : text;
   const { data, error } = await sb.rpc('search_heilmittel', {
     p_q: q || null,
     p_bereich: fach,
@@ -91,7 +94,7 @@ export function heilmittelOptionsHtml(rows, selected = '', placeholder = '— He
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   return `<option value="">${esc(placeholder)}</option>` + rows.map(r =>
     `<option value="${esc(r.code)}"${r.code === selected ? ' selected' : ''}>`
-    + `${esc(r.code)} – ${esc(r.label)}</option>`
+    + `${esc(positionText(r.code, r.bereich))} – ${esc(r.label)}</option>`
   ).join('');
 }
 
@@ -566,6 +569,17 @@ export function attachDiagnoseSearch(inputEl, sb, opts = {}) {
 }
 
 /**
+ * Eine Zeile der Heilmittel-Vorschläge. Ergo und Logo zeigen die echte Nummer (54102) statt der Vorlage (X4102);
+ * gewählt und gespeichert wird weiter der Katalogcode.
+ * @param {any} it
+ */
+export function heilmittelVorschlagHtml(it) {
+  if (it.__ls) return `<span class="icd-code">${esc(it.kuerzel || String(it.__ls).toUpperCase())}</span><span class="icd-title">${esc(it.label)}</span>`;
+  return `<span class="icd-code">${esc(it.kuerzel || positionText(it.code, it.bereich))}</span><span class="icd-title">${esc(it.label)}</span>`
+    + (it.preis_eur != null ? `<span class="icd-badge">${Number(it.preis_eur).toFixed(2).replace('.', ',')} €</span>` : '');
+}
+
+/**
  * Heilmittel/Positionen an ein Textfeld hängen.
  * @param {object} [opts] bereich, diagnosegruppe, datum (alle string|Function),
  *                        codeOnly, multi, limit, onSelect, extraItems
@@ -603,13 +617,6 @@ export function attachHeilmittelSearch(inputEl, sb, opts = {}) {
       return [...extra.filter(passt), ...rows];
     },
     toText: it => (it.__ls ? '' : (codeOnly ? it.code : `${it.code} – ${it.label}`)),
-    renderItem: it => it.__ls
-      ? `<span class="icd-code">${esc(it.kuerzel || String(it.__ls).toUpperCase())}</span>` +
-        `<span class="icd-title">${esc(it.label)}</span>`
-      : `<span class="icd-code">${esc(it.kuerzel || it.code)}</span>` +
-      `<span class="icd-title">${esc(it.label)}</span>` +
-      (it.preis_eur != null
-        ? `<span class="icd-badge">${Number(it.preis_eur).toFixed(2).replace('.', ',')} €</span>`
-        : ''),
+    renderItem: heilmittelVorschlagHtml,
   });
 }

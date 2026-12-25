@@ -9,21 +9,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zeitraumAusZeilen, faelligkeit, zeilenStatusInfo, leerHinweisText, etikettFuer, schritteFuer } from './abrechnung-detail.js';
 
-test('zeitraumAusZeilen: erstes und letztes Verordnungsdatum', () => {
+// E6f Punkt 6: „Zeitraum" meint die Leistungen. Vorher stand hier das Ausstellungsdatum der Verordnungen.
+test('zeitraumAusZeilen: erste und letzte Leistung über alle Belege, nicht das Verordnungsdatum', () => {
   const z = zeitraumAusZeilen([
-    { verordnungsdatum: '2026-03-15' },
-    { verordnungsdatum: '2026-01-05' },
-    { verordnungsdatum: '2026-02-20' },
+    { verordnungsdatum: '2027-01-04', leistungen: [{ datum: '2027-01-12' }, { datum: '2027-02-09' }] },
+    { verordnungsdatum: '2026-12-30', leistungen: [{ datum: '2027-01-08' }] },
   ]);
-  assert.deepEqual(z, { von: '2026-01-05', bis: '2026-03-15' });
+  assert.deepEqual(z, { von: '2027-01-08', bis: '2027-02-09' });
 });
 
-test('zeitraumAusZeilen: fehlende Daten werden ausgelassen, nicht ersetzt', () => {
-  // „heute" einzusetzen waere eine Zahl, die auf keinem Beleg steht.
-  const z = zeitraumAusZeilen([{ verordnungsdatum: null }, { verordnungsdatum: '2026-04-01' }]);
+test('zeitraumAusZeilen: fehlende Leistungsdaten werden ausgelassen, nicht ersetzt', () => {
+  // „heute" oder das Verordnungsdatum einzusetzen waere eine Zahl, die auf keinem Beleg steht.
+  const z = zeitraumAusZeilen([{ verordnungsdatum: '2026-01-01', leistungen: [{ datum: null }, { datum: '2026-04-01' }] }]);
   assert.deepEqual(z, { von: '2026-04-01', bis: '2026-04-01' });
-  assert.deepEqual(zeitraumAusZeilen([]), { von: null, bis: null });
-  assert.deepEqual(zeitraumAusZeilen(null), { von: null, bis: null });
+  for (const ohne of [[{ verordnungsdatum: '2026-01-01' }], [{ verordnungsdatum: '2026-01-01', leistungen: [] }], [], null]) {
+    assert.deepEqual(zeitraumAusZeilen(ohne), { von: null, bis: null });
+  }
 });
 
 test('faelligkeit: Einreichung + 21 Kalendertage (F9, § 18 Vertrag)', () => {

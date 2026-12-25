@@ -187,3 +187,12 @@ test('zeileVon: „Abgesetzt" nur, wenn wirklich ein Beleg abgesetzt ist', () =>
   assert.match(z(0).unten, /Mit Fehlern/);
   assert.ok(z(0).rot);
 });
+
+// E6f Punkt 5: Die laufende Nummer zählt je Annahmestelle. Zwei Dateien können dieselbe Nummer tragen, die Kasse steht daneben.
+test('Liste: zwei Dateien mit derselben Rechnungsnummer sind an der Kasse unterscheidbar', () => {
+  const gleich = { rechnungsnummer: 'R2027-W06-001', betriebsart: 'echt', dateiname: null };
+  const namen = /** @type {Record<string, string>} */ ({ 101575519: 'Techniker Krankenkasse', 109519005: 'AOK Nordost' });
+  const z = reichereAn([datei({ id: 'a', kostentraeger_ik: '109519005', ...gleich }), datei({ id: 'b', kostentraeger_ik: '101575519', ...gleich })], [], [], (ik) => namen[ik]).map((a) => zeileVon(a));
+  assert.deepEqual(z.map((x) => x.name), ['AOK Nordost', 'Techniker Krankenkasse']);
+  for (const x of z) assert.match(x.unten, /R2027-W06-001/);
+});

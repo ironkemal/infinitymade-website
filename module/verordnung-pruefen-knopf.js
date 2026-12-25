@@ -34,12 +34,14 @@
  * eine fehlerhafte Verordnung muss erfassbar bleiben.
  */
 
-import { pruefeVerordnung, zaehleBefunde, SCHWERE } from './verordnung-pruefung.js?v=20261225m1';
+import { pruefeVerordnung, zaehleBefunde, SCHWERE } from './verordnung-pruefung.js?v=20261226e6f';
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225m1';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261225m1';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261226e6f';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20260930c';
+import { bearbeitung } from './verordnung-maske.js?v=20261226e6f';
+import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261226e6f';
 
 const $ = (id) => document.getElementById(id);
 const wert = (id) => ($(id)?.value ?? '').toString().trim();
@@ -85,10 +87,11 @@ function lesenMuster13() {
     ergaenzendPosition: wert('rzHmErgPosition'),
     geburtsdatum:       alsIsoDatum(wert('rzPatGeb')) || '',
     blanko:             haken('rzBlanko'),
+    lhbKreuz:           haken('rzLhbBvb'),
     anzahl:             spiegel.anzahl_einheiten ?? wert('rzAnzahl'),
     frequenz:           wert('rzFreq'),
     ausstellungsdatum:  wert('rzAusstDate'),
-    behandlungsbeginn:  '',
+    behandlungsbeginn:  beginnFuerMaske(bearbeitung(), wert('rzAusstDate')),
     dringend:           haken('rzDringend'),
     versichertennummer: wert('rzPatVersNr'),
     kasseIk:            wert('rzPatKasseIk'),

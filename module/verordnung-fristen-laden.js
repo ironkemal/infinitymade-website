@@ -11,6 +11,8 @@
  *   damit auch Praxen mit >150 bzw. >200 offenen Verordnungen exakte Zähler sehen.
  */
 
+import { behandlungsbeginnFuerPruefung, leitetBeginnAb } from './behandlungsbeginn-pruefung.js?v=20261226e6f';
+
 export const RX_FRISTEN_SELECT_VOLL =
   'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,leads!patient_id(id,first_name,last_name,phone,handy)';
 
@@ -75,6 +77,7 @@ const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' 
  * wurde; die Überblick-Frist „Behandlungsbeginn“ blieb dann stehen. Nachweis ist nur eine erbrachte
  * Einheit (gkv-302: § 15 HeilM-RL) — Physio/Ergo/Logo: `prescription_sessions` done/completed,
  * Podologie: nicht stornierte `podologie_behandlungen`. Termine allein zählen nicht.
+ * Ergo/Logo: dieselbe Regel wie Prüfung und Maske (behandlungsbeginn-pruefung.js), also nur `done` mit `done_at`.
  * Fehler beim Laden: leere Karte, die Anzeige bleibt dann wie bisher (keine Frist verschwindet).
  * @param {any} supabase
  * @param {Array<Record<string, any>>} rezepte
@@ -85,18 +88,23 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
   const erste = new Map();
   const ids = [...new Set((rezepte || []).filter((r) => r?.id && !r.behandlungsbeginn && r.ausstellungsdatum).map((r) => String(r.id)))];
   if (!supabase || !ids.length) return erste;
+  const abgeleitet = new Set(rezepte.filter((r) => leitetBeginnAb(r?.therapie_bereich)).map((r) => String(r.id)));
   /** @param {string} id @param {string | null | undefined} tag */
   const merke = (id, tag) => { if (id && tag && (!erste.has(id) || tag < /** @type {string} */ (erste.get(id)))) erste.set(id, tag); };
   try {
     for (let i = 0; i < ids.length; i += 100) {
       const teil = ids.slice(i, i + 100);
       const [s, p] = await Promise.all([
-        supabase.from('prescription_sessions').select('prescription_id, done_at, created_at').in('prescription_id', teil).in('status', ['done', 'completed']).order('done_at', { ascending: true }).limit(5000),
+        supabase.from('prescription_sessions').select('prescription_id, status, done_at, created_at').in('prescription_id', teil).in('status', ['done', 'completed']).order('done_at', { ascending: true }).limit(5000),
         supabase.from('podologie_behandlungen').select('verordnung_id, behandlungsdatum').in('verordnung_id', teil).is('storniert_am', null).order('behandlungsdatum', { ascending: true }).limit(5000),
       ]);
       if (s.error && p.error) return new Map();
       if (!s.error) {
+        for (const rx of rezepte.filter((r) => leitetBeginnAb(r?.therapie_bereich) && teil.includes(String(r.id)))) {
+          merke(String(rx.id), behandlungsbeginnFuerPruefung(rx, (s.data || []).filter((z) => z.prescription_id === rx.id)));
+        }
         for (const z of s.data || []) {
+          if (abgeleitet.has(z.prescription_id)) continue;
           const ts = z.done_at || z.created_at;
           merke(z.prescription_id, ts ? BERLIN_TAG.format(new Date(ts)) : null);
         }

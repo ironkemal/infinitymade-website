@@ -85,12 +85,12 @@ export function offeneAbrechnung() { return _offeneId; }
 // ─── Reine Teile (ohne DOM — hier liegen die Tests) ─────────────────────────
 
 /**
- * Der Zeitraum einer Datei aus den Verordnungsdaten ihrer Zeilen.
- * Leere/fehlende Daten werden ausgelassen, nicht durch „heute" ersetzt.
+ * Der Zeitraum einer Datei: erste und letzte Leistung über alle Zeilen (`leistungen` aus leistungenAusSessions()).
+ * Leere/fehlende Daten werden ausgelassen, nicht durch „heute" oder das Ausstellungsdatum ersetzt.
  * @returns {{von:string|null, bis:string|null}}
  */
 export function zeitraumAusZeilen(zeilen) {
-  const daten = (zeilen || []).map(z => z.verordnungsdatum).filter(Boolean).sort();
+  const daten = (zeilen || []).flatMap(z => (z.leistungen || []).map(l => l.datum)).filter(Boolean).sort();
   return { von: daten[0] || null, bis: daten[daten.length - 1] || null };
 }
 

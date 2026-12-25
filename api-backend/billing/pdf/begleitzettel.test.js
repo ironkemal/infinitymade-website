@@ -218,6 +218,9 @@ test('T12i: kein papierannahmestelle-Feld → kein Adressblock (bisheriges Verha
 
 test('Hinweis zum Hausbesuchsnachweis nennt die Positionen des Fachbereichs', () => {
   const blatt = blattFuer(1, '101000001', 100, [beleg('0000010', 'Schulz')]);
-  assert.match(renderBegleitzettel({ ...blatt, bereich: 'ergo' }), /Hausbesuch-Pauschalen \(X9952\/X9953\)/);
+  // E6f Punkt 7: dieselbe Nummer wie auf Quittung und in der Datei (59952), nicht die Vorlage X9952.
+  const ergo = renderBegleitzettel({ ...blatt, bereich: 'ergo' });
+  assert.match(ergo, /Hausbesuch-Pauschalen \(59952\/59953\)/);
+  assert.doesNotMatch(ergo, /X99\d\d/);
   for (const bereich of ['physio', 'podo', undefined]) assert.match(renderBegleitzettel({ ...blatt, bereich }), /Hausbesuch-Pauschalen \(X9922\/X9950\/X9951\)/);
 });

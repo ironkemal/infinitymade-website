@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -462,4 +463,64 @@ test('euroZustand: extern abgerechnete VO — Abgleich statt Storno-Anweisung', 
   // Ohne Markierung bleibt der bisherige Rat.
   const ohne = euroZustand({ zuzahlung_kassiert_am: '2026-12-14' }, { zahler: 'gkv', gesamt: 15.92, kassiert: 27.76 }, {});
   assert.match(ohne.titel, /zu viel.*stornieren.*neu kassieren/);
+});
+
+// ── E6f Punkt 4: Geldzeile und gelbe Zeile lesen denselben Stand ─────────────
+const geldModul = await import('./rezeptinfo-geld.js');
+const E6F_SOLL = { quelle: 'verordnet', einheiten: 10, brutto: 592.7, abzug: 0, guthaben: 0, unbekannt: false };
+/** Geldzeile mit einer Attrappe; `antwort` ist das Soll des Servers. */
+async function e6fGeldzeile({ el, rx, antwort, warten = 5 }) {
+  const staende = [];
+  const zeile = geldModul.verdrahteGeldzeile({ el, rx, erbracht: 0, deps: {
+    sb: { from: leereDb.from }, ownerId: 'o', sector: 'ergotherapie', katalog: [], ladeSoll: async () => { await new Promise(r => setTimeout(r, warten)); return antwort; },
+    kassieren: async () => true, nachKassieren: async () => {} } });
+  zeile.beiStand((stand, lead) => staende.push(geldModul.warnzeileStand({ rx, stand, lead, heute: '2027-02-10' })));
+  return { zeile, staende };
+}
+const e6fEl = () => ({ isConnected: true, innerHTML: '', querySelector: () => ({}) });
+const E6F_KIND = { id: 'rx', patient_id: 'p', rezeptart: 'kassen', therapie_bereich: 'ergo', heilmittel_position: '54102', anzahl_einheiten: 10, zuzahlung_befreit: false };
+
+test('E6f: Kind ohne Kennzeichen — sagt die Geldzeile „befreit“, sagt es die Zeile darunter auch', async () => {
+  const el = e6fEl();
+  const { staende } = await e6fGeldzeile({ el, rx: { ...E6F_KIND }, antwort: { ...E6F_SOLL, soll: 0, forderung: 0, prozent: 0, pauschale: 0, befreit: true } });
+  await new Promise(r => setTimeout(r, 30));
+  assert.match(el.innerHTML, /befreit/);
+  assert.equal(staende.at(-1).befreit, true);
+});
+
+test('E6f: 18. Geburtstag in der Serie — teilweise befreit bleibt kassierbar', async () => {
+  const el = e6fEl();
+  const { staende } = await e6fGeldzeile({ el, rx: { ...E6F_KIND }, antwort: { ...E6F_SOLL, soll: 32.79, forderung: 32.79, prozent: 17.79, pauschale: 15, befreit: false } });
+  await new Promise(r => setTimeout(r, 30));
+  assert.match(el.innerHTML, /32,79/);
+  assert.deepEqual([staende.at(-1).befreit, staende.at(-1).nurAusstellungFrei], [false, false]);
+});
+
+test('E6f: Kennzeichen, kassierte Verordnung und Privatpatient bleiben wie bisher', () => {
+  const f = (rx, stand, lead = null) => { const w = geldModul.warnzeileStand({ rx: { ausstellungsdatum: '2027-01-04', ...rx }, stand, lead, heute: '2027-02-10' }); return [w.befreit, w.nurAusstellungFrei, w.bezahlt, w.ohneZuzahlung]; };
+  assert.deepEqual(f({ zuzahlung_befreit: true }, { befreit: true }), [true, false, false, false]);
+  // H1: Kennzeichen von 2026, heute 2027 ohne neuen Nachweis: diese Zeile schweigt, es gilt die Geldzeile.
+  assert.deepEqual(f({ zuzahlung_befreit: true, ausstellungsdatum: '2026-12-01', befreiungen: [] }, { befreit: true }), [false, true, false, false]);
+  assert.deepEqual(f({ zuzahlung_befreit: true }, { befreit: false }), [false, true, false, false]);
+  // Schon Geld gebucht: „Rückgängig“ muss erreichbar bleiben, auch wenn der Stand „befreit“ sagt.
+  assert.deepEqual(f({ zuzahlung_kassiert_am: '2027-01-12T09:00:00Z' }, { befreit: true }), [false, false, true, false]);
+  assert.deepEqual(f({ rezeptart: 'privat' }, { befreit: false }), [false, false, false, true]);
+});
+
+test('E6f: späte Antwort der vorigen Verordnung überschreibt das neue Panel nicht', async () => {
+  const el = e6fEl();
+  const alt = await e6fGeldzeile({ el, rx: { ...E6F_KIND, id: 'alt' }, warten: 25, antwort: { ...E6F_SOLL, soll: 0, forderung: 0, befreit: true } });
+  const neu = await e6fGeldzeile({ el, rx: { ...E6F_KIND, id: 'neu' }, warten: 1, antwort: { ...E6F_SOLL, soll: 74.3, forderung: 74.3, befreit: false } });
+  const bisher = alt.staende.length;
+  await new Promise(r => setTimeout(r, 60));
+  assert.equal(alt.staende.length, bisher);
+  assert.equal(neu.staende.at(-1).befreit, false);
+  assert.match(el.innerHTML, /74,30/);
+});
+
+test('E6f: dashboard.js zeichnet die gelbe Zeile aus dem Stand der Geldzeile', () => {
+  const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const block = d.slice(d.indexOf("getElementById('bkRxZuzahlungWarn')"), d.indexOf('rzgWarnEl.hidden = false'));
+  assert.match(block, /geldZeile\.beiStand\(/);
+  assert.match(block, /warnzeileStand\(/);
 });

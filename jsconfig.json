@@ -87,6 +87,8 @@
     "module/mitarbeiter-rechte.test.js",
     "module/rechte-speichern.test.js",
     "module/behandlungsbeginn.js",
+    "module/behandlungsbeginn-pruefung.js",
+    "module/befund-art.js",
     "module/beleg-druck.js",
     "module/beleg-druck.test.js",
     "module/belegnummer.js",

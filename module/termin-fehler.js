@@ -36,7 +36,8 @@ export function zeigeTerminFehler(text, pruefe) {
   el.textContent = a.text;
   el.hidden = !a.sichtbar;
   bestehtNoch = a.sichtbar && typeof pruefe === 'function' ? pruefe : null;
-  if (a.sichtbar) el.scrollIntoView?.({ block: 'nearest' });
+  // 'center': am Rand läge die Meldung unter der festen Fußleiste mit „Speichern“.
+  if (a.sichtbar) el.scrollIntoView?.({ block: 'center' });
 }
 
 export function loescheTerminFehler() { zeigeTerminFehler(''); }

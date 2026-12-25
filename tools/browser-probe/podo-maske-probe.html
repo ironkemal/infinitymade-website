@@ -24,8 +24,8 @@ try {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   $('buehne').appendChild(document.importNode(doc.getElementById('rezeptModal'), true));
 
-  const podo = await import('../../module/verordnung-podo.js?v=20261225m1');
-  const { attachHeilmittelSearch } = await import('../../katalog-suche.js?v=20261225m1');
+  const podo = await import('../../module/verordnung-podo.js?v=20261226e6f');
+  const { attachHeilmittelSearch } = await import('../../katalog-suche.js?v=20261226e6f');
 
   // Attrappe: nur die HPNR-Suche, mit zwei Positionen.
   const HPNR = [

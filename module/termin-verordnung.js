@@ -232,23 +232,92 @@ const PUNKT_STIL = {
 };
 
 /**
+ * Die zuletzt gewählte Karte (E6f, 25.12.2026). Lag der Start vor dem Ausstellungsdatum, leerte
+ * `waehleVerordnung` die Zuordnung, die Karte blieb aber markiert — nach der Datumskorrektur
+ * entstanden zehn Termine ohne Verordnung. Jetzt wird die Karte entmarkiert und hier gemerkt;
+ * passt das Datum wieder, verbindet `pruefeVerordnungNachStart` sie ohne neuen Klick.
+ * @type {{rx: any, sessions: any[], deps: any, leadId: string, bookingId: string, wartet: boolean, vonHand: boolean}|null}
+ */
+let _merker = null;
+const _startVerdrahtet = new WeakSet();
+
+const maskenWert = (id) => (typeof document !== 'undefined' ? document.getElementById(id)?.value : '') || '';
+const terminStart = () => maskenWert('bkStart') || (typeof window !== 'undefined' ? window._bkStartTime : null);
+
+/** Markiert genau eine Karte (oder keine) — Farbe und `aria-pressed` immer zusammen. */
+function markiereKarte(rxId = null) {
+  if (typeof document === 'undefined') return;
+  const setze = (c, an) => {
+    if (c?.style) {
+      c.style.borderColor = an ? 'var(--accent,#b1891b)' : 'var(--border)';
+      c.style.background = an ? 'rgba(177,137,27,0.08)' : 'transparent';
+    }
+    c?.setAttribute?.('aria-pressed', an ? 'true' : 'false');
+  };
+  document.querySelectorAll?.('.bk-vero-card')?.forEach(c => setze(c, false));
+  const aktiv = rxId ? document.querySelector?.(`.bk-vero-card[data-rx-id="${rxId}"]`) : null;
+  if (aktiv) setze(aktiv, true);
+}
+
+/** Karte entmarkieren und vergessen: abgewählt, Selbstzahler, anderer Patient, neue Maske. */
+export function vergissVerordnungskarte() {
+  _merker = null;
+  markiereKarte(null);
+}
+
+/** Nach einer Datumsänderung: gemerkte Karte lösen (Start zu früh) oder wieder verbinden. */
+async function pruefeVerordnungNachStart() {
+  const m = _merker;
+  const start = terminStart();
+  if (!m || (start && Number(String(start).slice(0, 4)) < 2000)) return;   // Jahreszahl noch halb getippt
+  if (m.leadId !== maskenWert('bkCustomerId') || m.bookingId !== maskenWert('bk-id') || maskenWert('bkIsSelbstzahler') === '1') return;
+  const { ok } = pruefeTerminVoDatum(start, m.rx.ausstellungsdatum);
+  const verbunden = maskenWert('bkSelectedRxId');
+  if (ok ? !m.wartet || verbunden : verbunden !== m.rx.id || m.bookingId) return;   // bestehender Termin: Feld leeren hieße Bindung lösen
+  if (typeof window !== 'undefined') window._bkGewaehlteRx = m.rx;
+  // Von Hand gesetzte Serienangaben überschreibt das Wiederverbinden nicht.
+  if (ok && !m.vonHand && typeof m.deps.erneut === 'function') await m.deps.erneut(m.rx, m.sessions);
+  else await waehleVerordnung(m.rx, m.sessions, { ...m.deps, behalteSerie: m.vonHand });
+}
+
+function verdrahteStartPruefung() {
+  const start = document.getElementById('bkStart');
+  if (!start?.addEventListener || _startVerdrahtet.has(start)) return;
+  _startVerdrahtet.add(start);
+  for (const art of ['input', 'change']) start.addEventListener(art, () => { pruefeVerordnungNachStart(); });
+  const vonHand = (/** @type {any} */ e) => { if (e.isTrusted && _merker) _merker.vonHand = true; };
+  for (const id of ['bkAnzahl', 'bkSeriesFields']) {
+    for (const art of ['input', 'change']) document.getElementById(id)?.addEventListener?.(art, vonHand);
+  }
+}
+
+/**
+ * Riegel vor dem Anlegen einer Serie: Karte und interne Zuordnung müssen dasselbe sagen.
+ * @param {string} rxId  Wert, mit dem die Serie gebunden würde
+ * @returns {string} Fehlertext oder '' (auch ohne jede Wahl: Serie ohne Verordnung bleibt erlaubt)
+ */
+export function serieOhneVerordnung(rxId) {
+  if (_merker?.wartet && !rxId && _merker.leadId === maskenWert('bkCustomerId') && maskenWert('bkIsSelbstzahler') !== '1') {
+    return 'Verordnung nicht zugeordnet: Der Start liegt vor dem Ausstellungsdatum. Bitte Datum korrigieren oder die Verordnung mit „✕ Abwählen“ lösen.';
+  }
+  const karte = [...(document.querySelectorAll('.bk-vero-card') || [])].find(c => c.getAttribute?.('aria-pressed') === 'true');
+  return karte && karte.dataset.rxId !== rxId
+    ? 'Die gewählte Verordnung ist nicht zugeordnet. Bitte die Verordnung noch einmal anklicken.' : '';
+}
+
+/**
  * Zeichnet Sitzungspunkte, setzt die verborgenen Felder und meldet über
  * `onDienstleistung` die zur Verordnung passende Leistung nach oben.
  *
- * deps: { escapeHtml, aufDienstleistung(rx), aufAbwahl() }
+ * deps: { escapeHtml, aufDienstleistung(rx), aufAbwahl(), erneut(rx, sessions), behalteSerie }
  */
 export async function waehleVerordnung(rx, sessions, deps = {}) {
   const { aufDienstleistung, sb, ownerId, leadId } = deps;
 
-  document.querySelectorAll('.bk-vero-card').forEach(c => {
-    c.style.borderColor = 'var(--border)';
-    c.style.background = 'transparent';
-  });
-  const aktiv = document.querySelector(`.bk-vero-card[data-rx-id="${rx.id}"]`);
-  if (aktiv) {
-    aktiv.style.borderColor = 'var(--accent,#b1891b)';
-    aktiv.style.background = 'rgba(177,137,27,0.08)';
-  }
+  _merker = { rx, sessions, deps, leadId: maskenWert('bkCustomerId'), bookingId: maskenWert('bk-id'), wartet: false,
+    vonHand: _merker?.rx.id === rx.id && _merker.vonHand };
+  markiereKarte(rx.id);
+  verdrahteStartPruefung();
 
   const selbstBtn = document.getElementById('bkSelbstzahlerBtn');
   if (selbstBtn) { selbstBtn.style.borderColor = 'var(--border)'; selbstBtn.style.color = 'var(--text-muted)'; }
@@ -260,7 +329,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     if (!rxFeld?.dataset || rxFeld.value !== rx.id || !Number.isInteger(offen)) return;
     rxFeld.dataset.offeneEinheiten = String(offen);
     const anzahl = document.getElementById('bkAnzahl');
-    if (anzahl && document.getElementById('bkSeriesToggle')?.checked) {
+    if (!deps.behalteSerie && anzahl && document.getElementById('bkSeriesToggle')?.checked) {
       anzahl.value = String(Math.min(offen,52)); anzahl.dispatchEvent(new Event('input'));
     }
   };
@@ -270,10 +339,10 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
   const titleEl = document.getElementById('bkSessionPickerTitle');
   const infoEl = document.getElementById('bkSessionPickerInfo');
 
-  const bkStartEl = typeof document !== 'undefined' ? document.getElementById('bkStart') : null;
-  const startVal = bkStartEl?.value || (typeof window !== 'undefined' ? window._bkStartTime : null);
-  const checkDatum = pruefeTerminVoDatum(startVal, rx.ausstellungsdatum);
+  const checkDatum = pruefeTerminVoDatum(terminStart(), rx.ausstellungsdatum);
   if (!checkDatum.ok) {
+    markiereKarte(null);
+    _merker.wartet = true;
     if (infoEl) {
       infoEl.textContent = checkDatum.fehler;
       if (infoEl.style) infoEl.style.color = 'var(--danger,#ef4444)';
@@ -309,6 +378,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     if (sb && ownerId) {
       try {
         const [{ vergeben }, behs] = await Promise.all([ladePodoTermine(sb, { ownerId, vordId: rx.id, leadId }), ladeVerordnungsBehandlungen(sb, { ownerId, vordId: rx.id })]);
+        if (rxFeld?.dataset && rxFeld.value !== rx.id) return;   // inzwischen abgewählt oder Start zu früh
         const z = podoBelegung(ausTopf(rx).behandlungseinheiten, vergeben, behs, alsBerlinDatum);
         serienVorgabe(z.offen);
         if (z.offen === 0) {
@@ -497,14 +567,7 @@ export function resetVerordnungFelder() {
   }
   const pickerBlock = typeof document !== 'undefined' ? document.getElementById('bkSessionPickerBlock') : null;
   if (pickerBlock) pickerBlock.hidden = true;
-  if (typeof document !== 'undefined') {
-    document.querySelectorAll?.('.bk-vero-card')?.forEach(c => {
-      if (c?.style) {
-        c.style.borderColor = 'var(--border)';
-        c.style.background = 'transparent';
-      }
-    });
-  }
+  vergissVerordnungskarte();
   zeigeDienstleistungsfeld(true);
 }
 
@@ -637,7 +700,30 @@ export async function zeigeVerordnungenFuerTermin(sb, { leadId, bookingId, bekan
       if (typeof window !== 'undefined') window._bkUrspruenglicheVordId = vordId;
       await deps.onSelect(match, match.prescription_sessions || []);
     }
+    return;
   }
+
+  // Neuer Termin: genau eine offene, passende Verordnung ist vorausgewählt (E6f). Bis dahin kam eine
+  // Vorauswahl nur mit bekannter Verordnungs-ID zustande. Einen bestehenden Termin bindet das nie nebenbei.
+  if (vordId || bookingId || maskenWert('bk-id') || typeof deps.onSelect !== 'function') return;
+  const waehlbar = (rxs || []).filter(r => r.status !== 'parsed' && !rxGeschlossen(r));
+  const frei = await Promise.all(waehlbar.map(r => hatFreieEinheit(sb, r, { ownerId: deps.ownerId, leadId })));
+  const passend = waehlbar.filter((_, i) => frei[i]);
+  if (passend.length !== 1 || maskenWert('bkCustomerId') !== leadId || maskenWert('bkSelectedRxId') || maskenWert('bkIsSelbstzahler') === '1') return;
+  await deps.onSelect(passend[0], passend[0].prescription_sessions || []);
+}
+
+/** Lässt sich an diese Verordnung noch ein Termin binden? Unklar (Ladefehler) heißt nein. */
+async function hatFreieEinheit(sb, rx, { ownerId, leadId }) {
+  if (rx.therapie_bereich === 'podo') {
+    if (!sb || !ownerId) return false;
+    try {
+      const [{ vergeben }, behs] = await Promise.all([ladePodoTermine(sb, { ownerId, vordId: rx.id, leadId }), ladeVerordnungsBehandlungen(sb, { ownerId, vordId: rx.id })]);
+      return (podoBelegung(ausTopf(rx).behandlungseinheiten, vergeben, behs, alsBerlinDatum).offen ?? 0) > 0;
+    } catch (e) { console.warn('[vorauswahl] Podo-Termine:', e); return false; }
+  }
+  const zeilen = aktiveSitzungszeilen(rx.prescription_sessions || []);
+  return zeilen.length < terminZielToplam(rx) || zeilen.some(s => (s.status === 'planned' || !s.status) && !s.booking_id);
 }
 
 /**

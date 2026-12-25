@@ -47,6 +47,7 @@ import { createExternAbgerechnetRouter } from './billing/api/extern-abgerechnet.
 import { createOffenePostenRouter } from './billing/api/offene-posten.routes.js';
 import { createNurLesenGate, createKutuNurLesenGate } from './lib/nur-lesen.js';
 import { berlinOffsetMin, berlinLocalToUTC, berlinHeute } from './lib/berlin-tag.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn } from './lib/behandlungsbeginn.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import praxisExportRouter from './routes/praxis-export.js';
 import { createUeberRouter } from './routes/ueber.js';
@@ -2851,7 +2852,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, rezeptart, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, behandlungsbeginn, rezeptart, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2911,7 +2912,15 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // Sendet der Aufrufer das Entlass-Paar nicht, gilt der gespeicherte Stand.
     const rezeptForValidator = rezeptEingabe(rezept, arzt, patient.geburtsdatum,
       'entlassmanagement' in entlassFelder ? entlassFelder : bestehend);
-    let validation = validateRezept(rezeptForValidator);
+    // Ergo/Logo: erster Behandlungstag aus den Sitzungen, nur für die Prüfung. Er steht weder im Patch noch im Prüfprotokoll.
+    const patchBeginn = { ...bestehend, ...behandlungsbeginnFuerPatch(rezept, bestehend) }.behandlungsbeginn || null;
+    const beginnAbgeleitet = await abgeleiteterBeginn(supabase, {
+      id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, ausstellungsdatum: arzt.ausstellungsdatum,
+      behandlungsbeginn: patchBeginn,
+    });
+    const nurAbgeleiteterTag = beginnAbgeleitet.behandlungsbeginn && beginnAbgeleitet.behandlungsbeginn !== patchBeginn
+      ? beginnAbgeleitet.behandlungsbeginn : null;
+    let validation = validateRezept({ ...rezeptForValidator, ...beginnAbgeleitet });
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept,
@@ -2989,6 +2998,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     const arztId = arztResult.id;
 
     const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
+    const validationFuerDb = ohneAbgeleitetenBeginn(validation, nurAbgeleiteterTag);
     const status = entwurf ? 'parsed' : (bestehend.status === 'parsed' ? 'confirmed' : bestehend.status);
     const patch = {
       ...(status ? { status } : {}),
@@ -3035,8 +3045,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       kostentraeger_ik: kostentraegerIk,
       gueltig_bis: ermittleGueltigBis(validation.computed),
       computed: computed?.erfassung ? { ...(validation.computed || {}), erfassung: computed.erfassung } : (validation.computed || null),
-      warnings: validation.warnings || null,
-      blockers_overridden: proceed_anyway ? (validation.blockers || null) : null,
+      warnings: validationFuerDb.warnings || null,
+      blockers_overridden: proceed_anyway ? (validationFuerDb.blockers || null) : null,
       proceed_anyway: !!proceed_anyway,
       total_bonuses_eur: validation.computed?.total_bonuses_eur ?? null,
       updated_at: new Date().toISOString(),
@@ -3061,7 +3071,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       prescription_id: id,
       engine: validation.engine || 'standard',
       input_snapshot: { ...rezeptForValidator, diagnose_freitext: undefined },
-      result: validation,
+      result: validationFuerDb,
       ok: !!validation.ok,
       warnings_count: (validation.warnings || []).length,
       blockers_count: (validation.blockers || []).length,

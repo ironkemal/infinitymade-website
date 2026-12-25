@@ -28,6 +28,9 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
   const links = [];
   /** @type {() => Promise<void>} */
   let speichern = async () => assert.fail('Speichern-Handler fehlt');
+  let riegel = '';
+  /** @type {string[]} */
+  const gemeldet = [];
   /** @type {{slots: object[]}} */
   let gesendet = { slots: [] };
   let bestaetigung = { createdCount: 0, conflictCount: 0 };
@@ -38,6 +41,8 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
       : felder[id] },
     checkPlanActive: () => true,
     loescheTerminFehler() {},
+    serieOhneVerordnung: () => riegel,
+    terminFehler: (/** @type {string} */ text) => { gemeldet.push(text); },
     raumFelder: () => ({ room_id: null }),
     parseNameMitGeburt: (/** @type {string} */ name) => ({ name }),
     window: { _physioFlow: { prescription_id: 'alte-verordnung' }, _bkGewaehlteRx: { id: 'physio-rezept' } },
@@ -72,6 +77,12 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
   felder.bkSelectedRxId.value = '';
   await speichern();
   assert.equal(links.length, 1);
+
+  // E6f: Karte gewählt, Zuordnung intern leer: anhalten statt Termine ohne Verordnung anlegen.
+  gesendet = { slots: [] };
+  riegel = 'Verordnung nicht zugeordnet';
+  await speichern();
+  assert.deepEqual([gesendet.slots.length, gemeldet], [0, ['Verordnung nicht zugeordnet']]);
 });
 
 test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler', async () => {

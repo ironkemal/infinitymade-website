@@ -6,7 +6,8 @@
 // jemand auch nur die Notiz aenderte. Diese Tests halten beide Richtungen fest.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setzeRezeptartInMaske, rezeptartAusMaske, waehleVerordnung, zeigeVerordnungenFuerTermin, ladeTerminVerordnungen, resetVerordnungFelder, aktualisiereBindungBeimSpeichern, rxGeschlossen, rendereVeroKarten, veroZaehlerText } from './termin-verordnung.js';
+import { readFileSync } from 'node:fs';
+import { setzeRezeptartInMaske, rezeptartAusMaske, waehleVerordnung, zeigeVerordnungenFuerTermin, ladeTerminVerordnungen, resetVerordnungFelder, aktualisiereBindungBeimSpeichern, rxGeschlossen, rendereVeroKarten, veroZaehlerText, serieOhneVerordnung, vergissVerordnungskarte } from './termin-verordnung.js';
 import { bindeSitzungenAnTermin } from './sitzung-bindung.js';
 import { verordnungDetailHtml } from './verordnung-detail.js';
 
@@ -927,4 +928,185 @@ test('Terminmaske: ein Ersatz Nr. 6 von 5 steht überall nur als „Nr. 6“', a
   sitzungen[5].booking_id = 'b6';
   await waehleVerordnung(rx, sitzungen, { bookingId: 'b6' });
   assert.match(el.bkSessionPickerInfo.textContent, /^Sitzung Nr\. 6(?! von)/);
+});
+
+// ── E6f Punkt 3: Die Serie verliert die Verordnung nie still ────────────────
+
+/** Maske mit Karten, Startfeld samt Ereignissen und Serienfeldern. */
+function setupSerienDom(karten = ['rx-ergo']) {
+  const el = setupWaehleDom();
+  const cards = karten.map(id => ({ dataset: { rxId: id }, style: {}, attr: {}, setAttribute(n, w) { this.attr[n] = w; }, getAttribute(n) { return this.attr[n] ?? null; } }));
+  const feld = (value = '') => {
+    const hoerer = {};
+    return { value, style: {}, dataset: {}, defaultValue: '1', hoerer,
+      addEventListener(art, fn) { (hoerer[art] ||= []).push(fn); },
+      dispatchEvent(ev) { (hoerer[ev.type] || []).forEach(fn => fn(ev)); return true; } };
+  };
+  Object.assign(el, {
+    'bk-id': { value: '' }, bkCustomerId: { value: 'lead-1' }, bkStart: feld('2027-01-03T09:00'),
+    bkAnzahl: feld('1'), bkSeriesToggle: { checked: true }, bkSeriesFields: feld(), bkVeroDeselect: feld(),
+  });
+  el.bkSelectedRxId.dataset = {};
+  document.querySelectorAll = (sel) => (sel === '.bk-vero-card' ? cards : []);
+  document.querySelector = (sel) => cards.find(c => sel === `.bk-vero-card[data-rx-id="${c.dataset.rxId}"]`) || null;
+  window._bkGewaehlteRx = null;
+  window._bkStartTime = null;
+  resetVerordnungFelder();
+  const setzeStart = async (wert) => {
+    el.bkStart.value = wert;
+    el.bkStart.dispatchEvent({ type: 'change' });
+    await new Promise(r => setTimeout(r, 5));
+  };
+  const gewaehlt = () => cards.filter(c => c.attr['aria-pressed'] === 'true').map(c => c.dataset.rxId);
+  return { el, cards, setzeStart, gewaehlt };
+}
+
+const ERGO_RX = { id: 'rx-ergo', status: 'confirmed', therapie_bereich: 'ergo', ausstellungsdatum: '2027-01-04', anzahl_einheiten: 10, heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: 'X4102' };
+const zehnSitzungen = (rxId = 'rx-ergo') => Array.from({ length: 10 }, (_, i) => ({ id: `${rxId}-s${i + 1}`, session_number: i + 1, status: 'planned', booking_id: null, heilmittel_index: 0 }));
+
+test('E6f: Start vor Ausstellungsdatum — Karte sichtbar nicht gewählt, Grund steht da', async () => {
+  const { el, cards, gewaehlt } = setupSerienDom();
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  assert.equal(el.bkSelectedRxId.value, '');
+  assert.deepEqual(gewaehlt(), []);
+  assert.equal(cards[0].style.borderColor, 'var(--border)');
+  assert.match(el.bkSessionPickerInfo.textContent, /vor dem Ausstellungsdatum/);
+  assert.equal(el.bkSessionPickerBlock.hidden, false);
+});
+
+test('E6f: Datum korrigiert — dieselbe Karte ist ohne neuen Klick wieder verbunden, 10 Termine offen', async () => {
+  const { el, setzeStart, gewaehlt } = setupSerienDom();
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  await setzeStart('2027-01-12T09:00');
+  assert.equal(el.bkSelectedRxId.value, 'rx-ergo');
+  assert.deepEqual(gewaehlt(), ['rx-ergo']);
+  assert.equal(el.bkAnzahl.value, '10');
+  assert.equal(window._bkGewaehlteRx?.id, 'rx-ergo');
+  assert.deepEqual(window._pendingRxSession, { sessionId: 'rx-ergo-s1', prescriptionId: 'rx-ergo' });
+  assert.equal(serieOhneVerordnung(el.bkSelectedRxId.value), '');
+});
+
+test('E6f: Start wandert nach der Wahl vor das Ausstellungsdatum und zurück', async () => {
+  const { el, setzeStart, gewaehlt } = setupSerienDom();
+  el.bkStart.value = '2027-01-12T09:00';
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  assert.deepEqual(gewaehlt(), ['rx-ergo']);
+  await setzeStart('2027-01-03T09:00');
+  assert.equal(el.bkSelectedRxId.value, '');
+  assert.deepEqual(gewaehlt(), []);
+  await setzeStart('2027-01-05T09:00');
+  assert.equal(el.bkSelectedRxId.value, 'rx-ergo');
+  assert.deepEqual(gewaehlt(), ['rx-ergo']);
+});
+
+test('E6f: halb getippte Jahreszahl löst nichts aus, bestehender Termin verliert seine VO nicht', async () => {
+  const { el, setzeStart } = setupSerienDom();
+  el.bkStart.value = '2027-01-12T09:00';
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  await setzeStart('0002-01-12T09:00');
+  assert.equal(el.bkSelectedRxId.value, 'rx-ergo');
+  // Bearbeiten: das Leeren des Feldes würde beim Speichern die Bindung lösen.
+  el['bk-id'].value = 'b-1';
+  el.bkStart.value = '2027-01-12T09:00';
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  await setzeStart('2027-01-03T09:00');
+  assert.equal(el.bkSelectedRxId.value, 'rx-ergo');
+});
+
+test('E6f: wieder verbunden wird nur, solange niemand etwas anderes gewählt hat', async () => {
+  const faelle = {
+    abgewaehlt: () => vergissVerordnungskarte(),
+    zurueckgesetzt: () => resetVerordnungFelder(),
+    selbstzahler: (el) => { el.bkIsSelbstzahler.value = '1'; },
+    'anderer Patient': (el) => { el.bkCustomerId.value = 'lead-2'; },
+    'anderer Termin': (el) => { el['bk-id'].value = 'b-9'; },
+  };
+  for (const [was, tue] of Object.entries(faelle)) {
+    const { el, setzeStart, gewaehlt } = setupSerienDom();
+    await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+    tue(el);
+    await setzeStart('2027-01-12T09:00');
+    assert.equal(el.bkSelectedRxId.value, '', was);
+    assert.deepEqual(gewaehlt(), [], was);
+  }
+  const { el, setzeStart } = setupSerienDom(['rx-ergo', 'rx-zwei']);
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  await waehleVerordnung({ ...ERGO_RX, id: 'rx-zwei', ausstellungsdatum: '2027-01-02' }, zehnSitzungen('rx-zwei'), { leadId: 'lead-1' });
+  await setzeStart('2027-01-12T09:00');
+  assert.equal(el.bkSelectedRxId.value, 'rx-zwei');
+});
+
+test('E6f: von Hand gesetzte Terminzahl bleibt beim Wiederverbinden stehen, sonst läuft die normale Wahl', async () => {
+  const { el, setzeStart } = setupSerienDom();
+  let normal = 0;
+  const deps = { leadId: 'lead-1', erneut: (rx, s) => { normal++; return waehleVerordnung(rx, s, deps); } };
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), deps);
+  await setzeStart('2027-01-12T09:00');
+  assert.equal(normal, 1);
+  await setzeStart('2027-01-03T09:00');
+  el.bkAnzahl.value = '4';
+  el.bkAnzahl.dispatchEvent({ type: 'input', isTrusted: true });
+  await setzeStart('2027-01-12T09:00');
+  assert.equal(normal, 1);
+  assert.equal(el.bkSelectedRxId.value, 'rx-ergo');
+  assert.equal(el.bkAnzahl.value, '4');
+});
+
+test('E6f: Serie speichern hält an, wenn die Karte gewählt aussieht, die Zuordnung aber fehlt', async () => {
+  const { el, cards } = setupSerienDom();
+  assert.equal(serieOhneVerordnung(''), '');                       // nichts gewählt: Serie ohne VO bleibt erlaubt
+  el.bkStart.value = '2027-01-12T09:00';
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  assert.equal(serieOhneVerordnung('rx-ergo'), '');
+  assert.match(serieOhneVerordnung(''), /nicht zugeordnet/);
+  assert.match(serieOhneVerordnung('rx-fremd'), /nicht zugeordnet/);
+  // Noch vor dem Ausstellungsdatum: Grund und Ausweg statt zehn Terminen ohne Verordnung.
+  el.bkStart.value = '2027-01-03T09:00';
+  await waehleVerordnung(ERGO_RX, zehnSitzungen(), { leadId: 'lead-1' });
+  assert.match(serieOhneVerordnung(''), /Ausstellungsdatum.*Abwählen/s);
+  vergissVerordnungskarte();
+  assert.equal(serieOhneVerordnung(''), '');
+  assert.equal(cards[0].attr['aria-pressed'], 'false');
+});
+
+test('E6f: genau eine offene, passende Verordnung ist beim neuen Termin vorausgewählt', async () => {
+  const lauf = async (rxs, { bkId = '', params = {} } = {}) => {
+    const { el } = setupSerienDom();
+    el['bk-id'].value = bkId;
+    const gewaehlt = [];
+    await zeigeVerordnungenFuerTermin(erstelleSbMock({ rxs }), { leadId: 'lead-1', bookingId: null, bekannteVerordnungId: null, ...params }, {
+      veroSection: { hidden: true }, rendereVeroKarten: () => {}, ladeEntwuerfe: async () => [], onSelect: (rx) => { gewaehlt.push(rx.id); },
+    });
+    return gewaehlt;
+  };
+  const offen = { ...ERGO_RX, prescription_sessions: zehnSitzungen() };
+  const voll = { ...ERGO_RX, id: 'rx-voll', prescription_sessions: zehnSitzungen('rx-voll').map((s, i) => ({ ...s, booking_id: `b${i}` })) };
+  assert.deepEqual(await lauf([offen]), ['rx-ergo']);
+  assert.deepEqual(await lauf([voll, offen]), ['rx-ergo'], 'ausgeschöpfte VO zählt nicht als passend');
+  assert.deepEqual(await lauf([{ ...ERGO_RX, prescription_sessions: [] }]), ['rx-ergo'], 'Sitzungszeilen entstehen erst bei der Wahl');
+  assert.deepEqual(await lauf([offen, { ...offen, id: 'rx-zwei' }]), [], 'zwei offene: die Praxis entscheidet');
+  assert.deepEqual(await lauf([voll]), []);
+  assert.deepEqual(await lauf([{ ...offen, status: 'parsed' }]), []);
+  assert.deepEqual(await lauf([{ ...offen, status: 'billed' }]), []);
+  assert.deepEqual(await lauf([offen], { bkId: 'b-1' }), [], 'bestehender Termin wird nicht nebenbei gebunden');
+  assert.deepEqual(await lauf([offen], { params: { bookingId: 'b-1' } }), []);
+});
+
+test('E6f: Patient während des Ladens gewechselt — die alte Verordnung wird nicht vorausgewählt', async () => {
+  const { el } = setupSerienDom();
+  let gewaehlt = 0;
+  await zeigeVerordnungenFuerTermin(erstelleSbMock({ rxs: [{ ...ERGO_RX, prescription_sessions: zehnSitzungen() }] }), { leadId: 'lead-1', bekannteVerordnungId: null }, {
+    veroSection: { hidden: true }, rendereVeroKarten: () => { el.bkCustomerId.value = 'lead-2'; }, ladeEntwuerfe: async () => [], onSelect: () => { gewaehlt++; },
+  });
+  assert.equal(gewaehlt, 0);
+});
+
+test('E6f: dashboard.js hält die Serie vor dem Anlegen an und reicht den Wiederweg durch', () => {
+  const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const serie = d.slice(d.indexOf('if (isSeries) {'), d.indexOf("/booking/batch-create-explicit"));
+  assert.match(serie, /serieOhneVerordnung\(rxId\)/);
+  assert.match(d, /erneut: selectVerordnung/);
+  // Selbstzahler und „✕ Abwählen“ vergessen die wartende Karte.
+  const maske = d.slice(d.indexOf('async function prefillBookingModal'), d.indexOf('// Die Datumsrechnung steht seit dem 16.09.2026'));
+  assert.equal(maske.match(/vergissVerordnungskarte\(\)/g)?.length, 3);
 });

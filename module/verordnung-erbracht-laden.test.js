@@ -64,3 +64,19 @@ test('M-24 (#419): erledigte Sitzung ohne done_at (Fallback created_at) & Teilfe
   const karte = await ladeErsteErbrachteEinheiten(teilKaputt, [{ id: 'RX-1', ausstellungsdatum: '2026-11-30', therapie_bereich: 'physio' }]);
   assert.equal(karte.get('RX-1'), '2026-12-02');
 });
+
+test('E6f: Ergo und Logo zählen nur `done` mit `done_at`, wie Prüfung und Maske', async () => {
+  const zeilen = [
+    { prescription_id: 'RX-E', status: 'done', done_at: null, created_at: '2026-11-04T08:00:00Z' },
+    { prescription_id: 'RX-E', status: 'completed', done_at: '2026-11-05T08:00:00Z' },
+    { prescription_id: 'RX-E', status: 'done', done_at: '2026-11-10T22:30:00Z' },
+    { prescription_id: 'RX-L', status: 'done', done_at: null, created_at: '2026-11-04T08:00:00Z' },
+  ];
+  const sb = createClient('https://test.invalid', 'k', { auth: { persistSession: false }, global: {
+    fetch: async (/** @type {any} */ url) => new Response(JSON.stringify(new URL(url).pathname.endsWith('prescription_sessions') ? zeilen : []), { headers: { 'Content-Type': 'application/json' } }) } });
+  const karte = await ladeErsteErbrachteEinheiten(sb, [
+    { id: 'RX-E', ausstellungsdatum: '2026-11-03', therapie_bereich: 'ergo' },
+    { id: 'RX-L', ausstellungsdatum: '2026-11-03', therapie_bereich: 'stimme' },
+  ]);
+  assert.deepEqual([...karte], [['RX-E', '2026-11-10']]);
+});

@@ -13,12 +13,13 @@ import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
 import { validateRezept } from '../ai/validators/validate.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn } from './behandlungsbeginn.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const ROUTEN = { post: '/api/rezept/confirm', patch: '/api/rezept/:id' };
 
-/** @param {'post'|'patch'} method @param {Record<string, any>} rezept @param {{ geburtsdatum?: string | null, proceed?: boolean, validator?: (input: any) => any }} [opts] */
-async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed = false, validator = validateRezept } = {}) {
+/** @param {'post'|'patch'} method @param {Record<string, any>} rezept @param {{ geburtsdatum?: string | null, proceed?: boolean, validator?: (input: any) => any, sitzungen?: any[], sitzungsFehler?: string, bestehend?: Record<string, any>, ausstellungsdatum?: string, erwartet?: number }} [opts] */
+async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed = false, validator = validateRezept, sitzungen = [], sitzungsFehler = '', bestehend = {}, ausstellungsdatum = '2026-11-02', erwartet = 200 } = {}) {
   /** @type {Record<string, any>[]} */
   const geschrieben = [];
   /** @type {Record<string, any> | null} */
@@ -35,7 +36,8 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
         let data = { id: 'synthetic' };
         /** @type {any} */
         let antwort = data;
-        if (table === 'prescriptions' && operation === 'select') antwort = { id: 'synthetic', owner_id: 'tenant', status: 'parsed' };
+        if (table === 'prescriptions' && operation === 'select') antwort = { id: 'synthetic', owner_id: 'tenant', status: 'parsed', ...bestehend };
+        else if (table === 'prescription_sessions') return Promise.resolve({ data: sitzungsFehler ? null : sitzungen, error: sitzungsFehler ? { message: sitzungsFehler } : null }).then(ok, nein);
         else if (table === 'prescriptions' && operation === 'update') antwort = [data];
         return Promise.resolve({ data: antwort, error: null }).then(ok, nein);
       },
@@ -46,10 +48,10 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, validateRezept: validator,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, abgeleiteterBeginn, ohneAbgeleitetenBeginn, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
-    console: { error: (/** @type {unknown[]} */ ...a) => assert.fail(String(a[1] ?? a[0])) },
+    console: { error: (/** @type {unknown[]} */ ...a) => { if (erwartet === 200) assert.fail(String(a[1] ?? a[0])); } },
     requireAuthAI: () => {},
   };
   /** @type {any} */
@@ -64,11 +66,11 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
   await handler({ auth: { tenantId: 'tenant', userId: 'user' }, params: { id: 'synthetic' }, body: {
     patient_neu: true, proceed_anyway: proceed, parsed: {
       patient: { first_name: 'Synthetic', last_name: 'Fixture', geburtsdatum },
-      arzt: { ausstellungsdatum: '2026-11-02' },
+      arzt: { ausstellungsdatum },
       rezept: { therapiebereich: 'physiotherapy', heilmittel: 'KG', anzahl_einheiten: 6, diagnosegruppe: 'WS',
         icd10: 'M54.5', behandlungsbeginn: '2026-11-05', ...rezept },
     } } }, res);
-  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.statusCode, erwartet, JSON.stringify(res.body));
   return { res: res.body, zeile: geschrieben[0], protokoll };
 }
 
@@ -164,3 +166,69 @@ for (const method of /** @type {const} */ (['post', 'patch'])) {
     assert.doesNotMatch(JSON.stringify(protokoll), /Sentinel/);
   });
 }
+
+// ── E6f: Behandlungsbeginn bei Ergo/Logo aus den erbrachten Sitzungen ─────────
+
+const ERGO = { therapiebereich: 'ergo', heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: '54102', icd10: 'M54.5', diagnosegruppe: 'SB1',
+  anzahl_einheiten: 10, frequenz: '1x pro Woche', behandlungsbeginn: null };
+const erbracht = (/** @type {string} */ done_at) => [{ status: 'done', done_at }];
+const klaerung = (/** @type {any} */ res) => res.validation.warnings.filter((/** @type {any} */ w) => w.art === 'klaerung').map((/** @type {any} */ w) => w.code);
+const ERGO_OPTS = { geburtsdatum: ALT_60, ausstellungsdatum: '2026-01-04', bestehend: { therapie_bereich: 'ergo' } };
+
+test('PATCH Ergo: 2026 begonnen → 10 € Pauschale; der Tag wird weder gespeichert noch protokolliert', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-10T09:00:00Z') });
+  const { res, zeile, protokoll } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: erbracht('2026-01-12T09:00:00Z') });
+  assert.equal(res.status, 'confirmed', JSON.stringify(res.validation));
+  assert.equal(zeile.computed.zuzahlung_eur_per_blatt, 10);
+  assert.equal(zeile.behandlungsbeginn, null);
+  assert.ok(protokoll);
+  assert.equal(protokoll.input_snapshot.behandlungsbeginn, null);
+});
+test('PATCH Ergo: erste Sitzung an Tag 29 bleibt Klärung, letzter zulässiger Tag nicht', async () => {
+  const spaet = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: erbracht('2026-02-02T09:00:00Z') });
+  assert.deepEqual([spaet.res.status, klaerung(spaet.res)], ['parsed', ['START_AFTER_DEADLINE']]);
+  assert.equal(spaet.zeile.behandlungsbeginn, null);
+  assert.ok(spaet.protokoll);
+  assert.doesNotMatch(JSON.stringify(spaet.protokoll), /2026-02-02/);
+  assert.doesNotMatch(JSON.stringify(spaet.zeile), /2026-02-02/);
+  assert.equal(spaet.protokoll.result.warnings[0].code, 'START_AFTER_DEADLINE');
+  assert.equal(spaet.protokoll.result.warnings[0].latest_allowed, '2026-02-01');
+  assert.match(spaet.protokoll.result.warnings[0].msg, /^Behandlungsbeginn liegt nach /);
+  const rechtzeitig = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: erbracht('2026-02-01T22:30:00Z') });
+  assert.equal(rechtzeitig.res.status, 'confirmed');
+});
+test('PATCH Logo und Entlassmanagement: abgeleiteter Tag nicht im Prüfprotokoll; Altsystem bleibt erhalten', async () => {
+  const LOGO = { ...R13, anzahl_einheiten: 10, behandlungsbeginn: null };
+  const logo = await speichere('patch', LOGO, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'stimme' }, sitzungen: erbracht('2026-02-02T09:00:00Z') });
+  assert.deepEqual(klaerung(logo.res), ['START_AFTER_DEADLINE']);
+  assert.doesNotMatch(JSON.stringify(logo.protokoll), /2026-02-02/);
+  assert.doesNotMatch(JSON.stringify(logo.zeile), /2026-02-02/);
+  assert.match(logo.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /^Behandlungsbeginn liegt nach /);
+
+  const entlass = await speichere('patch', { ...ERGO, entlassmanagement: true, entlassungsdatum: '2026-01-04' }, { ...ERGO_OPTS, sitzungen: erbracht('2026-01-12T09:00:00Z') });
+  assert.deepEqual(klaerung(entlass.res), ['START_AFTER_DEADLINE']);
+  assert.doesNotMatch(JSON.stringify(entlass.protokoll), /2026-01-12/);
+  assert.doesNotMatch(JSON.stringify(entlass.zeile), /2026-01-12/);
+  assert.match(entlass.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /^Behandlungsbeginn liegt nach /);
+
+  const altsystem = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-02-02', hinweise: 'Aus Altsystem übernommen' } });
+  assert.deepEqual(klaerung(altsystem.res), ['START_AFTER_DEADLINE']);
+  assert.match(altsystem.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /2026-02-02/);
+});
+test('PATCH Logo wie Ergo; Physio liest keine Sitzungen', async () => {
+  const LOGO = { ...R13, anzahl_einheiten: 10, behandlungsbeginn: null };
+  const logo = await speichere('patch', LOGO, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'stimme' }, sitzungen: erbracht('2026-02-02T09:00:00Z') });
+  assert.deepEqual(klaerung(logo.res), ['START_AFTER_DEADLINE']);
+  const physio = await speichere('patch', { behandlungsbeginn: null }, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'physio' }, sitzungen: erbracht('2026-02-02T09:00:00Z') });
+  assert.deepEqual(klaerung(physio.res), []);
+});
+test('PATCH Ergo: Altsystem-Beginn gilt für die Prüfung und bleibt an der Verordnung stehen', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-10T09:00:00Z') });
+  const { zeile } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-01-08', hinweise: 'Aus Altsystem übernommen' } });
+  assert.equal(zeile.computed.zuzahlung_eur_per_blatt, 10);
+  assert.equal('behandlungsbeginn' in zeile, false);
+});
+test('PATCH Ergo: Sitzungen nicht ladbar → 500, nichts gespeichert', async () => {
+  const { zeile } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungsFehler: 'timeout', erwartet: 500 });
+  assert.equal(zeile, undefined);
+});

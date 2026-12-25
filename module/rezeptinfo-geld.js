@@ -62,7 +62,7 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261222h1';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261222h1';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
@@ -514,7 +514,8 @@ export function rendereGeldzeile(el, { rx, stand, lead, aufEuro }) {
  * @param {object} args.booking
  * @param {number} args.erbracht      Sitzungen im Status `done`
  * @param {object} args.deps          alles aus dashboard.js — siehe unten
- * @returns {{ patientGesetzt: (lead:object) => void }}
+ * @returns {{ patientGesetzt: (lead:object) => void, beiStand: (fn:(stand:any, lead:any) => void) => void }}
+ *   `beiStand` meldet jeden gezeichneten Stand, damit eine zweite Anzeige (gelbe Zeile) nie etwas anderes sagt.
  */
 export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   const {
@@ -530,11 +531,16 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   const daten = { position: null };
   const ladePodoPositionen = tagesweiseGeteilt(ladePodo);
 
+  // Das Element steht fest im HTML. Ohne diese Marke schriebe die späte Antwort der vorigen Verordnung ins neue Panel.
+  const lauf = {};
+  if (el) laufendeGeldzeile.set(el, lauf);
+  /** @type {any} */ let stand = null;
+  /** @type {((stand:any, lead:any) => void) | null} */ let melde = null;
   const zeichne = () => {
-    if (!el || !el.isConnected) return;
-    let stand;
+    if (!el || !el.isConnected || laufendeGeldzeile.get(el) !== lauf) return;
     ({ stand, standGkv, standPrivat } = bildeGeldstand({ rx, erbracht, lead, sector, katalog, daten }));
     rendereGeldzeile(el, { rx, stand, lead, aufEuro });
+    melde?.(stand, lead);
   };
 
   async function aufEuro(aktion, stand) {
@@ -589,7 +595,27 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
     zeichne();
   })().catch(e => console.error('[verdrahteGeldzeile]', e));
 
-  return { patientGesetzt: (l) => { lead = l; zeichne(); } };
+  return {
+    patientGesetzt: (l) => { lead = l; zeichne(); },
+    beiStand: (fn) => { melde = fn; if (stand && laufendeGeldzeile.get(el) === lauf) fn(stand, lead); },
+  };
+}
+
+/** Welche Verordnung die Geldzeile gerade zeigt (je Element die zuletzt verdrahtete). */
+const laufendeGeldzeile = new WeakMap();
+
+/**
+ * Was die gelbe Zeile „Zuzahlung offen · Kassieren“ unter der Geldzeile zeigt, aus demselben Stand.
+ * Vorher las sie nur das Kennzeichen der Verordnung: beim Kind unter 18 stand oben „befreit“, unten „offen“.
+ * Teilweise befreit (18. Geburtstag in der Serie) heißt `stand.befreit === false` und bleibt kassierbar.
+ * Schon kassiert: weiter das Kennzeichen, damit „Rückgängig“ für die Erstattung erreichbar bleibt.
+ * @param {{rx:any, stand:any, lead?:any, heute?:string|null}} o
+ */
+export function warnzeileStand({ rx, stand, lead = null, heute = kalendertag(new Date()) }) {
+  const kennzeichen = !!rx?.zuzahlung_befreit, bezahlt = !!rx?.zuzahlung_kassiert_am;
+  const heuteFrei = kennzeichen && befreitAm(rx)(heute);
+  const befreit = bezahlt ? heuteFrei : !!(stand?.befreit ?? kennzeichen) && (heuteFrei || !kennzeichen);
+  return { befreit, bezahlt, nurAusstellungFrei: kennzeichen && !befreit, ohneZuzahlung: !bezahlt && zahlerTyp(lead, rx) === 'privat' };
 }
 
 /**

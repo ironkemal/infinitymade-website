@@ -252,7 +252,7 @@ async function terminkarte({ breite, theme, rolle, istBehandler = false }) {
   const name = `${breite}-${theme}-9-terminkarte-${wer}`;
   const app = await seite({ breite, theme, rolle, istBehandler }); const { page } = app;
   await wechsle(page, 'calendar');
-  await page.locator('.cal-view-btn[data-view="day"]').click();
+  if (!await page.locator('.px-kal').isVisible()) await page.locator('.cal-view-btn[data-view="day"]').click();   // Telefon öffnet den Tag selbst
   await ruhe(page, 400);
   assert.doesNotMatch(await page.locator('#panel-calendar').innerHTML(), /Sturzgefahr|Schluckstörung|Hinweis beachten|GEHEIMTEXT/, 'Kalender ohne Warnzeichen');
   await page.locator('#dvColsWrap .dv-booking-block').filter({ hasText: 'Hans' }).first().click();

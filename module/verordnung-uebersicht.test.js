@@ -477,5 +477,6 @@ test('C2 Listenabfrage lädt alle Prüffelder des Mappers (beide Töpfe)', async
     for (const feld of ['diagnose_freitext', 'ergaenzendes_heilmittel', 'ergaenzend_einheiten']) {
       assert.ok(new RegExp(`(^|[ ,])${feld}([ ,]|$)`).test(s), `${feld} fehlt in: ${s.slice(0, 60)}…`);
     }
+    if (/is_blanko/.test(s)) assert.match(s, /[ ,]is_lhb_bvb[ ,]/);
   }
 });
