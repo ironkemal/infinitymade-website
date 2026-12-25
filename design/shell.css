@@ -475,7 +475,7 @@
     font-size: 12px;
     line-height: 1;
   }
-  [data-design="neu"][data-px-shell="v2"] .px-suche:focus-within .px-suche-taste { display: none; }
+  [data-design="neu"][data-px-shell="v2"] .px-suche:focus-within .px-suche-taste { visibility: hidden; } /* Platz bleibt, das Feld springt nicht */
 
   [data-design="neu"][data-px-shell="v2"] .px-suche .patient-search-list {
     top: calc(100% + 6px);

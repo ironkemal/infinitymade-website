@@ -264,5 +264,5 @@
   [data-design="neu"] #weekViewGrid .wv-booking-block { padding-block: 1px; line-height: 1; }
   [data-design="neu"] #dayViewGrid .kb-zeile1 .kb-leistung { line-height: 14px; } /* gleiche Ursache im Tag */
   [data-design="neu"] #weekViewGrid .wv-booking-name { flex: none; line-height: 14px; }
-  [data-design="neu"] #weekViewGrid .wv-booking-meta { flex: none; margin-top: 0; line-height: 12px; }
+  [data-design="neu"] #weekViewGrid .wv-booking-meta { flex: none; margin-top: 0; font-size: 11px; line-height: 12px; }
 }

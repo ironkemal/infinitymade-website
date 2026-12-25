@@ -483,3 +483,7 @@
   [data-design="neu"] .pk-block--wert { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; }
   [data-design="neu"] .pk-block--wert h3 { margin: 0; }
 }
+/* Pflichtstern: 3,76:1 im hellen Design, nötig sind 4,5:1. */
+@media screen {
+  [data-design="neu"] .form-label .req { color: var(--danger); }
+}
