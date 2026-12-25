@@ -1,4 +1,4 @@
-/** V7.02p: Akte → vorhandene Doku-Formulare (Anamnese, Notiz, Fußbefund) mit richtigem Patienten.
+/** Akte → „+ Hinzufügen“: ein Menü, jede Maske öffnet mit dem richtigen Patienten (vorher V7.02p: Einzelknöpfe).
  *  Synthetische App ohne Login (redesign-harness). Hart: Exit 1 bei Abweichung. Eine JSON-Zeile. */
 import assert from 'node:assert/strict';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, fixtureLog } from '../redesign-harness.mjs';
@@ -12,79 +12,51 @@ const akteOeffnen = async (page) => {
   await page.locator('#patDetail [data-ga-akt="akte"]').click();
   await page.waitForSelector('#patientDetailModal:not([hidden])', { timeout: 8000 }); await ruhe(page, 900);
 };
-const knopf = (page, panel) => page.locator(`#${panel} .px-akte-aktionen button`);
+const menueAuf = async (page) => { await page.locator('.pd-hinzu').click(); await ruhe(page, 150); };
+const texte = (page) => page.locator('.pd-hinzu-eintrag').allTextContents();
+const PODO = ['Termin', 'Verordnung', 'Fußbefund', 'Anamnese', 'Notiz', 'Dokument hochladen', 'Überweisung fotografieren', 'Einwilligung einholen', 'Rechnung schreiben'];
 const erg = {};
 try {
-  const n = await oeffne('neu'); const { page } = n;
-  await akteOeffnen(page);
-  const zahl = await page.locator('#patientDetailModal .px-akte-aktionen button').count();
-  assert.equal(zahl, 3, `Inhaberin/Podologie: 3 Knöpfe (${zahl})`); erg.knoepfe = zahl;
-  assert.equal(await page.locator('#patientDetailModal .px-akte-aktionen').count(), 3, 'drei Zeilen');
-  const texte = await page.locator('#patientDetailModal .px-akte-aktionen button').allTextContents();
-  assert.deepEqual(texte.sort(), ['Anamnese bearbeiten', 'Fußbefund erfassen', 'Notiz schreiben']);
-  const name = (await page.locator('#pdModalTitle').innerText()).trim();
-  const leadId = await page.locator('#panel-kunden .lead-row').first().getAttribute('data-lead-id');
-  assert.ok(leadId, 'Testpatient hat eine ID');
-  const schreibVor = (await fixtureLog(page)).writes.length;
-  const klick = async (panel) => {
-    if (await page.locator('#patientDetailModal .modal-close').isVisible()) await page.locator('#patientDetailModal .modal-close').click();
-    await ruhe(page, 300);
+  for (const design of ['neu', 'alt']) {
+    const n = await oeffne(design); const { page } = n;
     await akteOeffnen(page);
-    await page.locator(`#${panel} .px-akte-aktionen button`).evaluate(b => b.click()); await ruhe(page, 1200);
-  };
-  // Anamnese
-  await klick('pdPanelAnamnese');
-  assert.equal(await page.locator('#patientDetailModal:not([hidden])').count(), 0, 'Anamnese: Akte geschlossen');
-  erg.anamnese = await page.evaluate(() => ({ panel: document.querySelector('.panel.active')?.id, sichtbarerDialog: [...document.querySelectorAll('.modal-overlay,.modal')].filter(m => !m.hidden && getComputedStyle(m).display !== 'none' && m.offsetParent !== null).map(m => m.id).filter(Boolean) }));
-  assert.equal(erg.anamnese.panel, 'panel-anamnese', 'Anamnese-Panel aktiv');
-  const anamneseSuche = page.locator('#anamPatientSuche');
-  await anamneseSuche.waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#anamPatientSelect').inputValue(), leadId, 'Anamnese: Patienten-ID stimmt mit der Akte überein');
-  const [angezeigterName] = (await anamneseSuche.inputValue()).split(' · ');
-  assert.equal(angezeigterName, name, 'Anamnese: Suchfeld zeigt den vollständigen Namen aus der Akte');
-  // Notiz
-  await klick('pdPanelNotes');
-  assert.equal(await page.evaluate(() => document.getElementById('panel-notizen')?.classList.contains('active')), true, 'Notizen-Panel aktiv');
-  await ruhe(page, 800);
-  const notizId = await page.evaluate(() => document.getElementById('notesPatient')?.value || '');
-  const notizText = await page.evaluate(() => document.getElementById('notesPatientInput')?.value || '');
-  assert.equal(notizId, leadId, `Notizen: Vorwahl = Patient (${notizText})`);
-  // Fußbefund
-  await klick('pdPanelFussbefund');
-  assert.equal(await page.locator('#patientDetailModal:not([hidden])').count(), 0, 'Fußbefund: Akte geschlossen');
-  assert.equal(await page.evaluate(() => document.getElementById('panel-fussstatus')?.classList.contains('active')), true, 'Fußbefund-Panel aktiv');
-  const fb = await page.evaluate(() => document.getElementById('panel-fussstatus').innerText + [...document.querySelectorAll('#panel-fussstatus input,#panel-fussstatus select')].map(e => e.value + (e.selectedOptions?.[0]?.text || '')).join(' '));
-  erg.fussbefundPanel = fb.slice(0, 80).replace(/\s+/g, ' ');
-  assert.equal(await page.evaluate(() => document.getElementById('fbpPatient')?.value || ''), leadId, `Fußbefund: Vorwahl = Patient ${name}`);
-  const schreibNach = (await fixtureLog(page)).writes.length;
-  assert.equal(schreibNach, schreibVor, `0 Schreibzugriffe durch Öffnen (${schreibVor} → ${schreibNach})`);
-  assert.deepEqual(n.protokoll.seitenfehler, [], 'neu: keine Seitenfehler');
-  await n.kontext.close();
-
-  // Mitarbeiterin ohne Recht anamnese: kein Anamnese-/Fußbefund-/Notiz-Knopf
+    const leadId = await page.locator('#panel-kunden .lead-row').first().getAttribute('data-lead-id');
+    assert.ok(leadId, 'Testpatient hat eine ID');
+    await menueAuf(page);
+    assert.deepEqual(await texte(page), PODO, `${design}: Einträge`);
+    const kasten = await page.locator('#pdHinzuMenue').evaluate((m) => { const r = m.getBoundingClientRect(); const e = m.lastElementChild; e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(); return { innen: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, oben: e.contains(document.elementFromPoint(q.left + 20, q.top + 20)) }; });
+    assert.deepEqual(kasten, { innen: true, oben: true }, `${design}: Menü ganz sichtbar und oben`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#pdHinzuMenue').isVisible(), false, 'Escape schließt das Menü');
+    assert.equal(await page.locator('#patientDetailModal').isVisible(), true, 'Escape lässt die Akte offen');
+    const schreibVor = (await fixtureLog(page)).writes.length;
+    const waehle = async (art) => {
+      if (!(await page.locator('#patientDetailModal').isVisible())) await akteOeffnen(page);
+      await menueAuf(page); await page.locator(`.pd-hinzu-eintrag[data-art="${art}"]`).click(); await ruhe(page, 1200);
+    };
+    const panel = () => page.evaluate(() => document.querySelector('.panel.active')?.id);
+    const wert = (id) => page.evaluate((i) => document.getElementById(i)?.value || '', id);
+    await waehle('dokument');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'pdDokKategorie', 'Dokument: Fokus in der Kategorie');
+    const wahl = page.waitForEvent('filechooser'); await waehle('ueberweisung'); await wahl;
+    await waehle('anamnese'); assert.equal(await panel(), 'panel-anamnese'); assert.equal(await wert('anamPatientSelect'), leadId, 'Anamnese: Patient');
+    await waehle('notizen'); assert.equal(await panel(), 'panel-notizen'); assert.equal(await wert('notesPatient'), leadId, 'Notiz: Patient');
+    await waehle('fussbefund'); assert.equal(await panel(), 'panel-fussstatus'); assert.equal(await wert('fbpPatient'), leadId, 'Fußbefund: Patient');
+    await waehle('rechnung'); assert.equal(await panel(), 'panel-rechnungen'); assert.equal(await wert('invPatientSelect'), leadId, 'Rechnung: Patient');
+    await waehle('termin'); assert.equal(await page.locator('#patientDetailModal').isVisible(), false, 'Termin: Akte geschlossen');
+    erg[design] = await page.evaluate(() => [...document.querySelectorAll('.modal-overlay')].filter((m) => !m.hidden).map((m) => m.id));
+    assert.ok(erg[design].length, 'Termin: Maske offen');
+    { const w = (await fixtureLog(page)).writes.slice(schreibVor).filter((x) => x.tabelle !== 'services'); assert.equal(w.length, 0, /* services: Startkatalog beim ersten Öffnen des Rechnungseditors, wie bei „Neue Rechnung“ */ 'Öffnen schreibt nichts: ' + JSON.stringify(w).slice(0, 400)); }
+    assert.deepEqual(n.protokoll.seitenfehler, [], `${design}: keine Seitenfehler`); await n.kontext.close();
+  }
   const m = await oeffne('neu', { rolle: 'employee', fixtureAnpassen: ohneAnamnese });
-  await akteOeffnen(m.page);
-  assert.equal(await m.page.locator('#patientDetailModal .px-akte-aktionen').count(), 0, 'Mitarbeiterin ohne anamnese: keine Aktionen');
+  await akteOeffnen(m.page); await menueAuf(m.page);
+  for (const t of ['Anamnese', 'Fußbefund', 'Notiz', 'Rechnung schreiben']) assert.ok(!(await texte(m.page)).includes(t), `ohne Recht kein „${t}“`);
   assert.deepEqual(m.protokoll.seitenfehler, [], 'employee ohne Recht: keine Seitenfehler'); await m.kontext.close();
-  // Mitarbeiterin mit Recht: Anamnese + Fußbefund, kein Notiz-Knopf
-  const e = await oeffne('neu', { rolle: 'employee' });
-  await akteOeffnen(e.page);
-  assert.equal(await knopf(e.page, 'pdPanelNotes').count(), 0, 'Mitarbeiterin: kein Notiz-Knopf');
-  assert.equal(await knopf(e.page, 'pdPanelAnamnese').count(), 1, 'Mitarbeiterin: Anamnese-Knopf');
-  assert.equal(await knopf(e.page, 'pdPanelFussbefund').count(), 1, 'Mitarbeiterin: Fußbefund-Knopf');
-  // Wechsel auf Alt bei offener Akte: Knöpfe verschwinden sofort (Lead-Nachtrag)
-  await e.page.evaluate(() => document.documentElement.removeAttribute('data-design')); await ruhe(e.page, 200);
-  assert.equal(await e.page.locator('.px-akte-aktionen').count(), 0, 'neu→alt bei offener Akte: keine Zeilen mehr');
-  assert.deepEqual(e.protokoll.seitenfehler, [], 'employee: keine Seitenfehler'); await e.kontext.close();
-  // alt
-  const a = await oeffne('alt'); await akteOeffnen(a.page);
-  assert.equal(await a.page.locator('.px-akte-aktionen').count(), 0, 'alt: keine Zeilen');
-  assert.deepEqual(a.protokoll.seitenfehler, [], 'alt: keine Seitenfehler'); await a.kontext.close();
-  // 390 px
-  const h = await oeffne('neu', { breite: 390 }); await akteOeffnen(h.page);
-  assert.equal(await h.page.locator('.px-akte-aktionen button').count(), 3, '390: 3 Knöpfe');
-  const ueber = await h.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(ueber <= 0, `390 px ohne Überlauf (${ueber})`);
+  const h = await oeffne('neu', { breite: 390 }); await akteOeffnen(h.page); await menueAuf(h.page);
+  const mobil = await h.page.evaluate(() => { const r = document.getElementById('pdHinzuMenue').getBoundingClientRect(); return { ueber: document.documentElement.scrollWidth - document.documentElement.clientWidth, links: r.left, rechts: innerWidth - r.right, unten: innerHeight - r.bottom, hoehe: document.querySelector('.pd-hinzu').getBoundingClientRect().height }; });
+  assert.ok(mobil.ueber <= 0 && mobil.links >= 0 && mobil.rechts >= 0 && mobil.unten >= 0 && mobil.hoehe >= 44, `390 px: ${JSON.stringify(mobil)}`);
+  if (process.env.BILD) await h.page.screenshot({ path: process.env.BILD });
   assert.deepEqual(h.protokoll.seitenfehler, [], 'mobil: keine Seitenfehler'); await h.kontext.close();
   console.log(JSON.stringify({ ok: true, ...erg }));
 } catch (err) {

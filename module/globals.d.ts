@@ -12,6 +12,7 @@ declare module '*?v=*';
 declare module './praxura-app-bruecke.js?v=*';
 declare module './qr-svg.js?v=*';
 declare module './heilmittel-kuerzel.js?v=*';
+declare module './kopf-menue.js?v=*';
 declare module './datum.js?v=*';
 declare module './extern-betrieb.js?v=*';
 declare module './geld.js?v=*';

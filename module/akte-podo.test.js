@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { akteReiterPlan, setzeAkteReiter, verdrahteAkteKopf, PODO_AKTE_REITER, PODO_PANEL_UMZUG } from './akte-podo.js';
+import { akteReiterPlan, setzeAkteReiter, erstelleAkteOeffner, PODO_AKTE_REITER, PODO_PANEL_UMZUG } from './akte-podo.js';
 
 const sichtbarListe = (p) => Object.keys(p.sichtbar).filter(k => p.sichtbar[k]);
 
@@ -61,7 +61,6 @@ test('setzeAkteReiter Podologie: Reiter, Umzug der Panels (ids bleiben), Abschni
   assert.equal(d.byId.pdVerlaufNotizenBox.hidden, false);
   assert.equal(d.byId.pdRezLoading.hidden, true);
   assert.equal(d.byId.pdRezLeer.hidden, false);
-  assert.equal(d.byId.pdKopfAktionen.hidden, false);
   // idempotent: zweiter Aufruf verschiebt nichts doppelt
   setzeAkteReiter({ isPhysio: true, isPodo: true }, d);
   assert.equal(d.byId.pdDokMailHost.children.length, 1);
@@ -69,47 +68,47 @@ test('setzeAkteReiter Podologie: Reiter, Umzug der Panels (ids bleiben), Abschni
 
 test('setzeAkteReiter Physio: nichts wird verschoben, Kopf-Knöpfe bleiben zu', () => {
   const d = fakeDoc(IDS, ALLE);
-  d.byId.pdKopfAktionen.hidden = true; d.byId.pdVerlaufNotizenBox.hidden = true; d.byId.pdRezLoading.hidden = false;
+  d.byId.pdVerlaufNotizenBox.hidden = true; d.byId.pdRezLoading.hidden = false;
   setzeAkteReiter({ isPhysio: true, isPodo: false }, d);
   assert.equal(d.tabEl.rezepte.style.display, '');
   assert.equal(d.tabEl.rezepte.textContent, 'Rezepte');
   assert.equal(d.tabEl.fussbefund.style.display, 'none');
   assert.equal(d.tabEl.dokumente.style.display, '');
   assert.equal(d.byId.pdPanelNotes.parentElement, null);
-  assert.equal(d.byId.pdKopfAktionen.hidden, true);
   assert.equal(d.byId.pdVerlaufNotizenBox.hidden, true);
   assert.equal(d.byId.pdRezLoading.hidden, false);
 });
 
-test('Kopf-Knöpfe: „+ Termin" schliesst die Akte, öffnet die Maske leer und setzt den Patienten; „+ Verordnung" öffnet die Wahl', async () => {
-  const d = fakeDoc(['pdKopfTerminBtn', 'pdKopfVerordnungBtn'], []);
+function oeffnerFixture() {
   const log = [];
+  const merke = (name) => (id) => { log.push(name + ':' + id); };
+  return { log, deps: { closeModal: merke('close'), prefillBookingModal: async (s) => { log.push('prefill:' + s); }, oeffneAnlegenWahl: merke('wahl'),
+    rechnung: merke('rechnung'), anamnese: merke('anamnese'), fussbefund: merke('fussbefund'), notizen: merke('notizen') } };
+}
+
+test('Akte-Öffner: Termin schliesst die Akte, öffnet die Maske leer und setzt den Patienten', async () => {
+  const { log, deps } = oeffnerFixture();
   globalThis._bkApplyLead = (id) => log.push('apply:' + id);
-  verdrahteAkteKopf({
-    leadId: () => 'L1', closeModal: (m) => log.push('close:' + m),
-    prefillBookingModal: async (s) => { log.push('prefill:' + s); },
-    oeffneAnlegenWahl: (id) => log.push('wahl:' + id),
-  }, d);
-  await d.byId.pdKopfTerminBtn._l.click();
-  d.byId.pdKopfVerordnungBtn._l.click();
+  await erstelleAkteOeffner(deps, fakeDoc([], []))('termin', 'L1');
   delete globalThis._bkApplyLead;
-  assert.deepEqual(log, ['close:patientDetailModal', 'prefill:null', 'apply:L1', 'close:patientDetailModal', 'wahl:L1']);
+  assert.deepEqual(log, ['close:patientDetailModal', 'prefill:null', 'apply:L1']);
 });
 
-test('Kopf-Knöpfe: ohne Patient passiert nichts', async () => {
-  const d = fakeDoc(['pdKopfTerminBtn', 'pdKopfVerordnungBtn'], []);
-  const log = [];
-  verdrahteAkteKopf({ leadId: () => null, closeModal: () => log.push('c'), prefillBookingModal: async () => log.push('p'), oeffneAnlegenWahl: () => log.push('w') }, d);
-  await d.byId.pdKopfTerminBtn._l.click(); d.byId.pdKopfVerordnungBtn._l.click();
+test('Akte-Öffner: jede Maske bekommt den Patienten der Akte; ohne Patient oder unbekannt passiert nichts', async () => {
+  const { log, deps } = oeffnerFixture();
+  const oeffne = erstelleAkteOeffner(deps, fakeDoc([], []));
+  await oeffne('termin', null); await oeffne('gibtsnicht', 'L1');
   assert.deepEqual(log, []);
+  for (const art of ['verordnung', 'rechnung', 'anamnese', 'fussbefund', 'notizen']) await oeffne(art, 'L1');
+  assert.deepEqual(log.filter((z) => !z.startsWith('close')), ['wahl:L1', 'rechnung:L1', 'anamnese:L1', 'fussbefund:L1', 'notizen:L1']);
 });
 
-test('Chrome1911 öffnet aus Rezepte die Verordnungsanlage mit dem aktuellen Patienten', () => {
-  const d = fakeDoc(['pdRezVerordnungBtn'], ALLE);
+test('Akte-Öffner: Überweisung bleibt in der Akte und löst den vorhandenen Foto-Knopf aus', async () => {
+  const { log, deps } = oeffnerFixture();
   const klicks = [];
-  setzeAkteReiter({ isPhysio: true, isPodo: false }, d);
-  assert.equal(d.byId.pdRezVerordnungBtn.hidden, false);
-  verdrahteAkteKopf({ leadId: () => 'Chrome1911', closeModal: id => klicks.push(id), oeffneAnlegenWahl: id => klicks.push(id) }, d);
-  d.byId.pdRezVerordnungBtn._l.click();
-  assert.deepEqual(klicks, ['patientDetailModal', 'Chrome1911']);
+  const reiter = (tab, display) => ({ style: { display }, click: () => klicks.push(tab) });
+  const alle = { '.pd-tab[data-tab="ueberweisung"]': reiter('ueberweisung', 'none'), '.pd-tab[data-tab="dokumente"]': reiter('dokumente', '') };
+  await erstelleAkteOeffner(deps, { querySelector: (s) => alle[s] || null, getElementById: (id) => ({ click: () => klicks.push(id) }) })('ueberweisung', 'L1');
+  assert.deepEqual(klicks, ['dokumente', 'pdUeberAddBtn']);
+  assert.deepEqual(log, []);
 });

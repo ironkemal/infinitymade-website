@@ -23,14 +23,14 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225bt3" />
+  <link rel="stylesheet" href="dashboard.css?v=20261225sa1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
   <link rel="stylesheet" href="design/kalender.css?v=20261225zt8">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
   <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261225bt1">
+  <link rel="stylesheet" href="design/seiten.css?v=20261225sa1">
   <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261223kd1">
@@ -4068,11 +4068,8 @@
           <span class="modal-title" id="pdModalTitle">Patientendetails</span>
           <!-- Nur Podologie: Warn-Rozets der gültigen Anamnese (module/anamnese.js). NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
           <span id="pdRozetHost"></span>
-          <!-- Nur Podologie (module/akte-podo.js gibt sie frei): die zwei häufigsten Wege aus der Akte heraus. -->
-          <span id="pdKopfAktionen" hidden>
-            <button type="button" class="btn-ghost btn-sm" id="pdKopfTerminBtn">+ Termin</button>
-            <button type="button" class="btn-ghost btn-sm" id="pdKopfVerordnungBtn">+ Verordnung</button>
-          </span>
+          <!-- „+ Hinzufügen“: ein Knopf für alles, was zu diesem Patienten neu angelegt wird (module/akte-aktionen.js). -->
+          <span id="pdKopfAktionen" hidden></span>
         </div>
         <button class="modal-close" data-modal="patientDetailModal">✕</button>
       </div>
@@ -4145,7 +4142,6 @@
             </div>
           </div>
           <div class="pd-panel" id="pdPanelRezepte">
-            <button type="button" class="btn-ghost btn-sm" id="pdRezVerordnungBtn" hidden>+ Neue Verordnung</button>
             <!-- Laufende Verordnungen, beide Töpfe, jede mit eigenem Zähler
                  (module/verordnung-uebersicht.js). Steht VOR der Rezeptliste,
                  weil die Frage in der Behandlung „was läuft gerade und wie
@@ -4158,7 +4154,7 @@
             </div>
             <div id="pdRezContent"></div>
             <!-- Podologie: Leer-Hinweis; blendet sich aus, sobald die Übersicht oben Karten zeigt (dashboard.css). -->
-            <div id="pdRezLeer" class="pd-empty" hidden>Keine laufende Verordnung. Über „+ Verordnung“ oben anlegen; frühere stehen im Verlauf.</div>
+            <div id="pdRezLeer" class="pd-empty" hidden>Keine laufende Verordnung. Über „Hinzufügen“ oben anlegen; frühere stehen im Verlauf.</div>
           </div>
           <div class="pd-panel" id="pdPanelDokumente">
             <!-- Podologie: Einwilligungen, Überweisung und Mail-Historie in einem Reiter (module/akte-podo.js). -->
@@ -5831,7 +5827,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225bt4"></script>
+  <script type="module" src="dashboard.js?v=20261225sa1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

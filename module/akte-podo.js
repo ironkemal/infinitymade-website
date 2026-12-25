@@ -87,8 +87,6 @@ const PODO_ABSCHNITTE = ['pdVerlaufNotizenBox', 'pdVerlaufTermineBox', 'pdDokEin
  */
 export function setzeAkteReiter(f, doc = document) {
   const plan = akteReiterPlan(f);
-  const neueVo = doc.getElementById('pdRezVerordnungBtn');
-  if (neueVo) neueVo.hidden = !f.isPhysio || f.isPodo;
   for (const tab of ALLE_REITER) {
     const btn = /** @type {HTMLElement|null} */ (doc.querySelector(`.pd-tab[data-tab="${tab}"]`));
     if (btn) btn.style.display = plan.sichtbar[tab] && !f.gesperrt?.includes(tab) ? '' : 'none';
@@ -133,37 +131,59 @@ export function setzeAkteReiter(f, doc = document) {
   if (spin) spin.hidden = true;
   const leer = doc.getElementById('pdRezLeer');
   if (leer) leer.hidden = false;
-  const kopf = doc.getElementById('pdKopfAktionen');
-  if (kopf) kopf.hidden = false;
 }
 
 /**
- * Kopf-Knöpfe „+ Termin" / „+ Verordnung" verdrahten (einmal, beim Start).
+ * Öffner für „+ Hinzufügen“ in der Akte (module/akte-aktionen.js). Der Patient steht fest, jede Maske öffnet mit ihm.
+ * Masken in eigenen Bereichen schließen die Akte; Dokument, Überweisung, Einwilligung und Dokumentation bleiben in ihr.
  *
  * @param {object} deps
- * @param {()=>?string} deps.leadId               aktuell geöffneter Patient
  * @param {(id:string)=>void} deps.closeModal
  * @param {(startStr:?string)=>Promise<any>} deps.prefillBookingModal   dashboard.js — öffnet die Terminmaske leer
  * @param {(leadId:?string)=>void} deps.oeffneAnlegenWahl          Rezept-Anlegen-Wahl (Scan / Foto / von Hand)
+ * @param {(leadId:string)=>any} deps.rechnung
+ * @param {(leadId:string)=>any} deps.anamnese
+ * @param {(leadId:string)=>any} deps.fussbefund
+ * @param {(leadId:string)=>any} deps.notizen
  * @param {Document} [doc]
+ * @returns {(art:string, leadId:?string|undefined)=>Promise<void>}
  */
-export function verdrahteAkteKopf(deps, doc = document) {
-  doc.getElementById('pdKopfTerminBtn')?.addEventListener('click', async () => {
-    const id = deps.leadId();
-    if (!id) return;
-    deps.closeModal('patientDetailModal');
+export function erstelleAkteOeffner(deps, doc = document) {
+  /** Reiter zeigen (Podologie: Überweisung/Einwilligung liegen im Reiter „Dokumente“). @param {string} tab */
+  const zeigeReiter = (tab) => {
+    for (const t of [tab, 'dokumente']) {
+      const btn = /** @type {HTMLElement|null} */ (doc.querySelector(`.pd-tab[data-tab="${t}"]`));
+      if (btn && btn.style.display !== 'none') { btn.click(); return; }
+    }
+  };
+  /** Der Knopf entsteht teils erst nach dem Laden des Reiters. @param {string} sel @param {(el:HTMLElement)=>void} tun */
+  const sobaldDa = async (sel, tun) => {
+    for (let i = 0; i < 40; i++) {
+      const el = /** @type {HTMLElement|null} */ (doc.querySelector(sel));
+      if (el) { tun(el); return; }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
+  /** @type {Record<string, (id:string)=>any>} */
+  const inAkte = {
+    doku: () => { zeigeReiter('notes'); return sobaldDa('#pdDokuHost [data-doku="neu"]', (el) => el.click()); },
+    dokument: () => { zeigeReiter('dokumente'); return sobaldDa('#pdDokKategorie', (el) => { el.scrollIntoView?.({ block: 'center' }); el.focus({ preventScroll: true }); }); },
+    ueberweisung: () => { zeigeReiter('ueberweisung'); doc.getElementById('pdUeberAddBtn')?.click(); },
+    einwilligung: () => { zeigeReiter('einwilligung'); return sobaldDa('#pdEinwilligungContent #ewNeuBtn', (el) => el.click()); },
+  };
+  /** @type {Record<string, (id:string)=>any>} */
+  const eigenerBereich = {
     // Dieselbe Terminmaske wie „Neuer Termin" im Kalender; der Patient wird über die
     // vorhandene Bruecke `_bkApplyLead` gesetzt (Name, Telefon, Hausbesuch, Verordnungskarten).
-    await deps.prefillBookingModal(null);
-    /** @type {any} */ (globalThis)._bkApplyLead?.(id);
-  });
-  const verordnungAnlegen = () => {
-    const id = deps.leadId();
-    if (!id) return;
-    deps.closeModal('patientDetailModal');
-    deps.oeffneAnlegenWahl(id);
+    termin: async (id) => { await deps.prefillBookingModal(null); /** @type {any} */ (globalThis)._bkApplyLead?.(id); },
+    verordnung: (id) => deps.oeffneAnlegenWahl(id),
+    rechnung: deps.rechnung, anamnese: deps.anamnese, fussbefund: deps.fussbefund, notizen: deps.notizen,
   };
-  for (const knopf of ['pdKopfVerordnungBtn', 'pdRezVerordnungBtn']) {
-    doc.getElementById(knopf)?.addEventListener('click', verordnungAnlegen);
-  }
+  return async (art, leadId) => {
+    if (!leadId) return;
+    if (inAkte[art]) { await inAkte[art](leadId); return; }
+    if (!eigenerBereich[art]) return;
+    deps.closeModal('patientDetailModal');
+    await eigenerBereich[art](leadId);
+  };
 }

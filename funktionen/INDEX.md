@@ -3,7 +3,7 @@
 > Üretim: 2026-12-25 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**8365 fonksiyon** (8225 JS · 113 bash · 27 ps1) · 986 dosya · 41 sidebar modülü
+**8373 fonksiyon** (8233 JS · 113 bash · 27 ps1) · 986 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -34,16 +34,16 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `openStripePortal()` — [dashboard.js:1675](dashboard.js#L1675-L1785) · 111 satır · profiles:update
 
 **Yol 8 — `ensureClinicLocation()`** · Ekran: _UI yolu çözülemedi_
-- `ensureClinicLocation()` — [dashboard.js:4450](dashboard.js#L4450-L4476) · 27 satır · profiles:update
+- `ensureClinicLocation()` — [dashboard.js:4445](dashboard.js#L4445-L4471) · 27 satır · profiles:update
 
 **Yol 9 — `openEmpDetail()`** · Ekran: _UI yolu çözülemedi_
-- `openEmpDetail()` — [dashboard.js:8885](dashboard.js#L8885-L9083) · 199 satır · profiles:update
+- `openEmpDetail()` — [dashboard.js:8880](dashboard.js#L8880-L9078) · 199 satır · profiles:update
 
 **Yol 10 — `ensureCompanyCode()`** · Ekran: _UI yolu çözülemedi_
-- `ensureCompanyCode()` — [dashboard.js:10658](dashboard.js#L10658-L10664) · 7 satır · profiles:update
+- `ensureCompanyCode()` — [dashboard.js:10653](dashboard.js#L10653-L10659) · 7 satır · profiles:update
 
 **Yol 11 — `ensureBookingSlug()`** · Ekran: _UI yolu çözülemedi_
-- `ensureBookingSlug()` — [dashboard.js:10675](dashboard.js#L10675-L10688) · 14 satır · profiles:update
+- `ensureBookingSlug()` — [dashboard.js:10670](dashboard.js#L10670-L10683) · 14 satır · profiles:update
 
 **Yol 12 — `wireAbrechnungSettings()`** · Ekran: _UI yolu çözülemedi_
 - `wireAbrechnungSettings()` — [module/abrechnung-einstellungen.js:302](module/abrechnung-einstellungen.js#L302-L465) · 164 satır · profiles:update
@@ -119,26 +119,26 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:116](api-backend/dsgvo/loeschen.js#L116-L892) · 777 satır · bookings:delete
 
 **Yol 4 — `openBookingActionModal()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `openBookingActionModal()` — [dashboard.js:2353](dashboard.js#L2353-L2731) · 379 satır · bookings:update
+- `openBookingActionModal()` — [dashboard.js:2353](dashboard.js#L2353-L2726) · 374 satır · bookings:update
 
 **Yol 5 — `handleSessionDrop()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `handleSessionDrop()` — [dashboard.js:2828](dashboard.js#L2828-L2923) · 96 satır · bookings:insert
+- `handleSessionDrop()` — [dashboard.js:2823](dashboard.js#L2823-L2918) · 96 satır · bookings:insert
 
 **Yol 6 — `saveFahrtStartHandler()`** · Ekran: _UI yolu çözülemedi_
-- `saveFahrtStartHandler()` — [dashboard.js:3055](dashboard.js#L3055-L3116) · 62 satır · bookings:update
+- `saveFahrtStartHandler()` — [dashboard.js:3050](dashboard.js#L3050-L3111) · 62 satır · bookings:update
 
 **Yol 7 — `markArrivedHandler()`** · Ekran: _UI yolu çözülemedi_
-- `markArrivedHandler()` — [dashboard.js:3133](dashboard.js#L3133-L3147) · 15 satır · bookings:update
+- `markArrivedHandler()` — [dashboard.js:3128](dashboard.js#L3128-L3142) · 15 satır · bookings:update
 
 **Yol 8 — `saveFahrtEndHandler()`** · Ekran: _UI yolu çözülemedi_
-- `saveFahrtEndHandler()` — [dashboard.js:3177](dashboard.js#L3177-L3260) · 84 satır · bookings:update
+- `saveFahrtEndHandler()` — [dashboard.js:3172](dashboard.js#L3172-L3255) · 84 satır · bookings:update
 
 **Yol 9 — `handleTerminStarten()`** · Ekran: _UI yolu çözülemedi_
-- `handleTerminStarten()` — [dashboard.js:3267](dashboard.js#L3267-L3325) · 59 satır · bookings:update
+- `handleTerminStarten()` — [dashboard.js:3262](dashboard.js#L3262-L3320) · 59 satır · bookings:update
 
 **Yol 10 — `initBkGroupPatientAutocomplete()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `loadGroupParticipants()` — [dashboard.js:3622](dashboard.js#L3622-L3699) · 78 satır · bookings:update
-- `initBkGroupPatientAutocomplete()` — [dashboard.js:3737](dashboard.js#L3737-L3859) · 123 satır · bookings:insert
+- `loadGroupParticipants()` — [dashboard.js:3617](dashboard.js#L3617-L3694) · 78 satır · bookings:update
+- `initBkGroupPatientAutocomplete()` — [dashboard.js:3732](dashboard.js#L3732-L3854) · 123 satır · bookings:insert
 
 **Yol 11 — `oeffneAbwesenheitAssistent()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `oeffneAbwesenheitAssistent()` — [module/abwesenheit-termine.js:328](module/abwesenheit-termine.js#L328-L599) · 272 satır · bookings:update
@@ -175,11 +175,11 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `createDokumentMailRouter()` — [api-backend/routes/dokument-mail.js:126](api-backend/routes/dokument-mail.js#L126-L516) · 391 satır · prescriptions:update
 
 **Yol 5 — `kassiereZuzahlung()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `kassiereZuzahlung()` — [dashboard.js:5766](dashboard.js#L5766-L5838) · 73 satır · prescriptions:update
-- `flipAbrechnungStatus()` — [dashboard.js:6879](dashboard.js#L6879-L6912) · 34 satır · prescriptions:update
+- `kassiereZuzahlung()` — [dashboard.js:5761](dashboard.js#L5761-L5833) · 73 satır · prescriptions:update
+- `flipAbrechnungStatus()` — [dashboard.js:6874](dashboard.js#L6874-L6907) · 34 satır · prescriptions:update
 
 **Yol 6 — `storniereZuzahlung()`** · Ekran: _UI yolu çözülemedi_
-- `storniereZuzahlung()` — [dashboard.js:5841](dashboard.js#L5841-L5909) · 69 satır · prescriptions:update
+- `storniereZuzahlung()` — [dashboard.js:5836](dashboard.js#L5836-L5904) · 69 satır · prescriptions:update
 
 **Yol 7 — `triggerStorno()`** · Ekran: _UI yolu çözülemedi_
 - `triggerStorno()` — [dashboard.js:13752](dashboard.js#L13752-L13812) · 61 satır · prescriptions:update
@@ -214,10 +214,10 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:116](api-backend/dsgvo/loeschen.js#L116-L892) · 777 satır · leads:delete, leads:update
 
 **Yol 4 — `handleDirectAusfallrechnung()`** · Ekran: _UI yolu çözülemedi_
-- `handleDirectAusfallrechnung()` — [dashboard.js:3371](dashboard.js#L3371-L3517) · 147 satır · leads:update
+- `handleDirectAusfallrechnung()` — [dashboard.js:3366](dashboard.js#L3366-L3512) · 147 satır · leads:update
 
 **Yol 5 — `maybeOfferAppointmentConfirmEmail()`** · Ekran: _UI yolu çözülemedi_
-- `maybeOfferAppointmentConfirmEmail()` — [dashboard.js:6020](dashboard.js#L6020-L6107) · 88 satır · leads:update
+- `maybeOfferAppointmentConfirmEmail()` — [dashboard.js:6015](dashboard.js#L6015-L6102) · 88 satır · leads:update
 
 **Yol 6 — `initSchnellerfassung()`** · Ekran: _UI yolu çözülemedi_
 - `initSchnellerfassung()` — [dashboard.js:14057](dashboard.js#L14057-L14177) · 121 satır · leads:insert
@@ -265,10 +265,10 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `prescription_sessions` — 7 bağımsız yazma yolu
 
 **Yol 1 — `handleSessionDrop()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `handleSessionDrop()` — [dashboard.js:2828](dashboard.js#L2828-L2923) · 96 satır · prescription_sessions:update
+- `handleSessionDrop()` — [dashboard.js:2823](dashboard.js#L2823-L2918) · 96 satır · prescription_sessions:update
 
 **Yol 2 — `linkBookingsToPrescriptionSessions()`** · Ekran: _UI yolu çözülemedi_
-- `linkBookingsToPrescriptionSessions()` — [dashboard.js:5924](dashboard.js#L5924-L6018) · 95 satır · prescription_sessions:update, prescription_sessions:insert
+- `linkBookingsToPrescriptionSessions()` — [dashboard.js:5919](dashboard.js#L5919-L6013) · 95 satır · prescription_sessions:update, prescription_sessions:insert
 - `gleicheSitzungenAb()` — [module/sitzung-abgleich.js:176](module/sitzung-abgleich.js#L176-L267) · 92 satır · prescription_sessions:upsert
 
 **Yol 3 — `korrigiereNoShow()`** · Ekran: _UI yolu çözülemedi_
@@ -290,16 +290,16 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `document_vorlagen` — 6 bağımsız yazma yolu
 
 **Yol 1 — `_enterAnsichtEditMode()`** · Ekran: _UI yolu çözülemedi_
-- `_enterAnsichtEditMode()` — [dashboard.js:10268](dashboard.js#L10268-L10332) · 65 satır · document_vorlagen:update
+- `_enterAnsichtEditMode()` — [dashboard.js:10263](dashboard.js#L10263-L10327) · 65 satır · document_vorlagen:update
 
 **Yol 2 — `saveVorlage()`** · Ekran: _UI yolu çözülemedi_
-- `saveVorlage()` — [dashboard.js:10438](dashboard.js#L10438-L10466) · 29 satır · document_vorlagen:update, document_vorlagen:insert
+- `saveVorlage()` — [dashboard.js:10433](dashboard.js#L10433-L10461) · 29 satır · document_vorlagen:update, document_vorlagen:insert
 
 **Yol 3 — `deleteVorlage()`** · Ekran: _UI yolu çözülemedi_
-- `deleteVorlage()` — [dashboard.js:10468](dashboard.js#L10468-L10474) · 7 satır · document_vorlagen:delete
+- `deleteVorlage()` — [dashboard.js:10463](dashboard.js#L10463-L10469) · 7 satır · document_vorlagen:delete
 
 **Yol 4 — `seedDefaultVorlagen()`** · Ekran: _UI yolu çözülemedi_
-- `seedDefaultVorlagen()` — [dashboard.js:10476](dashboard.js#L10476-L10480) · 5 satır · document_vorlagen:insert
+- `seedDefaultVorlagen()` — [dashboard.js:10471](dashboard.js#L10471-L10475) · 5 satır · document_vorlagen:insert
 
 **Yol 5 — `kopiere()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `kopiere()` — [module/vorlagen-ansicht.js:80](module/vorlagen-ansicht.js#L80-L87) · 8 satır · document_vorlagen:insert
@@ -339,15 +339,15 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `services` — 6 bağımsız yazma yolu
 
 **Yol 1 — `ensureBlankoBonusServices()`** · Ekran: _UI yolu çözülemedi_
-- `ensureBlankoBonusServices()` — [dashboard.js:6117](dashboard.js#L6117-L6157) · 41 satır · services:update, services:insert
+- `ensureBlankoBonusServices()` — [dashboard.js:6112](dashboard.js#L6112-L6152) · 41 satır · services:update, services:insert
 
 **Yol 2 — `normName()`** · Ekran: _UI yolu çözülemedi_
-- `autoSeedGkvServices()` — [dashboard.js:7678](dashboard.js#L7678-L7705) · 28 satır · services:insert
+- `autoSeedGkvServices()` — [dashboard.js:7673](dashboard.js#L7673-L7700) · 28 satır · services:insert
 - `normName()` — [onboarding.js:652](onboarding.js#L652-L781) · 130 satır · services:update, services:insert, services:delete
 - `syncServices()` — [onboarding.js:671](onboarding.js#L671-L781) · 111 satır · services:update, services:insert, services:delete
 
 **Yol 3 — `migratePodologieLegacyServices()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `migratePodologieLegacyServices()` — [dashboard.js:7832](dashboard.js#L7832-L7867) · 36 satır · services:update
+- `migratePodologieLegacyServices()` — [dashboard.js:7827](dashboard.js#L7827-L7862) · 36 satır · services:update
 
 **Yol 4 — `wireBusinessModal()`** · Ekran: _UI yolu çözülemedi_
 - `wireBusinessModal()` — [dashboard.js:12480](dashboard.js#L12480-L12562) · 83 satır · services:insert
@@ -364,13 +364,13 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:116](api-backend/dsgvo/loeschen.js#L116-L892) · 777 satır · employee_business_assignments:delete
 
 **Yol 2 — `renderOtherStandortEmps()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `renderOtherStandortEmps()` — [dashboard.js:8622](dashboard.js#L8622-L8707) · 86 satır · employee_business_assignments:upsert
+- `renderOtherStandortEmps()` — [dashboard.js:8617](dashboard.js#L8617-L8702) · 86 satır · employee_business_assignments:upsert
 
 **Yol 3 — `renderEmpStandortList()`** · Ekran: _UI yolu çözülemedi_
-- `renderEmpStandortList()` — [dashboard.js:8752](dashboard.js#L8752-L8817) · 66 satır · employee_business_assignments:upsert, employee_business_assignments:delete
+- `renderEmpStandortList()` — [dashboard.js:8747](dashboard.js#L8747-L8812) · 66 satır · employee_business_assignments:upsert, employee_business_assignments:delete
 
 **Yol 4 — `saveEmpPermissions()`** · Ekran: _UI yolu çözülemedi_
-- `saveEmpPermissions()` — [dashboard.js:8845](dashboard.js#L8845-L8883) · 39 satır · employee_business_assignments:upsert
+- `saveEmpPermissions()` — [dashboard.js:8840](dashboard.js#L8840-L8878) · 39 satır · employee_business_assignments:upsert
 
 **Yol 5 — `standortZuordnen()`** · Ekran: _UI yolu çözülemedi_
 - `standortZuordnen()` — [module/mitarbeiter-zugang.js:537](module/mitarbeiter-zugang.js#L537-L544) · 8 satır · employee_business_assignments:upsert
@@ -397,7 +397,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `kontoLoeschenIntern()` — [api-backend/dsgvo/loeschen.js:116](api-backend/dsgvo/loeschen.js#L116-L892) · 777 satır · employee_services:delete
 
 **Yol 2 — `loadEmpServices()`** · Ekran: _UI yolu çözülemedi_
-- `loadEmpServices()` — [dashboard.js:9223](dashboard.js#L9223-L9312) · 90 satır · employee_services:insert, employee_services:delete
+- `loadEmpServices()` — [dashboard.js:9218](dashboard.js#L9218-L9307) · 90 satır · employee_services:insert, employee_services:delete
 
 **Yol 3 — `zuordnungSpeichern()`** · Ekran: _UI yolu çözülemedi_
 - `zuordnungSpeichern()` — [module/leistung-zuordnung.js:18](module/leistung-zuordnung.js#L18-L27) · 10 satır · employee_services:delete, employee_services:insert
@@ -468,8 +468,8 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `createAusfallMeldenRouter()` — [api-backend/routes/ausfall-melden.js:189](api-backend/routes/ausfall-melden.js#L189-L554) · 366 satır · time_offs:update
 
 **Yol 2 — `openEmpDetail()`** · Ekran: _UI yolu çözülemedi_
-- `loadTeam()` — [dashboard.js:8360](dashboard.js#L8360-L8520) · 161 satır · time_offs:insert
-- `openEmpDetail()` — [dashboard.js:8885](dashboard.js#L8885-L9083) · 199 satır · time_offs:insert
+- `loadTeam()` — [dashboard.js:8355](dashboard.js#L8355-L8515) · 161 satır · time_offs:insert
+- `openEmpDetail()` — [dashboard.js:8880](dashboard.js#L8880-L9078) · 199 satır · time_offs:insert
 
 **Yol 3 — `loescheAbwesenheit()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `loescheAbwesenheit()` — [module/abwesenheit-team.js:67](module/abwesenheit-team.js#L67-L73) · 7 satır · time_offs:delete
@@ -564,7 +564,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `working_hours` — 3 bağımsız yazma yolu
 
 **Yol 1 — `loadEmpHours()`** · Ekran: _UI yolu çözülemedi_
-- `loadEmpHours()` — [dashboard.js:9122](dashboard.js#L9122-L9221) · 100 satır · working_hours:upsert
+- `loadEmpHours()` — [dashboard.js:9117](dashboard.js#L9117-L9216) · 100 satır · working_hours:upsert
 
 **Yol 2 — `speichere()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `speichere()` — [module/verfuegbarkeit-ansicht.js:163](module/verfuegbarkeit-ansicht.js#L163-L176) · 14 satır · working_hours:upsert
@@ -591,7 +591,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `breaks` — 2 bağımsız yazma yolu
 
 **Yol 1 — `loadEmpHours()`** · Ekran: _UI yolu çözülemedi_
-- `loadEmpHours()` — [dashboard.js:9122](dashboard.js#L9122-L9221) · 100 satır · breaks:insert, breaks:delete
+- `loadEmpHours()` — [dashboard.js:9117](dashboard.js#L9117-L9216) · 100 satır · breaks:insert, breaks:delete
 
 **Yol 2 — `verdrahten()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
 - `neuePause()` — [module/verfuegbarkeit-ansicht.js:179](module/verfuegbarkeit-ansicht.js#L179-L186) · 8 satır · breaks:insert
@@ -603,12 +603,12 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 - `clientFuerToken()` — [api-backend/server.js:732](api-backend/server.js#L732-L1026) · 295 satır · calendar_integrations:upsert
 
 **Yol 2 — `loadSettings()`** · Ekran: ortak yardımcı — 36 modülden çağrılıyor
-- `loadSettings()` — [dashboard.js:9756](dashboard.js#L9756-L9857) · 102 satır · calendar_integrations:delete
+- `loadSettings()` — [dashboard.js:9751](dashboard.js#L9751-L9852) · 102 satır · calendar_integrations:delete
 
 ### `custom_days` — 2 bağımsız yazma yolu
 
 **Yol 1 — `saveSpecialDays()`** · Ekran: _UI yolu çözülemedi_
-- `saveSpecialDays()` — [dashboard.js:8256](dashboard.js#L8256-L8282) · 27 satır · custom_days:upsert
+- `saveSpecialDays()` — [dashboard.js:8251](dashboard.js#L8251-L8277) · 27 satır · custom_days:upsert
 
 **Yol 2 — `feiertageKnopf()`** · Ekran: _UI yolu çözülemedi_
 - `feiertageKnopf()` — [module/feiertage-knopf.js:39](module/feiertage-knopf.js#L39-L102) · 64 satır · custom_days:upsert
@@ -619,8 +619,8 @@ Tabloya yazmayan kopyaları yakalar (aynı ekranı iki yol çiziyor mu). Yaklaş
 fonksiyon id'yi tutuyor ve gövdesinde bir yerde HTML basıyor. İnceleme kuyruğu, karar insanın.
 
 - `#abDetailContent` — 2 yol: [`leere()`](module/abrechnung-detail.js#L184-L190) · [`zeigeAbrechnungDetail()`](module/abrechnung-detail.js#L192-L247)
-- `#bkGroupParticipantsList` — 2 yol: [`loadGroupParticipants()`](dashboard.js#L3622-L3699) · [`renderLocalGroupParticipants()`](dashboard.js#L3701-L3735)
-- `#bkService` — 2 yol: [`populateSrvSelect()`](dashboard.js#L4222-L4232) · [`wechsleLeistungsoptionen()`](module/termin-leistungen.js#L545-L555)
+- `#bkGroupParticipantsList` — 2 yol: [`loadGroupParticipants()`](dashboard.js#L3617-L3694) · [`renderLocalGroupParticipants()`](dashboard.js#L3696-L3730)
+- `#bkService` — 2 yol: [`populateSrvSelect()`](dashboard.js#L4217-L4227) · [`wechsleLeistungsoptionen()`](module/termin-leistungen.js#L545-L555)
 - `#bkSlotsList` — 2 yol: [`loadBookingSlots()`](booking.js#L254-L327) · [`ersterFreierTagImMonat()`](booking.js#L433-L441)
 - `#pxLeistungenAnsicht` — 2 yol: [`zeigeLeistungenFehlerNeu()`](module/leistungen-praxis.js#L262-L281) · [`renderLeistungenAnsicht()`](module/leistungen-praxis.js#L299-L431)
 - `#zaaResult` — 2 yol: [`runZaaUpload()`](dashboard.js#L13314-L13361) · [`showZaaErrors()`](dashboard.js#L13371-L13390)
@@ -683,9 +683,9 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `el` — module/anfragen-ansicht.js:122 · module/arzt-register.js:254 · module/fahrtenbuch-ansicht.js:38 · module/freie-zeiten-wahl.js:44 · module/fussbefund.js:243 · module/leistungen-ansicht.js:57 · module/mahnwesen-ansicht.js:168 · module/mailversand.js:63 · module/mein-profil.js:36 · module/notizen-ansicht.js:31 · module/patient-notizen.js:16 · module/patientenliste.js:114 · module/post-ansicht.js:46 · module/rechnung-editor-betraege.js:68 · module/termin-aktionsleiste.js:51 · module/termin-panel.js:40 · module/verfuegbarkeit-ansicht.js:36 · module/verordnung-liste.js:49 · module/verordnung-maske.js:778 · module/vorlagen-ansicht.js:23 · module/warteliste-ansicht.js:41
 - `main` — api-backend/check_diagnosegruppen_icd.js:101 · api-backend/merkez-istemci/kayit.js:230 · api-backend/preise_autoupdate.mjs:389 · api-backend/preise_pruefen.mjs:272 · api-backend/sync_heilmittel_katalog.js:166 · sosyal/yayinci/yayinci.mjs:255 · tools/bekci-ajan/gonder-vaka.mjs:109 · tools/bekci-ajan/mevzuat-adim.mjs:298 · tools/check-nur-lesen-trigger.mjs:92 · tools/check-select-spalten.mjs:113 · tools/daten-seiten/pruefen.mjs:102 · tools/empfaenger-zertifikat-laden.mjs:65 · tools/icd10-seed.mjs:146 · tools/indexnow.mjs:46 · tools/itsg-trust-anchor-laden.mjs:68 · tools/kostentraeger-annahmestellen-laden.mjs:473 · tools/kostentraeger-kutu-seed.mjs:905 · tools/quellen-waechter.mjs:456 · tools/seed-generieren.mjs:196
 - `render` — calendar-widget.js:127 · dashboard.js:14771 · module/abwesenheit-termine.js:424 · module/app-start.js:36 · module/ki-einstellungen.js:28 · module/mail-signatur-editor.js:41 · ops/board.js:206 · ops/cmdk.js:99 · ops/decisions.js:14 · ops/ekip.js:163 · ops/files.js:52 · ops/finance.js:1121 · ops/growth.js:118 · ops/meetings.js:23 · ops/pipeline.js:143 · ops/praxen.js:239 · ops/wissen.js:66 · patient-suche.js:116
+- `wert` — api-backend/billing/offene-posten/testbestand.js:11 · module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:259 · module/anfrage-serie.js:40 · module/extern-abgerechnet.js:212 · module/fahrtenbuch-ansicht.js:209 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/ki-vorschau-dialog.js:142 · module/mail-entwurf.js:132 · module/mailversand.js:342 · module/plan-anfrage.js:164 · module/team-anwesenheit.js:297 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:261 · tools/browser-probe/v702-akte.mjs:38
 - `feld` — module/abrechnung-auswahl.js:1043 · module/anamnese-beschwerden-ansicht.js:85 · module/behandlungsdoku.js:308 · module/datev-einstellungen.js:111 · module/fussbefund.js:318 · module/kalender-luecke-warteliste.js:99 · module/m13-kaestchen.js:22 · module/mailversand.js:305 · module/mein-profil.js:89 · module/rezeptinfo-geld.js:457 · module/team-anwesenheit.js:258 · module/termin-konflikte.js:3 · module/warteliste-zusatzfelder.js:79 · tools/browser-probe/vier-bereiche-probe.mjs:52 · tools/browser-probe/vier-bereiche-probe.mjs:88 · tools/quellen-waechter.mjs:121 · tools/tabellenkarte.mjs:191
 - `schliessen` — cookie-consent.js:170 · module/abrechnung-freigabe.js:201 · module/abrechnungsstatus.js:612 · module/abwesenheit-termine.js:417 · module/arzt-register.js:279 · module/ausfall-melden.js:224 · module/formular-editor.js:426 · module/patienten-import.js:479 · module/rechnung-zahlungseingang.js:676 · module/tagesplan-druck.js:307 · module/verordnung-einheiten.js:298 · module/verordnung-einheiten.js:396 · module/verordnung-einheiten.js:590 · module/verordnung-feldmarker.js:241 · module/verordnung-import.js:741 · module/zuzahlung-befreiung.js:281 · module/zuzahlung-korrektur.js:209
-- `wert` — api-backend/billing/offene-posten/testbestand.js:11 · module/anamnese-verlauf.js:154 · module/anfrage-bearbeiten.js:259 · module/anfrage-serie.js:40 · module/extern-abgerechnet.js:212 · module/fahrtenbuch-ansicht.js:209 · module/fahrtenbuch-regeln.js:307 · module/hausbesuch-route.js:33 · module/ki-vorschau-dialog.js:142 · module/mail-entwurf.js:132 · module/mailversand.js:342 · module/plan-anfrage.js:164 · module/team-anwesenheit.js:297 · module/verordnung-pruefen-knopf.js:44 · setup.js:290 · tools/browser-probe/icd-dg-probe.mjs:31 · tools/browser-probe/redesign-fixture.js:261
 - `arg` — api-backend/tools/lizenzen-erzeugen.mjs:288 · ops/tools/ingest.mjs:63 · tools/bekci-ajan/gonder-vaka.mjs:104 · tools/blog/freigabe.mjs:62 · tools/browser-probe/abgeschnitten-probe.mjs:16 · tools/browser-probe/fehler-statt-leer-probe.mjs:13 · tools/browser-probe/knopf-inventur.mjs:20 · tools/browser-probe/v805-fingerziele.mjs:28 · tools/kostentraeger-check.mjs:388 · tools/quellen-waechter.mjs:445 · tools/rechtekonzept.mjs:94 · tools/redesign-geometrie.mjs:24 · tools/redesign-kontaktbogen.mjs:25 · tools/redesign-shots.mjs:33 · tools/redesign-smoke.mjs:33 · tools/redesign-zustaende.mjs:26
 - `zeichne` — module/abrechnung-auswahl.js:827 · module/abrechnungsstatus.js:625 · module/anamnese.js:914 · module/einrichtung-ring.js:44 · module/fahrtenbuch-ansicht.js:173 · module/freie-zeiten-wahl.js:62 · module/mahnwesen-ansicht.js:249 · module/offene-posten.js:186 · module/paket-abo.js:170 · module/patienten-einwilligung.js:558 · module/patienten-import.js:394 · module/patientenkarte.js:379 · module/raum-auswahl.js:181 · module/rezeptinfo-geld.js:533 · module/textbausteine.js:191 · module/verordnung-liste.js:97
 - `$` — attendance.js:10 · module/anamnese.js:94 · module/branding-ui.js:31 · module/heilmittel-zeilen-ui.js:29 · module/kiosk.js:76 · module/podo-vorgeschichte-form.js:88 · module/rechnung-zahlungseingang.js:573 · module/ueber.js:52 · module/verordnung-einheiten.js:542 · module/verordnung-podo.js:85 · module/verordnung-pruefen-knopf.js:43 · module/zuzahlung-korrektur.js:206 · ops/app.js:143 · tools/browser-probe/abwesenheit-rechte-probe.mjs:50 · widget/booking-widget.js:25
@@ -699,20 +699,20 @@ Bu bir kopya listesi değil, bir isim çakışması listesi — aynı isim farkl
 - `oeffne` — module/kalender-kontextmenue.js:122 · module/kopf-suche-ansicht.js:122 · module/leiste-flyout.js:64 · module/leistungen-liste.js:259 · module/textbausteine.js:167 · tools/browser-probe/v303-emoji.mjs:8 · tools/browser-probe/v402-abschnitte.mjs:8 · tools/browser-probe/v701-rechte.mjs:7 · tools/browser-probe/v702-akte.mjs:7 · tools/browser-probe/v703-abschluss.mjs:29 · tools/browser-probe/widget-probe.mjs:53 · tools/redesign-smoke.mjs:62
 - `r2` — api-backend/billing/api/abrechnung.routes.js:2863 · api-backend/billing/api/statistik.routes.js:297 · api-backend/billing/api/zuzahlung.routes.js:52 · api-backend/billing/dta/builder.js:138 · api-backend/billing/dta/preflight.js:1113 · api-backend/billing/preise/resolver.js:44 · api-backend/billing/utils/abrechnung-zeilen.js:39 · api-backend/billing/zuzahlung/calculator.js:143 · api-backend/billing/zuzahlung/korrektur.js:17 · api-backend/billing/zuzahlung/verordnung-soll.js:47 · module/abrechnung-verlauf.js:132 · module/zuzahlung-rechnen.js:42
 - `tag` — api-backend/billing/offene-posten/offene-posten.js:49 · merkez/admin.js:302 · module/behandlungsdoku.js:35 · module/fahrtenbuch-ansicht.js:44 · module/mahnwesen-ansicht.js:61 · module/podo-vorgeschichte.js:22 · module/rechnung-dmrz.js:40 · module/rezept-abgleich.js:40 · module/rezeptinfo-geld.js:294 · module/startseite-handlungsbedarf-laden.js:13 · module/startseite-handlungsbedarf.js:7 · tools/browser-probe/anamnese-ablauf-probe.mjs:776
-- `fmt` — api-backend/setup/router.js:136 · dashboard.js:1137 · dashboard.js:6921 · dashboard.js:8323 · dashboard.js:8569 · dashboard.js:11008 · dashboard.js:14939 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:519 · module/rezeptinfo-geld.js:73 · module/tageszentrale-ansicht.js:544
+- `fmt` — api-backend/setup/router.js:136 · dashboard.js:1137 · dashboard.js:6916 · dashboard.js:8318 · dashboard.js:8564 · dashboard.js:11003 · dashboard.js:14939 · module/kalender-raster.js:76 · module/rechnung-ansicht.js:519 · module/rezeptinfo-geld.js:73 · module/tageszentrale-ansicht.js:544
 - `fmtDate` — api-backend/billing/dta/encoding.js:107 · api-backend/billing/pdf/ausfallrechnung.template.js:25 · api-backend/billing/pdf/begleitzettel.template.js:34 · api-backend/billing/pdf/mahnung.template.js:11 · api-backend/billing/pdf/rechnung.template.js:16 · api-backend/billing/pdf/rezeptvorderseite.template.js:15 · api-backend/billing/pdf/rzg-quittung.template.js:14 · api-backend/billing/pdf/zuzahlungsrechnung.template.js:19 · dashboard.js:998 · ops/app.js:175 · ops/praxen.js:150
 - `handler` — api/admin/data.js:37 · api/admin/feedbacks.js:8 · api/config.js:6 · api/contact.js:33 · api/demo-booking.js:432 · api/onboarding/check-email.js:14 · api/onboarding/pending.js:14 · api/stripe/create-checkout-session.js:19 · api/stripe/portal-session.js:15 · api/stripe/webhook.js:98 · module/arztangaben-banner.js:104
 - `laden` — module/kopf-dokumente.js:55 · module/mailversand.js:197 · module/mein-urlaub.js:6 · module/plz.js:40 · module/start-aufgaben.js:357 · module/startseite-handlungsbedarf-karte.js:44 · module/team-anwesenheit.js:204 · module/team-anwesenheit.js:410 · ops/ekip.js:178 · sosyal/yayinci/yayinci.mjs:260 · tools/browser-probe/knopf-inventur.mjs:132
 - `lesen` — cookie-consent.js:131 · module/einstellungen-nav.js:26 · module/mail-signatur-editor.js:24 · module/raum-tagesansicht.js:138 · module/rezept-barcode-scan.js:202 · module/startseite-handlungsbedarf-karte.js:40 · module/startseite-handlungsbedarf-laden.js:123 · ops/ekip-ajan.js:142 · tools/box-abnahme-mail/smtp-sink.mjs:26 · tools/browser-probe/p02-rechte.mjs:6 · tools/browser-probe/v303-emoji.mjs:14
+- `lies` — api-backend/dsgvo/fristen.js:133 · api-backend/dsgvo/loeschen.js:982 · api-backend/kundenbereich/betreiber.js:31 · module/akte-aktionen.js:63 · module/erst-checkin.js:26 · tools/blog/freigabe.mjs:22 · tools/box-abnahme-mail/abnahme.mjs:51 · tools/browser-probe/v209b-dokumente.mjs:12 · tools/fremde-hosts.mjs:142 · tools/funktionskarte.mjs:728 · tools/redesign-wachen.mjs:193
 - `verdrahten` — module/fahrtenbuch-ansicht.js:217 · module/leistungen-ansicht.js:146 · module/mahnwesen-ansicht.js:299 · module/notizen-ansicht.js:133 · module/patientenliste.js:315 · module/post-ansicht.js:78 · module/standort-plan.js:573 · module/verfuegbarkeit-ansicht.js:222 · module/verordnung-liste.js:148 · module/vorlagen-ansicht.js:105 · module/warteliste-ansicht.js:178
-- `lies` — api-backend/dsgvo/fristen.js:133 · api-backend/dsgvo/loeschen.js:982 · api-backend/kundenbereich/betreiber.js:31 · module/erst-checkin.js:26 · tools/blog/freigabe.mjs:22 · tools/box-abnahme-mail/abnahme.mjs:51 · tools/browser-probe/v209b-dokumente.mjs:12 · tools/fremde-hosts.mjs:142 · tools/funktionskarte.mjs:728 · tools/redesign-wachen.mjs:193
 - `melde` — api-backend/booking/termin-pruefung.js:62 · module/anamnese.js:473 · module/anamnese.js:977 · module/panel-verlauf.js:71 · module/therapiebericht.js:113 · module/verordnung-pruefung.js:180 · module/warteliste-einbuchen.js:373 · sosyal/erzeuge.mjs:35 · tools/browser-probe/fehler-statt-leer-probe.mjs:47 · tools/pruefstand-zitate.mjs:60
-- `onEsc` — dashboard.js:5744 · module/abwesenheit-termine.js:421 · module/ausfall-melden.js:227 · module/rechnung-leistung-picker.js:48 · module/tagesplan-druck.js:311 · module/verordnung-einheiten.js:302 · module/verordnung-einheiten.js:400 · module/verordnung-einheiten.js:595 · module/zuzahlung-befreiung.js:286 · module/zuzahlung-korrektur.js:214
+- `onEsc` — dashboard.js:5739 · module/abwesenheit-termine.js:421 · module/ausfall-melden.js:227 · module/rechnung-leistung-picker.js:48 · module/tagesplan-druck.js:311 · module/verordnung-einheiten.js:302 · module/verordnung-einheiten.js:400 · module/verordnung-einheiten.js:595 · module/zuzahlung-befreiung.js:286 · module/zuzahlung-korrektur.js:214
 - `run` — api-backend/ai/tasks/appointment-confirm-draft.js:17 · api-backend/ai/tasks/b2b-draft.js:69 · api-backend/ai/tasks/b2c-draft.js:101 · api-backend/ai/tasks/mail-assist.js:199 · api-backend/ai/tasks/rezept-normalize.js:136 · api-backend/ai/tasks/rezept-ocr.js:20 · api-backend/ai/tasks/rezept-validate.js:12 · api-backend/ai/tasks/series-scheduler.js:7 · api-backend/ai/tasks/transkribieren.js:15 · merkez/db.js:147
 - `speichern` — api-backend/booking/anfrage-commit.js:32 · cookie-consent.js:152 · module/arzt-register.js:296 · module/fax-einstellungen.js:112 · module/fussbefund.js:837 · module/mailversand.js:344 · module/physio-befund.js:986 · module/praxis-rechtslinks-einstellungen.js:102 · module/standort-plan.js:606 · module/verordnung-detail.js:985
-- `stand` — dashboard.js:4982 · module/anamnese-beschwerden.js:213 · module/behandlungsdoku.js:309 · module/extern-abgerechnet.js:104 · module/physio-befund.js:969 · module/rezept-in-maske.js:221 · module/therapiebericht.js:232 · ops/ekip-ajan.js:177 · tools/browser-probe/geteilte-ansicht-probe.mjs:256 · tools/browser-probe/knopf-inventur.mjs:154
+- `stand` — dashboard.js:4977 · module/anamnese-beschwerden.js:213 · module/behandlungsdoku.js:309 · module/extern-abgerechnet.js:104 · module/physio-befund.js:969 · module/rezept-in-maske.js:221 · module/therapiebericht.js:232 · ops/ekip-ajan.js:177 · tools/browser-probe/geteilte-ansicht-probe.mjs:256 · tools/browser-probe/knopf-inventur.mjs:154
 - `zeige` — module/anamnese.js:801 · module/anfragen-auto-annahme.js:41 · module/app-installieren.js:67 · module/icd-dg-verdrahtung.js:177 · module/kopf-menue.js:51 · module/mail-entwurf.js:72 · module/plan-anfrage.js:162 · module/termin-konflikte.js:47 · tools/browser-probe/abwesenheit-rechte-probe.mjs:79 · tools/kostentraeger-check.mjs:160
-- `cleanup` — dashboard.js:5649 · dashboard.js:5737 · dashboard.js:15150 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:564 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
+- `cleanup` — dashboard.js:5644 · dashboard.js:5732 · dashboard.js:15150 · merkez/test/dev-server.js:84 · module/absagegrund-modal.js:87 · module/bestaetigungs-dialog.js:49 · module/formular-editor.js:564 · module/formular-unterschreiben.js:206 · module/formular-unterschreiben.js:384
 - `datumDe` — api-backend/lib/mail-entwurf.js:29 · api-backend/lib/system-mails.js:62 · module/ausfall-melden.js:73 · module/datum.js:78 · module/ehemalige-mitarbeiter.js:29 · module/kopf-dokumente.js:36 · module/paket-abo.js:16 · module/standort-plan.js:394 · tools/blog/render.mjs:35
 - `liste` — api-backend/routes/design.js:21 · ops/ekip-ajan.js:179 · tools/browser-probe/v805-fingerziele.mjs:29 · tools/pruefstand-zitate.mjs:130 · tools/quellen-waechter.mjs:227 · tools/redesign-geometrie.mjs:25 · tools/redesign-shots.mjs:34 · tools/redesign-smoke.mjs:34 · tools/redesign-zustaende.mjs:27
 - `schluessel` — api-backend/ai/diktat-fachwoerter.js:41 · api-backend/billing/kostentraeger/lade-plan.js:386 · api-backend/routes/sondertag-mitteilung.js:162 · module/anfrage-bearbeiten.js:242 · module/startseite-handlungsbedarf-karte.js:10 · sosyal/yayinci/yayinci.mjs:76 · tools/hero-clip/tts.mjs:41 · tools/redesign-geometrie.mjs:82 · tools/redesign-smoke.mjs:128

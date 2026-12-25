@@ -6179,8 +6179,6 @@ textarea {
 .doku-fenster .modal-body > label.doku-haken { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--text-main); }
 .doku-fenster .modal-body > label.doku-datei { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text-main); cursor: pointer; }
 .doku-dateien li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
-/* „Notiz schreiben“ (module/akte-aktionen.js) führt zum alten Sammeltext; neben „+ Eintrag“ wäre das ein zweiter Weg. */
-#pdPanelNotes:has(> #pdDokuHost:not([hidden])) > .px-akte-aktionen { display: none; }
 .doku-datei input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .doku-datei:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 .doku-dateien { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--text-main); overflow-wrap: anywhere; }
@@ -6189,8 +6187,15 @@ textarea {
 .doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
 
-/* Patientenakte Podologie (module/akte-podo.js, S4 P3): Kopf-Knöpfe und eingezogene Reiter als Abschnitte. */
-#pdKopfAktionen:not([hidden]) { display: inline-flex; gap: 6px; }
+/* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */
+#pdKopfAktionen:not([hidden]) { display: inline-flex; }
+.pd-hinzu-wrap { position: relative; }
+.pd-hinzu { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.pd-hinzu-menue { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; display: flex; flex-direction: column; min-width: 260px; max-width: calc(100vw - 32px); max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.pd-hinzu-menue[hidden] { display: none; }
+.pd-hinzu-gruppe { margin-top: 4px; padding: 10px 10px 4px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+.pd-hinzu-eintrag { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.pd-hinzu-eintrag:hover, .pd-hinzu-eintrag:focus-visible { background: var(--bg-hover, var(--bg-main)); }
 .pd-abschnitt { border-bottom: 1px solid var(--border); }
 .pd-abschnitt > summary { cursor: pointer; padding: 10px 20px; font-size: 13px; font-weight: 600; color: var(--text-main); }
 /* „Verordnungen": Leer-Hinweis nur, solange die Übersicht keine Karten zeigt. */
@@ -8411,10 +8416,7 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
     justify-content: center;
   }
 
-  /* Akte-Kopf „+ Termin" / „+ Verordnung": vorher 21 px hoch. */
-  #pdKopfAktionen { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-  #pdKopfAktionen[hidden] { display: none; }
-  #pdKopfAktionen .btn-sm { min-height: 44px; padding: 0 14px; font-size: 13px; }
+  .pd-hinzu { min-height: 44px; }
   .pd-tab { min-height: 44px; }
 
   /* Termin-Aktionen: Ziele ≥44 px … */

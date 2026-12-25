@@ -1,94 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { montiereAkteAktionen } from './akte-aktionen.js';
+import { AKTE_AKTIONEN, akteEintraege, fuehreAkteAktionAus } from './akte-aktionen.js';
 
-function fixture({ design = 'neu', role = 'owner', sector = 'podologie' } = {}) {
-  const alle = [], aufrufe = [], fehler = [];
-  function node() {
-    const n = { children: [], isConnected: true, listeners: {},
-      append(c) { this.children.push(c); c.parent = this; },
-      prepend(c) { this.children.unshift(c); c.parent = this; },
-      addEventListener(e, cb) { this.listeners[e] = cb; },
-      remove() { this.isConnected = false; for (const c of this.children) c.isConnected = false;
-        if (this.parent) this.parent.children = this.parent.children.filter(c => c !== this); },
-      click() { return this.listeners.click?.(); },
-    }; alle.push(n); return n;
-  }
-  const panels = Object.fromEntries(['pdPanelAnamnese', 'pdPanelNotes', 'pdPanelFussbefund'].map(id => [id, node()]));
-  const doc = { documentElement: { dataset: { design } }, createElement: node,
-    getElementById: id => panels[id], querySelectorAll: () => alle.filter(n => n.className === 'px-akte-aktionen' && n.isConnected) };
+function fixture({ role = 'owner', sector = 'podologie' } = {}) {
+  const aufrufe = [], fehler = [];
   const kontext = { role, uid: 'U', ownerId: 'O', leadId: 'P', businessId: 'B', sharing: false, sector };
-  const rechte = new Set(['anamnese', 'notizen', 'fussstatus']);
-  const deps = { kontext: () => ({ ...kontext }), darfPanel: r => rechte.has(r),
-    oeffnen: async (...args) => aufrufe.push(args), fehler: () => fehler.push(true) };
-  const knopf = id => panels[id].children[0]?.children[0];
-  return { doc, deps, kontext, rechte, panels, knopf, aufrufe, fehler, mount: () => montiereAkteAktionen(deps, doc) };
+  const rechte = new Set(['calendar', 'verordnungen', 'anamnese', 'notizen', 'fussstatus', 'rechnungen']);
+  const reiter = new Set(['notes', 'dokumente', 'rezepte']);
+  const deps = { kontext: () => ({ ...kontext }), darfPanel: (r) => rechte.has(r), reiterSichtbar: (r) => reiter.has(r),
+    oeffnen: async (...args) => { aufrufe.push(args); }, fehler: () => fehler.push(true) };
+  const schluessel = () => { const k = deps.kontext(); return JSON.stringify([k.role, k.uid, k.ownerId, k.leadId, k.businessId, k.sharing, k.sector]); };
+  const klick = (art, gesehen = schluessel()) => fuehreAkteAktionAus(AKTE_AKTIONEN.find((a) => a.art === art), gesehen, deps);
+  return { deps, kontext, rechte, reiter, aufrufe, fehler, schluessel, klick, arten: () => akteEintraege(deps).map((a) => a.art) };
 }
 
-test('Neu: drei vorhandene Öffner bekommen ausschließlich aktuellen Aktepatienten', async () => {
-  const f = fixture(); f.mount();
-  for (const id of Object.keys(f.panels)) await f.knopf(id).click();
-  assert.deepEqual(f.aufrufe, [['anamnese', 'P'], ['notizen', 'P'], ['fussbefund', 'P']]);
+test('Podologie, Inhaber: alle Einträge in fester Reihenfolge', () => {
+  assert.deepEqual(fixture().arten(), ['termin', 'verordnung', 'fussbefund', 'anamnese', 'notizen', 'dokument', 'ueberweisung', 'einwilligung', 'rechnung']);
 });
-test('Alt enthält keine neuen Aktionen; Designwechsel entfernt alte Zeilen', () => {
-  const f = fixture({ design: 'alt' }); f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
-  f.doc.documentElement.dataset.design = 'neu'; f.mount();
-  f.doc.documentElement.dataset.design = 'alt'; f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
+for (const sector of ['physiotherapy', 'ergotherapie', 'logopaedie']) test(`${sector}: Dokumentation statt Fußbefund und Sammelnotiz`, () => {
+  assert.deepEqual(fixture({ sector }).arten(), ['termin', 'verordnung', 'doku', 'anamnese', 'dokument', 'ueberweisung', 'einwilligung', 'rechnung']);
 });
-for (const role of ['employee', 'owner']) test(`${role}: fehlende Rechte erzeugen keine Aktionen`, () => {
-  const f = fixture({ role }); f.rechte.clear(); f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
+test('Jeder Eintrag bekommt ausschließlich den Patienten der Akte', async () => {
+  const f = fixture(); for (const art of f.arten()) await f.klick(art);
+  assert.deepEqual(f.aufrufe, f.arten().map((a) => [a, 'P']));
 });
-for (const sector of ['physiotherapie', 'ergotherapie', 'logopaedie']) test(`${sector}: kein Fußbefundöffner`, () => {
-  const f = fixture({ sector }); f.mount(); assert.equal(f.knopf('pdPanelFussbefund'), undefined);
-  assert.ok(f.knopf('pdPanelNotes')); assert.ok(f.knopf('pdPanelAnamnese'));
+test('Fehlende Rechte und verborgene Reiter: keine Einträge', () => {
+  const f = fixture({ role: 'employee' }); f.rechte.clear(); f.reiter.clear(); assert.deepEqual(f.arten(), []);
 });
-for (const feld of ['role', 'uid', 'ownerId', 'leadId', 'businessId', 'sharing', 'sector']) test(`Klick nach ${feld}-Wechsel bleibt ohne Öffnung`, async () => {
-  const f = fixture(); f.mount(); f.kontext[feld] = feld === 'sharing' ? true : 'ANDERS';
-  await f.knopf('pdPanelAnamnese').click(); assert.deepEqual(f.aufrufe, []);
+test('Angestellte ohne Recht anamnese: weder Anamnese noch Fußbefund; ohne Rechnungsrecht keine Rechnung', () => {
+  const f = fixture({ role: 'employee' }); for (const r of ['anamnese', 'fussstatus', 'rechnungen']) f.rechte.delete(r);
+  assert.deepEqual(f.arten(), ['termin', 'verordnung', 'dokument', 'ueberweisung', 'einwilligung']);
 });
-test('Rechteentzug oder Altwechsel nach Render sperrt vor Öffner', async () => {
-  const f = fixture(); f.mount(); f.rechte.delete('anamnese'); await f.knopf('pdPanelAnamnese').click();
-  f.doc.documentElement.dataset.design = 'alt'; await f.knopf('pdPanelNotes').click(); assert.deepEqual(f.aufrufe, []);
+test('Notiz nur für Inhaber, auch wenn das Recht da ist', () => {
+  assert.ok(!fixture({ role: 'employee' }).arten().includes('notizen')); assert.ok(fixture().arten().includes('notizen'));
 });
-test('Unbekannte Rolle/fehlender Patient/Sitzung erzeugt keine Aktionen', () => {
-  for (const feld of ['role', 'uid', 'ownerId', 'leadId']) {
-    const f = fixture(); f.kontext[feld] = null; f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
-  }
+test('Panel-Ziele wie switchPanel: Fußbefund über fussstatus, nie über abrechnung', () => {
+  const f = fixture(); const gefragt = []; f.deps.darfPanel = (id) => { gefragt.push(id); return true; }; f.arten();
+  assert.deepEqual([...new Set(gefragt)].sort(), ['anamnese', 'calendar', 'fussstatus', 'notizen', 'rechnungen', 'verordnungen']);
 });
-test('Aktenwechsel ersetzt Listener; abgehängter alter Knopf öffnet nicht', async () => {
-  const f = fixture(); f.mount(); const alt = f.knopf('pdPanelNotes');
-  f.kontext.leadId = 'NEU'; f.mount(); f.mount(); await alt.click(); await f.knopf('pdPanelNotes').click();
-  assert.deepEqual(f.aufrufe, [['notizen', 'NEU']]); assert.equal(f.doc.querySelectorAll().length, 3);
+for (const feld of ['role', 'uid', 'ownerId', 'leadId', 'businessId', 'sharing', 'sector']) test(`Klick nach ${feld}-Wechsel öffnet nichts`, async () => {
+  const f = fixture(); const gesehen = f.schluessel(); f.kontext[feld] = feld === 'sharing' ? true : 'ANDERS';
+  await f.klick('anamnese', gesehen); assert.deepEqual(f.aufrufe, []);
 });
-test('Doppelklick und parallele Aktionen führen zu genau einem Öffner', async () => {
-  const f = fixture(); let fertig; f.deps.oeffnen = (...args) => { f.aufrufe.push(args); return new Promise(r => { fertig = r; }); };
-  f.mount(); const k = f.knopf('pdPanelAnamnese'); const lauf = k.click();
-  assert.equal(k.disabled, true); await k.click(); await f.knopf('pdPanelNotes').click();
-  assert.equal(f.aufrufe.length, 1); fertig(); await lauf; assert.equal(k.disabled, false);
+test('Rechteentzug nach dem Öffnen des Menüs sperrt den Klick', async () => {
+  const f = fixture(); f.rechte.delete('rechnungen'); await f.klick('rechnung'); assert.deepEqual(f.aufrufe, []);
 });
-test('Öffnerfehler bleibt fester Hinweis, Knopf wieder verfügbar', async () => {
-  const f = fixture(); f.deps.oeffnen = async () => { throw new Error('synthetischer Fehler'); };
-  f.mount(); const k = f.knopf('pdPanelNotes'); await k.click(); assert.equal(k.disabled, false); assert.equal(f.fehler.length, 1);
+test('Unbekannte Rolle, fehlender Patient oder Sitzung: keine Einträge', () => {
+  for (const feld of ['role', 'uid', 'ownerId', 'leadId']) { const f = fixture(); f.kontext[feld] = null; assert.deepEqual(f.arten(), []); }
 });
-test('Defekte Kontext-/Rechtequelle verweigert ohne Öffner', async () => {
-  const f = fixture(); f.deps.darfPanel = () => { throw new Error('synthetisch'); }; f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
-  f.deps.kontext = () => { throw new Error('synthetisch'); }; f.mount(); assert.equal(f.doc.querySelectorAll().length, 0);
+test('Doppelklick und parallele Einträge führen zu genau einem Öffner', async () => {
+  const f = fixture(); let fertig; f.deps.oeffnen = (...args) => { f.aufrufe.push(args); return new Promise((r) => { fertig = r; }); };
+  const lauf = f.klick('anamnese'); await f.klick('anamnese'); await f.klick('termin'); assert.equal(f.aufrufe.length, 1);
+  fertig(); await lauf; const zweiter = f.klick('termin'); fertig(); await zweiter; assert.equal(f.aufrufe.length, 2);
 });
-
-test('Angestellte ohne Recht anamnese: kein Anamnese- und kein Fußbefund-Knopf', () => {
-  const f = fixture({ role: 'employee' }); f.rechte.delete('anamnese'); f.rechte.delete('fussstatus'); f.mount();
-  assert.equal(f.knopf('pdPanelAnamnese'), undefined); assert.equal(f.knopf('pdPanelFussbefund'), undefined);
+test('Öffnerfehler: fester Hinweis, danach wieder benutzbar', async () => {
+  const f = fixture(); f.deps.oeffnen = async () => { throw new Error('synthetisch'); };
+  await f.klick('termin'); await f.klick('termin'); assert.equal(f.fehler.length, 2);
 });
-test('Angestellte (auch mit Recht) bekommen keinen Notiz-Knopf, Inhaber schon', () => {
-  const e = fixture({ role: 'employee' }); e.mount();
-  assert.equal(e.knopf('pdPanelNotes'), undefined); assert.ok(e.knopf('pdPanelAnamnese')); assert.ok(e.knopf('pdPanelFussbefund'));
-  const o = fixture({ role: 'owner' }); o.mount(); assert.ok(o.knopf('pdPanelNotes'));
-});
-test('Panel-Ziele wie switchPanel: anamnese, fussstatus (nicht abrechnung), notizen', () => {
-  const f = fixture(); const gefragt = []; f.deps.darfPanel = id => { gefragt.push(id); return true; }; f.mount();
-  assert.deepEqual([...new Set(gefragt)].sort(), ['anamnese', 'fussstatus', 'notizen']);
-});
-test('Rechteentzug am Panel nach Montieren: Klick öffnet nicht', async () => {
-  const f = fixture({ role: 'employee' }); f.mount(); f.rechte.delete('fussstatus');
-  await f.knopf('pdPanelFussbefund').click(); assert.deepEqual(f.aufrufe, []);
+test('Defekte Kontext- oder Rechtequelle verweigert', () => {
+  const f = fixture(); f.deps.darfPanel = () => { throw new Error('synthetisch'); }; assert.deepEqual(f.arten(), ['dokument', 'ueberweisung', 'einwilligung']);
+  f.deps.kontext = () => { throw new Error('synthetisch'); }; assert.deepEqual(f.arten(), []);
 });

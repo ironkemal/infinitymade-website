@@ -59,7 +59,7 @@ import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260
 import { initExternBetrieb, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN, anzeigeStatus } from './module/extern-betrieb.js?v=20261214c1'; import { renderExternSettings } from './module/extern-abgerechnet.js?v=20261214jz1'; import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261225bt2';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
 import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261225bt4'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, befundUngespeichert, verwerfeBefund, BEFUND_UNGESPEICHERT } from './module/physio-befund.js?v=20261225bt4';
-import { setzeAkteReiter, verdrahteAkteKopf } from './module/akte-podo.js?v=20261224bd1'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261225bt4'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261225bt4'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261114v702';
+import { setzeAkteReiter, erstelleAkteOeffner } from './module/akte-podo.js?v=20261225sa1'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261225bt4'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261225bt4'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261225sa1';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261214c1';
 import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln.js?v=20261210team1';
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
@@ -2452,12 +2452,7 @@ async function openBookingActionModal(booking, opts = {}) {
         belegOeffnen: openZuzahlungsrechnung,
         rechnungAusVerordnung: (id) => belegOeffnen(id, 'rechnung', rx.patient_id || booking.lead_id), // wie die Akte: vorhandene Rechnung zuerst (fonksiyon-ustasi 10.10.)
         panelSchliessen: closeBkActionPanel,
-        rechnungsEditorFuerPatient: async (pid) => {
-          switchPanel('rechnungen');
-          await openInvEditor(null);
-          const sel = document.getElementById('invPatientSelect');
-          if (sel && pid) { sel.value = pid; sel.dispatchEvent(new Event('change')); }
-        },
+        rechnungsEditorFuerPatient: rechnungFuerPatient,
         frage: (name) => showConfirmModal({
           title: 'Wer zahlt diese Behandlung?',
           message: `Für ${name || 'diesen Patienten'} ist kein Kassenstatus hinterlegt.
@@ -6584,7 +6579,7 @@ async function openPatientDetailModal(lead) {
   const leadId = lead.id;
   const isPhysio = isPraxisSector(getSector());
   const isPodo = getSector() === 'podologie';
-  setzeAkteReiter({ isPhysio, isPodo, gesperrt: gesperrteAkteReiter(currentProfile?.role === 'employee' ? modulePermissions : null) }); montiereAkteAktionen({ kontext: () => ({ role: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), leadId: pdCurrentLeadId, businessId: currentBusiness?.id || null, sharing: dataSharing.patients, sector: getSector() }), darfPanel: id => currentProfile?.role !== 'employee' || !SIDEBAR_TO_MODULE[id] || hasModuleAccess(SIDEBAR_TO_MODULE[id]), oeffnen: (art, id) => { closeModal('patientDetailModal'); if (art === 'anamnese') return oeffneAnamneseFuer(id); if (art === 'fussbefund') return oeffneFussbefundEintrag(fussbefundCtx(), { leadId: id }); prefillNotesPatientId = id; return switchPanel('notizen'); }, fehler: () => showToast('Dokumentation konnte nicht geöffnet werden.', 'error') });   // Reiter je Fachbereich: Podologie 6, sonst wie bisher (module/akte-podo.js)
+  setzeAkteReiter({ isPhysio, isPodo, gesperrt: gesperrteAkteReiter(currentProfile?.role === 'employee' ? modulePermissions : null) }); montiereAkteAktionen({ kontext: () => ({ role: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), leadId: pdCurrentLeadId, businessId: currentBusiness?.id || null, sharing: dataSharing.patients, sector: getSector() }), darfPanel: id => currentProfile?.role !== 'employee' || !SIDEBAR_TO_MODULE[id] || hasModuleAccess(SIDEBAR_TO_MODULE[id]), reiterSichtbar: t => { const b = document.querySelector(`.pd-tab[data-tab="${t}"]`); return !!b && b.style.display !== 'none'; }, oeffnen: akteOeffner, fehler: () => showToast('Das ließ sich nicht öffnen. Bitte erneut versuchen.', 'error') });   // Reiter je Fachbereich: Podologie 6, sonst wie bisher (module/akte-podo.js)
 
   const messPanel = document.getElementById('pdPanelMessreihen');
   if (messPanel) {
@@ -7355,7 +7350,7 @@ document.querySelectorAll('.pd-tab').forEach(tab => {
     }
   });
 });
-verdrahteAkteKopf({ ...folgeDeps, leadId: () => pdCurrentLeadId }); verdrahteDokumente({ supabase, getOwnerId, showToast, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, zusatz: (host, leadId) => zeigeBelegeInAkte(host, belegUmgebung(), leadId) }); verdrahteBehandlungsdoku({ ...dokuCtx(), getLeadId: () => pdCurrentLeadId, aktiv: () => getSector() !== 'podologie' }); verdrahtePhysioBefund({ supabase, getOwnerId, showToast, frage: showConfirmModal, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, getBusinessId: () => currentBusiness?.id || null, istBehandler: () => currentProfile?.ist_behandler, behandlerListe: () => teamMembers, getTherapeutName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.full_name || currentSession?.user?.user_metadata?.full_name || null });   // „+ Termin" / „+ Verordnung" im Akte-Kopf (Podologie)
+const akteOeffner = erstelleAkteOeffner({ ...folgeDeps, rechnung: rechnungFuerPatient, anamnese: oeffneAnamneseFuer, fussbefund: id => oeffneFussbefundEintrag(fussbefundCtx(), { leadId: id }), notizen: id => { prefillNotesPatientId = id; return switchPanel('notizen'); } }); verdrahteDokumente({ supabase, getOwnerId, showToast, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, zusatz: (host, leadId) => zeigeBelegeInAkte(host, belegUmgebung(), leadId) }); verdrahteBehandlungsdoku({ ...dokuCtx(), getLeadId: () => pdCurrentLeadId, aktiv: () => getSector() !== 'podologie' }); verdrahtePhysioBefund({ supabase, getOwnerId, showToast, frage: showConfirmModal, getLeadId: () => pdCurrentLeadId, userId: () => currentSession?.user?.id || null, getBusinessId: () => currentBusiness?.id || null, istBehandler: () => currentProfile?.ist_behandler, behandlerListe: () => teamMembers, getTherapeutName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.full_name || currentSession?.user?.user_metadata?.full_name || null });   // „+ Termin" / „+ Verordnung" im Akte-Kopf (Podologie)
 
 document.getElementById('leadAddBtn').addEventListener('click', () => openLeadModal(null));
 
@@ -11404,6 +11399,11 @@ async function openInvEditor(invoiceId, { alsKopie = false } = {}) {
   } catch {
     if (session === openInvEditor._session) { zeigeRechnungsModus('liste'); showToast('Rechnung konnte nicht geladen werden.', 'error'); }
   }
+}
+/** Neue Rechnung, Patient schon gewählt (Akte „Hinzufügen“, Geldzeile im Termin). */
+async function rechnungFuerPatient(pid) {
+  await switchPanel('rechnungen'); await openInvEditor(null);
+  const sel = document.getElementById('invPatientSelect'); if (sel && pid) { sel.value = pid; sel.dispatchEvent(new Event('change')); }
 }
 function closeInvEditor() {
   openInvEditor._session = (openInvEditor._session || 0) + 1; zeigeRechnungsModus('liste');
