@@ -9,6 +9,7 @@ import { patientenNameMuster } from '../../api-backend/booking/patienten-namensa
 import { angebotOffen, requestToken } from '../../api-backend/booking/status.js';
 import { POW_FEHLERTEXT, pruefeLoesung, stelleAufgabe } from '../../api-backend/lib/anfrage-pow.js';
 import { API_ANTWORTEN, starteBrowser, starteServer } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 
 const praxisId = '10000000-0000-4000-8000-000000000001';
 const therapeutId = '10000000-0000-4000-8000-000000000002';
@@ -28,7 +29,8 @@ const daten = {
   services: [leistung], patients: [], booking_requests: [],
 };
 const routingFehler = [];
-const browserFehler = [];
+/** @type {Array<{ fehler: string[], erlaubtGesehen: string[] }>} Konsolen- und Seitenfehler je Seite */
+const beobachtungen = [];
 const backendFehler = [];
 const insertVersuche = [];
 const anfragen = [];
@@ -242,7 +244,8 @@ async function seite(browser, basis, dashboard) {
   });
   const page = await kontext.newPage();
   page.setDefaultTimeout(10_000);
-  page.on('pageerror', fehler => browserFehler.push(fehler.message));
+  beobachtungen.push(konsoleBeobachten(page, { erlaubt: [{ muster: /^Failed to load resource: .* status of 500/,
+    grund: 'Die Probe lässt die zweite Anfrage absichtlich mit 500 scheitern' }] }));
   await page.clock.setFixedTime(new Date(uhr));
   if (dashboard) {
     await page.addInitScript(() => {
@@ -357,7 +360,9 @@ try {
   assert.ok(listenaufrufe.every(a => a.status === 200 && a.query.owner_id === praxisId && a.query.status === 'pending'));
   assert.deepEqual(backendFehler, ['[booking-request/create] Synthetischer Fehler beim Patienteneintrag']);
   assert.deepEqual(routingFehler, []);
+  const browserFehler = beobachtungen.flatMap(b => b.fehler);
   assert.deepEqual(browserFehler, []);
+  assert.equal(beobachtungen.flatMap(b => b.erlaubtGesehen).length, 1, 'genau ein gewollter 500');
   const sdkZugriffe = await praxis.evaluate(() => {
     const { writes, unbekannt, storage, functions, rpc } = window.__rsFixture;
     return { writes, unbekannt, storage, functions, rpc };
@@ -369,7 +374,7 @@ try {
     name, leistung: leistung.title, termin, fehlermeldung: await meldung.innerText(), http: anfragen.map(a => `${a.methode} ${a.status}`),
     synthetischeInserts: { patients: daten.patients.length, booking_requests: daten.booking_requests.length }, routingFehler, browserFehler }));
 } catch (fehler) {
-  console.error(JSON.stringify({ routingFehler, browserFehler, backendFehler, anfragen }));
+  console.error(JSON.stringify({ routingFehler, browserFehler: beobachtungen.flatMap(b => b.fehler), backendFehler, anfragen }));
   throw fehler;
 } finally {
   try { await browser?.close(); } finally { await server.stop(); }

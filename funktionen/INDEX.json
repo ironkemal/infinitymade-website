@@ -342823,7 +342823,6 @@
     "registerWaechter",
     "renderAICopilot",
     "scenario",
-    "seite",
     "sitzung",
     "snapshot",
     "standardPruefungen",
@@ -504003,8 +504002,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 98,
-   "end": 104,
+   "start": 100,
+   "end": 106,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -504125,8 +504124,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 113,
-   "end": 113,
+   "start": 115,
+   "end": 115,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -504148,8 +504147,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 132,
-   "end": 137,
+   "start": 134,
+   "end": 139,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -504175,8 +504174,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 150,
-   "end": 176,
+   "start": 152,
+   "end": 178,
    "lines": 27,
    "spiegelHinweis": null,
    "tables": [],
@@ -504282,9 +504281,9 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 177,
-   "end": 253,
-   "lines": 77,
+   "start": 179,
+   "end": 256,
+   "lines": 78,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -504300,8 +504299,8 @@
     "get",
     "hasOwn",
     "json",
+    "konsoleBeobachten",
     "ok",
-    "on",
     "push",
     "status",
     "stelleAufgabe"
@@ -504321,8 +504320,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 255,
-   "end": 281,
+   "start": 258,
+   "end": 284,
    "lines": 27,
    "spiegelHinweis": null,
    "tables": [],
@@ -504348,8 +504347,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
-   "start": 283,
-   "end": 290,
+   "start": 286,
+   "end": 293,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -551046,7 +551045,7 @@
     "tools/browser-probe/anwesenheit-probe.mjs:73",
     "tools/browser-probe/dashboard-ops-fixture.js:229",
     "tools/browser-probe/redesign-fixture.js:316",
-    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:150"
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:152"
    ],
    "aynalar": []
   },
@@ -554508,7 +554507,7 @@
    "name": "rpc",
    "orte": [
     "api-backend/billing/api/artefakt-registry.js:139",
-    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:98"
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:100"
    ],
    "aynalar": []
   },
@@ -554572,7 +554571,7 @@
    "name": "seite",
    "orte": [
     "tools/browser-probe/behandlungsdoku-probe.mjs:76",
-    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:177"
+    "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs:179"
    ],
    "aynalar": []
   },
