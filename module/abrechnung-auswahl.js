@@ -61,7 +61,7 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
-import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
+import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261003e';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';

@@ -697,6 +697,8 @@ gezildi, "Absenden" bilerek BASILMADI (mail tetikler) → owner onayı sınanmad
 
 ### Sidebar / Menü (Podologie) — nav etiketi: tüm modüller (`nav-registry.js` podologie)
 
+**25.12.2026'dan beri (dosyadan dönüş):** hasta dosyasında „Hinzufügen“ ile başka bir ekrana geçilince üstte „‹ Zurück zur Akte: Ad“ durur (`#akteRueckweg`, `module/akte-rueckweg.js`); tıklanınca aynı dosya açılır, üçüncü bir bölüme geçilince kaybolur. Canlıda denendi (Notiz yolu, QA hesabı).
+
 **25.12.2026'dan beri:** para bölümleri menüde tek „Abrechnung“ (`abrechnung-start`); içinde sekmeler Übersicht · Krankenkasse (§302) · Rechnungen · Mahnwesen · Zahlungsjournal · Auswertungen (`module/abrechnung-reiter.js`). Sekme yalnız rol + tarife + görünürlük izin veriyorsa var; tek para bölümü gören kişide eski menü kalır.
 
 **Beklenen (Konsey 2026-09-30, `konsey/tutanak/2026-09-30-podologie-s0-behandlungstag-menue.md`):** grup başlıkları sırasıyla „Heute“, „Termine“, „Patienten“, „Abrechnung“, „Praxis“, „Einstellungen“; Fahrtenbuch „Praxis“ altında; Demo-Modus görünmez; açılış ekranı Dashboard (`overview`). ⚠ **Çelişki (11.10.2026 belge temizliği):** `699d6c76` (03.10.2026, M1.6 „restore themed podology views“) podoloji registry'sinde `beispielmodus`'u `roles: []` → `['owner','employee']`'a geri aldı — kod bugün Demo-Modus'u bilerek gösteriyor. Hangisi geçerli, karar Kemal'de; o zamana kadar „Demo-Modus görünür“ bulgu sayılmaz.

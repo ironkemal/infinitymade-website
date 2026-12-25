@@ -17,7 +17,7 @@
  */
 import { esc, eintragHtml, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { bucheZahlung, ladeOffenePosten } from './offene-posten.js?v=20261225sa4';
-import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261214e1';
+import { druckeAusfallrechnung, setzeAusfallStatus } from './ausfallrechnung.js?v=20261225sa5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
 import { fmtEur } from './geld.js?v=20260909';

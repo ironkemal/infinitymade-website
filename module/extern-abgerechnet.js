@@ -204,7 +204,7 @@ async function umschaltHinweis(deps, extern) {
   const r = await ruf(deps, 'GET');
   if (!r.ok) return null;
   const n = r.daten.offen.length;
-  return n ? `${n === 1 ? 'Eine Kassenverordnung mit erbrachter Behandlung ist' : `${n} Kassenverordnungen mit erbrachter Behandlung sind`} nicht als extern abgerechnet markiert. Praxura kann ${n === 1 ? 'sie' : 'diese'} danach abrechnen. Wurde davon schon etwas in THEORG abgerechnet, droht eine Doppelabrechnung. Bitte vorher unter „Abrechnung“ markieren.` : '';
+  return n ? `${n === 1 ? 'Eine Kassenverordnung mit erbrachter Behandlung ist' : `${n} Kassenverordnungen mit erbrachter Behandlung sind`} nicht als extern abgerechnet markiert. Praxura kann ${n === 1 ? 'sie' : 'diese'} danach abrechnen. Wurde davon schon etwas in THEORG abgerechnet, droht eine Doppelabrechnung. Bitte vorher unter „Abrechnung“ im Reiter „Krankenkasse“ markieren.` : '';
 }
 
 /** @param {any} deps @param {HTMLButtonElement} knopf */
