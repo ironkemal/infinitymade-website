@@ -12,8 +12,6 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
-import { leseBearerToken } from '../../lib/konto-zugang.js';
-import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { registriereVeroeffentlicht } from './artefakt-registry.js';
 
@@ -67,13 +65,6 @@ export function mountBegleitzettelNeuRoutes(router, { supabase, mandantUndAbrech
       const wer = await mandantUndAbrechnung(req, res);
       if (!wer) return;
       const { tenantId, userId, abrechnung: ab } = wer;
-      if (userId !== tenantId) {
-        // Recht am Standort der Abrechnung, ohne Standort nur die Inhaberin (wie die Leseregel `abrechnung_lesen`).
-        const praxen = ab.business_id ? [ab.business_id] : [];
-        if (!(await hatAbrechnungsRecht({ auth: { userId, role: 'employee' }, ownerId: tenantId, businessIds: praxen, token: leseBearerToken(req) || '' }))) {
-          return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
-        }
-      }
       if (ab.begleitzettel_path) return res.status(409).json({ error: 'Zu dieser Abrechnung gibt es schon einen Begleitzettel. Bitte die Seite neu laden.' });
       if (ab.status === 'verworfen' || !ab.storage_path) return res.status(409).json({ error: 'Zu dieser Abrechnung gibt es keine gültige Datei.' });
 

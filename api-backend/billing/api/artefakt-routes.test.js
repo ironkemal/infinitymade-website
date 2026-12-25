@@ -16,6 +16,7 @@ import { createPssSignedCmsSync } from '../dta/test-pss-cms.js';
 import { reserviereUndLadeHoch, veroeffentliche } from './artefakt-registry.js';
 import { erzeugeRegistryFake, blobAusUploads } from './artefakt-registry-fake.js';
 import { KONTO_ZUGANG_FELDER, kontoZugangSelect, pruefeKontoZugang } from '../../lib/konto-zugang.js';
+import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 
 // --- Synthetic RSA2048 + CMS Generator (No Live / CA Trust Claim) ---
 const { privateKey: privPem, publicKey: pubPem } = crypto.generateKeyPairSync('rsa', {
@@ -283,6 +284,7 @@ function setupVm(fakeDb, extraInjections = {}) {
     KONTO_ZUGANG_FELDER,
     kontoZugangSelect,
     pruefeKontoZugang,
+    hatAbrechnungsRecht,
     pruefeEntwurfsVersion,
     aktualisiereArtefaktVersion,
     artefaktVersuchPfad,

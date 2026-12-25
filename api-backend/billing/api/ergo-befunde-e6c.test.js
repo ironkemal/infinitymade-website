@@ -20,7 +20,7 @@ const lage = {};
 /** @param {any} [extra] */
 const setze = (extra = {}) => Object.assign(lage, {
   sektor: 'ergotherapie', profil: {}, rx: null, behandlungen: [], belege: [], belegFehler: false, korrekturen: [], ab: null, zeilen: [], leads: [],
-  uploads: [], uploadFehler: false, headerTreffer: true, geschrieben: [], recht: [], zuordnungen: [],
+  uploads: [], uploadFehler: false, headerTreffer: true, geschrieben: [], recht: [], zuordnungen: [], userId: 'inhaber', rechtFehler: false,
   speicher: new Map(), entfernt: [], entfernenFehler: false, kopfFehler: false, wettlauf: null, ...extra,
 });
 setze();
@@ -31,7 +31,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @type {any} */ options = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url);
   const methode = options.method || 'GET';
-  if (url.pathname === '/auth/v1/user') return json({ id: 'inhaber', aud: 'authenticated' });
+  if (url.pathname === '/auth/v1/user') return json({ id: lage.userId, aud: 'authenticated' });
   if (url.pathname.startsWith('/storage/v1/object/') && methode === 'DELETE') {
     const { prefixes } = JSON.parse(options.body);
     lage.entfernt.push(...prefixes);
@@ -54,10 +54,10 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
   const einzeln = new Headers(options.headers).get('accept')?.includes('vnd.pgrst.object');
   const zeile = (/** @type {any} */ z) => json(einzeln ? z : [z]);
   const seite = (/** @type {any[]} */ l) => json(Number(url.searchParams.get('offset')) ? [] : l);
-  if (url.pathname === '/rest/v1/rpc/get_my_permissions') return json(lage.recht.includes(JSON.parse(options.body).p_business_id) ? [{ module: 'abrechnung', has_access: true }] : []);
+  if (url.pathname === '/rest/v1/rpc/get_my_permissions') return lage.rechtFehler ? json({ message: 'synthetic failure' }, 500) : json(lage.recht.includes(JSON.parse(options.body).p_business_id) ? [{ module: 'abrechnung', has_access: true }] : []);
   if (url.pathname === '/rest/v1/employee_business_assignments') return json(lage.zuordnungen.map((/** @type {string} */ business_id) => ({ business_id })));
   if (url.pathname === '/rest/v1/businesses') return json(lage.zuordnungen.map((/** @type {string} */ id) => ({ id })));
-  if (url.pathname === '/rest/v1/profiles') return zeile({ ...PROFIL, sector: lage.sektor, ...lage.profil, ...(lage.wettlauf ? { street: lage.wettlauf.strasse() } : {}) });
+  if (url.pathname === '/rest/v1/profiles') return zeile({ ...PROFIL, id: lage.userId, sector: lage.sektor, ...lage.profil, ...(lage.wettlauf ? { street: lage.wettlauf.strasse() } : {}) });
   if (url.pathname === '/rest/v1/prescriptions') return zeile(lage.rx);
   if (url.pathname === '/rest/v1/podologie_behandlungen') return seite(lage.behandlungen);
   if (url.pathname === '/rest/v1/zuzahlung_korrekturen') return seite(lage.korrekturen);
@@ -68,7 +68,7 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
     if (lage.wettlauf) lage.headerTreffer = false; // `begleitzettel_path is null` trifft nur beim Ersten
     return json(treffer ? [{ id: AB }] : []);
   }
-  if (url.pathname === '/rest/v1/abrechnung') return json(lage.ab ? [lage.ab] : []);
+  if (url.pathname === '/rest/v1/abrechnung') return lage.ab ? zeile(lage.ab) : json([]);
   if (url.pathname === '/rest/v1/abrechnung_zeile') return url.searchParams.get('abrechnung_id') ? (url.searchParams.get('limit') === '1' ? json(lage.zeilen.slice(0, 1)) : seite(lage.zeilen)) : json([]);
   if (url.pathname === '/rest/v1/leads') return seite(lage.leads);
   if (url.pathname === '/rest/v1/kostentraeger') return zeile({ ik: IK, name: 'Testkasse' });
@@ -86,8 +86,10 @@ const adresse = /** @type {import('node:net').AddressInfo} */ (server.address())
 after(async () => { globalThis.fetch = originalFetch; await new Promise(r => server.close(r)); });
 
 /** @param {string} methode @param {string} pfad */
-async function ruf(methode, pfad) {
-  const res = await originalFetch(`http://127.0.0.1:${adresse.port}${pfad}`, { method: methode, headers: { Authorization: 'Bearer synthetic' } });
+async function ruf(methode, pfad, body = undefined) {
+  const res = await originalFetch(`http://127.0.0.1:${adresse.port}${pfad}`, { method: methode,
+    headers: { Authorization: 'Bearer synthetic', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const text = await res.text();
   let daten = null;
   try { daten = JSON.parse(text); } catch (_e) { /* HTML */ }
@@ -249,6 +251,7 @@ test('B2 unvollständig oder von Hand korrigiert: `datei` folgt der Kassendatei,
 // ── B4 Begleitzettel ───────────────────────────────────────────────────────
 const KOPF = { id: AB, owner_id: 'inhaber', business_id: null, kostentraeger_ik: IK, dateiname: 'EGEO0001', rechnungsnummer: '2027-W12-1', status: 'erstellt',
   storage_path: `inhaber/2027/03/${AB}/EGEO0001.dta`, begleitzettel_path: null, created_at: '2027-03-22T10:00:00Z' };
+const STANDORT_KOPF = { ...KOPF, business_id: 'standort-a' };
 const NEUER_PFAD = new RegExp(`^inhaber/2027/03/${AB}/begleitzettel-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.html$`);
 /** @param {any} [extra] */
 const abZeile = (extra = {}) => ({ id: 'z1', therapie_bereich: 'ergo', kostentraeger_ik: IK, karten_ik: IK, einzel_rechnungsnummer: '1', sort_order: 0, belegnummer: '7-1',
@@ -272,6 +275,50 @@ test('B4 Neu erzeugen: reiner Typ text/html, Umlaut bleibt, Pfad wird nur bei le
   const patch = lage.geschrieben.find((/** @type {any} */ g) => g.pfad === '/rest/v1/abrechnung');
   assert.deepEqual(patch.body, { begleitzettel_path: pfad });
   assert.match(patch.suche, /begleitzettel_path=is\.null/);
+});
+
+// Rechte liegen am Standort der konkreten Datei; ohne Standort bleibt Zugriff Inhaberin vorbehalten.
+const MITARBEITER = { id: 'mitarbeiter', role: 'employee', owner_id: 'inhaber', is_active: true, plan_status: 'active' };
+const ROUTEN_OHNE_RECHT = [
+  ['GET', `/abrechnung/${AB}/zeilen`],
+  ['POST', `/abrechnung/${AB}/belegnummern-nachtragen`],
+  ['GET', `/abrechnung/${AB}/zahlung`],
+  ['POST', `/abrechnung/${AB}/zahlung`],
+  ['POST', `/abrechnung/${AB}/begleitzettel`],
+  ['GET', `/abrechnung/${AB}/empfaenger-pruefung`],
+  ['POST', `/abrechnung/${AB}/upload-zaa`, { contentBase64: '' }],
+  ['POST', `/abrechnung/${AB}/mark-sent`, {}],
+];
+for (const [methode, pfad, body] of ROUTEN_OHNE_RECHT) {
+  test(`${methode} ${pfad}: Mitarbeitende ohne Recht am Abrechnungsstandort werden abgewiesen`, async () => {
+    setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: STANDORT_KOPF, recht: [] });
+    const r = await ruf(methode, pfad, body);
+    assert.equal(r.status, 403, r.text);
+    assert.equal(r.daten.error, 'Keine Berechtigung für die Abrechnung.');
+  });
+}
+test('Abrechnungsrecht an anderem Standort reicht nicht; Rechteabfragefehler bleibt geschlossen', async () => {
+  setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: STANDORT_KOPF, recht: ['standort-b'] });
+  assert.equal((await ruf('GET', `/abrechnung/${AB}/zahlung`)).status, 403);
+  setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: STANDORT_KOPF, rechtFehler: true });
+  assert.equal((await ruf('GET', `/abrechnung/${AB}/zahlung`)).status, 403);
+});
+test('Fremde Praxis bleibt gesperrt, auch wenn Standortrecht vorhanden ist', async () => {
+  setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: { ...STANDORT_KOPF, owner_id: 'fremd' }, recht: ['standort-a'] });
+  const r = await ruf('GET', `/abrechnung/${AB}/zahlung`);
+  assert.equal(r.status, 403);
+  assert.equal(r.daten.error, 'Nicht berechtigt');
+});
+test('Mitarbeitende mit Recht am Abrechnungsstandort können Zahlungsstand lesen', async () => {
+  setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: STANDORT_KOPF, recht: ['standort-a'] });
+  const r = await ruf('GET', `/abrechnung/${AB}/zahlung`);
+  assert.equal(r.status, 200, r.text);
+});
+test('Datei ohne Standort bleibt Inhaberin vorbehalten', async () => {
+  setze({ userId: 'mitarbeiter', profil: MITARBEITER, ab: KOPF, recht: ['standort-a'] });
+  assert.equal((await ruf('GET', `/abrechnung/${AB}/zahlung`)).status, 403);
+  setze({ ab: KOPF });
+  assert.equal((await ruf('GET', `/abrechnung/${AB}/zahlung`)).status, 200);
 });
 
 test('B4 Neu erzeugen: schreibt nicht über einen vorhandenen, verworfenen oder fremden Beleg', async () => {

@@ -255,7 +255,7 @@ test('Tenant-Guard: Fremder Mandant (owner_id !== tenantId) -> 403, certQuery wi
   assert.equal(certQueryCalled, false, 'empfaenger_zertifikate darf bei 403 nie abgefragt werden');
 });
 
-test('Tenant-Guard: Mitarbeiter-Rolle löst korrekt auf Inhaber auf', async () => {
+test('Tenant-Guard: Mitarbeitende brauchen Recht am konkreten Abrechnungsstandort', async () => {
   const { req, res } = createMockReqRes();
   const auth = {
     async getUser() {
@@ -263,6 +263,7 @@ test('Tenant-Guard: Mitarbeiter-Rolle löst korrekt auf Inhaber auf', async () =
     },
   };
   let queriedIk = null;
+  let rechteEingabe = null;
   const db = {
     from(table) {
       if (table === 'profiles') {
@@ -291,6 +292,7 @@ test('Tenant-Guard: Mitarbeiter-Rolle löst korrekt auf Inhaber auf', async () =
                       data: {
                         id: 'ab-1',
                         owner_id: 'owner-1',
+                        business_id: 'standort-a',
                         kostentraeger_ik: '108310400',
                         empfaenger_ik: '661430035',
                       },
@@ -326,11 +328,13 @@ test('Tenant-Guard: Mitarbeiter-Rolle löst korrekt auf Inhaber auf', async () =
   await handleEmpfaengerPruefung(req, res, {
     db,
     auth,
+    hatRecht: async (p) => { rechteEingabe = p; return true; },
     bereichFn: async () => ({ bereich: 'physio', eigenerAbrechnungscode: '01' }),
     pruefeEmpfaengerFn: async () => ({ blockiert: false, meldungen: [], heuteIk: '108310400', gespeichertIk: '661430035' }),
   });
 
   assert.equal(res.statusCode, 200);
+  assert.deepEqual(rechteEingabe?.businessIds, ['standort-a']);
   assert.equal(queriedIk, '661430035');
   assert.equal(res.data?.empfCert?.status, 'geprueft');
 });

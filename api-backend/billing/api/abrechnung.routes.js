@@ -2476,11 +2476,15 @@ router.post('/abrechnung/:id/upload-zaa', async (req, res) => {
 
     const { data: ab, error } = await supabase
       .from('abrechnung')
-      .select('id, owner_id, updated_at')
+      .select('id, owner_id, business_id, updated_at')
       .eq('id', req.params.id)
       .single();
     if (error || !ab) return res.status(404).json({ error: 'Abrechnung nicht gefunden' });
     if (ab.owner_id !== tenantId) return res.status(403).json({ error: 'Forbidden' });
+    if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId,
+      businessIds: ab.business_id ? [ab.business_id] : [], token }))) {
+      return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
+    }
 
     const erg = await zaaRueckmeldungAnwenden({
       db: supabase, tenantId, abrechnungId: req.params.id, ab, buf, filename,
@@ -2708,6 +2712,7 @@ export async function handleEmpfaengerPruefung(req, res, {
   ladeAnchors = ladeItsgTrustAnchors,
   pruefeFrische = pruefeTrustAnchorFrische,
   pruefeZertifikat = pruefeEmpfaengerZertifikat,
+  hatRecht = hatAbrechnungsRecht,
   bereichFn = bereichFuerAbrechnung,
   pruefeEmpfaengerFn = pruefeEmpfaenger,
   jetzt = new Date(),
@@ -2732,12 +2737,17 @@ export async function handleEmpfaengerPruefung(req, res, {
     // Ownership check — fetch the record and verify it belongs to this tenant
     const { data: ab, error: abErr } = await db
       .from('abrechnung')
-      .select('id, owner_id, kostentraeger_ik, empfaenger_ik, created_at')
+      .select('id, owner_id, business_id, kostentraeger_ik, empfaenger_ik, created_at')
       .eq('id', abrechnungId)
       .maybeSingle();
     if (abErr) return res.status(500).json({ error: 'Datenbankfehler beim Laden der Abrechnung.' });
     if (!ab || ab.owner_id !== tenantId) {
       return res.status(403).json({ error: 'Nicht berechtigt' });
+    }
+
+    if (!(await hatRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId,
+      businessIds: ab.business_id ? [ab.business_id] : [], token }))) {
+      return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
     }
 
     const { bereich, eigenerAbrechnungscode } = await bereichFn(db, ab, {
@@ -2798,11 +2808,15 @@ router.post('/abrechnung/:id/mark-sent', async (req, res) => {
     // Mandantenprüfung und Abruf des vollständigen Versionssnapshots inkl. Empfängerfeldern
     const { data: abrech } = await supabase
       .from('abrechnung')
-      .select(ABRECHNUNG_VERSION_FELDER + ',empfaenger_ik,kostentraeger_ik,created_at')
+      .select(ABRECHNUNG_VERSION_FELDER + ',empfaenger_ik,kostentraeger_ik,created_at,business_id')
       .eq('id', abrechnungId)
       .maybeSingle();
     if (!abrech || abrech.owner_id !== tenantId) {
       return res.status(403).json({ error: 'Nicht berechtigt' });
+    }
+    if (!(await hatAbrechnungsRecht({ auth: { userId: u.user.id, role: profile.role }, ownerId: tenantId,
+      businessIds: abrech.business_id ? [abrech.business_id] : [], token }))) {
+      return res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
     }
 
     // Validierung: Body muss exakt die vier Artefakt-Felder des aktuellen DB-Stands übergeben
@@ -2976,6 +2990,15 @@ async function mandantUndAbrechnung(req, res) {
     .maybeSingle();
   if (!ab) { res.status(404).json({ error: 'Abrechnung nicht gefunden' }); return null; }
   if (ab.owner_id !== tenantId) { res.status(403).json({ error: 'Nicht berechtigt' }); return null; }
+  if (!(await hatAbrechnungsRecht({
+    auth: { userId: u.user.id, role: profile.role },
+    ownerId: tenantId,
+    businessIds: ab.business_id ? [ab.business_id] : [],
+    token,
+  }))) {
+    res.status(403).json({ error: 'Keine Berechtigung für die Abrechnung.' });
+    return null;
+  }
 
   return { tenantId, userId: u.user.id, abrechnung: ab };
 }
