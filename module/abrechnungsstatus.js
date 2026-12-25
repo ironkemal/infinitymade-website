@@ -51,7 +51,7 @@ import { TOPF, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=202609
 // O-01, 11.09.2026: import statt eigenem Literal — top-level await in
 // supabase-config.js haelt diese Datei an, bis /api/config zurueck ist.
 import { API_BASE } from '../supabase-config.js';
-import { betragRueckfrage } from './absetzung-klaeren.js?v=20261225lg';
+import { betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
 
 const API = API_BASE;
 
@@ -272,7 +272,7 @@ export function statusBadgeGross(quelle, status) {
   // Spalte schmal bleiben und der Text bricht bei Platzmangel auf zwei Zeilen.
   return `<span title="${escapeAttr(s.hilfe)}" style="display:inline-flex;align-items:center;`
        + `font-size:13px;font-weight:700;padding:5px 14px;border-radius:14px;`
-       + `background:${s.bg};color:${s.farbe};border:1px solid ${s.farbe};white-space:normal;line-height:1.3;">`
+       + `background:${s.bg};color:color-mix(in srgb, ${s.farbe} 62%, var(--text-main));border:1px solid ${s.farbe};white-space:normal;line-height:1.3;">`
        + `${escapeHtml(s.label)}</span>`;
 }
 
@@ -368,7 +368,7 @@ export function statusBadge(key, { kurz = false } = {}) {
   const s = statusInfo(key);
   const text = kurz ? s.kurz : s.label;
   return `<span title="${escapeAttr(s.hilfe)}" style="display:inline-block;font-size:11px;font-weight:600;`
-       + `padding:2px 8px;border-radius:10px;background:${s.bg};color:${s.farbe};">${escapeHtml(text)}</span>`;
+       + `padding:2px 8px;border-radius:10px;background:${s.bg};color:color-mix(in srgb, ${s.farbe} 62%, var(--text-main));">${escapeHtml(text)}</span>`;
 }
 
 /**
@@ -735,7 +735,7 @@ export async function oeffneStatusDialogFuer(verordnungId, { supabase, onFertig 
     .eq('therapie_bereich', 'podo')
     .maybeSingle();
   if (error || !vRoh) {
-    alert('Verordnung konnte nicht geladen werden.');
+    window.showToast?.('Verordnung konnte nicht geladen werden. Bitte noch einmal versuchen.', 'error');
     return;
   }
   // Abrechenbare Behandlungstage: nicht storniert UND 78010/78020, ein Tag einmal

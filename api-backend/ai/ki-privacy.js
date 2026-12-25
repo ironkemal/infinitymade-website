@@ -178,6 +178,15 @@ export const KNOWN_AI_CODES = Object.freeze({
     status: 503,
     message: 'KI-Jeton-API-Version ungültig'
   },
+  // Lokales Sprachdiktat der Box (diktat-lokal.js): bewusst eigene Codes, damit nie von einem Cloud-Dienst die Rede ist.
+  DIKTAT_LOKAL_NICHT_BEREIT: {
+    status: 503,
+    message: 'Das Sprachdiktat auf Ihrem Praxis-Server ist gerade nicht erreichbar'
+  },
+  DIKTAT_LOKAL_BESETZT: {
+    status: 503,
+    message: 'Gerade laufen mehrere Diktate. Bitte in einer Minute noch einmal versuchen'
+  },
   AI_REGION_INVALID: {
     status: 503,
     message: 'KI-Region unzulässig'

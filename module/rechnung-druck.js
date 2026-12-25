@@ -1,5 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225lg';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 /**
  * rechnung-druck.js — was auf dem Beleg des Patienten stehen darf.
  *

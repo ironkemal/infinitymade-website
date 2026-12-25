@@ -31,15 +31,19 @@
 'use strict';
 
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261225k1e';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261225m1';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
+import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
 import { datumDe } from './datum.js?v=20261001a';
+import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
+import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 
 const DE = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso);
-  return isNaN(d) ? '—' : d.toLocaleDateString('de-DE');
+  return isNaN(d) ? '—' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
 
 function esc(s) {
@@ -51,6 +55,7 @@ function esc(s) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /**
+ * Altes Design: gleich große Kästchen. Neues Design: drei Blöcke (Person, Versicherung, Kontakt), siehe zeichneBloecke.
  * @param {HTMLElement} grid       Zielelement (#pdInfoGrid)
  * @param {object} lead            Patient aus `leads`
  * @param {object} deps            { name: (lead)=>string, icons: {car} }
@@ -76,6 +81,8 @@ export function renderStammdaten(grid, lead, deps = {}) {
   // Beschriftung kommt aus module/geschlecht.js — die eine Stelle, an der die
   // Kodierung m/f/d festgelegt ist. Vorher stand hier eine eigene Tabelle.
   const sex = geschlechtLabel(lead.geschlecht || md.geschlecht);
+
+  if (document.documentElement.dataset.design === 'neu') { zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto: deps.icons?.car || '' }); return; }
 
   // Reihenfolge = Häufigkeit im Gebrauch. Die frühere Karte zeigte
   // Entfernung, Fahrzeit und den CRM-Status gleichrangig neben dem Namen;
@@ -113,6 +120,40 @@ export function renderStammdaten(grid, lead, deps = {}) {
       <div style="color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;">${label}</div>
       <div style="font-weight:500;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${wert}</div>
     </div>`).join('');
+}
+
+/**
+ * Kopf der Akte im neuen Design: Bild am Namen, darunter drei benannte Blöcke. Der Name steht schon in der
+ * Fensterzeile und wird nicht wiederholt. Telefon und E-Mail sind Links. Fehlt etwas, steht dort „—“: Die Lücke soll auffallen.
+ * @param {HTMLElement} grid
+ * @param {any} lead
+ * @param {{ geburt: string, alter: number|null, sex: string, adresse: string, auto: string }} o
+ */
+function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
+  const md = lead.metadata || {};
+  setzePersonenBild(document.getElementById('pdModalTitle'), lead);
+  const leise = (/** @type {string} */ t) => ` <span class="pk-leise">${t}</span>`;
+  const ruf = (/** @type {string|null|undefined} */ nr, /** @type {string} */ art) => nr ? `<a href="tel:${esc(String(nr).replace(/[^\d+]/g, ''))}">${esc(nr)}</a>${leise(art)}` : '';
+  const km = lead.distance_km != null ? leise(`${Number(lead.distance_km).toFixed(1).replace('.', ',')} km${lead.duration_min != null ? ` · ${esc(lead.duration_min)} Min.` : ''}`) : '';
+  /** @type {Array<[import('./person-bloecke.js').BlockArt, string, Array<[string, string]>]>} */
+  const bloecke = [
+    ['person', 'Person', [
+      ['Geboren', geburt ? `${datumDe(geburt, '—')}${alter !== null ? leise(`${alter} Jahre`) : ''}` : ''],
+      ['Geschlecht', esc(sex)],
+      ['Patienten-Nr.', lead.patientennummer != null ? esc(lead.patientennummer) : ''],
+    ]],
+    ['versicherung', 'Versicherung', [
+      ['Krankenkasse', esc(lead.krankenkasse || md.krankenkasse || '')],
+      ['Versicherten-Nr.', esc(lead.versichertennummer || md.krankenkassennummer || '')],
+    ]],
+    ['kontakt', 'Kontakt', [
+      ['Telefon', [ruf(lead.phone, 'Festnetz'), ruf(lead.handy, 'Handy')].filter(Boolean).join('<br>')],
+      ['E-Mail', lead.email ? `<a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a>` : ''],
+      ['Adresse', esc(adresse === '—' ? '' : adresse)],
+      ...(leadHausbesuch(lead) ? /** @type {Array<[string, string]>} */ ([['Hausbesuch', `${auto ? `<span class="svg-icon pk-auto">${auto}</span>` : ''}Ja${km}`]]) : []),
+    ]],
+  ];
+  grid.innerHTML = bloecke.map(([art, titel, zeilen]) => zeilenBlock(art, titel, zeilen)).join('');
 }
 
 function berechneAlter(iso) {
@@ -266,9 +307,12 @@ const FARBE = {
 /**
  * Verlauf zeichnen. `onSprung(ziel, id)` wird beim Klick auf eine Zeile
  * gerufen — das Springen selbst kennt nur dashboard.js.
+ * `neuLaden` heißt: mindestens eine Abfrage ist gescheitert. Dann steht das über der Liste,
+ * sonst läse sich eine lückenhafte Akte wie eine vollständige (PR-02).
  */
-export function renderVerlauf(el, zeilen, onSprung) {
+export function renderVerlauf(el, zeilen, onSprung, neuLaden = null) {
   if (!el) return;
+  if (neuLaden && !zeilen.length) { zeigeFehler(el, 'Der Verlauf konnte nicht geladen werden.', neuLaden); return; }
 
   if (!zeilen.length) {
     el.innerHTML = '<div class="pd-empty">Noch nichts dokumentiert.</div>';
@@ -282,7 +326,7 @@ export function renderVerlauf(el, zeilen, onSprung) {
   const gruppen = zukunft.length
     ? [['Kommende Termine', zukunft.sort((a, b) => Date.parse(a.datum) - Date.parse(b.datum))], ['Bisheriger Verlauf', historie]]
     : [['', historie]];
-  el.innerHTML = gruppen.filter(([, rows]) => rows.length).map(([titel, rows]) =>
+  el.innerHTML = (neuLaden ? fehlerHtml('Der Verlauf ist unvollständig: Ein Teil konnte nicht geladen werden.') : '') + gruppen.filter(([, rows]) => rows.length).map(([titel, rows]) =>
     (titel ? `<h3>${titel}</h3>` : '') + rows.map(z => `
     <button type="button" class="pk-verlauf-zeile" data-ziel="${esc(z.ziel)}" data-id="${esc(z.id)}"
       data-lead="${esc(z.leadId || '')}" data-datum="${esc(z.datum || '')}"
@@ -290,10 +334,11 @@ export function renderVerlauf(el, zeilen, onSprung) {
              text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--border);
              background:transparent;color:var(--text-main);font-size:13px;cursor:pointer;">
       <span style="color:var(--text-muted);">${DE(z.datum)}</span>
-      <span style="color:${z.farbe || FARBE[z.art] || 'var(--text-muted)'};font-weight:600;font-size:12px;">${esc(z.art)}</span>
+      <span class="pk-art" style="--pk-art:${z.farbe || FARBE[z.art] || 'var(--text-muted)'};color:var(--pk-art);font-weight:600;font-size:12px;"><span>${esc(z.art)}</span></span>
       <span${z.farbe ? ` style="color:${z.farbe};"` : ''}>${esc(z.text)}${z.notiz ? `<span style="display:block;margin-top:2px;color:var(--text-muted);white-space:pre-line;overflow-wrap:anywhere;">${esc(z.notiz)}</span>` : ''}</span>
     </button>`).join('')).join('');
 
+  if (neuLaden) el.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
   el.querySelectorAll('.pk-verlauf-zeile').forEach(b => {
     // Datum und Patient wandern mit: das Zielpanel soll nicht nur aufgehen,
     // sondern den Patienten schon ausgewählt haben — sonst muss der Anwender
@@ -331,7 +376,11 @@ export async function renderPatientenkarte(lead, deps = {}) {
     });
   }
 
-  const zeilen = await ladeVerlauf(deps.sb, deps.ownerId, lead.id, { mitNotizen: !!deps.mitNotizen });
-  renderVerlauf(verlaufEl, zeilen, deps.onSprung);
+  const zeichne = async () => {
+    const melder = mitFehlerMelder(deps.sb);
+    const zeilen = await ladeVerlauf(melder.client, deps.ownerId, lead.id, { mitNotizen: !!deps.mitNotizen });
+    renderVerlauf(verlaufEl, zeilen, deps.onSprung, melder.fehler() ? zeichne : null);
+  };
+  await zeichne();
   await uebersicht;
 }

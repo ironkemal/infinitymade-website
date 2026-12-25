@@ -25,7 +25,7 @@ const DEFAULT_TEXTS = {
   keineVereinbarung: 'Für diesen Patienten ist keine unterschriebene Ausfallvereinbarung hinterlegt. Ohne sie ist die Forderung in der Regel nicht durchsetzbar.',
   gesperrtTitel: 'Ausfallrechnung nicht möglich',
   trotzdemErstellen: 'Trotzdem erstellen',
-  popupBlockiert: 'Popup-Blocker aktiv — Rechnung unter Mahnwesen → Ausfallrechnungen abrufbar.',
+  popupBlockiert: 'Der Browser hat das Fenster blockiert. Sie finden die Rechnung unter „Abrechnung“ im Reiter „Mahnwesen“.',
   erstellt: 'Ausfallrechnung erstellt ✓',
 };
 

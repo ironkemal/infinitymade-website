@@ -61,7 +61,7 @@ export function rechteReiterVorbereiten(doc, { hatStandort, onStandortAnlegen })
 }
 
 /**
- * Springt zu Einstellungen → Geschäfte und öffnet dort das Formular „Neues Geschäft".
+ * Springt zu Einstellungen → Standorte und öffnet dort das Formular „Neuer Standort“.
  * Ist der Abschnitt (paketbedingt) nicht sichtbar, bleibt es beim Sprung in die Einstellungen.
  *
  * @param {{ wechslePanel: (id: string) => unknown, doc?: Document, warte?: (ms: number) => Promise<void> }} o

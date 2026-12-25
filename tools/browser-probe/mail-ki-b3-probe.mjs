@@ -69,7 +69,7 @@ const PROBE_HTML = `<!doctype html>
     <textarea id="probeText" class="form-input" rows="5">Hallo, ich bin Erika Musterfrau von Praxisbeispiel, bitte Termin bestätigen.</textarea>
   </div>
   <script type="module">
-    import { mountMailKi } from '/module/mail-ki.js?v=20261222ki1';
+    import { mountMailKi } from '/module/mail-ki.js?v=20261225bt4';
     window.__inputEvents = 0;
     const textEl = document.getElementById('probeText');
     const betreffEl = document.getElementById('probeBetreff');
@@ -330,7 +330,7 @@ try {
 
   // 3d. Späte Antwort eines ausgeblendeten Vorgangs darf die Vorschau eines anderen Vorgangs nicht schließen
   const fremd = await page.evaluate(async () => {
-    const m = await import('/module/ki-vorschau-dialog.js?v=20261222ki1');
+    const m = await import('/module/ki-vorschau-dialog.js?v=20261225bt4');
     const v = (kennung) => ({ kennung, expiresAt: Date.now() + 60000, nachrichten: [{ role: 'user', content: 'Hallo' }], anbieter: { name: 'KI', modus: 'direkt' }, hinweis: 'Hinweis' });
     const offen = () => document.getElementById('kiVorschauModal').hidden === false;
     const erste = m.zeigeKiVorschauDialog(v('A'));

@@ -21,7 +21,7 @@ import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.
 import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
 import { heilmittelPositionAufloesen, therapieBereichAusRezept } from '../api-backend/lib/rezept-felder.js';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225lg';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225m1';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 

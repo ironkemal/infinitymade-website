@@ -35,6 +35,7 @@ const harness = `(() => {
   } };
   const planSpalten = async (_, { team }) => delay('plan', team);
   const ladeAbwesenheiten = async () => delay('absences', []);
+  const ladeVerfuegbarkeit = async () => null, zeigeLegende = () => {}, zeichneBaender = () => {};
   ${renderer}
   window.dayProbe = {
     reset(where) {

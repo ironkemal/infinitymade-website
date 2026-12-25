@@ -416,6 +416,19 @@
           <textarea class="kx-textarea" id="nachricht" name="nachricht" placeholder="Ich interessiere mich für Praxura und hätte Fragen zu…" required></textarea>
         </div>
 
+        <div class="kx-field" style="margin-bottom:0.5rem">
+          <label class="kx-label" for="gefunden">Wie sind Sie auf uns aufmerksam geworden?</label>
+          <select class="kx-input" id="gefunden" name="gefunden">
+              <option value="">Bitte auswählen …</option>
+              <option value="google">Google-Suche</option>
+              <option value="ki">KI-Assistent (z. B. ChatGPT)</option>
+              <option value="empfehlung">Empfehlung</option>
+              <option value="social">Instagram, LinkedIn, YouTube</option>
+              <option value="verband">Verband oder Fortbildung</option>
+              <option value="sonstiges">Anderes</option>
+          </select>
+        </div>
+
         <div class="kx-notice" id="contactNotice" role="alert"></div>
 
         <button type="submit" class="kx-submit" id="contactSubmit">
@@ -424,8 +437,7 @@
         </button>
 
         <p class="kx-privacy">
-          Mit dem Absenden stimmen Sie der Verarbeitung Ihrer Daten gemäß unserer
-          <a href="/datenschutz.html">Datenschutzerklärung</a> zu.
+          Informationen zur Verarbeitung Ihrer Daten finden Sie in der <a href="/datenschutz.html">Datenschutzerklärung</a>. Bitte keine Patientendaten eingeben.
         </p>
       </form>
     </div>
@@ -504,6 +516,7 @@
 })();
 </script>
 
+<script src="/assets/anfrage.js?v=20261225a"></script>
 <script type="module">
 const form     = document.getElementById('contactForm');
 const notice   = document.getElementById('contactNotice');
@@ -535,6 +548,7 @@ form.addEventListener('submit', async function(e) {
     const data = await res.json();
 
     if (res.ok && data.ok) {
+      window.praxuraAnfrage?.({ art: 'kontakt', seite: 'kontakt', name: `${vorname} ${nachname}`, email, praxis: firma, nachricht, gefunden: form.gefunden.value });
       showNotice('success', 'Vielen Dank! Ihre Nachricht wurde gesendet. Wir melden uns zeitnah.');
       form.reset();
     } else {

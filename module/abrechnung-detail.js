@@ -45,16 +45,16 @@
 
 import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261223kd1';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
-import { positionText } from './heilmittel-anzeige.js?v=20261225lg';
-import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225lg';
-import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225lg';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
+import { positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
+import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
 
 let ctx = null;
 let _hoertZu = false;
@@ -545,7 +545,7 @@ export function schritteFuer(ab) {
   if (entwurf && !ab.signed_storage_path && ab.storage_path) da.set('signieren', 'Signieren');
   if (ab.status === 'gesendet' || ab.status === 'heruntergeladen') da.set('annahme-bestaetigen', 'Annahme bestätigt');
   if (ab.status === 'rejected' || ab.status === 'accepted') da.set('fehler', 'ZAA-Fehler');
-  if (etikettFuer(ab).zahlungKnoepfe) { da.set('zahlung-erfassen', 'Zahlung erfassen'); da.set('zaa', 'ZAA hochladen'); }
+  if (etikettFuer(ab).zahlungKnoepfe) { da.set('zahlung-erfassen', 'Zahlung buchen'); da.set('zaa', 'ZAA hochladen'); }
   da.set('anleitung', 'E-Mail-Versand');
   if (ab.storage_path || ab.signed_storage_path) da.set('versionen', 'Dateiversionen');
 
@@ -772,7 +772,7 @@ async function _vkz01Ausnahme(btn, ab) {
 }
 
 /**
- * „Zahlung erfassen" (Plan Phase 4, Punkt 1) — Betrag + Datum (Wertstellung)
+ * „Zahlung buchen" (Plan Phase 4, Punkt 1) — Betrag + Datum (Wertstellung)
  * + optional Gesamtrechnung + Notiz, über das bestehende `showHtmlModal`
  * (kein neues Modal-Gerüst). POST /abrechnung/:id/zahlung ist append-only —
  * eine zweite Zahlung überschreibt die erste nicht, sie addiert sich dazu
@@ -787,7 +787,7 @@ function _erfasseZahlung(ab, gruppen) {
     : '';
 
   ctx.showHtmlModal({
-    title: 'Zahlung erfassen',
+    title: 'Zahlung buchen',
     confirmText: 'Erfassen',
     html: `
       <div style="display:flex;flex-direction:column;gap:10px;">

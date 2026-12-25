@@ -70,7 +70,7 @@ async function notizenHandy(page) {
   await zeile.click();
   await page.locator('#notesSaveBtn').waitFor();
   assert.equal(await page.locator('#notesPatientInput').isVisible(), false);
-  await page.locator('#notesDetail [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.ok(await zeile.isVisible());
   ok('Notizen Handy: Liste, Person, zurück');
 }
@@ -120,7 +120,7 @@ async function verfuegbarkeitTeam(page) {
   await page.locator('#hoursListe .ga-e').first().waitFor();
   assert.deepEqual(await page.locator('#hoursListe .ga-e-name').allInnerTexts().then((/** @type {string[]} */ l) => l.slice(1)), ['Räume'], 'ohne Inhaberrolle keine Praxiszeilen');
   await page.locator('#hoursListe .ga-e').first().click();
-  await page.locator('#hoursWoche [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.ok(await page.locator('#hoursListe').isVisible());
   ok('Verfügbarkeit Mitarbeitende: nur eigene Woche und Räume');
 }
@@ -404,9 +404,9 @@ async function abrechnungHandy(page) {
   await page.locator('[data-ga-id="a2"]').click();
   await page.locator('#abDetailTitel').waitFor(); assert.equal(await page.locator('#abVerlaufTbody').isVisible(), false);
   await page.locator('#abDetailContent').getByText('ESOL0002').first().waitFor();
-  await page.locator('#abDetailClose').click(); await page.locator('#abVerlaufTbody').waitFor();
+  await page.locator(await page.locator('.px-mobil-leiste').isVisible() ? '#pxGlobalBackBtn' : '#abDetailClose').click(); await page.locator('#abVerlaufTbody').waitFor();
   await page.locator('[data-ga-id="neu"]').click(); await page.locator('#abAuswahlContent').waitFor();
-  await page.locator('[data-ab-ansicht="neu"] .ga-zurueck').click(); await page.locator('#abVerlaufTbody').waitFor();
+  await page.locator(await page.locator('.px-mobil-leiste').isVisible() ? '#pxGlobalBackBtn' : '[data-ab-ansicht="neu"] .ga-zurueck').click(); await page.locator('#abVerlaufTbody').waitFor();
   ok('Abrechnung Handy: Liste, Datei, zurück, Neue Abrechnung, zurück');
 }
 

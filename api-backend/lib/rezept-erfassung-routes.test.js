@@ -4,6 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+// Die Import-Tests laden Browsermodule; deren Kette liest /api/config.
+import '../../tools/test-browser-config.mjs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,

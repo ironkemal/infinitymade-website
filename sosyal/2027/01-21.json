@@ -1,7 +1,7 @@
 {
   "art": "video",
   "musik": "leicht",
-  "caption": "Montag, 7:58. Ein Stapel Verordnungen. Ist die noch gültig? Mit Praxura lesen Sie den Barcode der Verordnung lokal ein, bestätigen die Felder, und formale Fehler fallen vor der Behandlung auf. Das Bild verlässt Ihren Rechner nicht.\n\nMehr auf praxura.de\n\n#Heilmittel #Praxissoftware #Praxisalltag #Therapiepraxis",
+  "caption": "Montag, 7:58. Ein Stapel Verordnungen. Ist die noch gültig? Mit Praxura lesen Sie den Barcode der Verordnung lokal ein, bestätigen die Felder, und formale Fehler fallen vor der Behandlung auf. Nach Ihrer Bestätigung wird der Scan in der Patientenakte Ihrer Praxis gespeichert.\n\nMehr auf praxura.de\n\n#Heilmittel #Praxissoftware #Praxisalltag #Therapiepraxis",
   "szenen": [
     { "typ": "figur", "dauer": 4.4, "kicker": "Montag, 7:58", "titel": "Ein Stapel <em>Verordnungen.</em>", "person": 0,
       "laune": "gestresst", "requisit": "zettel", "sprechblase": "Ist die noch gültig?",

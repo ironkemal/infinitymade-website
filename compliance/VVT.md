@@ -58,7 +58,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Rolle** | Auftragsverarbeiter |
 | **Zwecke** | EDIFACT-Dateierstellung für DMRZ, OCR-gestützte Datenerfassung aus Verordnungen, Diagnose-Plausibilitätsprüfung |
 | **Rechtsgrundlage** | Art. 9 Abs. 2 lit. h + § 22 Abs. 1 Nr. 1 lit. b BDSG (Gesundheitsvorsorge) |
-| **Datenkategorien** | ICD-10-Diagnose, Diagnosetext, Diagnosegruppe, Heilmittel-Positionsnummern, Verordnungsart, Leitsymptomatik, Therapiefrequenz, Behandlungssitzungen mit Datum |
+| **Datenkategorien** | ICD-10-Diagnose, Diagnosetext, Diagnosegruppe, Heilmittel-Positionsnummern, Verordnungsart, Leitsymptomatik, Therapiefrequenz, Behandlungssitzungen mit Datum. **Ergänzung 25.12.2026 (Migration 0193):** Bildkopie der Verordnungsvorderseite (Muster 13, mit Name, Anschrift, Kassendaten und Unterschrift der verordnenden Person), abgelegt nach der Bestätigung durch die Praxis, abwählbar |
 | **Betroffene** | Patient*innen |
 | **Zugriff innerhalb der Praxis** | Inhaber*in vollständig; angestellte Therapeut*innen derselben Praxis **lesend** auf Verordnungen und Behandlungsdokumentation, im Umfang der Behandlungsdurchführung (Art. 9 Abs. 3 DSGVO — Personal unter Geheimhaltungspflicht; § 203 Abs. 1 Nr. 1 und Abs. 3 StGB). Technisch über RLS erzwungen, nicht über die Oberfläche. Entscheidung 03.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 17.09.2026:** ebenfalls **lesend** freigegeben sind die Patientennotizen (`patient_notes`) — Schreiben bleibt beim Inhaber, solange die Tabelle keine Verfasserspalte und keine Versionierung führt (§ 630f Abs. 1 S. 2 BGB); die Warteliste (`warteliste`, Terminorganisation) ist für Angestellte **lesend und schreibend** freigegeben, **ohne Löschrecht** (Art. 5 Abs. 1 lit. d — Stornieren über `status`). Entscheidung 17.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 24.12.2026 (Migration 0190):** Die Behandlungsdokumentation Physio/Ergo/Logo (`behandlungsnotizen` samt Anhängen) dürfen angestellte Therapeut*innen mit dem Modulrecht `notes` lesen **und schreiben**; Verfasser und Fassungen führt die Datenbank, korrigieren und stornieren können nur die Verfasser*in und die Inhaber*in |
 | **Empfänger** | Microsoft Azure OpenAI (Region Sweden Central, EU) — nur für OCR/Strukturierung; Verarbeitung bei Microsoft Azure in Schweden (EU), Unterauftragsverarbeiter gemäß AVV; Datenannahmestelle (DMRZ o.ä.) als gesetzlich vorgesehener Empfänger |
@@ -131,13 +131,13 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Rolle** | Auftragsverarbeiter (SaaS) · in der Kundenbox keine Rolle des Herstellers |
 | **Zwecke** | Entgegennahme einer Terminanfrage, Terminvereinbarung, Vorbereitung der Behandlung |
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. b DSGVO; Gesundheitsbezug (Anliegen, Freitext): Art. 9 Abs. 2 lit. h, Abs. 3 DSGVO i. V. m. § 22 Abs. 1 Nr. 1 lit. b BDSG. Keine Einwilligung (legal-de 09.10.2026, K2b.15) |
-| **Datenkategorien** | Vor- und Nachname, Geburtsdatum, Telefon und/oder E-Mail, Versicherungsart, Anliegen (feste Auswahl), Hausbesuch ja/nein, Wochentage und Tageszeiten der Verfügbarkeit, Dringlichkeit, Erstbesuch ja/nein, zwei freiwillige Kurztexte (höchstens 140 und 80 Zeichen), Hinweis „für andere Person" |
+| **Datenkategorien** | Vor- und Nachname, Geburtsdatum, Telefon und/oder E-Mail, Versicherungsart, Anliegen (feste Auswahl), Hausbesuch ja/nein, Wochentage und Tageszeiten der Verfügbarkeit, Dringlichkeit, Erstbesuch ja/nein, zwei freiwillige Kurztexte (höchstens 140 und 80 Zeichen), Hinweis „für andere Person". Bei Anfragen über die Anfrageseite zusätzlich, soweit angegeben: Krankenkasse bzw. Versicherung, verordnende Ärztin/verordnender Arzt, Verordnungsdatum, Diagnose (ICD-10), Diagnosegruppe, Angaben zu Arbeitsunfall/BG sowie eine freiwillig hochgeladene Beilage (Verordnung oder ärztliche Mitteilung, Bild oder PDF) mit Dateiname; Gesundheitsdaten nach Art. 9 DSGVO |
 | **Betroffene** | Anfragende Personen (Patient*innen, Interessent*innen), ggf. gesetzliche Vertreter; Besucher von Webseiten der Praxis mit eingebettetem Formular (Verbindungsdaten) |
 | **Empfänger** | Die Praxis. Benachrichtigungs-E-Mail an die Praxis enthält bei Widget-Anfragen keinen Freitext, nur einen Hinweis auf das Dashboard |
 | **Drittland-Übermittlung** | Keine. Das Widget lädt keine Drittanbieter-Inhalte, setzt keine Cookies, nutzt keinen Tracker |
-| **Speicherdauer** | Nicht angenommene Anfragen: so lange erforderlich, spätestens 6 Monate (`api-backend/dsgvo/fristen.js`). Kommt eine Behandlung zustande: Patientendokumentation, 10 Jahre (§ 630f Abs. 3 BGB). Im Browser nur Anfrage-ID und Token in `sessionStorage` bis zum Schließen des Fensters |
+| **Speicherdauer** | Nicht angenommene oder vollständig stornierte Anfragen werden einschließlich ihrer Beilage gelöscht, sobald sie nicht mehr erforderlich sind, spätestens 6 Monate nach Eingang (`api-backend/dsgvo/fristen.js`). Kommt eine Behandlung zustande, wird die Beilage als Teil der Behandlungsdokumentation der Praxis 10 Jahre nach Abschluss der Behandlung aufbewahrt (§ 630f Abs. 3 BGB). Bei einer Kontolöschung wird sie dafür mit den zur Zuordnung nötigen Angaben gesperrt; angenommene Anfragen ohne Behandlung oder ohne Beilage werden gelöscht (`loeschen.js`). Im Browser nur Anfrage-ID und Token in `sessionStorage` bis zum Schließen des Fensters |
 | **TOM-Verweis** | siehe TOM.md; guvenlik S-52 bis S-56 (Header, Mail-Escaping, Tagesdeckel, Token) |
-| **Offen** | Ob der Löschjob auf dem Produktivsystem läuft, ist nicht geprüft (legal-de 12.10.2026) |
+| **Offen** | Ob der Löschjob auf dem Produktivsystem läuft, ist nicht geprüft (legal-de 12.10.2026). Für angenommene Anfragen ohne Behandlung besteht im laufenden Betrieb noch keine automatische Löschfrist (legal-de 25.12.2026) |
 
 ## Verarbeitung 8 — Mitarbeiter-Planung (im Auftrag, 01.11.2026)
 
@@ -183,6 +183,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 |---|---|
 | Erweiterung Mail-KI (`mail-assist`) | Organisatorische Textunterstützung (`schreiben`, `verbessern`, `kuerzen`, `zusammenfassen`) in Compose-Dialog, Anfrage-Nachricht und Ablehnungs-/Angebotsbegründung; keine Kontakte/Empfänger im Payload; MDR-Grenze (keine Diagnosen/Therapieempfehlungen); automatische Maskierung (inkl. `patients`-Wörterbuch, ICD-10, GKV/PKV) + verpflichtende Vorschau (`409 KI_VORSCHAU_ERFORDERLICH`) mit manueller Nachschwärzung vor jeder Übertragung; Ergebnis-Banner „KI-Entwurf — bitte vor dem Versand prüfen.“ |
 | Ausdrückliche Ausnahme: Sprachdiktat (`transkribieren`) | Sprachdiktat überträgt Audio ohne vorherige Text-Vorschau und ohne Textmaskierung direkt an Microsoft Azure (EU, Schweden) hinter den K4-Freigaben (`AI_MODE`, `AI_ACTIVATION_READY`, `AI_MAIL_READY`, Inhaber-Opt-in `2026-12-13-v2`, Aufgabengruppe `diktat`). Permanenter Hinweis (nicht über `localStorage` unterdrückbar): keine Patientennamen, Diagnosen oder sensiblen Personendaten diktieren; keine Speicherung der Audiodatei bei Praxura. |
+| Alternative nur auf der Box: lokales Sprachdiktat (24.12.2026, optional, Standard aus) | Ist `DIKTAT_LOKAL=1` gesetzt, wandelt ein eigener Dienst auf dem Server der Praxis Sprache in Text um. **Kein Empfänger, kein Auftragsverarbeiter, keine Übermittlung an Praxura oder Microsoft;** fällt der Dienst aus, gibt es kein Diktat (kein Ausweichen auf Azure). Ton nur im Arbeitsspeicher für die Dauer der Umwandlung, keine Speicherung, kein Inhalt in Protokollen. Rechtsgrundlage der Praxis: Art. 6 Abs. 1 lit. b, Art. 9 Abs. 2 lit. h DSGVO. Protokoll: `ai_audit_log` (Nutzer-ID, Aufgabe, Modell `lokal`, Dauer, Status). |
 | Status | Technisch im Worktree umgesetzt (`AI_MAIL_READY=0` Default); Freigabe und Übernahme in produktive AVV/Kundenunterlagen (`dpa.html`) erst nach separater Prüfung und Freischaltung. |
 
 ## Verarbeitung 11 — Anamnese und Unterschrift am Tablet (im Auftrag)
@@ -235,14 +236,28 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Feld | Inhalt |
 |---|---|
 | Zweck | Selbstbedienung für Geschäftskunden: Vertrag, Rechnungen, Dokumente, Support, Kündigung; Missbrauchsschutz |
-| Betroffene | Praxisinhaber*innen, benannte Ansprechpersonen |
-| Daten | Wie Datenschutzerklärung „Kundenbereich“. Keine Patientendaten, keine vollständige IBAN, keine IP im Aktionsprotokoll |
+| Betroffene | Praxisinhaber*innen, benannte Ansprechpersonen; Interessenten mit kostenlosem Konto (gebaut 25.12.2026, noch ausgeschaltet: `ops/SETUP.md`, „Kostenloses Konto einschalten“) |
+| Daten | Wie Datenschutzerklärung „Kundenbereich“. Kostenloses Konto: Name, Praxisname, E-Mail, Passwort-Hash, freiwillig Fachbereich, Personenzahl, bisheriges Programm, Telefon; Stand der angenommenen Nutzungsbedingungen. Keine Patientendaten, keine vollständige IBAN, keine IP im Aktionsprotokoll |
 | Rechtsgrundlage | Art. 6 Abs. 1 lit. b, c (§ 147 AO, § 14b UStG), f DSGVO |
 | Empfänger | Supabase (Ops-Projekt, eu-west-3), Hetzner, Vercel, GoDaddy (Mail). Intern Rollen founder/sales, Tickets auch tech/support |
 | Drittland | Speicherung EU; Zugriff aus Singapur/USA möglich, SCC (Vercel/GoDaddy zusätzlich DPF, Nachweis offen) |
-| Löschung | Sitzungen +7 Tage · Einmal-Links +30 Tage · Protokoll 12 Monate (täglicher Job `ops-kundenbereich-aufraeumen`) · Zugang spätestens 6 Monate nach Vertragsende · Rechnungen 8 Jahre · Verträge, Mandate, Kündigungen 6 Jahre · Tickets 3 Jahre |
+| Löschung | Sitzungen +7 Tage · Einmal-Links +30 Tage · Protokoll 12 Monate (täglicher Job `ops-kundenbereich-aufraeumen`) · Zugang spätestens 6 Monate nach Vertragsende · Kostenloses Konto: unbestätigt 7 Tage, ungenutzt 12 Monate nach letzter Anmeldung (Job `ops-konten-aufraeumen`) · Rechnungen 8 Jahre · Verträge, Mandate, Kündigungen 6 Jahre · Tickets 3 Jahre |
 | TOM | scrypt, HttpOnly/Secure/SameSite=Strict, Einmal-Token (nur Hash), Kontosperre, Kundenfilter aus der Sitzung, RLS ohne Browserzugriff, privater Speicher, Patientendaten-Sperre im Freitext |
 | DSFA | Nicht erforderlich: keine besonderen Kategorien, keine systematische Bewertung |
+
+## Verarbeitung 15a — Interessenten (Verantwortlicher)
+
+| Feld | Inhalt |
+|---|---|
+| Zweck | Anfragen über Formulare und Terminbuchung auf praxura.de beantworten, Anschlussfragen, Vertragsanbahnung, Auswertung der Werbewege in Summe |
+| Betroffene | Personen, die über praxura.de schreiben, sich vormerken oder einen Termin buchen |
+| Daten | Name, Praxis, E-Mail, Fachbereich, Nachricht, Formular, Kampagnenkennung des Links (aus dem HTTP-Referer), freiwillig „Wie aufmerksam geworden“. Texte mit erkennbaren Gesundheitsangaben werden nicht gespeichert, sie bleiben im Postfach. Kein Zugriff auf das Endgerät (§ 25 TDDDG) |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b, sonst lit. f DSGVO; Widerspruch gegen die Auswertung jederzeit |
+| Empfänger | Supabase (Ops-Projekt, eu-west-3), Hetzner, Vercel, GoDaddy (Mail). Intern alle Cockpit-Rollen |
+| Drittland | Wie Verarbeitung 15 |
+| Löschung | 24 Monate nach letztem Kontakt ohne Vertrag (täglicher Job `ops-interessenten-aufraeumen`). ⚠️ Offen: `demo_bookings` in der Produkt-Datenbank hat noch keine Frist |
+| TOM | Rechenaufgabe statt Captcha, Mengengrenzen in der Datenbank, das Formular ändert nie einen bestehenden Kontakt, RLS |
+| DSFA | Nicht erforderlich |
 
 ## Verarbeitung 16 — Geschäftliche E-Mails und Büroaufgaben mit KI-Unterstützung (Verantwortlicher)
 

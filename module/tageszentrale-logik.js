@@ -6,7 +6,7 @@
  * Keine Emojis; Zeitberechnung konsequent in Europe/Berlin.
  */
 
-import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225lg';
+import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TZ = 'Europe/Berlin';
 

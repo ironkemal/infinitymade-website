@@ -1,6 +1,6 @@
 // Typ-Hilfen für die Editor-Prüfung (checkJs). Wird NICHT ausgeliefert.
 
-// Das Projekt hängt an Modul-URLs einen Cache-Buster: './signal.js?v=20260813'.
+// Das Projekt hängt an Modul-URLs einen Cache-Buster: './signal.js?v=*'.
 // Der Browser versteht das, die TypeScript-Auflösung nicht — sie sucht nach
 // einer Datei, die wörtlich '?v=...' heißt. Ohne diese Deklaration meldet jeder
 // interne Import "Cannot find module".
@@ -16,6 +16,7 @@ declare module './katalog-regeln.js?v=*';
 declare module './verordnung-regeln-ergo.js?v=*';
 declare module './lhb-bvb-liste.js?v=*';
 declare module './ergo-logo-gkv-katalog.js?v=*';
+declare module './kopf-menue.js?v=*';
 declare module './datum.js?v=*';
 declare module './extern-betrieb.js?v=*';
 declare module './geld.js?v=*';

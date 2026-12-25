@@ -12,7 +12,9 @@ test('Startwert und Panelwechsel setzen die Woche', () => {
   assert.match(js, /^let calendarView = 'week';/m);
   const zweig = js.slice(js.indexOf("if (id === 'calendar') {"), js.indexOf("if (id === 'fahrtenbuch')"));
   assert.match(zweig, /setCalendarView\('week'\)/);
-  assert.doesNotMatch(zweig, /setCalendarView\('day'\)/);
+  // Einzige Ausnahme: die Handy-Ansicht (Kemal 25.12.2026, module/kalender-mobil.js).
+  assert.equal((zweig.match(/setCalendarView\('day'\)/g) || []).length, 1);
+  assert.match(zweig, /pxMobil === 'telefon'\) setCalendarView\('day'\)/);
 });
 
 test('aktive Taste in der Werkzeugleiste ist „Woche“', () => {

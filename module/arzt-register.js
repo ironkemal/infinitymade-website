@@ -58,7 +58,8 @@
 
 // Dieselbe Version wie in `dashboard.js` — eine abweichende Query-Zeichenkette
 // wäre für den Browser ein zweites Modul.
-import { attachArztSearch, arztMetaText } from '../arzt-suche.js?v=20261225lg';
+import { attachArztSearch, arztMetaText } from '../arzt-suche.js?v=20261225m1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { mountFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 
 /** @type {object|null} Von `initArztRegister` gesetzter Zugang zur Dashboard-Umgebung. */
@@ -366,6 +367,11 @@ export function renderArztRegister(containerId, suche = '') {
     .sort((a, b) => a.nachname.localeCompare(b.nachname, 'de') ||
                     a.vorname.localeCompare(b.vorname, 'de'));
 
+  if (!alle.length && ctx.aerzteFehler?.()) {   // PR-02: Ladefehler ist nicht „noch keine Ärzte“
+    host.innerHTML = fehlerHtml('Die Ärzte konnten nicht geladen werden. Bitte Verbindung prüfen.');
+    host.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ctx.aerzteNeuLaden?.());
+    return;
+  }
   if (!alle.length) {
     host.innerHTML = '<p class="text-muted">Noch keine Ärzte im Register. Sie entstehen beim Erfassen einer Verordnung von selbst.</p>';
     return;
@@ -376,7 +382,7 @@ export function renderArztRegister(containerId, suche = '') {
   }
 
   host.innerHTML = `
-    <div class="table-wrap">
+    <div class="table-wrap arzt-register-wrap">
       <table class="data-table arzt-register-table">
         <thead>
           <tr>
@@ -394,9 +400,9 @@ export function renderArztRegister(containerId, suche = '') {
                 title="Zuweisungen dieses Arztes ansehen">
               <td><strong>${esc(a.nachname || a.arzt_name)}</strong></td>
               <td>${esc(a.vorname) || '<span class="text-muted">—</span>'}</td>
-              <td class="mono">${esc(a.lanr) || '<span class="text-muted">—</span>'}</td>
-              <td class="mono">${esc(a.bsnr) || '<span class="text-muted">—</span>'}</td>
-              <td>${esc(a.fachrichtung) || '<span class="text-muted">—</span>'}</td>
+              <td class="mono" data-feld="Arzt-Nr.">${esc(a.lanr) || '<span class="text-muted">—</span>'}</td>
+              <td class="mono" data-feld="Betriebs-Nr.">${esc(a.bsnr) || '<span class="text-muted">—</span>'}</td>
+              <td data-feld="Fachgebiet">${esc(a.fachrichtung) || '<span class="text-muted">—</span>'}</td>
               <td class="arzt-zeile-aktionen">
                 <button class="btn-outline" data-arzt-edit="${esc(a.id)}">Bearbeiten</button>
                 <button class="btn-danger" data-arzt-del="${esc(a.id)}">Löschen</button>

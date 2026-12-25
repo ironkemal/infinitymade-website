@@ -40,22 +40,24 @@
  * hat, bekommt eine leere Maske und keinen stillen Fehler.
  */
 
-import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225lg';
+import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225m1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225k1e';
+import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261225m1';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
-import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261130tx1';
-import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225k1e';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225lg';
-import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261225lg';
-import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261225lg';
+import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261225m1';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261225m1';
+import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261225m1';
+import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261225m1';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
-import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225lg';
+import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225k1e';
-import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225lg';
+import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261225m1';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261225m1';
+import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
 
 /**
  * Woher der Inhalt der Maske stammt, wenn er gescannt wurde.
@@ -164,6 +166,7 @@ export function maskeHeimschicken() {
   _bearbeitung = null;
   _scanHerkunft = null;
   _patientNeu = false;
+  verwerfeBeleg(); entferneBelegeAusMaske();
   entferneBarcodeBestaetigung();
   leereHeilmittelZeilen();
   // Neuanlage ist über dieses Formular immer GKV — ein von der vorherigen
@@ -209,6 +212,9 @@ export async function maskeEinbetten({ host, rx }) {
   if (!wrap || !host || !rx?.id) return false;
   _bruecke?.verwerfePatientenkopf?.();
   entferneBarcodeBestaetigung();
+  // Scan und Vorschau gehören zur vorherigen Eingabe; hier liegt eine gespeicherte Verordnung.
+  verwerfeBeleg(); entferneBelegeAusMaske();
+  const vorschau = document.getElementById('rzScanBeleg'); if (vorschau) vorschau.hidden = true;
 
   _bearbeitung = {
     id: rx.id,
@@ -320,6 +326,7 @@ export async function maskeEinbetten({ host, rx }) {
     // Die Papierkästchen sind keine Felder und melden weder `input` noch `change` (B-16).
     wrap.addEventListener('click', (e) => { if (/** @type {Element} */ (e.target)?.closest?.('.m13-chk[data-th], .m13-chk[data-hb]')) merken(); }, true);
   }
+  if (_bruecke?.belegUmgebung) zeigeBelegeInMaske(wrap, _bruecke.belegUmgebung(), rx);
   const quelle = rx.computed?.erfassung?.quelle;
   if (quelle === 'barcode' || quelle === 'barcode+korrigiert') {
     mountBarcodeBestaetigung({ container: wrap, korrigiert: quelle === 'barcode+korrigiert',

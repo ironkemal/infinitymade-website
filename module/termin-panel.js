@@ -29,7 +29,8 @@
  * derselben Ereignisse.
  */
 
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261225k1e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261225m1';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>
@@ -290,8 +291,9 @@ export async function zeichneVerlauf({ sb, ownerId, leadId, aufSprung, mitNotize
   inhalt.innerHTML = '<div style="padding:10px 12px;font-size:12px;color:var(--text-muted);">Wird geladen …</div>';
   karte.hidden = false;
   try {
-    const zeilen = await ladeVerlauf(sb, ownerId, leadId, { mitNotizen });
-    renderVerlauf(inhalt, zeilen, aufSprung);
+    const melder = mitFehlerMelder(sb);
+    const zeilen = await ladeVerlauf(melder.client, ownerId, leadId, { mitNotizen });
+    renderVerlauf(inhalt, zeilen, aufSprung, melder.fehler() ? () => zeichneVerlauf({ sb, ownerId, leadId, aufSprung, mitNotizen }) : null);
   } catch (e) {
     console.error('[termin-panel:verlauf]', e);
     inhalt.innerHTML = '<div style="padding:10px 12px;font-size:12px;color:var(--text-muted);">Verlauf konnte nicht geladen werden.</div>';

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   neueZeile, gesamtDauer, fuegeZeileHinzu, mitBefundungsvorschlag,
   vorschlagText, zeilenFuerTermin, raeumeAngenommenenVorschlag,
-  speichereLeistungen, mountTerminLeistungen, setzeLeistungen,
+  speichereLeistungen, mountTerminLeistungen, setzeLeistungen, ladeLeistungen,
 } from './termin-leistungen.js';
 
 const DIENSTE = [
@@ -144,3 +144,29 @@ test('speichern ohne Haekchen: keine Befundung an keinem Termin', async () => {
   await speichereLeistungen(['b-1', 'b-2']);
   assert.ok(upserts[0].every(z => z.service_id === 's-beh-gr'));
 });
+
+// 25.12.2026: Zwei-Zeilen-Termin geöffnet, die Leistungen luden nicht (oder noch nicht) — „Speichern“ löschte die zweite.
+for (const [name, antwort, zeit] of /** @type {[string, any, number][]} */ ([
+  ['Ladefehler', { data: null, error: { message: 'offline' } }, 0],
+  ['noch nicht geladen', { data: [{ service_id: 's-beh-gr', anzahl: 1 }, { service_id: 's-eing', anzahl: 1 }], error: null }, 20],
+])) {
+  test(`vorhandener Termin, ${name}: Speichern nimmt keine Leistung weg`, async () => {
+    fakeMaske();
+    const maske = globalThis.document.getElementById;
+    globalThis.document.getElementById = (id) => (id === 'bk-id' ? { value: 'b-9' } : maske(id));
+    const upserts = []; let geloescht = 0;
+    const kette = {
+      select: () => kette, eq: () => kette, in: () => kette, not: () => Promise.resolve({ error: null }),
+      order: () => new Promise((r) => { setTimeout(() => r(antwort), zeit); }),
+      upsert: (z) => { upserts.push(z); return Promise.resolve({ error: null }); },
+      delete: () => { geloescht++; return kette; },
+    };
+    mountTerminLeistungen({ supabase: { from: () => kette }, getOwnerId: () => 'o', getServices: () => DIENSTE });
+    setzeLeistungen(['s-beh-gr']);
+    const laden = ladeLeistungen('b-9');
+    if (!zeit) await laden;
+    const r = await speichereLeistungen('b-9');
+    if (antwort.error) { assert.equal(r.ok, false); assert.equal(upserts.length + geloescht, 0); }
+    else assert.deepEqual(upserts[0].map((z) => z.service_id), ['s-beh-gr', 's-eing']);
+  });
+}

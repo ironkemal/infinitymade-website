@@ -390,6 +390,16 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Auslöser:** Bau von Y3 wird beschlossen.
 - **Ergebnis Anwalt:**
 
+### AF-29 — Kontolöschung: Beilage einer Terminanfrage behalten?
+- **Frage:** Genügt es, bei der Kontolöschung nur Terminanfragen **mit** hochgeladener Verordnung oder Arztmeldung zu
+  sperren, wenn behandelt wurde, und Anfragen ohne Beilage (nur Eigenangaben des Patienten) zu löschen?
+- **Kontext:** § 630f Abs. 3 BGB; `api-backend/dsgvo/loeschen.js` (`anfragenMitBehandlung`); LEGAL_DECISIONS.
+- **Unsere Prognose:** Ja, maßgeblich ist, was die Praxis in Verordnung und Akte übernommen hat. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Nur mit Beilage sperren, im Zweifel behalten.
+- **Umsetzung:** umgesetzt 25.12.2026.
+- **Falls Anwalt abweicht:** auch Anfragen ohne Beilage sperren.
+- **Ergebnis Anwalt:**
+
 ### AF-23 — Partner-Schnittstelle
 - **Frage:** Rolle eines Partners (eigener Verantwortlicher oder Auftragsverarbeiter der Praxis), nötige
   Partner-Nutzungsbedingungen und AVV-Anhang für eine nur eingehende Schnittstelle.
@@ -426,6 +436,26 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Unsere Entscheidung:** Keine Werbung ohne getrennte Einwilligung mit Double-Opt-in.
 - **Umsetzung:** nicht umgesetzt.
 - **Falls Anwalt abweicht:** Bestandskundenwerbung mit Widerspruchshinweis möglich.
+- **Ergebnis Anwalt:**
+
+### AF-27 — Lokales Sprachdiktat: kein Medizinprodukt, kein Auftragsverarbeiter?
+- **Frage:** Bleibt ein Diktat, das auf dem Server der Praxis Sprache in Text umwandelt und Schreibweisen von Fachwörtern angleicht, außerhalb der MDR? Trifft es zu, dass Praxura dafür kein Auftragsverarbeiter ist?
+- **Kontext:** Optionaler Teil der Box, Standard aus. Kein Empfänger außerhalb der Praxis, keine Speicherung des Tons; der Text muss vor dem Speichern gelesen werden. Korrekturen sind sichtbar und ändern nie Zahlen, Seiten, Verneinungen oder Diagnosen.
+- **Unsere Prognose:** ja, beides (reine Texterfassung ohne medizinische Zweckbestimmung; Verarbeitung allein durch die Praxis). Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Anbieten, als Beta gekennzeichnet; keine Aussage wie „verlässt die Praxis nicht“ und keine medizinische Auswertung des Textes.
+- **Umsetzung:** umgesetzt (24.12.2026), Standard aus.
+- **Falls Anwalt abweicht:** Fachwort-Korrektur abschalten bzw. Teil nicht mehr anbieten.
+- **Ergebnis Anwalt:**
+
+### AF-28 — Scan-Kopie der Verordnung und lokaler Feldabgleich
+- **Frage:** (a) Darf die Praxis die Bildkopie der Verordnung nach der Bestätigung automatisch in der Patientenakte
+  speichern und 10 Jahre halten (§ 630f Abs. 3 BGB), obwohl das Papier maßgeblich bleibt? (b) Ist der lokale Abgleich
+  „Barcode gegen gedruckten Text“ kein Medizinprodukt, weil er nur Unterschiede in Verwaltungsangaben anzeigt?
+- **Kontext:** LEGAL_DECISIONS 25.12.2026; Migration 0193; `module/rezept-beleg.js`, `module/verordnung-belege.js`.
+- **Unsere Prognose:** Beides ja. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Speichern nach Bestätigung, vorher abwählbar; Abgleich entscheidet nie, das Papier gilt.
+- **Umsetzung:** umgesetzt 25.12.2026 (Abgleich: `module/rezept-abgleich.js`).
+- **Falls Anwalt abweicht:** Ablage standardmäßig aus oder kürzere Frist; Abgleich entfernen.
 - **Ergebnis Anwalt:**
 
 ---

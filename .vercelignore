@@ -163,3 +163,6 @@ redesign/phase01/
 # Interne Arbeitsseiten ohne Verweis im Produkt (23.12.2026)
 kartleser-test.html
 verordnung-data-map.html
+
+# Eigener Webserver (25.12.2026): Bauwerkzeug, kein Web-Asset
+hosting/

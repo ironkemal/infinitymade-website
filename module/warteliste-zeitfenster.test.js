@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { wartelisteZeitfensterGueltig as valid } from './warteliste-zeitfenster.js';
+import { einKlick } from './rechnung-speichern.js';
 test('Optional bounds and proper ranges accepted', () => { for(const args of [[null,null],['',''],['08:00',null],[null,'18:00'],['08:00','18:00'],['08:00:01','08:00:02']]) assert.equal(valid(...args),true); });
 test('Reverse, equal and malformed bounds rejected', () => { for(const args of [['18:00','10:00'],['10:00','10:00'],['24:00',null],['8:00','18:00'],['12:60','18:00'],['08:00:60','18:00'],[42,null],[' 08:00','18:00']]) assert.equal(valid(...args),false); });
 const source = readFileSync(new URL('../dashboard.js',import.meta.url),'utf8');
@@ -19,7 +20,7 @@ test('Actual Warteliste save rejects invalid range before insert and update',asy
  const start=source.indexOf('function initWlModal()'); const fn=source.slice(start,source.indexOf('\n}\n',start)+2);
  for(const entryId of ['', 'entry']) {
  let save,writes=0; const dom={wlAddBtn:{addEventListener(){}},wlDeleteBtn:{addEventListener(){}},wlSaveBtn:{addEventListener:(type,f)=>{save=f;}},wlEntryId:{value:entryId},wlPatientId:{value:'A'},wlService:{value:''},wlTimeFrom:{value:'18:00'},wlTimeTo:{value:'10:00'},wlPriority:{value:'1'},wlNotes:{value:''}};
- const context=vm.createContext({document:{getElementById:id=>dom[id],querySelectorAll:()=>[]},openNewWlEntry(){},getOwnerId:()=> 'owner',showToast(){},wartelisteZeitfensterGueltig:valid,leseWartelisteZusatz:()=>({}),supabase:{from(){writes++;throw Error('Unexpected write');}}});
+ const context=vm.createContext({einKlick,document:{getElementById:id=>dom[id],querySelectorAll:()=>[]},openNewWlEntry(){},getOwnerId:()=> 'owner',showToast(){},wartelisteZeitfensterGueltig:valid,leseWartelisteZusatz:()=>({}),supabase:{from(){writes++;throw Error('Unexpected write');}}});
  vm.runInContext(fn+'\ninitWlModal();',context); await save(); assert.equal(writes,0);
  }
 });

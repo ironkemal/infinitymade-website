@@ -44,6 +44,7 @@ const BUNDLE_DATEILER = [
   'lib-setup-jeton.sh',
   'ip-melden.sh',
   'deinstallieren.sh',
+  'diktat.sh',
   'backup.sh',
   'restore.sh',
   'reset-owner-passwort.sh',

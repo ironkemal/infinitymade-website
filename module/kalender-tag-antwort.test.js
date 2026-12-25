@@ -31,7 +31,7 @@ function setup(phase = 'bookings') {
     formatDateDE: d => d.toISOString().slice(0, 10), toISODate: d => d.toISOString().slice(0, 10),
     getOwnerId: () => 'o', supabase: { from: () => query }, TERMIN_SELECT: 'id',
     termineDesStandorts: rows => rows, zeigeStandortHinweis: () => {}, planSpalten: async (_, { team }) => delay('plan', team),
-    ladeAbwesenheiten: async () => delay('absences', []), rasterStunden: () => ({ von: 8, bis: 9 }),
+    ladeAbwesenheiten: async () => delay('absences', []), ladeVerfuegbarkeit: async () => delay('plaene', null), zeigeLegende: () => {}, zeichneBaender: () => {}, rasterStunden: () => ({ von: 8, bis: 9 }),
     EMP_COLORS: ['#123456'], moveBooking: null, istAbwesend: () => false, anzeigeName,
   });
   const render = vm.runInContext(`${source}\nrenderDayView`, context);
@@ -39,7 +39,7 @@ function setup(phase = 'bookings') {
     slot: () => elements.dvColsWrap.children[0]?.children[1]?.children[0]?.dataset.time };
 }
 
-for (const phase of ['bookings', 'plan', 'absences']) {
+for (const phase of ['bookings', 'plan', 'absences', 'plaene']) {
   test(`Tagesansicht: alte ${phase}-Antwort überschreibt keinen neueren Tag`, async () => {
     const h = setup(phase);
     const old = h.render('2026-02-02'); await h.waiting;

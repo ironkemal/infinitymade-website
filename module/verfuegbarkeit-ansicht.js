@@ -11,6 +11,7 @@
 
 'use strict';
 
+import { schuetzeBereich } from './bereich-verlassen.js?v=20261225bt4';
 import { wochenStundenZusammenfassung } from './arbeitszeiten-kalender.js?v=20261127tpk1';
 import { datumDe } from './datum.js?v=20261001a';
 import { eintragHtml, esc, markiere, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
@@ -65,9 +66,10 @@ export async function oeffneVerfuegbarkeit(c) {
   verdrahten();
   const meiner = ++lauf;
   const ich = { id: c.ich.id, business_name: c.ich.name, email: c.ich.email };
-  let team = [];
-  if (c.inhaber) ({ data: team } = await c.supabase.from('profiles').select('id,business_name,email').eq('owner_id', c.ownerId).not('is_active', 'is', false));
+  let team = [], teamFehler = null;
+  if (c.inhaber) ({ data: team, error: teamFehler } = await c.supabase.from('profiles').select('id,business_name,email').eq('owner_id', c.ownerId).not('is_active', 'is', false));
   if (meiner !== lauf) return;
+  if (teamFehler) c.showToast('Das Team konnte nicht geladen werden. Angezeigt werden nur Ihre eigenen Zeiten.', 'error');
   personen = [ich, ...(team || []).filter((/** @type {any} */ p) => p.id !== ich.id)];
   el('hoursEmpSelect').innerHTML = personen.map((p) => `<option value="${esc(p.id)}">${esc(nameVon(p))}</option>`).join('');
   zeigePerson(el('hoursGeteilt'), false);
@@ -230,6 +232,7 @@ function verdrahten() {
     },
   });
   el('hoursSaveBtn').addEventListener('click', speichere);
+  schuetzeBereich('hours', { geaendert: () => !el('hoursWoche').hidden && geaendert(), was: 'Die Änderung an den Arbeitszeiten', verworfen: () => { grundlage = ''; } });
   el('hoursStandortSelect').addEventListener('change', () => { standortId = el('hoursStandortSelect').value; zeichneOeffnungstage(); });
   el('hoursStandortDays').addEventListener('change', (/** @type {any} */ e) => { if (e.target.dataset.wzOffen) setzeOeffnungstag(Number(e.target.dataset.wzOffen), e.target.checked); });
   const raster = el('hoursGrid');

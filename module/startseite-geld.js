@@ -95,6 +95,6 @@ export function geldHtml(zustand) {
     ${offenZeile('Ausfallrechnungen offen', d.ausfall)}
     <div class="px-geld-zeile"><span class="lbl">Offen gesamt</span><span class="zahl">${esc(betrag(d.offenGesamt))}</span></div>
     <div class="px-geld-zeile"><span class="lbl">Mahnungen offen</span><span class="zahl">${esc(mahn)}</span></div>
-    <p class="px-geld-fuss">Kassiert = alle Zahlungseingänge laut Zahlungsjournal (Belegliste), Stornos abgezogen. Kassenzahlungen und „bereit zur Abrechnung“ stehen unter §302-Abrechnung.</p>
+    <p class="px-geld-fuss">Kassiert = alle Zahlungseingänge laut Zahlungsjournal, Stornos abgezogen. Was die Krankenkasse zahlt, steht unter „Abrechnung“, Reiter „Krankenkasse“.</p>
   </div>`;
 }

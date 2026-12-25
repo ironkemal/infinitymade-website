@@ -114,7 +114,8 @@ Eigenschaften der echten Azure-Ressource, des Ausstellers oder der produktiven B
 - **Datenklassen:** A = taskbezogen freigegebene Strukturfelder mit lokalen Platzhaltern;
   Jeton ausschließlich A. B = Freitext, standardmäßig gesperrt; Ausnahme ausschließlich
   innerhalb freigegebener direkt-Taskregeln mit Maskierung/Restscan/gebundener Rückfrage.
-  C = Bilder/PDF/OCR, gesperrt. Der M3-Barcodepfad verarbeitet lokal.
+  C = Bilder/PDF/OCR, gesperrt. Der M3-Barcodepfad verarbeitet lokal. Seit 25.12.2026 wird der Scan
+  nach der Bestätigung im Speicher der Praxis abgelegt (`patient-documents`, nicht an einen KI-Dienst).
 - **NER nicht ausgeliefert:** Kandidat scheitert mit 4/139 Restlecks und 6/7 negativen
   Fehlalarmen sowie ONNX-Importfehler auf Alpine ARM64/AMD64. Die Messung gilt für die
   synthetischen Korpora; sie belegt keine allgemeine Sicherheitsquote der Runtime.
@@ -147,6 +148,7 @@ Eigenschaften der echten Azure-Ressource, des Ausstellers oder der produktiven B
   - **Serverseitige Pflichtvorschau (B1, `O-283`):** Alle Mail-KI-Aufgaben (`b2c-draft`, `b2b-draft`, `appointment-confirm-draft`, `mail-assist`) erzwingen serverseitig `409 KI_VORSCHAU_ERFORDERLICH` (`Cache-Control: no-store`, Audit-Status `vorschau`, `dry_run: true`) **vor** Jeton-Abruf und Modell-Transport. Der Client erhält die exakt maskierten Nachrichten inkl. Anbieter, EU-Region, Jeton-Modellhinweis, Pflichthinweis (keine Anonymitätsgarantie) und Abbruchgarantie und kann bis zu 30 Begriffe manuell nachschwärzen. Erst eine zeitlich begrenzte, HMAC-SHA256-signierte Einmal-Kennung (`O_EXCL`-Marker in `ki_freigaben`, 2-Worker-/Neustart-fest) schaltet genau diese Vorschau frei; `ki_confirmation` / „kein Name“-Freigaben sind auf Mail-KI-Aufgaben hart gesperrt, `QUASI_REIDENTIFIKATION` und Rest-PII-Treffer blockieren mit `403 KI_REST_BLOCKIERT`.
   - **Erweiterte Maskierung (B2):** Mandanten-Wörterbuch um `patients(vorname, nachname)` erweitert (mandantengefiltert `owner_id`, begrenzt auf 20.000 Zeilen, fail-closed, nur RAM); zusätzliche Erkennung von Begrüßungs-, Selbstvorstellungs- und Signatur-Namen sowie ICD-10-Codes und GKV/PKV-Krankenkassen im Mail-KI-Pfad (bei unverändert geschütztem klinischem Pfad für `rezept-normalize`).
   - **`mail-assist` & Diktat-Ausnahme (B3, `O-284`):** Neuer organisatorischer E-Mail-Assistent (`schreiben`, `verbessern`, `kuerzen`, `zusammenfassen`) ohne Kontakte/Empfänger im Payload, mit OWASP-LLM01-Datenisolation, MDR-Grenze (Verbot von Diagnosen/Therapieempfehlungen) und Output-Prüfung gegen neu eingeführte URLs/E-Mails/Telefonnummern. **Ausdrückliche Ausnahme ohne vorherige Text-Vorschau:** Das Sprachdiktat (`transkribieren`) überträgt Audio weiterhin direkt und ohne vorherige Text-Vorschau an Microsoft Azure (EU, Schweden) hinter den bestehenden K4-Freigaben; dauerhafter Ausnahme-Hinweis in `module/diktat.js` und `module/ki-einstellungen.js` (nicht dauerhaft unterdrückbar). Einwilligungsversion angehoben (`2026-12-13-v2`). Standard im Repo und Box-Template bleibt `AI_MAIL_READY=0`.
+  - **Lokales Sprachdiktat (nur Box, optional, Standard aus, 24.12.2026):** Container `diktat` im eigenen Netz ohne Internetzugang, nur vom Backend erreichbar; schreibgeschützt und ohne Linux-Sonderrechte; kein Speicherabbild bei Abstürzen (`diktat`, `api`), keine Auslagerung im Container `diktat`; Ton nur im Arbeitsspeicher, weder Ton noch Text in Protokollen, Fehlerberichten oder Sicherungen; feste Zieladresse im Code, nur innerhalb der Docker-Netze der Box, keine Weiterleitung, kein Ausweichen auf Azure (`503`). Modell und Pakete mit Prüfsumme festgelegt. Sperre durch den Inhaber über die Aufgabengruppe `diktat`.
 
 
 ### 1.6 Kiosk-/Tablet-Modus („Tablet an Patient übergeben")
@@ -325,7 +327,7 @@ starten Anmeldung und Dashboard unverändert. Wiederholbare Anleitung:
 | Patient-Stammdaten | Vertrag + 10 Jahre (Heilberufe) | Soft-Delete + Cron-Hard-Delete nach 10J |
 | Abrechnungsdateien (§ 302): Entwurf, unsignierte Datei, verschlüsselte Datei | Entwurf bei Neuerstellung/Storno; unsignierte Datei nach Signatur; verschlüsselte Datei nach Annahme/Quittung | Abrechnungslauf (S-31) |
 | Abrechnungsdateien (§ 302): signierte Datei | 8 Jahre ab 31.12. des Einreichungsjahres (§ 147 AO) | gesperrt, danach Löschung |
-| Rezept-Scans behandelter Verordnungen | 10 Jahre (§ 630f Abs. 3 BGB) | gesperrt, danach Löschung (Löschkonzept) |
+| Rezept-Scans behandelter Verordnungen (auch Kopie `verordnung_scan`) | 10 Jahre (§ 630f Abs. 3 BGB) | gesperrt, danach Löschung (Löschkonzept); falsch zugeordnete Scans einzeln durch Inhaber oder hochladende Person, mit Grund protokolliert |
 | Abrechnungs-PDF (Begleitzettel) | 8 Jahre (§ 14b UStG, § 147 AO) | manuelle Archivierung |
 | Inaktives Kundenkonto | Anonymisierung nach 6 Monaten Inaktivität ab Vertragsende | Quartals-Cron |
 

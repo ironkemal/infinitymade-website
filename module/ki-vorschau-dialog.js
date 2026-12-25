@@ -11,7 +11,7 @@
  */
 
 import { sendeStil, sendeBuehneHtml, kiArbeitetText } from './sende-animation.js?v=20261222ki1';
-import { fokusHinein } from './fokus-falle.js?v=20261214b1';
+import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 
 const MAX_SCHWAERZUNGEN = 30;
 const MIN_SCHWAERZUNG_LEN = 3;

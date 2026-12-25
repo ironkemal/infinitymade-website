@@ -49,7 +49,7 @@
  *   vertagt). Diese Datei soll das NICHT heimlich zu reparieren versuchen.
  */
 
-import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261223kd1';
+import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261225bt4';
 
 // Vom Aufrufer (dashboard.js) injizierte Abhängigkeiten.
 let supabase = null;
@@ -411,7 +411,7 @@ function merkerGesetzt() {
 function hintergrundInert(an) {
   const overlay = $('kioskOverlay');
   // Topbar steht unter #app (nicht body > header) — P1 canli-test 30.09.2026: Tab erreichte „Abmelden".
-  document.querySelectorAll('#app > header.topbar, .dashboard-layout').forEach(el => {
+  document.querySelectorAll('#app > header.topbar, .dashboard-layout, .px-mobil-leiste').forEach(el => {
     if (overlay && el.contains(overlay)) return;   // nie das Overlay selbst sperren
     el.inert = an;
   });

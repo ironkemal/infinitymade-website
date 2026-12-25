@@ -22,7 +22,7 @@ export function renderBlankoHinweis(rx, dokumentiert = 0, heute = new Date()) {
   const heuteTag = alsISODatum(heute);
   const resttage = datum && heuteTag
     ? Math.round((Date.parse(tag + 'T12:00:00Z') - Date.parse(heuteTag + 'T12:00:00Z')) / 86400000) : null;
-  const frist = resttage === null ? '' : resttage < 0 ? ' (abgelaufen)' : ` (noch ${resttage} Tage)`;
+  const frist = resttage === null ? '' : resttage < 0 ? ' (abgelaufen)' : ` (noch ${resttage === 1 ? '1 Tag' : `${resttage} Tage`})`;
   return `<div class="blanko-budget-card">
     <div class="blanko-budget-header">
       <strong>Blankoverordnung</strong>

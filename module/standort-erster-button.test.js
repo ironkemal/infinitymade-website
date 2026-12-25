@@ -1,5 +1,5 @@
 // Testbox 22.11.2026: In einer frisch installierten Box (noch keine businesses-Zeile) reagierte
-// „＋ Neues Geschäft hinzufügen" nicht. renderBusinessesSection() kehrte bei leerer Liste zurück,
+// „＋ Neuen Standort hinzufügen" nicht. renderBusinessesSection() kehrte bei leerer Liste zurück,
 // BEVOR Button und Formular verdrahtet wurden. Ohne ersten Standort kann sich in der Box kein
 // Mitarbeiter anmelden (loadModulePermissions → PERMISSIONS_UNAVAILABLE).
 // Kein Netzwerk, keine echten Daten: die Produktionsfunktion läuft in einer VM gegen Attrappen.
@@ -47,11 +47,11 @@ function abschnitt(businesses) {
   };
 }
 
-test('Box ohne Standort: Button „Neues Geschäft" öffnet das Formular', () => {
+test('Box ohne Standort: Button „Neuer Standort“ öffnet das Formular', () => {
   const a = abschnitt([]);
   a.render();
   assert.equal(a.section.hidden, false, 'Abschnitt sichtbar');
-  assert.match(a.listEl.innerHTML, /Noch kein Geschäft/);
+  assert.match(a.listEl.innerHTML, /Noch kein Standort/);
   assert.equal(a.klicks.add.length, 1, 'Button verdrahtet, obwohl Liste leer');
   assert.equal(a.verdrahtet(), 1, 'Formular (Speichern) verdrahtet, obwohl Liste leer');
   a.klicks.add[0]();

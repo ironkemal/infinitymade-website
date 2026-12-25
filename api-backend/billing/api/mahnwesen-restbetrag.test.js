@@ -30,7 +30,8 @@ globalThis.fetch = async (input, options = {}) => {
     assert.equal(url.searchParams.get('type'), 'in.(zuzahlung,storno,erstattung)');
     if (scenario.ledgerError) return responseError('ledger unavailable');
     data = scenario.belege;
-  } else if (table === 'ausfallrechnungen') data = scenario.ausfall;
+  } else if (table === 'invoices') data = [];   // Privatrechnungen: mahnwesen-rechnung.test.js
+  else if (table === 'ausfallrechnungen') data = scenario.ausfall;
   else if (table === 'mahnungen' && options.method === 'POST') {
     scenario.inserts.push(JSON.parse(String(options.body)));
     data = { id: 'mahnung-test', mahnung_nr: 1 };

@@ -286,7 +286,7 @@ export function zeigeEinrichtungscode(code, gueltigBis, name = '', hinweise = {}
           Gültig bis ${dateStr}.
         </p>
         ${hinweise.standortFehlt ? `<p id="ecStandortFehlt" style="font-size:13px;line-height:1.5;color:var(--text-main);background:var(--warning-dim, rgba(217,119,6,0.08));border:1px solid var(--warning, #d97706);border-radius:8px;padding:10px 12px;margin:0 0 20px 0;">
-          Ihre Praxis hat noch keinen Standort. Die Anmeldung klappt erst, wenn Sie unter Einstellungen → Geschäfte einen Standort angelegt und danach in der Mitarbeiterkarte unter „Berechtigungen“ einmal gespeichert haben.
+          Ihre Praxis hat noch keinen Standort. Die Anmeldung klappt erst, wenn Sie unter Einstellungen → Standorte einen Standort angelegt und danach in der Mitarbeiterkarte unter „Berechtigungen“ einmal gespeichert haben.
         </p>` : ''}
         <div style="display:flex;justify-content:flex-end;">
           <button class="btn-primary" id="ecCloseBtn" type="button" style="padding:10px 20px;font-size:14px;font-weight:600;border-radius:6px;cursor:pointer;">Schließen</button>

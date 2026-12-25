@@ -25,7 +25,7 @@
 
 import { REGIONEN, SEITEN } from './physio-befund-katalog.js';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261225e4a';
+import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261225m1';
 
 /** Angaben zu EINER Beschwerde. Gleichnamige Spalten in `anamnese` sind Altbestand. */
 export const FELDER = ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art',

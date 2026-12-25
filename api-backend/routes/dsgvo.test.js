@@ -100,6 +100,10 @@ function createMockSupabase(handlers = {}) {
         },
         limit: (/** @type {any} */ _n) => query,
         order: () => query,
+        gt: (/** @type {string} */ col, /** @type {any} */ val) => {
+          filters.push({ type: 'gt', col, val });
+          return query;
+        },
         range: async () => {
           if (tableName === 'abrechnung_artefakt_version') return { data: [], error: null, count: 0 };
           if (handlers[tableName]?.select) {

@@ -5,9 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Theme: apply saved dark mode before paint to avoid flash of light theme.
-       Design-Wunsch (Redesign Phase 2): ?design=neu/alt und localStorage px-design sind nur ein unverbindlicher
-       WUNSCH (window.__pxDesignWunsch). data-design="neu" setzt erst module/design-entscheidung.js in init(),
-       nach Anmeldung: lokale Vorschau (dev_server) oder Server-Freigabe. Fehler = Alt. praxura-design.css wirkt nur unter dem Attribut. -->
+       Design: Neu ist Standard für alle (25.12.2026). ?design=alt ist der Rückfall je Aufruf, DESIGN_NEU_AUS
+       auf dem Server der Notschalter. data-design="neu" setzt module/design-entscheidung.js in init().
+       praxura-design.css wirkt nur unter dem Attribut. -->
   <script>(function(){var h=document.documentElement;try{if(localStorage.getItem('im-theme')==='dark'){h.setAttribute('data-theme','dark');}}catch(e){}var d=null;try{d=new URLSearchParams(location.search).get('design');}catch(e){}var w=null;try{if(d==='neu'){localStorage.setItem('px-design','neu');w='neu';}else if(d==='alt'){localStorage.removeItem('px-design');w='alt';}else if(localStorage.getItem('px-design')==='neu'){w='neu';}}catch(e){if(d==='neu'||d==='alt'){w=d;}}window.__pxDesignWunsch=w;})();</script>
   <!-- Sentry error tracking (loader + custom init with PII scrub) -->
   <script src="/sentry-init.js?v=20261201m1"></script>
@@ -23,23 +23,24 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225e4a" />
+  <link rel="stylesheet" href="dashboard.css?v=20261225m1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
-  <link rel="stylesheet" href="praxura-design.css?v=20261114v805" />
-  <link rel="stylesheet" href="design/shell.css?v=20261202notizen1">
-  <link rel="stylesheet" href="design/kalender.css?v=20261206kalender1">
+  <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
+  <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
+  <link rel="stylesheet" href="design/kalender.css?v=20261225zt8">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/startseite.css?v=20261119warmweiss1">
-  <link rel="stylesheet" href="design/seiten.css?v=20261224px1">
-  <link rel="stylesheet" href="design/leistungen.css?v=20261224px1">
+  <link rel="stylesheet" href="design/startseite.css?v=20261225sa4">
+  <link rel="stylesheet" href="design/seiten.css?v=20261225sa1">
+  <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
-  <link rel="stylesheet" href="design/verwaltung.css?v=20261223kd1">
+  <link rel="stylesheet" href="design/verwaltung.css?v=20261225nd2">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
-  <link rel="stylesheet" href="praxura-handwerk.css?v=20261223kd1">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261224gp1">
+  <link rel="stylesheet" href="praxura-handwerk.css?v=20261225bt3">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261225bt3">
+  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
+  <link rel="stylesheet" href="design/mobil.css?v=20261225mo1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -486,7 +487,7 @@
           </div>
           <!-- Verordnungen als Tabelle: über „Mehr“ neben dem Titel (madde 14) -->
           <div id="patDetailTable" class="pat-tabelle" hidden>
-            <button type="button" id="patTableViewToggle" class="px-local-back">← Zurück zur Patientenliste</button>
+            <button type="button" id="patTableViewToggle" class="px-local-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Patientenliste</button>
             <div style="overflow-x:auto;">
               <table class="data-table" id="patRxTable">
                 <thead>
@@ -508,7 +509,7 @@
             <div id="patRxDetailPanel" hidden style="margin-top:12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;padding:18px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
                 <h3 id="patRxDetailName" style="margin:0;font-size:16px;font-weight:700;color:var(--text-main);">—</h3>
-                <button type="button" id="patRxDetailClose" class="px-local-back">← Zurück</button>
+                <button type="button" id="patRxDetailClose" class="px-local-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
               </div>
               <div id="patRxDetailContent" style="font-size:13px;color:var(--text-muted);transition:opacity .15s ease;">Laden…</div>
             </div>
@@ -812,7 +813,7 @@
           <div id="teamDetailView" hidden>
             <div class="emp-detail">
               <div class="emp-detail-header">
-                <button class="emp-detail-back btn-icon" id="empDetailBack" type="button" aria-label="Zurück zur Teamliste">←</button>
+                <button class="emp-detail-back btn-icon" id="empDetailBack" type="button" aria-label="Zurück zur Teamliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
                 <div class="emp-avatar" id="empDetailAvatar"></div>
                 <div class="emp-info">
                   <div class="emp-name" id="empDetailName"></div>
@@ -853,7 +854,7 @@
                   <div id="empDetailEmail" style="color:var(--text-muted);font-size:14px;"></div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Anrede</label>
+                  <label for="empDetailAnrede" class="form-label">Anrede</label>
                   <select class="form-select" id="empDetailAnrede">
                     <option value="">— Nicht angegeben —</option>
                     <option value="Frau">Frau</option>
@@ -936,10 +937,10 @@
                 <div class="form-group" id="empStandortWrap" hidden>
                   <label class="form-label">Standorte</label>
                   <div id="empStandortList" class="perm-grid"></div>
-                  <div class="form-hint">Wählen Sie aus, in welchen Ihrer Geschäfte dieser Mitarbeiter arbeitet. Mindestens ein Standort erforderlich.</div>
+                  <div class="form-hint">Wählen Sie aus, an welchen Standorten diese Person arbeitet. Mindestens ein Standort erforderlich.</div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Berechtigungen für: <strong id="empPermBusinessLabel">—</strong></label>
+                  <label for="empPermGroup" class="form-label">Berechtigungen für: <strong id="empPermBusinessLabel">—</strong></label>
                   <select class="form-select" id="empPermGroup">
                     <option value="">— Individuell —</option>
                   </select>
@@ -983,7 +984,7 @@
             <p class="setup-sub">Geben Sie Ihren Absendernamen ein und verbinden Sie Ihr Google-Konto.</p>
             <div class="setup-fields">
               <div class="form-group">
-                <label class="form-label">Absendername <span class="req">*</span></label>
+                <label for="setupSenderName" class="form-label">Absendername <span class="req">*</span></label>
                 <input class="form-input" id="setupSenderName" type="text"
                   placeholder="z.B. Max Müller / Muster GmbH" />
                 <div class="form-hint">Dieser Name erscheint in der E-Mail-Unterschrift.</div>
@@ -1045,7 +1046,7 @@
             <p class="setup-sub">Geben Sie Ihren Absendernamen ein und verbinden Sie Ihr Google-Konto.</p>
             <div class="setup-fields">
               <div class="form-group">
-                <label class="form-label">Absendername <span class="req">*</span></label>
+                <label for="b2cSetupSenderName" class="form-label">Absendername <span class="req">*</span></label>
                 <input class="form-input" id="b2cSetupSenderName" type="text"
                   placeholder="z.B. Max Müller / Muster GmbH" />
                 <div class="form-hint">Dieser Name erscheint in der E-Mail-Unterschrift.</div>
@@ -1210,13 +1211,13 @@
               <button class="btn-ghost" id="invvMailBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Per E-Mail senden</button>
               <button class="btn-ghost" id="invvEditBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Bearbeiten</button>
               <button class="btn-ghost" id="invvDmrzBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
-              <button class="btn-ghost" id="invvBackBtn">← Zurück zur Liste</button>
+              <button class="btn-ghost" id="invvBackBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Liste</button>
             </div>
           </div>
 
           <div id="invEditor" hidden>
             <div style="margin-bottom:12px;">
-              <button type="button" class="px-local-back" id="invEditorBackBtn">← Zurück zur Liste</button>
+              <button type="button" class="px-local-back" id="invEditorBackBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück zur Liste</button>
             </div>
             <p class="preflight-check-item warning" role="status" id="invEditorPraxisHinweis" hidden></p>
             <div class="card" style="margin-bottom:16px;">
@@ -1327,16 +1328,17 @@
               </div>
 
               <div class="form-group" style="margin-top:16px;">
-                <label class="form-label">Notizen</label>
+                <label for="invNotes" class="form-label">Notizen</label>
                 <textarea class="form-textarea" id="invNotes" rows="2"
                   placeholder="z. B. Rezeptgebühr, Verordnung…"></textarea>
               </div>
 
-              <div style="display:flex;gap:8px;margin-top:16px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;">
                 <button class="btn-primary" id="invSaveBtn">Rechnung erstellen</button>
-                <button class="btn-ghost" id="invPrintBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
+                <button class="btn-ghost" id="invPrintBtn" disabled aria-describedby="invErstSpeichern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
                 <button class="btn-ghost" id="invDmrzBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
                 <button class="btn-ghost" id="invCancelBtn">Abbrechen</button>
+                <span class="form-hint inv-erst-speichern" id="invErstSpeichern">Drucken geht nach dem Speichern.</span>
               </div>
             </div>
           </div>
@@ -1344,6 +1346,7 @@
           <div class="card" id="offenePosten" style="margin-bottom:16px;"><div id="offenePostenInhalt"></div></div>
 
           <div class="table-wrap" id="invListWrap">
+            <h3 class="inv-titel">Alle Rechnungen</h3>
             <table class="data-table">
               <thead>
                 <tr>
@@ -1433,7 +1436,7 @@
                 <button type="button" class="ga-btn" id="abVerlaufRichtung" hidden><span class="sort-icon" aria-hidden="true"></span></button>
               </div>
               <div class="ga-liste" id="abVerlaufTbody"></div>
-              <p class="ga-leer" id="abVerlaufEmpty" hidden>Noch keine Abrechnungen erstellt.</p>
+              <p class="ga-leer" id="abVerlaufEmpty" hidden>Fertige Abrechnungen erscheinen hier.</p>
             </div>
             <div class="ga-rechts">
               <p class="ga-leer" data-ab-ansicht="einstieg">Wählen Sie „Neue Abrechnung“ oder eine bisherige Abrechnung.</p>
@@ -1466,15 +1469,15 @@
 
           <div class="card" style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--bg-card);border:1px solid var(--border);">
             <div class="form-group" style="margin:0;">
-              <label class="form-label" style="font-size:11px;color:var(--text-muted);">Von</label>
+              <label for="blFilterFrom" class="form-label" style="font-size:11px;color:var(--text-muted);">Von</label>
               <input type="date" class="form-input" id="blFilterFrom" style="padding:4px 8px;width:auto;" />
             </div>
             <div class="form-group" style="margin:0;">
-              <label class="form-label" style="font-size:11px;color:var(--text-muted);">Bis</label>
+              <label for="blFilterTo" class="form-label" style="font-size:11px;color:var(--text-muted);">Bis</label>
               <input type="date" class="form-input" id="blFilterTo" style="padding:4px 8px;width:auto;" />
             </div>
             <div class="form-group" style="margin:0;">
-              <label class="form-label" style="font-size:11px;color:var(--text-muted);">Typ</label>
+              <label for="blFilterType" class="form-label" style="font-size:11px;color:var(--text-muted);">Typ</label>
               <select class="form-select" id="blFilterType" style="padding:4px 8px;width:auto;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:4px;">
                 <option value="all">Alle Belege</option>
                 <option value="zuzahlung">Zuzahlung</option>
@@ -1493,7 +1496,7 @@
                  seit dem Umbau steht dort jede Zahlart — dieser Filter zeigt die
                  Barzahlungen darunter. -->
             <div class="form-group" style="margin:0;">
-              <label class="form-label" style="font-size:11px;color:var(--text-muted);">Zahlart</label>
+              <label for="blFilterZahlart" class="form-label" style="font-size:11px;color:var(--text-muted);">Zahlart</label>
               <select class="form-select" id="blFilterZahlart" style="padding:4px 8px;width:auto;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:4px;">
                 <option value="all">Alle Zahlarten</option>
                 <option value="bar">Bar</option>
@@ -1623,7 +1626,7 @@
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Patienten gesamt (alle Standorte)</div>
               <div id="statPatGesamt" style="font-size:30px;font-weight:700;color:var(--text-main);">—</div>
-              <div id="statPatNeu" style="font-size:11px;color:var(--px-ok,#15803d);margin-top:4px;"></div>
+              <div id="statPatNeu" style="font-size:11px;color:var(--success);margin-top:4px;"></div>
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;" title="Nur abgeschlossene Sitzungen verknüpfter Verordnungen im laufenden Monat.">Verordnungssitzungen (dieser Monat)</div>
@@ -1633,7 +1636,7 @@
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;" title="Nur Kassenabrechnungen (GKV). Barzahlungen und Privatrechnungen stehen im Zahlungsjournal.">Akzeptierte Kassenabrechnungen (nur GKV)</div>
               <div id="statAbrAkz" style="font-size:30px;font-weight:700;color:var(--text-main);">—</div>
-              <div id="statAbrSumme" style="font-size:11px;color:var(--px-ok,#15803d);margin-top:4px;"></div>
+              <div id="statAbrSumme" style="font-size:11px;color:var(--success);margin-top:4px;"></div>
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;" title="Rechnungen, Zuzahlungen und Ausfallrechnungen aller Standorte, abzüglich Teilzahlungen">Offene Posten</div>
@@ -1647,7 +1650,7 @@
             </div>
             <div class="card" style="background:var(--bg-card);border:1px solid var(--border);text-align:center;padding:20px;">
               <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Mahnungen</div>
-              <div id="statMahnBezahlt" style="font-size:30px;font-weight:700;color:var(--px-ok,#15803d);">—</div>
+              <div id="statMahnBezahlt" style="font-size:30px;font-weight:700;color:var(--success);">—</div>
               <div id="statMahnOffen" style="font-size:11px;color:var(--px-fehler,#dc2626);margin-top:4px;"></div>
             </div>
           </div>
@@ -1956,7 +1959,7 @@
             <h3 class="anam-stand-titel">Schmerz & Verlauf</h3>
             <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
               <div class="form-group">
-                <label class="form-label">Beschwerde seit</label>
+                <label for="anamBeschwerdeSeit" class="form-label">Beschwerde seit</label>
                 <input type="text" class="form-input" id="anamBeschwerdeSeit" placeholder="z. B. 3 Wochen" />
               </div>
               <div class="form-group">
@@ -2128,11 +2131,11 @@
 
             <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
               <div class="form-group">
-                <label class="form-label">Behandelnder Arzt</label>
+                <label for="anamArztName" class="form-label">Behandelnder Arzt</label>
                 <input type="text" class="form-input" id="anamArztName" placeholder="Name der Praxis / Arzt" autocomplete="off" />
               </div>
               <div class="form-group">
-                <label class="form-label">Arzt-Telefon / Fax</label>
+                <label for="anamArztNummer" class="form-label">Arzt-Telefon / Fax</label>
                 <input type="text" class="form-input" id="anamArztNummer" placeholder="Telefonnummer" />
               </div>
               <div class="form-group">
@@ -2152,12 +2155,12 @@
               </label>
             </div>
             <div class="form-group">
-              <label class="form-label">Besondere Wünsche</label>
+              <label for="anamWuensche" class="form-label">Besondere Wünsche</label>
               <textarea class="form-textarea" id="anamWuensche" rows="2"
                 placeholder="z. B. Keine Behandlung am Hals"></textarea>
             </div>
             <div class="form-group" style="margin-top:12px;">
-              <label class="form-label">Therapeuten-Notizen</label>
+              <label for="anamNotizen" class="form-label">Therapeuten-Notizen</label>
               <textarea class="form-textarea" id="anamNotizen" rows="3" placeholder="Interne Notizen…"></textarea>
             </div>
           </div>
@@ -2232,7 +2235,7 @@
             <h3>Neues Ticket</h3>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Typ</label>
+                <label for="fbType" class="form-label">Typ</label>
                 <select class="form-select" id="fbType">
                   <option value="bug">Bug</option>
                   <option value="feature_request">Feature Wunsch</option>
@@ -2241,7 +2244,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label">Priorität</label>
+                <label for="fbPriority" class="form-label">Priorität</label>
                 <select class="form-select" id="fbPriority">
                   <option value="low">Niedrig</option>
                   <option value="medium" selected>Mittel</option>
@@ -2251,11 +2254,11 @@
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Titel</label>
+              <label for="fbTitle" class="form-label">Titel</label>
               <input class="form-input" id="fbTitle" type="text" placeholder="Kurze Beschreibung..." />
             </div>
             <div class="form-group">
-              <label class="form-label">Beschreibung</label>
+              <label for="fbDesc" class="form-label">Beschreibung</label>
               <textarea class="form-textarea" id="fbDesc" rows="4" placeholder="Details..."></textarea>
             </div>
             <button class="btn-primary" id="fbSendBtn">Absenden</button>
@@ -2346,7 +2349,7 @@
                 <div class="settings-section-title" data-i18n="set_profile">Profil</div>
                 <div class="settings-section-body">
                   <div class="form-group">
-                    <label class="form-label" data-i18n="set_biz">Unternehmensname</label>
+                    <label for="setBiz" class="form-label" data-i18n="set_biz">Unternehmensname</label>
                     <input class="form-input" id="setBiz" type="text" />
                   </div>
                   <div class="form-group">
@@ -2355,21 +2358,21 @@
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Straße + Nr.</label>
+                      <label for="setStreet" class="form-label">Straße + Nr.</label>
                       <input class="form-input" id="setStreet" type="text" placeholder="z. B. Hauptstr. 12" />
                     </div>
                     <div class="form-group" style="max-width:140px;">
-                      <label class="form-label">PLZ</label>
+                      <label for="setPlz" class="form-label">PLZ</label>
                       <input class="form-input" id="setPlz" type="text" inputmode="numeric" maxlength="5" placeholder="53721" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Stadt</label>
+                      <label for="setCity" class="form-label">Stadt</label>
                       <input class="form-input" id="setCity" type="text" placeholder="Siegburg" />
                     </div>
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Telefon</label>
+                      <label for="setPhone" class="form-label">Telefon</label>
                       <input class="form-input" id="setPhone" type="tel" placeholder="+49 …" />
                     </div>
                     <div class="form-group">
@@ -2388,10 +2391,10 @@
                 <div class="settings-section-title">Standorte</div>
                 <div class="settings-section-body">
                   <p class="form-hint" style="margin-bottom:12px;">
-                    Verwalten Sie Ihre Standorte. Jedes Geschäft hat eigene Leistungen, Arbeitszeiten und Personal.
+                    Verwalten Sie Ihre Standorte. Jeder Standort hat eigene Leistungen, Arbeitszeiten und eigenes Personal.
                   </p>
                   <div id="businessesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
-                  <button class="btn-primary" id="addBusinessBtn" type="button">＋ Neues Geschäft hinzufügen</button>
+                  <button class="btn-primary" id="addBusinessBtn" type="button">＋ Neuen Standort hinzufügen</button>
                   <p class="form-hint" id="businessApprovalHint" data-i18n="standort_freigabe_hinweis" hidden>Zusatzstandorte werden von Praxura freigeschaltet.</p>
                 </div>
               </div>
@@ -2441,23 +2444,23 @@
                   <div id="setAusfallFields" hidden>
                     <div class="form-row">
                       <div class="form-group">
-                        <label class="form-label">Berechnung</label>
+                        <label for="setAusfallMode" class="form-label">Berechnung</label>
                         <select class="form-select" id="setAusfallMode">
                           <option value="fixed">Fester Betrag (€)</option>
                           <option value="percent">% des Behandlungspreises</option>
                         </select>
                       </div>
                       <div class="form-group" style="max-width:160px;">
-                        <label class="form-label" id="setAusfallAmountLabel">Betrag (€)</label>
+                        <label for="setAusfallAmount" class="form-label" id="setAusfallAmountLabel">Betrag (€)</label>
                         <input class="form-input" id="setAusfallAmount" type="number" min="0" step="0.01" placeholder="z. B. 35,00" />
                       </div>
                       <div class="form-group" style="max-width:160px;">
-                        <label class="form-label">Absagefrist (Std.)</label>
+                        <label for="setAusfallCutoff" class="form-label">Absagefrist (Std.)</label>
                         <input class="form-input" id="setAusfallCutoff" type="number" min="0" step="1" value="24" />
                       </div>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Hinweistext auf der Rechnung (optional)</label>
+                      <label for="setAusfallHinweis" class="form-label">Hinweistext auf der Rechnung (optional)</label>
                       <textarea class="form-input" id="setAusfallHinweis" rows="2" placeholder="z. B. Verweis auf Ihre Ausfallvereinbarung vom Behandlungsbeginn"></textarea>
                     </div>
                     <div class="form-hint" style="font-size:12px;margin-bottom:12px;">⚠ Nur wirksam mit vom Patienten unterschriebener Ausfallvereinbarung. Das Ausfallhonorar ist Schadensersatz (umsatzsteuerfrei) und kann nicht über die Krankenkasse abgerechnet werden.</div>
@@ -2528,7 +2531,7 @@
                     <input class="form-input" id="setBrandingLogo" type="url" placeholder="https://…/logo.png" style="margin-top:8px;" />
                   </details>
                   <div class="form-group">
-                    <label class="form-label">Fußzeile — freier Text</label>
+                    <label for="setBrandingFooter" class="form-label">Fußzeile — freier Text</label>
                     <textarea class="form-input" id="setBrandingFooter" rows="3" placeholder="z. B. Vielen Dank für Ihr Vertrauen! · Öffnungszeiten: Mo–Fr 8–18 Uhr"></textarea>
                     <div class="form-hint">Nur für Grußtext o. Ä. — Steuernummer, USt-IdNr. und Bankverbindung stehen bereits automatisch auf jeder Rechnung, hier nicht wiederholen.</div>
                   </div>
@@ -2576,7 +2579,7 @@
                 <div class="settings-section-title">Kassenabrechnung (§ 302)</div>
                 <div class="settings-section-body">
                   <div class="form-group">
-                    <label class="form-label">Institutionskennzeichen (IK)</label>
+                    <label for="setIkNumber" class="form-label">Institutionskennzeichen (IK)</label>
                     <input class="form-input" id="setIkNumber" type="text" inputmode="numeric" maxlength="9" placeholder="9-stellig, z. B. 460123456" />
                     <div class="form-hint">Wird von der ARGE-IK vergeben. Pflicht für §302 SGB V Sammelabrechnung.</div>
                   </div>
@@ -2593,11 +2596,11 @@
                 <div class="settings-section-body">
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">KIM-Adresse</label>
+                      <label for="set-kim-adresse" class="form-label">KIM-Adresse</label>
                       <input class="form-input" id="set-kim-adresse" type="text" placeholder="praxis@kim.example.de" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Telematik-ID</label>
+                      <label for="set-telematik-id" class="form-label">Telematik-ID</label>
                       <input class="form-input" id="set-telematik-id" type="text" placeholder="1-2arv..." />
                     </div>
                   </div>
@@ -2615,30 +2618,30 @@
                 <div class="settings-section-body">
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Bank</label>
+                      <label for="setBankName" class="form-label">Bank</label>
                       <input class="form-input" id="setBankName" type="text" placeholder="z. B. Sparkasse Köln-Bonn" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label">IBAN</label>
+                      <label for="setIban" class="form-label">IBAN</label>
                       <input class="form-input" id="setIban" type="text" placeholder="DE…" />
                     </div>
                     <div class="form-group" style="max-width:160px;">
-                      <label class="form-label">BIC</label>
+                      <label for="setBic" class="form-label">BIC</label>
                       <input class="form-input" id="setBic" type="text" placeholder="COLSDE…" />
                     </div>
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Steuernummer</label>
+                      <label for="setSteuernummer" class="form-label">Steuernummer</label>
                       <input class="form-input" id="setSteuernummer" type="text" placeholder="z. B. 220/5070/0815" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label">USt-IdNr (optional)</label>
+                      <label for="setUstId" class="form-label">USt-IdNr (optional)</label>
                       <input class="form-input" id="setUstId" type="text" placeholder="DE…" />
                     </div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label">Steuerhinweis (erscheint auf Rechnung)</label>
+                    <label for="setTaxExemptSelect" class="form-label">Steuerhinweis (erscheint auf Rechnung)</label>
                     <select class="form-input" id="setTaxExemptSelect" style="margin-bottom:6px;">
                       <option value="§4nr14a">§ 4 Nr. 14a UStG — Umsatzsteuerfreie Heilbehandlung</option>
                       <option value="§4nr14b">§ 4 Nr. 14b UStG — Krankenhausbehandlung</option>
@@ -2857,51 +2860,51 @@
           <div class="modal-overlay" id="businessModal" hidden>
             <div class="modal">
               <div class="modal-header">
-                <span class="modal-title" id="businessModalTitle">Neues Geschäft</span>
+                <span class="modal-title" id="businessModalTitle">Neuer Standort</span>
                 <button class="modal-close" data-close="businessModal" type="button">✕</button>
               </div>
               <div class="modal-body">
                 <form id="businessForm">
                   <input type="hidden" id="bizFormId" />
                   <div class="form-group">
-                    <label class="form-label">Geschäftsname *</label>
+                    <label for="bizFormName" class="form-label">Name des Standorts *</label>
                     <input class="form-input" id="bizFormName" type="text" required maxlength="120" />
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Straße</label>
+                      <label for="bizFormStreet" class="form-label">Straße</label>
                       <input class="form-input" id="bizFormStreet" type="text" />
                     </div>
                     <div class="form-group" style="max-width:120px;">
-                      <label class="form-label">Hausnr.</label>
+                      <label for="bizFormHouseNumber" class="form-label">Hausnr.</label>
                       <input class="form-input" id="bizFormHouseNumber" type="text" />
                     </div>
                   </div>
                   <div class="form-row">
                     <div class="form-group" style="max-width:140px;">
-                      <label class="form-label">PLZ</label>
+                      <label for="bizFormZip" class="form-label">PLZ</label>
                       <input class="form-input" id="bizFormZip" type="text" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Stadt</label>
+                      <label for="bizFormCity" class="form-label">Stadt</label>
                       <input class="form-input" id="bizFormCity" type="text" />
                     </div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label">Telefon</label>
+                    <label for="bizFormPhone" class="form-label">Telefon</label>
                     <input class="form-input" id="bizFormPhone" type="tel" />
                   </div>
                   <div class="form-group">
-                    <label class="form-label">Buchungs-Slug</label>
+                    <label for="bizFormSlug" class="form-label">Buchungs-Slug</label>
                     <input class="form-input" id="bizFormSlug" type="text" pattern="[a-z0-9-]+" placeholder="z.B. praxis-hamburg" />
                     <div class="form-hint">Eigener Link für diesen Standort: <code id="bizSlugPreview">…</code></div>
                   </div>
                   <div class="form-group" id="bizCopyServicesWrap" hidden>
-                    <label class="form-label">Leistungen kopieren von</label>
+                    <label for="bizCopyServicesFrom" class="form-label">Leistungen kopieren von</label>
                     <select class="form-select" id="bizCopyServicesFrom">
                       <option value="">— Nicht kopieren —</option>
                     </select>
-                    <div class="form-hint">Übernimmt die Liste der Leistungen aus einem bestehenden Geschäft.</div>
+                    <div class="form-hint">Übernimmt die Liste der Leistungen von einem bestehenden Standort.</div>
                   </div>
                   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
                     <button type="button" class="btn-secondary" data-close="businessModal">Abbrechen</button>
@@ -2994,7 +2997,7 @@
           <button type="button" class="btn-ghost" id="bkLueckeBtn" style="margin-left:6px;">Anzeigen</button>
         </div>
         <div class="form-group" id="bkEmployeeGroup">
-          <label class="form-label" data-i18n="lbl_manual_emp">Mitarbeiter</label>
+          <label for="bkEmployee" class="form-label" data-i18n="lbl_manual_emp">Mitarbeiter</label>
           <select class="form-select" id="bkEmployee"></select>
         </div>
         <!-- Wird ausgeblendet, sobald eine Verordnung gewählt ist — die enthält
@@ -3018,7 +3021,7 @@
           <input type="hidden" id="bkCustomerId" />
         </div>
         <div class="form-group" id="bkPhoneGroup" hidden>
-          <label class="form-label" data-i18n="lead_phone">Telefon</label>
+          <label for="bkPhone" class="form-label" data-i18n="lead_phone">Telefon</label>
           <input class="form-input" id="bkPhone" type="tel" />
           <div id="bkWaHint" class="bk-wa-hint" hidden></div>
         </div>
@@ -3165,16 +3168,16 @@
           <div id="bkHbAddrEdit" hidden>
             <div class="form-row" style="grid-template-columns: 2fr 1fr;">
               <div class="form-group">
-                <label class="form-label">Strasse + Hausnummer</label>
+                <label for="bkHbStreet" class="form-label">Strasse + Hausnummer</label>
                 <input class="form-input" id="bkHbStreet" type="text" placeholder="z.B. Hauptstraße 12" />
               </div>
               <div class="form-group">
-                <label class="form-label">PLZ</label>
+                <label for="bkHbPlz" class="form-label">PLZ</label>
                 <input class="form-input" id="bkHbPlz" type="text" maxlength="5" placeholder="53721" />
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Stadt</label>
+              <label for="bkHbCity" class="form-label">Stadt</label>
               <input class="form-input" id="bkHbCity" type="text" placeholder="Siegburg" />
             </div>
             <div class="form-group">
@@ -3199,7 +3202,7 @@
         <details class="bk-mehr">
           <summary class="bk-mehr-titel">Mehr Optionen</summary>
         <div class="form-group">
-          <label class="form-label" data-i18n="lead_notes">Notizen</label>
+          <label for="bkNotes" class="form-label" data-i18n="lead_notes">Notizen</label>
           <textarea class="form-textarea" id="bkNotes"></textarea>
         </div>
 
@@ -3267,7 +3270,7 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Soll die ganze Serie beim selben Mitarbeiter sein?</label>
+          <label for="aiPrefSameEmp" class="form-label">Soll die ganze Serie beim selben Mitarbeiter sein?</label>
           <select class="form-select" id="aiPrefSameEmp">
             <option value="preferred">Wenn m&ouml;glich (Standard)</option>
             <option value="always">Immer beim selben (kein Wechsel)</option>
@@ -3275,7 +3278,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Bevorzugte Tageszeit</label>
+          <label for="aiPrefTimeOfDay" class="form-label">Bevorzugte Tageszeit</label>
           <select class="form-select" id="aiPrefTimeOfDay">
             <option value="any">Beliebig</option>
             <option value="morning">Vormittag (8&ndash;12 Uhr)</option>
@@ -3283,7 +3286,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Besondere W&uuml;nsche des Patienten (optional)</label>
+          <label for="aiPrefNotes" class="form-label">Besondere W&uuml;nsche des Patienten (optional)</label>
           <textarea class="form-textarea" id="aiPrefNotes" rows="3" placeholder="z. B. nur weibliche Therapeutin, lieber Montag/Mittwoch, ..."></textarea>
         </div>
       </div>
@@ -3309,7 +3312,7 @@
           <span id="aiSlotSummary" style="font-size:12px;color:var(--text-muted);"></span>
         </div>
         <div id="aiRetryFeedbackWrap" style="margin-top:14px;display:none;">
-          <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px;">Mehrere Termine auf einmal &auml;ndern? (optional)</label>
+          <label for="aiRetryFeedback" style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px;">Mehrere Termine auf einmal &auml;ndern? (optional)</label>
           <textarea id="aiRetryFeedback" rows="3" style="width:100%;background:var(--bg-input,var(--bg-card-solid));border:1px solid var(--border-color);border-radius:8px;padding:10px 12px;color:var(--text-main);font-size:13px;resize:vertical;box-sizing:border-box;" placeholder="z.B. alle Termine lieber nachmittags. Oder: montags passt nicht. Oder: Therapeutin wechseln auf Sara."></textarea>
           <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
             <button class="btn-primary" id="aiFeedbackApply" style="font-size:13px;padding:8px 16px;">&Auml;nderungen anwenden</button>
@@ -3329,7 +3332,7 @@
   <div class="modal-overlay" id="schnellerfassungModal" hidden>
     <div class="modal" style="max-width:440px;">
       <div class="modal-header">
-        <span class="modal-title">⚡ Schnellerfassung — Neuer Patient</span>
+        <span class="modal-title">Schnellerfassung: neuer Patient</span>
         <button class="modal-close" id="schnellModalClose">✕</button>
       </div>
       <div class="modal-body">
@@ -3338,16 +3341,16 @@
         </p>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Vorname *</label>
+            <label for="sfVorname" class="form-label">Vorname *</label>
             <input class="form-input" id="sfVorname" type="text" autocomplete="off" placeholder="z. B. Maria" />
           </div>
           <div class="form-group">
-            <label class="form-label">Nachname *</label>
+            <label for="sfNachname" class="form-label">Nachname *</label>
             <input class="form-input" id="sfNachname" type="text" autocomplete="off" placeholder="z. B. Müller" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Telefon</label>
+          <label for="sfTelefon" class="form-label">Telefon</label>
           <input class="form-input" id="sfTelefon" type="tel" placeholder="+49…" />
         </div>
 
@@ -3366,7 +3369,7 @@
           <summary style="cursor:pointer;font-size:13px;color:var(--text-muted);padding:6px 0;">Weitere Felder</summary>
           <div class="form-row" style="margin-top:10px;">
             <div class="form-group">
-              <label class="form-label">Geburtsdatum</label>
+              <label for="sfGeburt" class="form-label">Geburtsdatum</label>
               <input class="form-input" id="sfGeburt" type="date" />
             </div>
             <div class="form-group">
@@ -3383,7 +3386,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-ghost" id="sfCancelBtn">Abbrechen</button>
-        <button class="btn-primary" id="sfSaveBtn">⚡ Speichern &amp; in Termin eintragen</button>
+        <button class="btn-primary" id="sfSaveBtn">Speichern und in Termin eintragen</button>
       </div>
     </div>
   </div>
@@ -3964,7 +3967,7 @@
           <p class="rx-wege-frage">Wie möchten Sie die Verordnung erfassen?</p>
           <button class="rx-weg rx-weg--haupt" id="rxScanWebcamBtn" type="button">
             <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Verordnung vor die Kamera halten, der Barcode wird automatisch erkannt</small></span>
+            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Erst wird der Barcode automatisch erkannt, dann nehmen Sie das ganze Blatt auf</small></span>
             <span class="rx-weg-pfeil" aria-hidden="true">›</span>
           </button>
           <button class="rx-weg" id="rxScanFileBtn" type="button">
@@ -3978,7 +3981,7 @@
             <span class="rx-weg-pfeil" aria-hidden="true">›</span>
           </button>
           <input type="file" id="rxScanFileInput" accept="image/*,application/pdf,.pdf" hidden />
-          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen.</p>
+          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
         </div>
         <div id="rxScanCamera" style="display:none;">
           <!-- Sucher: roter Rahmen = Bereich, der live auf den PDF417-Barcode gelesen wird (module/rezept-barcode-dialog.js) -->
@@ -3990,8 +3993,9 @@
           </div>
           <p id="rxScanHint" style="text-align:center;font-size:14px;color:var(--text-main);margin-top:10px;">
             Barcode in den Rahmen halten. Ohne Barcode die ganze Vorderseite zeigen und aufnehmen.</p>
-          <div style="display:flex;gap:8px;margin-top:10px;justify-content:center;">
-            <button class="btn-primary" id="rxScanShotBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Aufnehmen</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center;">
+            <button class="btn-primary" id="rxScanShotBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> <span id="rxScanShotText">Aufnehmen</span></button>
+            <button class="btn-ghost" id="rxScanOhneBildBtn" type="button" hidden>Ohne Scan weiter</button>
             <button class="btn-ghost" id="rxScanCancelCamBtn" type="button">Abbrechen</button>
           </div>
           <canvas id="rxScanCanvas" hidden></canvas>
@@ -4023,16 +4027,16 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label" data-i18n="lbl_leave_emp">Für wen?</label>
+          <label for="leaveEmployee" class="form-label" data-i18n="lbl_leave_emp">Für wen?</label>
           <select class="form-select" id="leaveEmployee"></select>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" data-i18n="lbl_leave_start">Start</label>
+            <label for="leaveStart" class="form-label" data-i18n="lbl_leave_start">Start</label>
             <input class="form-input" id="leaveStart" type="date" />
           </div>
           <div class="form-group">
-            <label class="form-label" data-i18n="lbl_leave_end">Ende</label>
+            <label for="leaveEnd" class="form-label" data-i18n="lbl_leave_end">Ende</label>
             <input class="form-input" id="leaveEnd" type="date" />
           </div>
         </div>
@@ -4046,7 +4050,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" data-i18n="lbl_leave_reason">Grund</label>
+          <label for="leaveReason" class="form-label" data-i18n="lbl_leave_reason">Grund</label>
           <input class="form-input" id="leaveReason" type="text" placeholder="Optionaler Hinweis …" />
         </div>
       </div>
@@ -4062,15 +4066,12 @@
     <div class="modal modal-xl">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="modal-title" id="pdModalTitle">Patientendetails</span>
           <!-- Nur Podologie: Warn-Rozets der gültigen Anamnese (module/anamnese.js). NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
           <span id="pdRozetHost"></span>
-          <!-- Nur Podologie (module/akte-podo.js gibt sie frei): die zwei häufigsten Wege aus der Akte heraus. -->
-          <span id="pdKopfAktionen" hidden>
-            <button type="button" class="btn-ghost btn-sm" id="pdKopfTerminBtn">+ Termin</button>
-            <button type="button" class="btn-ghost btn-sm" id="pdKopfVerordnungBtn">+ Verordnung</button>
-          </span>
+          <!-- „+ Hinzufügen“: ein Knopf für alles, was zu diesem Patienten neu angelegt wird (module/akte-aktionen.js). -->
+          <span id="pdKopfAktionen" hidden></span>
         </div>
         <button class="modal-close" data-modal="patientDetailModal">✕</button>
       </div>
@@ -4094,7 +4095,7 @@
                Fußbefund · Verordnungen (= „rezepte") · Dokumente · Rechnungen. Für Physio
                sind Fußbefund/Dokumente ausgeblendet, die Reihenfolge dort unverändert. -->
           <button class="pd-tab" data-tab="fussbefund" id="pdTabFussbefund" style="display:none;">Fußbefund</button>
-          <button class="pd-tab" data-tab="rezepte" id="pdTabRezepte" style="display:none;">Rezepte</button>
+          <button class="pd-tab" data-tab="rezepte" id="pdTabRezepte" style="display:none;">Verordnungen</button>
           <button class="pd-tab" data-tab="befund" id="pdTabBefund" style="display:none;">Befund</button>
           <button class="pd-tab" data-tab="messreihen" id="pdTabMessreihen" style="display:none;">Messreihen</button>
           <button class="pd-tab" data-tab="dokumente" id="pdTabDokumente" style="display:none;">Dokumente</button>
@@ -4143,7 +4144,6 @@
             </div>
           </div>
           <div class="pd-panel" id="pdPanelRezepte">
-            <button type="button" class="btn-ghost btn-sm" id="pdRezVerordnungBtn" hidden>+ Neue Verordnung</button>
             <!-- Laufende Verordnungen, beide Töpfe, jede mit eigenem Zähler
                  (module/verordnung-uebersicht.js). Steht VOR der Rezeptliste,
                  weil die Frage in der Behandlung „was läuft gerade und wie
@@ -4156,7 +4156,7 @@
             </div>
             <div id="pdRezContent"></div>
             <!-- Podologie: Leer-Hinweis; blendet sich aus, sobald die Übersicht oben Karten zeigt (dashboard.css). -->
-            <div id="pdRezLeer" class="pd-empty" hidden>Keine laufende Verordnung. Über „+ Verordnung“ oben anlegen; frühere stehen im Verlauf.</div>
+            <div id="pdRezLeer" class="pd-empty" hidden>Keine laufende Verordnung. Über „Hinzufügen“ oben anlegen; frühere stehen im Verlauf.</div>
           </div>
           <div class="pd-panel" id="pdPanelDokumente">
             <!-- Podologie: Einwilligungen, Überweisung und Mail-Historie in einem Reiter (module/akte-podo.js). -->
@@ -4286,7 +4286,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">PIN / Passwort</label>
+          <label for="signPinInput" class="form-label">PIN / Passwort</label>
           <input class="form-input" id="signPinInput" type="password" autocomplete="current-password" />
           <div class="form-hint" style="font-size:12px;color:var(--px-text-2,#555);margin-top:6px;">
             Das ist die <strong>PIN, die Sie bei der Beantragung Ihres ITSG-/Dakota-Zertifikats selbst festgelegt</strong>
@@ -4394,11 +4394,11 @@
         <input type="hidden" id="lead-id" />
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Vorname <span class="req">*</span></label>
+            <label for="lead-first-name" class="form-label">Vorname <span class="req">*</span></label>
             <input class="form-input" id="lead-first-name" type="text" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Nachname <span class="req">*</span></label>
+            <label for="lead-last-name" class="form-label">Nachname <span class="req">*</span></label>
             <input class="form-input" id="lead-last-name" type="text" required />
           </div>
         </div>
@@ -4406,17 +4406,17 @@
           <!-- Getrennt, weil viele Patienten beides haben und die Nummern nicht
                dasselbe leisten: Terminabsage → Handy, Rückfrage → Festnetz. -->
           <div class="form-group">
-            <label class="form-label" data-i18n="lead_festnetz">Festnetz</label>
+            <label for="lead-phone" class="form-label" data-i18n="lead_festnetz">Festnetz</label>
             <input class="form-input" id="lead-phone" type="text" />
           </div>
           <div class="form-group">
-            <label class="form-label" data-i18n="lead_handy">Handy</label>
+            <label for="lead-handy" class="form-label" data-i18n="lead_handy">Handy</label>
             <input class="form-input" id="lead-handy" type="text" />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" data-i18n="lead_email">E-Mail</label>
+            <label for="lead-email" class="form-label" data-i18n="lead_email">E-Mail</label>
             <input class="form-input" id="lead-email" type="email" />
           </div>
           <div class="form-group">
@@ -4431,7 +4431,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Geburtsdatum <span class="req">*</span></label>
+            <label for="lead-geburtsdatum" class="form-label">Geburtsdatum <span class="req">*</span></label>
             <input class="form-input" id="lead-geburtsdatum" type="date" required min="1900-01-01" />
           </div>
         </div>
@@ -4474,7 +4474,7 @@
                      maxlength="10" placeholder="z. B. A123456780" />
             </div>
             <div class="form-group">
-              <label class="form-label">Versichertenstatus</label>
+              <label for="lead-versichertenstatus" class="form-label">Versichertenstatus</label>
               <input class="form-input" id="lead-versichertenstatus" type="text" placeholder="10000" maxlength="5" />
             </div>
             <div class="form-group">
@@ -4488,7 +4488,7 @@
           </div>
           <div class="form-row" id="lead-arzt-row" style="display:none;">
             <div class="form-group">
-              <label class="form-label">Zugeordneter Arzt</label>
+              <label for="lead-arzt" class="form-label">Zugeordneter Arzt</label>
               <select class="form-select" id="lead-arzt">
                 <option value="">— Kein Arzt —</option>
               </select>
@@ -4497,15 +4497,15 @@
           <!-- Fund 9 (QA 17.11.2026): „Ort" stand neben dem Geburtsdatum. Reihenfolge jetzt Straße · PLZ · Ort. -->
           <div class="form-row" id="lead-physio-row2" style="display:none; grid-template-columns: 2fr 1fr 1.5fr;">
             <div class="form-group">
-              <label class="form-label">Straße + Hausnummer <span class="req" id="lead-street-req" hidden>*</span></label>
+              <label for="lead-street" class="form-label">Straße + Hausnummer <span class="req" id="lead-street-req" hidden>*</span></label>
               <input class="form-input" id="lead-street" type="text" placeholder="z.B. Hauptstraße 12" />
             </div>
             <div class="form-group">
-              <label class="form-label">PLZ <span class="req" id="lead-plz-req" hidden>*</span></label>
+              <label for="lead-plz" class="form-label">PLZ <span class="req" id="lead-plz-req" hidden>*</span></label>
               <input class="form-input" id="lead-plz" type="text" placeholder="53721" maxlength="5" />
             </div>
             <div class="form-group">
-              <label class="form-label" data-i18n="lead_city">Ort</label>
+              <label for="lead-city" class="form-label" data-i18n="lead_city">Ort</label>
               <input class="form-input" id="lead-city" type="text" />
             </div>
           </div>
@@ -4532,7 +4532,7 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" data-i18n="lead_notes">Notizen</label>
+          <label for="lead-notes" class="form-label" data-i18n="lead_notes">Notizen</label>
           <textarea class="form-textarea" id="lead-notes"></textarea>
         </div>
         <div id="leadHistory" class="lead-history"></div>
@@ -4553,7 +4553,7 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Absendername</label>
+          <label for="cfgSenderName" class="form-label">Absendername</label>
           <input class="form-input" id="cfgSenderName" type="text" placeholder="z.B. Max Müller / Muster GmbH" />
         </div>
         <div class="form-group">
@@ -4567,7 +4567,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">KI-Schreibanweisung</label>
+          <label for="cfgSystemPrompt" class="form-label">KI-Schreibanweisung</label>
           <textarea class="form-input" id="cfgSystemPrompt" rows="4"
             placeholder="z. B. Antworte immer freundlich und professionell. Erwähne am Ende jedes E-Mails den Datenschutzhinweis..."></textarea>
           <div class="form-hint">Diese Anweisung steuert nur KI-Entwürfe und wird nicht an Empfänger angehängt.</div>
@@ -4627,25 +4627,25 @@
       <div class="modal-body">
         <input type="hidden" id="b2b-id" />
         <div class="form-group">
-          <label class="form-label" data-i18n="b2b_company">Unternehmen</label>
+          <label for="b2b-company" class="form-label" data-i18n="b2b_company">Unternehmen</label>
           <input class="form-input" id="b2b-company" type="text" required />
         </div>
         <div class="form-group">
-          <label class="form-label" data-i18n="b2b_contact">Ansprechpartner</label>
+          <label for="b2b-contact" class="form-label" data-i18n="b2b_contact">Ansprechpartner</label>
           <input class="form-input" id="b2b-contact" type="text" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" data-i18n="lead_phone">Telefon</label>
+            <label for="b2b-phone" class="form-label" data-i18n="lead_phone">Telefon</label>
             <input class="form-input" id="b2b-phone" type="text" />
           </div>
           <div class="form-group">
-            <label class="form-label" data-i18n="lead_email">E-Mail</label>
+            <label for="b2b-email" class="form-label" data-i18n="lead_email">E-Mail</label>
             <input class="form-input" id="b2b-email" type="email" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" data-i18n="b2b_status">Status</label>
+          <label for="b2b-status" class="form-label" data-i18n="b2b_status">Status</label>
           <select class="form-select" id="b2b-status">
             <option value="prospect">Interessent</option>
             <option value="contacted">Kontaktiert</option>
@@ -4654,7 +4654,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" data-i18n="lead_notes">Notizen</label>
+          <label for="b2b-notes" class="form-label" data-i18n="lead_notes">Notizen</label>
           <textarea class="form-textarea" id="b2b-notes"></textarea>
         </div>
       </div>
@@ -4674,15 +4674,15 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Von</label>
+          <label for="mailPreviewFrom" class="form-label">Von</label>
           <input class="form-input" id="mailPreviewFrom" type="text" readonly style="opacity:0.8;" />
         </div>
         <div class="form-group">
-          <label class="form-label">An</label>
+          <label for="mailPreviewTo" class="form-label">An</label>
           <input class="form-input" id="mailPreviewTo" type="text" readonly style="opacity:0.8;" />
         </div>
         <div class="form-group">
-          <label class="form-label">Betreff</label>
+          <label for="mailPreviewSubject" class="form-label">Betreff</label>
           <input class="form-input" id="mailPreviewSubject" type="text" readonly style="opacity:0.8;" />
         </div>
         <div class="form-group">
@@ -4709,20 +4709,20 @@
       <div class="modal-body" id="addEmpFormStep">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Vorname <span class="req">*</span></label>
+            <label for="ae-first-name" class="form-label">Vorname <span class="req">*</span></label>
             <input class="form-input" id="ae-first-name" type="text" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Nachname <span class="req">*</span></label>
+            <label for="ae-last-name" class="form-label">Nachname <span class="req">*</span></label>
             <input class="form-input" id="ae-last-name" type="text" required />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">E-Mail <span class="req">*</span></label>
+          <label for="ae-email" class="form-label">E-Mail <span class="req">*</span></label>
           <input class="form-input" id="ae-email" type="email" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Telefon</label>
+          <label for="ae-phone" class="form-label">Telefon</label>
           <input class="form-input" id="ae-phone" type="tel" />
         </div>
         <fieldset class="form-group" id="ae-behandler-gruppe" style="border:0;padding:0;margin:0">
@@ -4795,7 +4795,7 @@
     <div class="modal-header" style="position:sticky;top:0;z-index:1;background:var(--bg-card-solid,#1f2937);flex-direction:column;align-items:stretch;gap:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="bkActionModal" aria-label="Zurück zum Kalender">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="bkActionModal" aria-label="Zurück zum Kalender"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="bk-kopf"><span class="modal-title" id="bkKopfTitel">Termin-Aktionen</span><span class="bk-kopf-meta" id="bkKopfMeta"></span></span>
         </div>
         <button class="modal-close" data-modal="bkActionModal">✕</button>
@@ -5187,7 +5187,7 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Welches Fahrzeug verwenden Sie?</label>
+          <label for="fsVehicleSelect" class="form-label">Welches Fahrzeug verwenden Sie?</label>
           <select class="form-select" id="fsVehicleSelect">
             <option value="">— Fahrzeug wählen —</option>
           </select>
@@ -5196,7 +5196,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Aktueller Kilometerstand (Start-KM)</label>
+          <label for="fsStartKm" class="form-label">Aktueller Kilometerstand (Start-KM)</label>
           <input class="form-input" type="number" id="fsStartKm" min="0" placeholder="z.B. 45230" />
         </div>
         <div id="fsError" style="color:var(--px-fehler,#c00);font-size:13px;display:none;margin-top:6px;"></div>
@@ -5217,11 +5217,11 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Start-KM</label>
+          <label for="feStartKm" class="form-label">Start-KM</label>
           <input class="form-input" type="number" id="feStartKm" min="0" placeholder="z.B. 44800" />
         </div>
         <div class="form-group">
-          <label class="form-label">Aktueller Kilometerstand (End-KM)</label>
+          <label for="feEndKm" class="form-label">Aktueller Kilometerstand (End-KM)</label>
           <input class="form-input" type="number" id="feEndKm" min="0" placeholder="z.B. 45245" />
           <div id="feDistance" style="margin-top:6px;font-size:13px;color:#1c4d8f;display:none;"></div>
         </div>
@@ -5244,45 +5244,45 @@
       <div class="modal-body">
         <input type="hidden" id="fbEditFahrtId" />
         <div class="form-group">
-          <label class="form-label">Kennzeichen</label>
+          <label for="fbEditKennzeichen" class="form-label">Kennzeichen</label>
           <input class="form-input" type="text" id="fbEditKennzeichen" placeholder="z.B. B-AB 1234" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div class="form-group">
-            <label class="form-label">Start-KM</label>
+            <label for="fbEditStartKm" class="form-label">Start-KM</label>
             <input class="form-input" type="number" id="fbEditStartKm" min="0" />
           </div>
           <div class="form-group">
-            <label class="form-label">End-KM</label>
+            <label for="fbEditEndKm" class="form-label">End-KM</label>
             <input class="form-input" type="number" id="fbEditEndKm" min="0" />
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div class="form-group">
-            <label class="form-label">Fahrtbeginn</label>
+            <label for="fbEditStartedAt" class="form-label">Fahrtbeginn</label>
             <input class="form-input" type="datetime-local" id="fbEditStartedAt" />
           </div>
           <div class="form-group">
-            <label class="form-label">Fahrtende</label>
+            <label for="fbEditEndedAt" class="form-label">Fahrtende</label>
             <input class="form-input" type="datetime-local" id="fbEditEndedAt" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Fahrtzweck <span style="color:var(--text-muted);font-weight:400;">(Finanzamt)</span></label>
+          <label for="fbEditZweck" class="form-label">Fahrtzweck <span style="color:var(--text-muted);font-weight:400;">(Finanzamt)</span></label>
           <input class="form-input" type="text" id="fbEditZweck" placeholder="z.B. Patientenbesuch" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div class="form-group">
-            <label class="form-label">Abfahrtsort</label>
+            <label for="fbEditAbfahrtsort" class="form-label">Abfahrtsort</label>
             <input class="form-input" type="text" id="fbEditAbfahrtsort" placeholder="z.B. Praxis Berlin" />
           </div>
           <div class="form-group">
-            <label class="form-label">Zielort</label>
+            <label for="fbEditZielort" class="form-label">Zielort</label>
             <input class="form-input" type="text" id="fbEditZielort" placeholder="z.B. Patientenbesuch (s. Verzeichnis Nr. P-1A2B3C4D)" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Notizen</label>
+          <label for="fbEditNotes" class="form-label">Notizen</label>
           <textarea class="form-input" id="fbEditNotes" rows="2" style="resize:vertical;"></textarea>
         </div>
         <div id="fbEditError" style="color:var(--px-fehler,#c00);font-size:13px;display:none;margin-top:6px;"></div>
@@ -5305,15 +5305,15 @@
       <div class="modal-body">
         <input type="hidden" id="vehEditId" />
         <div class="form-group">
-          <label class="form-label">Kennzeichen <span class="req">*</span></label>
+          <label for="vehEditKennzeichen" class="form-label">Kennzeichen <span class="req">*</span></label>
           <input class="form-input" id="vehEditKennzeichen" placeholder="z.B. SU-AB 123" />
         </div>
         <div class="form-group">
-          <label class="form-label">Bezeichnung (optional)</label>
+          <label for="vehEditLabel" class="form-label">Bezeichnung (optional)</label>
           <input class="form-input" id="vehEditLabel" placeholder="z.B. Praxis VW Caddy" />
         </div>
         <div class="form-group">
-          <label class="form-label">Art</label>
+          <label for="vehEditKind" class="form-label">Art</label>
           <select class="form-select" id="vehEditKind">
             <option value="gewerblich">🏢 Praxisfahrzeug (für alle sichtbar)</option>
             <option value="privat">🚙 Privatfahrzeug (nur ich)</option>
@@ -5396,7 +5396,7 @@
     <div class="modal" style="max-width:760px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <button type="button" class="px-local-back" data-px-back-modal="arztDetailModal" aria-label="Zurück zur Ärzteliste">← Zurück</button>
+          <button type="button" class="px-local-back" data-px-back-modal="arztDetailModal" aria-label="Zurück zur Ärzteliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="modal-title" id="arztDetailTitel">Arzt</span>
         </div>
         <button class="modal-close" data-modal="arztDetailModal">✕</button>
@@ -5420,7 +5420,7 @@
         <button class="modal-close" data-modal="inputModal">✕</button>
       </div>
       <div class="modal-body">
-        <p id="inputModalText" style="margin:0 0 14px;color:var(--px-text-2,#444);line-height:1.5;white-space:pre-wrap;"></p>
+        <p id="inputModalText" style="margin:0 0 14px;color:var(--text-main);line-height:1.5;white-space:pre-wrap;"></p>
         <input type="text" id="inputModalField" class="form-input" style="width:100%;" placeholder="">
       </div>
       <div class="modal-footer">
@@ -5458,7 +5458,7 @@
             Möchten Sie dem Patienten die erstellten Termine per E-Mail bestätigen?
           </p>
           <div class="form-group" id="mailOfferEmailWrap" hidden>
-            <label class="form-label">E-Mail-Adresse <span style="color:var(--px-text-3,#888);font-weight:400;">(Patient fragen)</span></label>
+            <label for="mailOfferEmail" class="form-label">E-Mail-Adresse <span style="color:var(--px-text-3,#888);font-weight:400;">(Patient fragen)</span></label>
             <input class="form-input" id="mailOfferEmail" type="email" placeholder="patient@example.com" />
           </div>
         </div>
@@ -5478,7 +5478,7 @@
     </div>
   </div>
 
-  <div id="toastContainer"></div>
+  <div id="toastContainer" role="status" aria-live="polite"></div>
 
   <!-- Das Modal "Barverkauf eintragen" stand hier bis 17.09.2026. Entfernt, weil
        das freie Erfassen beliebiger Barverkäufe die Software zum Kassensystem
@@ -5504,7 +5504,7 @@
           <input type="hidden" id="wlPatientId" />
         </div>
         <div class="form-group">
-          <label class="form-label">Leistung</label>
+          <label for="wlService" class="form-label">Leistung</label>
           <select class="form-select" id="wlService"><option value="">— Alle —</option></select>
         </div>
         <div class="form-group">
@@ -5520,11 +5520,11 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Uhrzeit von</label>
+            <label for="wlTimeFrom" class="form-label">Uhrzeit von</label>
             <input class="form-input" id="wlTimeFrom" type="time" value="08:00" />
           </div>
           <div class="form-group">
-            <label class="form-label">bis</label>
+            <label for="wlTimeTo" class="form-label">bis</label>
             <input class="form-input" id="wlTimeTo" type="time" value="18:00" />
           </div>
         </div>
@@ -5553,7 +5553,7 @@
           <select class="form-select" id="wlVerordnung"><option value="">— keine —</option></select>
         </div>
         <div class="form-group">
-          <label class="form-label">Priorität</label>
+          <label for="wlPriority" class="form-label">Priorität</label>
           <select class="form-select" id="wlPriority">
             <option value="1">Normal</option>
             <option value="2">Hoch</option>
@@ -5561,7 +5561,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Notiz</label>
+          <label for="wlNotes" class="form-label">Notiz</label>
           <textarea class="form-textarea" id="wlNotes" rows="2" placeholder="Besondere Anforderungen…"></textarea>
         </div>
       </div>
@@ -5610,7 +5610,7 @@
         </p>
 
         <div class="form-group">
-          <label class="form-label">Horizontaler Versatz (mm): <strong id="offsetXVal">0</strong></label>
+          <label for="offsetXSlider" class="form-label">Horizontaler Versatz (mm): <strong id="offsetXVal">0</strong></label>
           <input type="range" id="offsetXSlider" min="-20" max="20" value="0" step="0.5"
             style="width:100%;accent-color:var(--primary);" />
           <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px;">
@@ -5619,7 +5619,7 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Vertikaler Versatz (mm): <strong id="offsetYVal">0</strong></label>
+          <label for="offsetYSlider" class="form-label">Vertikaler Versatz (mm): <strong id="offsetYVal">0</strong></label>
           <input type="range" id="offsetYSlider" min="-20" max="20" value="0" step="0.5"
             style="width:100%;accent-color:var(--primary);" />
           <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px;">
@@ -5795,11 +5795,11 @@
       <div class="modal-body">
         <input type="hidden" id="vorlagenEditId" />
         <div class="form-group">
-          <label class="form-label">Name *</label>
+          <label for="vorlagenName" class="form-label">Name *</label>
           <input class="form-input" id="vorlagenName" type="text" placeholder="z. B. Standard-Quittung 2026" maxlength="80" />
         </div>
         <div class="form-group">
-          <label class="form-label">Typ *</label>
+          <label for="vorlagenType" class="form-label">Typ *</label>
           <select class="form-select" id="vorlagenType" onchange="renderVorlagenContentForm(this.value, {})">
             <option value="quittung_zuzahlung">Quittung Zuzahlung</option>
             <option value="rechnung_ausfall">Ausfallrechnung (nicht erschienen)</option>
@@ -5829,7 +5829,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261225e4a"></script>
+  <script type="module" src="dashboard.js?v=20261225m1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

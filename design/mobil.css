@@ -1,0 +1,374 @@
+/* ============================================================================
+   design/mobil.css — die Handy-Ansicht des neuen Designs (Kemal, 25.12.2026)
+   ============================================================================
+   Gilt für Telefon und hochkant gehaltenes Tablet. Wann das ist, entscheidet module/mobil-lage.js und
+   schreibt es als data-px-mobil="telefon" | "tablet" an <html>. Hier darum keine Breitenabfragen: eine
+   Stelle entscheidet, sonst stünden Leiste und Inhalt bei geöffneter Tastatur auseinander.
+   Verhalten: mobil-shell.js (Kopf, Leiste unten), mobil-blatt.js (Blatt von unten), kalender-mobil.js.
+   Nur unter [data-design="neu"], nur @media screen. Letzte Design-Datei in dashboard.html.
+
+   1 Grundverhalten · 2 Kopf · 3 Leiste unten · 4 Menü als Seite · 5 Blatt · 6 Kalender · 7 Seiten
+   ========================================================================== */
+
+/* ── 1 Grundverhalten: fühlt sich wie eine App an ─────────────────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] {
+    --topbar-h: 56px;               /* so hoch wie #bkActionModal (top: 56px) von oben Platz lässt */
+    --px-leiste-h: 60px;
+    --px-unten: env(safe-area-inset-bottom, 0px);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  [data-design="neu"][data-px-mobil] body { overscroll-behavior: none; }
+  [data-design="neu"][data-px-mobil] .main-area { overscroll-behavior: contain; padding-bottom: 24px; }
+  [data-design="neu"][data-px-mobil] :is(button, a, summary, [role="button"], label) { touch-action: manipulation; }
+  [data-design="neu"][data-px-mobil] :is(.topbar, .px-mobil-leiste, .px-kal, .px-blatt-zeile, #sidebarNav) :is(button, span, small) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* Unter 16 px zoomt iOS beim Tippen in die Seite und bleibt dort. */
+  [data-design="neu"][data-px-mobil] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { font-size: 16px !important; } /* gegen Inline-Größen in dashboard.html */
+  [data-design="neu"][data-px-mobil] #toastContainer { left: 12px; right: 12px; bottom: calc(var(--px-leiste-h) + var(--px-unten) + 12px); align-items: center; }
+}
+
+/* ── 2 Kopf: Zurück · Titel mit Standort · Suche · Profil ─────────────────── */
+@media screen {
+  .px-mobil-titel, .px-mobil-leiste { display: none; }
+  [data-design="neu"][data-px-mobil] .topbar { z-index: 220; padding-inline: 8px; gap: 4px; backdrop-filter: none; } /* über dem Menü (200): Suchtreffer liegen darüber */
+  [data-design="neu"][data-px-mobil] .topbar-left { gap: 0; }
+  [data-design="neu"][data-px-mobil] .topbar-right { gap: 0; }
+  /* Alles hier Ausgeblendete ist im Profil-Blatt, im Menü oder unter „+“ erreichbar. */
+  [data-design="neu"][data-px-mobil] .topbar :is(.hamburger, .brand, .biz-name, .biz-switcher, .live-clock, .theme-toggle, .px-neu-wrap, .einrichtung-ring, .topbar-admin-link, #praxisWechseln, #rezeptScanBtn) { display: none !important; } /* gegen Inline-display */
+
+  [data-design="neu"][data-px-mobil] .px-mobil-titel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    height: 48px;
+    margin: 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  [data-design="neu"][data-px-mobil] .px-mobil-titel:active { background: var(--bg-hover); }
+  [data-design="neu"][data-px-mobil] .px-mobil-seite { overflow: hidden; font-size: 18px; line-height: 23px; font-weight: 600; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .px-mobil-ort { display: flex; align-items: center; gap: 2px; min-width: 0; font-size: 13px; line-height: 17px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .px-mobil-ort > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .px-mobil-ort svg { flex: none; width: 15px; height: 15px; }
+  [data-design="neu"][data-px-mobil] .px-mobil-titel:not([data-wahl]) .px-mobil-ort svg { display: none; }
+
+  /* Zurück nur, wenn es wirklich eine Ebene höher geht; auf den vier Hauptseiten führt die Leiste. */
+  [data-design="neu"][data-px-mobil] .topbar .px-back-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] .topbar .px-back-btn svg { width: 24px; height: 24px; }
+  [data-design="neu"][data-px-mobil] .topbar .px-back-btn-label { display: none; }
+  [data-design="neu"][data-px-mobil] .topbar .px-back-btn:disabled,
+  [data-design="neu"][data-px-mobil][data-px-reiterseite]:not(:has(.panel.active .ga--auf)) .topbar .px-back-btn,
+  [data-design="neu"][data-px-mobil="tablet"][data-px-reiterseite] .topbar .px-back-btn { display: none; }
+
+  [data-design="neu"][data-px-mobil] .px-suche-knopf { order: 3; flex: none; margin: 0; }
+  [data-design="neu"][data-px-mobil] .px-suche-knopf svg { width: 22px; height: 22px; }
+  [data-design="neu"][data-px-mobil] .px-profil { position: relative; border: 0; background: transparent; }
+  [data-design="neu"][data-px-mobil] .px-profil::before { content: ''; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: var(--nav-active); }
+  [data-design="neu"][data-px-mobil] .px-profil { z-index: 0; }
+  [data-design="neu"][data-px-mobil] .einrichtung-pop { position: fixed; top: calc(var(--topbar-h) + 8px); left: 8px; right: 8px; width: auto; max-width: none; }
+}
+
+/* ── 3 Leiste unten ───────────────────────────────────────────────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] .px-mobil-leiste {
+    display: grid;
+    grid-template-columns: repeat(var(--px-reiter, 5), minmax(0, 1fr));
+    flex: none;
+    position: relative;
+    z-index: 210;                   /* über dem Menü (200), unter Terminpanel und Dialogen */
+    height: calc(var(--px-leiste-h) + var(--px-unten));
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) var(--px-unten) max(4px, env(safe-area-inset-left, 0px));
+    background: var(--bg-card-solid);
+    border-top: 1px solid var(--border);
+  }
+  [data-design="neu"][data-px-mobil] .px-mobil-leiste[hidden],
+  [data-design="neu"][data-px-mobil][data-px-tippt] .px-mobil-leiste { display: none; }
+  [data-design="neu"][data-px-mobil="tablet"] .px-mobil-leiste { justify-content: center; grid-template-columns: repeat(var(--px-reiter, 5), minmax(0, 128px)); }
+
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  [data-design="neu"][data-px-mobil] .px-mobil-symbol { display: grid; place-items: center; width: 52px; height: 28px; border-radius: 14px; }
+  [data-design="neu"][data-px-mobil] .px-mobil-symbol svg { width: 23px; height: 23px; }
+  [data-design="neu"][data-px-mobil] .px-mobil-wort { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter.ist-an { color: var(--text-main); font-weight: 600; }
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter.ist-an .px-mobil-symbol { background: var(--nav-active); }
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter:active .px-mobil-symbol { background: var(--bg-hover); }
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; border-radius: var(--radius-sm); }
+
+  /* „+“ ist die eine betonte Handlung; das Wort bleibt für Vorleseprogramme im aria-label. */
+  [data-design="neu"][data-px-mobil] .px-mobil-plus .px-mobil-wort { display: none; }
+  [data-design="neu"][data-px-mobil] .px-mobil-plus .px-mobil-symbol { width: 48px; height: 44px; border-radius: 16px; background: var(--primary); color: var(--bg-card-solid); }
+  [data-design="neu"][data-px-mobil] .px-mobil-plus:active .px-mobil-symbol { background: var(--primary-hover, var(--primary)); }
+
+  [data-design="neu"][data-px-mobil] .px-mobil-zahl {
+    position: absolute; top: 4px; left: calc(50% + 4px);
+    min-width: 8px; height: 16px; padding: 0 4px; border: 2px solid var(--bg-card-solid); box-sizing: content-box;
+    border-radius: 999px; background: var(--danger); color: #FFFFFF; /* Rot bleibt in beiden Designs dunkel genug für Weiß */
+    font-size: 11px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center;
+  }
+  [data-design="neu"][data-px-mobil] .px-mobil-zahl[hidden] { display: none; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-design="neu"][data-px-mobil] .px-mobil-symbol { transition: background-color var(--dur-schnell) var(--ease-standard), transform var(--dur-schnell) var(--ease-standard); }
+  [data-design="neu"][data-px-mobil] .px-mobil-reiter:active .px-mobil-symbol { transform: scale(0.94); }
+}
+
+/* ── 4 Menü als ganze Seite (die Schublade aus dashboard.js, nur anders gezeigt) ── */
+@media screen {
+  [data-design="neu"][data-px-mobil] .sidebar,
+  [data-design="neu"][data-px-mobil] .sidebar.collapsed {
+    top: var(--topbar-h);
+    bottom: calc(var(--px-leiste-h) + var(--px-unten));
+    width: 100%;
+    border-right: 0;
+    background: var(--bg-main);
+    translate: 0 12px;
+    opacity: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition: opacity var(--dur-schnell) var(--ease-standard), translate var(--dur) var(--ease-standard), visibility 0s linear var(--dur);
+  }
+  [data-design="neu"][data-px-mobil] .sidebar.open { translate: 0 0; opacity: 1; box-shadow: none; transition: opacity var(--dur-schnell) var(--ease-standard), translate var(--dur) var(--ease-standard); }
+  [data-design="neu"][data-px-mobil] .sidebar-overlay.visible { display: none; }
+
+  [data-design="neu"][data-px-mobil] #sidebar nav { display: block; width: 100%; box-sizing: border-box; padding: 8px 16px 24px; }
+  [data-design="neu"][data-px-mobil="tablet"] #sidebar nav { max-width: 640px; margin-inline: auto; }
+  /* Alle Gruppen offen: am Handy sucht man mit dem Daumen, nicht mit Aufklappen. Der Gruppenkopf ist nur Überschrift. */
+  [data-design="neu"][data-px-mobil] #sidebarNav .nav-group { margin: 0; }
+  [data-design="neu"][data-px-mobil] #sidebarNav .nav-group-header { min-height: 0; padding: 20px 4px 8px; pointer-events: none; background: transparent; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] #sidebarNav .nav-group-chevron { display: none; }
+  [data-design="neu"][data-px-mobil] #sidebarNav .nav-group-items { display: block; padding: 0; overflow: hidden; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] #sidebarNav .sidebar-item { width: 100%; min-height: 52px; padding: 0 16px; gap: 14px; border-radius: 0; background: transparent; font-size: 16px; line-height: 22px; font-weight: 400; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] #sidebarNav .nav-group .sidebar-item + .sidebar-item { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] #sidebarNav > :is(.sidebar-item, #px)[data-panel] { margin: 12px 0 0; border-radius: var(--radius-md); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); font-weight: 400; }
+  [data-design="neu"][data-px-mobil] #sidebarNav > .sidebar-item[data-panel] + .sidebar-item[data-panel] { margin-top: 4px; }
+  /* Was unten in der Leiste steht, steht nicht noch einmal im Menü. */
+  [data-design="neu"][data-px-mobil][data-px-unten~="overview"] #sidebarNav .sidebar-item[data-panel="overview"],
+  [data-design="neu"][data-px-mobil][data-px-unten~="calendar"] #sidebarNav .sidebar-item[data-panel="calendar"],
+  [data-design="neu"][data-px-mobil][data-px-unten~="kunden"] #sidebarNav .sidebar-item[data-panel="kunden"],
+  [data-design="neu"][data-px-mobil][data-px-unten~="verordnungen"] #sidebarNav .sidebar-item[data-panel="verordnungen"],
+  [data-design="neu"][data-px-mobil][data-px-unten~="notizen"] #sidebarNav .sidebar-item[data-panel="notizen"],
+  [data-design="neu"][data-px-mobil][data-px-unten~="fahrtenbuch"] #sidebarNav .sidebar-item[data-panel="fahrtenbuch"] { display: none; }
+  [data-design="neu"][data-px-mobil] #sidebarNav .sidebar-item::before { border-radius: 0; }
+  [data-design="neu"][data-px-mobil] #sidebarNav > .sidebar-item[data-panel]::before { border-radius: inherit; }
+  [data-design="neu"][data-px-mobil] #sidebarNav .sidebar-item :is(.icon, .icon svg) { width: 21px; height: 21px; }
+  [data-design="neu"][data-px-mobil] #sidebarNav .sidebar-item:active { background: var(--bg-hover); }
+  [data-design="neu"][data-px-mobil] #sidebarNav .sidebar-item.active { font-weight: 600; }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  [data-design="neu"][data-px-mobil] .sidebar, [data-design="neu"][data-px-mobil] .sidebar.open { translate: 0 0; transition: none; }
+}
+
+/* ── 5 Blatt von unten (module/mobil-blatt.js) ────────────────────────────── */
+@media screen {
+  [data-design="neu"] .px-blatt {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 560px;
+    max-height: min(86dvh, 720px);
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--bg-card-solid);
+    color: var(--text-main);
+    box-shadow: var(--shadow-e3);
+    overflow: hidden;
+  }
+  [data-design="neu"] .px-blatt[open] { display: flex; flex-direction: column; }
+  [data-design="neu"] .px-blatt::backdrop { background: rgba(11, 15, 23, 0.42); }
+  [data-design="neu"] .px-blatt-kopf { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 14px 8px 4px 20px; touch-action: none; }
+  [data-design="neu"] .px-blatt-griff { position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--border-strong); }
+  [data-design="neu"] .px-blatt-kopf h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); }
+  [data-design="neu"] .px-blatt-kopf h2:focus { outline: none !important; box-shadow: none !important; } /* gegen globalen Fokusring: der Titel ist nur Startpunkt fürs Vorlesen */
+  [data-design="neu"] .px-blatt-zu { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
+  [data-design="neu"] .px-blatt-zu svg { width: 22px; height: 22px; }
+  [data-design="neu"] .px-blatt-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  [data-design="neu"] .px-blatt-unter { margin: 0 8px 8px; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  [data-design="neu"] .px-blatt-gruppentitel { margin: 12px 8px 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted); }
+  [data-design="neu"] .px-blatt-gruppe + .px-blatt-gruppe { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  [data-design="neu"] .px-blatt-zeile { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-main); font: inherit; font-size: 16px; line-height: 22px; text-align: left; cursor: pointer; }
+  [data-design="neu"] .px-blatt-zeile:active { background: var(--bg-hover); }
+  [data-design="neu"] .px-blatt-symbol { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--bg-hover); color: var(--text-main); }
+  [data-design="neu"] .px-blatt-symbol svg { width: 21px; height: 21px; }
+  [data-design="neu"] .px-blatt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  [data-design="neu"] .px-blatt-text small { display: block; font-size: 13px; line-height: 18px; color: var(--text-muted); }
+  [data-design="neu"] .px-blatt-zeile[aria-pressed="true"] { font-weight: 600; }
+  [data-design="neu"] .px-blatt-haken { display: grid; flex: none; color: var(--text-main); }
+  [data-design="neu"] .px-blatt-haken svg { width: 22px; height: 22px; }
+  [data-design="neu"] .px-blatt-zeile--gefahr { color: var(--danger); }
+  [data-design="neu"] .px-blatt-zeile--gefahr .px-blatt-symbol { color: inherit; }
+  [data-design="neu"] .px-blatt-schalter { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; background: var(--border-strong); }
+  [data-design="neu"] .px-blatt-schalter::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"] .px-blatt-zeile[aria-checked="true"] .px-blatt-schalter { background: var(--primary); }
+  [data-design="neu"] .px-blatt-zeile[aria-checked="true"] .px-blatt-schalter::after { translate: 20px 0; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-design="neu"] .px-blatt[open] { animation: px-blatt-auf var(--dur-lang) var(--ease-standard); transition: translate var(--dur) var(--ease-standard); }
+  [data-design="neu"] .px-blatt[open]::backdrop { animation: px-blatt-grund var(--dur) linear; transition: opacity 160ms linear; }
+  [data-design="neu"] .px-blatt[data-zu] { translate: 0 100% !important; transition: translate 160ms cubic-bezier(0.4, 0, 1, 1); } /* gegen die Inline-Lage beim Ziehen */
+  [data-design="neu"] .px-blatt[data-zu]::backdrop { opacity: 0; }
+  [data-design="neu"] .px-blatt-schalter, [data-design="neu"] .px-blatt-schalter::after { transition: background-color var(--dur-schnell) linear, translate var(--dur) var(--ease-standard); }
+  @keyframes px-blatt-auf { from { transform: translateY(100%); } }
+  @keyframes px-blatt-grund { from { opacity: 0; } }
+}
+
+/* ── 6 Kalender: Kopf steht, nur das Raster rollt ─────────────────────────── */
+@media screen {
+  .px-kal { display: none; }
+  [data-design="neu"][data-px-mobil][data-px-panel="calendar"] #mainArea { display: flex; flex-direction: column; padding: 0 !important; } /* gegen #mainArea{padding-right:16px !important} */
+  [data-design="neu"][data-px-mobil][data-px-panel="calendar"] .main-area > .dash-banner:not([hidden]) { flex: none; margin: 12px 16px 0; }
+  [data-design="neu"][data-px-mobil] #panel-calendar.active { flex: 1 1 auto; flex-flow: column nowrap; align-items: stretch; min-height: 380px; animation: none; background: var(--bg-card-solid); }
+  [data-design="neu"][data-px-mobil] #panel-calendar > * { flex: none; }
+  [data-design="neu"][data-px-mobil] #panel-calendar > :is(.panel-header, .cal-view-toolbar, .cal-emp-leiste, .kv-legende) { display: none !important; } /* Ersatz: .px-kal; die Knöpfe bleiben im DOM und werden dort ausgelöst */
+  [data-design="neu"][data-px-mobil] #panel-calendar > :is(#calStandortHinweis, #ausfallPruefBanner):not([hidden]) { margin: 0 16px 8px !important; }
+  [data-design="neu"][data-px-mobil] #panel-calendar > .cal-move-banner:not([hidden]) { position: static; margin: 0 12px 8px; }
+
+  [data-design="neu"][data-px-mobil] .px-kal { display: block; order: 0; padding: 6px 8px 8px; border-bottom: 1px solid var(--border); background: var(--bg-card-solid); }
+  [data-design="neu"][data-px-mobil] .px-kal-kopf { display: flex; align-items: center; gap: 4px; }
+  [data-design="neu"][data-px-mobil] .px-kal button { margin: 0; border: 0; background: transparent; color: var(--text-main); font: inherit; cursor: pointer; }
+  [data-design="neu"][data-px-mobil] .px-kal svg { flex: none; width: 21px; height: 21px; }
+  [data-design="neu"][data-px-mobil] .px-kal-kopf > button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 8px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; }
+  [data-design="neu"][data-px-mobil] .px-kal-kopf > button[hidden] { display: none; }
+  [data-design="neu"][data-px-mobil] .px-kal-kopf > .px-kal-monat { min-width: 0; margin-right: auto; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+  [data-design="neu"][data-px-mobil] .px-kal-monat span, [data-design="neu"][data-px-mobil] .px-kal-person span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .px-kal-monat svg { width: 18px; height: 18px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .px-kal-monat[aria-expanded="true"] svg { rotate: 180deg; }
+  [data-design="neu"][data-px-mobil] .px-kal-kopf > .px-kal-person { max-width: 108px; }
+  [data-design="neu"][data-px-mobil] .px-kal button:active { background: var(--bg-hover); }
+
+  [data-design="neu"][data-px-mobil] .px-kal-streifen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); touch-action: pan-y; }
+  [data-design="neu"][data-px-mobil] .px-kal-streifen button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 58px; padding: 0; border-radius: var(--radius-sm); }
+  [data-design="neu"][data-px-mobil] .px-kal-streifen small { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .px-kal-streifen span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  [data-design="neu"][data-px-mobil] .px-kal-streifen .ist-heute span { color: var(--today); font-weight: 700; }
+  [data-design="neu"][data-px-mobil] .px-kal-streifen [aria-current] span { background: var(--primary); color: var(--bg-card-solid); font-weight: 600; }
+
+  /* Woche und Monat: blättern mit Pfeilen statt über den Tagesstreifen. */
+  [data-design="neu"][data-px-mobil] .px-kal-blaettern { display: none; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  [data-design="neu"][data-px-mobil] .px-kal-blaettern button { display: grid; place-items: center; width: 48px; height: 44px; border-radius: var(--radius-sm); }
+  [data-design="neu"][data-px-mobil] #panel-calendar:is([data-px-ansicht="week"], [data-px-ansicht="month"]) .px-kal-blaettern { display: flex; }
+  [data-design="neu"][data-px-mobil] #panel-calendar:is([data-px-ansicht="week"], [data-px-ansicht="month"]) .px-kal-streifen { display: none; }
+
+  [data-design="neu"][data-px-mobil] #calTimeTooltip { display: none !important; } /* Uhrzeit am Mauszeiger, inline eingeblendet: am Finger bleibt sie hängen */
+
+  /* Raster: eigener Rollbereich; Spaltenköpfe kleben oben, Zeiten links. */
+  [data-design="neu"][data-px-mobil] #panel-calendar > :is(.day-view-grid, .week-view-grid, .month-grid-wrap) { flex: 1 1 0; min-height: 260px; margin: 0; border: 0; border-radius: 0; box-shadow: none; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  [data-design="neu"][data-px-mobil] #panel-calendar > :is(.day-view-grid, .week-view-grid) > * { height: max-content; }
+  [data-design="neu"][data-px-mobil] #panel-calendar .dv-time-col { width: 50px; }
+  [data-design="neu"][data-px-mobil] #panel-calendar .dv-time-label { padding-right: 7px; }
+  [data-design="neu"][data-px-mobil] #panel-calendar .dv-col-header { top: 0; z-index: 8; }
+  /* Eine Person: ihr Name steht schon im Knopf oben, die Zeile entfällt. */
+  [data-design="neu"][data-px-mobil] #dayViewGrid:not(:has(.dv-col + .dv-col)) .dv-col-header { display: none; }
+  [data-design="neu"][data-px-mobil] #dayViewGrid:not(:has(.dv-col + .dv-col)) .dv-time-col { padding-top: 0; }
+  [data-design="neu"][data-px-mobil] #dayViewGrid:not(:has(.dv-col + .dv-col)) { padding-top: 8px; }
+  [data-design="neu"][data-px-mobil] #panel-calendar #dayViewGrid #dvColsWrap > .dv-col { min-width: 148px; }
+  [data-design="neu"][data-px-mobil] #dayViewGrid .kb-zeile1 { font-size: 14px; }
+  [data-design="neu"][data-px-mobil] #dayViewGrid .kb-zeile2 { font-size: 12.5px; }
+  [data-design="neu"][data-px-mobil="telefon"] #weekViewGrid { --wv-spur: 66px; }
+  [data-design="neu"][data-px-mobil] .month-grid-wrap { padding: 8px; }
+  [data-design="neu"][data-px-mobil="telefon"] .month-cell { padding: 3px; }
+  [data-design="neu"][data-px-mobil] .month-grid { grid-auto-rows: minmax(72px, 1fr); min-height: calc(100% - 32px); }
+  /* 50 px breite Tage tragen keinen Text: ein Strich je Termin in seiner Farbe, der Tipp öffnet den Tag. */
+  [data-design="neu"][data-px-mobil="telefon"] #panel-calendar .month-event-pill { width: 100%; height: 6px; min-height: 0; padding: 0; border: 0; border-radius: 3px; font-size: 0; pointer-events: none; background: color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 70%, var(--bg-card-solid)) !important; } /* gegen Inline-Fläche und kalender.css */
+  [data-design="neu"][data-px-mobil="telefon"] #panel-calendar .month-event-pill > * { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-calendar .month-cell-events { gap: 3px; }
+  [data-design="neu"][data-px-mobil="telefon"] #weekViewGrid .dv-col-header { justify-content: center; padding-inline: 4px; text-align: center; }
+}
+
+/* ── 7 Seiten: der Titel steht im Kopf, also beginnt jede Seite mit ihrem Inhalt ── */
+@media screen {
+  /* Überschrift bleibt für Vorleseprogramme, nur der doppelte Text verschwindet. */
+  [data-design="neu"][data-px-mobil] .main-area > .panel :is(:scope > .panel-header, .ga-oben > .ga-kopf) h2,
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header h2 { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header { gap: 12px; margin-bottom: 16px; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header p { margin-top: 0; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header:not(:has(button, p, a, select, input)) { margin: 0; padding: 0; min-height: 0; }
+
+  /* Liste: Suche und Knöpfe in einer Zeile, Filter darunter; bleibt beim Rollen stehen. */
+  [data-design="neu"][data-px-mobil="telefon"] .ga, [data-design="neu"][data-px-mobil="telefon"] .ga .ga-links { overflow: visible; }
+  [data-design="neu"][data-px-mobil="telefon"] .ga .ga-oben { position: sticky; top: 0; z-index: 5; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; padding: 12px 16px; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben > * { order: 3; flex: 1 1 100%; min-width: 0; margin: 0; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben > .ga-suche:not([hidden]),
+  [data-design="neu"][data-px-mobil] .ga .ga-oben:not(:has(> .ga-suche:not([hidden]))) > .ga-seg { order: 1; flex: 1 1 0; height: 44px; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben > .ga-kopf { order: 2; flex: none; gap: 8px; margin-left: auto; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben > .ga-kopf:not(:has(button:not([hidden]))) { display: contents; }
+  [data-design="neu"][data-px-mobil] .ga .ga-oben:not(:has(button:not([hidden]), input:not([hidden]))) { display: none; }
+  [data-design="neu"][data-px-mobil] .ga .ga-kopf .ga-rund { width: 44px; min-height: 44px; }
+  [data-design="neu"][data-px-mobil] .ga .ga-seg button { min-height: 38px; font-size: 14px; }
+  /* Die Vorauswahl gehört zur rechten Spalte, die am Telefon nicht danebensteht. */
+  [data-design="neu"][data-px-mobil="telefon"] :is(.ga, #px) .ga-links .ga-e[aria-current="true"] { background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil="telefon"] :is(.ga, #px) .ga-links .ga-e[aria-current="true"]::before { display: none; }
+  [data-design="neu"][data-px-mobil] .ga .ga-links .ga-e:active { background: var(--bg-hover) !important; } /* Druckrückmeldung auch auf der gewählten Zeile */
+
+  /* Abrechnung: Reiter in einer Zeile, seitlich wischbar; mobil-shell.js holt den aktiven ins Bild. */
+  [data-design="neu"][data-px-mobil] .main-area > .ar-leiste:not([hidden]) { flex-wrap: nowrap; gap: 0; margin: 0 -16px 16px; padding: 0 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--bg-card-solid); }
+  [data-design="neu"][data-px-mobil] .main-area:has(> .panel.active > .ga) > .ar-leiste:not([hidden]) { margin: 0; padding: 0 8px; }
+  [data-design="neu"][data-px-mobil] .ar-leiste::-webkit-scrollbar { display: none; }
+  [data-design="neu"][data-px-mobil] .main-area:has(> .ar-leiste:not([hidden])):not(:has(> .panel.active > .ga)) { padding-top: 0; }
+  [data-design="neu"][data-px-mobil] .ar-reiter { flex: none; min-height: 46px; padding: 0 12px; border-radius: 0; background: transparent; font-size: 15px; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .ar-reiter[aria-current] { background: transparent; box-shadow: inset 0 -2px 0 var(--text-main); }
+
+  /* Detail am Telefon: zurück führt der Pfeil im Kopf; der Knopf in der Seite bleibt für Tastatur und zurueck-navigation.js. */
+  [data-design="neu"][data-px-mobil="telefon"] .ga--auf .ga-zurueck { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  /* Bekommt er den Fokus, zeigt der Pfeil im Kopf den Ring. Nicht einblenden: das Verschwinden beim Antippen schob die Seite unter dem Finger weg. */
+  [data-design="neu"][data-px-mobil="telefon"]:has(.ga--auf .ga-zurueck:focus-visible) .topbar .px-back-btn { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+  [data-design="neu"][data-px-mobil="telefon"] .ga--auf .ga-rechts { padding-top: 16px; }
+
+  /* Einstellungen: ein Knopf öffnet die Bereiche, statt 20 Zeilen vor dem Inhalt. */
+  [data-design="neu"][data-px-mobil] #panel-settings .einst-nav > .einst-nav-liste { display: none; }
+
+  /* Termin: liegt als ganze Seite über dem Kalender; ein Weg zurück genügt. */
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal { left: 0; width: 100% !important; border: 0 !important; box-shadow: none; padding-bottom: env(safe-area-inset-bottom, 0px); } /* gegen Inline-Maße und -Rahmen */
+  [data-design="neu"][data-px-mobil="telefon"] :is(.modal-header, #px):has(.px-local-back) .modal-close { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] .modal-header .px-local-back { flex: none; width: 44px; min-width: 44px; height: 44px; margin-left: -8px; padding: 0; justify-content: center; border: 0; background: transparent; font-size: 0; gap: 0; }
+  [data-design="neu"][data-px-mobil="telefon"] .modal-header .px-local-back svg { width: 24px; height: 24px; }
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal #bkFuss .bk-akt-leiste { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal #bkFuss .bk-akt-leiste > :is(.bk-akt-btn, .bk-akt-noshow) { margin: 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal .bk-akt-noshow > .bk-akt-btn { flex: 1; }
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal .bk-akt-leiste:has(#bkActionFolgeBtn:not([hidden])) > .bk-akt-noshow { grid-column: 1 / -1; }
+
+  /* Dialoge am Telefon: Knöpfe unten teilen sich die Breite, der Hauptknopf ist mit dem Daumen sicher zu treffen. */
+  [data-design="neu"][data-px-mobil="telefon"] .modal-footer > :is(.btn-primary, .btn-ghost, .btn-secondary):not([hidden]) { flex: 1 1 0; min-height: 48px; justify-content: center; }
+
+  /* Neue Version (module/neue-version.js), auf jedem Gerät. */
+  [data-design="neu"] .px-version { position: fixed; z-index: 390; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 24px)); padding: 10px 10px 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-main); box-shadow: var(--shadow-e2); }
+  [data-design="neu"] .px-version p { flex: 1; margin: 0; font-size: 14px; line-height: 20px; }
+  [data-design="neu"] .px-version button { min-height: 44px; white-space: nowrap; }
+  [data-design="neu"][data-px-mobil] .px-version { left: 12px; right: 12px; bottom: calc(var(--px-leiste-h) + var(--px-unten) + 12px); flex-wrap: wrap; justify-content: flex-end; }
+  [data-design="neu"][data-px-mobil] .px-version p { flex-basis: 100%; }
+}
+/* Telefon quer: zu niedrig für feste Kopf- und Fußzeilen im Termin, dort rollt alles gemeinsam. */
+@media screen and (max-height: 480px) {
+  [data-design="neu"][data-px-mobil="telefon"] #bkActionModal :is(.modal-header, #bkFuss) { position: static !important; }
+}

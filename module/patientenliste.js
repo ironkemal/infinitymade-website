@@ -16,17 +16,19 @@
 
 'use strict';
 
-import { statusInfo } from './abrechnungsstatus.js?v=20261225lg';
+import { statusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
-import { fehlerHtml } from './liste-werkzeug.js?v=20261206lw1';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
-import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225k1e';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225lg';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261225lg';
+import { ladeOffenePosten } from './offene-posten.js?v=20261225mr1';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225m1';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
+import { personenBild } from './personen-bild.js?v=20261225dk2';
+import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261225m1';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
@@ -170,7 +172,7 @@ function zeichneListe() {
     // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
     const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
     const termin = tag ? `Nächster Termin ${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : naechste ? 'Kein Termin' : '';
-    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } });
+    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
   }).join('');
   // „Keine Patienten" und „die Suche passt nicht" sind zwei Dinge; das zweite sah am 15.08. wie Datenverlust aus.
   leer.hidden = fehler || !!treffer.length;
@@ -183,16 +185,36 @@ function alleAngaben(r) {
   const { statusJePatient, businesses, meta } = ctx.daten(), st = statusJePatient.get(r.id), n = sitzungenBisher(meta[r.id]?.bookings);
   const art = r.insurance_type === 'gkv' ? 'gesetzlich' : r.insurance_type === 'pkv' || r.insurance_type === 'privat' ? 'privat' : r.insurance_type || '';
   const text = st?.status ? statusInfo(st.status).label : '';
+  const standort = (businesses || []).length > 1 ? businesses.find((/** @type {any} */ b) => b.id === r.business_id)?.business_name : '';
+  const statusKnopf = `<button type="button" class="ga-link" data-ga-akt="status" title="Abrechnungsstatus ändern">${esc(text)}</button>`;
+  if (neuesDesign()) {
+    const mail = r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : '';
+    return `<div class="pk-bloecke">${zeilenBlock('person', 'Person', [['Patienten-Nr.', esc(r.patientennummer ?? '')], ...(standort ? /** @type {Array<[string, string]>} */ ([['Standort', esc(standort)]]) : []), ['Sitzungen', esc(n || '')]])}${
+      zeilenBlock('versicherung', 'Versicherung', [['Krankenkasse', esc([...new Set([r.krankenkasse, art].filter(Boolean))].join(', '))], ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? statusKnopf : esc(text)]])}${
+      zeilenBlock('kontakt', 'Kontakt', [['E-Mail', mail], ['Adresse', [r.street, [r.plz, r.city].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>')]])}</div>`;
+  }
   return paareHtml([
     ['Patientennummer', r.patientennummer],
     ['Adresse', [r.street, [r.plz, r.city].filter(Boolean).join(' ')].filter(Boolean).join('\n')],
     ['E-Mail', r.email],
     ['Versicherung', [r.krankenkasse, art].filter(Boolean).join(', ')],
-    ['Standort', (businesses || []).length > 1 ? businesses.find((/** @type {any} */ b) => b.id === r.business_id)?.business_name : ''],
+    ['Standort', standort],
     ['Sitzungen', n || ''],
     // Physio/Ergo/Logo: nur Anzeige, der Wechsel läuft dort über die Abrechnung.
-    ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? { html: `<button type="button" class="ga-link" data-ga-akt="status" title="Abrechnungsstatus ändern">${esc(text)}</button>` } : text],
+    ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? { html: statusKnopf } : text],
   ]);
+}
+
+const neuesDesign = () => document.documentElement?.dataset?.design === 'neu';
+
+/**
+ * Eckdaten der gewählten Person: im neuen Design je Angabe ein Block wie in der Akte, sonst die bisherige Liste.
+ * Adresse, Kasse und Nummer bleiben unter „Alle Angaben“: Der Bildschirm am Empfang ist einsehbar.
+ * @param {Array<[string, any, import('./person-bloecke.js').BlockArt]>} angaben
+ */
+function eckdaten(angaben) {
+  if (!neuesDesign()) return paareHtml(angaben.map(([k, w]) => [k, w]));
+  return `<div class="pk-bloecke">${angaben.map(([k, w, art]) => wertBlock(art, k === 'Offen' ? 'Offener Betrag' : k, w?.html ?? esc(w || '').replace(/\n/g, '<br>'))).join('')}</div>`;
 }
 
 function zeichneDetail() {
@@ -201,7 +223,7 @@ function zeichneDetail() {
   clearTimeout(warten);
   zeiten.stoppe();
   const r = aktueller();
-  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.') : ''; return; }
+  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.').replace('>', () => `>${personenBild(null, 'gross')}`) : ''; return; }
   const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
   const planen = ohneTermin && rechte.termin;   // ohne Kalenderrecht weder Zeiten noch „Termin buchen"
   const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
@@ -215,11 +237,11 @@ function zeichneDetail() {
   const fokusZiel = !fokus ? '' : fokus.dataset.gaAkt ? `[data-ga-akt="${fokus.dataset.gaAkt}"]` : fokus.matches('[data-ga-zurueck]') ? '[data-ga-zurueck]' : fokus.matches('summary') ? 'summary' : '';
   const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
   box.dataset.person = r.id;
-  box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${paareHtml([
-    ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : ''],
-    ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende'],
-    ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : ''],
-    ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }],
+  box.innerHTML = `${zurueckHtml(TITEL)}${personenBild(r, 'gross')}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${eckdaten([
+    ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : '', 'termin'],
+    ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende', 'verordnung'],
+    ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : '', 'betrag'],
+    ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }, 'notiz'],
   ])}<div id="patZeiten"></div>${knoepfeHtml(planen
     ? { haupt: buchen, neben: [akte] }
     : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), ...(rechte.termin ? [buchen] : [])] })}
@@ -276,7 +298,7 @@ async function zeigeNotiz(r) {
   const text = String(eintrag?.text || data?.therapist_notes || '').trim(), stand = eintrag ? eintrag.datum : alsBerlinDatum(data?.updated_at);
   notiz = { id: r.id, text: doku?.fehler || (!eintrag && error) ? NICHT_GELADEN : !text ? 'Keine Notiz vorhanden'
     : `${text.length > NOTIZ_ZEICHEN ? `${text.slice(0, NOTIZ_ZEICHEN).trimEnd()} …` : text}${stand ? `\n${eintrag ? `${eintrag.wichtig ? 'Wichtig, ' : ''}dokumentiert am` : 'Notizen geändert am'} ${datumDe(stand)}` : ''}` };
-  const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd');
+  const knopf = el('patDetail')?.querySelector('[data-ga-akt="notiz-zeigen"]'), dd = knopf?.closest('dd, .pk-block--wert > p'); // Liste im alten, Block im neuen Design
   if (dd) dd.textContent = notiz.text;   // nur diese Zeile: Kacheln und Auswahl bleiben stehen
 }
 

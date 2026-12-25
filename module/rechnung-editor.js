@@ -7,8 +7,8 @@
 
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261225lg';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225lg';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261225m1';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';

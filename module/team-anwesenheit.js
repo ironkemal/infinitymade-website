@@ -218,8 +218,9 @@ export function zeigeAnwesenheitsVerlauf(empId, host) {
   const finde = async (/** @type {string} */ datum) => {
     const geladen = zeilen.find((z) => z.date === datum);
     if (geladen) return geladen;
-    const { data } = await deps.supabase.from('attendance').select('date, check_in_at, check_out_at, status, pause_minuten, note')
+    const { data, error } = await deps.supabase.from('attendance').select('date, check_in_at, check_out_at, status, pause_minuten, note')
       .eq('employee_id', empId).eq('date', datum).maybeSingle();
+    if (error) throw error;
     return data || null;
   };
   ziel.addEventListener('click', (e) => {
@@ -264,9 +265,11 @@ function korrekturDialog({ empId, name, datum, eintrag, danach, finde }) {
       let vorbelegt = false;
       const pruefe = async () => {
         const d = datumFeld?.value || '';
-        const e = d ? await finde(d).catch(() => null) : null;
+        let unklar = false;
+        const e = d ? await finde(d).catch(() => { unklar = true; return null; }) : null;
         if (!datumFeld || datumFeld.value !== d || !hinweis) return; // inzwischen anderes Datum gewählt
         const text = vorhandenHinweis(e);
+        if (unklar) { hinweis.textContent = 'Es ließ sich nicht prüfen, ob es für diesen Tag schon einen Eintrag gibt. Speichern würde ihn ersetzen.'; hinweis.hidden = false; return; }
         if (text || vorbelegt) {
           /** @type {Array<[string, string]>} */ ([['anwKorBeginn', feldZeit(e?.check_in_at)], ['anwKorEnde', feldZeit(e?.check_out_at)], ['anwKorPause', String(Number(e?.pause_minuten) || 0)]])
             .forEach(([id, wert]) => { const f = feld(id); if (f) f.value = wert; });

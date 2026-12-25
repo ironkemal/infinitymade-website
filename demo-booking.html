@@ -1239,7 +1239,7 @@
         </div>
 
         ${rescheduleToken ? '' : `
-        <div class="form-fields">
+        <div class="form-fields" data-anfrage>
           <div class="form-group">
             <label>Vor- und Nachname <span class="req">*</span></label>
             <input type="text" id="f-name" placeholder="Dr. Maria Müller" autocomplete="name">
@@ -1256,6 +1256,7 @@
             <label>Nachricht <span style="color:var(--ink-quiet);font-weight:400;font-family:var(--sans);text-transform:none;letter-spacing:0">(optional)</span></label>
             <textarea id="f-message" placeholder="Was möchten Sie in dem Gespräch besprechen?"></textarea>
           </div>
+          <p style="font-size:12.5px;line-height:1.5;color:var(--ink-quiet);margin:0">Informationen zur Verarbeitung Ihrer Daten finden Sie in der <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>. Bitte keine Patientendaten eingeben.</p>
         </div>`}
 
         <button class="btn-primary" id="submitBtn" onclick="submitForm()">
@@ -1345,6 +1346,13 @@
     await submitBooking({ name, email, company, message });
   }
 
+  // Die Zeiten der Seite sind Berliner Zeit, egal wo der Besucher sitzt.
+  function berlinIso(tag, zeit) {
+    const utc = new Date(`${tag}T${String(zeit).slice(0, 5)}:00Z`);
+    const dort = new Date(utc.toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T') + 'Z');
+    return new Date(2 * utc - dort).toISOString();
+  }
+
   async function submitBooking(formData) {
     try {
       const res = await fetch('/api/demo-booking?action=create', {
@@ -1374,6 +1382,7 @@
       };
       state.step = 3;
       renderRight();
+      window.praxuraAnfrage?.({ art: 'termin', seite: 'demo-booking', name: formData.name, email: formData.email, praxis: formData.company, nachricht: formData.message, termin: berlinIso(state.selectedDate, state.selectedTime) });
       if (data.ok === true) window.praxuraDemoBuchungMessen?.('demo_buchung_bestaetigt');
 
     } catch(e) {
@@ -1472,6 +1481,7 @@
     <a href="/datenschutz.html" style="color: inherit; text-decoration: underline; margin: 0 0.75rem;">Datenschutz</a> ·
     <a href="/datenschutz.html#cookie-einstellungen" style="color: inherit; text-decoration: underline; margin: 0 0.75rem;">Cookie-Einstellungen</a>
   </footer>
+  <script src="/assets/anfrage.js?v=20261225a"></script>
   <script src="/cookie-consent.js?v=20261221"></script>
 </body>
 </html>

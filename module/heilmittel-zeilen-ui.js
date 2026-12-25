@@ -15,9 +15,9 @@
 
 'use strict';
 
-import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261225lg';
-import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261225k1e';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225lg';
+import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261225m1';
+import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261225m1';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 
 let _tableEl = null;
 let _addBtnEl = null;

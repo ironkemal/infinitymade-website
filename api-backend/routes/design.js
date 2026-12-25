@@ -1,40 +1,31 @@
-// Redesign-Pilot — GET /api/design/entscheidung (Phase 2, Aktivierungsvertrag 10.11.2026).
+// Design-Entscheidung — GET /api/design/entscheidung (Aktivierungsvertrag 10.11.2026, für alle seit 25.12.2026).
 //
 //   Limiter → requireAuth → Entscheidung aus Env
 //
-// Antwort: { neu: boolean }, `Cache-Control: private, no-store`. Keine Liste, keine Tenant-ID,
-// kein Grund — der Browser lernt nur ja/nein für den EIGENEN Mandanten (A19/A20).
+// Antwort: { neu: boolean }, `Cache-Control: private, no-store`. Keine Tenant-ID, kein Grund (A19/A20).
+// Das neue Design ist Standard für alle Mandanten und Rollen, SaaS und Box (Kemal, 25.12.2026, O-245).
+// Die Pilotliste (DESIGN_NEU_PILOT_TENANTS / _ROLLEN) wird nicht mehr gelesen.
 // Das Design erteilt keine Rechte: Rollen-, Standort- und Finanzprüfungen bleiben unverändert.
 //
-// Env (alle optional, fehlend = Alt; Box setzt sie nicht, onprem O-245):
-//   DESIGN_NEU_AUS=1            globaler Alt-Schalter, gewinnt vor allem anderen
-//   DESIGN_NEU_PILOT_TENANTS    Tenant-UUIDs (= Inhaber-IDs), kommagetrennt
-//   DESIGN_NEU_PILOT_ROLLEN     „owner" (Standard) oder „owner,employee"
-// Echte UUIDs gehören nie ins Repo (public) — nur in die Server-Umgebung.
+// Env (optional): DESIGN_NEU_AUS=1 schaltet für alle zurück auf das bisherige Aussehen (Notschalter).
 
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../ai/auth.js';
 
-/** @param {unknown} wert */
-const liste = (wert) => String(wert || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-
 /**
- * Rein, testbar: Entscheidung aus verifiziertem Kontext + Umgebung. Fehler → false.
+ * Rein, testbar: Neu für jede angemeldete Praxisrolle, außer der Notschalter ist gesetzt.
  * @param {{ tenantId?: string | null, role?: string | null } | null | undefined} auth
  * @param {Record<string, string | undefined>} [env]
  * @returns {boolean}
  */
 export function designNeuErlaubt(auth, env = process.env) {
   try {
-    // Fail-closed: jeder nicht-leere Wert außer ausdrücklich „aus" (0/false/no/off) schaltet ab.
+    // Notschalter: jeder nicht-leere Wert außer ausdrücklich „aus" (0/false/no/off) schaltet ab.
     const aus = String(env.DESIGN_NEU_AUS || '').trim().toLowerCase();
     if (aus && !['0', 'false', 'no', 'off'].includes(aus)) return false;
-    if (!auth?.tenantId || !['owner', 'employee'].includes(/** @type {string} */ (auth.role))) return false;
-    if (!liste(env.DESIGN_NEU_PILOT_TENANTS).includes(String(auth.tenantId).toLowerCase())) return false;
-    const rollen = liste(env.DESIGN_NEU_PILOT_ROLLEN || 'owner');
-    return rollen.includes(/** @type {string} */ (auth.role));
+    return Boolean(auth?.tenantId) && ['owner', 'employee'].includes(/** @type {string} */ (auth?.role));
   } catch { return false; }
 }
 

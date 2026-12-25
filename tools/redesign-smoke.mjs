@@ -168,8 +168,11 @@ async function perKlick(page, pid, breite) {
     return true;
   }, pid);
   if (!da) return 'nicht-in-navigation';
+  // Geldbereiche liegen als Reiter hinter dem einen Eintrag „Abrechnung“ (module/abrechnung-reiter.js).
+  const reiter = await page.evaluate((id) => !!document.querySelector(`[data-px-reiterziele] [data-panel="${id}"]`), pid);
+  if (reiter) await page.locator('#sidebarNav .sidebar-item[data-panel="abrechnung-start"]').click({ timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(200);
-  const ok = await page.locator(`#sidebarNav .sidebar-item[data-panel="${pid}"]`).click({ timeout: 3000 }).then(() => true).catch(() => false);
+  const ok = await page.locator(reiter ? `#abrechnungReiter [data-reiter="${pid}"]` : `#sidebarNav .sidebar-item[data-panel="${pid}"]`).click({ timeout: 3000 }).then(() => true).catch(() => false);
   await ruhe(page, 700);
   if (!ok) return false;
   return page.evaluate((id) => {

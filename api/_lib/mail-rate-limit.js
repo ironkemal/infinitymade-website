@@ -4,7 +4,8 @@ import { isIP } from 'node:net';
 // Zusätzliche Instanzbremse, kein verteilter WAF-Schutz. Cold Starts und weitere
 // Serverless-Instanzen haben eigene Zähler. Keine Roh-IP und kein persistentes Secret.
 export function createMailRateLimiter({ limit = 5, windowMs = 600_000, maxEntries = 2000,
-  now = Date.now, secret = randomBytes(32), isVercel = () => process.env.VERCEL === '1' } = {}) {
+  now = Date.now, secret = randomBytes(32), isVercel = () => process.env.VERCEL === '1',
+  istEigenerServer = () => process.env.WEB_API === '1' } = {}) {
   if (![limit, windowMs, maxEntries].every(n => Number.isSafeInteger(n) && n > 0)) {
     throw new TypeError('Ungültige Drosselungsgrenzen');
   }
@@ -18,7 +19,10 @@ export function createMailRateLimiter({ limit = 5, windowMs = 600_000, maxEntrie
     const current = now();
     for (const [key, value] of buckets) if (value.until <= current) buckets.delete(key);
     const header = req.headers?.['x-vercel-forwarded-for'];
-    const raw = isVercel() ? (typeof header === 'string' ? header.trim() : '') : req.socket?.remoteAddress;
+    // Eigener Server (hosting/web-api.mjs): Traefik lässt nur unseren Webserver durch, der diesen Header selbst setzt.
+    const eigen = req.headers?.['x-praxura-client-ip'];
+    const raw = isVercel() ? (typeof header === 'string' ? header.trim() : '')
+      : istEigenerServer() ? (typeof eigen === 'string' ? eigen.trim() : '') : req.socket?.remoteAddress;
     let ip = typeof raw === 'string' && isIP(raw) ? raw : 'unknown';
     if (ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4) ip = ip.slice(7);
     if (isIP(ip) === 6) {

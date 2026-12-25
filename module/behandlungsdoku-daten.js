@@ -11,10 +11,10 @@
  */
 'use strict';
 
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
-import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225lg';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { personName } from './fahrtenbuch-ansicht.js?v=20261223kd1';
+import { personName } from './fahrtenbuch-ansicht.js?v=20261225bt2';
 
 /** Wert in der Datenbank → Beschriftung, in Anzeigereihenfolge. */
 export const KATEGORIEN = Object.freeze({

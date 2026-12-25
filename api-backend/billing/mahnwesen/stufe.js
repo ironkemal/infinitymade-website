@@ -1,7 +1,7 @@
 // Mahnstufen-Logik (Loop-Liste "Kassieren", Aufgabe 9d).
 //
 // Bisher bestimmte der Aufrufer die Stufe frei — Stufe 3 ("letzte Mahnung",
-// kündigt das Inkassobüro an) liess sich als ALLERERSTE Mahnung verschicken,
+// kündigt Folgen an) liess sich als ALLERERSTE Mahnung verschicken,
 // ohne dass der Patient je eine Zahlungserinnerung bekommen hatte. Die Stufe
 // wird jetzt gegen die Historie geprüft.
 //

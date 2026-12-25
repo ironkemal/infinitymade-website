@@ -25,10 +25,10 @@
  */
 
 import { alsDatetimeLocal } from './datum.js?v=20261001a';
-import { sollAbstand } from './frequenz-pruefung.js?v=20261225lg';
+import { sollAbstand } from './frequenz-pruefung.js?v=20261225m1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { POD_EINGANGSBEFUNDUNG } from './eingangsbefundung-regel.js?v=20261003a';
-import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261225lg';
+import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261225m1';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
 
 /** Ohne lesbare Frequenz: eine Woche — die Zeile, die die Serienplanung auch nimmt. */
@@ -233,7 +233,7 @@ export async function oeffneFolgetermin(booking, deps) {
 
   const nachGeplantem = basis !== booking.start_time ? ' (nach dem schon geplanten Termin)' : '';
   toast?.(ausFrequenz
-    ? `Folgetermin vorbelegt: ${abstandTage} Tage nach dem letzten Termin${nachGeplantem} (Frequenz der Verordnung), in der Arbeitszeit — bitte prüfen und speichern.`
+    ? `Folgetermin vorbelegt: ${abstandTage} ${abstandTage === 1 ? 'Tag' : 'Tage'} nach dem letzten Termin${nachGeplantem} (Frequenz der Verordnung), in der Arbeitszeit — bitte prüfen und speichern.`
     : 'Folgetermin vorbelegt (Frequenz der Verordnung nicht erkannt: eine Woche) — bitte prüfen und speichern.', 'info');
   return true;
 }

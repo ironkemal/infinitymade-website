@@ -68,9 +68,9 @@ test('Save lock rejects detached, moved and closed masks',()=>{
 
 function deferred() {let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};}
 
-function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfirmation,prüfung={befunde:[]},status='confirmed',saveError=null}={}) {
+function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfirmation,prüfung={befunde:[]},status='confirmed',saveError=null,belegOk=true}={}) {
   const m=mask();m.elements.get('rzBarcodeBestaetigt').checked=confirmed;
-  const counts={doctor:0,persist:0};const toasts=[],errors=[];
+  const counts={doctor:0,persist:0};const toasts=[],errors=[],belege=[];
   const entered=deferred(),warnings=deferred();
   const bindings={document:m.document,getOwnerId:()=> 'synthetic-tenant',istPatientNeu:()=>false,
     pruefeAenderungErlaubt:()=>null,beginRezeptSpeicherlauf,
@@ -88,7 +88,8 @@ function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfi
     supabase:{},lsCollect:()=>[],
     schreibeVerordnung:async(_sb,v)=>{counts.persist++;counts.overridden=v.overridden;if(saveError)throw saveError;return {id:'synthetic-rx',aktualisiert:true,status};},
     fuehrtSitzungsbuch:()=>false,getSector:()=> 'podo',
-    ladeLhbNachweisHoch:async()=>({ok:true}),currentSession:{user:{id:'synthetic-user'}},
+    ladeLhbNachweisHoch:async()=>({ok:true}),
+    haengeBelegAn:async(_sb,ids)=>{belege.push({...ids,persist:counts.persist});return belegOk;},currentSession:{user:{id:'synthetic-user'}},
     verordnungPatientenAbgleich:async()=>{},rzPatientCache:[],emit:()=>{},
     pruefeMaske:async()=>prüfung,loadBkVerordnungen:()=>{},
     console:{error:(...args)=>errors.push(args),warn:()=>{}},
@@ -98,8 +99,26 @@ function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfi
   const end=source.indexOf('\n}\n',start)+3;
   assert.ok(start>=0 && end>start,'Production saveRezept boundary missing');
   const save=new Function(...Object.keys(bindings),`${source.slice(start,end)}\nreturn saveRezept;`)(...Object.values(bindings));
-  return {...m,save,counts,toasts,errors,entered,warnings};
+  return {...m,save,counts,toasts,errors,entered,warnings,belege};
 }
+
+test('Scan geht erst nach dem Speichern in die Akte; ohne Speichern gar nicht',async()=>{
+  const f=dashboardFixture();await f.save();
+  assert.equal(f.belege.length,1);
+  assert.equal(f.belege[0].prescriptionId,'synthetic-rx');assert.equal(f.belege[0].ownerId,'synthetic-tenant');
+  assert.equal(f.belege[0].userId,'synthetic-user');assert.equal(f.belege[0].persist,1);assert.ok(f.belege[0].patientId);
+  const kaputt=dashboardFixture({saveError:new Error('synthetisch')});await kaputt.save();
+  assert.equal(kaputt.belege.length,0);
+  const ohneOk=dashboardFixture({confirmed:false});await ohneOk.save();
+  assert.equal(ohneOk.belege.length,0);
+});
+
+test('Scheitert nur der Scan, gilt die Verordnung als gespeichert und der Hinweis nennt den Ort',async()=>{
+  const f=dashboardFixture({belegOk:false});await f.save();
+  assert.equal(f.counts.persist,1);assert.deepEqual(f.errors,[]);
+  assert.ok(f.toasts.some(t=>t.kind==='warning' && /Scan nicht.*Dokumente zur Verordnung/.test(t.text)));
+  assert.ok(f.toasts.some(t=>/Verordnung aktualisiert/.test(t.text)));
+});
 
 test('Actual dashboard save rejects unconfirmed barcode before doctor and prescription writes',async()=>{
   const f=dashboardFixture({confirmed:false});await f.save();

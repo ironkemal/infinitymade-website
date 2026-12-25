@@ -66,7 +66,7 @@ export function renderAbrechnungStandHtml(stand) {
     certBadge = `Gültig bis ${esc(formatiereDeDatum(cert.validTo))}`;
     certFarbe = 'var(--success, #15803d)';
   } else if (cert?.status === 'bald_ablaufend') {
-    const tage = typeof cert.daysLeft === 'number' ? ` (${cert.daysLeft} Tage)` : '';
+    const tage = typeof cert.daysLeft === 'number' ? ` (${cert.daysLeft === 1 ? '1 Tag' : `${cert.daysLeft} Tage`})` : '';
     certBadge = `Läuft bald ab: ${esc(formatiereDeDatum(cert.validTo))}${esc(tage)} — bitte bei der ITSG erneuern`;
     certFarbe = 'var(--warning-text, #92400e)';
   } else if (cert?.status === 'abgelaufen') {
@@ -119,7 +119,7 @@ export function renderAbrechnungStandHtml(stand) {
   return `
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);" data-testid="abrechnung-stand-block">
       <div style="font-size:13px;font-weight:600;color:var(--text-main);margin-bottom:10px;">§302-Datenstand &amp; Datenaustauschzähler</div>
-      <div style="display:grid;gap:8px;font-size:13px;color:var(--text-main);background:var(--bg-card-solid, var(--bg-surface, transparent));border:1px solid var(--border);border-radius:8px;padding:12px;">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-size:13px;color:var(--text-main);background:var(--bg-card-solid, var(--bg-surface, transparent));border:1px solid var(--border);border-radius:8px;padding:12px;">
         <div><span style="color:var(--text-muted);">Kostenträgerdatei:</span> <strong>${ktText}</strong></div>
         <div><span style="color:var(--text-muted);">Eigenes ITSG-Zertifikat:</span> <span style="color:${certFarbe};font-weight:500;">${certBadge}</span></div>
         <div><span style="color:var(--text-muted);">ITSG-Empfängerzertifikate:</span> <span style="color:${ankerFarbe};">${ankerText}</span></div>

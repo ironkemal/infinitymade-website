@@ -63,9 +63,9 @@ try {
   const ma = await lauf({ rolle: 'employee' }, async page => ({ knopf: await sicht(page, '.px-suche-knopf'),
     kunden: await page.evaluate(() => !!document.querySelector('#sidebarNav .sidebar-item[data-panel="kunden"]:not([hidden])')) }));
   assert.equal(ma.knopf?.da ?? false, ma.kunden, 'd) Lupe folgt dem Patienten-Recht');
-  // e) Offene Schublade sperrt die Lupe (inert)
-  const schublade = await lauf({}, async page => { await page.click('#hamburger'); await ruhe(page, 400); return { knopf: await sicht(page, '.px-suche-knopf'), inertSelbst: await page.evaluate(() => document.querySelector('.px-suche-knopf')?.inert) }; });
-  assert.ok(schublade.knopf.inert || schublade.inertSelbst, 'e) Lupe hinter offener Schublade inert');
+  // e) Am Telefon ist das Menü eine Seite unter dem Kopf: Die Lupe bleibt bedienbar und liegt darüber
+  const schublade = await lauf({}, async page => { await page.click('#pxMobilMenue'); await ruhe(page, 400); await page.click('.px-suche-knopf'); await ruhe(page, 300); await page.keyboard.type('Ma'); await page.locator('.px-suche li').first().click(); await ruhe(page, 700); return { menueZu: await page.evaluate(() => !document.getElementById('sidebar').classList.contains('open')), akte: await page.locator('#patientDetailModal').isVisible() }; });
+  assert.ok(schublade.menueZu && schublade.akte, `e) Treffer aus dem Menü heraus öffnet den Patienten (${JSON.stringify(schublade)})`);
   for (const [n, l] of Object.entries({ handy, tablet, alt, ma, schublade })) { assert.deepEqual(l.fehler, [], `f) ${n}: 0 Seitenfehler`); assert.equal(l.writes, 0, `f) ${n}: 0 Schreibversuche`); }
   erg.ok = true; erg.treffer = handy.treffer.n; erg.leadsExtra = handy.leadsExtra; erg.maKunden = ma.kunden;
   console.log(JSON.stringify(erg));

@@ -34,8 +34,8 @@
  */
 
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225lg';
-import { istMehrfachItems } from './sitzung-abgleich.js?v=20261225lg';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
+import { istMehrfachItems } from './sitzung-abgleich.js?v=20261225m1';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.

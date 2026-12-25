@@ -84,8 +84,21 @@ export function erstelleVerwerfenSchutz({ closeModal, frage }) {
   };
 }
 
+/** Fenster mit viel Getipptem: Esc, X und „Abbrechen“ fragen, sobald etwas geändert ist. */
+const TIPPFENSTER = /** @type {Array<[string, string]>} */ ([
+  ['leadModal', 'Der Patient'],
+  ['schnellerfassungModal', 'Der Patient'],
+  ['wlModal', 'Der Eintrag für die Warteliste'],
+  ['fbFahrtEditModal', 'Die Fahrt'],
+  ['b2bModal', 'Der Zuweiser'],
+  ['arztQuickModal', 'Die Arztpraxis'],
+  ['emailComposeModal', 'Die E-Mail'],
+  ['businessModal', 'Der Standort'],
+  ['addEmployeeModal', 'Das Teammitglied'],
+]);
+
 /**
- * Die geschützten Fenster des Dashboards: Muster-13-Maske und Patientenakte mit offenem Befund.
+ * Die geschützten Fenster des Dashboards: Muster-13-Maske, Patientenakte mit offenem Befund und die Tippfenster.
  * @param {object} o
  * @param {(id: string) => void} o.closeModal
  * @param {Frage} o.frage
@@ -101,5 +114,9 @@ export function montiereVerwerfenSchutz({ closeModal, frage, istScan, befund, do
     schutz.schuetze('rezeptModal', { geaendert: wacht.geaendert, was: 'Die Verordnung' });
   }
   schutz.schuetze('patientDetailModal', befund);
+  for (const [id, was] of TIPPFENSTER) {
+    const modal = doc.getElementById(id);
+    if (modal) schutz.schuetze(id, { geaendert: beobachteMaske({ modal, maske: () => modal }).geaendert, was });
+  }
   return schutz;
 }

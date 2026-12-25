@@ -35,6 +35,10 @@ function setzeKopfInert(an) {
   }
 }
 
+/** Handy-Ansicht: dort öffnet „Menü“ in der unteren Leiste, #hamburger ist ausgeblendet (module/mobil-shell.js). */
+const istMobil = () => !!document.documentElement.dataset.pxMobil;
+const menueKnopf = () => (istMobil() && document.getElementById('pxMobilMenue')) || document.getElementById('hamburger');
+
 let warOffen = false;
 let aktiv = () => false;
 let ursprung = null;
@@ -42,7 +46,7 @@ let ursprung = null;
 function anwenden() {
   const leiste = document.getElementById('sidebar');
   const inhalt = document.getElementById('mainArea');
-  const knopf = document.getElementById('hamburger');
+  const knopf = menueKnopf();
   if (!leiste || !inhalt) return;
   if (!aktiv()) {
     leiste.inert = ursprung?.leisteInert || false;
@@ -65,7 +69,7 @@ function anwenden() {
     else { knopf.setAttribute('aria-expanded', z.expanded); knopf.setAttribute('aria-controls', 'sidebar'); }
   }
   const jetztOffen = schmal && offen;
-  setzeKopfInert(jetztOffen);
+  setzeKopfInert(jetztOffen && !istMobil());   // dort liegt das Menü unter dem Kopf, Suche und Profil bleiben bedienbar
   if (jetztOffen && !warOffen) {
     // Nach dem Einblenden: aktiver Eintrag, sonst der erste.
     requestAnimationFrame(() => {
@@ -96,7 +100,8 @@ export function verdrahteSchublade(istAktiv = () => true) {
 
   document.addEventListener('keydown', (e) => {
     if (!warOffen) return;
-    const knopf = document.getElementById('hamburger');
+    if (document.querySelector('dialog[open]')) return;   // Blatt darüber (module/mobil-blatt.js) ist zuerst dran
+    const knopf = menueKnopf();
     if (e.key === 'Escape') {
       e.preventDefault();
       document.getElementById('sidebarOverlay')?.click();   // closeSidebar() in dashboard.js

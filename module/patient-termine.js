@@ -1,3 +1,5 @@
+import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+
 /** @param {any} s */
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => (/** @type {Record<string, string>} */ ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -249,7 +251,7 @@ export async function zeigePatientTermine({ sb, ownerId, lead, patientName, cont
       liste.innerHTML = rows.length ? rows.map((/** @type {any} */ b) => patientTerminZeile(b, { fmtDate, fmtTime })).join('')
         : '<div class="pd-empty">Keine Termine vorhanden.</div>';
     } catch {
-      if (lauf === version && liste) liste.innerHTML = '<div class="pd-empty">Termine konnten nicht geladen werden.</div>';
+      if (lauf === version && liste) zeigeFehler(/** @type {HTMLElement} */ (liste), 'Termine konnten nicht geladen werden.', lade);
     } finally {
       if (lauf === version) loading.hidden = true;
     }

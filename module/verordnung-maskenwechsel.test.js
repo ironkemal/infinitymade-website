@@ -12,7 +12,7 @@ test('Alte maskeEinbetten-Fortsetzung überschreibt neuere Bearbeitung nicht',as
   const wrap={parentElement:null,dataset:{},addEventListener(){}};
   const c=vm.createContext({console,document:{getElementById:id=>id==='rzMaskeWrap'?wrap:null},
     _bruecke:{fuellePatient:id=>id==='A'?a:Promise.resolve(true)},_bearbeitung:null,
-    entferneBarcodeBestaetigung(){},erbrachteEinheiten:()=>0,schreibRiegel:()=>null,
+    entferneBarcodeBestaetigung(){},verwerfeBeleg(){},entferneBelegeAusMaske(){},erbrachteEinheiten:()=>0,schreibRiegel:()=>null,
     verdrahteLeiste(){},hinweisSetzen(){},setzeSperre(){},podoMaskeNachziehen(){},
     ladeOffeneRechnung:async()=>false,fuelleMuster13:rx=>filled.push(rx.id)});
   vm.runInContext(code,c);

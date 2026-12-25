@@ -30,7 +30,7 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     const kunde = id(req, 'kunde');
     const lies = async (/** @type {string} */ t, /** @type {string} */ s, /** @type {string} */ o) => daten(await ops().from(t).select(s).eq('customer_id', kunde).order(o, { ascending: false }).limit(200));
     const [zugaenge, rechnungen, dokumente, kuendigungen, passwort] = await Promise.all([
-      lies('ops_kunden_zugaenge', 'id, email, name, status, letzter_login_at, created_at', 'created_at'),
+      lies('ops_kunden_zugaenge', 'id, email, name, status, vertrag_frei, selbst_registriert_at, letzter_login_at, created_at', 'created_at'),
       lies('ops_kunden_rechnungen', 'id, art, storno_zu, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am, ausgeblendet_am', 'rechnungsdatum'),
       lies('ops_kunden_dokumente', 'id, art, titel, created_at, ausgeblendet_am', 'created_at'),
       lies('ops_kunden_kuendigungen', 'id, absender_name, absender_email, art, grund, wunsch_ende, berechnetes_ende, eingegangen_at, mail_gesendet_at, status', 'eingegangen_at'),
@@ -63,8 +63,11 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     if (!email) throw new Antwort(400, 'EMAIL_UNGUELTIG');
     const k = daten(await ops().from('ops_customers').select('id, display_name').eq('id', kunde).maybeSingle());
     if (!k) throw new Antwort(404, 'NICHT_GEFUNDEN');
-    const neu = await ops().from('ops_kunden_zugaenge').insert({ customer_id: kunde, email, name, erstellt_von: req.cockpitUser.id }).select('id, email, name').single();
-    if (neu.error?.code === '23505') throw new Antwort(409, 'EMAIL_VERGEBEN');
+    const neu = await ops().from('ops_kunden_zugaenge').insert({ customer_id: kunde, email, name, vertrag_frei: req.cockpitUser.role === 'founder', erstellt_von: req.cockpitUser.id }).select('id, email, name').single();
+    if (neu.error?.code === '23505') {
+      const da = daten(await ops().from('ops_kunden_zugaenge').select('id').eq('email', email).eq('customer_id', kunde).maybeSingle());
+      throw new Antwort(409, da ? 'SCHON_ZUGANG' : 'EMAIL_VERGEBEN'); // eigenes Konto derselben Praxis: freigeben statt einladen
+    }
     const z = daten(neu);
     const versand = await einladen(req, kunde, z, k.display_name);
     await protokoll(ops(), kunde, z.id, 'eingeladen');
@@ -82,6 +85,10 @@ export function createKundenBetreiberRouter({ ops: holeOps, basisUrl, mail, roll
     } else if (aktion === 'freigeben') {
       if (z.status !== 'gesperrt') throw new Antwort(409, 'NICHT_GESPERRT');
       daten(await ops().from('ops_kunden_zugaenge').update({ status: z.passwort_hash ? 'aktiv' : 'eingeladen', fehlversuche: 0, gesperrt_bis: null }).eq('id', zid));
+    } else if (aktion === 'vertrag-freigeben' || aktion === 'vertrag-zuruecknehmen') {
+      if (req.cockpitUser.role !== 'founder') throw new Antwort(403, 'NUR_GRUENDER'); // ab hier sieht die Person Vertrag und Rechnungen
+      if (z.status === 'gesperrt') throw new Antwort(409, 'NICHT_AKTIV');
+      daten(await ops().from('ops_kunden_zugaenge').update({ vertrag_frei: aktion === 'vertrag-freigeben' }).eq('id', zid));
     } else if (aktion === 'erneut-einladen') {
       if (z.status !== 'eingeladen') throw new Antwort(409, 'SCHON_AKTIV');
       const k = daten(await ops().from('ops_customers').select('display_name').eq('id', kunde).maybeSingle());

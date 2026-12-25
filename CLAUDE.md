@@ -96,6 +96,7 @@
 - Cache busting `?v=YYYYMMDD`, aynı sürüm tekrar kullanılmaz.
 - Yerel: `node dev_server.cjs` → http://localhost:8081 (`/api/config`'i de verir).
   Login'siz tarayıcı probu: `npm run probe`.
+- Yeni ekran ya da büyük test turu: `canli-test/PRUEFREGELN.md` (13 evet/hayır kuralı) uygulanır.
 
 ## Vertikal sıralaması
 Önce Podoloji, uçtan uca. Physio/Ergo/Logo ortak özellikleri kullanır, ince ayarları ertelendi.

@@ -24,6 +24,7 @@ eine Stückliste (SBOM) für jedes ausgelieferte Produkt.
 | `caddy` | 2.11.6-alpine (eigener Build mit acmedns-Modul, K2b.4) | Apache-2.0 | https://github.com/caddyserver/caddy |
 | `caddy-dns/acmedns` (Caddy-Modul, im frontend-Image) | v0.7.0 | MIT | https://github.com/caddy-dns/acmedns |
 | `libdns/acmedns` (Abhängigkeit davon) | v0.5.0 | MIT | https://github.com/libdns/acmedns |
+| `praxura/diktat` (optional: lokales Sprachdiktat) | 1.0.0 | siehe Abschnitt „Lokales Sprachdiktat“ | dieses Repository, `onprem/diktat/` |
 | `praxura/api` (unser Backend) | `:stable` | proprietär, nicht weitergebbar | dieses Repository |
 | `praxura/frontend` (Oberfläche + Caddy) | `:stable` | proprietär (Oberfläche) + Apache-2.0 (Caddy-Anteil) | dieses Repository + Caddy-Projekt |
 
@@ -52,6 +53,17 @@ Die npm-Pakete der Server-Komponente und die Bibliotheken/Schriften der Oberflä
 
 Erzeugung und SHA-256: `vendor/README.md`, `tools/vendor/build-barcode.mjs`.
 Keine zusätzlichen Images, Cloud-Dienste oder Caddy-CSP-Ausnahmen.
+
+## Lokales Sprachdiktat (optional, 24.12.2026)
+
+Eigenes Image `diktat`, nur auf der Box vorhanden, wenn es eingeschaltet wurde (`diktat.sh an`). Volle Lizenztexte im Image: `/app/LIZENZEN.txt` (Quelle `onprem/diktat/LIZENZEN.txt`).
+
+| Bestandteil | Version | Lizenz | Quelle |
+|---|---|---|---|
+| Spracherkennung: Parakeet TDT 0.6b v3, © NVIDIA Corporation | ONNX int8, Revision `1b9656b6` | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 — geändert: Umwandlung nach ONNX, int8-Quantisierung (k2-fsa/sherpa-onnx). Bereitstellung ohne Gewährleistung. Keine Verbindung zu oder Empfehlung durch NVIDIA. |
+| sherpa-onnx (`sherpa-onnx-node`) | 2.0.4 | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
+| ONNX Runtime (in sherpa-onnx) | wie dort gebündelt | MIT | https://github.com/microsoft/onnxruntime |
+| Node.js (Basisimage `node:22-bookworm-slim`) | 22 | MIT u. a.; Debian-Pakete unter ihren Lizenzen | https://github.com/nodejs/docker-node |
 
 ## Bewusst nicht enthalten
 

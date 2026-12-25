@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { erzeugeRechnungPdf, zeilenZusammenfassen, summenLabel, empfaengerZeilen, rechnungDateiname } from './rechnung-pdf.js';
+import { erzeugeRechnungPdf, zeilenZusammenfassen, summenLabel, empfaengerZeilen, rechnungDateiname, zahlungszielSatz } from './rechnung-pdf.js';
 import { baueMimeNachricht } from './gmail-senden.js';
 
 process.env.SUPABASE_URL ||= 'http://localhost:54321';
@@ -52,6 +52,13 @@ test('erzeugeRechnungPdf: ohne Passwort offen, mit Passwort verschlüsselt', asy
   assert.ok(!offen.toString('latin1').includes('/Encrypt'));
   const zu = await erzeugeRechnungPdf({ inv: INV }, { passwort: 'Abc123xyz9' });
   assert.ok(zu.toString('latin1').includes('/Encrypt'));
+});
+
+test('zahlungszielSatz: nur mit gespeichertem Ziel und solange nicht bezahlt', () => {
+  assert.equal(zahlungszielSatz({ ...INV, faellig_am: '2026-11-16' }), 'Zahlbar ohne Abzug bis zum 16.11.2026 unter Angabe der Rechnungsnummer.');
+  assert.equal(zahlungszielSatz({ faellig_am: null, status: 'sent' }), '');
+  assert.equal(zahlungszielSatz({ faellig_am: '2026-11-16', status: 'paid' }), '');
+  assert.equal(zahlungszielSatz({ faellig_am: '2026-11-16', payment_status: 'paid' }), '');
 });
 
 test('rechnungDateiname: kein Patientenname, nur Nummer', () => {

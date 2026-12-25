@@ -58,6 +58,7 @@ import { createAusfallMeldenRouter } from './routes/ausfall-melden.js';
 import { createMailversandRouter } from './routes/mailversand.js';
 import { createMailSendenRouter } from './routes/mail-senden.js';
 import { createFormularSignierenRouter } from './routes/formular-signieren.js';
+import { createVerordnungScanRouter } from './routes/verordnung-scan.js';
 import { createCockpitRouter } from './routes/cockpit.js';
 import { haengeKundenbereichEin } from './routes/kundenbereich.js';
 import { createSupportRouter } from './routes/support.js';
@@ -707,7 +708,7 @@ app.use('/api', dsgvoRouter);
 app.use('/api', praxisExportRouter);
 // „Über diese Software" (O-178 / K2b.16): Version, Außenverbindungen, Lizenzen.
 app.use('/api', createUeberRouter({ supabase }));
-// Redesign-Pilot (Phase 2, onprem O-245): Freischaltung nur SaaS per Env, Box bleibt Alt.
+// Neues Design: Standard für alle, SaaS und Box (onprem O-245). Notschalter: DESIGN_NEU_AUS=1.
 app.use('/api', createDesignRouter());
 // Therapiebericht versenden (Mail verschlüsselt / Fax / Druck) — legal-de + onprem O-216, 22.10.2026.
 app.use('/api', createDokumentMailRouter({ supabase, gmail: { newOAuthClient, fetchWithTimeout } }));
@@ -719,6 +720,7 @@ app.use('/api', createSondertagMitteilungRouter({ supabase, gmail: { newOAuthCli
 // Konsey 29.11.2026: Kurzfristigen Ausfall melden (Option B klein — technisch über DB-EXECUTE gesperrt bis RLS-Migration).
 app.use('/api', createAusfallMeldenRouter({ supabase }));
 app.use('/api', createFormularSignierenRouter({ supabase }));
+app.use('/api', createVerordnungScanRouter({ supabase }));
 // Praxura Cockpit (SaaS-only, niemals auf Kundenbox). Auth über separates Ops-Supabase.
 if (!istKutu()) {
   app.use('/api/cockpit', createCockpitRouter({ supabase }));
@@ -4139,7 +4141,12 @@ app.patch('/api/attendance/:id/note', requireAuthAI, async (req, res) => {
 
 starteIpAbgleich();
 // Löschfristen aus dsgvo/klassifikation.js (O-182/O-146): täglich, nur Instanz 0, holt nach.
-starteFristen({ supabase });
+starteFristen({ supabase, melde: (tabellen) => {
+  // Sentry bekommt nur die Codestelle (instrument.js schwärzt Texte), die Tabellen stehen im Log.
+  const fehler = new Error(`[fristen] Löschlauf dreimal in Folge gescheitert: ${tabellen.join(', ')}`);
+  console.error(fehler.message);
+  Sentry.captureException(fehler);
+} });
 if (istKutu()) starteLizenzJob({ dienst: lizenzDienst }); // O-33 Schritt 4: nachts erneuern, nur Worker 0, nur mit Lizenzschlüssel im Image
 starteTerminerinnerung({ supabase }); // O-206 Phase A: nur Worker 0, nur Box mit Praxis-SMTP, Schalter profiles.terminerinnerung_aktiv
 
@@ -4575,6 +4582,9 @@ app.post('/api/booking-request/create', bookingRequestLimiter, bookingRequestAdr
           .eq('id', request.id);
         if (updDokErr) {
           console.warn('[booking-request/create] dokument metadata:', updDokErr.message);
+          // Ohne Eintrag fände keine Löschfrist die Datei wieder.
+          const { error: remErr } = await supabase.storage.from(DOKUMENT_BUCKET).remove([pfad]);
+          if (remErr) console.error('[booking-request/create] dokument aufräumen:', remErr.message);
         }
       }
     }

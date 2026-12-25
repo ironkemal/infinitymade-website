@@ -35,31 +35,31 @@ import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
   validiere, antwortAusForm, baueInsert, vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel,
   fuerArt, formularartVon, vorschlagFormularart, hebeAn, darfWarnzeichen, hatKrisenhinweis,
-} from './anamnese-formulare.js?v=20261225e4a';
+} from './anamnese-formulare.js?v=20261225m1';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261225e4a';
-import { rozetHtml } from './anamnese-rozet.js?v=20261225e4a';
+} from './anamnese-daten.js?v=20261225m1';
+import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261225e4a';
+} from './anamnese-verlauf.js?v=20261225m1';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
   MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261225e4a';
+} from './anamnese-beschwerden.js?v=20261225m1';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261225e4a';
+} from './anamnese-beschwerden-ansicht.js?v=20261225m1';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261225e4a';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261225m1';
 export { darfWarnzeichen };
 import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
-import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225lg';
+import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 
 let d = {};   // Abhängigkeiten aus dashboard.js

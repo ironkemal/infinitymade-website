@@ -7,7 +7,7 @@
   "punkte": [
     ["Termine & Teamkalender", "im Praxisnetz am PC oder Tablet"],
     ["Patientenakte & Dokumentation", "Ihre Daten liegen bei Ihnen"],
-    ["Verordnung per Barcode einlesen", "das Bild verlässt den Rechner nicht"]
+    ["Verordnung per Barcode einlesen", "lokal im Browser, ohne KI-Dienst"]
   ],
   "quelle": "Läuft Praxura auf einem Rechner in Ihrer Praxis."
 }

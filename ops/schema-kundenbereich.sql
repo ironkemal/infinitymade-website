@@ -21,6 +21,13 @@ create table if not exists public.ops_kunden_zugaenge (
   updated_at timestamptz not null default now(),
   check (status <> 'aktiv' or passwort_hash is not null)
 );
+-- Kostenloses Konto (Kemal 25.12.2026, schema-konto.sql): ohne Freigabe eines Gründers sieht ein Zugang weder Vertrag noch Rechnungen.
+alter table public.ops_kunden_zugaenge
+  add column if not exists vertrag_frei boolean not null default false,
+  add column if not exists selbst_registriert_at timestamptz,
+  add column if not exists bedingungen_version text,
+  add column if not exists fragen_at timestamptz;
+comment on column public.ops_kunden_zugaenge.vertrag_frei is 'Darf Vertrag, Rechnungen, Dokumente, Kündigung, Tickets sehen. Setzt nur ein Gründer.';
 create table if not exists public.ops_kunden_tokens (
   token_hash text primary key check (length(token_hash) = 64),
   zugang_id uuid not null references public.ops_kunden_zugaenge(id) on delete cascade,

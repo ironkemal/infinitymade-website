@@ -10,7 +10,7 @@ function updateBizSlugPreview() {
 export function openBusinessModal(biz, standorte, escapeHtml) {
   const modal = document.getElementById('businessModal');
   if (!modal) return;
-  document.getElementById('businessModalTitle').textContent = biz ? 'Geschäft bearbeiten' : 'Neues Geschäft';
+  document.getElementById('businessModalTitle').textContent = biz ? 'Standort bearbeiten' : 'Neuer Standort';
   /** @type {HTMLInputElement} */ (document.getElementById('bizFormId')).value = biz?.id || '';
   /** @type {HTMLInputElement} */ (document.getElementById('bizFormName')).value = biz?.business_name || '';
   /** @type {HTMLInputElement} */ (document.getElementById('bizFormStreet')).value = biz?.street || '';

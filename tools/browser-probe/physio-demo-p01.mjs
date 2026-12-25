@@ -54,9 +54,9 @@ try{
     assert.ok(await page.locator('#pxStartseite [data-aktion="akte"]').count()>0);
     await page.locator('#pxStartseite [data-aktion="akte"]').first().click();
     await page.waitForSelector('#patientDetailModal:not([hidden])');
-    await page.locator('#patientDetailModal .modal-close').click();
+    await page.locator('#patientDetailModal :is(.modal-close, .px-local-back):visible').first().click();
    }else{assert.equal(await page.locator('#pxStartseite [data-aktion="akte"]').count(),0);assert.ok((await page.locator('#pxStartseite .px-k-next').innerText()).includes('Heute stehen keine Termine an.'));}
-   if(role==='owner'){await page.locator('#pxStartseite [data-ziel="rechnungen"]').click();assert.equal(await page.locator('#panel-rechnungen').evaluate(e=>e.classList.contains('active')),true);await wechsle(page,'overview');}
+   if(role==='owner'){await page.locator('#pxStartseite [data-ziel="abrechnung-start"]').click();assert.equal(await page.locator('#panel-abrechnung-start').evaluate(e=>e.classList.contains('active')),true);await wechsle(page,'overview');}
    await page.locator('#pxStartseite [data-aktion="kalender"]').first().click();
    assert.equal(await page.locator('#panel-calendar').evaluate(e=>e.classList.contains('active')),true);
    await wechsle(page,'overview');

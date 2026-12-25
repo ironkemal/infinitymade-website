@@ -32,7 +32,7 @@ Not intended for: physician or dental practices (Arzt-PVS / Zahnarzt-PVS), beaut
 # Key features
 1. Terminplanung — team calendar, series appointments, home visits (Hausbesuche).
 2. Patientenakte & Dokumentation — e.g. graphical foot status and diabetic foot syndrome (DFS) documentation for Podologie.
-3. Verordnungsprüfung — prescription data (Muster 13) can be read locally from the prescription barcode (the image does not leave the computer); fields are proposed and confirmed by the user; checks against the Heilmittelrichtlinie flag formal errors before treatment.
+3. Verordnungsprüfung — prescription data (Muster 13) can be read locally in the browser from the prescription barcode, without an AI service; fields are proposed and confirmed by the user, then the scan is stored in the practice's own patient file; checks against the Heilmittelrichtlinie flag formal errors before treatment.
 4. §302-Abrechnungsvorbereitung (kommissionsfrei) — Praxura prepares the §302 SGB V DTA/data-exchange files; the practice submits them itself using its own ITSG certificate. Praxura is a software tool, NOT an Abrechnungsdienstleister (billing service) and NOT an Abrechnungszentrum. There is no commission/Provision on revenue.
 5. Elektronisches Fahrtenbuch — digital trip log for home visits (kilometres entered by the user).
 6. Mahnwesen & Zuzahlungsverwaltung — dunning workflow and co-payment (Zuzahlung) tracking.

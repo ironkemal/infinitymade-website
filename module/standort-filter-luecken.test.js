@@ -11,8 +11,8 @@ const dash = lies('../dashboard.js');
 
 test('dashboard.js: Heutige Termine, Konflikte, Patientenpost, Rechnung, Schnellerfassung, Verordnungstabelle gefiltert', () => {
   assert.match(dash, /bookingsError \} = await bizScope\(supabase\.from\('bookings'\)/, 'Heutige Termine');
-  assert.match(dash, /const \{ data: conflicts \} = await bizScope\(supabase/, 'Konfliktliste');
-  assert.match(dash, /async function loadB2C\(\) \{\n  const \{ data \} = await bizScope\(supabase\.from\('leads'\)/, 'Patientenpost');
+  assert.match(dash, /const \{ data: conflicts, error: konfliktFehler \} = await bizScope\(supabase/, 'Konfliktliste');
+  assert.match(dash, /async function loadB2C\(\) \{\n  const \{ data, error \} = await bizScope\(supabase\.from\('leads'\)/, 'Patientenpost');
   assert.match(dash, /async function loadInvPatients\(\) \{\n  const ownerId = getOwnerId\(\); const \{ data, error \} = await bizScope\(/, 'Rechnung Patientenauswahl');
   assert.match(dash, /const \{ data: freshLeads \} = await bizScope\(supabase/, 'Schnellerfassung');
   assert.match(dash, /\/\/ Leads \+ prescriptions \+ aerzte join\n  const \{ data, error \} = await bizScope\(supabase/, 'Verordnungstabelle');

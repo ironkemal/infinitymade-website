@@ -7,10 +7,14 @@
  * (Abhängigkeiten kommen von außen, damit der Ordner mit der Ops-DB umziehen kann).
  */
 import express, { Router } from 'express';
-import { findePatientendaten, PHI_HINWEIS } from '../lib/support-phi-sperre.js';
+import { findePatientendaten } from '../lib/support-phi-sperre.js';
 import { hashePasswort, pruefePasswort, passwortGueltig, neuesGeheimnis, sha256 } from './krypto.js';
+import { pruefeLoesung, stelleAufgabe } from '../lib/anfrage-pow.js';
+import { kontoRouten } from './konto.js';
+import { Antwort, daten, FACHBEREICH, huelle, kampagneAus, netzMail, normMail, ohnePatienten, protokoll, text, zeile } from './gemeinsam.js';
 import { berechneEnde, geldZurueckBis, naechstesEnde, heuteBerlin } from './fristen.js';
 
+export { Antwort, daten, huelle, kampagneAus, netzMail, normMail, protokoll };
 export const COOKIE = '__Host-praxura_kunden';
 export const BUCKET = 'kunden-dokumente';
 const SITZUNG_MS = 12 * 3600e3;
@@ -31,37 +35,11 @@ const TICKET_ART = new Set(['support', 'abrechnung', 'sonstiges']);
 const KUNDE_SPALTEN = 'id, display_name, box_name, contact_name, contact_email, contact_phone, address_street, address_zip, address_city, staff_count, avv_signed_at, vertrag_uebergabe_am';
 const KONTAKT = Object.freeze({ kontaktName: ['contact_name', 120], telefon: ['contact_phone', 40], strasse: ['address_street', 160], plz: ['address_zip', 10], ort: ['address_city', 120] });
 
-class Antwort extends Error {
-  /** @param {number} status @param {string} code @param {Record<string, unknown>} [mehr] */
-  constructor(status, code, mehr = {}) { super(code); this.status = status; this.code = code; this.mehr = mehr; }
-}
-/** Supabase-Ergebnis auspacken; Fehlertexte (können Werte enthalten) nie weiterreichen. @param {any} r */
-export const daten = (r) => { if (r.error) throw new Antwort(500, 'DATENBANKFEHLER', { intern: r.error.code || 'unbekannt' }); return r.data; };
-/** @param {unknown} v @param {number} max */
-const text = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim().slice(0, max + 1) : '');
-/** @param {unknown} v */
-export const normMail = (v) => { const m = text(v, 254).toLowerCase(); return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(m) && m.length <= 254 ? m : ''; };
+const ANFRAGE_ART = new Set(['kontakt', 'vormerkung', 'termin']);
+const ANFRAGE_SEITE = new Set(['startseite', 'kontakt', 'vorregistrierung', 'demo-booking']);
+const GEFUNDEN = new Set(['google', 'ki', 'empfehlung', 'social', 'verband', 'sonstiges']);
 /** @param {string | null} iso */
 const deutsch = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
-
-/** Gemeinsame Hülle: kein Cache, Fehler ohne Text. @param {(req: any, res: any) => Promise<any>} fn */
-export const huelle = (fn) => async (/** @type {any} */ req, /** @type {any} */ res) => {
-  res.set('Cache-Control', 'no-store');
-  try { await fn(req, res); } catch (e) {
-    const a = e instanceof Antwort ? e : new Antwort(500, 'INTERNER_FEHLER', { intern: /** @type {any} */ (e)?.code || /** @type {any} */ (e)?.name });
-    if (a.status >= 500) console.error('[kundenbereich]', a.code, a.mehr.intern);
-    const { intern: _intern, ...mehr } = a.mehr;
-    if (!res.headersSent) res.status(a.status).json({ error: a.code, ...mehr });
-  }
-};
-export { Antwort };
-
-/** @param {any} ops @param {string | null} customerId @param {string | null} zugangId @param {string} aktion @returns {Promise<boolean>} false = nicht geschrieben */
-export async function protokoll(ops, customerId, zugangId, aktion) {
-  const { error } = await ops.from('ops_kunden_log').insert({ customer_id: customerId, zugang_id: zugangId, aktion });
-  if (error) console.error('[kundenbereich] log', error.code);
-  return !error;
-}
 
 /** Neuen Einmal-Link anlegen; ältere offene Links dieses Zugangs verfallen. @param {any} ops @param {string} zugangId @param {'einladung'|'reset'} art @param {Date} jetzt @param {number} [dauer] Millisekunden */
 export async function neuerLink(ops, zugangId, art, jetzt, dauer = art === 'reset' ? RESET_MS : EINLADUNG_MS) {
@@ -84,10 +62,10 @@ async function sendePdf(ops, res, customerId, pfad, name) {
  * @param {{
  *   ops: () => any, basisUrl: string, uhr?: () => Date,
  *   mail: (m: { an: string, betreff: string, titel: string, anrede: string, absaetze: string[], zeilen?: Array<{label: string, wert: string}>, aktion?: {label: string, href: string} }) => Promise<boolean>,
- *   mailAn?: () => boolean, lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
+ *   powGeheimnis?: () => string, mailAn?: () => boolean, kontoAn?: () => boolean, lizenzLesen?: (boxName: string) => Promise<string | null>, betreiberMail: string,
  * }} opt
  */
-export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () => true, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
+export function createKundenRouter({ ops: holeOps, basisUrl, mail, powGeheimnis = () => { throw new Error('POW_GEHEIMNIS_FEHLT'); }, mailAn = () => true, kontoAn = () => false, lizenzLesen = async () => null, betreiberMail, uhr = () => new Date() }) {
   const router = Router();
   const seite = `${basisUrl}/kundenbereich`;
   const ops = () => { const o = holeOps(); if (!o) throw new Antwort(503, 'DIENST_NICHT_VERFUEGBAR'); return o; };
@@ -115,19 +93,52 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
     const hash = sha256(wert);
     const s = daten(await ops().from('ops_kunden_sitzungen').select('zugang_id, gueltig_bis, zuletzt_at').eq('token_hash', hash).maybeSingle());
     if (!s || new Date(s.gueltig_bis) <= jetzt || jetzt.getTime() - new Date(s.zuletzt_at).getTime() > LEERLAUF_MS) throw new Antwort(401, 'NICHT_ANGEMELDET');
-    const z = daten(await ops().from('ops_kunden_zugaenge').select('id, customer_id, email, name, status').eq('id', s.zugang_id).maybeSingle());
+    const z = daten(await ops().from('ops_kunden_zugaenge').select('id, customer_id, email, name, status, vertrag_frei, selbst_registriert_at, fragen_at').eq('id', s.zugang_id).maybeSingle());
     if (!z || z.status !== 'aktiv') throw new Antwort(401, 'NICHT_ANGEMELDET');
     if (jetzt.getTime() - new Date(s.zuletzt_at).getTime() > 60e3) daten(await ops().from('ops_kunden_sitzungen').update({ zuletzt_at: jetzt.toISOString() }).eq('token_hash', hash));
     return { ...z, hash };
   }
   /** @param {(req: any, res: any, z: any) => Promise<any>} fn */
   const mitKonto = (fn) => huelle(async (req, res) => fn(req, res, await sitzung(req)));
+  /**
+   * Alles, was Vertrag, Geld oder die Praxis zeigt oder ändert: nur nach Freigabe durch einen Gründer (guvenlik 25.12.2026).
+   * Ein kostenloses Konto hängt über die E-Mail-Adresse am Kontakt; das allein beweist nicht, dass die Person den Vertrag sehen darf.
+   * @param {(req: any, res: any, z: any) => Promise<any>} fn
+   */
+  const mitVertrag = (fn) => mitKonto(async (req, res, z) => { if (z.vertrag_frei !== true) throw new Antwort(403, 'KEIN_VERTRAG'); return fn(req, res, z); });
+  /** @param {any} res @param {{ id: string, customer_id: string }} z */
+  async function oeffneSitzung(res, z) {
+    const jetzt = uhr(), wert = neuesGeheimnis();
+    daten(await ops().from('ops_kunden_sitzungen').insert({ token_hash: sha256(wert), zugang_id: z.id, gueltig_bis: new Date(jetzt.getTime() + SITZUNG_MS).toISOString(), zuletzt_at: jetzt.toISOString() }));
+    daten(await ops().from('ops_kunden_zugaenge').update({ fehlversuche: 0, gesperrt_bis: null, letzter_login_at: jetzt.toISOString() }).eq('id', z.id));
+    await protokoll(ops(), z.customer_id, z.id, 'login');
+    setzeCookie(res, wert, SITZUNG_MS / 1000);
+  }
   /** @param {string} id */
   const kunde = async (id) => { const k = daten(await ops().from('ops_customers').select(KUNDE_SPALTEN).eq('id', id).maybeSingle()); if (!k) throw new Antwort(401, 'NICHT_ANGEMELDET'); return k; };
   /** @param {any} req */
   const idAus = (req) => { const id = String(req.params.id || ''); if (!UUID.test(id)) throw new Antwort(404, 'NICHT_GEFUNDEN'); return id; };
-  /** @param {any[]} teile */
-  const ohnePatienten = (teile) => { const t = findePatientendaten(teile); if (t.treffer) throw new Antwort(422, 'PATIENTENDATEN', { hinweis: PHI_HINWEIS }); };
+
+  // ── Anfragen von der Website (ohne Anmeldung) ────────────────────────────
+  router.get('/aufgabe', huelle(async (_req, res) => { res.json(stelleAufgabe({ geheimnis: powGeheimnis() })); }));
+  router.post('/anfrage', huelle(async (req, res) => {
+    const b = req.body || {}, art = String(b.art || ''), email = netzMail(b.email), name = zeile(b.name, 120), jetzt = uhr();
+    if (text(b.webseite, 10)) return res.json({ ok: true }); // Falle für Skripte
+    if (!ANFRAGE_ART.has(art) || !email || !name) throw new Antwort(400, 'EINGABE_UNGUELTIG');
+    const pow = pruefeLoesung(b.pow, { geheimnis: powGeheimnis(), jetzt: jetzt.getTime() });
+    if (!pow.ok) throw new Antwort(400, pow.code, { code: pow.code });
+    res.json({ ok: true }); // vor der Datenbank: verrät nicht, ob es die Adresse schon gibt
+    const fach = String(b.fachbereich || '').toLowerCase().replace(/ä/g, 'ae');
+    const praxis = zeile(b.praxis, 160), nachricht = text(b.nachricht, 5000).slice(0, 5000), termin = new Date(String(b.termin || ''));
+    const heikel = findePatientendaten([name, praxis, nachricht]).treffer; // Text bleibt dann nur im Postfach
+    const r = await ops().rpc('ops_anfrage_eingang', { p: {
+      challenge: pow.challenge, laeuft_ab: pow.laeuftAb, art, name, email, praxis: praxis || null, nachricht: heikel ? null : nachricht || null, text_zurueckgehalten: Boolean(heikel),
+      fachbereich: FACHBEREICH.has(fach) ? fach : null, seite: ANFRAGE_SEITE.has(b.seite) ? b.seite : null, kampagne: kampagneAus(req.get('referer'), basisUrl),
+      gefunden_ueber: GEFUNDEN.has(b.gefunden) ? b.gefunden : null, termin_am: art === 'termin' && !Number.isNaN(termin.getTime()) ? termin.toISOString() : null,
+    } });
+    if (r.error) console.error('[kundenbereich] anfrage', r.error.code || 'fehler');
+    else if (r.data === 'voll') console.error('[kundenbereich] anfrage', 'GRENZE_ERREICHT');
+  }));
 
   // ── Anmeldung ────────────────────────────────────────────────────────────
   router.post('/login', huelle(async (req, res) => {
@@ -140,11 +151,7 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
       if (z && z.status === 'aktiv' && !gesperrt) daten(await ops().rpc('ops_kunden_fehlversuch', { p_zugang: z.id }));
       throw new Antwort(401, 'ANMELDUNG_FEHLGESCHLAGEN');
     }
-    const wert = neuesGeheimnis();
-    daten(await ops().from('ops_kunden_sitzungen').insert({ token_hash: sha256(wert), zugang_id: z.id, gueltig_bis: new Date(jetzt.getTime() + SITZUNG_MS).toISOString(), zuletzt_at: jetzt.toISOString() }));
-    daten(await ops().from('ops_kunden_zugaenge').update({ fehlversuche: 0, gesperrt_bis: null, letzter_login_at: jetzt.toISOString() }).eq('id', z.id));
-    await protokoll(ops(), z.customer_id, z.id, 'login');
-    setzeCookie(res, wert, SITZUNG_MS / 1000);
+    await oeffneSitzung(res, z);
     res.json({ ok: true });
   }));
   router.post('/logout', huelle(async (req, res) => {
@@ -199,8 +206,12 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
     res.json({ ok: true });
   }));
 
+  /** Wer ist angemeldet und was darf die Oberfläche zeigen? Einzige Auskunft ohne Freigabe. */
+  router.get('/sitzung', mitKonto(async (_req, res, z) => { res.json({ person: { name: z.name, email: z.email }, vertragFrei: z.vertrag_frei === true, fragenOffen: Boolean(z.selbst_registriert_at) && !z.fragen_at }); }));
+  kontoRouten(router, { ops, uhr, seite, basisUrl, sende, powGeheimnis, kontoAn: () => kontoAn() && mailAn(), mitKonto, oeffneSitzung });
+
   // ── Konto und Vertrag ────────────────────────────────────────────────────
-  router.get('/ich', mitKonto(async (_req, res, z) => {
+  router.get('/ich', mitVertrag(async (_req, res, z) => {
     const k = await kunde(z.customer_id);
     const b = daten(await ops().from('ops_customer_billing').select('paket, billing_cycle, sepa_mandate_ref, sepa_mandate_signed_at, iban_hint').eq('customer_id', z.customer_id).maybeSingle());
     let lizenzBis = null, lizenzAbrufbar = true;
@@ -215,7 +226,7 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
       kuendigung: kuendigung?.[0] ? { art: KUENDIGUNGSART[/** @type {keyof typeof KUENDIGUNGSART} */ (kuendigung[0].art)], eingegangenAm: kuendigung[0].eingegangen_at, ende: kuendigung[0].berechnetes_ende } : null,
     });
   }));
-  router.patch('/kontakt', mitKonto(async (req, res, z) => {
+  router.patch('/kontakt', mitVertrag(async (req, res, z) => {
     /** @type {Record<string, string>} */
     const neu = {};
     for (const [feld, [spalte, max]] of Object.entries(KONTAKT)) {
@@ -233,14 +244,14 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
   }));
 
   // ── Rechnungen und Dokumente ─────────────────────────────────────────────
-  router.get('/rechnungen', mitKonto(async (_req, res, z) => {
+  router.get('/rechnungen', mitVertrag(async (_req, res, z) => {
     res.json({ rechnungen: daten(await ops().from('ops_kunden_rechnungen').select('id, art, storno_zu, rechnungs_nr, rechnungsdatum, faellig_am, betrag_cent, zeitraum, status, bezahlt_am').eq('customer_id', z.customer_id).is('ausgeblendet_am', null).order('rechnungsdatum', { ascending: false }).limit(500)) });
   }));
-  router.get('/dokumente', mitKonto(async (_req, res, z) => {
+  router.get('/dokumente', mitVertrag(async (_req, res, z) => {
     res.json({ dokumente: daten(await ops().from('ops_kunden_dokumente').select('id, art, titel, created_at').eq('customer_id', z.customer_id).is('ausgeblendet_am', null).order('created_at', { ascending: false }).limit(200)) });
   }));
   for (const [weg, tabelle, spalte, vorsatz] of /** @type {const} */ ([['/rechnungen/:id/pdf', 'ops_kunden_rechnungen', 'rechnungs_nr', 'Rechnung'], ['/dokumente/:id/pdf', 'ops_kunden_dokumente', 'titel', 'Dokument']])) {
-    router.get(weg, mitKonto(async (req, res, z) => {
+    router.get(weg, mitVertrag(async (req, res, z) => {
       const d = daten(await ops().from(tabelle).select(`storage_path, ${spalte}`).eq('id', idAus(req)).eq('customer_id', z.customer_id).is('ausgeblendet_am', null).maybeSingle());
       if (!d) throw new Antwort(404, 'NICHT_GEFUNDEN');
       await sendePdf(ops(), res, z.customer_id, d.storage_path, `${vorsatz}-${d[spalte]}`);
@@ -250,16 +261,16 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
 
   // ── Support ──────────────────────────────────────────────────────────────
   /** @param {string} id @param {any} z */
-  const ticket = async (id, z) => { const t = daten(await ops().from('ops_tickets').select('id, ticket_no, subject, category, status, created_at').eq('id', id).eq('customer_id', z.customer_id).eq('source', 'portal').maybeSingle()); if (!t) throw new Antwort(404, 'NICHT_GEFUNDEN'); return t; };
-  router.get('/tickets', mitKonto(async (_req, res, z) => {
-    res.json({ tickets: daten(await ops().from('ops_tickets').select('id, ticket_no, subject, category, status, created_at').eq('customer_id', z.customer_id).eq('source', 'portal').order('created_at', { ascending: false }).limit(200)) });
+  const ticket = async (id, z) => { const t = daten(await ops().from('ops_tickets').select('id, ticket_no, subject, category, status, created_at').eq('id', id).eq('customer_id', z.customer_id).eq('contact_email', z.email).eq('source', 'portal').maybeSingle()); if (!t) throw new Antwort(404, 'NICHT_GEFUNDEN'); return t; };
+  router.get('/tickets', mitVertrag(async (_req, res, z) => {
+    res.json({ tickets: daten(await ops().from('ops_tickets').select('id, ticket_no, subject, category, status, created_at').eq('customer_id', z.customer_id).eq('contact_email', z.email).eq('source', 'portal').order('created_at', { ascending: false }).limit(200)) });
   }));
-  router.get('/tickets/:id', mitKonto(async (req, res, z) => {
+  router.get('/tickets/:id', mitVertrag(async (req, res, z) => {
     const t = await ticket(idAus(req), z);
     const m = daten(await ops().from('ops_ticket_messages').select('id, sender_type, sender_name, body, created_at').eq('ticket_id', t.id).eq('is_internal_note', false).order('created_at', { ascending: true }).limit(500));
     res.json({ ticket: t, nachrichten: m });
   }));
-  router.post('/tickets', mitKonto(async (req, res, z) => {
+  router.post('/tickets', mitVertrag(async (req, res, z) => {
     const betreff = text(req.body?.betreff, 200).replace(/\n/g, ' '), nachricht = text(req.body?.nachricht, 5000), art = String(req.body?.art || 'support');
     if (!betreff || betreff.length > 200 || !nachricht || nachricht.length > 5000 || !TICKET_ART.has(art)) throw new Antwort(400, 'EINGABE_UNGUELTIG');
     ohnePatienten([betreff, nachricht]);
@@ -272,7 +283,7 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
     await sende({ an: betreiberMail, betreff: `[Kundenbereich #${t.ticket_no}] ${betreff}`, titel: 'Neue Anfrage im Kundenbereich', anrede: 'Hallo,', absaetze: [`${k.display_name} hat eine Anfrage gestellt. Bitte in Ops beantworten.`] });
     res.status(201).json({ id: t.id, nummer: t.ticket_no });
   }));
-  router.post('/tickets/:id/nachrichten', mitKonto(async (req, res, z) => {
+  router.post('/tickets/:id/nachrichten', mitVertrag(async (req, res, z) => {
     const t = await ticket(idAus(req), z), nachricht = text(req.body?.nachricht, 5000);
     if (!nachricht || nachricht.length > 5000) throw new Antwort(400, 'EINGABE_UNGUELTIG');
     ohnePatienten([nachricht]);
@@ -283,7 +294,7 @@ export function createKundenRouter({ ops: holeOps, basisUrl, mail, mailAn = () =
   }));
 
   // ── Kündigung ────────────────────────────────────────────────────────────
-  router.post('/kuendigung', mitKonto(async (req, res, z) => {
+  router.post('/kuendigung', mitVertrag(async (req, res, z) => {
     const art = String(req.body?.art || ''), grund = text(req.body?.grund, 2000), wunsch = req.body?.wunschtermin ? String(req.body.wunschtermin) : null;
     if (!Object.hasOwn(KUENDIGUNGSART, art) || grund.length > 2000) throw new Antwort(400, 'EINGABE_UNGUELTIG');
     if (wunsch && (!DATUM.test(wunsch) || Number.isNaN(Date.parse(wunsch)))) throw new Antwort(400, 'EINGABE_UNGUELTIG');

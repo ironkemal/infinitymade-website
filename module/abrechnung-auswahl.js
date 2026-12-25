@@ -59,27 +59,28 @@
  */
 
 import { fmtEur } from './geld.js?v=20260909';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
-import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261214jz1';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225lg';
+import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225m1';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225lg';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225m1';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225lg';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225m1';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225lg';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225lg';
-import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225lg';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
-import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261225lg';
-import { waehle } from './abrechnung-verlauf.js?v=20261223kd1';
+import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261225m1';
+import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
 
@@ -615,6 +616,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   if (physioRes.error) console.error('[abrechnung-auswahl/physio]', physioRes.error);
   if (podoRes.error)   console.error('[abrechnung-auswahl/podo]',   podoRes.error);
   if (certsRes.error)  console.error('[abrechnung-auswahl/certs]',  certsRes.error);
+  // PR-02: Fehlt ein Teil, wäre „keine abrechnungsbereiten Verordnungen“ oder eine Teilsumme falsch. Dann gar keine Auswahl.
+  if (physioRes.error || podoRes.error) { zeigeLadefehler(ziel); return; }
 
   const certsMap = new Map();
   for (const c of certsRes.data || []) {
@@ -691,7 +694,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   _st.ohneKartenIkNamen = ohneKartenIk.map(v => patientAnzeigename(v) || '—');
 
   if (podoBereit.length) {
-    const { data: allBeh } = await ctx.supabase
+    const { data: allBeh, error: behFehler } = await ctx.supabase
       .from('podologie_behandlungen')
       .select('id, verordnung_id, behandlungsdatum, hpnr_codes')
       // Stornierte Behandlungen bleiben sichtbar, aber sie sind nicht erbracht
@@ -699,6 +702,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // eine stornierte Zeile in der §302-Datei bei der Kasse.
       .is('storniert_am', null)
       .in('verordnung_id', podoBereit.map(v => v.id));
+    // Ohne die Behandlungen stünde überall 0 erbracht und 0 €.
+    if (behFehler) { console.error('[abrechnung-auswahl/behandlungen]', behFehler); zeigeLadefehler(ziel); return; }
     const behJeVord = {};
     for (const b of allBeh || []) (behJeVord[b.verordnung_id] ||= []).push(b);
     const finde = await podoPositionsFinder(ctx.supabase, allBeh || []);
@@ -1196,6 +1201,15 @@ export function einstiegZahlen(gruppen) {
     if (frei.length) soll += kassenanteil(summe('brutto'), summe('zuzahlung'));
   }
   return { zeilen, soll, gesperrt, ...(betragFehlt ? { betragFehlt } : {}) };
+}
+
+/** @param {HTMLElement} ziel */
+function zeigeLadefehler(ziel) {
+  _st.gruppen = []; _st.fehlerhaft = [];
+  ziel.innerHTML = fehlerHtml('Die abrechnungsbereiten Verordnungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+  ziel.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ladeAbrechnungAuswahl());
+  const info = document.getElementById('abEinstiegNeuInfo');
+  if (info) info.textContent = 'Konnte nicht geladen werden';
 }
 
 function _einstiegAktualisieren() {

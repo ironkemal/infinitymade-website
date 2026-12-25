@@ -117,6 +117,57 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 25.12.2026 · Zahlungsziel und Mahnung für Privatrechnungen (`1d21f410`)
+- `api-backend/billing/mahnwesen/rechnung-forderung.js`: `mahnHindernis` (darf diese Rechnung gemahnt werden, sonst der Grund), `gezahltJeRechnung`, `rechnungsRest`, `istMinderjaehrig`.
+  - Niye: eine Regel für Liste und Anlegen, sonst mahnt der Server etwas anderes, als die Liste zeigt.
+  - Nerede: `api-backend/billing/api/mahnwesen.routes.js` (`faelligeRechnungen`, `POST /create`).
+- `api-backend/lib/rechnung-pdf.js` `zahlungszielSatz`: Zahlungsziel im Mail-PDF. Gegenstück im Ausdruck: `module/rechnung-ansicht.js`; Wortlaut immer in beiden ändern.
+- DB: `invoice_zahlungsziel()` setzt `invoices.faellig_am` (Migration 0194). Browser und Server schreiben das Feld nie.
+
+### 25.12.2026 · Ein Eintrag „Abrechnung“, „+ Hinzufügen“ in der Akte, „Zurück zur Akte“ (Commits 47df727d, e3764d95, 363057a6, 54b59c88)
+
+- Neu `module/abrechnung-reiter.js`: `planeAbrechnung`, `wege` (ikisi saf, testli), `buendleAbrechnung`. Niye: para bölümleri menüde dağınıktı; tek "Abrechnung" girişi, sekmeler ve "Wer zahlt die Behandlung?" sayfası. Sekmeler yalnız `renderSidebar`'ın görünür saydığı öğelerden gelir; sabit liste konmaz, çünkü `switchPanel` rol ve planı denetlemez. İlk kullanım: `dashboard.js` → `renderSidebar`.
+- Neu `module/akte-rueckweg.js`: `erstelleAkteRueckweg` (`fuehreAus`, `zurueck`, `leere`). Niye: "Hinzufügen" hasta dosyasını kapatıyordu, hasta kayboluyordu. İlk kullanım: `dashboard.js` → `akteRueckweg`, `module/akte-podo.js` → `erstelleAkteOeffner`. Kopya sanma: `panel-verlauf.js` → `geheZurueck` önceki bölüme döner, bu ise belirli hastanın dosyasını yeniden açar.
+- `module/akte-aktionen.js`: `akteEintraege`, `fuehreAkteAktionAus`; `montiereAkteAktionen` artık dağınık düğmeler yerine tek "+ Hinzufügen" menüsü kurar, iki tasarımda da (14.11.2026 V7.02p kaydının yerine geçer). Hak menü açılırken ve tıklamada denetlenir. İlk kullanım: `openPatientDetailModal`.
+- Neu `rechnungFuerPatient(pid)` in `dashboard.js`. Niye: hasta seçili yeni fatura; önceden randevu para satırında satır içi yazılıydı, tek fonksiyona çıkarıldı. İlk kullanım: `rechnungsEditorFuerPatient` ve `akteOeffner`. Geri çağırma olarak verildiği için haritada `calledBy` boş görünür, ölü değildir.
+- `module/kopf-neu.js` → `neuEintraege`: yeni öğe `'rechnung'`, `#invNewBtn`'e tıklar, yani aynı `openInvEditor`.
+- Neu `verordnungsspalte` in `module/rechnung-ansicht.js` (intern). Niye: hiçbir faturada Verordnung yoksa sütun gizlenir. İlk kullanım: `renderInvList`, `renderInvListAlt`.
+- Çift bakım: `UMZUG` (`abrechnung-reiter.js`) ile `ZIEL_GRUPPE` (`leiste-zuordnung.js`, yalnız yeni tasarım) `verordnungen` → patienten ve `services` → team eşlemesini ayrı ayrı tutar. Biri değişirse öteki de değişir.
+
+### 25.12.2026 · Kontolöschung: Beilage behandelter Terminanfragen bleibt
+
+- Neu in `api-backend/dsgvo/loeschen.js`: `anfragenMitBehandlung` (intern). Niye: ekli online talep yalnız tedavi görmüş hastada saklanır (§ 630f BGB), karar silmeden önce verilir. İlk kullanım: `kontoLoeschenIntern` Schritt 2b. Yardımcıları `loescheAusser` (bir kısım satırı kalan tablolar) ve `paketeAus` (100'lük ID paketleri), ikisi de orada.
+- `alleNachId` artık dışa açık; ikinci kullanım: `dsgvo/fristen.js` (`patients` ← `booking_requests`).
+- `starteFristen` yeni seçenek `melde`: üst üste üçüncü hatalı turda bir kez haber verir; ilk kullanım `server.js`.
+
+### 25.12.2026 · Löschen über 1000 Zeilen, Beilagen abgelaufener Terminanfragen
+
+- Neu `alleNachId` in `api-backend/dsgvo/loeschen.js` (intern). Niye: silme/saklama kararını veren listeler eksiksiz okunur, `id` üzerinden ilerler; silme sırasında ekip yazabildiği için offset'li `alleSeiten` satır atlayabilirdi. İlk kullanım: `kontoLoeschenIntern`, `bereinigeStorage`. Kopya sanma: silme yoksa `lib/praxis-nutzung.js` → `alleSeiten`.
+- Neu `loescheMitDatei` in `api-backend/dsgvo/fristen.js` (intern). Niye: süresi dolan satırın dosyası satırdan önce silinir. İlk kullanım: `loescheEintrag`, ayar `loeschfrist.datei` (`dsgvo/klassifikation.js`, bugün yalnız `booking_requests`).
+
+### 25.12.2026 · Abgleich Barcode gegen gedruckten Text
+
+- Neu `module/rezept-abgleich.js`: `vergleicheVerordnung` (saf karşılaştırma), `zeichneAbgleich`, `starteAbgleich`. Niye: karekod ile taranan sayfadaki basılı yazı arasındaki farkı gösterir, hiçbir değeri kendisi yazmaz. İlk kullanım: `module/rezept-in-maske.js` → `uebernehmeRezeptInMaske`.
+- `module/rezept-barcode-bestaetigung.js`: neu `beiEntfernen` (blok kalkınca temizlik), `nimmBestaetigungZurueck` (onayı geri alır, "korrigiert" saymaz). İlk kullanım: `starteAbgleich`.
+- Kopya sanma: normalleştirme `icd-dg-match.js`'ten gelir (`normalizeIcd`, `normDgCode`); burada yalnız karekoda özgü ekler (G/V/Z/A, R/L/B) atılır.
+
+### 25.12.2026 · Scan der Verordnung in der Patientenakte (Migration 0193)
+
+- Neu `module/rezept-beleg.js`: `merkeBeleg`/`verwerfeBeleg`/`belegVorgemerkt`, `belegAusLeinwand`, `speichereBeleg`, `haengeBelegAn`. Niye: taranan sayfayı onaya kadar yalnız bellekte tutar, reçete kaydedildikten sonra yükler. İlk kullanım: `dashboard.js` → `saveRezept`. Modülün durumu var: her yerde aynı `?v=` ile import edilir.
+- Neu `module/verordnung-belege.js`: `zeigeBelegeInMaske`, `zeigeBelegeInAkte`, `ladeBelege`, `entferneScan`. Niye: `prescription_documents` kayıtlarını gösterir, açar, sonradan tarama ekler. İlk kullanım: `maskeEinbetten` ve `patient-dokumente.js` (`zusatz` kancası). Arama hep `prescription_id` üzerinden, `patient_id` kolonu bayatlayabilir.
+- `module/rezept-barcode-scan.js`: neu `seiteAlsLeinwand` (dosyayı okumadan çizer, PDF tek sayfa), intern `oeffnePdf`, `bildAlsLeinwand`; seçenek `mitBeleg`. İlk kullanım: "Scan hinzufügen".
+- Neu `api-backend/routes/verordnung-scan.js`: `POST /api/verordnung-scan/:id/entfernen`. Niye: yanlış hastaya giden taramayı gerekçe ve kayıtla siler; tarayıcı hesabının silme hakkı yoktur.
+- Kopya sanma: `ladeLhbNachweisHoch` seçilen dosyayı olduğu gibi yükler, `haengeBelegAn` yeniden çizilmiş JPEG'i; ikisi aynı tabloya, farklı `art` ile yazar.
+
+### 24.12.2026 · Lokales Sprachdiktat der Box (Commit `757cfff6`, yalnız kutu, varsayılan kapalı)
+
+- Neu `api-backend/ai/diktat-lokal.js`: `lokalesDiktatAktiv`, `wavSekunden`, `sendeImKutuNetz`, `transkribiereLokal`. Niye: sesi yalnız kutudaki `diktat` konteynerine gönderir; Azure'a kaçış yok. İlk kullanım: `api-backend/ai/router.js` → `lokalTranskribieren` (`POST /transkribieren`). `sendeImKutuNetz` haritada `calledBy: []` görünür ama ölü değildir: `transkribiereLokal`'in `fetchImpl` varsayılanıdır.
+- Neu `api-backend/ai/diktat-fachwoerter.js`: `gleicheFachwoerterAn`. Niye: yanlış duyulan tıbbi terimi listedeki yazıma çeker, her değişikliği `korrekturen` ile bildirir. İlk kullanım: `transkribiereLokal`.
+- Neu `module/diktat-wav.js`: `wandleInWav`, `kodiereWav`, `mischeMono`. Niye: tarayıcı kaydını 16 kHz mono PCM16 WAV yapar, sunucuda medya çözücü gerekmez. İlk kullanım: `module/diktat.js` → `startRecording`.
+- `module/diktat.js` içine `setzeDiktatLokal`, `verdrahteNotizDiktat`. Niye: not alanlarında mikrofon yalnız yerel modda. Nerede: `module/ki-client.js` (`notesTherapist`), `module/fussbefund.js` (`fbpNotiz`), `module/podologie-abrechnung.js` (`podBehNotizen`). Yeni not alanı = yeni kod değil, bu fonksiyona bir çağrı.
+- `onprem/lib-health.sh` içine `diktat_gewuenscht`, `diktat_zustand`, `diktat_abgleichen`. Niye: isteğe bağlı konteyneri `DIKTAT_LOKAL` anahtarına uydurur, güncellemeyi asla düşürmez. Nerede: `onprem/update.sh`, `onprem/diktat.sh`.
+- Kopya sanma: bulut yolu (`azureClient.js` `transcribe`) ile yerel yol bilerek ayrıdır · `abstand` (genel mesafe, sınırlı) ile `pii-mask.js` `levenshteinDist` (yalnız ≤1) farklı işler · `wavSekunden` (kaba süre) ile `onprem/diktat/wav.mjs` `leseWav` (tam biçim denetimi) ayrı image'lardadır; 185 sn sınırı ve 16 kHz iki tarafta ayrı yazılıdır, birlikte değiştirilir.
+
 ### 22.12.2026 · KI-Vorschau lesbar, Sende-Animation
 - Neu `module/sende-animation.js`: `sendeStil`, `sendeBuehneHtml`, `kiArbeitetText`. Niye: Aussehen des Vorschau-Dialogs und Animation während der KI-Übertragung (Brief, Umschlag, Stift, Häkchen); Knopf-Animation beim echten Mailversand. Nerede: `module/ki-vorschau-dialog.js`, `module/mail-ki.js`, `module/mail-entwurf.js`.
 - `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `leseTerminFelder` (dasselbe für `appointment-confirm-draft`), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. Nutzt `fokusHinein` aus `fokus-falle.js`, damit Tab nicht „Senden“ der E-Mail dahinter erreicht. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.

@@ -88,7 +88,7 @@ test('O-213 (b): Image-Aufraeumen nur im ok-Pfad nach Gesundheit + Bereitschaft,
   assert.doesNotMatch(outsideOk, /^\s*docker\s+image\s+prune\s+-f\b/m, 'docker image prune -f darf nur im sonuc=ok Block laufen');
 });
 
-test('O-247: onprem/docker-compose.yml setzt json-file Log-Limit (10m x 3) fuer alle 9 Dienste', () => {
+test('O-247: onprem/docker-compose.yml setzt json-file Log-Limit (10m x 3) fuer alle 10 Dienste', () => {
   assert.match(
     composeYml,
     /x-praxura-logging:\s*&praxura-logging\s*\n\s+driver:\s*json-file\s*\n\s+options:\s*\n\s+max-size:\s*"10m"\s*\n\s+max-file:\s*"3"/,
@@ -104,8 +104,8 @@ test('O-247: onprem/docker-compose.yml setzt json-file Log-Limit (10m x 3) fuer 
   const serviceNames = serviceMatches.map((m) => m[1]);
   assert.deepEqual(
     serviceNames,
-    ['db', 'auth', 'rest', 'realtime', 'storage', 'kong', 'api', 'kayit', 'caddy'],
-    'Erwartete 9 Compose-Dienste weichen ab'
+    ['db', 'auth', 'rest', 'realtime', 'storage', 'kong', 'api', 'diktat', 'kayit', 'caddy'],
+    'Erwartete 10 Compose-Dienste weichen ab'
   );
 
   for (let i = 0; i < serviceMatches.length; i++) {

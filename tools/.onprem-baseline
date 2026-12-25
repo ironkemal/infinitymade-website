@@ -70,7 +70,7 @@ cdn_host=0
 # ⚠️ 24.12.2026 — 9→10, BİLİNÇLİ (isteğe bağlı yerel diktat, onprem görüşü 24.12). Yeni `diktat` servisi
 # (profiles: [diktat], varsayılan kapalı), kendi imajımız, sürüm + digest .env.template'te. Lisans satırları
 # onprem/NOTICE.md "Lokales Sprachdiktat" bölümünde.
-onprem_image=9
+onprem_image=10
 
 # vercel.json CSP'sindeki "https://…" token sayısı (O-52, 11.09.2026 ölçüldü).
 # Kapı bu dosyaya ilk kez bakıyor; hedef sıfır DEĞİL — SaaS'ın kendi bulut

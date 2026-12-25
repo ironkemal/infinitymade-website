@@ -9,11 +9,11 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261223kd1';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261225bt4';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261222ki1';
-import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261223kd1';
-import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261223kb1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261225bt4';
+import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261225bt4';
+import { mountMailKi, MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js?v=20261225bt4';
 import { bereinigeKiNachricht, baueMailVorschau } from './ki-text.js?v=20261206k1';
 import { ladeSlotsFuerAnfrage } from './anfrage-slots.js?v=20261223kd1';
 import { pruefeGenannteZeiten } from './ki-zeitcheck.js?v=20261206k1';
@@ -183,7 +183,7 @@ export function oeffneAnfrageNachricht({
  <div id="anfZeitWarnung" hidden role="alert" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-dim);color:var(--warning-text);font-size:12.5px;line-height:1.45"></div>
         <div id="anfPruefText" style="white-space:pre-wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid,var(--bg-hover,rgba(0,0,0,.03)));color:var(--text-main);font-size:13.5px;line-height:1.5;max-height:260px;overflow:auto"></div>
         <p style="font-size:12px;color:var(--text-sub);margin:8px 0 0">Anrede (und je nach Versandweg die Grußformel mit Praxisname) ergänzt das System automatisch. Bitte Text prüfen. Erst nach „Bestätigen“ wird die Nachricht gespeichert und die E-Mail geöffnet.</p>
-        <button type="button" id="anfPruefZurueck" class="btn-ghost btn-sm" style="margin-top:8px">← Zurück zum Bearbeiten</button>
+        <button type="button" id="anfPruefZurueck" class="btn-ghost btn-sm" style="margin-top:8px">Zurück zum Bearbeiten</button>
       </div>
     `,
     afterRender: () => {

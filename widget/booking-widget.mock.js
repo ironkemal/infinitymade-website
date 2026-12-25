@@ -1,7 +1,7 @@
 // Mock-Backend fuer Entwicklung und Tests. Wird nur auf localhost und nur mit ?mock=… geladen
 // (booking-widget.js prueft das), nie in der ausgelieferten Produktionsnutzung.
 // Spiegelt den Vertrag des echten Backends: POST /booking-request/create, GET /booking-request/status.
-import { ApiError } from './booking-widget.logic.js?v=20261012';
+import { ApiError } from './booking-widget.logic.js?v=20261225bt2';
 
 export function createMockApi(mode = 'accepted', { bereich = 'podologie' } = {}) {
   const store = new Map();

@@ -75,7 +75,7 @@ async function anfragenHandy(page) {
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [true, false]);
   await page.locator('#anfragenList .ga-e').nth(1).click();
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [false, true]);
-  await page.locator('#anfragenDetail [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.deepEqual([await liste.isVisible(), await person.isVisible()], [true, false]);
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset.gaId === document.querySelector('#anfragenList .ga-e[aria-current="true"]')?.getAttribute('data-ga-id')), true);
   ok('Handy: erst Liste, nach dem Tippen die Person, zurück mit Fokus auf der Zeile');
@@ -154,7 +154,7 @@ async function mahnwesenInhaber(page) {
   ok('Mahnwesen: Druckfenster zuerst, blockiert heißt keine Mahnung, sonst genau eine mit der nächsten Stufe');
 
   await wahl('Karl Testmann').click();
-  assert.equal(await haupt.innerText(), 'Zahlung kassieren');
+  assert.equal(await haupt.innerText(), 'Zahlung buchen');
   await haupt.click();
   await page.locator('.zahlart-chip').first().waitFor();
   await page.keyboard.press('Escape');
@@ -164,10 +164,46 @@ async function mahnwesenInhaber(page) {
   await page.locator('#mwFilter [data-filter="alle"]').click();
   assert.equal(await zeilen.count(), 7);
   await wahl('Petra Probe').click();
-  assert.equal(await haupt.innerText(), 'Zahlung kassieren', 'Frist läuft noch');
+  assert.equal(await haupt.innerText(), 'Zahlung buchen', 'Frist läuft noch');
   await wahl('Maria Muster').click();
   assert.equal(await haupt.innerText(), 'Rechnung drucken');
   ok('Mahnwesen: Kassieren über den vorhandenen Dialog, Vermerk mit Rückfrage, alle Ausfallrechnungen erreichbar');
+}
+
+async function mahnwesenRechnung(page) {
+  const antwort = (/** @type {any} */ d) => (/** @type {any} */ r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+  const zeile = (/** @type {string} */ id, /** @type {string} */ vn, /** @type {boolean} */ kind) => ({ art: 'rechnung', id, patient: { first_name: vn, last_name: 'Privat' }, zuzahlung_eur: 60, zuzahlung_gesamt: 100, bereits_gezahlt: 40,
+    rechnung_nr: `INV-2026-${id}`, ausstellungsdatum: '2026-09-01', faellig_am: '2026-09-15', minderjaehrig: kind, latest_mahnung: null });
+  const posten = ['r1', 'r2'].map((id) => ({ art: 'rechnung', id, bezeichnung: 'Privatrechnung', nummer: `INV-2026-${id}`, patient_id: null, patient: 'Privat', datum: '2026-09-01', tage: 50, gesamt: 100, bezahlt: 40, betrag: 60 }));
+  const s = { anzahl: 2, summe: 120 }, nichts = { anzahl: 0, summe: 0 };
+  await page.route('**/api/billing/mahnwesen/offene', antwort([zeile('r1', 'Rita', false), zeile('r2', 'Kim', true)]));
+  await page.route('**/api/billing/ausfall/list', antwort([]));
+  await page.route('**/api/billing/offene-posten', antwort({ posten, summen: { gesamt: s, rechnung: s, ausfall: nichts, zuzahlung: nichts }, ungeklaert: 0, zuzahlung_extern: false, nur_eigene_standorte: false, mehrere_standorte: false }));
+  /** @type {any[]} */
+  const erstellt = [], zahlungen = [];
+  await page.route('**/api/billing/mahnwesen/create', (/** @type {any} */ r) => { erstellt.push(r.request().postDataJSON()); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>Brief</p>' }); });
+  await page.route('**/api/billing/rechnungen/**', (/** @type {any} */ r) => { zahlungen.push(new URL(r.request().url()).pathname); return r.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ rechnung: { id: 'r1', invoice_number: 'INV-2026-r1', patient_name: 'Rita Privat', total_patient: 100, status: 'sent' }, zahlungen: [], gebucht: 40, offen: 60 }) }); });
+  await wechsle(page, 'mahnwesen');
+  const box = page.locator('#mwDetail'), haupt = box.locator('.ga-btn-haupt');
+  await page.locator('#mwGeteilt .ga-e', { hasText: 'Rita Privat' }).click();
+  const text = await box.innerText();
+  for (const t of [/Rechnung INV-2026-r1/, /15\.09\.2026/, /Überfällig seit 16\.09\.2026/, /bereits gezahlt 40,00\s€ von 100,00\s€/]) assert.match(text, t);
+  assert.doesNotMatch(text, /Zuzahlung|gesetzliche Vertretung|Bitte prüfen/);
+  assert.equal(await haupt.innerText(), 'Zahlungserinnerung erstellen und drucken');
+  const [fenster] = await Promise.all([page.waitForEvent('popup'), haupt.click()]);
+  await page.getByText('Zahlungserinnerung erstellt.').first().waitFor();
+  assert.deepEqual(erstellt, [{ invoiceId: 'r1', level: 1 }]);
+  await fenster.close();
+  await box.locator('[data-ga-akt="kassieren"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.modal, dialog, [role="dialog"]')].some((m) => /INV-2026-r1/.test(m.textContent || '')));
+  assert.ok(zahlungen.some((z) => z.endsWith('/rechnungen/r1/zahlungen')), 'Zahlung über den vorhandenen Rechnungsweg');
+  await page.keyboard.press('Escape');
+  const zurueck = page.locator('.px-mobil-leiste').isVisible().then((m) => (m ? page.locator('#pxGlobalBackBtn') : box.locator('[data-ga-zurueck]')));
+  if (await (await zurueck).isVisible()) await (await zurueck).click();   // Handy: Die Liste liegt hinter der Person
+  await page.locator('#mwGeteilt .ga-e', { hasText: 'Kim Privat' }).click();
+  assert.match(await box.innerText(), /die gesetzliche Vertretung \(Patient ist unter 18\)/);
+  ok('Mahnwesen: überfällige Privatrechnung mahnen und kassieren, Hinweis bei Minderjährigen');
 }
 
 async function mahnwesenTeam(page) {
@@ -332,7 +368,7 @@ async function verordnungenHandy(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'kein seitliches Scrollen');
   await page.locator('#pxGlobalBackBtn').click();
   await page.locator('#vordKurz h2').waitFor();
-  await page.locator('#vordKurz [data-ga-zurueck]').click();
+  await page.locator('#pxGlobalBackBtn').click();
   assert.equal(await page.locator('#vordTbody').isVisible(), true);
   ok('Handy: Liste, Kurzansicht, ganze Verordnung und derselbe Weg zurück');
 }
@@ -390,6 +426,8 @@ try {
     () => lauf({ breite: 390 }, anfragenHandy),
     () => lauf({ breite: 1440 }, wartelisteDesktop),
     () => lauf({ breite: 1440 }, mahnwesenInhaber),
+    () => lauf({ breite: 1440 }, mahnwesenRechnung),
+    () => lauf({ breite: 390, design: 'neu' }, mahnwesenRechnung),
     () => lauf({ breite: 1440, design: 'neu' }, patientenInhaber),
     () => lauf({ breite: 1440, rolle: 'employee' }, patientenTeam),
     () => lauf({ breite: 1440, rolle: 'employee', fixtureAnpassen: (/** @type {string} */ f) => f.replace("module !== 'abrechnung'", "!['abrechnung', 'calendar'].includes(module)") }, patientenOhneKalender),

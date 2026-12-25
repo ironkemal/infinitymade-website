@@ -1,5 +1,5 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225lg';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 /**
  * rechnung-ansicht.js — Rechnungsliste + Druckansicht, und der Umschalter
  * zwischen Liste / Editor / Ansicht.
@@ -32,15 +32,15 @@ import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261222h1';
+import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261225bt3';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
 export const PARAGRAPH_14C_HINWEIS =
   'Hinweis (§ 14c UStG): Falls die Originalrechnung dem Empfänger bereits zugestellt wurde, '
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
-import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261206lw1';
-import { suchePasst } from './ueberblick-listen.js?v=20261225lg';
+import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
+import { suchePasst } from './ueberblick-listen.js?v=20261225m1';
 
 let d = null;
 
@@ -247,6 +247,9 @@ function summenHtml(liste) {
     + `<div class="hw-summe"><span class="hw-summe-label">Entwürfe</span><span class="hw-summe-wert">${s.entwuerfe}</span><span class="hw-summe-zusatz">${s.entwuerfe ? 'noch nicht ausgestellt' : 'keine'}</span></div>`;
 }
 
+/** Liste, bei der das Laden scheiterte: Neuzeichnen (z. B. nach „Offene Posten“) darf den Fehler nicht mit „leer“ überschreiben.  @type {any} */
+let fehlerListe = null;
+
 /**
  * Ladefehler sichtbar machen statt einer still leeren Liste. Aufruf aus
  * `loadRechnungen()` in dashboard.js; „Erneut laden" nutzt `d.neuLaden`.
@@ -254,7 +257,8 @@ function summenHtml(liste) {
 export function zeigeInvLadefehler() {
   const tbody = document.getElementById('invListBody');
   const empty = document.getElementById('invListEmpty');
-  if (!tbody || !empty || !istAltDesign()) return;
+  if (!tbody || !empty) return;
+  fehlerListe = d?.liste?.() ?? null;
   tbody.innerHTML = '';
   const tabelle = tbody.closest?.('table');
   if (tabelle) tabelle.hidden = true;
@@ -278,6 +282,7 @@ function renderInvListAlt(tbody, empty, liste) {
     return;
   }
   if (tabelle) tabelle.hidden = false;
+  verordnungsspalte(tabelle, liste);
   empty.hidden = true;
   if (kopf) {
     kopf.hidden = false;
@@ -296,7 +301,7 @@ function renderInvListAlt(tbody, empty, liste) {
     const typ = inv.invoice_type ? `<span class="hw-kennung">${esc(typKennzeichen(inv.invoice_type))}</span>` : '';
     // Regel für den Knopf: zahlungsknopfZeigen (nicht aus dem Anzeigestatus abgeleitet).
     const zahlung = zahlungsknopfZeigen(inv)
-      ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung</button>`
+      ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung buchen</button>`
       : '';
     return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''}`)}">
       <td>${inv.invoice_number ? `<span class="inv-nr">${esc(nr)}</span>` : '<span class="inv-nr hw-leise">ohne Nr.</span>'}${typ}</td>
@@ -322,6 +327,11 @@ export function betragZelleHtml(inv, formatEur) {
   return formatEur(pat);
 }
 
+/** Spalte „Verordnung“ nur, wenn mindestens eine Rechnung eine hat (reine Privatpraxis: sonst nur Striche). */
+function verordnungsspalte(tabelle, liste) {
+  tabelle?.classList?.toggle('inv-ohne-vo', !liste.some(inv => inv.prescriptions));
+}
+
 /** Rezeptbezug als ruhige Kennzeichen statt Farbflecken (Alt-Design). */
 function rezeptKennungen(inv) {
   const rx = inv.prescriptions;
@@ -340,42 +350,42 @@ export function renderInvList() {
   const empty = document.getElementById('invListEmpty');
   if (!tbody) return;
   const invListCache = d.liste();
+  if (fehlerListe && invListCache === fehlerListe) return;
+  fehlerListe = null;
   if (istAltDesign() && typeof document.createElement === 'function') {
     renderInvListAlt(tbody, empty, invListCache);
     knoepfeVerdrahten(tbody);
     return;
   }
+  const tabelle = tbody.closest?.('table');
+  if (tabelle) tabelle.hidden = false;   // zeigeInvLadefehler() blendet sie aus
   if (invListCache.length === 0) {
     tbody.innerHTML = '';
+    empty.textContent = 'Noch keine Rechnungen vorhanden.';
     empty.hidden = false;
     return;
   }
   empty.hidden = true;
-  const statusMap = { draft: 'Entwurf', sent: 'Gesendet', paid: 'Bezahlt', cancelled: 'Storniert' };
-  const statusCls = { draft: 'badge-gray', sent: 'badge-blue', paid: 'badge-green', cancelled: 'badge-red' };
+  const tonCls = { gruen: 'badge-green', blau: 'badge-blue', bernstein: 'badge-yellow' };
+  verordnungsspalte(tabelle, invListCache);
   tbody.innerHTML = invListCache.map(inv => {
     const date = datumDe(inv.issued_at || inv.created_at);
     const total = betragZelleHtml(inv, d.formatEur);
-    const st = inv.status || 'draft';
-    // V9.06 (physio-Bildabnahme 17.11.2026): Belegstatus „Bezahlt“ und Zahlstatus „✓ Bezahlt“ nicht doppelt zeigen.
-    const payBadge = inv.payment_status === 'paid'
-      ? (st === 'paid' ? '' : `<span class="badge badge-green" title="${inv.payment_method || ''}" style="margin-left:4px;">✓ Bezahlt</span>`)
-      // Stornierte Belege und Gegenbelege (negativ) sind keine offene Forderung (canli-test 10.10.2026).
-      : (inv.payment_status === 'pending' && st !== 'cancelled' && !inv.storno_von && !(Number(inv.total_patient) < 0)
-          ? '<span class="badge badge-gray" style="margin-left:4px;">Offen</span>' : '');
+    // EIN Status je Rechnung, wie im bisherigen Design (vorher „Entwurf“ + „Offen“ nebeneinander).
+    const st = rechnungsStatus(inv);
     const invTypeBadgeHtml = inv.invoice_type
       ? `<span style="font-size:10px;font-weight:600;padding:1px 5px;border-radius:8px;margin-left:5px;${inv.invoice_type==='gkv' ? 'background:rgba(59,130,246,0.15);color:var(--info);' : 'background:rgba(177,137,27,0.15);color:var(--bronze);'}">${typKennzeichen(inv.invoice_type)}</span>`
       : '';
     return `<tr>
-      <td><strong>${d.escapeHtml(inv.invoice_number || '—')}</strong>${invTypeBadgeHtml}</td>
+      <td><strong>${d.escapeHtml(inv.invoice_number || 'ohne Nr.')}</strong>${invTypeBadgeHtml}</td>
       <td>${d.escapeHtml(inv.patient_name || '')}</td>
       <td>${date}</td>
-      <td>${total}</td>
-      <td><span class="badge ${statusCls[st] || 'badge-gray'}">${statusMap[st] || st}</span>${payBadge}</td>
+      <td style="white-space:nowrap;">${total}</td>
+      <td><span class="badge ${tonCls[st.ton] || 'badge-gray'}"${inv.payment_method && st.key === 'bezahlt' ? ` title="${d.escapeHtml(inv.payment_method)}"` : ''}>${st.label}</span></td>
       <td>${renderRezeptBadges(inv)}</td>
       <td><button class="btn-ghost-sm inv-view-btn" data-id="${inv.id}">Ansehen</button>${
         zahlungsknopfZeigen(inv)
-          ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${inv.id}" title="Zahlungseingang verbuchen">Zahlung</button>`
+          ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${inv.id}" title="Zahlungseingang verbuchen">Zahlung buchen</button>`
           : ''}</td>
     </tr>`;
   }).join('');
@@ -496,7 +506,9 @@ export async function openInvView(invoiceId) {
     ? 'Stornobeleg — kein Zahlungsziel. Hebt die zugehörige Originalrechnung auf.'
     : (inv.status === 'paid' || inv.payment_status === 'paid'
       ? (inv.paid_at ? 'Bezahlt am ' + new Date(inv.paid_at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : 'Bezahlt · Zahldatum nicht hinterlegt')
-      : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
+      // 0194: gespeichertes Zahlungsziel. Altbelege und BG behalten den Satz, mit dem sie ausgestellt wurden.
+      : inv.faellig_am ? `Zahlbar ohne Abzug bis zum ${datumDe(inv.faellig_am)} unter Angabe der Rechnungsnummer.`
+        : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
   if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; kein Rezept zugeordnet. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
   if (!aus.strasse || /^\d+\w*$/.test(aus.strasse.trim())) d.showToast('Praxisanschrift unvollständig: Straße in Einstellungen ergänzen; ausgestellten Beleg prüfen.', 'warning');
   // Dieselbe Regel wie die Liste (Klicktest 14.12.2026): „sent" heißt abgeschlossen, nicht versendet.

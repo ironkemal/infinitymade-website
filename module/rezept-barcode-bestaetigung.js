@@ -13,12 +13,26 @@
 let state = null;
 /** @type {(() => void) | null} */
 let teardown = null;
+/** @type {(() => void)[]} */
+let aufraeumer = [];
 const g = (/** @type {string} */ id) => document.getElementById(id);
 const critical = ['rzDg', 'rzIcd', 'rzIcd2', 'rzHm', 'rzHmPosition', 'rzAnzahl', 'rzAusstDate', 'rzHausbesuch'];
 
 export function entferneBarcodeBestaetigung() {
   teardown?.(); teardown = null; state = null;
+  const offen = aufraeumer; aufraeumer = []; for (const fn of offen) fn();
   if (typeof document !== 'undefined') g('rzBarcodeBestaetigungWrap')?.remove();
+}
+/** Läuft, sobald der Block verschwindet (andere Verordnung, geschlossene Maske). @param {() => void} fn */
+export function beiEntfernen(fn) { aufraeumer.push(fn); }
+/**
+ * Das Häkchen lösen, weil nachträglich ein Unterschied auftauchte. Die Angaben gelten nicht als korrigiert.
+ * Während des Speicherns bleibt alles stehen; der Stand war da schon bestätigt.
+ */
+export function nimmBestaetigungZurueck() {
+  const cb = /** @type {HTMLInputElement | null} */ (g('rzBarcodeBestaetigt'));
+  if (!state || !cb || cb.closest('[inert]')) return;
+  state.bestaetigt = false; cb.checked = false;
 }
 export function istBarcodeAktiv() { return !!state; }
 export function istLokalerRezepttextAktiv() { return state?.quelle === 'lokaltext'; }

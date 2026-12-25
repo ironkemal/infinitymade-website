@@ -59,6 +59,20 @@ export function fehlerHtml(text) {
 }
 
 /**
+ * Setzt die Fehlerzeile in einen Behälter und verdrahtet „Erneut laden".
+ *
+ * @param {HTMLElement | null | undefined} el
+ * @param {string} text
+ * @param {() => unknown} neuLaden
+ */
+export function zeigeFehler(el, text, neuLaden) {
+  if (!el) return;
+  el.innerHTML = fehlerHtml(text);
+  el.hidden = false;
+  el.querySelector?.('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => { neuLaden(); });
+}
+
+/**
  * Zählt Einträge je Gruppe, in der Reihenfolge des ersten Auftretens.
  *
  * @template T

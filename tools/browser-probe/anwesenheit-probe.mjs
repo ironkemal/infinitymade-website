@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -57,9 +58,9 @@ async function scenario(available, verify, width = 375, height = 667, zuordnung 
     if (path === '/attendance.html') return route.fulfill({ contentType: 'text/html', body: html });
     if (path === '/attendance.js') return route.fulfill({ contentType: 'text/javascript', body: source });
     if (path === '/dashboard.css') return route.fulfill({ contentType: 'text/css', body: css });
-    if (path === '/module/standort-zuordnung.js') return route.fulfill({ contentType: 'text/javascript', path: new URL('../..' + path, import.meta.url).pathname });
+    if (path === '/module/standort-zuordnung.js') return route.fulfill({ contentType: 'text/javascript', path: fileURLToPath(new URL('../..' + path, import.meta.url)) });
     if (path === '/fonts/system-fonts.css' || /^\/fonts\/(?:self_hosted_|praxura-sans-)[A-Za-z0-9_-]+\.woff2$/.test(path)) {
-      return route.fulfill({ path: new URL('../..' + path, import.meta.url).pathname });
+      return route.fulfill({ path: fileURLToPath(new URL('../..' + path, import.meta.url)) });
     }
     if (path === '/supabase-config.js') {
       return route.fulfill({ contentType: 'text/javascript', body: [

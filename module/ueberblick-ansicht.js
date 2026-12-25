@@ -35,12 +35,12 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261225lg';
+} from './ueberblick-listen.js?v=20261225m1';
 import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261214c1';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
-import { ladeOffenePosten } from './offene-posten.js?v=20261216b1';
+import { ladeOffenePosten } from './offene-posten.js?v=20261225mr1';
 import { on } from './signal.js?v=20260813';
 
 const escStandard = (s) =>
@@ -359,9 +359,9 @@ function renderMetricBar() {
   const aufg = gefilterteAufgaben();
   const eingangGesamt = (hatAnf ? state.anfragen.length : 0) + (hatWl ? state.warteliste.length : 0);
   const eingangTeile = [];
-  if (hatAnf) eingangTeile.push(`${state.anfragen.length} Anfragen`);
-  if (hatWl) eingangTeile.push(`${state.warteliste.length} Warteliste`);
-  const eingangSub = eingangTeile.length ? eingangTeile.join(' · ') : `${aufg.length} offene Aufgaben`;
+  if (hatAnf) eingangTeile.push(`${state.anfragen.length} ${state.anfragen.length === 1 ? 'Anfrage' : 'Anfragen'}`);
+  if (hatWl) eingangTeile.push(`${state.warteliste.length} auf der Warteliste`);
+  const eingangSub = eingangTeile.length ? eingangTeile.join(' · ') : aufg.length === 1 ? '1 offene Aufgabe' : `${aufg.length} offene Aufgaben`;
   const eingangWert = eingangTeile.length ? eingangGesamt : aufg.length;
   const eingangLabel = eingangTeile.length ? 'Eingänge' : 'Aufgaben';
 

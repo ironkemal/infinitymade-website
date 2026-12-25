@@ -45,14 +45,14 @@
  * einmal je Kalenderjahr, Behandlungsbeginn-Frist).
  */
 
-import { sitzungsplan } from './sitzungsplan.js?v=20261225k1e';
+import { sitzungsplan } from './sitzungsplan.js?v=20261225m1';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';
-import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261225e4a';
-import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20260919';
-import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261225lg';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225lg';
+import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261225m1';
+import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20261225bt3';
+import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261225m1';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261225m1';
 
 /** Klartext der Befundpositionen — dieselben Namen wie im Sitzungsplan. */
 const BEFUND_NAME = Object.freeze({
@@ -297,7 +297,7 @@ export async function bindePodoSerie(sb, { ownerId, vordId, anzahlEinheiten, cre
       + 'fehlgeschlagen. Bitte unter „Verordnungen" von Hand nachtragen.';
   } else if (ueberschuss > 0) {
     const wort = ueberschuss === 1 ? 'Termin liegt' : 'Termine liegen';
-    meldung = `${gebunden} Termine der Verordnung zugeordnet. ${ueberschuss} ${wort} über der verordneten Menge `
+    meldung = `${gebunden} ${gebunden === 1 ? 'Termin' : 'Termine'} der Verordnung zugeordnet. ${ueberschuss} ${wort} über der verordneten Menge `
       + 'und bleiben ohne Verordnung — Folgeverordnung nötig.';
   }
 

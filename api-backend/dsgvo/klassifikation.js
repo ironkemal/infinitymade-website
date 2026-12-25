@@ -387,10 +387,14 @@ export const TABELLEN = [
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'employee_id',
     mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'created_at', praxis: 'pflicht', bezeichnung: 'Ihnen zugeordnete Terminanfragen' },
-    anmerkung: 'Terminanfragen aus Online-Buchung',
+    anmerkung: 'Terminanfragen aus Online-Buchung; mit Beilage und Behandlung bleiben sie bei der Kontoloeschung gekuerzt im Sperrbestand (§ 630f BGB)',
     // legal-de 09.10.2026 / onprem O-182: nicht angenommene Anfragen nach 6 Monaten weg
     // (dsgvo/fristen.js). approved bleibt — der Termin steht in bookings.
-    loeschfrist: { monate: 6, feld: 'created_at', status: ['declined', 'cancelled', 'pending'] },
+    loeschfrist: {
+      monate: 6, feld: 'created_at', status: ['declined', 'cancelled', 'pending'],
+      // Beilage `<owner_id>/anfragen/<id>.<endung>` geht vor ihrer Zeile (Art. 5 Abs. 1 lit. e DSGVO, guvenlik S-99).
+      datei: { bucket: 'patient-documents', spalte: 'dokument_pfad', ordner: 'anfragen' },
+    },
   },
   {
     table: 'patients',
@@ -791,7 +795,7 @@ export const BUCKETS = [
       ['prescription_documents', 'storage_path'],
       ['patient_dokumente', 'storage_path'],
       ['praxis_formulare', 'storage_path'],
-      // Beilage zur Online-Terminanfrage. Die Zeilen löscht loeschen.js vor dem Storage, die Datei geht dann mit.
+      // Beilage zur Online-Terminanfrage: bleibt nur mit ihrer Zeile (loeschen.js Schritt 2b), sonst geht sie mit.
       ['booking_requests', 'dokument_pfad'],
     ],
   },

@@ -550,6 +550,7 @@
     "api-backend/db/tests/0082-concurrency-proof.mjs",
     "api-backend/db/urlaub-datum.integration.test.js",
     "api-backend/dsgvo/export-mitarbeiter.test.js",
+    "api-backend/dsgvo/blaettern.test.js",
     "api-backend/dsgvo/export.js",
     "api-backend/dsgvo/fristen.js",
     "api-backend/dsgvo/fristen.test.js",
@@ -759,7 +760,11 @@
     "tools/stripe-url-contract.test.js",
     "tools/tabellenkarte.mjs",
     "tools/test-browser-config.mjs",
-    "tools/vendor-lizenzen.mjs"
+    "tools/vendor-lizenzen.mjs",
+    "tools/hosting.test.js",
+    "hosting/erzeuge.mjs",
+    "hosting/vergleich.mjs",
+    "hosting/web-api.mjs"
   ],
   "exclude": [
     "node_modules",

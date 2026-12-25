@@ -4773,17 +4773,27 @@ textarea {
 /* ============================
    TOAST / SNACKBAR
    ============================ */
-.toast {
+/* Der Behälter steht fest, nicht die einzelne Meldung: sonst liegen zwei Meldungen genau übereinander. */
+#toastContainer {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   right: 24px;
+  z-index: 100002;   /* über jedem Dialog, auch #confirmModal: eine Fehlermeldung darf nie dahinter liegen */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
   background: var(--bg-card-solid);
   border: 1px solid var(--border);
   color: var(--text-main);
   font-size: 13px;
   padding: 12px 18px;
   border-radius: var(--radius-sm);
-  z-index: 9000;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -6169,8 +6179,6 @@ textarea {
 .doku-fenster .modal-body > label.doku-haken { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; color: var(--text-main); }
 .doku-fenster .modal-body > label.doku-datei { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text-main); cursor: pointer; }
 .doku-dateien li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
-/* „Notiz schreiben“ (module/akte-aktionen.js) führt zum alten Sammeltext; neben „+ Eintrag“ wäre das ein zweiter Weg. */
-#pdPanelNotes:has(> #pdDokuHost:not([hidden])) > .px-akte-aktionen { display: none; }
 .doku-datei input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .doku-datei:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 .doku-dateien { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--text-main); overflow-wrap: anywhere; }
@@ -6179,8 +6187,15 @@ textarea {
 .doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
 
-/* Patientenakte Podologie (module/akte-podo.js, S4 P3): Kopf-Knöpfe und eingezogene Reiter als Abschnitte. */
-#pdKopfAktionen:not([hidden]) { display: inline-flex; gap: 6px; }
+/* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */
+#pdKopfAktionen:not([hidden]) { display: inline-flex; }
+.pd-hinzu-wrap { position: relative; }
+.pd-hinzu { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.pd-hinzu-menue { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; display: flex; flex-direction: column; min-width: 260px; max-width: calc(100vw - 32px); max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.pd-hinzu-menue[hidden] { display: none; }
+.pd-hinzu-gruppe { margin-top: 4px; padding: 10px 10px 4px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+.pd-hinzu-eintrag { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.pd-hinzu-eintrag:hover, .pd-hinzu-eintrag:focus-visible { background: var(--bg-hover, var(--bg-main)); }
 .pd-abschnitt { border-bottom: 1px solid var(--border); }
 .pd-abschnitt > summary { cursor: pointer; padding: 10px 20px; font-size: 13px; font-weight: 600; color: var(--text-main); }
 /* „Verordnungen": Leer-Hinweis nur, solange die Übersicht keine Karten zeigt. */
@@ -7649,6 +7664,39 @@ textarea:focus-visible,
   white-space: nowrap;
   text-align: right;
 }
+/* Zu wenig Platz (Telefon, schmale Spalte in den Einstellungen): jeder Arzt wird ein Block,
+   damit Bearbeiten und Löschen ohne Wischen erreichbar sind. Maß ist die Liste, nicht das Fenster. */
+.arzt-register-wrap { container-type: inline-size; }
+@container (max-width: 860px) {
+  .arzt-register-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arzt-register-table,
+  .arzt-register-table tbody { display: block; width: 100%; min-width: 0; }
+  .arzt-register-table tbody tr.arzt-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .arzt-register-table tbody tr.arzt-zeile:last-child { border-bottom: 0; }
+  .arzt-register-table tbody tr.arzt-zeile > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .arzt-register-table tbody tr.arzt-zeile > td[data-feld] { flex: 1 1 100%; font-size: 13px; }
+  .arzt-register-table tbody tr.arzt-zeile > td[data-feld]::before { content: attr(data-feld) ": "; color: var(--text-muted); }
+  .arzt-register-table tbody tr.arzt-zeile > td.arzt-zeile-aktionen {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .arzt-register-table td.arzt-zeile-aktionen > button { flex: 0 1 180px; min-height: 44px; }
+}
 
 .arzt-detail-summe {
   margin: 0 0 14px;
@@ -8005,6 +8053,7 @@ textarea:focus-visible,
 }
 
 .srv-tabelle td {
+  hyphens: auto;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border-subtle, var(--border));
   color: var(--text-main);
@@ -8410,10 +8459,7 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
     justify-content: center;
   }
 
-  /* Akte-Kopf „+ Termin" / „+ Verordnung": vorher 21 px hoch. */
-  #pdKopfAktionen { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-  #pdKopfAktionen[hidden] { display: none; }
-  #pdKopfAktionen .btn-sm { min-height: 44px; padding: 0 14px; font-size: 13px; }
+  .pd-hinzu { min-height: 44px; }
   .pd-tab { min-height: 44px; }
 
   /* Termin-Aktionen: Ziele ≥44 px … */
@@ -9081,3 +9127,62 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .op-tabelle td:nth-child(5) { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
   .op-tabelle td:nth-child(5) button { min-height: 44px; }
 }
+
+/* Grund für den gesperrten Druckknopf (PR-06), nur solange er gesperrt ist */
+.inv-erst-speichern { display: none; }
+#invPrintBtn:disabled ~ .inv-erst-speichern { display: inline; }
+
+/* Fußbefund: das ganze Feld ankreuzen statt nur das 13-px-Kästchen. */
+.fbp-paar-feld { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 28px; cursor: pointer; }
+@media screen and (max-width: 1024px) {
+  .fbp-paar-feld { min-height: 44px; }
+  .anw-link { display: inline-flex; align-items: center; min-height: 44px; }
+  #panel-team details > summary { padding-block: 12px; }
+}
+
+/* Abrechnung: ein Menüeintrag, Reiter über den Bereichen, Übersicht „Wer zahlt?“ (module/abrechnung-reiter.js). Beide Designs. */
+.ar-leiste { display: flex; flex-wrap: wrap; gap: 4px; flex: none; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.ar-leiste[hidden] { display: none; }
+.main-area:has(> .panel.active > .ga) > .ar-leiste { margin: 0; padding: 12px 24px 8px; }
+.ar-reiter { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.ar-reiter:hover { background: var(--bg-hover, var(--bg-main)); color: var(--text-main); }
+.ar-reiter[aria-current] { background: var(--bg-hover, var(--bg-main)); color: var(--text-main); font-weight: 600; }
+#panel-abrechnung-start { max-width: 1120px; color: var(--text-main); }
+.ar-kopf h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.ar-kopf p { max-width: 68ch; margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+.ar-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; margin: 24px 0 20px; }
+.ar-karte { padding: 20px 24px 8px; background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 14px; }
+.ar-karte h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.ar-schritte { margin: 0; padding: 0; list-style: none; counter-reset: ar; }
+.ar-schritte li { display: flex; align-items: center; gap: 14px; padding: 14px 0; counter-increment: ar; }
+.ar-schritte li + li { border-top: 1px solid var(--border); }
+.ar-schritte li::before { content: counter(ar); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ar-text { flex: 1; min-width: 0; }
+.ar-text strong, .ar-nachschlagen strong { display: block; font-size: 14px; font-weight: 600; }
+.ar-text span, .ar-nachschlagen span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.ar-schritte .btn-ghost { flex: none; min-height: 40px; }
+.ar-unten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.ar-nachschlagen { min-height: 44px; padding: 14px 18px; text-align: left; background: transparent; border: 1px solid var(--border); border-radius: 12px; color: var(--text-main); font: inherit; cursor: pointer; }
+.ar-nachschlagen:hover { background: var(--bg-hover, var(--bg-main)); }
+@media (max-width: 640px) {
+  .main-area:has(> .panel.active > .ga) > .ar-leiste { padding: 8px 12px; }
+  .ar-reiter { padding: 0 10px; }
+  .ar-karte { padding: 16px 16px 4px; }
+  .ar-schritte li { flex-wrap: wrap; }
+  .ar-text { flex-basis: calc(100% - 42px); }
+  .ar-schritte .btn-ghost { margin-left: 42px; min-height: 44px; }
+}
+@media print { .ar-leiste { display: none; } }
+
+/* „Zurück zur Akte: Name“ nach „+ Hinzufügen“ (module/akte-rueckweg.js). Beide Designs. */
+.akte-rueckweg { flex: none; margin-bottom: 12px; }
+.akte-rueckweg[hidden], .akte-rueckweg:not([hidden]) ~ #panel-rechnungen #invEditorBackBtn { display: none; }
+.akte-rueckweg .btn-ghost { max-width: 100%; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main-area:has(> .panel.active > .ga) > .akte-rueckweg { margin: 0; padding: 12px 24px 0; }
+@media (max-width: 640px) { .main-area:has(> .panel.active > .ga) > .akte-rueckweg { padding: 8px 12px 0; } }
+@media print { .akte-rueckweg { display: none; } }
+
+/* Rechnungsliste: Spalte „Verordnung“ entfällt, wenn keine Rechnung eine hat (module/rechnung-ansicht.js). */
+.data-table.inv-ohne-vo :is(th, td):nth-child(6) { display: none; }
+.inv-titel { margin: 0; padding: 14px 16px 10px; font-size: 15px; }
+#invListBody .inv-view-btn + .inv-pay-btn { margin-left: 8px; }

@@ -350,11 +350,13 @@ export async function frageZahlungsstatus(invoiceId, {
 
   let rx = null;
   if (prescriptionId) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('prescriptions')
       .select('id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit, zuzahlung_kassiert_am, zuzahlung_zahlart')
       .eq('id', prescriptionId)
       .maybeSingle();
+    // Ohne Verordnung ist nicht zu sehen, ob eine Zuzahlung offen ist: „bezahlt“ entstünde ohne Kassenbeleg.
+    if (error) { toast('Die Verordnung konnte nicht geladen werden. Die Rechnung bleibt offen, bitte erneut versuchen.', 'error'); return; }
     rx = data || null;
   }
 

@@ -26,12 +26,12 @@
 import { ladePodoTermine, loeseTermin, podoBelegung, ladeVerordnungsBehandlungen } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225lg';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
+import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225lg';
+import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
 

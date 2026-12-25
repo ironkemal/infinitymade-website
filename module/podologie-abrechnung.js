@@ -63,18 +63,18 @@
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
-import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261225lg';
-import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225lg';
+import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261225m1';
+import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
-import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261225k1e';
+import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261225m1';
 import { leiteBehandlungsbeginnAb } from './behandlungsbeginn.js?v=20261222h1';
 import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js?v=20261209i1';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 // Storno statt Löschen (Entscheidung K3, § 630f Abs. 1 S. 2 BGB) — siehe dort.
-import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261225lg';
+import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261225m1';
 import { renderEmpfangsnachweisHost, mountEmpfangsnachweise } from './podo-empfangsnachweis.js?v=20261003m19';
 // 78030/78040: Regel und Begruendung liegen in eingangsbefundung-regel.js,
 // dort neben ihrem Test — diese Datei laesst sich in node nicht importieren.
@@ -95,7 +95,7 @@ import { podAbrechnetZaehler } from './podo-abrechnet-zaehler.js?v=20260920u';
 // Vorbelegung im Tagesbehandlungs-Formular. Zweite Kopie der rohen Positions-
 // Ermittlung wird NICHT geschrieben — die von `verordnung-pruefung.js`
 // wiederverwendet, dort für `heilmittelPosition` bereits export-fähig gemacht.
-import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261225k1e';
+import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261225m1';
 import { tagesVorbelegungGrund, verordnetZeile } from './podo-vorbelegung-grund.js?v=20261001i';
 import { bestehenderBehandlungstag, zweiterBehandlungstagFrage, abrechenbareBehandlungstage } from './podo-behandlungstag-regel.js?v=20261003a';
 import { dokumentationsLage } from './podo-dokumentations-sperre.js?v=20261010a';
@@ -113,16 +113,19 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261225lg';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261225e4a';
-import { rozetHtml } from './anamnese-rozet.js?v=20261225e4a';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261225m1';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261225m1';
+import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
-import { konsistenzHinweis } from './anamnese-formulare.js?v=20261225e4a';
-import { mountFussbefund } from './fussbefund.js?v=20261225e4a';
+import { konsistenzHinweis } from './anamnese-formulare.js?v=20261225m1';
+import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261225bt4';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261225m1';
 import { on } from './signal.js?v=20260813';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261225lg';
+import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261225m1';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */
@@ -260,7 +263,10 @@ async function podPatientBehandlungen(vord) {
     .eq('therapie_bereich', 'podo');
   // P5: Alt-Verordnungen ohne patient_id nicht über patient_name in der GET-URL filtern.
   q = vord.lead_id ? q.eq('patient_id', vord.lead_id) : q.is('patient_id', null);
-  const { data: rawVords } = await q;
+  // Ein Ladefehler darf die Einmaligkeitssperren nicht öffnen: ohne Vorgeschichte sähe
+  // jeder Patient wie ein neuer aus. Darum werfen statt `[]` liefern.
+  const { data: rawVords, error: vordFehler } = await q;
+  if (vordFehler) throw vordFehler;
   const allVords = vord.lead_id
     ? (rawVords || [])
     : (rawVords || []).filter((r) => r.patient_name === vord.patient_name);
@@ -270,12 +276,14 @@ async function podPatientBehandlungen(vord) {
   // Eine Abfrage für alle Sperren — hpnr_codes wird von den Regeln
   // ausgewertet, nicht per `.contains()` gefiltert, sonst braeuchte jede
   // Regel ihre eigene Rundreise.
-  const { data: behs } = await ctx.supabase
+  const { data: behs, error: behFehler } = await ctx.supabase
     .from('podologie_behandlungen').select('verordnung_id, behandlungsdatum, hpnr_codes')
     .eq('owner_id', ctx.getOwnerId())
     .is('storniert_am', null)          // stornierte Behandlungen zaehlen nicht (Migration 0026)
     .in('verordnung_id', allVords.map(v => v.id))
     .order('behandlungsdatum', { ascending: true });
+
+  if (behFehler) throw behFehler;
 
   const nagelJeVord = new Map(allVords.map(v => [v.id, v.nagel || null]));
   // Vorgeschichte aus dem Altsystem (Migration 0086) als Pseudo-Behandlungen — nur Lesen,
@@ -320,7 +328,7 @@ async function podBehandlungenDerVerordnung(vordId) {
     .order('behandlungsdatum', { ascending: true });
   // Ein Fehler hier darf den Bildschirm nicht kosten: die Liste ist eine
   // Zugabe, das Erfassen ist die Aufgabe.
-  if (error) { console.warn('[podologie-abrechnung] Behandlungen laden:', error.message); return []; }
+  if (error) { console.warn('[podologie-abrechnung] Behandlungen laden:', error.message); return Object.assign([], { ladefehler: true }); }
   return data || [];
 }
 
@@ -458,6 +466,8 @@ function podVordBehandlungsposition(vord) {
 // (s. dort), damit ein späteres Neuladen (Speichern, Toggle) nicht am alten
 // Termin-Datum kleben bleibt. Eine neue Verordnungsauswahl per Klick löscht
 // es ebenfalls sofort (Klick-Handler unten).
+/** Vorwahl des Formulars, das gerade zu sehen ist. @type {any} */
+let gezeigteVorwahl = {};
 let _podState = { nachgeladen: new Map(), selectedVordId: null, verordnungen: [], verordnungenAbgerechnet: [], zeigeAbgerechnet: false, vorwahlDatum: null, fahrtBookingId: null, folgeOffen: null };
 
 function findVord(id) {
@@ -476,7 +486,7 @@ const POD_ANLASS_DEFAULT = 'Podologische Komplexbehandlung';
 // Ende von loadPodologieBilling(), nach Kassenliste/Heilmittel/Katalogen: warf
 // etwas dazwischen, waren die Knöpfe sichtbar aber tot ("Status lässt sich nicht
 // klicken"). Am document ist er unabhängig davon, wie weit das Rendern kommt.
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   if (e.target.closest?.('#podFahrtBeendenBtn')) return fahrtBeendenKlick(e);   // S3.13
   if (!e.target.closest?.('#podVordList')) return;
   const toggleBtn = e.target.closest('.pod-abgerechnet-toggle');
@@ -501,7 +511,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   const row = e.target.closest('[data-vord-id]');
-  if (!row) return;
+  if (!row || !await bereichVerlassenErlaubt('podologie-billing', ctx.showConfirmModal) || !await fussbefundVerlassenErlaubt()) return;
   _podState.selectedVordId = row.dataset.vordId === _podState.selectedVordId ? null : row.dataset.vordId;
   // Manuelle Auswahl beendet die Termin-Vorwahl (falls eine offen war) —
   // sonst würde ein späterer Klick auf eine ANDERE Verordnung fälschlich
@@ -556,7 +566,12 @@ async function loadPodologieBilling() {
     .or(PODO_ARBEITSLISTE_OR)
     .order('created_at', { ascending: false });
 
-  if (error) { el.innerHTML = `<p style="color:var(--danger)">Fehler: ${ctx.escapeHtml(error.message)}</p>`; return; }
+  if (error) {
+    console.error('[podologie-billing] laden', error);
+    el.innerHTML = fehlerHtml('Die Behandlungen konnten nicht geladen werden. Bitte Verbindung prüfen.');
+    el.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => loadPodologieBilling());
+    return;
+  }
 
   const { data: rohZeilenAbg, error: errorAbg } = await ctx.supabase
     .from(TOPF)
@@ -649,7 +664,7 @@ async function loadPodologieBilling() {
         </div>
       </div>
       <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
-        ${v.behandlungseinheiten ? `${v.behandlungseinheiten} Einheiten` : ''}
+        ${v.behandlungseinheiten ? `${v.behandlungseinheiten} ${Number(v.behandlungseinheiten) === 1 ? 'Einheit' : 'Einheiten'}` : ''}
         ${v.therapiefrequenz ? ' · ' + ctx.escapeHtml(v.therapiefrequenz) : ''}
         ${v.dringend ? ' · <strong style="color:#ef4444;">Dringend</strong>' : ''}
         ${v.hausbesuch ? ' · Hausbesuch' : ''}
@@ -711,7 +726,7 @@ async function loadPodologieBilling() {
   // beim ersten Termin von Hand umstellen, und wer das vergass, verlor die
   // Eingangsbefundung; wer sie zu spät nachtrug, bekam eine Absetzung.
   const eingangsLage = (selectedVord && !isUI)
-    ? await podEingangsbefundungLage(selectedVord, behDatumStr)
+    ? await podEingangsbefundungLage(selectedVord, behDatumStr).catch(() => ({ erlaubt: false }))   // gesperrt wird beim Speichern
     : { erlaubt: false };
 
   // Was am Telefon fuer diesen Tag gebucht wurde (Ops 235) — nur Vorbelegung.
@@ -723,6 +738,7 @@ async function loadPodologieBilling() {
   const rezeptPosition = selectedVord ? podVordBehandlungsposition(selectedVord) : '';
 
   // Was an DIESER Verordnung bereits dokumentiert ist.
+  /** @type {any[] & {ladefehler?: boolean}} */
   const dokumentiert = selectedVord ? await podBehandlungenDerVerordnung(selectedVord.id) : [];
 
   const istAbgerechnet = !!selectedVord && _podState.verordnungenAbgerechnet.some(v => v.id === selectedVord.id);
@@ -764,7 +780,9 @@ async function loadPodologieBilling() {
             Bereits dokumentiert${dokumentiert.length ? ` (${dokumentiert.filter(b => !b.storniert_am).length}${dokumentiert.some(b => b.storniert_am) ? ` + ${dokumentiert.filter(b => b.storniert_am).length} storniert` : ''})` : ''}
           </div>
           ${dokumentiert.length === 0
-            ? `<div style="font-size:12px;color:var(--text-muted);">Für diese Verordnung ist noch keine Behandlung erfasst.</div>`
+            ? (dokumentiert.ladefehler
+              ? '<div role="alert" style="font-size:12px;color:var(--danger);">Die bisherigen Behandlungen konnten nicht geladen werden. Bitte die Seite neu laden, bevor Sie eine weitere erfassen.</div>'
+              : '<div style="font-size:12px;color:var(--text-muted);">Für diese Verordnung ist noch keine Behandlung erfasst.</div>')
             : dokumentiert.map(b => {
                 const codes = (Array.isArray(b.hpnr_codes) ? b.hpnr_codes : []).filter(Boolean);
                 // Ein Datum in der Zukunft kann aus der Zeit vor dem 19.09.2026
@@ -816,7 +834,7 @@ async function loadPodologieBilling() {
   const diabetesNotiz = konsistenzHinweis({ dgWurzel: diagRoot, row: anamneseRow });
   let behandlungFormHtml = '';
   if (!selectedVord) {
-    behandlungFormHtml = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">← Wählen Sie eine Verordnung aus der Liste.</div>`;
+    behandlungFormHtml = `<div style="color:var(--text-muted);font-size:13px;padding:12px 0;">Wählen Sie eine Verordnung aus der Liste „Aktive Verordnungen“.</div>`;
   } else if (dokuLage.stufe === 'sperre') {
     // Kein Formular — aber die Liste bleibt: Stornieren und Empfangsnachweise
     // vorhandener Behandlungen müssen weiter gehen.
@@ -969,6 +987,14 @@ async function loadPodologieBilling() {
 
   mountEmpfangsnachweise(el, dokumentiert, ctx);
 
+  // Begonnene Tagesbehandlung: jede eigene Eingabe markiert das Formular; ein Neuzeichnen (auch nach dem
+  // Speichern) liefert ein frisches Element ohne Marke. Der eingebettete Fußbefund bewacht sich selbst.
+  gezeigteVorwahl = { selectedVordId: _podState.selectedVordId, fahrtBookingId: _podState.fahrtBookingId };
+  const behPanel = document.getElementById('podBehPanel');
+  behPanel?.addEventListener('input', (e) => {
+    if (e.isTrusted && !e.target.closest('#podFussbefundHost')) behPanel.dataset.begonnen = '1';
+  });
+
   // ---- Event Listeners ----
 
   // Die Verdrahtung des Verordnungsformulars stand bis zum 06.09.2026 hier
@@ -1050,7 +1076,10 @@ async function loadPodologieBilling() {
     montiereVorgeschichte({ sb: ctx.supabase, ownerId: ctx.getOwnerId(), leadId: vgVord?.lead_id, nagel: vgVord?.nagel, immer: istAltsystemVerordnung(vgVord), wrap: document.getElementById('podVgWrap') }).catch(() => {}); }
 
   verdrahteTextbausteine();   // Phase F: Knopf „Textbaustein“ an der Behandlungsnotiz
+  verdrahteNotizDiktat('podBehNotizen', () => String(_podState.selectedVordId || ''));
   document.getElementById('podSaveBehBtn')?.addEventListener('click', async () => {
+    // Der eingebettete Fußbefund speichert getrennt; das Neuzeichnen nach dem Speichern verwürfe ihn sonst still.
+    if (!await fussbefundVerlassenErlaubt()) return;
     const datum   = document.getElementById('podBehDatum').value;
     const checks  = [...document.querySelectorAll('.pod-hpnr-cb:checked')].map(cb => cb.value);
     // Der Nagel der Verordnung hat Vorrang vor dem Freitextfeld; das Feld
@@ -1141,6 +1170,15 @@ async function loadPodologieBilling() {
     // 84 Tagen seit der letzten Behandlung gehört der Tag auf eine neue VO — module/podo-unterbrechung.js.
     { const pause = pauseLage(await podBehandlungenDerVerordnung(_podState.selectedVordId), datum);
       if (pause.ungueltig) { errEl.textContent = pauseMeldung(pause); errEl.style.display = 'block'; return; } }
+
+    // Die drei Sperren unten brauchen die Vorgeschichte. Lädt sie nicht, wird nicht gespeichert.
+    if (checks.some(c => c === POD_EINGANGSBEFUNDUNG || c === POD_ERSTBEFUNDUNG_GROSS || POD_ERSTBEFUNDUNGEN.includes(c))) {
+      try { await podPatientBehandlungen(vord); } catch (e) {
+        console.error('[podologie-abrechnung] Vorgeschichte laden', e);
+        errEl.textContent = 'Frühere Behandlungen konnten nicht geladen werden. Es wurde nichts gespeichert. Bitte noch einmal speichern.';
+        errEl.style.display = 'block'; return;
+      }
+    }
 
     // 78040 gehört einmalig VOR die erste podologische Leistung des Patienten —
     // begründet in podEingangsbefundungLage(). Zwei getrennte Sperren, damit die
@@ -1444,6 +1482,12 @@ async function fahrtBeendenKlick(e) {
 /** Einstieg aus dem Router (`switchPanel('podologie-billing')`). */
 export async function mountPodologieAbrechnung(deps) {
   ctx = deps;
+  schuetzeBereich('podologie-billing', {
+    geaendert: () => document.getElementById('podBehPanel')?.dataset.begonnen === '1',
+    was: 'Die begonnene Tagesbehandlung',
+    // Ein Sprung hat die Vorwahl schon umgestellt: ohne Rücksetzen speicherte das offene Formular auf die falsche Verordnung.
+    geblieben: () => { Object.assign(_podState, gezeigteVorwahl, { vorwahlDatum: null }); },
+  });
   return loadPodologieBilling();
 }
 

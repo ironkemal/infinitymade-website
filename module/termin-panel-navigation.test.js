@@ -13,12 +13,13 @@ function harness({ denied = false } = {}) {
   const modal = { hidden: false, style: { display: 'flex' } };
   const padding = new Set(['padding-right']);
   const cleared = [];
-  const context = vm.createContext({
+  const context = vm.createContext({ fussbefundVerlassenErlaubt: async () => true, bereichVerlassenErlaubt: async () => true, showConfirmModal: async () => true,
     currentProfile: { role: denied ? 'employee' : 'owner' },
     SIDEBAR_TO_MODULE: { team: 'team' }, hasModuleAccess: () => !denied,
     showToast() {}, getSidebarItems: () => [], moveBooking: null,
     notizenController: { invalidate() {} }, panelVerlauf: { merkePanel() {} }, activePanel: 'calendar', bkActionTimer: 123,
     document: {
+      documentElement: { dataset: {} },
       querySelectorAll: () => [],
       getElementById: id => id === 'bkActionModal' ? modal : id === 'mainArea' ? { style: { removeProperty: name => padding.delete(name) } } : { classList: { add() {} } },
     },

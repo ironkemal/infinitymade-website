@@ -1,5 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225lg';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225m1';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -71,7 +73,7 @@ import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=202
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261225lg';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261225m1';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -84,14 +86,14 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225k1e';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225k1e';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225m1';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225m1';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261224ph3';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261225lg';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
 
@@ -762,7 +764,9 @@ export async function zeigeVerordnungsUebersicht(el, deps = {}) {
   // spätere Anzeige nicht überschreiben. Der Zähler ist modulweit, weil es
   // genau EINEN Behälter in der Akte gibt.
   const meins = ++_laufendeAbfrage;
-  const liste = await ladeAktiveVerordnungen(deps.sb, { ownerId: deps.ownerId, leadId: deps.leadId });
+  const melder = mitFehlerMelder(deps.sb || {});
+  const liste = await ladeAktiveVerordnungen(deps.sb && melder.client, { ownerId: deps.ownerId, leadId: deps.leadId });
   if (meins !== _laufendeAbfrage) return;
+  if (melder.fehler()) { zeigeFehler(el, 'Verordnungen konnten nicht geladen werden.', () => zeigeVerordnungsUebersicht(el, deps)); return; }
   rendereVerordnungsUebersicht(el, liste, deps);
 }

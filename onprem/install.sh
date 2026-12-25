@@ -668,7 +668,7 @@ if [ "$NEU_BESTAETIGT" -eq 1 ]; then
   # ein gelöschtes kimlik-Volume erzeugt jedes Mal einen Support-Fall (kod-rebind).
   # Daher nur Container stoppen (--remove-orphans) und gezielt NUR db-config,
   # caddy_config (caddy_data nur ohne Namensdienst, s. u.) löschen. kimlik + acmedns bleiben.
-  docker compose down --remove-orphans >/dev/null 2>&1 || true
+  docker compose --profile diktat down --remove-orphans >/dev/null 2>&1 || true
   # Projektname = oberste `name:`-Zeile der Compose-Datei (nur Spalte 0 — das
   # eingerückte `name:` unter networks ist der Netzname, nicht das Projekt).
   PROJEKT_NAME="${COMPOSE_PROJECT_NAME:-}"

@@ -11,7 +11,7 @@
 // aenderung geht der Grund als erste Zeile in `notizen` (max. 500 Zeichen, die
 // Praxis sieht sie im Anfragen-Detail). Reine Funktionen, kein DOM.
 
-import { kostentraegerTyp } from './leistungen-liste.js?v=20260903';
+import { kostentraegerTyp } from './leistungen-liste.js?v=20261225bt2';
 
 export const ANLIEGEN = [
   { key: 'erstgespraech', titel: 'Erstgespräch', hinweis: 'Erstes Kennenlernen, Beratung oder Befundaufnahme', zahlung: ['gkv', 'pkv', 'selbstzahler', 'bg'] },

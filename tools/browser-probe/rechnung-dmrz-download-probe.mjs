@@ -9,6 +9,10 @@ const uhr = '2026-11-18T09:15:00.000Z';
 const apiAntworten = {
   ...API_ANTWORTEN,
   '/api/ausfall-melden/offen': { eintraege: [] },
+  // Hintergrund-Lesezugriffe der App (KI-Zustand, Tarif, Anwesenheit), hier ohne Bedeutung.
+  '/api/ai/_healthstate': { enabled: false },
+  '/api/entitlements': {},
+  '/api/attendance/today': {},
   '/api/kiosk/pin/status': { pinSet: true, lockedUntil: null },
   '/api/ai/_config': { enabled: false, provider: null, configured: false, kiEnabled: false },
   '/api/mailversand': {
@@ -126,13 +130,9 @@ try {
   page.on('download', download => downloads.push(download));
   await page.clock.setFixedTime(new Date(uhr));
   await page.goto(`${server.basis}/dashboard.html?design=alt`);
-  const abrechnung = page.locator('#sidebarNav [data-group-id="abrechnung"]');
-  const rechnungen = abrechnung.locator('[data-panel="rechnungen"]');
-  await rechnungen.waitFor({ state: 'attached' });
-  if (!await rechnungen.isVisible()) {
-    await abrechnung.locator('.nav-group-header').click();
-  }
-  await rechnungen.click();
+  // Ein Menüeintrag „Abrechnung“, Rechnungen ist ein Reiter darin (module/abrechnung-reiter.js).
+  await page.locator('#sidebarNav [data-panel="abrechnung-start"]').click();
+  await page.locator('#abrechnungReiter [data-reiter="rechnungen"]').click();
   await page.locator('#invListBody tr').filter({ hasText: 'SYN-GKV' }).waitFor();
 
   const exportKnopf = page.getByRole('button', { name: 'DMRZ XML', exact: true });
@@ -244,7 +244,7 @@ try {
     felder: {
       'Leistungserbringer > Name': 'Musterpraxis Müller & Partner', 'Leistungserbringer > IK': '999999901',
       'Versicherter > Name': 'Erika Müller & Sohn', 'Versicherter > Geburtsdatum': '1951-03-14',
-      'Versicherter > Versichertennummer': 'X000000000', 'Versicherter > Krankenkasse': 'AOK Synthetisch',
+      'Versicherter > Versichertennummer': 'M123456785', 'Versicherter > Krankenkasse': 'AOK Synthetisch',
       'Arzt > Name': 'Dr. med. Erfunden', 'Arzt > LANR': '999999900', 'Arzt > BSNR': '999999900',
       'Verordnung > Ausstellungsdatum': '2026-10-12', 'Verordnung > ICD10': 'M54.5',
       'Verordnung > Diagnosegruppe': 'WS', 'Verordnung > Heilmittel': 'Krankengymnastik',
