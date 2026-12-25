@@ -117,6 +117,13 @@ Harita bir fonksiyonun *ne* olduğunu tutar, *niye* yazıldığını/değiştiri
 Builder/oturumlar yazdıktan sonra bildirir (CLAUDE.md → "sor **ve** bildir"); kısa kayıt buraya.
 En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 
+### 25.12.2026 · Zahlungsziel und Mahnung für Privatrechnungen (`1d21f410`)
+- `api-backend/billing/mahnwesen/rechnung-forderung.js`: `mahnHindernis` (darf diese Rechnung gemahnt werden, sonst der Grund), `gezahltJeRechnung`, `rechnungsRest`, `istMinderjaehrig`.
+  - Niye: eine Regel für Liste und Anlegen, sonst mahnt der Server etwas anderes, als die Liste zeigt.
+  - Nerede: `api-backend/billing/api/mahnwesen.routes.js` (`faelligeRechnungen`, `POST /create`).
+- `api-backend/lib/rechnung-pdf.js` `zahlungszielSatz`: Zahlungsziel im Mail-PDF. Gegenstück im Ausdruck: `module/rechnung-ansicht.js`; Wortlaut immer in beiden ändern.
+- DB: `invoice_zahlungsziel()` setzt `invoices.faellig_am` (Migration 0194). Browser und Server schreiben das Feld nie.
+
 ### 25.12.2026 · Ein Eintrag „Abrechnung“, „+ Hinzufügen“ in der Akte, „Zurück zur Akte“ (Commits 47df727d, e3764d95, 363057a6, 54b59c88)
 
 - Neu `module/abrechnung-reiter.js`: `planeAbrechnung`, `wege` (ikisi saf, testli), `buendleAbrechnung`. Niye: para bölümleri menüde dağınıktı; tek "Abrechnung" girişi, sekmeler ve "Wer zahlt die Behandlung?" sayfası. Sekmeler yalnız `renderSidebar`'ın görünür saydığı öğelerden gelir; sabit liste konmaz, çünkü `switchPanel` rol ve planı denetlemez. İlk kullanım: `dashboard.js` → `renderSidebar`.

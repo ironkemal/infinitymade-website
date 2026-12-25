@@ -2504,3 +2504,8 @@ Negative Schrittweite als mögliche Endlosschleife im Quellcode bestätigt; Rout
 - [x] Termin: Abwesenheit → Hinweis mit „Trotzdem eintragen“; verschieben 10:00 → 11:00; absagen mit Grund, Tag danach leer. Während des Server-Neustarts nach einem Deploy: „Keine Verbindung zum Server“, Maske bleibt offen, zweiter Versuch speichert.
 - [x] Fußbefund: ungespeichert → „Eingaben verwerfen?“; nach „Befund gespeichert ✓“ keine Frage.
 - [ ] Nicht geprüft: Rechnung, Mail, Fax, §302 live (absichtlich) · Testkonto Physio (Anmeldung) · echtes Tablet, Handy, Safari.
+
+**Zahlungsziel Privatrechnung, 25.12.2026 (`1d21f410`, `-s=praxura-qa`)**
+- [x] Neue Selbstzahlerrechnung über 1,00 € → Abschließen → INV-2026-0006, „Zahlbar ohne Abzug bis zum 08.01.2027“, DB gleich; Entwurf ohne Datum.
+- [x] Mahnwesen: nicht gelistet; `POST /mahnwesen/create` vor Ablauf → 409, nichts geschrieben. Offene Posten: gelistet. 390 px: 0 px Überlauf.
+- [ ] Ab 09.01.2027: INV-2026-0006 steht im Mahnwesen, „Überfällig seit 09.01.2027“; Zahlungserinnerung drucken. Rechnung bis dahin nicht bezahlen oder stornieren.
