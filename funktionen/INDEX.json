@@ -1,5 +1,5 @@
 {
- "erzeugt": "2026-12-25",
+ "erzeugt": "2026-12-26",
  "dateien": 1002,
  "funktionen": 8481,
  "module": [
@@ -518984,8 +518984,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/mobil-ansicht-probe.mjs",
-   "start": 83,
-   "end": 100,
+   "start": 91,
+   "end": 108,
    "lines": 18,
    "spiegelHinweis": null,
    "tables": [],
@@ -574261,7 +574261,7 @@
    "orte": [
     "module/datum.js:38",
     "module/kalender-woche.js:60",
-    "tools/browser-probe/mobil-ansicht-probe.mjs:83"
+    "tools/browser-probe/mobil-ansicht-probe.mjs:91"
    ],
    "aynalar": []
   },

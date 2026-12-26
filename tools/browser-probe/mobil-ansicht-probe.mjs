@@ -46,6 +46,14 @@ const TEILE = [
       await p.locator('#sidebarNav [data-panel="verordnungen"]').click(); await ruhe(p, 400);
       assert.equal(await aktiv(p), 'panel-verordnungen');
       assert.equal(await p.locator('.px-mobil-seite').textContent(), 'Verordnungen');
+      // 26.12.: Leeres Symbol wuchs auf Bildschirmbreite; das ganze Fenster ließ sich samt Leiste schieben.
+      assert.deepEqual(await p.evaluate(() => {
+        const probe = document.createElement('div'); probe.className = 'hw-leer'; probe.innerHTML = '<svg viewBox="0 0 24 24"></svg>';
+        document.querySelector('.panel.active').append(probe); const symbol = probe.firstElementChild.getBoundingClientRect().width; probe.remove();
+        const hoch = document.createElement('div'); hoch.style.height = '3000px'; document.body.append(hoch);
+        window.scrollTo(0, 200); document.body.scrollTop = 200; const weg = [scrollY, document.querySelector('.topbar').getBoundingClientRect().top]; window.scrollTo(0, 0); document.body.scrollTop = 0; hoch.remove();
+        return [symbol, ...weg];
+      }), [32, 0, 0], `${name}: Symbol klein, Rahmen steht fest`);
       await p.locator('#pxGlobalBackBtn').click(); await ruhe(p, 400);
       assert.equal(await aktiv(p), 'panel-overview', `${name}: Pfeil im Kopf führt zurück`);
       await fertig(n, name);
