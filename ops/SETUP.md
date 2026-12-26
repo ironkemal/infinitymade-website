@@ -35,6 +35,8 @@ dashboard'un çalışması için gerekli **değildir.** İlk toplantı notu işl
 
 ## 3. Vercel (yeni proje)
 
+> **26.12.2026'dan beri geçersiz:** ops.infinitymade.de kendi sunucumuzda (kobi, `hosting/`), push ile kendiliğinden yenilenir. Vercel projesi yalnız geri dönüş yolu.
+
 1. Vercel → **Add New → Project** → aynı GitHub reposunu seç
 2. **Root Directory: `ops`** ← en önemli ayar. Bunu yaparsan mevcut praxura projesi
    hiç etkilenmez, iki proje aynı repodan bağımsız deploy olur.
