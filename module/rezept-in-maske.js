@@ -37,7 +37,7 @@ import {
 } from './verordnung-aus-ocr.js?v=20260930c';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { starteAbgleich } from './rezept-abgleich.js?v=20261225m1';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226l1';
 
 const g = (id) => document.getElementById(id);
 
@@ -153,6 +153,17 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   }
 
   return befund;
+}
+
+/**
+ * Nur das Foto übernehmen: Die Angaben waren nicht lesbar, der Mensch tippt sie ab und das Blatt kommt trotzdem in die Akte.
+ * Die Maske muss schon offen sein (sie verwirft beim Öffnen den vorherigen Beleg).
+ * @param {{ dataUri: string, beleg: import('./rezept-beleg.js').Beleg | null }} o
+ */
+export function uebernehmeNurScan({ dataUri, beleg }) {
+  merkeBeleg(beleg);
+  zeigeScanBeleg(dataUri, null);
+  zeichneAblage(beleg);
 }
 
 // ─── Der Beleg: das Foto neben den Feldern ──────────────────────────────────

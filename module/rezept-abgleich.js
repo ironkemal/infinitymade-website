@@ -17,7 +17,7 @@
 import { normalizeIcd, normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 // @ts-ignore TS2307
-import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261226l1';
 
 /**
  * @typedef {'gleich' | 'anders' | 'nachtrag' | 'ansehen' | 'unlesbar'} Stand
@@ -158,7 +158,7 @@ function ueberschrift() {
 /** Text auf dem Scan lesen. @param {Blob} blob @param {AbortSignal} signal @returns {Promise<any>} */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261225m1');
+  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261226l1');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

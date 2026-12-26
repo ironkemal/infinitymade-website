@@ -95,6 +95,7 @@ const TERMINE = [ // [patient, leistung, start, ende, status, mitarbeiter?]
   [0, 0, '08:00', '08:45', 'completed'], [1, 1, '09:00', '09:30', 'completed'], [2, 2, '09:45', '10:10', 'confirmed'],
   [3, 0, '10:30', '11:15', 'confirmed'], [4, 3, '13:00', '13:45', 'confirmed'], [5, 1, '14:00', '14:30', 'cancelled'],
   [6, 0, '15:00', '15:45', 'confirmed'], [7, 2, '11:00', '11:25', 'confirmed', MITARB], [1, 0, '13:30', '14:15', 'confirmed', MITARB],
+  [0, 1, '11:00', '11:25', 'cancelled', MITARB], // Platz ist schon neu vergeben (Zeile darüber)
 ];
 const bookingRow = ([p, s, von, bis, status, mitarb], i, tag = TAG) => ({
   // V9.04: user_id = Behandlerin wie in der DB (no_overlapping_bookings gilt je user_id); vorher lagen Mitarbeiterinnen-Termine in der Inhaberspalte und überdeckten sich.

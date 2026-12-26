@@ -503,3 +503,10 @@
   [data-design="neu"] .hw-fehler:not(.ga *) svg { flex: none; width: 18px; height: 18px; color: var(--danger); }
   [data-design="neu"] .hw-fehler:not(.ga *) button { min-height: 44px; }
 }
+/* Leerzustand (liste-werkzeug.js): ohne diese Regeln wuchs das Symbol auf Bildschirmbreite. */
+@media screen {
+  [data-design="neu"] .hw-leer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px 24px; text-align: center; font-size: 15px; line-height: 22px; color: var(--text-muted); }
+  [data-design="neu"] .hw-leer > svg { flex: none; width: 32px; height: 32px; }
+  [data-design="neu"] .hw-leer > p { margin: 0; }
+  [data-design="neu"] .hw-leer > button { min-height: 44px; margin-top: 4px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-card-solid); }
+}

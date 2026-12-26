@@ -73,7 +73,7 @@ for (const fall of [
 ]) test(`Inhaber zeigt keinen erfundenen vollen Saldo: ${JSON.stringify(fall)}`, async () => {
   const { kpi } = await laden(fall);
   assert.equal(kpi.innerHTML, '');
-  assert.match(kpi.textContent, /nicht verfügbar|keine Anstellungsdaten/);
+  assert.match(kpi.textContent, /nicht verfügbar|noch nicht hinterlegt/);
 });
 
 for (const basis of [{ fehler: true }, { vorhanden: false }]) test('Abwesenheiten bleiben ohne Saldobasis sichtbar und löschbar', async () => {

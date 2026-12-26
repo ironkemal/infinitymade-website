@@ -8,6 +8,7 @@
  */
 
 const HAKEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const PFEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>';
 const KREUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 /** Ab dieser Strecke (px) oder Geschwindigkeit (px/ms) gilt Ziehen nach unten als Schließen. */
 const ZIEH_WEG = 96, ZIEH_TEMPO = 0.6;
@@ -32,8 +33,15 @@ export function schliesseBlatt() {
 
 /**
  * Baut eine Zeile: Symbol, Text, optional zweite Zeile, optional Haken/Schalter rechts.
- * @param {{ text: string, zusatz?: string, symbol?: string, gewaehlt?: boolean, schalter?: boolean, art?: 'gefahr', bleibt?: boolean, tun?: () => unknown }} o
+ * @param {{ text: string, zusatz?: string, symbol?: string, gewaehlt?: boolean, schalter?: boolean, wert?: string, weiter?: boolean, art?: 'gefahr', bleibt?: boolean, tun?: () => unknown }} o
+ *   `weiter`: Pfeil rechts, die Zeile führt auf eine Seite; `wert`: kurzer Wert davor. Außerhalb eines Blatts löst die Zeile `tun` selbst aus.
  */
+export function baueSeitenzeile(o) {
+  const zeile = baueZeile(o);
+  zeile.addEventListener('click', () => { void o.tun?.(); });
+  return zeile;
+}
+/** @param {Parameters<typeof baueSeitenzeile>[0]} o */
 function baueZeile(o) {
   const knopf = document.createElement('button');
   knopf.type = 'button';
@@ -53,6 +61,8 @@ function baueZeile(o) {
     text.append(zusatz);
   }
   knopf.append(text);
+  if (o.wert) { const w = document.createElement('span'); w.className = 'px-blatt-wert'; w.textContent = o.wert; knopf.append(w); }
+  if (o.weiter) knopf.insertAdjacentHTML('beforeend', `<span class="px-blatt-weiter">${PFEIL}</span>`);
   if (o.gewaehlt !== undefined) {
     knopf.setAttribute('aria-pressed', String(o.gewaehlt));
     if (o.gewaehlt) knopf.insertAdjacentHTML('beforeend', `<span class="px-blatt-haken">${HAKEN}</span>`);

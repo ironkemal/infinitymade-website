@@ -50,8 +50,7 @@ export function bereiteUrlaubReiterVor(detail, empId) {
   reiter.querySelectorAll('.emp-urlaub-kpi, .emp-urlaub-list').forEach((/** @type {any} */ el) => { el.innerHTML = ''; });
   reiter.querySelectorAll('.emp-anstellung, .emp-urlaub-hinweis').forEach((/** @type {any} */ el) => el.remove());
   const verwalten = darfAbwesenheitVerwalten();
-  const formular = reiter.querySelector('.emp-urlaub-from')?.parentElement;
-  // Die Zeile hat ein Inline-display:flex; die globale [hidden]-Regel ist !important und gewinnt.
+  const formular = reiter.querySelector('.emp-urlaub-formular');
   if (formular) formular.hidden = !verwalten;
   const speichern = reiter.querySelector('#empUrlaubSaveBtn');
   if (speichern) speichern.hidden = !verwalten;

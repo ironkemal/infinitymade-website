@@ -523,7 +523,7 @@ document.addEventListener('click', async (e) => {
 /** Zeile ohne Standortzuordnung — sie steht bewusst in jeder Filiale. */
 function podPraxisweitMarke(v) {
   return istPraxisweit(v)
-    ? `<span title="Ohne Standortzuordnung — in jeder Filiale sichtbar" style="font-size:11px;background:var(--bg-card-solid,#1f2937);border:1px solid var(--border);padding:2px 7px;border-radius:12px;color:var(--text-muted);">Praxisweit</span>`
+    ? `<span class="pod-praxisweit" title="Ohne Standortzuordnung — in jeder Filiale sichtbar" style="font-size:11px;background:var(--bg-card-solid,#1f2937);border:1px solid var(--border);padding:2px 7px;border-radius:12px;color:var(--text-muted);">Praxisweit</span>`
     : '';
 }
 

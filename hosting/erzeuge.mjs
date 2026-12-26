@@ -2,6 +2,7 @@
 // Quelle bleibt vercel.json + .vercelignore: ein zweites Regelwerk würde auseinanderlaufen.
 // Aufruf: node hosting/erzeuge.mjs <Zielordner>
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -67,7 +68,7 @@ export function caddyfile(v, ops) {
   const z = ['# ERZEUGT von hosting/erzeuge.mjs aus vercel.json — nicht von Hand ändern.', '{', '\tadmin off', '\tauto_https off', '\tpersist_config off',
     // Nur Traefik im selben Docker-Netz spricht uns an; es überschreibt X-Forwarded-For selbst.
     '\tservers {', '\t\ttrusted_proxies static private_ranges', '\t}', '}', '',
-    '(aus) {', '\tencode zstd gzip', '\tfile_server {', '\t\tdisable_canonical_uris', '\t\tprecompressed', '\t}', '}', ''];
+    '(aus) {', '\tencode zstd gzip', '\tfile_server {', '\t\tdisable_canonical_uris', '\t\tetag_file_extensions .etag', '\t\thide *.etag', '\t}', '}', ''];
   // Die Funktionen aus api/ laufen nicht hier; dieses Image trägt kein Geheimnis.
   const durch = (/** @type {string} */ host) => ['\t\theader_up Host ' + host, '\t\theader_up X-Praxura-Client-Ip {client_ip}',
     ...['X-Frame-Options', 'X-Content-Type-Options', 'X-Xss-Protection', 'Referrer-Policy', 'Strict-Transport-Security', 'Content-Security-Policy', 'Permissions-Policy', 'Cache-Control', 'Server'].map((k) => `\t\theader_down -${k}`)];
@@ -98,7 +99,10 @@ export function caddyfile(v, ops) {
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const ziel = process.argv[2];
   if (!ziel) throw new Error('Zielordner fehlt');
-  const kopie = (/** @type {string} */ von, /** @type {string} */ nach) => { mkdirSync(dirname(nach), { recursive: true }); copyFileSync(von, nach); };
+  const kopie = (/** @type {string} */ von, /** @type {string} */ nach) => { mkdirSync(dirname(nach), { recursive: true }); copyFileSync(von, nach);
+    // Kennung aus dem Inhalt: sonst lädt jeder Browser nach jedem Bau alles neu (Caddy nimmt sonst die Bauzeit).
+    writeFileSync(nach + '.etag', `"${createHash('sha256').update(readFileSync(von)).digest('hex').slice(0, 20)}"`);
+  };
   const www = dateien(), ops = opsDateien();
   if (www.length < 500 || ops.length < 20) throw new Error(`Zu wenige Dateien: ${www.length}/${ops.length}`);
   for (const d of www) kopie(d, join(ziel, 'www', d));

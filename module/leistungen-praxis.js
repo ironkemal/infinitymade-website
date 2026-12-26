@@ -534,10 +534,11 @@ export function renderLeistungenAnsicht(opts) {
           </button>`).join('')}
       </div>
     </div>
-    <div class="px-srv-workspace ${zustand.mobilDetail ? 'px-srv-mobile-detail' : ''}">
+    <div class="px-srv-workspace ${zustand.mobilDetail ? 'px-srv-mobile-detail ga--auf' : ''}">
       <div class="px-srv-list" role="region" aria-label="Leistungsliste">${listeHtml}</div>
       <div class="px-srv-detail" role="region" aria-label="Leistungsdetails" aria-live="polite">${detailHtml}</div>
-    </div>`;
+    </div>
+    ${istInhaber ? '<p class="px-srv-nur-computer">Leistungen und Preise ändern Sie am Computer.</p>' : ''}`;
 
   bindeBasisEvents(host, opts);
 }
@@ -613,7 +614,7 @@ function baueSteckbriefHtml(l, { kat, teamMembers, formatEur, istInhaber }) {
     : 'Nein — nur telefonisch oder am Empfang';
 
   return `
-    <button type="button" class="px-srv-back" id="pxSrvBackBtn">
+    <button type="button" class="px-srv-back ga-zurueck" id="pxSrvBackBtn">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       Alle Leistungen
     </button>

@@ -111,7 +111,7 @@ try {
       $('#tab-urlaub').classList.add('active'); // nur zum Messen der Sichtbarkeit
       const sichtbar = (/** @type {string} */ s) => getComputedStyle($(s)).display !== 'none';
       return { ...dann, alt: $('#tab-urlaub').textContent.includes('Krank von vorher'),
-        formular: sichtbar('#empUrlaubSaveBtn') || getComputedStyle($('#tab-urlaub .emp-urlaub-from').parentElement).display !== 'none',
+        formular: sichtbar('#empUrlaubSaveBtn') || getComputedStyle($('#tab-urlaub .emp-urlaub-formular')).display !== 'none',
         hinweise: document.querySelectorAll('#tab-urlaub .emp-urlaub-hinweis').length };
     };
     aus.reiterInhaber = reiter(true, 'kollege');

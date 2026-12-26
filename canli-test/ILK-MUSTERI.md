@@ -42,6 +42,8 @@ Müşteri adı yazılmaz (depo public), yalnız rumuz. Denenen satır ✅ + tari
 | M19 | İlk gerçek fatura ve ilk SEPA çekimi | Gerçek borç ilişkisi | Para geldi, panelde "bezahlt" |
 | M20 | İlk gerçek destek talebi, uzaktan bağlanmayla çözüm | Gerçek sorun, gerçek acele | Cevap ve çözüm süresi yazıldı, ekranda hasta verisi kaydedilmedi |
 
+**İlk müşteriden ÖNCE kapanacak (Kemal 26.12.2026: toplu yapılacak):** Hetzner veri işleme sözleşmesi (AVV) kobi sunucusunu (Helsinki) kapsıyor mu? Hesapta kontrol et, tarihli PDF + alt yüklenici listesini kaydet, `compliance/UNTERAUFTRAGSVERARBEITER.md` satırını güncelle. praxura.de bu kanıt olmadan taşındı.
+
 ## Sıra
 Kurulum günü: M8, M10, M18 · ilk hafta: M9, M11, M12, M13, M15 · ilk ay: M1, M2, M7, M14, M17, M19, M20 · Zulassung sonrası: M3, M4, M5, M6, M16.
 
