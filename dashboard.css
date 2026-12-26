@@ -575,20 +575,23 @@ textarea {
 .perm-item--gesperrt { opacity: .55; cursor: not-allowed; }
 .perm-item--gesperrt input { cursor: not-allowed; }
 
-/* Verordnung erfassen: drei Wege untereinander (#rezeptScanModal) */
-.rx-wege { display: flex; flex-direction: column; gap: 10px; }
-.rx-wege-frage { margin: 0 0 4px; font-size: 15px; color: var(--text-main); }
-.rx-wege-hinweis { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
+/* Verordnung hinzufügen am Computer: Datei zuerst, darunter Kamera und von Hand (#rezeptScanModal) */
+.rx-wege { display: flex; flex-direction: column; gap: 12px; }
+.rx-wege-hinweis { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.rx-ablage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 188px; padding: 24px 16px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.rx-ablage svg { margin-bottom: 8px; color: var(--primary); }
+.rx-ablage strong { font-size: 17px; font-weight: 600; }
+.rx-ablage small { font-size: 14px; color: var(--text-muted); }
+.rx-ablage:hover, .rx-wege[data-ziehen] .rx-ablage { border-color: var(--primary); background: var(--primary-dim); }
+.rx-wege[data-ziehen] .rx-ablage { border-style: solid; }
+.rx-wege-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .rx-weg { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
 .rx-weg:hover { border-color: var(--primary); background: var(--bg-hover); }
-.rx-weg:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.rx-weg--haupt { border-color: var(--primary); background: var(--primary-dim); }
+:is(.rx-weg, .rx-ablage):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .rx-weg-symbol { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; background: var(--bg-hover); }
-.rx-weg--haupt .rx-weg-symbol { background: var(--primary); color: var(--bg-card-solid); }
 .rx-weg-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .rx-weg-text strong { font-size: 16px; font-weight: 600; }
 .rx-weg-text small { font-size: 13px; line-height: 1.4; color: var(--text-muted); }
-.rx-weg-pfeil { flex-shrink: 0; font-size: 22px; color: var(--text-muted); }
 
 /* Mitarbeiter > Dienstleistungen — Card-Stil (Faz: Personel iyilestirme) */
 .emp-srv-toolbar {

@@ -31,7 +31,7 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261225bt4';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261226rx1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
@@ -153,6 +153,17 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   }
 
   return befund;
+}
+
+/**
+ * Nur das Foto übernehmen: Die Angaben waren nicht lesbar, der Mensch tippt sie ab und das Blatt kommt trotzdem in die Akte.
+ * Die Maske muss schon offen sein (sie verwirft beim Öffnen den vorherigen Beleg).
+ * @param {{ dataUri: string, beleg: import('./rezept-beleg.js').Beleg | null }} o
+ */
+export function uebernehmeNurScan({ dataUri, beleg }) {
+  merkeBeleg(beleg);
+  zeigeScanBeleg(dataUri, null);
+  zeichneAblage(beleg);
 }
 
 // ─── Der Beleg: das Foto neben den Feldern ──────────────────────────────────

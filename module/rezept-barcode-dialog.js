@@ -1,5 +1,8 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261225rb1';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261225bt4';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261226rx1';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261226rx1';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261226rx1';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261226rx1';
+import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
 
@@ -50,9 +53,32 @@ export function initBarcodeDialog(deps) {
       istAktuell:()=>token===epoch && !scanController.signal.aborted && !g('rezeptModal')?.hidden});
     // B-16: der Anwender bleibt bei seiner angefangenen Verordnung — der Scan darf nicht wortlos verschwinden.
     if(befund?.status==='maske-belegt') {
-      chooser();deps.wahl?.();error('Der Scan wurde nicht übernommen: Eine andere Verordnung hat ungespeicherte Änderungen. Bitte erst speichern, dann erneut scannen.');
+      const text='Der Scan wurde nicht übernommen: Eine andere Verordnung hat ungespeicherte Änderungen. Bitte erst speichern, dann erneut scannen.';
+      if(mobilJetzt()) {deps.meldung?.(text,'error');return;}
+      chooser();deps.wahl?.();error(text);
     }
   }
+  // Am Handy ersetzt die Kamera die Wahl: ein Foto, alles Weitere im Hintergrund (Kemal 26.12.2026).
+  setzeKameraWeg(()=>{
+    if(!mobilJetzt() || !deps.sichtbar()) return false;
+    cancel();failed=false;
+    const vonHand=()=>g('rxScanManuellBtn').click();
+    const mitLauf=async tun=>{
+      const token=begin();if(token==null) return;
+      try {await tun(token,controller);}
+      catch {if(token===epoch) deps.meldung?.('Verordnung konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.','error');}
+      finally {if(handoff===token) handoff=null;if(token===epoch) reading=false;}
+    };
+    oeffneVerordnungKamera({
+      vonHand,
+      fertig:ergebnis=>mitLauf((token,lauf)=>uebernehmen(ergebnis,token,lauf)),
+      nurBild:bild=>mitLauf(async token=>{
+        zaehleBarcode('fallback_manuell');handoff=token;
+        if(await deps.maske(anlegenFuerLead())!==false && token===epoch && !g('rezeptModal')?.hidden) uebernehmeNurScan(bild);
+      }),
+    });
+    return true;
+  });
   // Liest alle ~0,5 s still den Rahmenausschnitt. Kein Treffer = kein Fehlertext, nur weiter suchen.
   async function liveTick(camToken) {
     liveTimer=null;
@@ -92,10 +118,24 @@ export function initBarcodeDialog(deps) {
   function begin() {if(reading) return null;reading=true;controller=new AbortController();return ++epoch;}
   g('rezeptScanBtn').addEventListener('click',()=>{cancel();failed=false;g('rxScanError').style.display='none';deps.wahl(null);});
   g('rxScanFileBtn').addEventListener('click',()=>g('rxScanFileInput').click());
-  g('rxScanFileInput').addEventListener('change',event=>{
-    const file=event.target.files?.[0];event.target.value='';if(!file || reading) return;
+  function nimmDatei(file) {
+    if(!file || reading) return;
     const token=begin();if(token==null) return;
     void scan(file,token);
+  }
+  g('rxScanFileInput').addEventListener('change',event=>{
+    const file=event.target.files?.[0];event.target.value='';nimmDatei(file);
+  });
+  // Am Computer: Datei auf das Feld ziehen. Daneben fallen gelassen, würde der Browser sie statt der Praxis öffnen.
+  const wahl=g('rxScanChooser'), ziel=an=>wahl.toggleAttribute('data-ziehen',an);
+  g('rezeptScanModal').addEventListener('dragover',event=>{event.preventDefault();ziel(wahl.style.display!=='none');});
+  g('rezeptScanModal').addEventListener('dragleave',event=>{if(!event.relatedTarget || !g('rezeptScanModal').contains(event.relatedTarget)) ziel(false);});
+  g('rezeptScanModal').addEventListener('drop',event=>{
+    event.preventDefault();ziel(false);
+    if(wahl.style.display==='none') return;
+    const dateien=event.dataTransfer?.files;
+    if(dateien?.length>1) {error('Bitte nur eine Datei ablegen, je Verordnung eine.');return;}
+    g('rxScanError').style.display='none';nimmDatei(dateien?.[0]);
   });
   g('rxScanWebcamBtn').addEventListener('click',async()=>{
     if(reading) return;

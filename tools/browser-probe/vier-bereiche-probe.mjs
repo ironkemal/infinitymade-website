@@ -27,8 +27,8 @@ try {
     await page.evaluate(() => document.getElementById('rezeptScanBtn').click());
     await page.locator('#rezeptScanModal:not([hidden])').waitFor();
     await ruhe(page, 300); await bild('offen');
-    const k = await page.evaluate(() => ['rxScanWebcamBtn', 'rxScanFileBtn', 'rxScanManuellBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.width, r.top, r.bottom].map(Math.round); }));
-    pruefe(k.every((r) => r[0] === k[0][0] && r[1] === k[0][1]) && k[1][2] >= k[0][3] && k[2][2] >= k[1][3], `scan-${breite}: Wege nicht gleich breit untereinander ${JSON.stringify(k)}`);
+    const k = await page.evaluate(() => ['rxScanFileBtn', 'rxScanWebcamBtn', 'rxScanManuellBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.width, r.top, r.bottom, r.height].map(Math.round); }));
+    pruefe(k[0][4] > k[1][4] && k[1][2] >= k[0][3] && k[1][1] === k[2][1] && k[1][4] >= 44, `scan-${breite}: Datei groß oben, Kamera und Hand gleich darunter ${JSON.stringify(k)}`);
     const wahl = page.waitForEvent('filechooser', { timeout: 3000 }); await page.locator('#rxScanFileBtn').click(); await wahl;
     await page.locator('#rxScanManuellBtn').click();
     await page.locator('#rezeptModal:not([hidden])').waitFor({ timeout: 5000 });

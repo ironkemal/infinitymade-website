@@ -380,3 +380,61 @@
 @media screen {
   [data-design="neu"][data-px-mobil] .main-area:has(> .panel.active > .ga) > #ik-missing-banner:not([hidden]) { padding-left: 16px; }
 }
+
+/* ── 8 Verordnung fotografieren (module/verordnung-kamera.js) ─────────────────
+   Immer dunkel, auch im hellen Design: So hebt sich das Papier ab und nichts blendet. */
+@media screen {
+  [data-design="neu"] .px-kam {
+    --kam-grund: #0b0f17; --kam-text: #f5f7fa; --kam-leise: #aeb7c4; --kam-flaeche: rgba(255, 255, 255, 0.12); --kam-ok: #4ade80;
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
+    border: 0; background: var(--kam-grund); color: var(--kam-text); overflow: hidden; overscroll-behavior: none;
+  }
+  [data-design="neu"] .px-kam[open] { display: flex; flex-direction: column; }
+  [data-design="neu"] .px-kam::backdrop { background: #0b0f17; }
+  [data-design="neu"] .px-kam button { touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  [data-design="neu"] .px-kam button:focus-visible { outline: 2px solid var(--kam-text); outline-offset: 3px; }
+  [data-design="neu"] .px-kam-kopf { flex: none; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; height: 56px; padding: 0 4px; }
+  [data-design="neu"] .px-kam-kopf h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; color: inherit; outline: none !important; box-shadow: none !important; } /* Titel ist nur Startpunkt fürs Vorlesen */
+  [data-design="neu"] .px-kam-rund { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; }
+  [data-design="neu"] .px-kam-rund[hidden] { display: none; }
+  [data-design="neu"] .px-kam-rund svg { width: 24px; height: 24px; }
+  [data-design="neu"] .px-kam-rund[aria-pressed="true"] { background: var(--kam-text); color: var(--kam-grund); }
+  [data-design="neu"] .px-kam-bild { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  [data-design="neu"] .px-kam-bild > :is(video, svg, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  [data-design="neu"] .px-kam-bild > img { padding: 8px 20px; box-sizing: border-box; }
+  [data-design="neu"] .px-kam-bild > [hidden] { display: none; }
+  [data-design="neu"] .px-kam:not([data-stufe="kamera"]) .px-kam-rahmen { display: none; }
+  [data-design="neu"] .px-kam[data-stufe="fehler"] video, [data-design="neu"] .px-kam-bild:has(> img:not([hidden])) > video { display: none; }
+  [data-design="neu"] .px-kam-rahmen polygon { fill: rgba(74, 222, 128, 0.16); stroke: var(--kam-ok); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity 150ms linear; }
+  [data-design="neu"] .px-kam[data-blatt] .px-kam-rahmen polygon { opacity: 1; }
+  [data-design="neu"] .px-kam-strahl { display: none; position: absolute; left: 20px; right: 20px; top: 0; height: 2px; border-radius: 1px; background: var(--kam-ok); }
+  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { display: block; top: 50%; opacity: 0.8; }
+  [data-design="neu"] .px-kam-hinweis { flex: none; min-height: 24px; margin: 0; padding: 12px 24px 4px; font-size: 16px; line-height: 24px; text-align: center; text-wrap: balance; }
+  [data-design="neu"] .px-kam-wahl { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 8px 20px 0; }
+  [data-design="neu"] .px-kam-wahl:empty { display: none; }
+  [data-design="neu"] .px-kam-knopf { min-height: 50px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--kam-flaeche); color: inherit; font: inherit; font-size: 16px; font-weight: 600; }
+  [data-design="neu"] .px-kam-knopf--haupt { background: var(--kam-text); color: var(--kam-grund); }
+  [data-design="neu"] .px-kam-fuss { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; max-width: 480px; width: 100%; margin: 0 auto; padding: 12px 12px 20px; box-sizing: border-box; }
+  [data-design="neu"] .px-kam-neben { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 60px; padding: 4px 8px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+  [data-design="neu"] .px-kam-neben svg { width: 26px; height: 26px; }
+  [data-design="neu"] .px-kam-neben:active, [data-design="neu"] .px-kam-rund:active, [data-design="neu"] .px-kam-knopf:active { opacity: 0.7; }
+  [data-design="neu"] .px-kam-ausloeser { width: 76px; height: 76px; padding: 5px; border: 3px solid var(--kam-text); border-radius: 50%; background: transparent; }
+  [data-design="neu"] .px-kam-ausloeser span { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--kam-text); transition: transform 100ms ease-out, background-color 150ms linear; }
+  [data-design="neu"] .px-kam-ausloeser:active span { transform: scale(0.9); }
+  [data-design="neu"] .px-kam[data-blatt] .px-kam-ausloeser:enabled { border-color: var(--kam-ok); }
+  [data-design="neu"] .px-kam-ausloeser:disabled { opacity: 0.35; cursor: default; }
+  [data-design="neu"] .px-kam[data-stufe="fehler"] .px-kam-ausloeser { visibility: hidden; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { animation: px-kam-strahl 1.8s ease-in-out infinite alternate; }
+  @keyframes px-kam-strahl { from { top: 6%; } to { top: 94%; } }
+}
+/* Handy quer: Bedienung rechts neben das Bild. */
+@media screen and (max-height: 480px) {
+  [data-design="neu"] .px-kam[open] { display: grid; grid-template: 48px 1fr auto auto / 1fr minmax(260px, 34%); }
+  [data-design="neu"] .px-kam-bild { grid-area: 1 / 1 / -1 / 2; }
+  [data-design="neu"] .px-kam-kopf { grid-area: 1 / 2; height: 48px; }
+  [data-design="neu"] .px-kam-hinweis { grid-area: 2 / 2; align-self: center; font-size: 15px; line-height: 21px; overflow-y: auto; max-height: 100%; }
+  [data-design="neu"] .px-kam-wahl { grid-area: 3 / 2; }
+  [data-design="neu"] .px-kam-fuss { grid-area: 4 / 2; padding: 8px 4px; }
+}

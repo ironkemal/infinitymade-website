@@ -37,7 +37,7 @@ const TEILE = [
       assert.deepEqual(await p.locator('.px-mobil-reiter').evaluateAll((l) => l.map((b) => b.dataset.ziel)), ['overview', 'calendar', 'plus', 'kunden', 'menue']);
       assert.deepEqual(await masse(p), GUT, name);
       await p.locator('[data-ziel=plus]').click();
-      assert.equal(await p.locator('.px-blatt-zeile').count(), o.rolle ? 4 : 5, `${name}: Einträge unter +`);
+      assert.equal(await p.locator('.px-blatt-zeile').count(), o.rolle ? 3 : 4, `${name}: Einträge unter +`);
       await p.waitForFunction(() => history.state?.pxWache); await p.goBack(); await p.waitForSelector('.px-blatt', { state: 'detached' }); await ruhe(p, 300);
       assert.equal(await p.evaluate(() => !!history.state?.pxWache), false, `${name}: kein leerer Zurück-Schritt übrig`);
       assert.equal(await aktiv(p), 'panel-overview', `${name}: Gerät-Zurück schließt nur das Blatt`);

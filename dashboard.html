@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225nd2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261226rx1" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="geteilte-ansicht.css?v=20261225bt3">
   <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/mobil.css?v=20261226mo1">
+  <link rel="stylesheet" href="design/mobil.css?v=20261226rx1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -3959,29 +3959,27 @@
   <div class="modal-overlay" id="rezeptScanModal" hidden>
     <div class="modal modal-lg">
       <div class="modal-header">
-        <span class="modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Heilmittelverordnung scannen</span>
+        <span class="modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Verordnung hinzufügen</span>
         <button class="modal-close" data-modal="rezeptScanModal">✕</button>
       </div>
       <div class="modal-body">
         <div id="rxScanChooser" class="rx-wege">
-          <p class="rx-wege-frage">Wie möchten Sie die Verordnung erfassen?</p>
-          <button class="rx-weg rx-weg--haupt" id="rxScanWebcamBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Erst wird der Barcode automatisch erkannt, dann nehmen Sie das ganze Blatt auf</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
+          <button class="rx-ablage" id="rxScanFileBtn" type="button">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 14.5l3-3 3 3"/></svg>
+            <strong>PDF oder Bild auswählen</strong><small>oder die Datei hierher ziehen, bis 20 MB</small>
           </button>
-          <button class="rx-weg" id="rxScanFileBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
-            <span class="rx-weg-text"><strong>Bild oder PDF auswählen</strong><small>Vorhandenes Foto oder eingescannte Datei, bis 20 MB</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
-          </button>
-          <button class="rx-weg" id="rxScanManuellBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-            <span class="rx-weg-text"><strong>Von Hand eintippen</strong><small>Leeres Formular öffnen und selbst ausfüllen</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
-          </button>
+          <div class="rx-wege-paar">
+            <button class="rx-weg" id="rxScanWebcamBtn" type="button">
+              <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+              <span class="rx-weg-text"><strong>Mit Kamera</strong><small>Blatt vor die Kamera halten</small></span>
+            </button>
+            <button class="rx-weg" id="rxScanManuellBtn" type="button">
+              <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+              <span class="rx-weg-text"><strong>Von Hand</strong><small>Leeres Formular ausfüllen</small></span>
+            </button>
+          </div>
           <input type="file" id="rxScanFileInput" accept="image/*,application/pdf,.pdf" hidden />
-          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
+          <p class="rx-wege-hinweis">Barcode und Text werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
         </div>
         <div id="rxScanCamera" style="display:none;">
           <!-- Sucher: roter Rahmen = Bereich, der live auf den PDF417-Barcode gelesen wird (module/rezept-barcode-dialog.js) -->
@@ -5829,7 +5827,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261226mo1"></script>
+  <script type="module" src="dashboard.js?v=20261226rx1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

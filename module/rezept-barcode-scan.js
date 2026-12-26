@@ -3,6 +3,8 @@
  */
 import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
+import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226rx1';
+import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -118,6 +120,83 @@ async function leseLeinwand(canvas, signal) {
     await new Promise(resolve=>setTimeout(resolve,0));
   }
   return gefunden;
+}
+
+/** Ein Graubild einmal lesen. `scharf` hebt waagerechte Kanten an: ein kleiner, leicht unscharfer Barcode wird so erst lesbar. */
+function liesGrau(lib, canvas, scharf) {
+  const b=canvas.width, h=canvas.height;
+  const rgba=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,b,h).data;
+  const grau=new Uint8ClampedArray(b*h);
+  for(let i=0,j=0;i<rgba.length;i+=4,j++) grau[j]=(rgba[i]+2*rgba[i+1]+rgba[i+2])/4;
+  let bild=grau;
+  if(scharf) {
+    bild=new Uint8ClampedArray(b*h);
+    for(let y=0;y<h;y++) for(let x=0;x<b;x++) {
+      const p=y*b+x;
+      bild[p]=grau[p]+1.6*(grau[p]-(grau[p-Math.min(x,scharf)]+grau[p+Math.min(b-1-x,scharf)])/2);
+    }
+  }
+  try {
+    const bitmap=new lib.BinaryBitmap(new lib.HybridBinarizer(new lib.RGBLuminanceSource(bild,b,h)));
+    return (new lib.PDF417Reader().decodeMultiple(bitmap,new Map([[lib.DecodeHintType.TRY_HARDER,true]])) || []).map(r=>r.getText());
+  } catch { return []; /* Nichts gefunden; Bild und Fehler nie protokollieren. */ }
+}
+
+/**
+ * Barcode auf dem Foto eines ganzen Blatts: Feld suchen, aus dem ORIGINALFOTO vergrößert ausschneiden, dann lesen.
+ * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite
+ * @param {import('./blatt-erkennung.js').Ecken} ecken Lage der Seite im Foto @param {AbortSignal} [signal]
+ */
+async function leseBarcodeFelder(foto, seite, ecken, signal) {
+  const lib=await zxing(), texte=new Set();
+  const f=Math.min(1,1400/Math.max(seite.width,seite.height)), klein=neueLeinwand(seite.width*f,seite.height*f);
+  let felder;
+  try {
+    const ctx=klein.getContext('2d',{willReadFrequently:true});
+    ctx.imageSmoothingQuality='high';ctx.drawImage(seite,0,0,klein.width,klein.height);
+    felder=findeBarcodeFelder(ctx.getImageData(0,0,klein.width,klein.height).data,klein.width,klein.height);
+  } finally { klein.width=klein.height=0; }
+  const m=abbildung(ecken), punkt=(u,v)=>{const w=m.g*u+m.h*v+1;return {x:(m.a*u+m.b*v+m.c)/w,y:(m.d*u+m.e*v+m.f)/w};};
+  for(const {x,y,b,h,hoch} of felder) {
+    let q=[punkt(x,y),punkt(x+b,y),punkt(x+b,y+h),punkt(x,y+h)];
+    if(hoch) q=[q[3],q[0],q[1],q[2]];
+    const breit=Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y), tief=Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y);
+    // Reihenfolge nach Messung vom 26.12.2026. Ist schon einer gelesen, genügt für die übrigen Felder ein kurzer Blick (zweites Rezept im Bild?).
+    for(const [stufe,scharf] of texte.size ? [[2,3]] : [[2,3],[1.5,2],[3,4],[1.5,0],[3,0]]) {
+      abbrechen(signal);
+      const s=Math.min(stufe,3600/breit,Math.sqrt(MAX_PIXELS/(breit*tief)));
+      const aus=await richteGerade(foto,q,{signal,mass:{breite:Math.max(1,Math.round(breit*s)),hoehe:Math.max(1,Math.round(tief*s))}});
+      const gelesen=liesGrau(lib,aus,scharf);
+      aus.width=aus.height=0;
+      gelesen.forEach(t=>texte.add(t));
+      if(gelesen.length) break;
+    }
+  }
+  return texte;
+}
+
+/**
+ * Das eine Foto vom Handy (module/verordnung-kamera.js): Barcode suchen, sonst den gedruckten Text lesen.
+ * Der Vergleich Barcode ↔ Text läuft danach wie bei jeder Datei neben der Maske (module/rezept-abgleich.js).
+ * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite; sie wird der Beleg
+ * @param {import('./blatt-erkennung.js').Ecken} ecken @param {{ signal?: AbortSignal }} [o]
+ */
+export async function liesBlattfoto(foto, seite, ecken, { signal } = {}) {
+  let texte=await leseBarcodeFelder(foto,seite,ecken,signal);
+  if(!texte.size) texte=await leseLeinwand(seite,signal);
+  if(texte.size>1) throw new Error('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.');
+  abbrechen(signal);
+  let ergebnis;
+  if(texte.size) ergebnis={...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};
+  else {
+    const textScan=await import('./rezept-text-scan.js?v=20261130tx1');
+    const parsed=await textScan.liesRezeptBildtext(seite,signal);
+    if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+    ergebnis={parsed,quelle:'lokaltext'};
+  }
+  const beleg=await belegAusLeinwand(seite);
+  abbrechen(signal);
+  return {...ergebnis,dataUri:seite.toDataURL('image/jpeg',0.85),beleg};
 }
 
 /** PDF lokal öffnen. `stop` räumt auf und gehört in `finally`; ein Abbruch räumt selbst auf. */
