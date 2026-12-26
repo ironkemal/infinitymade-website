@@ -66,6 +66,7 @@
  * über `module/zuzahlung-korrektur.js`.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
@@ -75,13 +76,13 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e6f';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e3';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225m1';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e6f';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e3';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226e3';
 import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261225m1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226e3';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
@@ -93,14 +94,14 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226e6f';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226e6f';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226e6f';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226e3';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226e3';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226e3';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261225m1';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261226e3';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -383,7 +384,7 @@ function _verschreibung(rx, esc, quelle, summe, katalog) {
   const sitzungen = (Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [])
     .filter(s => s.status === 'done' || s.status === 'completed')
     .sort((a, b) => (nr.get(a) ?? a.session_number ?? 0) - (nr.get(b) ?? b.session_number ?? 0));
-  if (!sitzungen.length) return _spaltenKasten('Verschreibung', _LEER('Noch keine erbrachte Sitzung.', esc), esc);
+  if (!sitzungen.length) return _spaltenKasten('Verschreibung', _LEER(fb('Noch keine erbrachte Sitzung.'), esc), esc);
 
   const zeilen = sitzungen.map(s => {
     const itIdx = s.heilmittel_index ?? 0;
@@ -391,7 +392,7 @@ function _verschreibung(rx, esc, quelle, summe, katalog) {
     const kuerzel = it ? kuerzelAusKatalog(it, katalog) : (rx.heilmittel_position || rx.heilmittel ? kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel, katalog) : '');
     const kZusatz = kuerzel ? ` · ${kuerzel}` : '';
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--border);">
-      <span style="font-size:12px;color:var(--text-main);">${(nr.get(s) ?? s.session_number) ? `${nr.get(s) ?? s.session_number}. Sitzung` : 'Sitzung'}${kZusatz}</span>
+      <span style="font-size:12px;color:var(--text-main);">${(nr.get(s) ?? s.session_number) ? `${nr.get(s) ?? s.session_number}${fb('. Sitzung')}` : fb('Sitzung')}${kZusatz}</span>
       <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${esc(s.bookings?.start_time ? _datum(s.bookings.start_time) : '—')}</span>
     </div>`;
   }).join('');
@@ -517,7 +518,7 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
   const sitzungen = aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [])
     .slice()
     .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
-  if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? 'Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.' : 'Keine Sitzungszeilen angelegt.', esc), esc);
+  if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? fb('Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.') : fb('Keine Sitzungszeilen angelegt.'), esc), esc);
 
   // F3 (14.12.2026): Liste und Nummer folgen dem Termindatum, nicht der Anlegereihenfolge.
   const { vergeben, unvergeben, nr: nummer } = _nummernNachDatum(sitzungen);
@@ -614,7 +615,7 @@ function _felderPhysio(rx, esc, opt = {}) {
       _feld('Ausstellungsdatum', _datum(rx.ausstellungsdatum), esc),
       _feld('Gültig bis (Behandlungsbeginn)', _datum(rx.gueltig_bis), esc),
       _feld('Behandlungsbeginn', _datum(rx.behandlungsbeginn), esc),
-      _feld('Rezept-Typ', rx.rezept_typ, esc),
+      _feld(fb('Rezept-Typ'), rx.rezept_typ, esc),
       _feld('Therapiebereich', rx.therapie_bereich, esc)
     ], esc)}
 
@@ -630,7 +631,7 @@ function _felderPhysio(rx, esc, opt = {}) {
       _feldEinheiten(rx, esc, erledigt, { quelle: 'physio', rolle: opt.rolle }),
       _feld('Ergänzendes Heilmittel', ergaenzend, esc),
       _feld('Frequenz', rx.frequenz, esc),
-      _feld('Sitzungen', sitzungText, esc)
+      _feld(fb('Sitzungen'), sitzungText, esc)
     ], esc)}
 
     ${_block('Arzt', [
@@ -754,7 +755,7 @@ function _felderPodo(v, esc) {
       _feld('Ausstellungsdatum', _datum(v.ausstellungsdatum), esc),
       _feld('Behandlungsbeginn spätestens', _datum(v.beginn_spaetestens), esc),
       _feld('Behandlungsstart', _datum(v.behandlungsstart), esc),
-      _feld('Rezeptart', v.rezeptart, esc),
+      _feld(fb('Rezeptart'), v.rezeptart, esc),
       _feld('Behandlungsanlass', v.behandlungsanlass, esc)
     ], esc)}
 
@@ -826,7 +827,7 @@ function _nichtAufDemPapier(rx, esc, quelle, opt = {}) {
         _feld('Belegnummer', nummer, esc, { mono: true }),
         _feld('Behandlungsbeginn spätestens', _datum(rx.beginn_spaetestens), esc),
         _feld('Behandlungsstart', _datum(rx.behandlungsstart), esc),
-        _feld('Rezeptart', rx.rezeptart, esc),
+        _feld(fb('Rezeptart'), rx.rezeptart, esc),
         _feld('Behandlungsanlass', rx.behandlungsanlass, esc),
         // Wagner ist klinische Dokumentation (§630f BGB), kein Abrechnungsfeld.
         _feld('Wagner-Klassifikation', rx.wagner_grad == null ? '' : `Grad ${rx.wagner_grad}`, esc),
@@ -851,9 +852,9 @@ function _nichtAufDemPapier(rx, esc, quelle, opt = {}) {
       _feld('Belegnummer', nummer, esc, { mono: true }),
       _feld('Gültig bis (Behandlungsbeginn)', _datum(rx.gueltig_bis), esc),
       _feld('Behandlungsbeginn', _datum(rx.behandlungsbeginn), esc),
-      _feld('Rezept-Typ', rx.rezept_typ, esc),
+      _feld(fb('Rezept-Typ'), rx.rezept_typ, esc),
       _feldEinheiten(rx, esc, erledigt, { quelle: 'physio', rolle: opt.rolle }),
-      _feld('Sitzungen', gesamt ? `${erledigt} von ${gesamt} erledigt` : '', esc),
+      _feld(fb('Sitzungen'), gesamt ? `${erledigt} von ${gesamt} erledigt` : '', esc),
       _feld('Zuzahlung kassiert am', _datum(rx.zuzahlung_kassiert_am), esc),
       _feld('Quelle', rx.quelle, esc),
       _feld('Angelegt am', _datum(rx.created_at), esc),
@@ -910,7 +911,7 @@ export function verordnungDetailHtml(rx, opt = {}) {
       const kuerzel = kuerzelAusKatalog(item, opt.katalog);
       return `${esc(kuerzel)} ${erledigt}/${item.einheiten || '?'}`;
     });
-    kalemSayaclariHtml = `<span title="Erledigte Sitzungen je Heilmittel" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);">${texte.join(' · ')}</span>`;
+    kalemSayaclariHtml = `<span title="${fb('Erledigte Sitzungen je Heilmittel')}" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);">${texte.join(' · ')}</span>`;
   }
 
   return `
@@ -1168,7 +1169,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
       const sitzungen = Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [];
       const sessionA = sitzungen.find(s => s.id === sessId);
       if (!sessionA || sessionA.status !== 'planned') {
-        window.showToast?.('Erledigte Sitzungen können nicht geändert werden.', 'warning');
+        window.showToast?.(fb('Erledigte Sitzungen können nicht geändert werden.'), 'warning');
         selectEl.value = String(currentIdx);
         return;
       }
@@ -1184,7 +1185,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
       );
 
       if (!sessionB) {
-        window.showToast?.('Keine offene Sitzung dieses Heilmittels zum Tauschen verfügbar. Bereits erbrachte Sitzungen können nicht geändert werden.', 'warning', 7000);
+        window.showToast?.(fb('Keine offene Sitzung dieses Heilmittels zum Tauschen verfügbar. Bereits erbrachte Sitzungen können nicht geändert werden.'), 'warning', 7000);
         selectEl.value = String(currentIdx);
         return;
       }

@@ -4,9 +4,10 @@
  * Links die Auswahl (Beschwerden + allgemeine Angaben), rechts die Details der Auswahl.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   FELDER, FELD_LABEL, VERLAEUFE, REGION_AUSWAHL, SEITEN, SONSTIGE, sortiere, zustand, titel, findeGleiche, MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261225m1';
+} from './anamnese-beschwerden.js?v=20261226e3';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 
 export const ALLGEMEIN = 'allgemein';
@@ -112,11 +113,11 @@ export function bogenHtml({ modus, b = null, eintrag = null, heute, esc }) {
       ${feld('anamBe_beschwerde_verlauf', 'Verlauf', `<select class="form-select" id="anamBe_beschwerde_verlauf"><option value="">nicht erfasst</option>${VERLAEUFE.map((v) => option(v, v, vor.beschwerde_verlauf, esc)).join('')}</select>`)}
     </div>
     ${feld('anamBe_hauptbeschwerde', 'Was beschreibt der Patient?', `<textarea class="form-textarea" id="anamBe_hauptbeschwerde" rows="3">${esc(vor.hauptbeschwerde ?? '')}</textarea>`)}
-    <details class="anam-alle"${vor.diagnose || vor.arzt_name ? ' open' : ''}><summary>Diagnose, Arzt und Rezept</summary><div class="anam-felder">
+    <details class="anam-alle"${vor.diagnose || vor.arzt_name ? ' open' : ''}><summary>${fb('Diagnose, Arzt und Rezept')}</summary><div class="anam-felder">
       ${feld('anamBe_diagnose', 'Diagnose (laut Arzt)', inp('anamBe_diagnose', vor.diagnose))}
       ${feld('anamBe_arzt_name', 'Arzt', inp('anamBe_arzt_name', vor.arzt_name, 'autocomplete="off"'))}
       ${feld('anamBe_arzt_nummer', 'Arzt-Telefon / Fax', inp('anamBe_arzt_nummer', vor.arzt_nummer))}
-      ${feld('anamBe_rezept_sitzungen', 'Rezept-Sitzungen', `<input type="number" class="form-input" id="anamBe_rezept_sitzungen" min="0" max="${MAX_BESCHWERDE_REZEPT_SITZUNGEN}" step="1"
+      ${feld('anamBe_rezept_sitzungen', fb('Rezept-Sitzungen'), `<input type="number" class="form-input" id="anamBe_rezept_sitzungen" min="0" max="${MAX_BESCHWERDE_REZEPT_SITZUNGEN}" step="1"
         aria-describedby="anamBe_rezept_sitzungenFehler" value="${esc(vor.rezept_sitzungen ?? '')}" />
         <p class="anam-hinweis is-fehler" id="anamBe_rezept_sitzungenFehler" role="status" hidden></p>`)}
     </div></details>` : '';

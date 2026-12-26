@@ -6,6 +6,7 @@
  * Keine Emojis; Zeitberechnung konsequent in Europe/Berlin.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TZ = 'Europe/Berlin';
@@ -447,7 +448,7 @@ export function handlungsbedarfZusammenfassen(daten = {}) {
       schwere: f.schwere === 'danger' ? 'danger' : 'neutral',
       titel: f.patientName || 'Verordnung',
       sub: [frist, kontext].filter(Boolean).join(' · '),
-      cta: 'Rezept',
+      cta: fb('Rezept'),
       aktion: 'rezept',
       id: String(f.rxId || ''),
       quelle: f.quelle || 'physio',
@@ -478,7 +479,7 @@ export function handlungsbedarfZusammenfassen(daten = {}) {
       schwere: 'neutral',
       titel: `${b.patientName || 'Patient'} · Bericht`,
       sub: [b.kontextMeta || b.detail || 'Therapiebericht offen', 'Therapiebericht fällig'].filter(Boolean).join(' · '),
-      cta: nurRezept ? 'Rezept' : 'Akte',
+      cta: nurRezept ? fb('Rezept') : 'Akte',
       aktion: nurRezept ? 'rezept' : 'patient',
       id: nurRezept ? rxId : pid,
       quelle: b.quelle || 'physio',

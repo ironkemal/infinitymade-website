@@ -9,7 +9,8 @@
  */
 'use strict';
 
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261225bt4';
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261226e3';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261225bt4';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261225bt4';
@@ -26,7 +27,7 @@ export const KI_MARKE = MAIL_KI_ENTWURF_HINWEIS;
 const KI_VORLAGEN = [
   { id: 'terminvorschlag', label: 'Terminvorschlag', prompt: 'Schlage dem Patienten freundlich passende Termine aus den geprüften freien Terminen vor und bitte um kurze Bestätigung. Gibt es keine geprüften Termine, bitte stattdessen um Rückmeldung zu passenden Zeiten.' },
   { id: 'rueckfrage', label: 'Rückfrage', prompt: 'Bitte den Patienten höflich um eine kurze Rückmeldung bzw. Rückruf zur Klärung offener Details der Anfrage.' },
-  { id: 'rezept', label: 'Rezept mitbringen', prompt: 'Erinnere den Patienten freundlich daran, die gültige Heilmittelverordnung (Rezept) und die Versichertenkarte zum ersten Termin mitzubringen.' },
+  { id: 'rezept', get label() { return fb('Rezept mitbringen'); }, get prompt() { return fb('Erinnere den Patienten freundlich daran, die gültige Heilmittelverordnung (Rezept) und die Versichertenkarte zum ersten Termin mitzubringen.'); } },
   { id: 'umformulieren', label: 'Text verbessern', prompt: 'Formuliere den bisherigen Nachrichtentext professionell, freundlich und klar auf Deutsch (Sie-Form) um.' },
 ];
 

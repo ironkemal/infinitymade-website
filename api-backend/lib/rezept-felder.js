@@ -23,6 +23,7 @@ import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
 import { befundArt } from '../ai/validators/befund-art.js';
+import { wortFuer } from './fachbereich-wort.js';
 
 /**
  * Ersatzbereich für heilmittelPositionAufloesen(), wenn die Maske keinen Bereich mitschickt: erst
@@ -512,13 +513,13 @@ export function hatGesetzlicheZuzahlung(rx) {
  * §302-Guard als Funktion (gkv-302 06.10.2026, KHS M2): eine Verordnung mit rezeptart ≠ kassen darf nie in eine Kassendatei.
  * NULL gilt als Kasse (Altzeilen). Der Physio-Weg `/abrechnung/create` hatte bisher KEINEN solchen Guard — nur die zufällige
  * Gleichheit der Kostenträger-IK hielt eine Privat-/BG-Verordnung heraus (BG kann eine Karten-IK tragen).
- * @param {{id: string, rezeptart?: ?string}} rx
+ * @param {{id: string, rezeptart?: ?string, therapie_bereich?: ?string}} rx
  * @returns {?string} deutsche Fehlermeldung oder null
  */
 export function nichtGkvAbrechenbarMeldung(rx) {
   if (hatGesetzlicheZuzahlung(rx)) return null;
   const art = String(rx?.rezeptart ?? '').trim().toLowerCase();
-  return `Rezept ${String(rx.id).slice(0, 8)}: Rezeptart „${art}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`;
+  return `${wortFuer(rx.therapie_bereich, 'Rezept', 'Verordnung')} ${String(rx.id).slice(0, 8)}: Rezeptart „${art}" ist nicht GKV-abrechenbar und kann nicht per §302 eingereicht werden.`;
 }
 
 /**

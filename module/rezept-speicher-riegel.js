@@ -1,3 +1,6 @@
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 /**
  * Vergleichbarer Stand einer Maske: Feldwerte, Haken, Dateien, Papierkästchen und Rezeptart.
  * Genutzt vom Speicherriegel (unten) und vom Verwerfen-Schutz (module/verwerfen-schutz.js).
@@ -19,7 +22,7 @@ export function maskenSchnappschuss(root) {
  * @param {HTMLElement | null | undefined} root
  */
 export function beginRezeptSpeicherlauf(root) {
-  if(!root) throw new Error('Rezeptmaske nicht verfügbar.');
+  if(!root) throw new Error(fb('Rezeptmaske nicht verfügbar.'));
   const parent=root.parentElement;
   const modal=/** @type {HTMLElement | null | undefined} */ (root.closest?.('.modal-overlay'));
   const hidden=modal?.hidden;

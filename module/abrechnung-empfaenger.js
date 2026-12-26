@@ -12,6 +12,9 @@
  * Signieren über GET /empfaenger-pruefung ab, mit Klartext statt Codes.
  */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 const NEU_ERZEUGEN = 'Bitte die Abrechnung neu erzeugen (Storno + neue Abrechnung).';
 
 /**
@@ -508,7 +511,7 @@ export async function openDasGuideModalController({
     const ik = ab.kostentraeger_ik || '—';
     const kk = kkMap?.get(ik)?.name || ik;
     const esc = typeof escapeHtml === 'function' ? escapeHtml : (/** @type {any} */ s) => String(s || '');
-    header.innerHTML = `<strong>${esc(ab.dateiname || abrechnungId)}</strong> · ${esc(kk)} · ${ab.prescription_count || 0} Rezepte`;
+    header.innerHTML = `<strong>${esc(ab.dateiname || abrechnungId)}</strong> · ${esc(kk)} · ${ab.prescription_count || 0}${fb(' Rezepte')}`;
   }
 
   // F6: E-Mail-Zieladresse der DAS (DFU Protokoll 070, DB vor Fallback) + Betreff (9-stellige Absender-IK) befüllen

@@ -4923,8 +4923,11 @@ app.post('/api/booking-request/approve', requireAuthAI, bookingRequestApprovalLi
     const patName = bookReq.patients ? `${bookReq.patients.vorname} ${bookReq.patients.nachname}` : 'Patient';
     // Vorher nur suchen. Neu angelegt wird erst nach der Annahme (akteNachAnnahme).
     const leadId = await vorhandeneAkte(supabase, { ownerId: owner_id, patient: bookReq.patients });
+    // Ergotherapie (E3): die in der Maske gezeigte Dauer (Regelzeit der Position). Ohne Angabe gilt die Leistungsdauer.
+    const dauerWunsch = Number(req.body?.dauer_minuten);
     const result = await createBookingsFromRequest(anfrage, owner_id, empId, patName, {
       leadId,
+      ...(Number.isInteger(dauerWunsch) && dauerWunsch >= 5 && dauerWunsch <= 480 ? { dauer: dauerWunsch } : {}),
       commit: anfrageCommit(supabase, {
         requestId: request_id, ownerId: owner_id, actorId: userId, employeeId: empId,
         erwartetesUpdatedAt: bookReq.updated_at, aenderungen,

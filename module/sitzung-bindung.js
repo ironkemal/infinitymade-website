@@ -33,6 +33,7 @@
  * Kalender, der stimmt, und eine Abrechnung, die nicht stattgefunden hat.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
 import { istMehrfachItems } from './sitzung-abgleich.js?v=20261225m1';
@@ -106,7 +107,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
           gebunden: 0,
           erwartet,
           fehlend: ids,
-          meldung: 'Bereits erbrachte Sitzungen können keinem neuen Termin zugeordnet werden.',
+          meldung: fb('Bereits erbrachte Sitzungen können keinem neuen Termin zugeordnet werden.'),
         };
       }
       if (s.booking_id && s.booking_id !== bookingId) {
@@ -115,7 +116,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
           gebunden: 0,
           erwartet,
           fehlend: ids,
-          meldung: 'Diese Sitzung ist bereits einem anderen Termin zugeordnet.',
+          meldung: fb('Diese Sitzung ist bereits einem anderen Termin zugeordnet.'),
         };
       }
     }

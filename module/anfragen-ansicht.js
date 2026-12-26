@@ -11,12 +11,13 @@
  * gespeichert. Jeder Wert läuft durch `esc()` bzw. die Bausteine aus geteilte-ansicht.js, sonst
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261223kd1';
 import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anfrageLeistungText } from './ueberblick-listen.js?v=20261226e6f';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261225bt4';
+import { anfrageLeistungText } from './ueberblick-listen.js?v=20261226e3';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261226e3';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
@@ -87,7 +88,7 @@ export function weitereAngaben(req) {
   const p = [['E-Mail', req.patients?.email]];
   if (req.payment_type === 'gkv') {
     p.push(['Krankenkasse', req.krankenkasse], ['Arzt', req.arzt_name], ['Verordnungsdatum', req.verordnung_datum && datumDe(req.verordnung_datum)],
-      ['Behandlungsart', req.behandlungsart], ['Verordnete Sitzungen', req.verordnung_sitzungen], ['Frequenz', req.frequenz],
+      ['Behandlungsart', req.behandlungsart], [fb('Verordnete Sitzungen'), req.verordnung_sitzungen], ['Frequenz', req.frequenz],
       ['Verordnungsart', req.verordnung_typ && (req.verordnung_typ === 'erst' ? 'Erstverordnung' : 'Folgeverordnung')],
       ['Doppelbehandlung', req.doppelbehandlung ? 'Ja' : null], ['ICD-10', req.icd10_diagnose], ['Diagnosegruppe', req.diagnosegruppe]);
   } else if (req.payment_type === 'pkv') {

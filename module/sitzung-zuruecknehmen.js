@@ -1,4 +1,6 @@
 // @ts-check
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { emit } from './signal.js?v=20260813';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
 import { alsBerlinDatum } from './berlin-datum.js';
@@ -43,11 +45,11 @@ export function zeigeRuecknahme(termin, opts) {
  * @param {{datum: string, formatEur: (n: number) => string}} deps
  */
 export function rueckfrage(a, { datum, formatEur }) {
-  const teile = [`Die Sitzung vom ${datum} ist danach wieder offen. Die Einheit zählt nicht mehr als erbracht.`];
+  const teile = [`${fb('Die Sitzung vom ')}${datum} ist danach wieder offen. Die Einheit zählt nicht mehr als erbracht.`];
   if (Number(a.kassiert_eur) > 0) teile.push(`Zuzahlung: ${formatEur(Number(a.kassiert_eur))} sind kassiert und bleiben gebucht.`);
-  if (a.notiz_bleibt) teile.push('Die Sitzungsnotiz bleibt erhalten und bekommt einen Vermerk mit Datum und Uhrzeit.');
+  if (a.notiz_bleibt) teile.push(fb('Die Sitzungsnotiz bleibt erhalten und bekommt einen Vermerk mit Datum und Uhrzeit.'));
   if (a.doku_bleibt) teile.push('Die Dokumentation zu diesem Termin bleibt in der Patientenakte stehen.');
-  if (a.rechnung_entwurf) teile.push('Zu dieser Verordnung gibt es einen offenen Rechnungsentwurf. Bitte die Sitzung dort entfernen.');
+  if (a.rechnung_entwurf) teile.push(fb('Zu dieser Verordnung gibt es einen offenen Rechnungsentwurf. Bitte die Sitzung dort entfernen.'));
   let warnung = false;
   for (const v of a.verordnungen || []) {
     if (!v.erste_sitzung) continue;

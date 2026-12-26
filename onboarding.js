@@ -3,6 +3,7 @@ import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 import { fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
 import { istZugangsfehler } from './module/anmelde-fehler.js?v=20261207ban1';
+import { setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261226e3';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -27,13 +28,11 @@ const SERVICE_TEMPLATES = {
     { name: 'Schlucktherapie', code: null, price_config: { durations: { '30': { price: 50, active: true }, '45': { price: 70, active: true }, '60': { price: 90, active: true } } } },
     { name: 'Beratung', code: null, price_config: { durations: { '15': { price: 25, active: true }, '30': { price: 45, active: true } } } },
   ],
+  // Ergo: nur Privatleistungen mit eigenem Namen und ohne Preisvorschlag (G-42). Die Kassenleistungen
+  // mit ihren Regelzeiten legt autoSeedGkvServices() in dashboard.js an.
   ergotherapie: [
-    { name: 'Erstgespräch/Befund', code: null, price_config: { durations: { '45': { price: 75, active: true }, '60': { price: 95, active: true } } } },
-    { name: 'Motorisch-funktionelle Behandlung', code: null, price_config: { durations: { '30': { price: 40, active: true }, '45': { price: 55, active: true }, '60': { price: 70, active: true } } } },
-    { name: 'Sensomotorisch-perzeptive Behandlung', code: null, price_config: { durations: { '30': { price: 45, active: true }, '45': { price: 60, active: true }, '60': { price: 80, active: true } } } },
-    { name: 'Psychisch-funktionelle Behandlung', code: null, price_config: { durations: { '30': { price: 50, active: true }, '45': { price: 65, active: true }, '60': { price: 85, active: true } } } },
-    { name: 'Hirnleistungstraining', code: null, price_config: { durations: { '30': { price: 35, active: true }, '45': { price: 50, active: true } } } },
-    { name: 'Beratung', code: null, price_config: { durations: { '15': { price: 25, active: true }, '30': { price: 45, active: true } } } },
+    { name: 'Beratungsgespräch (privat)', code: null, price_config: { durations: { '30': { active: true } } } },
+    { name: 'Alltagstraining (privat)', code: null, price_config: { durations: { '45': { active: true } } } },
   ],
   podologie: [
     { name: 'Hühneraugenbehandlung', code: null, price_config: { durations: { '15': { price: 22, active: true }, '30': { price: 38, active: true } } } },
@@ -252,6 +251,9 @@ function isStepApplicable(stepName) {
 }
 
 function goToStep(idx) {
+  // Ergo: Wortlaut der festen Texte (Tarifliste); für andere Fachbereiche ändert sich nichts.
+  setzeFachbereich(profile?.sector);
+  uebersetzeFest(document.body);
   if (idx < 0) idx = 0;
   if (idx >= STEPS.length) idx = STEPS.length - 1;
 
@@ -432,6 +434,11 @@ function bindAccount() {
 
 // ---- Step 1: Business ----
 function bindBusiness() {
+  // Kein Physio-Beispiel, sobald Ergotherapie gewählt ist.
+  document.getElementById('bizSector').addEventListener('change', (e) => {
+    const ergo = /** @type {HTMLSelectElement} */ (e.target).value === 'ergotherapie';
+    document.getElementById('bizName').placeholder = ergo ? 'z.B. Ergotherapie Müller' : 'z.B. Physiotherapie Müller';
+  });
   document.getElementById('businessForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const business_name = document.getElementById('bizName').value.trim();

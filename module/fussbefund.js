@@ -93,12 +93,12 @@
  * sonst Vorbefund übernehmen) macht weiterhin nur `terminGewaehlt()`.
  */
 
-import { resolveSector } from '../nav-registry.js?v=20261201nav2';
+import { resolveSector } from '../nav-registry.js?v=20261226e3';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261225m1';
 import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261225m1';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261226e3';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';

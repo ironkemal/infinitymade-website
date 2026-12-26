@@ -1,3 +1,4 @@
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { emit } from './signal.js?v=20260813';
 import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261225m1';
@@ -46,21 +47,21 @@ export async function pruefeAbrechnungssperre(supabase, booking) {
     if (aktuell.verordnung_id) ids.add(aktuell.verordnung_id);
     const { data: sitzungen, error: sitzungsFehler } = await supabase
       .from('prescription_sessions').select('id, prescription_id').eq('booking_id', booking.id);
-    if (sitzungsFehler || !Array.isArray(sitzungen)) throw new Error('Sitzungen konnten nicht geprüft werden.');
+    if (sitzungsFehler || !Array.isArray(sitzungen)) throw new Error(fb('Sitzungen konnten nicht geprüft werden.'));
     for (const s of sitzungen) {
       if (!s.prescription_id) throw new Error('Verknüpfte Verordnung fehlt.');
       ids.add(s.prescription_id);
     }
     const links = aktuell.no_show_session_links;
-    if (links != null && !Array.isArray(links)) throw new Error('Sitzungsverknüpfungen sind ungültig.');
+    if (links != null && !Array.isArray(links)) throw new Error(fb('Sitzungsverknüpfungen sind ungültig.'));
     const sessionIds = [...new Set((links || []).map(l => l?.session_id))];
-    if (sessionIds.some(id => !id)) throw new Error('Sitzungsverknüpfung fehlt.');
+    if (sessionIds.some(id => !id)) throw new Error(fb('Sitzungsverknüpfung fehlt.'));
     if (sessionIds.length) {
       const { data: freigegebene, error } = await supabase.from('prescription_sessions')
         .select('id, prescription_id').in('id', sessionIds);
       if (error || !Array.isArray(freigegebene)
           || sessionIds.some(id => !freigegebene.some(s => s.id === id && s.prescription_id))) {
-        throw new Error('Freigegebene Sitzungen konnten nicht geprüft werden.');
+        throw new Error(fb('Freigegebene Sitzungen konnten nicht geprüft werden.'));
       }
       const rezepte = new Map(freigegebene.map(s => [s.id, s.prescription_id]));
       for (const l of links) {

@@ -5,7 +5,7 @@
  * Abschnitt, ob jemand getippt hat; sein „Speichern“ löscht die Marke. Felder ohne Speichern-Knopf in ihrem
  * Abschnitt speichern sich selbst und zählen nicht.
  */
-import { schuetzeBereich } from './bereich-verlassen.js?v=20261225bt4';
+import { schuetzeBereich } from './bereich-verlassen.js?v=20261226e3';
 
 /** @param {Element} el */
 const abschnittVon = (el) => el.closest('.settings-section, .einst-abschnitt, section, form, .card');

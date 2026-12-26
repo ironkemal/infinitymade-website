@@ -25,6 +25,8 @@
 // (§125 Physio Anlage 2). „Ignorieren" heisst also auch: diese Position wird
 // nicht abgerechnet.
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { alsBerlinDatum } from './berlin-datum.js';
 
 /**
@@ -177,14 +179,14 @@ export function frageBerichtFreigabe(betroffene) {
                   border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px;">
         <h3 id="tbFreigabeTitel" style="margin:0 0 8px;font-size:17px;">Therapiebericht fehlt</h3>
         <p style="margin:0 0 10px;font-size:14px;line-height:1.5;">
-          Bei ${betroffene.length === 1 ? 'diesem Rezept' : `diesen ${betroffene.length} Rezepten`}
+          Bei ${betroffene.length === 1 ? fb('diesem Rezept') : `diesen ${betroffene.length}${fb(' Rezepten')}`}
           hat die Ärztin oder der Arzt einen Therapiebericht angekreuzt, geschrieben wurde keiner.
         </p>
         <ul style="margin:0 0 12px;padding-left:20px;font-size:13px;">${liste}</ul>
         <p style="margin:0 0 12px;font-size:12px;color:var(--text-muted);line-height:1.5;">
           Sie können trotzdem abrechnen. Die Kennzeichnung „Bericht angefordert“ bleibt
           dabei unverändert in der Datei. Eine abrechenbare Berichtsposition
-          (X1906 / 78530) wird <strong>nicht</strong> erzeugt. Die Entscheidung wird
+          ${fb('(X1906 / 78530) ')}wird <strong>nicht</strong> erzeugt. Die Entscheidung wird
           mit Ihrem Namen protokolliert.
         </p>
         <label style="display:block;font-size:13px;margin-bottom:6px;">Begründung (optional)</label>

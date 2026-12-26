@@ -45,6 +45,7 @@
  * Grund: „Ein leeres Feld ist besser als eine falsche Nummer."
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { befundungFuerLeistung } from './eingangsbefundung-regel.js?v=20261003a';
 export { dgWurzel } from './verordnung-regeln.js?v=20261225m1';
 import { dgWurzel } from './verordnung-regeln.js?v=20261225m1';
@@ -74,7 +75,7 @@ const DFNFQF = ['DF', 'NF', 'QF'];
  * Spanne — „Sitzung 2–2" liest sich wie ein Fehler.
  */
 function spanne(von, bis) {
-  return von === bis ? `Sitzung ${von}` : `Sitzung ${von}–${bis}`;
+  return von === bis ? `${fb('Sitzung ')}${von}` : `${fb('Sitzung ')}${von}–${bis}`;
 }
 
 /**

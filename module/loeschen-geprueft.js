@@ -15,6 +15,9 @@
  * Erste Verwendung: dashboard.js (Ärzte, Vorlagen, Fahrtenbuch u. a.).
  */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 /** Meldung, wenn RLS still 0 Zeilen gelöscht hat. */
 export const NICHT_GELOESCHT = 'Nicht gelöscht – keine Berechtigung oder bereits entfernt. Bitte Ansicht neu laden.';
 
@@ -34,7 +37,7 @@ export function loeschFehlerText(error, texte = {}) {
   const code = String(error?.code || '');
   const msg = String(error?.message || '');
   if (msg === 'STANDORT_HAT_DATEN') return 'Dieser Standort hat Termine, Patienten-, Verordnungs- oder Rechnungsdaten und kann nicht gelöscht werden. Die Daten bleiben erhalten.';
-  if (msg === 'PATIENT_HAT_DOKUMENTATION') return 'Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.';
+  if (msg === 'PATIENT_HAT_DOKUMENTATION') return fb('Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.');
   if (msg === 'DOKUMENTATION_UNLOESCHBAR') return 'Behandlungsdokumentation muss aufbewahrt werden und kann nicht gelöscht werden (§ 630f BGB). Bitte stattdessen korrigieren — der Verlauf bleibt erhalten.';
   if (msg === 'DOKUMENTATION_UNVERAENDERBAR') return 'Behandlungsdokumentation kann nicht nachträglich verändert werden. Bitte die Korrektur als neue Fassung speichern.';
   if (msg === 'NOTIZ_NUR_VERFASSER') return 'Nur wer den Eintrag geschrieben hat oder die Praxisleitung kann ihn ändern.';

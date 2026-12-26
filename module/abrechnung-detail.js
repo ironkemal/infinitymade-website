@@ -43,7 +43,9 @@
  * ZAA-Datei selbst trägt nie einen Betrag, nur den Fehlergrund.
  */
 
-import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261226e3';
 import { fmtEur } from './geld.js?v=20260909';
 import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
@@ -286,7 +288,7 @@ function kopfHtml(ab) {
   return `
   <p class="ga-unter"><span${rot ? ' class="ga-rot"' : ''} title="${esc(info.hilfe)}">${esc(info.label)}</span>${
     [ab.dateiname, ab.rechnungsnummer].filter(Boolean).map((t) => ` · ${esc(t)}`).join('')}${
-    f ? ` · <span${f.ueberfaellig ? ' class="ga-rot"' : ''} title="21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)">${
+    f ? ` · <span${f.ueberfaellig ? ' class="ga-rot"' : ''} title="${fb('21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)')}">${
       f.ueberfaellig ? `überfällig seit ${tageText}` : `fällig in ${tageText}`}</span>` : ''}</p>
   ${et.testHinweis ? `<p class="ga-unter">${esc(et.testHinweis)}</p>` : ''}
   ${info.key === 'ungeklaert' ? `<p class="ga-unter">${esc(info.hilfe)}</p>` : ''}

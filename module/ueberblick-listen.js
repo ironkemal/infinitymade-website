@@ -2,11 +2,12 @@
 // Vorgänge/Eingänge, Nicht-Erscheiner, Team-Abwesenheiten, Geburtstage).
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226e6f';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226e3';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -420,7 +421,7 @@ export function rezeptPruefbedarfAufbereiten(rezepte) {
       art: absetzung ? 'absetzung' : 'scan',
       schwere: absetzung ? 'danger' : 'warning',
       etikett: istTeilabsetzung ? 'Teilabsetzung' : absetzung ? 'Absetzung' : 'Scan offen',
-      hinweis: istTeilabsetzung ? 'Teilabsetzung prüfen' : absetzung ? 'Kassen-Absetzung prüfen' : 'Rezept-Scan bestätigen',
+      hinweis: istTeilabsetzung ? 'Teilabsetzung prüfen' : absetzung ? 'Kassen-Absetzung prüfen' : fb('Rezept-Scan bestätigen'),
       kontextMeta: kontextMeta || 'Verordnung',
       ausgestelltDe: rx?.ausstellungsdatum ? datumMitJahr(rx.ausstellungsdatum) : '—',
     });
@@ -477,7 +478,7 @@ export function anfrageLeistungText(a) {
   const verordnet = String(a?.behandlungsart || '').trim();
   const n = Number(a?.session_count);
   const teile = [dienst || verordnet || '—'];
-  if (Number.isInteger(n) && n > 0) teile.push(n === 1 ? '1 Sitzung' : `${n} Sitzungen`);
+  if (Number.isInteger(n) && n > 0) teile.push(n === 1 ? fb('1 Sitzung') : `${n}${fb(' Sitzungen')}`);
   if (dienst && verordnet && dienst.toLowerCase() !== verordnet.toLowerCase()) teile.push(`laut Verordnung: ${verordnet}`);
   return teile.join(' · ');
 }
@@ -893,10 +894,10 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       treffer = {
         art: 'folgeverordnung',
         schwere: 'neutral',
-        etikett: offeneEinheiten === 0 ? 'Rezept voll' : 'Folgerezept',
+        etikett: offeneEinheiten === 0 ? fb('Rezept voll') : fb('Folgerezept'),
         hinweis: offeneEinheiten === 0
-          ? `${absolviert}/${sollEinheiten} erledigt — Abschluss / Folgerezept`
-          : `${absolviert}/${sollEinheiten} — Folgerezept beim Arzt anfordern`,
+          ? `${absolviert}/${sollEinheiten} erledigt — ${fb('Abschluss / Folgerezept')}`
+          : `${absolviert}/${sollEinheiten} — ${fb('Folgerezept beim Arzt anfordern')}`,
       };
     }
 

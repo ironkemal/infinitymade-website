@@ -23,6 +23,7 @@
  * Keine Wertung, kein Trend (MDR).
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { REGIONEN, SEITEN } from './physio-befund-katalog.js';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261225m1';
@@ -33,7 +34,7 @@ export const FELDER = ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf
 export const FELD_LABEL = {
   hauptbeschwerde: 'Beschwerde', beschwerde_seit: 'Beschwerde seit', beschwerde_verlauf: 'Verlauf', schmerz_skala: 'Schmerz (0–10)',
   schmerz_art: 'Schmerzart', diagnose: 'Diagnose (laut Arzt)', arzt_name: 'Arzt', arzt_nummer: 'Arzt-Telefon / Fax',
-  rezept_sitzungen: 'Rezept-Sitzungen',
+  get rezept_sitzungen() { return fb('Rezept-Sitzungen'); },
 };
 export const VERLAEUFE = ['konstant', 'zunehmend', 'abnehmend', 'wechselnd'];
 export const SONSTIGE = 'sonstige';
@@ -173,7 +174,7 @@ export function pruefeEintrag({ datum, ...angaben }, heute) {
   if (!hatAngaben(angaben)) return 'Bitte mindestens eine Angabe zur Beschwerde eintragen.';
   const ganz = (w, max) => leer(w) || (Number.isInteger(w) && w >= 0 && w <= max);
   if (!ganz(angaben.schmerz_skala, 10)) return 'Der Schmerzwert muss zwischen 0 und 10 liegen.';
-  if (!ganz(angaben.rezept_sitzungen, MAX_BESCHWERDE_REZEPT_SITZUNGEN)) return `Rezept-Sitzungen bitte als ganze Zahl von 0 bis ${MAX_BESCHWERDE_REZEPT_SITZUNGEN} angeben.`;
+  if (!ganz(angaben.rezept_sitzungen, MAX_BESCHWERDE_REZEPT_SITZUNGEN)) return `${fb('Rezept-Sitzungen bitte als ganze Zahl von 0 bis ')}${MAX_BESCHWERDE_REZEPT_SITZUNGEN} angeben.`;
   if (!leer(angaben.beschwerde_verlauf) && !VERLAEUFE.includes(angaben.beschwerde_verlauf)) return 'Bitte einen gültigen Verlauf wählen.';
   if (new TextEncoder().encode(JSON.stringify(angaben)).length > MAX_BYTES) return 'Die Angaben zur Beschwerde sind zu lang. Bitte kürzen.';
   return '';

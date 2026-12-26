@@ -14,6 +14,8 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { normalisiere as normalisiereText } from './textbausteine.js?v=20261209f2';
 
 /** Steht unter jedem allgemeinen Text (Wortlaut legal-de 10.12.2026). Die Seite gehört der Praxis,
@@ -119,7 +121,7 @@ export function leistungInfo(leistung) {
   if (!name) return null;
   const regel = REGELN.find((x) => x.r.test(name));
   if (!regel || !regel.kurz) return null;
-  return { kurz: regel.kurz, details: regel.details ?? [], hinweis: ALLGEMEIN_HINWEIS, such: regel.such ?? '' };
+  return { kurz: fb(regel.kurz), details: (regel.details ?? []).map(fb), hinweis: ALLGEMEIN_HINWEIS, such: regel.such ?? '' };   // fb: Ergo ohne Physio-Wörter (E3)
 }
 
 /**
@@ -185,6 +187,6 @@ export function leistungenGruppieren(leistungen) {
   /** @type {Map<string, T[]>} */
   const nachGruppe = new Map([...GRUPPEN.map((g) => g.titel), WEITERE].map((t) => [t, []]));
   for (const l of leistungen) /** @type {T[]} */ (nachGruppe.get(leistungGruppe(l))).push(l);
-  const gruppen = [...nachGruppe].filter(([, l]) => l.length).map(([titel, l]) => ({ titel, leistungen: l }));
+  const gruppen = [...nachGruppe].filter(([, l]) => l.length).map(([titel, l]) => ({ titel: fb(titel), leistungen: l }));
   return gruppen.length >= 2 ? gruppen : null;
 }

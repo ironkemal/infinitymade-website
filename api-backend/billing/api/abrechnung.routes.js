@@ -62,6 +62,7 @@ import { logAccess } from '../../_lib/access-log.js';
 import { renderZuzahlungsrechnung } from '../pdf/zuzahlungsrechnung.template.js';
 import { renderRzgQuittung } from '../pdf/rzg-quittung.template.js';
 import { renderRezeptvorderseite } from '../pdf/rezeptvorderseite.template.js';
+import { wortFuer } from '../../lib/fachbereich-wort.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
@@ -1274,7 +1275,7 @@ router.post('/abrechnung/create', async (req, res) => {
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
-      return res.status(400).json({ error: 'Einige Rezepte wurden nicht gefunden oder gehören nicht zu Ihnen.' });
+      return res.status(400).json({ error: wortFuer(tenantSector, 'Einige Rezepte wurden nicht gefunden oder gehören nicht zu Ihnen.', 'Einige Verordnungen wurden nicht gefunden oder gehören nicht zu Ihnen.') });
     }
     if (rxRows.some(r => r.status === 'parsed')) {
       return res.status(409).json({ code: 'VERORDNUNG_ENTWURF', error: 'Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.' });
@@ -1324,13 +1325,13 @@ router.post('/abrechnung/create', async (req, res) => {
         if (alt && alt !== r.kostentraeger_ik) {
           return res.status(409).json(kostentraegerGeaendertAntwort(r.id, alt, r.kostentraeger_ik, ktZurueck.has(r.id)));
         }
-        return res.status(400).json({ error: `Rezept ${r.id.slice(0,8)} gehört zu einer anderen Krankenkasse.` });
+        return res.status(400).json({ error: `${wortFuer(r.therapie_bereich, 'Rezept', 'Verordnung')} ${r.id.slice(0,8)} gehört zu einer anderen Krankenkasse.` });
       }
       // Physio-Publikation v1 (Flag): Replay mit gleichem Idempotency-Key trifft Rezepte, die nicht mehr 'bereit' sind;
       // der Dauerclaim in abrechnung_idempotency_reserve/finalize schuetzt dann statt dieser Vorpruefung.
       if (r.abrechnung_status && r.abrechnung_status !== 'bereit'
         && !(physioPublikationAktiv() && ['physiotherapy', 'physiotherapie', 'physio'].includes(String(rechnungsSektor).toLowerCase()))) {
-        return res.status(409).json({ error: `Rezept ${r.id.slice(0,8)} ist bereits in einer Abrechnung (${r.abrechnung_status}).` });
+        return res.status(409).json({ error: `${wortFuer(r.therapie_bereich, 'Rezept', 'Verordnung')} ${r.id.slice(0,8)} ist bereits in einer Abrechnung (${r.abrechnung_status}).` });
       }
       // Therapiebericht: Hinweis, kein Riegel. Das Kreuz auf der Verordnung sagt
       // nur, dass der Verordner einen Bericht wollte — sehr oft ist es schlicht
@@ -1345,7 +1346,7 @@ router.post('/abrechnung/create', async (req, res) => {
       // die Datei dem Urbeleg — genau der Fall, den die Kasse nach §7.4.3 absetzt.
       if (r.bericht_angefordert && r.bericht_status !== 'erledigt' && !berichtUebersteuert.has(r.id)) {
         return res.status(400).json({
-          error: `Abrechnung blockiert: Das Rezept ${r.id.slice(0,8)} erfordert einen ausgefüllten Therapiebericht, der noch nicht 'erledigt' ist.`,
+          error: `Abrechnung blockiert: ${wortFuer(r.therapie_bereich, 'Das Rezept', 'Die Verordnung')} ${r.id.slice(0,8)} erfordert einen ausgefüllten Therapiebericht, der noch nicht 'erledigt' ist.`,
           code: 'THERAPIEBERICHT_FEHLT',
           prescriptionId: r.id,
         });
@@ -3479,7 +3480,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
       .eq('id', req.params.id)
       .single();
 
-    if (rxErr || !rx) return res.status(404).send('Rezept nicht gefunden');
+    if (rxErr || !rx) return res.status(404).send(wortFuer(tenantSector, 'Rezept nicht gefunden', 'Verordnung nicht gefunden'));
     if (rx.owner_id !== tenantId) return res.status(403).send('Kein Zugriff');
 
     // ---- Soll ----
@@ -3819,7 +3820,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       .eq('id', req.params.id)
       .single();
 
-    if (rxErr || !rx) return res.status(404).send('Rezept nicht gefunden');
+    if (rxErr || !rx) return res.status(404).send(wortFuer(tenantSector, 'Rezept nicht gefunden', 'Verordnung nicht gefunden'));
     if (rx.owner_id !== tenantId) return res.status(403).send('Kein Zugriff');
 
     // ---- Shared data ----
@@ -3839,6 +3840,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       patientennummer: rx.leads?.patientennummer ?? null
     };
     const verordnungData = {
+      therapie_bereich: rx.therapie_bereich,
       ausstellungsdatum: rx.ausstellungsdatum,
       krankenkasse: rx.leads?.krankenkasse || '',
       arzt: rx.aerzte?.arzt_name || 'Hausarzt',
@@ -4482,7 +4484,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
-      return res.status(400).json({ error: 'Einige Rezepte wurden nicht gefunden.' });
+      return res.status(400).json({ error: wortFuer(tenantSector, 'Einige Rezepte wurden nicht gefunden.', 'Einige Verordnungen wurden nicht gefunden.') });
     }
     // Gleicher Riegel wie /abrechnung/create: dieser Preflight prüft mit dem
     // PHYSIO-Mapper — eine podologische Zeile bekäme falsche Positionsnummern

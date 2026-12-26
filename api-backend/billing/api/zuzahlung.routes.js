@@ -40,6 +40,7 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { wortFuer } from '../../lib/fachbereich-wort.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -311,7 +312,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       .eq('id', prescription_id)
       .maybeSingle();
     if (rxErr) return res.status(500).json({ error: rxErr.message });
-    if (!rxRaw) return res.status(404).json({ error: 'Rezept nicht gefunden.' });
+    if (!rxRaw) return res.status(404).json({ error: wortFuer(auth.profile.sector, 'Rezept nicht gefunden.', 'Verordnung nicht gefunden.') });
     /** @type {any} */
     const rx = rxRaw;
     if (rx.owner_id !== auth.tenantId) return res.status(403).json({ error: 'Kein Zugriff.' });

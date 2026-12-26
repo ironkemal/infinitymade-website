@@ -17,6 +17,7 @@
  *    eigentliche DTA-Datei nie versendet hat.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { kasseExtern, TEXT_KASSE_EXTERN } from './extern-betrieb.js?v=20261214c1';
 
 function xmlEscape(s) {
@@ -115,7 +116,7 @@ export async function downloadDmrzForInvoice(deps) {
   if (!invId) { showToast('Bitte zuerst die Rechnung speichern.', 'error'); return; }
 
   const okExport = await showConfirmModal({
-    title: 'DMRZ-Export (interner Export) erstellen?',
+    title: fb('DMRZ-Export (interner Export) erstellen?'),
     message: 'Es wird eine lokale Exportdatei erzeugt.\n\nACHTUNG: Dies ist KEIN §302-Versand an die Krankenkasse und markiert die Rechnung NICHT als abgerechnet. Die eigentliche §302-Abrechnung erfolgt ausschließlich über den Abrechnungs-Bereich (DTA-Export).',
     confirmText: 'Exportieren',
     cancelText: 'Abbrechen',
@@ -130,7 +131,7 @@ export async function downloadDmrzForInvoice(deps) {
     if (e1 || !invoice) throw new Error(e1?.message || 'Rechnung nicht gefunden');
 
     if (!invoice.prescription_id) {
-      showToast('DMRZ-Export nicht möglich: Diese Rechnung ist keinem Rezept zugeordnet (prescription_id fehlt). Ein Rezept wird nicht automatisch geraten.', 'error');
+      showToast(fb('DMRZ-Export nicht möglich: Diese Rechnung ist keinem Rezept zugeordnet') + ' (prescription_id fehlt). ' + fb('Ein Rezept wird nicht automatisch geraten.'), 'error');
       return;
     }
 
@@ -144,7 +145,7 @@ export async function downloadDmrzForInvoice(deps) {
     const { data: prescription, error: e2 } = await supabase.from('prescriptions')
       .select('id,arzt_id,rezept_typ,ausstellungsdatum,behandlungsbeginn,icd10,diagnosegruppe,heilmittel,anzahl_einheiten,frequenz,hausbesuch,is_dringend').eq('id', invoice.prescription_id).maybeSingle();
     if (e2 || !prescription) {
-      showToast('DMRZ-Export nicht möglich: Das verknüpfte Rezept wurde nicht gefunden.', 'error');
+      showToast(fb('DMRZ-Export nicht möglich: Das verknüpfte Rezept wurde nicht gefunden.'), 'error');
       return;
     }
 
@@ -181,7 +182,7 @@ export async function downloadDmrzForInvoice(deps) {
     await supabase.from('prescriptions')
       .update({ dmrz_exported_at: new Date().toISOString() })
       .eq('id', prescription.id);
-    showToast('DMRZ XML heruntergeladen ✓');
+    showToast(fb('DMRZ XML heruntergeladen ✓'));
   } catch (e) {
     console.error('[dmrz-export]', e);
     showToast('Fehler: ' + e.message, 'error');
@@ -205,5 +206,5 @@ export function dmrzKennungZeigen(inv) {
 export function setzeDmrzKnopf(knopf, inv) {
   if (!knopf) return;
   knopf.disabled = kasseExtern() || !inv?.prescription_id || DMRZ_GESPERRT.includes(inv?.invoice_type);
-  knopf.title = kasseExtern() ? TEXT_KASSE_EXTERN : knopf.disabled ? 'DMRZ XML nur für Rechnungen mit exportierbarer GKV-Verordnung.' : 'DMRZ XML herunterladen';
+  knopf.title = kasseExtern() ? TEXT_KASSE_EXTERN : knopf.disabled ? fb('DMRZ XML nur für Rechnungen mit exportierbarer GKV-Verordnung.') : fb('DMRZ XML herunterladen');
 }

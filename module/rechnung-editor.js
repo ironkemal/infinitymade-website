@@ -5,9 +5,10 @@
  * Hier landen die Teile, die beim Live-Test vom 15.08.2026 aufgefallen sind.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261225m1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261226e3';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
@@ -494,7 +495,7 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
   }
   if (error || !data) return 'GKV-Verordnung konnte nicht geprüft werden. Bitte erneut versuchen.';
   if (!istKasse(data.rezeptart)) return 'Zuzahlung ist nur bei einer GKV-Verordnung möglich.';
-  if (data.zuzahlung_kassiert_am) return 'Für diese Verordnung wurde bereits kassiert. Bitte den Zahlungsstand am Rezept prüfen.';
+  if (data.zuzahlung_kassiert_am) return 'Für diese Verordnung wurde bereits kassiert. ' + fb('Bitte den Zahlungsstand am Rezept prüfen.');
   // B1: Wenn apiBase vorliegt, E1-Soll vom Server prüfen (statt nur prescriptions.zuzahlung_eur).
   const antwort = await holeServerSoll({ supabase, rezeptId, apiBase, fetchFn });
   const soll = antwort?.ok ? antwort.daten : null;
@@ -502,7 +503,7 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
   if (soll && Number.isFinite(Number(soll.forderung)) && Number(soll.forderung) >= 0) {
     if (Math.round(Number(soll.forderung) * 100) !== Math.round(betrag * 100)) {
       const sollTxt = Number(soll.forderung).toFixed(2).replace('.', ',') + ' €';
-      return `Der Zahlbetrag weicht vom Zuzahlungs-Soll (${sollTxt}) ab. Bitte den Betrag am Rezept prüfen.`;
+      return `Der Zahlbetrag weicht vom Zuzahlungs-Soll (${sollTxt}) ab. ${fb('Bitte den Betrag am Rezept prüfen.')}`;
     }
     return null;
   }
@@ -515,7 +516,7 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
   if (data.zuzahlung_befreit) return BEFREIT;
   // Ältere Rezepte können noch kein hinterlegtes Soll haben. Eine gespeicherte 0 ist ein bekanntes Soll.
   if (data.zuzahlung_eur != null && Math.round(Number(data.zuzahlung_eur) * 100) !== Math.round(betrag * 100)) {
-    return 'Der Zahlbetrag weicht von der hinterlegten Zuzahlung ab. Bitte den Betrag am Rezept prüfen.';
+    return 'Der Zahlbetrag weicht von der hinterlegten Zuzahlung ab. ' + fb('Bitte den Betrag am Rezept prüfen.');
   }
   return null;
 }

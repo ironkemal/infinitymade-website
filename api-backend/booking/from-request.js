@@ -83,7 +83,7 @@ export function createBookingsFromRequestFactory({
    * @param {string} ownerId
    * @param {string} empId
    * @param {string} patName
-   * @param {{ leadId?: string | null, commit?: (rows: any[], result: any) => Promise<any> }} [options]
+   * @param {{ leadId?: string | null, dauer?: number, commit?: (rows: any[], result: any) => Promise<any> }} [options]
    */
   return async function createBookingsFromRequest(bookReq, ownerId, empId, patName, options = {}) {
     // Bestätigung (approve) und Gegenangebot (accept-offer) übergeben commit
@@ -124,6 +124,8 @@ export function createBookingsFromRequestFactory({
         if (teilung?.services !== true) leistungStandort = svc.business_id;
       }
     }
+
+    if (options.dauer) duration = options.dauer;
 
     const hatWunschzeit = Boolean(bookReq.preferred_date && bookReq.preferred_time);
 

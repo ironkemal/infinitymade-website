@@ -56,6 +56,7 @@ export const ALLOWED_SECTORS = Object.freeze(new Set([
   'ergotherapy',
   'logopaedie',
   'physiotherapie',
+  'ergotherapie',   // so speichert profiles.sector (E3)
 ]));
 
 const RE_ISO_DATE = /^20[2-9]\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;

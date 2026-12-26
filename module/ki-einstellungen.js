@@ -1,6 +1,7 @@
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261225bt4';
 import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261224dl1';
-import { mountKiNutzung } from './ki-nutzung.js?v=20261213b3';
+import { mountKiNutzung } from './ki-nutzung.js?v=20261226e3';
 
 /**
  * URL für POST /api/lizenz/aktualisieren aus der KI-Basis (`API + '/ai'`) ableiten.
@@ -119,7 +120,7 @@ export async function mountKiEinstellungen(container, deps = {}) {
         <!-- Box-Test 22.11.2026: Grund und „was ohne KI weiter geht“ sichtbar machen (vorher nur ○ Deaktiviert). -->
         <div id="kiAusHinweis" style="padding:10px 12px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-main);line-height:1.5;">
           <strong>${escapeText(cfg.disabledReasonText || 'KI-Unterstützung ist ausgeschaltet.')}</strong><br>
-          Ohne KI arbeiten weiter: Serientermine (Vorschlag nach festen Regeln), Rezept-Barcode-Scan (lokal im Browser),
+          Ohne KI arbeiten weiter: Serientermine (Vorschlag nach festen Regeln), ${fb('Rezept-Barcode-Scan')} (lokal im Browser),
           Verordnungsprüfung (regelbasiert) und alle übrigen Praxisfunktionen. ${cfg.diktat_lokal_eingebaut ? 'Auch das Sprachdiktat läuft weiter: Es arbeitet auf Ihrem Praxis-Server. Nur der Mail-Assistent braucht die KI.' : 'Nur Mail-Assistent und Sprachdiktat brauchen die KI.'}
           ${cfg.mode === 'aus' ? 'Auf diesem Server ist die KI vom Betreiber ausgeschaltet — Ihre Freischaltung allein schaltet sie nicht ein.' : ''}
         </div>` : ''}
@@ -169,7 +170,7 @@ export async function mountKiEinstellungen(container, deps = {}) {
           Bei E-Mail-KI-Funktionen werden erkannte personenbezogene Angaben vorab pseudonymisiert (maskiert); vor jeder Übertragung zeigt Praxura eine <strong>verpflichtende Vorschau</strong> mit Möglichkeit zur manuellen Nachschwärzung.
           ${cfg.diktat_lokal_eingebaut ? `<strong>Sprachdiktat:</strong> ${DIKTAT_LOKAL_HINWEIS}` : `<strong>Ausdrückliche Ausnahme — Sprachdiktat:</strong> Das Sprachdiktat überträgt Sprache ohne vorherige Text-Vorschau und ohne Textmaskierung direkt an Microsoft Azure (EU, Schweden); bitte beim Diktieren keine Patientennamen, Diagnosen oder sensiblen Personendaten nennen.`}
           Es besteht <strong>keine Garantie vollständiger Anonymität</strong> und <strong>kein zentrales Relay</strong>.
-          KI-Ausgaben sind stets Entwürfe — bitte vor dem Versand prüfen. Manuelle Praxisfunktionen bleiben unabhängig nutzbar. Ihre Freischaltung ersetzt keine technische Freigabe. Die regelbasierte Rezeptprüfung nutzt keine KI. Bildübertragung zur KI ist gesperrt.
+          KI-Ausgaben sind stets Entwürfe — bitte vor dem Versand prüfen. Manuelle Praxisfunktionen bleiben unabhängig nutzbar. Ihre Freischaltung ersetzt keine technische Freigabe. ${fb('Die regelbasierte Rezeptprüfung')} nutzt keine KI. Bildübertragung zur KI ist gesperrt.
         </div>
         ${isOwner ? '<div id="kiNutzungMount"></div>' : ''}
       </div>

@@ -1,3 +1,4 @@
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 /**
@@ -27,7 +28,7 @@ import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
-import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261214t1';
+import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261226e3';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
@@ -40,7 +41,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
-import { suchePasst } from './ueberblick-listen.js?v=20261226e6f';
+import { suchePasst } from './ueberblick-listen.js?v=20261226e3';
 
 let d = null;
 
@@ -76,13 +77,13 @@ export function zeigeRechnungsModus(modus) {
 
 export function renderRezeptBadges(inv) {
   const rx = inv.prescriptions;
-  if (!rx) return '<span class="badge badge-gray" title="Kein verknüpftes Rezept">—</span>';
+  if (!rx) return '<span class="badge badge-gray" title="' + fb('Kein verknüpftes Rezept') + '">—</span>';
   const typLabel = { standard: 'Std', blanko: 'Blanko', lhb_bvb: 'LHB' }[rx.rezept_typ] || rx.rezept_typ;
   const typCls = { standard: 'badge-gray', blanko: 'badge-blue', lhb_bvb: 'badge-blue' }[rx.rezept_typ] || 'badge-gray';
   const typBadge = `<span class="badge ${typCls}" title="${d.escapeHtml(heilmittelText(rx.heilmittel))}">${typLabel}</span>`;
   const dmrzBadge = rx.dmrz_exported_at
-    ? `<span class="badge badge-green" title="DMRZ exportiert am ${new Date(rx.dmrz_exported_at).toLocaleString('de-DE')}">DMRZ ✓</span>`
-    : `<span class="badge badge-gray" title="Noch nicht exportiert">DMRZ offen</span>`;
+    ? `<span class="badge badge-green" title="${fb('DMRZ exportiert am ')}${new Date(rx.dmrz_exported_at).toLocaleString('de-DE')}">${fb('DMRZ ✓')}</span>`
+    : `<span class="badge badge-gray" title="Noch nicht exportiert">${fb('DMRZ offen')}</span>`;
   // Nur wo der DMRZ-Export möglich ist (nicht ZU, Privat/Selbstzahler/BG, Gegenbeleg) — sonst nur der Rezepttyp.
   return `<div style="display:flex;gap:4px;flex-wrap:wrap;">${typBadge}${dmrzKennungZeigen(inv) ? dmrzBadge : ''}</div>`;
 }
@@ -335,13 +336,13 @@ function verordnungsspalte(tabelle, liste) {
 /** Rezeptbezug als ruhige Kennzeichen statt Farbflecken (Alt-Design). */
 function rezeptKennungen(inv) {
   const rx = inv.prescriptions;
-  if (!rx) return '<span class="hw-leise" title="Kein verknüpftes Rezept">—</span>';
+  if (!rx) return '<span class="hw-leise" title="' + fb('Kein verknüpftes Rezept') + '">—</span>';
   const esc = d.escapeHtml;
   const typ = { standard: 'Standard', blanko: 'Blanko', lhb_bvb: 'LHB' }[rx.rezept_typ] || rx.rezept_typ || '';
   const dmrz = !dmrzKennungZeigen(inv) ? ''
     : (rx.dmrz_exported_at
-      ? `<span class="hw-kennung" title="DMRZ exportiert am ${esc(new Date(rx.dmrz_exported_at).toLocaleString('de-DE'))}">DMRZ exportiert</span>`
-      : '<span class="hw-kennung" title="Noch nicht an das DMRZ exportiert">DMRZ offen</span>');
+      ? `<span class="hw-kennung" title="${fb('DMRZ exportiert am ')}${esc(new Date(rx.dmrz_exported_at).toLocaleString('de-DE'))}">${fb('DMRZ exportiert')}</span>`
+      : '<span class="hw-kennung" title="' + fb('Noch nicht an das DMRZ exportiert') + '">' + fb('DMRZ offen') + '</span>');
   return `<span class="hw-kennungen">${typ ? `<span class="hw-kennung" title="${esc(heilmittelText(rx.heilmittel))}">${esc(typ)}</span>` : ''}${dmrz}</span>`;
 }
 
@@ -509,7 +510,7 @@ export async function openInvView(invoiceId) {
       // 0194: gespeichertes Zahlungsziel. Altbelege und BG behalten den Satz, mit dem sie ausgestellt wurden.
       : inv.faellig_am ? `Zahlbar ohne Abzug bis zum ${datumDe(inv.faellig_am)} unter Angabe der Rechnungsnummer.`
         : 'Zahlbar binnen 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer.');
-  if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; kein Rezept zugeordnet. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
+  if (!inv.invoice_type && !rezeptId) d.showToast('Belegart nicht hinterlegt; ' + fb('kein Rezept zugeordnet') + '. Angezeigt werden gespeicherte Rechnungswerte.', 'warning');
   if (!aus.strasse || /^\d+\w*$/.test(aus.strasse.trim())) d.showToast('Praxisanschrift unvollständig: Straße in Einstellungen ergänzen; ausgestellten Beleg prüfen.', 'warning');
   // Dieselbe Regel wie die Liste (Klicktest 14.12.2026): „sent" heißt abgeschlossen, nicht versendet.
   document.getElementById('invvStatus').textContent = (istGegenbeleg ? 'Stornobeleg' : rechnungsStatus(inv).label)
@@ -669,14 +670,14 @@ export async function openInvView(invoiceId) {
           if (!sitzErr && Array.isArray(sitz)) {
             const okIds = new Set(sitz.filter(s => s.status === 'done' || s.status === 'completed').map(s => s.id));
             if (sitzungIds.some(id => !okIds.has(id))) {
-              d.showToast?.('Mindestens eine aufgeführte Sitzung wurde zurückgenommen oder ist nicht mehr abgeschlossen. Bitte den Entwurf prüfen oder neu erstellen.', 'error');
+              d.showToast?.(fb('Mindestens eine aufgeführte Sitzung wurde zurückgenommen oder ist nicht mehr abgeschlossen.') + ' Bitte den Entwurf prüfen oder neu erstellen.', 'error');
               return;
             }
           }
         } catch { /* Fallback: Server/DB prüft verbindlich */ }
       }
       const altHinweis = istAltentwurfOhneSitzungen(inv)
-        ? '\n\nHinweis: Dieser ältere Entwurf enthält keine Sitzungsverknüpfung — bitte vor dem Abschließen prüfen, ob alle Leistungen tatsächlich erbracht wurden.'
+        ? '\n\nHinweis: ' + fb('Dieser ältere Entwurf enthält keine Sitzungsverknüpfung') + ' — bitte vor dem Abschließen prüfen, ob alle Leistungen tatsächlich erbracht wurden.'
         : '';
       const ok = await d.bestaetige?.({
         title: 'Rechnung abschließen?',

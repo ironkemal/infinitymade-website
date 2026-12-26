@@ -12,6 +12,7 @@
  * Rechte: ein Eintrag erscheint nur, wenn sein Bereich in der Leiste steht (Rolle/Plan/Sichtbarkeit
  * entscheidet dashboard.js) bzw. der Scan-Knopf von initBarcodeDialog freigeschaltet wurde.
  */
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { kopfMenue } from './kopf-menue.js?v=20261110p01shell3';
 
 const SVG = (pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -60,7 +61,7 @@ export function neuAktionen() {
     patient: { text: 'Patient', symbol: SYMBOL.patient, tun: () => l.leadKnopf.click() },
     verordnung: { text: 'Verordnung', symbol: SYMBOL.verordnung, tun: () => l.oeffneVerordnung(null, null) },
     rechnung: { text: 'Rechnung schreiben', symbol: SYMBOL.rechnung, tun: async () => { await window.switchPanel?.('rechnungen'); if (document.getElementById('panel-rechnungen')?.classList.contains('active')) l.rechnungKnopf.click(); } },
-    scannen: { text: 'Rezept scannen', symbol: SYMBOL.scannen, tun: () => document.getElementById('rezeptScanBtn')?.click() },
+    scannen: { text: fb('Rezept scannen'), symbol: SYMBOL.scannen, tun: () => document.getElementById('rezeptScanBtn')?.click() },
   };
   return neuEintraege(l).map((id) => ({ id, ...alle[id] }));
 }

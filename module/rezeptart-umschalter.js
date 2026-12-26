@@ -12,6 +12,7 @@
  * `m13-gkv-zu`, die alle `.m13-gkv`-Elemente ausblendet; der Knopf
  * `#rzGkvToggle` holt sie zurück (`data-gkv-offen`).
  */
+import { zeigeKostenHinweis } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   normalisiereRezeptart, brauchtGkvAngaben, rezeptartLabel, istBg, umschaltSperre,
 } from './rezeptart.js?v=20261006a';
@@ -52,6 +53,7 @@ export function leisteZeichnen(doc, wrap) {
     toggle.textContent = offen ? 'GKV-Angaben einklappen' : 'GKV-Angaben anzeigen (Krankenkasse, Diagnosegruppe …)';
     toggle.setAttribute('aria-expanded', offen ? 'true' : 'false');
   }
+  zeigeKostenHinweis(doc, art);   // Ergotherapie: § 630c Abs. 3 BGB bei Privat/Selbstzahler (E3)
   const hinweis = doc.getElementById('rzArtHinweis');
   if (hinweis) {
     hinweis.textContent = sperre;

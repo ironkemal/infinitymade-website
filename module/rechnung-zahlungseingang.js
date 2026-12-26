@@ -47,6 +47,7 @@
  * Dropdown vorbehalten.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
@@ -249,7 +250,7 @@ export function planeZahlung({
   if (ausbuchen && ausbuchungUeberKorrektur(hatRezeptbezug)) {
     return {
       ok: false,
-      fehler: 'Diese Rechnung hängt an einem Rezept. Den Restbetrag über „Zuzahlung korrigieren" '
+      fehler: fb('Diese Rechnung hängt an einem Rezept.') + ' Den Restbetrag über „Zuzahlung korrigieren" '
         + 'reduzieren — nur dort wird die Forderung sauber protokolliert. Hier den Rest offen lassen.',
     };
   }

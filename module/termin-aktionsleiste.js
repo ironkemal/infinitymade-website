@@ -21,8 +21,9 @@
  * (TERMIN_AKTIONEN).
  */
 
-import { oeffneFolgetermin } from './termin-folge.js?v=20261225m1';
-import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261224bd1';
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261226e3';
+import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261226e3';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */
 export const SICHTBARE_AKTIONEN = [
@@ -105,7 +106,7 @@ export function zeigeAbschlussAktion(termin, podologie) {
   if (!knopf) return;
   const grund = abschlussSperrgrund(termin);
   knopf.disabled = Boolean(grund);
-  knopf.textContent = grund || (podologie ? 'Behandlung dokumentieren' : 'Sitzung abschließen');
+  knopf.textContent = grund || (podologie ? 'Behandlung dokumentieren' : fb('Sitzung abschließen'));
 }
 
 // Diese Blöcke zeigen eine Verordnung des Patienten; der Einheitenblock zählt

@@ -19,6 +19,7 @@
  * Mandanten- und Standort-Scope (`bizScope`) sowie strikte Rollen-/Sichtbarkeitsprüfung.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   addiereTageIso,
   wochenAuslastungAufbereiten,
@@ -35,7 +36,7 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261226e6f';
+} from './ueberblick-listen.js?v=20261226e3';
 import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261226e6f';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
@@ -406,7 +407,7 @@ function renderMetricBar() {
       <span class="ubl-metric-sub">${escStandard(heuteSub)}</span>
     </button>
     <button type="button" class="ubl-metric${fristTon}" data-ubl-focus="deadlines">
-      <span class="ubl-metric-lbl">${fristDot}Rezept-Fristen</span>
+      <span class="ubl-metric-lbl">${fristDot}${fb('Rezept-Fristen')}</span>
       <span class="ubl-metric-val">${val(state.fristen.length, state.fristenFehler)}</span>
       <span class="ubl-metric-sub">${escStandard(fristSub)}</span>
     </button>
@@ -558,7 +559,7 @@ function renderDeadlines() {
   }
 
   if (state.fristenFehler) {
-    listEl.innerHTML = leerHtml('Rezept-Fristen konnten gerade nicht geladen werden.');
+    listEl.innerHTML = leerHtml(fb('Rezept-Fristen konnten gerade nicht geladen werden.'));
     if (footEl) footEl.hidden = true;
     return;
   }
@@ -588,7 +589,7 @@ function renderDeadlines() {
       const aktionen = [
         u.telefon ? `<a class="ubl-link" href="${esc(u.telefon.href)}">Anrufen</a>` : '',
         u.patientId ? `<button type="button" class="ubl-link" data-ubl-patient="${esc(u.patientId)}">Akte</button>` : '',
-        kannVerordnung && u.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(u.rxId)}" data-ubl-quelle="${esc(u.quelle)}">Rezept</button>` : '',
+        kannVerordnung && u.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(u.rxId)}" data-ubl-quelle="${esc(u.quelle)}">${fb('Rezept')}</button>` : '',
       ].filter(Boolean).join('<span class="ubl-dot-sep" aria-hidden="true">·</span>');
       return `
         <div class="ubl-row">
@@ -631,7 +632,7 @@ function renderDeadlines() {
         : `<span class="ubl-name-plain">${esc(p.patientName)}</span>`;
       const aktionen = [
         p.patientId ? `<button type="button" class="ubl-link" data-ubl-patient="${esc(p.patientId)}">Akte</button>` : '',
-        kannVerordnung && p.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(p.rxId)}" data-ubl-quelle="${esc(p.quelle)}">Rezept</button>` : '',
+        kannVerordnung && p.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(p.rxId)}" data-ubl-quelle="${esc(p.quelle)}">${fb('Rezept')}</button>` : '',
       ].filter(Boolean).join('<span class="ubl-dot-sep" aria-hidden="true">·</span>');
       return `
         <div class="ubl-row">
@@ -674,7 +675,7 @@ function renderDeadlines() {
         : `<span class="ubl-name-plain">${esc(b.patientName)}</span>`;
       const aktionen = [
         b.patientId ? `<button type="button" class="ubl-link" data-ubl-patient="${esc(b.patientId)}">Akte</button>` : '',
-        kannVerordnung && b.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(b.rxId)}" data-ubl-quelle="${esc(b.quelle)}">Rezept</button>` : '',
+        kannVerordnung && b.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(b.rxId)}" data-ubl-quelle="${esc(b.quelle)}">${fb('Rezept')}</button>` : '',
       ].filter(Boolean).join('<span class="ubl-dot-sep" aria-hidden="true">·</span>');
       return `
         <div class="ubl-row">
@@ -708,7 +709,7 @@ function renderDeadlines() {
 
   if (!sichtbar.length) {
     const text = state.suche.trim()
-      ? 'Keine Rezept-Fristen passend zur Suche.'
+      ? fb('Keine Rezept-Fristen passend zur Suche.')
       : state.fristTab !== 'alle'
         ? 'In dieser Kategorie liegen aktuell keine Fristen.'
         : 'Keine dringenden Fristen. Alle laufenden Verordnungen sind im Plan.';
@@ -732,7 +733,7 @@ function renderDeadlines() {
     const aktionen = [
       zeigeAnruf ? `<a class="ubl-link" href="${esc(f.telefon.href)}" title="Anrufen: ${esc(f.telefon.anzeige)}">Anrufen</a>` : '',
       f.patientId ? `<button type="button" class="ubl-link" data-ubl-patient="${esc(f.patientId)}">Akte</button>` : '',
-      kannVerordnung && f.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(f.rxId)}" data-ubl-quelle="${esc(f.quelle)}">Rezept</button>` : '',
+      kannVerordnung && f.rxId ? `<button type="button" class="ubl-link" data-ubl-rx="${esc(f.rxId)}" data-ubl-quelle="${esc(f.quelle)}">${fb('Rezept')}</button>` : '',
     ].filter(Boolean).join('<span class="ubl-dot-sep" aria-hidden="true">·</span>');
     // Höchstens ein Etikett je Zeile (E12)
     const etikett = f.dringend

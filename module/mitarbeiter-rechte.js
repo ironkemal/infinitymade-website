@@ -11,6 +11,9 @@
  * Steuert nur die Anzeige. Die Datenbank prüft weiterhin allein das Hauptrecht 'abrechnung' (0121).
  */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226e3';
+
 /**
  * @typedef {{ id: string, label: string, text?: string, unter?: string, standardAn?: boolean, einzelfreigabe?: boolean }} Recht
  * @typedef {{ titel: string, rechte: readonly Recht[] }} RechteGruppe
@@ -28,7 +31,7 @@ export const RECHTE_GRUPPEN = Object.freeze([
     { id: 'notes', label: 'Notizen', text: 'Notizen und Dokumentation' },
     { id: 'anamnese', label: 'Anamnese', text: 'Anamnesebögen ausfüllen und lesen' },
     { id: 'fussbefund', label: 'Fußbefund', text: 'Nur in der Podologie', unter: 'anamnese' },
-    { id: 'prescriptions', label: 'Verordnungen', text: 'Rezepte erfassen und prüfen' },
+    { id: 'prescriptions', label: 'Verordnungen', get text() { return fb('Rezepte erfassen und prüfen'); } },
     { id: 'aerzte', label: 'Ärzte', text: 'Verzeichnis der verordnenden Ärzte', unter: 'prescriptions' },
     { id: 'anatomiekarten', label: 'Anatomiekarten', text: 'Lernkarten zum Nachschlagen', standardAn: true },
   ] },
@@ -110,7 +113,8 @@ export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}, { ausf
     const standard = gruppenStandard(m, groupAccess);
     const an = overrideMap[m.id] !== undefined ? !!overrideMap[m.id] : standard;
     const text = [m.unter ? `Gehört zu „${NACH_ID.get(m.unter)?.label}“` : '', m.text || ''].filter(Boolean).join(' · ');
-    return `<label class="perm-item">
+    const weg = istErgo() && m.id === 'anatomiekarten';   // nur ausblenden, der gespeicherte Wert bleibt
+    return `<label class="perm-item"${weg ? ' style="display:none"' : ''}>
       <input type="checkbox" data-perm="${esc(m.id)}" ${an ? 'checked' : ''} data-standard="${standard ? '1' : '0'}"${m.unter ? ` data-unter="${esc(m.unter)}"` : ''} />
       <span class="perm-item-text"><span>${esc(m.label)}</span>${text ? `<small>${esc(text)}</small>` : ''}</span>
       <span class="perm-item-override" ${an === standard ? 'hidden' : ''}>Angepasst</span>

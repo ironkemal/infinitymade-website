@@ -9,6 +9,10 @@
  * Fachkürzel wie „Thermotherapie“ oder „KMT“ ohne Erklärung).
  */
 
+
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 export const ERSTGESPRAECH_OPTION = 'Erstgespräch';
 export const UNSICHER_OPTION = 'Bin mir unsicher / steht auf dem Rezept';
 
@@ -111,7 +115,7 @@ export function behandlungsartenFuerBereich(bereich) {
  */
 export function behandlungsartOptionsHtml(bereich, ausgewaehlt = '', platzhalter = 'Bitte wählen…') {
   const key = normalisiereFachbereich(bereich);
-  const opt = (val) => `<option value="${esc(val)}"${val === ausgewaehlt ? ' selected' : ''}>${esc(val)}</option>`;
+  const opt = (val) => `<option value="${esc(val)}"${val === ausgewaehlt ? ' selected' : ''}>${esc(fb(val))}</option>`;
   let html = `<option value="">${esc(platzhalter)}</option>`;
   if (key) {
     html += BEHANDLUNGSARTEN[key].optionen.map(opt).join('');

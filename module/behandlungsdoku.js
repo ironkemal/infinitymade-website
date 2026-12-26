@@ -12,14 +12,15 @@
  */
 'use strict';
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
 } from './behandlungsdoku-daten.js?v=20261225m1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
-import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
+import { aendereMitGrund } from './loeschen-geprueft.js?v=20261226e3';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261225bt4';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261226e3';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
@@ -47,7 +48,7 @@ const katName = (/** @type {string} */ k) => /** @type {Record<string, string>} 
 export function eintragHtml(e, { namen, datum, aendern = false, knapp = false }) {
   const wer = (/** @type {string|null} */ id) => escapeHtml((id && namen[id]) || 'unbekannt');
   const meta = [];
-  if (e.alt) meta.push('Sitzungsnotiz (früher erfasst, ohne Verfasser)');
+  if (e.alt) meta.push(fb('Sitzungsnotiz (früher erfasst, ohne Verfasser)'));
   else {
     meta.push(wer(e.verfasser));
     if (alsBerlinDatum(e.angelegt) !== datum) meta.push(`nachgetragen am ${tagVon(e.angelegt)}`);
@@ -94,7 +95,7 @@ function zeichneListe(host, ctx) {
     ? treffer.slice(0, akte.grenze).map((g) => `<section class="doku-gruppe${g.datum === heute ? ' ist-heute' : ''}"><h4><span class="doku-tag">${tag(g.datum)}${g.datum === heute ? ', heute' : ''}</span><span class="doku-titel"> · ${escapeHtml(g.titel)}</span></h4>
         ${g.eintraege.map((e) => eintragHtml(e, { namen: daten.namen, datum: g.datum, aendern: darfAendern(e, wer) })).join('')}</section>`).join('')
       + (treffer.length > akte.grenze ? '<button type="button" class="btn-ghost doku-mehr" data-doku="mehr">Ältere Einträge anzeigen</button>' : '')
-    : `<div class="pd-empty">${daten.gruppen.length ? 'Kein Eintrag passt zu Filter oder Suche.' : LEER}</div>`;
+    : `<div class="pd-empty">${daten.gruppen.length ? 'Kein Eintrag passt zu Filter oder Suche.' : fb(LEER)}</div>`;
   host.querySelectorAll('[data-doku="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.id === akte.filter)));
 }
 
@@ -391,7 +392,7 @@ export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     /** @type {{ prescriptionIds: string[], notiz: string } | null} */
     let ergebnis = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
-      titel: 'Sitzung abschließen', was: 'Die Dokumentation', frage: ctx.frage,
+      titel: fb('Sitzung abschließen'), was: 'Die Dokumentation', frage: ctx.frage,
       inhalt: `${mitNotiz ? `<label>Dokumentation (optional)<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></label>
         <div data-letzter hidden></div>` : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
@@ -415,13 +416,13 @@ export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
         });
         const antwort = await res.json().catch(() => null);
         if (!res.ok || !Array.isArray(antwort?.prescriptionIds)) {
-          fehler(antwort?.error || 'Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.');
+          fehler(fb(antwort?.error || '') || fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.'));
           return;
         }
         ergebnis = { prescriptionIds: antwort.prescriptionIds, notiz };
         schliesse();
       } catch {
-        fehler('Der Sitzungsabschluss konnte nicht bestätigt werden. Ihr Text ist noch da, bitte erneut versuchen.');
+        fehler(fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Ihr Text ist noch da, bitte erneut versuchen.'));
       } finally { sperre(false); }
     });
     setTimeout(() => (feld || knopf).focus(), 50);

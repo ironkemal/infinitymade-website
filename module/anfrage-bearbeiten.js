@@ -37,9 +37,11 @@
  * nichts — auch nicht mit demselben Wert.
  */
 'use strict';
+import { ergoDauer } from './termin-dauer.js?v=20261225m1';
+import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226e3';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
 import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261210b02';
-import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
+import { starteSerieAuswahl } from './anfrage-serie.js?v=20261226e3';
 import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js?v=20261220p2';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
@@ -70,6 +72,29 @@ function datumFuerFeld(wert) {
 }
 
 /**
+ * Ergotherapie (E3): Dauer je Leistung wie im Terminfenster (`ergoDauer`: gelernte Dauer, sonst
+ * Regelzeit der Position). Andere Fachbereiche: unverändert. Anfragen tragen keine Verordnung,
+ * deshalb gibt es hier keine Verdopplung für Doppelbehandlungen.
+ */
+async function mitErgoDauer(supabase, ownerId, dienste) {
+  if (!istErgo()) return dienste;
+  return Promise.all(dienste.map(async (dienst) => {
+    const vorschlag = await ergoDauer({ supabase, ownerId, dienst, rx: null });
+    return vorschlag?.minuten ? { ...dienst, duration_minutes: vorschlag.minuten } : dienst;
+  }));
+}
+
+/** Gleiche Dauer für die Zeitvorschläge in der Liste der Anfragen. */
+async function anfragenMitErgoDauer(supabase, ownerId, anfragen) {
+  const ids = [...new Set(anfragen.map((r) => r.service_id).filter(Boolean))];
+  if (!istErgo() || !supabase || !ids.length) return anfragen;
+  const { data } = await supabase.from('services').select('id, duration_minutes, gkv_position_nr').in('id', ids);
+  const jeId = new Map((await mitErgoDauer(supabase, ownerId, data || [])).map((d) => [d.id, d.duration_minutes]));
+  return anfragen.map((r) => (jeId.get(r.service_id)
+    ? { ...r, services: { ...r.services, duration_minutes: jeId.get(r.service_id) } } : r));
+}
+
+/**
  * Lädt Therapeuten und Leistungen der Praxis.
  * Beides owner-weit — der Inhaber darf beim Bestätigen jeden seiner Therapeuten
  * und jede seiner Leistungen eintragen.
@@ -92,7 +117,7 @@ async function stammdatenLaden(ownerId) {
     // `services.owner_id` ist nicht immer gefuellt — aeltere Leistungen haengen nur
     // an `user_id`. Alle fuenf anderen Leser im Dashboard fragen deshalb beide
     // Spalten ab; nur `owner_id` zu pruefen liesse Leistungen aus der Liste fallen.
-    supabase.from('services').select('id, title, duration_minutes')
+    supabase.from('services').select('id, title, duration_minutes, gkv_position_nr')
       .or(`owner_id.eq.${ownerId},user_id.eq.${ownerId}`).order('title'),
     supabase.from('employee_services').select('employee_id, service_id'),
   ]);
@@ -108,7 +133,7 @@ async function stammdatenLaden(ownerId) {
   return {
     team: [{ id: profil.id, name: `${personName(profil)} (Sie)` },
            ...(team || []).map(p => ({ id: p.id, name: personName(p) }))],
-    leistungen: leistungen || [],
+    leistungen: await mitErgoDauer(supabase, ownerId, leistungen || []),
     serviceMitarbeiter,
   };
 }
@@ -204,7 +229,7 @@ function formularHtml(req, team, leistungen, serviceMitarbeiter) {
         <div id="anfWunschHinweis" hidden role="status" style="font-size:13px;line-height:1.45;font-weight:500;color:var(--warning, #b45309)"></div>
 
         <div>
-          <label class="form-label" for="anfSitzungen">Sitzungen</label>
+          <label class="form-label" for="anfSitzungen">${fb('Sitzungen')}</label>
           <input id="anfSitzungen" class="form-input" type="number" min="1" max="99" step="1"
                  style="width:100%" value="${sitzungen}">
         </div>
@@ -602,7 +627,7 @@ export async function oeffneAnfrageBearbeiten(req, vorgabe = null) {
       saveBtn.addEventListener('click', async () => {
         const sitzungen = Number(document.getElementById('anfSitzungen')?.value);
         if (!Number.isInteger(sitzungen) || sitzungen < 1 || sitzungen > 99) {
-          fehlerZeigen('Sitzungszahl muss zwischen 1 und 99 liegen.');
+          fehlerZeigen(fb('Sitzungszahl muss zwischen 1 und 99 liegen.'));
           return;
         }
         const empId = document.getElementById('anfEmp')?.value || null;
@@ -651,10 +676,13 @@ export async function oeffneAnfrageBearbeiten(req, vorgabe = null) {
 
       const sitzungen = Number(document.getElementById('anfSitzungen')?.value);
       if (!Number.isInteger(sitzungen) || sitzungen < 1 || sitzungen > 99) {
-        fehlerZeigen('Sitzungszahl muss zwischen 1 und 99 liegen.'); return false;
+        fehlerZeigen(fb('Sitzungszahl muss zwischen 1 und 99 liegen.')); return false;
       }
 
+      const leistungId = /** @type {HTMLSelectElement | null} */ (document.getElementById('anfLeistung'))?.value;
+      const gewaehlt = istErgo() ? stamm.leistungen.find((s) => String(s.id) === String(leistungId)) : null;
       const koerper = {
+        ...(gewaehlt?.duration_minutes ? { dauer_minuten: gewaehlt.duration_minutes } : {}),
         request_id: req.id,
         owner_id: ownerId,
         employee_id: empId,
@@ -694,7 +722,7 @@ export async function oeffneAnfrageBearbeiten(req, vorgabe = null) {
 
 /** Lädt nur die Liste; eine abgewiesene Sitzung wird höchstens einmal erneuert.
  * "Sitzung beendet" nur, wenn Supabase selbst die Sitzung ablehnt (module/api-sitzung.js, Live-Test 18.11.2026). */
-export async function ladeAnfragenDaten({ auth, api, ownerId, status, fetchFn = fetch }) {
+export async function ladeAnfragenDaten({ auth, api, ownerId, status, fetchFn = fetch, supabase = null }) {
   const gelesen = await auth.getSession();
   let token = gelesen.error ? null : gelesen.data?.session?.access_token;
   // Ohne Session gibt es nichts zu erneuern. Niemals einen leeren Bearer senden.
@@ -715,7 +743,7 @@ export async function ladeAnfragenDaten({ auth, api, ownerId, status, fetchFn = 
     if (!antwort.ok) throw new Error('Serverfehler beim Laden der Anfragen. Bitte erneut versuchen.');
     const json = await antwort.json();
     if (!Array.isArray(json.requests)) throw new Error('Anfragen konnten nicht geladen werden.');
-    return json.requests;
+    return anfragenMitErgoDauer(supabase, ownerId, json.requests);
   }
 }
 

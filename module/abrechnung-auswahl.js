@@ -58,6 +58,7 @@
  * Entscheidung.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
@@ -66,9 +67,9 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226e6f';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225m1';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e6f';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261226e3';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226e3';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e3';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
@@ -856,14 +857,14 @@ export function positionenOhnePreis(rx, sektor, positionen) {
 function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   const out = [];
   if (issues.isReportMissing) out.push({ art: 'warn', text: `Therapiebericht ausstehend (${rx.bericht_status || 'offen'}) — Abrechnen ist möglich, die Entscheidung wird protokolliert.` });
-  if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}' für die Sitzung am ${issues.missingCertDate}.` });
+  if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}${fb("' für die Sitzung am ")}${issues.missingCertDate}.` });
   if (issues.has14DayGap)              out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
   if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.map(c => positionText(c, rx.therapie_bereich || ctx?.sektor?.())).join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
-  if (zz && zz.erbracht === 0) out.push({ art: 'stop', text: 'Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.' });
+  if (zz && zz.erbracht === 0) out.push({ art: 'stop', text: fb('Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.') });
   return out;
 }
 
@@ -1141,7 +1142,7 @@ function hinweiseHtml(z) {
 function fehlerhaftHtml() {
   if (!_st.fehlerhaft.length) return '';
   return `<div class="card" style="background:var(--bg-card);border:1px solid var(--danger);border-radius:10px;padding:18px;margin-top:14px;">
-    <h4 style="margin:0 0 6px;color:var(--danger);font-size:15px;">Fehlerhafte Rezepte</h4>
+    <h4 style="margin:0 0 6px;color:var(--danger);font-size:15px;">${fb('Fehlerhafte Rezepte')}</h4>
     <p style="margin:0 0 12px;font-size:12px;color:var(--text-muted);">
       Diese Verordnungen würden vom Server abgewiesen. Sie stehen getrennt, statt zu fehlen — sonst bemerkt niemand,
       dass sie nicht in der Datei sind. „Trotzdem übernehmen" reicht eine EINZELNE Verordnung mit Begründung ein

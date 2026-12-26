@@ -29,8 +29,9 @@
  * derselben Ereignisse.
  */
 
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e6f';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261226e6f';
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e3';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261226e3';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>
@@ -350,7 +351,7 @@ const SITZUNGEN_LEER_DE = {
   keineVo:        'Diesem Termin ist keine Verordnung zugeordnet.',
   ladefehler:     'Verordnung konnte nicht geladen werden.',
   podologie:      'Podologie führt kein Einheiten-Hauptbuch — die erbrachten Leistungen stehen in den Behandlungen.',
-  keineSitzungen: 'Noch keine Sitzungen erfasst.',
+  get keineSitzungen() { return fb('Noch keine Sitzungen erfasst.'); },
 };
 
 /**
@@ -412,7 +413,7 @@ export function zeichneSitzungenLeer(art, { t, aufBehandlungen } = {}) {
  */
 export function setzeSitzungenKopf(geschlossen) {
   const titel = el('bkRxSessionsTitel');
-  if (titel) titel.textContent = geschlossen ? 'Sitzungen (abgeschlossen)' : 'Sitzungen & Einheiten';
+  if (titel) titel.textContent = geschlossen ? fb('Sitzungen (abgeschlossen)') : fb('Sitzungen & Einheiten');
   const hinweis = el('bkRxGeschlossenHinweis');
   if (hinweis) {
     hinweis.hidden = !geschlossen;

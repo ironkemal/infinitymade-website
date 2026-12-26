@@ -1,5 +1,8 @@
 /** Paper remains authoritative. One review inside the existing recipe mask. */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 /**
  * @typedef {{
  *   korrigiert: boolean;
@@ -55,7 +58,7 @@ export function pruefeBarcodeBestaetigung() {
   state.check?.();
   if (!state.bestaetigt) throw new Error(istLokalerRezepttextAktiv()
     ? 'Bitte Angaben mit der Vorlage vergleichen und bestätigen.'
-    : 'Bitte Angaben mit dem Papierrezept vergleichen und bestätigen.');
+    : fb('Bitte Angaben mit dem Papierrezept vergleichen und bestätigen.'));
   return barcodeErfassung();
 }
 
@@ -71,13 +74,13 @@ export function pruefeBarcodeBestaetigung() {
 export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = [], korrigiert = false, quelle = 'barcode' } = {}) {
   entferneBarcodeBestaetigung();
   const root = container || g('rzMaskeWrap');
-  if (!root) throw new Error('Rezeptmaske nicht verfügbar.');
+  if (!root) throw new Error(fb('Rezeptmaske nicht verfügbar.'));
   state = { korrigiert: !!korrigiert, bestaetigt: false, quelle };
   const lokaltext = quelle === 'lokaltext';
   const wrap = document.createElement('section'); wrap.id = 'rzBarcodeBestaetigungWrap';
   wrap.style.cssText = 'padding:14px;margin-bottom:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card-solid);color:var(--text-main);';
   const title = document.createElement('strong');
-  title.textContent = lokaltext ? 'Verordnungsangaben erkannt' : 'Barcode gelesen — mit Papierrezept vergleichen';
+  title.textContent = lokaltext ? 'Verordnungsangaben erkannt' : fb('Barcode gelesen — mit Papierrezept vergleichen');
   wrap.append(title);
   const fields = document.createElement('div');
   fields.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;padding:14px 0;';

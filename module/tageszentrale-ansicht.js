@@ -11,6 +11,7 @@
  * - Keine Emojis; 1-Klick-Lückenbuchung via prefillBookingModal, Feierabend-Vorschau auf morgen.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import {
   berlinIsoTag,
   terminStartFuerTag,
@@ -22,10 +23,10 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-} from './tageszentrale-logik.js?v=20261225m1';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261226e6f';
+} from './tageszentrale-logik.js?v=20261226e3';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261226e3';
 import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261225sa2';
-import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261225m1';
+import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261226e3';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
 
@@ -112,7 +113,7 @@ export function montiereTageszentrale(k) {
         <button type="button" class="ubl-scope-btn" data-ubl-scope="meine" aria-pressed="false">Meine</button>
       </div>
       <button type="button" class="tz-btn tz-btn--primary" data-tz-act="neu-termin">${ICO_PLUS}<span>Neuer Termin</span></button>
-      <button type="button" class="tz-btn" data-tz-act="scan" data-tz-scan-btn hidden>${ICO_SCAN}<span>Rezept scannen</span></button>
+      <button type="button" class="tz-btn" data-tz-act="scan" data-tz-scan-btn hidden>${ICO_SCAN}<span>${fb('Rezept scannen')}</span></button>
       <div class="tz-menu-wrap" data-tz-menu-wrap hidden>
         <button type="button" class="tz-btn tz-btn--menu" data-tz-menu-toggle aria-haspopup="menu" aria-expanded="false">
           <span>Neu</span>${ICO_CHEV}

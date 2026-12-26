@@ -18,7 +18,7 @@
 // jeder Aenderung brav hochgezaehlt — und von niemandem gelesen. Sie KONNTE
 // auch nichts bewirken: der Cache-Buster steht im Import-Pfad
 //
-//     import { NAV_REGISTRY } from './nav-registry.js?v=20260903';
+//     import { NAV_REGISTRY } from './nav-registry.js?v=20261226e3';
 //
 // und ein Import-Pfad ist ein statischer String. Er kann unmoeglich eine
 // Konstante aus genau der Datei benutzen, die er erst laedt.
@@ -142,6 +142,22 @@ export const NAV_REGISTRY = {
     { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ]
 };
+
+// Ergotherapie (E3): eigener Menüplan = physiotherapy ohne die aufgeführten Module. Die Schalter in
+// module_visibility bleiben unter 'physiotherapy' (SECTOR_ALIASES). Logopädie bekommt hier später
+// ihren eigenen Eintrag.
+export const MENUE_OHNE = Object.freeze({ ergotherapie: Object.freeze(['beispielmodus']) });
+
+/**
+ * @template {{ id: string }} T
+ * @param {string | null | undefined} sector
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export function menueFuerFachbereich(sector, items) {
+  const ohne = /** @type {Record<string, readonly string[]>} */ (MENUE_OHNE)[String(sector)];
+  return ohne ? items.filter((e) => !ohne.includes(e.id)) : items;
+}
 
 // Logopädie/Ergotherapie physiotherapy setini kullanır (dashboard.js getSidebarItems ile aynı mantık)
 export const SECTOR_ALIASES = { logopaedie: 'physiotherapy', ergotherapie: 'physiotherapy' };

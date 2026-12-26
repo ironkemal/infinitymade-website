@@ -40,6 +40,7 @@
  *   (EU-MDR: keine klinische Bewertung).
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225m1';
@@ -263,13 +264,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       if (veraltet?.has(dg)) {
         melde(SCHWERE.blocker, 'DG_VERALTET',
           `„${eingabe}“ ist eine alte Diagnosegruppe und gilt seit 2021 nicht mehr. `
-          + 'Die Krankenkasse lehnt das Rezept sonst ab. Die Praxis darf die Diagnosegruppe nicht selbst ändern — '
-          + 'bitte in der Arztpraxis mit Arztunterschrift und Datum ändern lassen oder ein neues Rezept anfordern.',
+          + fb('Die Krankenkasse lehnt das Rezept sonst ab. Die Praxis darf die Diagnosegruppe nicht selbst ändern — ')
+          + fb('bitte in der Arztpraxis mit Arztunterschrift und Datum ändern lassen oder ein neues Rezept anfordern.'),
           'diagnosegruppe', QUELLE_DG_KORREKTUR);
       } else {
         melde(SCHWERE.blocker, 'DG_UNBEKANNT',
           `„${eingabe}“ passt nicht zu ${profil?.label || bereich}. `
-          + 'Bitte die Diagnosegruppe auf dem Rezept prüfen — steht sie dort falsch, muss die Arztpraxis sie mit Arztunterschrift und Datum ändern.',
+          + fb('Bitte die Diagnosegruppe auf dem Rezept prüfen') + ' — steht sie dort falsch, muss die Arztpraxis sie mit Arztunterschrift und Datum ändern.',
           'diagnosegruppe', profil?.quelle || QUELLE_DG_KORREKTUR);
       }
     }

@@ -1,7 +1,7 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261225m1';
-import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261226e6f';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261226e3';
+import { uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261226e3';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e3';
 
 export function initBarcodeDialog(deps) {
   const g=id=>document.getElementById(id);

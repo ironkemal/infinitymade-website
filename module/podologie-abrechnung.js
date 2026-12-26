@@ -95,7 +95,7 @@ import { podAbrechnetZaehler } from './podo-abrechnet-zaehler.js?v=20260920u';
 // Vorbelegung im Tagesbehandlungs-Formular. Zweite Kopie der rohen Positions-
 // Ermittlung wird NICHT geschrieben — die von `verordnung-pruefung.js`
 // wiederverwendet, dort für `heilmittelPosition` bereits export-fähig gemacht.
-import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261226e6f';
+import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261226e3';
 import { tagesVorbelegungGrund, verordnetZeile } from './podo-vorbelegung-grund.js?v=20261001i';
 import { bestehenderBehandlungstag, zweiterBehandlungstagFrage, abrechenbareBehandlungstage } from './podo-behandlungstag-regel.js?v=20261003a';
 import { dokumentationsLage } from './podo-dokumentations-sperre.js?v=20261010a';
@@ -113,18 +113,18 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261226e6f';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261226e3';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261225m1';
 import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261225m1';
-import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261225bt4';
-import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261225m1';
+import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261226e3';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261226e3';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261225m1';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261226e3';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 

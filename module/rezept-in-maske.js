@@ -31,13 +31,14 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261226e6f';
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261226e3';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20260930c';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261225m1';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261226e3';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e3';
 
 const g = (id) => document.getElementById(id);
 
@@ -180,14 +181,14 @@ function belegEl() {
     <button type="button" id="rzBelegKnopf" style="width:100%;display:flex;align-items:center;
       justify-content:space-between;gap:10px;padding:8px 12px;border:0;background:transparent;
       color:var(--text-main);font-size:12px;font-weight:600;cursor:pointer;">
-      <span>Gescanntes Rezept</span>
+      <span>${fb('Gescanntes Rezept')}</span>
       <span style="display:flex;align-items:center;gap:10px;">
         <span id="rzBelegVertrauen" style="font-weight:500;color:var(--text-muted);"></span>
         <span id="rzBelegPfeil" style="color:var(--text-muted);">▾</span>
       </span>
     </button>
     <div id="rzBelegBild" style="padding:0 12px 12px;">
-      <img id="rzBelegImg" alt="Gescanntes Rezept"
+      <img id="rzBelegImg" alt="${fb('Gescanntes Rezept')}"
         style="width:100%;max-height:42vh;object-fit:contain;border-radius:6px;background:#fff;">
     </div>
     <div id="rzBelegAblage" hidden style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;

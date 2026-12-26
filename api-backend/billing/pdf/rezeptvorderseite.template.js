@@ -3,6 +3,8 @@
 // Renders key prescription data in an A4 print layout with a dashed Stempel box.
 // Intended for pre-printing / archiving purposes; not a legally binding re-issue.
 
+import { wortFuer } from '../../lib/fachbereich-wort.js';
+
 /** @type {Record<string, string>} */
 const HTML_ESC = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -23,7 +25,7 @@ const fmtDate = (d) => {
  * @param {object} opts
  * @param {{ name?: string, strasse?: string, plz_ort?: string, telefon?: string, ik?: string, steuernummer?: string, email?: string }} [opts.praxis]
  * @param {{ patientennummer?: string | number | null, nachname?: string, vorname?: string, strasse?: string, plz?: string, ort?: string, geburtsdatum?: Date | string, kvnr?: string }} [opts.patient]
- * @param {{ belegnummer?: string, ausstellungsdatum?: Date | string, krankenkasse?: string, arzt?: string, icd10?: string, heilmittel?: string, frequenz?: string }} [opts.verordnung]
+ * @param {{ belegnummer?: string, ausstellungsdatum?: Date | string, krankenkasse?: string, arzt?: string, icd10?: string, heilmittel?: string, frequenz?: string, therapie_bereich?: string | null }} [opts.verordnung]
  * @param {string} [opts.logoUrl]
  * @param {string | null} [opts.praxisZusatz]    From vorlage content_json.praxis_zusatz
  * @param {string | null} [opts.stempelHinweis]  From vorlage content_json.stempel_hinweis
@@ -43,7 +45,7 @@ export function renderRezeptvorderseite(opts) {
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Rezept-Vorderseite — ${escapeHtml(patient.nachname || '')} ${escapeHtml(patient.vorname || '')} ${fmtDate(verordnung.ausstellungsdatum)}</title>
+<title>${wortFuer(verordnung.therapie_bereich, 'Rezept-Vorderseite', 'Verordnung – Vorderseite')} — ${escapeHtml(patient.nachname || '')} ${escapeHtml(patient.vorname || '')} ${fmtDate(verordnung.ausstellungsdatum)}</title>
 <style>
   @page { size: A4; margin: 18mm 18mm; }
   * { box-sizing: border-box; }
@@ -85,7 +87,7 @@ export function renderRezeptvorderseite(opts) {
       IK: ${escapeHtml(praxis.ik || '')}
     </div>
     <div style="text-align:right">
-      <h1>Rezept-Vorderseite</h1>
+      <h1>${wortFuer(verordnung.therapie_bereich, 'Rezept-Vorderseite', 'Verordnung – Vorderseite')}</h1>
       <div style="font-size:8pt;color:#666;">Heilmittelverordnung gem. § 32 SGB V</div>
     </div>
   </header>

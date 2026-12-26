@@ -31,6 +31,7 @@
  * — wer, wann, alter Wert, neuer Wert, Grund. Das ist Geld und GoBD.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261222h1';
 
 const GRUENDE = [
@@ -156,7 +157,7 @@ export async function oeffneZuzahlungKorrektur({
             <span style="font-weight:600;">${esc(eur(altBetrag))}</span></div>
           <div style="${zeile}"><span style="color:var(--text-muted);">Bereits kassiert</span>
             <span id="_zkSaldo" style="font-weight:600;">—</span></div>
-          <div style="${zeile}"><span style="color:var(--text-muted);">Sitzungen erbracht</span>
+          <div style="${zeile}"><span style="color:var(--text-muted);">${fb('Sitzungen erbracht')}</span>
             <span style="font-weight:600;">${erbracht} von ${verordnet}</span></div>
         </div>
 
@@ -166,8 +167,8 @@ export async function oeffneZuzahlungKorrektur({
             <input id="_zkEinheiten" type="number" min="0" step="1" max="${verordnet || 999}"
                    value="${einheiten}" style="${feld}">
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              ${einheiten === erbracht ? 'Vorbelegt mit den erbrachten Sitzungen.' : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht} Sitzungen (Doppelbehandlung).`} Die Verordnungspauschale
-              bleibt dabei stehen — sie hängt an der Verordnung, nicht an der Sitzung.
+              ${einheiten === erbracht ? fb('Vorbelegt mit den erbrachten Sitzungen.') : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht}${fb(' Sitzungen (Doppelbehandlung).')}`} Die Verordnungspauschale
+              bleibt dabei stehen — sie hängt an der Verordnung, ${fb('nicht an der Sitzung.')}
             </div>
           </label>
 
@@ -206,7 +207,7 @@ export async function oeffneZuzahlungKorrektur({
           <label style="display:block;">
             <div style="${label}">Anmerkung (wird protokolliert)</div>
             <input id="_zkGrund" type="text" maxlength="300"
-                   placeholder="z. B. Patient nach 3 Sitzungen abgebrochen" style="${feld}">
+                   placeholder="${fb('z. B. Patient nach 3 Sitzungen abgebrochen')}" style="${feld}">
           </label>
         </div>
 

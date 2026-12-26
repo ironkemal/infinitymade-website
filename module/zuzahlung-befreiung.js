@@ -44,9 +44,10 @@
  * das Nullsetzen des Betrags für die Rezepte, die der Trigger tatsächlich als
  * befreit markiert hat.
  */
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { dateiEndung } from './datei-endung.js?v=20261224sp1';
-import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261224bd1';
+import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261226e3';
 
 const HEUTE = () => alsISODatum(new Date());
 
@@ -237,7 +238,7 @@ export async function oeffneBefreiungsFormular({
             <div style="${label}">Befreit ab</div>
             <input id="_zbAb" type="date" value="${esc(ab)}" style="${feld}">
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              Die Befreiung muss nicht am 1. Januar beginnen. Rezepte davor bleiben zuzahlungspflichtig.
+              Die Befreiung muss nicht am 1. Januar beginnen. ${fb('Rezepte davor bleiben zuzahlungspflichtig.')}
             </div>
           </label>
           <label style="display:block;">

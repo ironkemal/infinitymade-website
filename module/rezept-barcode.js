@@ -22,6 +22,8 @@
 
 'use strict';
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 
@@ -429,7 +431,7 @@ export function parseMuster13Barcode(text) {
       vorrangig.push({ text: f26, einheiten: e });
     }
     if (!vorrangig.length) throw new Error('Heilmittel fehlt');
-    if (vorrangig.length > 3) throw new Error('Prüfen Sie das Rezept');
+    if (vorrangig.length > 3) throw new Error(fb('Prüfen Sie das Rezept'));
 
     if (f28) {
       if (!f29 || !/^\d{1,3}$/.test(f29)) throw new Error('Ungültige Anzahl von Behandlungseinheiten für ergänzendes Heilmittel');

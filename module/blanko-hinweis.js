@@ -1,3 +1,5 @@
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { datumDe, alsISODatum } from './datum.js?v=20261001a';
 
 /**
@@ -30,6 +32,6 @@ export function renderBlankoHinweis(rx, dokumentiert = 0, heute = new Date()) {
       ${datum ? `<span>Gültig bis: ${datum}${frist}</span>` : ''}
     </div>
     <p>Vergütungszone nicht berechenbar: Bestätigte Vertragsgrenzen und eine geprüfte Zählbasis fehlen. Bitte vor der Abrechnung fachlich prüfen.</p>
-    ${anzahl === null ? '' : `<span>${anzahl} Sitzung${anzahl === 1 ? '' : 'en'} dokumentiert</span>`}
+    ${anzahl === null ? '' : `<span>${anzahl}${fb(' Sitzung')}${anzahl === 1 ? '' : 'en'} dokumentiert</span>`}
   </div>`;
 }

@@ -3,6 +3,9 @@
  * Zeigt ausschließlich statistische Zählerstände des eigenen Mandanten — keine Preise, kein PHI.
  */
 
+// @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+
 const MONATE_DE = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
@@ -10,9 +13,9 @@ const MONATE_DE = [
 
 /** @type {Record<string, string>} */
 export const TASK_LABELS = Object.freeze({
-  'rezept-ocr': 'Rezept-Erkennung',
-  'rezept-validate': 'Rezept-Prüfung',
-  'rezept-normalize': 'Rezept-Aufbereitung',
+  get 'rezept-ocr'() { return fb('Rezept-Erkennung'); },
+  get 'rezept-validate'() { return fb('Rezept-Prüfung'); },
+  get 'rezept-normalize'() { return fb('Rezept-Aufbereitung'); },
   'b2c-draft': 'Patienten-Entwürfe',
   'b2b-draft': 'Arzt-Entwürfe',
   'appointment-confirm-draft': 'Terminbestätigungen',

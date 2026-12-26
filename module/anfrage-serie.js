@@ -5,6 +5,7 @@
  */
 'use strict';
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { schlageFolgetermine, wunschTageAus, proWocheAus, tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261220p2';
 import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261210b02';
 
@@ -43,7 +44,7 @@ export function starteSerieAuswahl({ host, req, felder, api, getToken, fetchFn =
     const f = felder();
     const gewaehlt = zeilen().filter(z => /** @type {HTMLInputElement} */ (z.querySelector('.anf-serie-ck')).checked).length;
     const soll = Math.max(0, f.sitzungen - 1);
-    zaehler.textContent = `Geplant: ${1 + gewaehlt} von ${f.sitzungen} Sitzungen`
+    zaehler.textContent = `Geplant: ${1 + gewaehlt} von ${f.sitzungen}${fb(' Sitzungen')}`
       + (gewaehlt < soll ? ` — ${soll - gewaehlt} Folgetermin(e) später planen.` : gewaehlt > soll ? ' — mehr als die Verordnung vorsieht.' : '.');
     zaehler.style.color = gewaehlt > soll ? FARBE.hinweis : 'var(--text-sub)';
   }

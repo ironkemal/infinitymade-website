@@ -1,7 +1,8 @@
 /** Read PDF417 and, on explicit capture, printed Muster-13 text locally.
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261226e3';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -205,7 +206,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
       gefunden.set(text,canvas.toDataURL('image/png'));
       if(mitBeleg) beleg=await belegAusLeinwand(canvas);
     }
-    if(gefunden.size>1) throw new Error('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.');
+    if(gefunden.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.'));
   }
   if(mime===PDF_MIME) {
     const {task,pdfFehler,stop}=await oeffnePdf(datei,bytes,signal);

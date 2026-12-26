@@ -10,6 +10,7 @@
 // dieselbe Garantie, die auch die anderen Frontend-Dateien nutzen. Vorher hatte
 // diese Datei GAR KEINEN Import und ein eigenes Literal; in der Kundenbox waere
 // das die Cloud-VPS statt der eigenen Box gewesen (G1).
+import { fb, setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261226e3';
 import { API_BASE, IST_KUTU } from './supabase-config.js';
 import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
 import { ladeKennung } from './module/public-owner.js?v=20261102w7';
@@ -17,8 +18,8 @@ import { apiFehlertext, fehlertextAus } from './module/api-sitzung.js?v=20261118
 import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261210b04';
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261225bt2';
-import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
-import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261211gr1';
+import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261226e3';
+import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261226e3';
 import { macheDreiteilig, datumHinweis } from './module/datum-dreiteilig.js?v=20261210pd2';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -780,14 +781,14 @@ function showSessionPicker() {
   if (state.payment_type === 'gkv' || state.payment_type === 'bg') {
     // Session count comes from the Verordnung in the next step — no need to ask twice.
     hide(counter);
-    label.textContent = 'Anzahl der Sitzungen';
+    label.textContent = fb('Anzahl der Sitzungen');
     hint.textContent = 'Sie geben die Anzahl im nächsten Schritt anhand Ihrer Verordnung an.';
   } else {
     show(counter);
     input.max = 20;
     if (parseInt(input.value, 10) > 20) input.value = 1;
-    label.textContent = 'Wie viele Sitzungen möchten Sie buchen?';
-    hint.textContent = 'Maximale Buchung: 20 Sitzungen.';
+    label.textContent = fb('Wie viele Sitzungen möchten Sie buchen?');
+    hint.textContent = fb('Maximale Buchung: 20 Sitzungen.');
     state.session_count = parseInt(input.value, 10) || 1;
   }
   show(picker);
@@ -1513,7 +1514,7 @@ function buildSummary() {
     ...(state.anliegenAktiv && state.anliegen ? [{ label: 'Anliegen', value: findAnliegen(state.anliegen).titel + (state.hausbesuch ? ' (Hausbesuch)' : '') }] : []),
     { label: 'Zahlungsart', value: payLabels[state.payment_type] || state.payment_type },
     { label: 'Leistung', value: state.service ? state.service.name : (state.leistungOffen ? 'Wählt die Praxis' : '–') },
-    { label: 'Sitzungen', value: (state.payment_type === 'gkv' || state.payment_type === 'bg') ? (state.verordnung_sitzungen || state.bg_anzahl || '–') : state.session_count },
+    { label: fb('Sitzungen'), value: (state.payment_type === 'gkv' || state.payment_type === 'bg') ? (state.verordnung_sitzungen || state.bg_anzahl || '–') : state.session_count },
     { label: 'Bevorzugte Tage', value: formatWunschTageText() },
     ...(state.preferred_urgency ? [{ label: 'Wie bald', value: state.preferred_urgency }] : []),
     { label: 'Therapeut', value: state.employee_id ? (() => { const m = teamMembers.find(x => (x.id || x.user_id) === state.employee_id); return m?.full_name || m?.name || 'Gewählt'; })() : 'Keine Präferenz' },
@@ -1943,6 +1944,7 @@ async function init() {
     if (ownerId) {
       const { data: bereich } = await sb.rpc('public_praxis_sector', { p_owner_id: ownerId });
       state.bereich = bereich || null;
+      setzeFachbereich(state.bereich); uebersetzeFest(document.body);
       // K2b.15: Impressum/Datenschutz der Praxis (legal-de 09.10.2026).
       recht = await praxisRechtstexteAnbringen({ sb, ownerId, businessId: kn.businessId, employeeId: kn.employeeId || null, istKutu: IST_KUTU });
     }

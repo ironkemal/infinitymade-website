@@ -43,10 +43,10 @@ const ALLE_REITER = ['verlauf', 'notes', 'anamnese', 'einwilligung', 'ueberweisu
  * Welche Reiter sind sichtbar, wie heisst „rezepte"?
  * Rein, ohne DOM — die Tabelle, die der Test festnagelt.
  *
- * @param {{isPhysio:boolean, isPodo:boolean}} f  Fachbereich (`isPhysio` = Praxis-Sektor wie bisher)
+ * @param {{isPhysio:boolean, isPodo:boolean, sector?:string}} f  Fachbereich (`isPhysio` = Praxis-Sektor wie bisher)
  * @returns {{sichtbar: Record<string,boolean>, rezepteText: string}}
  */
-export function akteReiterPlan({ isPhysio, isPodo }) {
+export function akteReiterPlan({ isPhysio, isPodo, sector }) {
   const sichtbar = /** @type {Record<string, boolean>} */ ({});
   for (const t of ALLE_REITER) sichtbar[t] = true;
   if (isPodo) {
@@ -57,7 +57,7 @@ export function akteReiterPlan({ isPhysio, isPodo }) {
     // Dokumente-Reiter auch für Physio/Ergo/Logo sichtbar (K7 Uploads).
     sichtbar.rezepte = !!isPhysio;
     sichtbar.befund = !!isPhysio;
-    sichtbar.messreihen = !!isPhysio;
+    sichtbar.messreihen = !!isPhysio && sector !== 'ergotherapie';   // Messreihen sind Physiotherapie (E3)
     sichtbar.fussbefund = false;
     sichtbar.dokumente = true;
   }
@@ -82,7 +82,7 @@ const PODO_ABSCHNITTE = ['pdVerlaufNotizenBox', 'pdVerlaufTermineBox', 'pdDokEin
  * Reiter, Beschriftung und Panel-Standorte für den Fachbereich setzen.
  * Idempotent — wird bei jedem Öffnen der Akte gerufen.
  *
- * @param {{isPhysio:boolean, isPodo:boolean, gesperrt?:string[]}} f  gesperrt: Reiter ohne Recht (mitarbeiter-rechte.js)
+ * @param {{isPhysio:boolean, isPodo:boolean, sector?:string, gesperrt?:string[]}} f  gesperrt: Reiter ohne Recht (mitarbeiter-rechte.js)
  * @param {Document} [doc]
  */
 export function setzeAkteReiter(f, doc = document) {

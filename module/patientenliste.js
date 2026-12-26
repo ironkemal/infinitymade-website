@@ -16,6 +16,7 @@
 
 'use strict';
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { statusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
@@ -24,8 +25,8 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261225mr1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e6f';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e6f';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e3';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261225m1';
@@ -189,7 +190,7 @@ function alleAngaben(r) {
   const statusKnopf = `<button type="button" class="ga-link" data-ga-akt="status" title="Abrechnungsstatus ändern">${esc(text)}</button>`;
   if (neuesDesign()) {
     const mail = r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : '';
-    return `<div class="pk-bloecke">${zeilenBlock('person', 'Person', [['Patienten-Nr.', esc(r.patientennummer ?? '')], ...(standort ? /** @type {Array<[string, string]>} */ ([['Standort', esc(standort)]]) : []), ['Sitzungen', esc(n || '')]])}${
+    return `<div class="pk-bloecke">${zeilenBlock('person', 'Person', [['Patienten-Nr.', esc(r.patientennummer ?? '')], ...(standort ? /** @type {Array<[string, string]>} */ ([['Standort', esc(standort)]]) : []), [fb('Sitzungen'), esc(n || '')]])}${
       zeilenBlock('versicherung', 'Versicherung', [['Krankenkasse', esc([...new Set([r.krankenkasse, art].filter(Boolean))].join(', '))], ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? statusKnopf : esc(text)]])}${
       zeilenBlock('kontakt', 'Kontakt', [['E-Mail', mail], ['Adresse', [r.street, [r.plz, r.city].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>')]])}</div>`;
   }
@@ -199,7 +200,7 @@ function alleAngaben(r) {
     ['E-Mail', r.email],
     ['Versicherung', [r.krankenkasse, art].filter(Boolean).join(', ')],
     ['Standort', standort],
-    ['Sitzungen', n || ''],
+    [fb('Sitzungen'), n || ''],
     // Physio/Ergo/Logo: nur Anzeige, der Wechsel läuft dort über die Abrechnung.
     ['Abrechnung', !text ? 'Keine Verordnung' : st.verordnungId ? { html: statusKnopf } : text],
   ]);

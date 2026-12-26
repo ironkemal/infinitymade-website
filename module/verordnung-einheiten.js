@@ -48,9 +48,10 @@
  * Sicherung. Gehört als eigene Aufgabe auf die Ops-Karte.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { emit } from './signal.js?v=20260813';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261225m1';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261226e3';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 
@@ -371,7 +372,7 @@ export async function zeigeTerminOffenDialog({ supabase, rx, terminOffen, apiBas
           return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--bg-main,#111827);border-radius:6px;border:1px solid var(--border);">
             <div style="min-width:0;">
-              <span style="font-size:13px;font-weight:600;display:block;">Sitzung ${item.session_number}</span>
+              <span style="font-size:13px;font-weight:600;display:block;">${fb('Sitzung ')}${item.session_number}</span>
               ${zeitStr ? `<span style="font-size:11px;color:var(--text-muted);display:block;">${esc(zeitStr)}</span>` : ''}
             </div>
             <button type="button" data-pe-open-booking="${esc(item.booking_id)}" style="min-height:44px;min-width:44px;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-solid,#1f2937);color:var(--text-main);cursor:pointer;display:inline-flex;align-items:center;">Termin öffnen →</button>
@@ -500,7 +501,7 @@ export async function oeffnePhysioEinheitenDialog({
       <div style="font-size:16px;font-weight:700;margin-bottom:12px;color:var(--text-main);">Verordnete Einheiten korrigieren</div>
 
       <div style="font-size:12px;color:var(--text-muted);line-height:1.4;margin-bottom:14px;padding:8px 10px;background:var(--bg-main,#111827);border-radius:8px;border:1px solid var(--border);">
-        Nur zur Korrektur eines Übertragungsfehlers gegenüber dem Original-Rezept. Änderungen der Verordnung selbst nimmt nur die verordnende Ärztin / der verordnende Arzt vor.
+        Nur zur Korrektur eines Übertragungsfehlers ${fb('gegenüber dem Original-Rezept.')} Änderungen der Verordnung selbst nimmt nur die verordnende Ärztin / der verordnende Arzt vor.
       </div>
 
       ${multi ? `

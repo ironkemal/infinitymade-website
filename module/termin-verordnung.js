@@ -23,6 +23,7 @@
  * wächst nicht mehr.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { ladePodoTermine, loeseTermin, podoBelegung, ladeVerordnungsBehandlungen } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
@@ -382,7 +383,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         const z = podoBelegung(ausTopf(rx).behandlungseinheiten, vergeben, behs, alsBerlinDatum);
         serienVorgabe(z.offen);
         if (z.offen === 0) {
-          if (infoEl) infoEl.textContent = 'Alle Sitzungen bereits vergeben.';
+          if (infoEl) infoEl.textContent = fb('Alle Sitzungen bereits vergeben.');
           window._pendingRxSession = null;
         } else if (z.offen !== null) {
           if (infoEl) infoEl.textContent = `Noch ${z.offen} von ${z.verordnet} Einheiten offen.`;
@@ -406,7 +407,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       setzeWert('bkSelectedSessionId', '');
       window._pendingRxSession = null;
       dotsEl.innerHTML = '';
-      if (infoEl) infoEl.textContent = 'Sitzungen werden geladen …';
+      if (infoEl) infoEl.textContent = fb('Sitzungen werden geladen …');
       pickerBlock.hidden = false;
       const { fehler } = await gleicheSitzungenAb({
         supabase: sb, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten,
@@ -445,7 +446,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         const k = hmKuerzelFuerSitzung(s);
         const kZusatz = k ? ` (${k})` : '';
         return `<button type="button" class="bk-sess-dot" data-sess-id="${s.id}" data-sess-num="${s.session_number}" data-sess-hm="${k}" data-pending="${waehlbar ? '1' : '0'}"
-        title="Sitzung ${s.session_number}${kZusatz}: ${stil.titel}"
+        title="${fb('Sitzung ')}${s.session_number}${kZusatz}: ${stil.titel}"
         style="width:32px;height:32px;border-radius:50%;border:2px ${stil.art} ${stil.rand};background:${stil.fuell};cursor:${waehlbar ? 'pointer' : 'default'};font-size:13px;font-weight:700;color:${stil.text};display:flex;align-items:center;justify-content:center;line-height:1;">
         ${s.session_number}
       </button>`;
@@ -460,11 +461,11 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       if (infoEl) {
         const nr = sitzungVonMenge(s.session_number, total, ' von ');
         if (istInit && !eigeneSession) {
-          infoEl.textContent = `Nächste: Sitzung ${nr}${kZusatz}`;
+          infoEl.textContent = `${fb('Nächste: Sitzung ')}${nr}${kZusatz}`;
         } else if (istInit && eigeneSession && s.id === eigeneSession.id) {
-          infoEl.textContent = `Sitzung ${nr}${kZusatz}`;
+          infoEl.textContent = `${fb('Sitzung ')}${nr}${kZusatz}`;
         } else {
-          infoEl.textContent = `Sitzung ${nr} ausgewählt${kZusatz}`;
+          infoEl.textContent = `${fb('Sitzung ')}${nr} ausgewählt${kZusatz}`;
         }
       }
       const punkt = dotsEl.querySelector(`.bk-sess-dot[data-sess-id="${s.id}"]`);
@@ -498,8 +499,8 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     } else {
       if (infoEl) {
         if (rx.status === 'parsed') infoEl.textContent = 'Die Verordnung ist noch ein Entwurf.';
-        else if (sitzungenFehlen || !sessions?.length) infoEl.textContent = 'Die Sitzungsdaten fehlen. Bitte die Verordnung öffnen und erneut speichern.';
-        else infoEl.textContent = 'Alle Sitzungen bereits vergeben.';
+        else if (sitzungenFehlen || !sessions?.length) infoEl.textContent = fb('Die Sitzungsdaten fehlen. Bitte die Verordnung öffnen und erneut speichern.');
+        else infoEl.textContent = fb('Alle Sitzungen bereits vergeben.');
       }
       setzeWert('bkSelectedSessionId', '');
       window._pendingRxSession = null;

@@ -12,6 +12,7 @@
  * mehr angeboten. rechnung_sonder entfällt ersatzlos.
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { istKasse, istBg, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { bgFehltFuerRechnung, bgAusZeile } from './bg-angaben.js?v=20261010zc';
 
@@ -70,7 +71,7 @@ export function druckenMenueHtml({ id, rezeptart, icon = '', touch = false, labe
               ${zuzahlungMenueEintraege(rezeptart)}
               ${rechnungMenueEintrag(rezeptart)}
               <div style="border-top:1px solid var(--border,#2d3a4a);margin:3px 0;"></div>
-              <div class="rx-drucken-item" data-type="rezeptvorderseite" style="${stil}">🗒 Rezeptvorderseite</div>
+              <div class="rx-drucken-item" data-type="rezeptvorderseite" style="${stil}">🗒 ${fb('Rezeptvorderseite')}</div>
             </div>
           </div>`;
 }
@@ -213,7 +214,7 @@ export async function oeffneRechnungZurVerordnung({ rxId, leadId }, deps = {}) {
  */
 export async function bgSperreBeimSpeichern({ supabase, invoiceType, prescriptionId }) {
   if (invoiceType === 'zuzahlung') {
-    return 'Zuzahlungsbelege werden über den Druck am Rezept ausgestellt und sind nicht bearbeitbar.';
+    return fb('Zuzahlungsbelege werden über den Druck am Rezept ausgestellt und sind nicht bearbeitbar.');
   }
   if (invoiceType !== 'bg') return null;
   if (!prescriptionId) {

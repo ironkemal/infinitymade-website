@@ -65,6 +65,7 @@
  * zu sehen — dort BLOCKIERT `pruefeErsttermin()` unten, siehe dort.)
  */
 
+import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
 
@@ -405,9 +406,9 @@ function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNT
   const spanne = (s) => `${s.kalendertage} ${s.kalendertage === 1 ? 'Tag' : 'Tage'}`
     + ` (${s.werktage} ${s.werktage === 1 ? 'Werktag' : 'Werktage'})`;
 
-  if (vor) zeilen.push(`▸ Termin davor: ${datumStr(vor.datum)} — Sitzung ${vor.nummer ?? '—'}`);
+  if (vor) zeilen.push(`▸ Termin davor: ${datumStr(vor.datum)}${fb(' — Sitzung ')}${vor.nummer ?? '—'}`);
   zeilen.push(`▸ NEUER TERMIN: ${datumStr(neu)}`);
-  if (nach) zeilen.push(`▸ Termin danach: ${datumStr(nach.datum)} — Sitzung ${nach.nummer ?? '—'}`);
+  if (nach) zeilen.push(`▸ Termin danach: ${datumStr(nach.datum)}${fb(' — Sitzung ')}${nach.nummer ?? '—'}`);
   zeilen.push('');
   if (vor) zeilen.push(`Abstand zum vorherigen Termin: ${spanne(vor)}`);
   if (nach) zeilen.push(`Abstand zum nächsten Termin: ${spanne(nach)}`);
