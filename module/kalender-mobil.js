@@ -8,8 +8,9 @@
  * Ihre Knöpfe bleiben im DOM: Heute, Abwesenheit und Buchungslink werden hier nur ausgelöst.
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226ks1';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261225mo1';
-import { wochenTage } from './kalender-woche.js?v=20261225bt2';
+import { wochenTage } from './kalender-woche.js?v=20261226ks1';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -20,6 +21,7 @@ const SYMBOL = {
   tag: SVG('<rect x="5" y="4.5" width="14" height="15" rx="2.5"/><path d="M5 9h14"/>'),
   woche: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M9.2 9v10.5M14.8 9v10.5"/>'),
   monat: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M3.5 14.2h17M9.2 9v10.5M14.8 9v10.5"/>'),
+  zeichen: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>'),
   frei: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   link: SVG('<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
 };
@@ -113,6 +115,7 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
   q('.px-kal-ansicht').addEventListener('click', () => oeffneBlatt({ titel: 'Kalender', fuellen: ({ gruppe, zeile }) => {
     const g = gruppe('Ansicht'), jetzt = k.ansicht();
     for (const [id, text] of ANSICHTEN) zeile(g, { text, symbol: SYMBOL[id === 'day' ? 'tag' : id === 'week' ? 'woche' : 'monat'], gewaehlt: jetzt === id, tun: () => k.geheZu(k.tag(), id) });
+    zeile(g, { text: 'Farben und Zeichen', symbol: SYMBOL.zeichen, tun: zeigeZeichenBlatt });
     const abwesend = [el('calAddLeaveBtn'), el('calAusfallMeldenBtn')].find((b) => b && !b.hidden && b.style.display !== 'none');
     const buchung = el('myBookingLink');
     const mitLink = !!buchung && buchung.style.display !== 'none';

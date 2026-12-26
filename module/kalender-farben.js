@@ -13,14 +13,13 @@
  * sind die Spalten Tage, nicht Personen. Färbt man einfach nach Leistung um,
  * verliert man diese Information ersatzlos.
  *
- * Deshalb tragen die Blöcke jetzt beides:
+ * Seit dem 26.12.2026 (Kemal) gilt auf jedem Gerät:
  *
- *     Fläche      = Leistungsfarbe   (services.color)
- *     linker Rand = Mitarbeiterfarbe (EMP_COLORS)
+ *     Fläche       = Leistungsfarbe (services.color)
+ *     linke Kante  = Stand des Termins (STATUS_KANTE)
+ *     Kürzel „A. B." = Mitarbeiter, in Woche und Monat, sobald mehrere zu sehen sind
  *
- * In der Tagesansicht ist der Rand Redundanz — dort trennen bereits die
- * Spalten nach Mitarbeiter. Er bleibt trotzdem, damit alle drei Ansichten
- * dieselbe Sprache sprechen.
+ * Vorher trug die Kante die Mitarbeiterfarbe. Die musste man auswendig kennen; ein Kürzel liest sich.
  *
  * Rückfall: hat eine Leistung keine Farbe (oder hängt am Termin gar keine
  * Leistung), färbt die Fläche wie früher nach Mitarbeiter. Nie „unsichtbar".
@@ -37,10 +36,14 @@
  * trägt der Rand den Mitarbeiter, und ein halb roter, halb bunter Block liest
  * sich als „teilweise". Es gibt hier kein teilweise.
  *
- * Bewusst KEIN Eintrag für `cancelled`: abgesagte Termine werden in den
- * Kalenderabfragen gar nicht erst geladen (Soft-Delete #192). Eine Farbe für
- * etwas Unsichtbares wäre eine Behauptung, die niemand prüfen kann.
+ * `cancelled` steht nur bei den Kanten: Abgesagte Termine gehören nicht zur Terminliste
+ * (Soft-Delete #192), module/kalender-status.js zeichnet sie getrennt.
  */
+
+/** Kante links am Termin, in jeder Ansicht gleich. */
+export const STATUS_KANTE = { confirmed: '#64748b', completed: '#16a34a', no_show: '#dc2626', cancelled: '#ea580c' };
+/** Wie der Stand im Kalender heißt. */
+export const STATUS_NAME = { confirmed: 'Geplant', completed: 'Wahrgenommen', no_show: 'Nicht erschienen', cancelled: 'Abgesagt' };
 
 /**
  * Status, die die Leistungsfarbe übersteuern. Rot = `--danger`-Ton des
@@ -74,7 +77,7 @@ export function mitDeckkraft(farbe, hexSuffix = '22', anteil = '13%') {
 }
 
 /**
- * Fläche und Rand für einen Termin.
+ * Fläche und Kante für einen Termin. Ohne bekannten Stand gilt er als geplant.
  *
  * @param {any} termin
  * @param {{ teamMembers?: Array<{ id: string }>, empFarben?: string[], leistungFarben?: Map<string, string> | null }} [o]
@@ -95,7 +98,7 @@ export function terminFarben(termin, { teamMembers = [], empFarben = [], leistun
 
   return {
     flaeche: leistung || mitarbeiter,
-    rand: mitarbeiter,
+    rand: STATUS_KANTE[/** @type {keyof typeof STATUS_KANTE} */ (termin?.status)] || STATUS_KANTE.confirmed,
     quelle: leistung ? 'leistung' : 'mitarbeiter',
   };
 }

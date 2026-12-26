@@ -3,7 +3,7 @@
  */
 import { parseMuster13Barcode } from './rezept-barcode.js?v=20261007m3';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
-import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226rx1';
+import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
 
 const MAX_BYTES = 20 * 1024 * 1024;

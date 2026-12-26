@@ -19,6 +19,8 @@
  * Erste Verwendung: dashboard.js renderDayView, danach kalender-woche.js und kalender-monat.js.
  */
 import { ladeSondertage } from './sondertag.js?v=20261119physio';
+import { STATUS_NAME } from './kalender-farben.js?v=20261226ks1';
+import { LEGENDE_STATUS, statusZeichen } from './kalender-status.js?v=20261226ks1';
 import { zeitInMinuten } from './standort-plan-regel.js?v=20261104zeit';
 
 /** @typedef {{ user_id: string, day_of_week: number, start_time: string, end_time: string, is_active?: boolean }} Zeile */
@@ -153,7 +155,8 @@ export function zeichneBaender(spalte, plan, { empIds, datum, vonStunde, bisStun
 }
 
 /**
- * Legende über dem Raster, nur solange ein Plan da ist. Einmal je Seite erzeugt, danach nur ein- und ausgeblendet.
+ * Legende über dem Raster: links der Stand der Termine, rechts die Muster (nur solange ein Plan da ist).
+ * Einmal je Seite erzeugt, danach nur umgeschaltet. Am Handy steht dasselbe im Blatt „Farben und Zeichen“.
  * @param {Plan|null} plan
  * @param {{ monat?: boolean }} [o]  Im Monat gibt es keine Uhrzeiten, also auch keine Pause.
  */
@@ -161,13 +164,14 @@ export function zeigeLegende(plan, { monat = false } = {}) {
   let leiste = document.getElementById('kvLegende');
   if (!leiste) {
     const vor = document.getElementById('monthViewWrap');
-    if (!vor || !plan) return;
+    if (!vor) return;
     leiste = document.createElement('div');
     leiste.id = 'kvLegende';
     leiste.className = 'kv-legende';
-    leiste.innerHTML = /** @type {const} */ (['frei', 'pause', 'zu']).map((art) => `<span><i class="kv-muster kv-muster--${art}" aria-hidden="true"></i>${TEXT[art]}</span>`).join('');
+    leiste.innerHTML = LEGENDE_STATUS.map((art) => `<span data-art="${art}">${statusZeichen(art)}${STATUS_NAME[art]}</span>`).join('')
+      + /** @type {const} */ (['frei', 'pause', 'zu']).map((art) => `<span data-plan><i class="kv-muster kv-muster--${art}" aria-hidden="true"></i>${TEXT[art]}</span>`).join('');
     vor.before(leiste);
   }
-  leiste.hidden = !plan;
-  leiste.dataset.monat = String(monat);   // blendet „Pause“ aus (design/kalender.css)
+  leiste.dataset.ohnePlan = String(!plan);
+  leiste.dataset.monat = String(monat);   // blendet „Pause“ und „Abgesagt“ aus (design/kalender.css)
 }

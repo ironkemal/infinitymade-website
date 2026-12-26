@@ -204,8 +204,8 @@ export function abbildung([p0, p1, p2, p3]) {
 }
 
 /** @param {CanvasImageSource} quelle @param {number} b @param {number} h */
-export function sucheInQuelle(quelle, b, h, /** @type {HTMLCanvasElement} */ canvas = document.createElement('canvas')) {
-  const f = Math.min(1, SUCH_KANTE / Math.max(b, h));
+export function sucheInQuelle(quelle, b, h, /** @type {HTMLCanvasElement} */ canvas = document.createElement('canvas'), kante = SUCH_KANTE) {
+  const f = Math.min(1, kante / Math.max(b, h));
   canvas.width = Math.max(1, Math.round(b * f)); canvas.height = Math.max(1, Math.round(h * f));
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;

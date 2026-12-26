@@ -22,10 +22,11 @@
  * Konsey 2026-08-13: neuer Code kommt in ein eigenes Modul.
  */
 
+import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261214e1';
-import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261225kv1';
+import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226ks1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anzeigeName } from './kalender-block.js?v=20261214c1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
@@ -228,16 +229,16 @@ export async function renderMonat({
       pille._termin = b;
       pille.style.backgroundColor = farben.flaeche || 'var(--primary)';
       pille.style.setProperty?.('--kalender-termin-farbe', farben.flaeche || 'var(--primary)');   // neues Design mischt daraus eine helle Fläche
-      // Der Rand trägt den Mitarbeiter — in dieser Ansicht die einzige Stelle,
-      // an der er überhaupt noch abzulesen ist.
-      pille.style.borderLeft = `3px solid ${farben.rand || farben.flaeche || 'var(--primary)'}`;
+      pille.style.borderLeft = `4px solid ${farben.rand || farben.flaeche || 'var(--primary)'}`;
       // Uhrzeit + Patient statt nur der Leistung — in der Monatsansicht war nicht
       // zu erkennen, wer wann kommt (canli-test 20.10.2026). Leistung im Tooltip.
       const uhr = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
       const wer = anzeigeName(parseNameMitGeburt(b.customer_name).name || b.customer_name) || b.services?.title || 'Termin';
       pille.textContent = `${uhr(b.start_time)} ${wer}`;
+      const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
+      if (person) { const k = document.createElement('span'); k.className = 'kal-wer'; k.textContent = mitarbeiterKuerzel(person); pille.append(k); }
       // `wer` statt `customer_name`: dort hängt das ISO-Geburtsdatum am Namen (canli-test Regression 3).
-      pille.title = [b.end_time ? `${uhr(b.start_time)}–${uhr(b.end_time)}` : uhr(b.start_time), wer, b.services?.title].filter(Boolean).join(' · ');
+      pille.title = [b.end_time ? `${uhr(b.start_time)}–${uhr(b.end_time)}` : uhr(b.start_time), wer, b.services?.title, person].filter(Boolean).join(' · ');
       // Die Pille zeigt einen konkreten Termin — dann soll sie ihn auch öffnen,
       // statt nur in den Tag zu springen.
       pille.addEventListener('click', (ev) => {

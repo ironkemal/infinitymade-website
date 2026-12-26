@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN, STATUS_FARBEN } from './kalender-farben.js';
+import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN, STATUS_FARBEN, STATUS_KANTE, STATUS_NAME } from './kalender-farben.js';
 
 const TEAM = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
 const FARBEN = ['#111111', '#222222', '#333333'];
 
-test('Flaeche kommt von der Leistung, Rand vom Mitarbeiter', () => {
+test('Flaeche kommt von der Leistung, Kante vom Stand des Termins', () => {
   const f = terminFarben(
     { user_id: 'b', services: { color: '#ff0000' } },
     { teamMembers: TEAM, empFarben: FARBEN },
   );
   assert.equal(f.flaeche, '#ff0000');
-  assert.equal(f.rand, '#222222');
+  assert.equal(f.rand, STATUS_KANTE.confirmed);
   assert.equal(f.quelle, 'leistung');
 });
 
@@ -20,7 +20,6 @@ test('ohne Leistungsfarbe faellt die Flaeche auf den Mitarbeiter zurueck', () =>
   // Sonst waeren Termine ohne gepflegte Farbe unsichtbar statt bloss unbunt.
   const f = terminFarben({ user_id: 'c' }, { teamMembers: TEAM, empFarben: FARBEN });
   assert.equal(f.flaeche, '#333333');
-  assert.equal(f.rand, '#333333');
   assert.equal(f.quelle, 'mitarbeiter');
 });
 
@@ -28,14 +27,14 @@ test('unbekannter Mitarbeiter ergibt eine gueltige Farbe, keinen Fehlgriff', () 
   // findIndex liefert -1. Frueher wurde daraus EMP_COLORS[-1] === undefined und
   // am Ende ein Block ohne Flaeche.
   const f = terminFarben({ user_id: 'weg' }, { teamMembers: TEAM, empFarben: FARBEN });
-  assert.equal(f.rand, 'var(--primary)');
+  assert.equal(f.rand, STATUS_KANTE.confirmed);
   assert.equal(f.flaeche, 'var(--primary)');
 });
 
 test('mehr Mitarbeiter als Farben — die Palette wiederholt sich', () => {
   const team = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
   const f = terminFarben({ user_id: 'd' }, { teamMembers: team, empFarben: FARBEN });
-  assert.equal(f.rand, '#111111');
+  assert.equal(f.flaeche, '#111111');
 });
 
 test('Leistungsfarbe darf auch aus einer Nachschlagetabelle kommen', () => {
@@ -106,4 +105,11 @@ test('die Statusfarbe ist ein sechsstelliger Hexwert', () => {
 test('die Vorschlagsfarben sind eindeutig und gueltige Hexwerte', () => {
   assert.equal(new Set(LEISTUNG_FARBEN).size, LEISTUNG_FARBEN.length);
   for (const f of LEISTUNG_FARBEN) assert.match(f, /^#[0-9a-f]{6}$/i);
+});
+
+test('Kante je Stand: wahrgenommen gruen, unbekannt wie geplant, jeder Stand hat Farbe und Namen', () => {
+  assert.equal(terminFarben({ status: 'completed' }).rand, STATUS_KANTE.completed);
+  assert.equal(terminFarben({ status: 'pending' }).rand, STATUS_KANTE.confirmed);
+  assert.deepEqual(Object.keys(STATUS_KANTE), Object.keys(STATUS_NAME));
+  assert.equal(new Set(Object.values(STATUS_KANTE)).size, 4);
 });

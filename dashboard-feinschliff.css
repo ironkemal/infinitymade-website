@@ -423,17 +423,15 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 .dv-col-highlight .dv-col-header { background: var(--bg-sunken, #F3F4F6); color: var(--text-main); font-weight: 600; }
 
 /* Terminblöcke: Leistungsfarbe als ruhige Fläche, ohne Rahmen. Den Rand setzt
-   dashboard.js inline (borderColor + 3px borderLeft für den Mitarbeiter).
-   In der Tagesansicht ist die Spalte schon der Mitarbeiter — der Streifen ist
-   dort doppelt und fällt weg. In der Woche bleibt er, schmaler, weil er dort
-   die einzige Mitarbeiterunterscheidung ist. */
+   dashboard.js inline: Die linke Kante zeigt in jeder Ansicht den Stand des
+   Termins (module/kalender-farben.js STATUS_KANTE, 26.12.2026). */
 .dv-booking-block, .wv-booking-block { border-radius: 5px; }
 .day-view-grid .dv-booking-block {
-  border: 0 !important;
+  border-width: 0 0 0 4px !important;
   box-shadow: inset 0 0 0 1px rgba(15, 20, 28, 0.06);
   padding: 5px 8px;
 }
-.week-view-grid .wv-booking-block, .week-view-grid .dv-booking-block { border-left-width: 2px !important; }
+.week-view-grid .wv-booking-block, .week-view-grid .dv-booking-block { border-left-width: 4px !important; }
 
 /* Gegen den „premium"-Hover am Ende von dashboard.css (Anheben + Schatten +
    Aufhellen — auf hellen Flächen wurde der Block dabei fast weiß). */

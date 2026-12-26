@@ -167,6 +167,7 @@
   /* Mitarbeiter-Chips: gleiche Höhe wie die Kopfzeile darüber, ruhige Pille. */
   [data-design="neu"] #panel-calendar .cal-emp-leiste { border-bottom: 0; margin-bottom: 12px; }
   [data-design="neu"] #panel-calendar .cal-emp-chip { height: 44px; padding: 0 12px; font-size: 13px; }
+  [data-design="neu"] #panel-calendar .cal-emp-chip-dot { display: none; } /* Farbe heißt im Kalender Leistung oder Stand, nicht Person */
   [data-design="neu"] #panel-calendar .cal-emp-chip:hover { border-color: var(--border-strong); background: var(--bg-hover); }
   [data-design="neu"] #panel-calendar .cal-emp-chip.active { border-color: var(--text-main); background: var(--nav-active); }
 }
@@ -206,7 +207,32 @@
 
   [data-design="neu"] .kv-legende:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-bottom: 8px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
   [data-design="neu"] .kv-legende > span { display: inline-flex; align-items: center; gap: 6px; }
-  [data-design="neu"] .kv-legende[data-monat="true"] > span:has(.kv-muster--pause) { display: none; }
+  [data-design="neu"] .kv-legende[data-monat="true"] > :is(span:has(.kv-muster--pause), [data-art="cancelled"]),
+  [data-design="neu"] .kv-legende[data-ohne-plan="true"] > [data-plan] { display: none; }
+  [data-design="neu"] .kv-legende > [data-plan]:first-of-type, [data-design="neu"] .kv-legende > [data-art="cancelled"] + [data-plan] { margin-left: 8px; }
+  /* Zeichen der Legende: ein kleiner Termin mit Kante; die Absage nur halb so breit wie ihr Platz. */
+  [data-design="neu"] .kv-status { flex: none; width: 22px; height: 14px; border-radius: 3px; border-left: 4px solid var(--kante); background: color-mix(in srgb, var(--text-muted) 20%, var(--bg-card-solid)); }
+  [data-design="neu"] .kv-status--halb { width: 11px; margin-right: 11px; }
+  [data-design="neu"] .kv-farben { display: inline-flex; gap: 2px; }
+  [data-design="neu"] .kv-farben b { width: 6px; height: 14px; border-radius: 2px; background: #0ea5e9; }
+  [data-design="neu"] .kv-farben b:nth-child(2) { background: #a855f7; }
+  [data-design="neu"] .kv-farben b:nth-child(3) { background: #f59e0b; }
+
+  /* Abgesagter Termin: linke Hälfte, die rechte bleibt frei zum Anklicken (module/kalender-status.js). */
+  [data-design="neu"] #panel-calendar .kal-absage {
+    position: absolute; left: 2px; width: calc(50% - 3px); z-index: 1; margin: 0; padding: 3px 6px; overflow: hidden;
+    display: flex; flex-direction: column; align-items: flex-start; text-align: left; cursor: pointer; font: inherit; font-size: 12px; line-height: 15px;
+    color: var(--text-muted); background: color-mix(in srgb, #ea580c 8%, var(--bg-card-solid));
+    border: 1px dashed color-mix(in srgb, #ea580c 45%, transparent); border-left: 4px solid #ea580c; border-radius: var(--radius-xxs);
+  }
+  [data-design="neu"] #panel-calendar .kal-absage-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; }
+  [data-design="neu"] #panel-calendar .kal-absage-status { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 13px; }
+  [data-design="neu"] #panel-calendar .kal-absage--belegt { width: calc(28% - 3px); }
+  [data-design="neu"] #panel-calendar .dv-booking-block.kal-neben-absage { left: 28% !important; } /* gegen Inline-Lage: der neue Termin steht neben der Absage */
+  [data-design="neu"] #weekViewGrid .kal-absage { padding: 1px 4px; font-size: 11px; line-height: 13px; }
+  [data-design="neu"] #weekViewGrid .kal-absage-status { display: none; } /* zu schmal: Kante und durchgestrichener Name genügen, der Rest steht im Blatt */
+  /* Wer behandelt? Nur wenn mehrere Personen in einer Ansicht stehen. */
+  [data-design="neu"] #panel-calendar .kal-wer { flex: none; margin-left: auto; padding-left: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
   [data-design="neu"] .kv-muster { width: 22px; height: 14px; border: 1px solid var(--border-strong); border-radius: 4px; background-color: var(--bg-card-solid); }
 }
 
@@ -225,13 +251,13 @@
     background: color-mix(in srgb, var(--kv-ton) 17%, var(--bg-card-solid)) !important; /* gegen die Regel darüber */
   }
   [data-design="neu"][data-theme="dark"] #dayViewGrid .dv-booking-block:not(.termin-gewaehlt, [data-sondertag="geschlossen"]) {
-    box-shadow: inset 3px 0 0 var(--kv-ton), inset 0 0 0 1px color-mix(in srgb, var(--kv-ton) 34%, transparent) !important; /* gegen Inline- und Hover-Schatten */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kv-ton) 34%, transparent) !important; /* gegen Inline- und Hover-Schatten */
   }
-  /* Tag im Hellen: dieselbe Kante links, damit Beginn und Ende auch bei blassen Tönen klar sind. */
+  /* Tag im Hellen: feiner Rahmen, damit Beginn und Ende auch bei blassen Tönen klar sind. Links gehört die Kante dem Stand. */
   [data-design="neu"]:not([data-theme="dark"]) #dayViewGrid .dv-booking-block:not(.termin-gewaehlt, [data-sondertag="geschlossen"]) {
-    box-shadow: inset 3px 0 0 var(--kalender-termin-farbe, var(--primary)), inset 0 0 0 1px color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 22%, transparent) !important; /* gegen feinschliff.css :hover */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kalender-termin-farbe, var(--primary)) 22%, transparent) !important; /* gegen feinschliff.css :hover */
   }
-  [data-design="neu"] #dayViewGrid .dv-booking-block { padding-left: 10px; }
+  [data-design="neu"] #dayViewGrid .dv-booking-block { padding-left: 7px; }
 
   /* Monat: weiße Schrift auf hellen Leistungsfarben war nicht lesbar. Gleiche ruhige Fläche wie Tag und Woche. */
   [data-design="neu"]:not([data-theme="dark"]) #panel-calendar .month-event-pill:not([data-sondertag="geschlossen"]) {
