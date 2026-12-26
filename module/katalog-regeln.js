@@ -6,6 +6,32 @@
 
 export const BLANKO_ERGO_MELDUNG = 'Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.';
 
+/** Kreuz „LHB / BVB“ ohne Listeneintrag (gkv-302, 25.4). Steht in Prüfung, Speicherweg und Kassendatei. */
+export const LHB_NICHT_AUF_LISTE = 'Diese Diagnose steht nicht auf der Liste für LHB/BVB. Bitte die Kennzeichnung entfernen. Mit einer Genehmigung der Krankenkasse '
+  + 'bleibt die Verordnung vorerst Entwurf, weil sich die Genehmigung noch nicht erfassen lässt.';
+/** Kreuz „LHB / BVB“ ohne lesbaren ICD-10-Code: Die Liste lässt sich nicht nachschlagen. Gleiche drei Stellen. */
+export const LHB_ICD_FEHLT = 'Für LHB/BVB fehlt ein lesbarer ICD-10-Code. Bitte die Diagnose nachtragen oder die Kennzeichnung entfernen.';
+
+/**
+ * Die eine Stelle, an der eine gültige Genehmigung der Krankenkasse den Anspruch ohne Listeneintrag gibt.
+ * Heute lässt sie sich nicht erfassen, deshalb immer nein.
+ * @param {unknown} _verordnung
+ * @returns {boolean}
+ */
+export function hatGueltigeLhbGenehmigung(_verordnung) {
+  return false;
+}
+
+/**
+ * Erster ICD-10-Code in der Schreibweise der Liste: „g350“, „G35.0 G“, „G35.0 – Titel“ -> „G35.0“. Ohne lesbaren Code `null`.
+ * @param {unknown} icd
+ * @returns {string | null}
+ */
+export function lhbIcd(icd) {
+  const m = String(icd ?? '').trim().toUpperCase().match(/^([A-Z]\d{2})\.?(\d{0,2})(?!\d)(\*?)/);
+  return m ? m[1] + (m[2] && `.${m[2]}`) + m[3] : null;
+}
+
 const LHB_WOCHEN = 12;
 
 const text = (/** @type {unknown} */ v) => String(v ?? '').trim();
@@ -170,6 +196,32 @@ function leseFrequenz(roh) {
   if (!alle.length || !Number.isFinite(wert) || wert <= 0 || alle.some(w => w !== wert)) return null;
   if (/t[äa]gl|tgl/.test(t) || (!nurWoche && new RegExp(MAL).test(t))) return null;
   return { wert, taeglich: Object.keys(werte).join() === 'tag' };
+}
+
+/**
+ * Warum das Kreuz „LHB / BVB“ bei Physio und Ergo keinen Anspruch gibt (gkv-302, 25.4), `null` = kein Hindernis.
+ * Prüfung (Server und Browser) und Kassendatei fragen hier: Was die Datei anhält, darf die Prüfung nicht bestätigen.
+ * Fehlt nur das Geburtsdatum oder der zweite ICD-10-Code, ist das kein Hindernis, sondern eine Rückfrage der Prüfung.
+ * @param {Parameters<typeof lhbEintrag>[0]} katalog
+ * @param {{ icd10?: unknown, diagnosegruppe?: string | null, ausstellungsdatum?: string | null, geburtsdatum?: string | null }} rx
+ * @returns {{ code: string, msg: string, field: string, allowed?: string[], alter_erfuellt?: false } | null}
+ */
+export function lhbKreuzHindernis(katalog, { icd10, diagnosegruppe, ausstellungsdatum, geburtsdatum }) {
+  const icd = lhbIcd(icd10);
+  if (!icd) return { code: 'LHB_ICD_FEHLT', msg: LHB_ICD_FEHLT, field: 'icd10' };
+  const eintrag = lhbEintrag(katalog, icd, ausstellungsdatum);
+  if (!eintrag) return { code: 'NOT_ON_LHB_BVB_LIST', msg: LHB_NICHT_AUF_LISTE, field: 'icd10' };
+  const gruppen = eintrag.diagnosegruppen;
+  if (diagnosegruppe && !lhbDgPasst(gruppen, diagnosegruppe)) {
+    return { code: 'DG_MISMATCH_LHB', field: 'diagnosegruppe', allowed: gruppen,
+      msg: `Die Diagnosegruppe ${diagnosegruppe} passt nicht zum Eintrag der Diagnose auf der Liste für LHB/BVB (dort: ${gruppen.join(', ')}). `
+        + 'Bitte mit der Verordnung vergleichen. Stimmt sie, bitte die Kennzeichnung entfernen.' };
+  }
+  if (altersKriteriumErfuellt(eintrag.hinweis, geburtsdatum, ausstellungsdatum) === false) {
+    return { code: 'LHB_BVB_HINWEIS', field: 'icd10', alter_erfuellt: false,
+      msg: 'Die Altersbedingung der Liste für LHB/BVB war am Ausstellungstag nicht erfüllt. Bitte das Geburtsdatum prüfen. Stimmt es, bitte die Kennzeichnung entfernen.' };
+  }
+  return null;
 }
 
 /**

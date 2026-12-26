@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
-  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
+  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { istPraxisPfad } from './storage-pfad.js';
@@ -13,7 +13,7 @@ import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
 import { validateRezept } from '../ai/validators/validate.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
-import { abgeleiteterBeginn, ohneAbgeleitetenBeginn } from './behandlungsbeginn.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn } from './behandlungsbeginn.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const ROUTEN = { post: '/api/rezept/confirm', patch: '/api/rezept/:id' };
@@ -47,8 +47,8 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
   const bindings = {
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
-    entlassFelderAusRezept, behandlungsbeginnFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, abgeleiteterBeginn, ohneAbgeleitetenBeginn, validateRezept: validator,
+    entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
     console: { error: (/** @type {unknown[]} */ ...a) => { if (erwartet === 200) assert.fail(String(a[1] ?? a[0])); } },
@@ -215,12 +215,30 @@ test('PATCH Logo und Entlassmanagement: abgeleiteter Tag nicht im Prüfprotokoll
   assert.deepEqual(klaerung(altsystem.res), ['START_AFTER_DEADLINE']);
   assert.match(altsystem.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /2026-02-02/);
 });
-test('PATCH Logo wie Ergo; Physio liest keine Sitzungen', async () => {
+test('PATCH Logo und Physio wie Ergo: erste Sitzung nach der Frist bleibt Klärung', async () => {
   const LOGO = { ...R13, anzahl_einheiten: 10, behandlungsbeginn: null };
   const logo = await speichere('patch', LOGO, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'stimme' }, sitzungen: erbracht('2026-02-02T09:00:00Z') });
   assert.deepEqual(klaerung(logo.res), ['START_AFTER_DEADLINE']);
   const physio = await speichere('patch', { behandlungsbeginn: null }, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'physio' }, sitzungen: erbracht('2026-02-02T09:00:00Z') });
-  assert.deepEqual(klaerung(physio.res), []);
+  assert.deepEqual([physio.res.status, klaerung(physio.res)], ['parsed', ['START_AFTER_DEADLINE']]);
+  assert.doesNotMatch(JSON.stringify([physio.zeile, physio.protokoll]), /2026-02-02/);
+});
+test('PATCH Physio: rechtzeitig begonnen bleibt bestätigt, dringend gilt 14 Tage; gespeichert wird dasselbe wie ohne Sitzungen', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-10T09:00:00Z') });
+  const opts = { ...ERGO_OPTS, bestehend: { therapie_bereich: 'physio' } };
+  const blanko = { ...M75, is_blanko: true, heilmittel_feld_text: 'BLANKOVERORDNUNG', behandlungsbeginn: null };
+  for (const rezept of [{ behandlungsbeginn: null }, blanko]) {
+    const ohne = await speichere('patch', rezept, opts);
+    const mit = await speichere('patch', rezept, { ...opts, sitzungen: erbracht('2026-01-09T09:00:00Z') });
+    assert.equal(mit.res.status, ohne.res.status);
+    assert.deepEqual([mit.zeile.computed, mit.zeile.behandlungsbeginn, mit.zeile.warnings], [ohne.zeile.computed, null, ohne.zeile.warnings]);
+  }
+  assert.equal((await speichere('patch', { behandlungsbeginn: null }, { ...opts, sitzungen: erbracht('2026-01-09T09:00:00Z') })).res.status, 'confirmed');
+  const dringend = await speichere('patch', { behandlungsbeginn: null, is_dringend: true }, { ...opts, sitzungen: erbracht('2026-01-19T09:00:00Z') });
+  assert.deepEqual(klaerung(dringend.res), ['START_AFTER_DEADLINE']);
+  const spaet = await speichere('patch', blanko, { ...opts, sitzungen: erbracht('2026-02-02T09:00:00Z') });
+  assert.ok(spaet.res.validation.blockers.some((/** @type {any} */ b) => b.code === 'BLANKO_BEGIN_AFTER_28D'), JSON.stringify(spaet.res.validation));
+  assert.doesNotMatch(JSON.stringify([spaet.zeile, spaet.protokoll]), /2026-02-02/);
 });
 test('PATCH Ergo: Altsystem-Beginn gilt für die Prüfung und bleibt an der Verordnung stehen', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-10T09:00:00Z') });
@@ -231,4 +249,77 @@ test('PATCH Ergo: Altsystem-Beginn gilt für die Prüfung und bleibt an der Vero
 test('PATCH Ergo: Sitzungen nicht ladbar → 500, nichts gespeichert', async () => {
   const { zeile } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungsFehler: 'timeout', erwartet: 500 });
   assert.equal(zeile, undefined);
+});
+
+// ── Kreuz „LHB / BVB“ ohne Listeneintrag (P1, gkv-302 25.4) ─────────────────
+const M19 = { therapiebereich: 'ergo', heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: '54102', diagnosegruppe: 'SB1', icd10: 'M19.04', leitsymptomatik: '1000', frequenz: '1x pro Woche' };
+const RUECKEN = { frequenz: '1x pro Woche', is_lhb_bvb: true };
+for (const method of /** @type {const} */ (['post', 'patch'])) {
+  test(`${method.toUpperCase()}: Kreuz ohne Listeneintrag bleibt Entwurf, ohne Kreuz bestätigt`, async () => {
+    for (const [rezept, bereich] of /** @type {const} */ ([[RUECKEN, 'physio'], [{ ...M19, is_lhb_bvb: true }, 'ergo']])) {
+      const opts = { geburtsdatum: '1980-03-08', bestehend: { therapie_bereich: bereich, rezept_typ: 'standard' } };
+      const mit = await speichere(method, rezept, opts);
+      assert.deepEqual([mit.res.status, mit.res.validation.warnings.filter((/** @type {any} */ w) => w.art === 'klaerung').map((/** @type {any} */ w) => w.code)], ['parsed', ['NOT_ON_LHB_BVB_LIST']], bereich);
+      const ohne = await speichere(method, { ...rezept, is_lhb_bvb: false }, opts);
+      assert.equal(ohne.res.status, 'confirmed', JSON.stringify(ohne.res.validation));
+    }
+  });
+}
+test('PATCH: Kreuz entfernt setzt rezept_typ „lhb_bvb“ bei Physio und Ergo auf „standard“', async () => {
+  for (const [rezept, bereich] of /** @type {const} */ ([[RUECKEN, 'physio'], [M19, 'ergo']])) {
+    const { zeile } = await speichere('patch', { ...rezept, is_lhb_bvb: false }, { bestehend: { therapie_bereich: bereich, rezept_typ: 'lhb_bvb' } });
+    assert.deepEqual([zeile.rezept_typ, zeile.is_lhb_bvb], ['standard', false], bereich);
+  }
+});
+test('PATCH: jeder andere Wert von rezept_typ bleibt unberührt', async () => {
+  for (const [name, rezept, bestehend] of /** @type {Array<[string, any, any]>} */ ([
+    ['Kreuz bleibt', RUECKEN, { therapie_bereich: 'physio', rezept_typ: 'lhb_bvb' }],
+    ['Kreuz neu gesetzt', RUECKEN, { therapie_bereich: 'physio', rezept_typ: 'standard' }],
+    ['Blanko', { ...M75, is_blanko: true, heilmittel_feld_text: 'BLANKOVERORDNUNG' }, { therapie_bereich: 'physio', rezept_typ: 'blanko' }],
+    ['Blanko, Haken entfernt', {}, { therapie_bereich: 'physio', rezept_typ: 'blanko' }],
+    ['Standard', {}, { therapie_bereich: 'physio', rezept_typ: 'standard' }],
+    ['Podologie', PODO, { therapie_bereich: 'podo', rezept_typ: 'lhb_bvb' }],
+    ['Logopädie', R13, { therapie_bereich: 'logo', rezept_typ: 'lhb_bvb' }],
+  ])) {
+    const { zeile } = await speichere('patch', rezept, { bestehend });
+    assert.equal('rezept_typ' in zeile, false, name);
+  }
+});
+test('PATCH nach Einreichung: 409, und die Datenbank sperrt rezept_typ und Kreuz selbst', async () => {
+  const { zeile } = await speichere('patch', { is_lhb_bvb: false }, { bestehend: { therapie_bereich: 'physio', rezept_typ: 'lhb_bvb', belegnummer: 'B-1' }, erwartet: 409 });
+  assert.equal(zeile, undefined);
+  const schema = readFileSync(new URL('../../db/SCHEMA-RLS.sql', import.meta.url), 'utf8');
+  const sperre = schema.slice(schema.indexOf('if old.belegnummer is null and old.extern_abgerechnet_am is null then'), schema.indexOf('Eingereichte Verordnung ist festgeschrieben'));
+  for (const feld of ['rezept_typ', 'is_lhb_bvb', 'icd10', 'diagnosegruppe']) assert.match(sperre, new RegExp(`new\\.${feld}\\s+is distinct from old\\.${feld}`));
+});
+for (const method of /** @type {const} */ (['post', 'patch'])) {
+  test(`${method.toUpperCase()}: Kreuz ohne lesbaren ICD, mit falscher Gruppe oder falschem Alter bleibt Entwurf, auch mit rezept_typ „standard“`, async () => {
+    const hirn = { heilmittel: 'Hirnleistungstraining', heilmittel_position: '54104', icd10: 'F00.1', diagnosegruppe: 'PS4' };
+    for (const [bereich, basis, alter] of /** @type {Array<[string, any, any]>} */ ([['physio', RUECKEN, { icd10: 'R26.0', diagnosegruppe: 'SO3' }], ['ergo', { ...M19, is_lhb_bvb: true }, hirn]])) {
+      for (const [mehr, code] of /** @type {Array<[any, string]>} */ ([[{ icd10: '' }, 'LHB_ICD_FEHLT'], [{ icd10: null }, 'LHB_ICD_FEHLT'], [{ icd10: 'Rückenschmerz' }, 'LHB_ICD_FEHLT'],
+        [{ icd10: 'G35.0' }, 'DG_MISMATCH_LHB'], [alter, 'LHB_BVB_HINWEIS']])) for (const rezept_typ of ['standard', undefined]) {
+        const { res, zeile } = await speichere(method, { ...basis, ...mehr, rezept_typ }, { geburtsdatum: '1980-03-08', bestehend: { therapie_bereich: bereich, rezept_typ: 'standard' } });
+        assert.deepEqual([zeile.status, klaerung(res)], ['parsed', [code]], JSON.stringify([bereich, mehr, rezept_typ]));
+      }
+    }
+  });
+}
+
+// ── Verordnungspauschale: Stichtag 01.01.2027 (BLATTGEBUEHR_STAFFEL). Werte an b5ef5e0f gemessen ──
+test('PATCH Physio, Maskenfeld leer: gespeicherte Zuzahlungswerte vor und nach dem 01.01.2027 wie bisher', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  for (const [heute, ausstellungsdatum, beginn, pauschale] of /** @type {const} */ ([
+    ['2026-12-20', '2026-12-10', '2026-12-15', 10],
+    ['2026-12-31', '2026-12-10', '2026-12-31', 10],
+    ['2027-01-01', '2026-12-10', '2027-01-01', 15],
+    ['2027-02-10', '2027-01-04', '2027-01-12', 15],
+    ['2027-02-10', '2026-12-10', '2026-12-15', 15],   // Bestand: Bei Physio zählt hier der Tag des Speicherns. Die Forderung rechnet mit dem ersten Behandlungstag.
+  ])) for (const gespeichert of [null, beginn]) {
+    t.mock.timers.setTime(Date.parse(`${heute}T17:00:00Z`));
+    const { res, zeile } = await speichere('patch', { behandlungsbeginn: null }, { geburtsdatum: ALT_60, ausstellungsdatum,
+      bestehend: { therapie_bereich: 'physio', rezept_typ: 'standard', behandlungsbeginn: gespeichert }, sitzungen: [{ status: 'done', done_at: `${beginn}T09:00:00Z` }] });
+    const c = zeile.computed;
+    assert.deepEqual([res.status, c.zuzahlung_required, c.zuzahlung_percent, c.zuzahlung_eur_per_blatt, zeile.zuzahlung_befreit, zeile.behandlungsbeginn],
+      ['confirmed', true, 10, pauschale, false, null], JSON.stringify([heute, beginn]));
+  }
 });

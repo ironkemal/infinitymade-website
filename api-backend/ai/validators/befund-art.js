@@ -40,6 +40,8 @@ export const BEFUND_ART = Object.freeze({
   HM_GRUPPE_NICHT_MOEGLICH: 'klaerung',
   HM_NICHT_ZULAESSIG: 'klaerung',
   HM_POSITION_UNGUELTIG: 'klaerung',
+  // Kreuz „LHB / BVB“ ohne lesbaren ICD-10-Code: Die Kassendatei hält an.
+  LHB_ICD_FEHLT: 'klaerung',
   LS_FEHLT: 'klaerung',
   LS_UNBEKANNT: 'klaerung',
   START_AFTER_DEADLINE: 'klaerung',

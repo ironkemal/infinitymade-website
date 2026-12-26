@@ -18,8 +18,8 @@ import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
 import { fristNachBereich } from './fristen.js';
 import { mitBefundArt } from './befund-art.js';
-import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen, icdFuerListe } from './catalog.js';
-import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
+import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen, heilmittelCatalog, icdFuerListe, istPhysioOderErgo } from './catalog.js';
+import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
@@ -124,6 +124,17 @@ function istAutoLhbKandidat(rezept) {
 }
 
 /**
+ * Kreuz „LHB / BVB“ bei Physio oder Ergo ohne Anspruch nach der Liste (gkv-302, 25.4): derselbe Grund wie in der Kassendatei.
+ * @param {RezeptEingabe} rezept
+ * @returns {ValidatorBefund | null}
+ */
+function lhbKreuzOhneAnspruch(rezept) {
+  if (!rezept.is_lhb_bvb || !istPhysioOderErgo(rezept) || hatGueltigeLhbGenehmigung(rezept)) return null;
+  const diagnosegruppe = getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich)?.code || rezept.diagnosegruppe;
+  return lhbKreuzHindernis(heilmittelCatalog, { ...rezept, diagnosegruppe, geburtsdatum: rezept.patient_geburtsdatum });
+}
+
+/**
  * @param {RezeptEingabe} rezept
  * @returns {string}
  */
@@ -220,8 +231,10 @@ export function validateRezept(rezept) {
       result = validateLhbBvb(rezept);
       break;
     case 'standard':
-    default:
+    default: {
       result = validateStandard(rezept);
+      const kreuzBefund = lhbKreuzOhneAnspruch(rezept);
+      if (kreuzBefund) result.warnings.push(kreuzBefund);
       // Cross-check: did the user miss a Blanko or LHB opportunity?
       if (rezept.icd10) {
         if (lookupBlankoShoulder(rezept.icd10) && rezept.diagnosegruppe === 'EX' && !result.warnings.some(w => w.code === 'BLANKO_HINT')) {
@@ -232,7 +245,7 @@ export function validateRezept(rezept) {
           });
         }
         if (
-          istAutoLhbKandidat(rezept)
+          !kreuzBefund && istAutoLhbKandidat(rezept)
           && !result.warnings.some(w => w.code === 'LHB_HINT')
         ) {
           result.warnings.push({
@@ -243,6 +256,7 @@ export function validateRezept(rezept) {
         }
       }
       break;
+    }
   }
 
   result.warnings.push(...positionen);

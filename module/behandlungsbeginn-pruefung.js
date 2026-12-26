@@ -1,5 +1,5 @@
 /**
- * behandlungsbeginn-pruefung.js — erster Behandlungstag für die PRÜFUNG einer Ergo- oder Logo-Verordnung.
+ * behandlungsbeginn-pruefung.js — erster Behandlungstag für die PRÜFUNG einer Ergo-, Logo- oder Physio-Verordnung.
  *
  * Nicht verwechseln mit behandlungsbeginn.js: jene Datei liest `podologie_behandlungen` und SPEICHERT den
  * Beginn an der Podologie-Verordnung. Diese hier rechnet nur und schreibt nichts.
@@ -7,18 +7,22 @@
  * `sitzung_abschliessen` setzt `behandlungsbeginn` nur bei Physio. Eine begonnene Ergo- oder
  * Logo-Verordnung galt deshalb ab Tag 29 als „nicht mehr gültig“. Der Tag wird hier beim Lesen
  * abgeleitet und nie gespeichert: das Zurücknehmen einer Sitzung räumt das Feld nur bei Physio auf.
+ * Physio: Der gespeicherte Tag bleibt Sache der Datenbank. Die Maske schickt das Feld leer, deshalb wird auch hier
+ * nur für die Prüfung abgeleitet (Scheibe P1).
  * Zählt: Status `done` mit `done_at`, Kalendertag Berlin. Regel: `ersterBehandlungstagDerVerordnung`.
  * Spiegel: api-backend/lib/behandlungsbeginn.js (Parität in behandlungsbeginn-pruefung.test.js).
  */
 import { ersterBehandlungstagDerVerordnung, kalendertag } from './zuzahlung-rechnen.js?v=20261222h1';
-import { bereichSchluessel } from './verordnung-regeln.js?v=20261225m1';
+import { bereichSchluessel } from './verordnung-regeln.js?v=20261226p1';
 
-/**
- * Nur Ergo und Logo: bei Physio und Podologie steht der Tag gespeichert an der Verordnung.
- * @param {unknown} bereich
- */
-export function leitetBeginnAb(bereich) {
+/** Bereiche, in denen die Datenbank keinen Beginn speichert. @param {unknown} bereich */
+export function istErgoOderLogo(bereich) {
   return ['ergotherapie', 'logopaedie'].includes(bereichSchluessel(bereich));
+}
+
+/** Podologie hat eine eigene Behandlungstabelle und leitet nicht ab. @param {unknown} bereich */
+export function leitetBeginnAb(bereich) {
+  return istErgoOderLogo(bereich) || bereichSchluessel(bereich) === 'physiotherapy';
 }
 
 /**
@@ -39,8 +43,8 @@ export function behandlungsbeginnFuerPruefung(rx, sitzungen, heute) {
 }
 
 /**
- * Beginn für die Prüfung in der Eingabemaske. Neue Verordnungen haben keinen. Physio und Podologie
- * bleiben leer wie bisher. Nur für die Prüfung, nie für die Nutzlast.
+ * Beginn für die Prüfung in der Eingabemaske. Neue Verordnungen haben keinen, Podologie
+ * bleibt leer. Nur für die Prüfung, nie für die Nutzlast.
  * @param {{ therapieBereich?: string, sitzungen?: any[], altsystemBeginn?: string } | null | undefined} bearbeitung
  * @param {string} ausstellungsdatum  Feldwert der Maske, JJJJ-MM-TT
  * @param {string} [heute]

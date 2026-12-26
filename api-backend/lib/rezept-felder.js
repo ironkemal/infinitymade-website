@@ -217,6 +217,18 @@ export function behandlungsbeginnFuerPatch(rezept, bestehend) {
   return /Aus Altsystem übernommen/.test(String(bestehend?.hinweise || '')) ? {} : { behandlungsbeginn: null };
 }
 
+/**
+ * `rezept_typ` beim ÄNDERN: Wird bei Physio oder Ergo das Kreuz „LHB / BVB“ entfernt, darf der beim Anlegen gespeicherte Typ
+ * nicht stehen bleiben, sonst hält die Kassendatei am Widerspruch an. Jeder andere Wert und Bereich bleibt unberührt.
+ * @param {{ is_lhb_bvb?: boolean | null, therapiebereich?: string | null }} rezept
+ * @param {{ rezept_typ?: string | null, therapie_bereich?: string | null }} bestehend
+ * @returns {{ rezept_typ?: 'standard' }}
+ */
+export function rezeptTypFuerPatch(rezept, bestehend) {
+  const physioOderErgo = /^(physio|ergo)/i.test(String(bestehend?.therapie_bereich || rezept?.therapiebereich || ''));
+  return bestehend?.rezept_typ === 'lhb_bvb' && !rezept?.is_lhb_bvb && physioOderErgo ? { rezept_typ: 'standard' } : {};
+}
+
 /** Höchstzahl der Verweis-Sprünge `abrechnender_kt_ik` → `abrechnender_kt_ik` → … */
 const MAX_VERWEIS_SPRUENGE = 3;
 

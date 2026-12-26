@@ -141,7 +141,7 @@ const haeltAn = (e, satz) => { assert.deepEqual([e.status, e.code], [422, 'ERGO_
 
 test('Höchstmenge Ergo: 10 gehen, 11 halten an, mit Zahl und Ausweg', () => {
   assert.equal(datei(10), 10);
-  haeltAn(datei(11), /^Für SB1 sind höchstens 10 Einheiten abrechenbar, erbracht sind 11\. (?!.*zurücknehmen).*„LHB \/ BVB“ ankreuzen\. .*klären\.$/);
+  haeltAn(datei(11), /^Für SB1 sind höchstens 10 Einheiten abrechenbar, erbracht sind 11\. (?!.*(?:zurücknehmen|ankreuzen)).*Bitte Diagnose und Diagnosegruppe mit der Verordnung vergleichen\. .*klären\.$/);
   haeltAn(datei(12, { diagnosegruppe: 'SB 1-a' }), /^Für SB1 sind höchstens 10 Einheiten abrechenbar, erbracht sind 12\. /);
   assert.equal(datei(20, { diagnosegruppe: 'PS2', heilmittel_position: '54105' }), 20);
   haeltAn(datei(21, { diagnosegruppe: 'PS2', heilmittel_position: '54105' }), /^Für PS2 sind höchstens 20 /);
@@ -161,24 +161,27 @@ test('Höchstmenge Ergo: ergänzende Heilmittel, Hausbesuche und Schiene zählen
     prescription_sessions: termine(11).map((s, i) => ({ ...s, heilmittel_index: i < 6 ? 0 : 1 })) }), /erbracht sind 11\./);
 });
 
-test('Höchstmenge Ergo: LHB/BVB nach Liste oder Kreuz, 24 bei zweimal pro Woche', () => {
+test('Höchstmenge Ergo: LHB/BVB nach Liste mit und ohne Kreuz, 24 bei zweimal pro Woche; das Kreuz allein gibt nichts', () => {
   const zweimal = { frequenz: '2x pro Woche' };
-  for (const lhb of [{ is_lhb_bvb: true }, { icd10: 'G35.0', diagnosegruppe: 'EN2' }]) {
+  const LISTE = { icd10: 'G35.0', diagnosegruppe: 'EN2', is_lhb_bvb: true };
+  // gkv-302 25.4: Ohne Listeneintrag gibt es weder mehr Einheiten noch 04, auch nicht unter der Höchstmenge.
+  for (const n of [6, 11, 24]) assert.equal(/** @type {any} */ (datei(n, { ...zweimal, is_lhb_bvb: true })).code, 'LHB_KREUZ_OHNE_ANSPRUCH', String(n));
+  for (const lhb of [LISTE, { ...LISTE, is_lhb_bvb: false }]) {
     assert.equal(datei(24, { ...zweimal, ...lhb }), 24, JSON.stringify(lhb));
     haeltAn(datei(25, { ...zweimal, ...lhb }), /höchstens 24 Einheiten abrechenbar.*erbracht sind 25\./);
   }
   // Auf der Liste, aber für eine andere Diagnosegruppe: keine Ausnahme.
   haeltAn(datei(11, { ...zweimal, icd10: 'G35.0' }), /^Für SB1 sind höchstens 10 /);
   // Seltener als wöchentlich: 12 Wochen ergeben 3, es gilt aber mindestens die Regelhöchstmenge (gkv-302, 24.12.2026).
-  assert.equal(datei(10, { is_lhb_bvb: true, frequenz: 'monatlich' }), 10);
-  haeltAn(datei(11, { is_lhb_bvb: true, frequenz: 'monatlich' }), /^Für SB1 sind höchstens 10 Einheiten abrechenbar, erbracht sind 11\. /);
+  assert.equal(datei(10, { ...LISTE, frequenz: 'monatlich' }), 10);
+  haeltAn(datei(11, { ...LISTE, frequenz: 'monatlich' }), /^Für EN2 sind höchstens 10 Einheiten abrechenbar, erbracht sind 11\. /);
   // Ohne Frequenz gilt die Empfehlung des Katalogs (bis zu 3 je Woche).
-  assert.equal(datei(36, { is_lhb_bvb: true, frequenz: null }), 36);
-  haeltAn(datei(37, { is_lhb_bvb: true, frequenz: null }), /höchstens 36 Einheiten .* weil die Frequenz fehlt\./);
+  assert.equal(datei(36, { ...LISTE, frequenz: null }), 36);
+  haeltAn(datei(37, { ...LISTE, frequenz: null }), /höchstens 36 Einheiten .* weil die Frequenz fehlt\./);
   // Nicht lesbar: Es hält die Frequenz an, keine geratene Menge.
-  assert.match(datei(30, { is_lhb_bvb: true, frequenz: 'nach Bedarf' }).message, /^Die Therapiefrequenz „nach Bedarf“ ist für die Abrechnung nicht lesbar\./);
+  assert.match(datei(30, { ...LISTE, frequenz: 'nach Bedarf' }).message, /^Die Therapiefrequenz „nach Bedarf“ ist für die Abrechnung nicht lesbar\./);
   // „Täglich“: 60 sind sicher zulässig. Diagnosegruppe unbekannt: keine Sperre.
-  assert.equal(datei(60, { is_lhb_bvb: true, frequenz: 'täglich' }), 60);
+  assert.equal(datei(60, { ...LISTE, frequenz: 'täglich' }), 60);
   assert.equal(datei(30, { diagnosegruppe: 'XX9' }), 30);
   assert.equal(datei(30, { diagnosegruppe: null }), 30);
 });

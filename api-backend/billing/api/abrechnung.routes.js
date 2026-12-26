@@ -29,6 +29,7 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -685,6 +686,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
   const leistungszeilen = physioLeistungszeilen(rx, doneSessions, bereich);
+  haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum: lead?.geburtsdatum });
   if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum });
   const sessions = leistungszeilen.map(z => {
     const s = z.session;

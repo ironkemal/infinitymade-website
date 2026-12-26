@@ -91,6 +91,17 @@ export function dgSchluessel(dg) {
 }
 
 /**
+ * Physio- oder Ergo-Verordnung? Der genannte Fachbereich entscheidet, ohne ihn die Diagnosegruppe.
+ * @param {{ therapie_bereich?: string | null, diagnosegruppe?: string | null }} rezept
+ * @returns {boolean}
+ */
+export function istPhysioOderErgo({ therapie_bereich: bereich, diagnosegruppe }) {
+  if (bereich) return /^(physio|ergo)/i.test(bereich);
+  const dg = dgSchluessel(diagnosegruppe);
+  return [diagnosegruppen.physio, diagnosegruppen.ergo].some((gruppen) => Object.prototype.hasOwnProperty.call(gruppen, dg));
+}
+
+/**
  * Katalogeintrag mit zugelassenen Heilmitteln (heute nur Ergotherapie), sonst null.
  * Ein anderer genannter Fachbereich bekommt keinen Eintrag.
  * @param {string | null | undefined} dg

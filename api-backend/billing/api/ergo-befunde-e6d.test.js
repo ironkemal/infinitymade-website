@@ -270,7 +270,11 @@ test('Vorschau Ergo: mehr Einheiten als zulässig, kein Betrag; ohne Halt bleibt
   const beides = await angehalten({ ...zwoelf, leads: leads18 });
   assert.match(beides.grund, /Volljährigkeit zwischen den Leistungen/);
   assert.deepEqual([beides.datei, beides.dateiGrund], [null, beides.grund]);
-  const lhb = await angehalten({ ...zwoelf, is_lhb_bvb: true, frequenz: '2x pro Woche' });
+  // gkv-302 25.4: Das Kreuz allein hebt nichts auf, erst der Listeneintrag.
+  const kreuz = await angehalten({ ...zwoelf, is_lhb_bvb: true, frequenz: '2x pro Woche' });
+  assert.match(kreuz.grund, /^Diese Diagnose steht nicht auf der Liste für LHB\/BVB\. /);
+  assert.deepEqual([kreuz.datei, kreuz.dateiGrund], [null, kreuz.grund]);
+  const lhb = await angehalten({ ...zwoelf, icd10: 'G35.0', diagnosegruppe: 'EN2', is_lhb_bvb: true, frequenz: '2x pro Woche' });
   assert.deepEqual([lhb.grund, lhb.dateiGrund, lhb.datei?.brutto], [null, null, 711.24]);
 });
 

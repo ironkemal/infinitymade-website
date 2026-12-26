@@ -10,10 +10,10 @@
 //   "längstens 1 Jahr nach Akutereignis"
 // We surface this as a warning so the receptionist confirms the Akutereignis-Datum.
 
-import { lookupLhbBvb, getDiagnosegruppe, icdFuerListe } from './catalog.js';
+import { lookupLhbBvb, getDiagnosegruppe, icdFuerListe, istPhysioOderErgo } from './catalog.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
-import { altersgrenze, altersKriteriumErfuellt, lhbDgPasst, lhbGrenze, zweiterIcdFehlt } from './katalogRules.js';
+import { altersgrenze, altersKriteriumErfuellt, lhbDgPasst, lhbGrenze, lhbIcd, zweiterIcdFehlt, LHB_ICD_FEHLT, LHB_NICHT_AUF_LISTE } from './katalogRules.js';
 
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
@@ -33,12 +33,16 @@ export function validateLhbBvb(rezept) {
 
   const entry = lookupLhbBvb(icdFuerListe(rezept.icd10, rezept.diagnosegruppe), rezept.ausstellungsdatum);
   if (!entry) {
+    if (istPhysioOderErgo(rezept) && !lhbIcd(rezept.icd10)) {
+      return { ok: false, warnings: [], blockers: [{ code: 'LHB_ICD_FEHLT', msg: LHB_ICD_FEHLT, field: 'icd10' }], computed: { verordnung_typ: 'lhb_bvb' } };
+    }
     return {
       ok: false,
       warnings: [],
       blockers: [{
         code: 'NOT_ON_LHB_BVB_LIST',
-        msg: `ICD-10 ${rezept.icd10} ist nicht auf der KBV-Diagnoseliste für LHB/BVB. Bitte als Standardverordnung prüfen oder Genehmigung der Krankenkasse einholen.`,
+        msg: istPhysioOderErgo(rezept) ? LHB_NICHT_AUF_LISTE
+          : `ICD-10 ${rezept.icd10} ist nicht auf der KBV-Diagnoseliste für LHB/BVB. Bitte als Standardverordnung prüfen oder Genehmigung der Krankenkasse einholen.`,
         field: 'icd10'
       }],
       computed: { verordnung_typ: 'lhb_bvb' }
@@ -68,7 +72,7 @@ export function validateLhbBvb(rezept) {
   // Mit LHB-Kreuz muss jede Voraussetzung belegt sein (E42), auch unter der Regel-Höchstmenge.
   const wege = [];
   if (rezept.is_lhb_bvb && alterErfuellt === null) wege.push('Für die Altersbedingung das Geburtsdatum eintragen.');
-  if (rezept.is_lhb_bvb && zweitFehlt) wege.push('Der zweite ICD-10-Code fehlt: zweite Diagnose der Verordnung nachtragen, falls sie dort steht, sonst Kreuz entfernen oder Genehmigung eintragen.');
+  if (rezept.is_lhb_bvb && zweitFehlt) wege.push('Der zweite ICD-10-Code fehlt: zweite Diagnose der Verordnung nachtragen, falls sie dort steht, sonst Kreuz entfernen.');
 
   // Hinweis surfacing (temporal restriction)
   if (entry.hinweis || wege.length) {

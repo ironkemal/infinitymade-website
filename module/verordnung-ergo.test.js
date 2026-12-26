@@ -72,7 +72,7 @@ function serverEingabe(vo) {
     heilmittel: vo.heilmittel, heilmittel_position: vo.heilmittelPosition, heilmittel_items: vo.heilmittelItems,
     ergaenzendes_heilmittel: vo.ergaenzendesHeilmittel, anzahl_ergaenzend: vo.ergaenzendEinheiten,
     anzahl_einheiten: vo.anzahl, behandlungsbeginn: vo.behandlungsbeginn, is_blanko: vo.blanko,
-    frequenz: vo.frequenz,
+    frequenz: vo.frequenz, is_lhb_bvb: vo.lhbKreuz,
   }, { ausstellungsdatum: vo.ausstellungsdatum }, vo.geburtsdatum);
 }
 
@@ -80,7 +80,7 @@ const GLEICH = {
   OVER_HOECHSTMENGE: 'UEBER_HOECHSTMENGE',
   OVER_12_WEEKS_HEURISTIC: 'LHB_UEBER_12_WOCHEN',
 };
-const VERGLICHEN = /^(HEILMITTEL_FEHLER|PFLICHT_FREQUENZ|HM_|LS_|BLANKO_|UEBER_|LHB_|DG_MISMATCH_LHB|EINGANGSDIAGNOSTIK|ORIENTIERENDE_MENGE)/;
+const VERGLICHEN = /^(HEILMITTEL_FEHLER|PFLICHT_FREQUENZ|HM_|LS_|BLANKO_|UEBER_|LHB_|NOT_ON_LHB_BVB_LIST|DG_MISMATCH_LHB|EINGANGSDIAGNOSTIK|ORIENTIERENDE_MENGE)/;
 
 /**
  * „Höchstens drei vorrangige Heilmittel“ (HEILMITTEL_FEHLER) steht serverseitig nicht im

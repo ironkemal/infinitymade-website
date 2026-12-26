@@ -56,13 +56,39 @@ test('Sitzung um 23:30 Uhr Berliner Zeit zählt am selben Tag, 00:30 Uhr am näc
   assert.equal(voAusGespeicherterVerordnung(zeile([sitzung('2026-02-01T23:30:00Z')])).behandlungsbeginn, '2026-02-02');
 });
 
-test('Logopädie wie Ergo; Physio, Podologie und Ernährung behalten nur das gespeicherte Feld', () => {
+test('Logopädie und Physio wie Ergo; Podologie und Ernährung behalten nur das gespeicherte Feld', () => {
   const s = [sitzung('2026-01-12T09:00:00Z')];
-  for (const b of ['stimme', 'logo', 'ergo', 'ergotherapie']) assert.equal(voAusGespeicherterVerordnung(zeile(s, { therapie_bereich: b })).behandlungsbeginn, '2026-01-12', b);
-  for (const b of ['physio', 'physiotherapy', 'podo', 'podologie', 'ernaehrung', '', null]) {
+  for (const b of ['stimme', 'logo', 'ergo', 'ergotherapie', 'physio', 'physiotherapy']) assert.equal(voAusGespeicherterVerordnung(zeile(s, { therapie_bereich: b })).behandlungsbeginn, '2026-01-12', b);
+  for (const b of ['podo', 'podologie', 'ernaehrung', '', null]) {
     assert.equal(voAusGespeicherterVerordnung(zeile(s, { therapie_bereich: b })).behandlungsbeginn, '', String(b));
     assert.equal(voAusGespeicherterVerordnung(zeile(s, { therapie_bereich: b, behandlungsbeginn: '2026-01-20' })).behandlungsbeginn, '2026-01-20', String(b));
   }
+});
+
+// Scheibe P1, Fehler A: Eine begonnene Physio-Verordnung galt beim Prüfen in der Maske ab Tag 29 als „nicht mehr gültig“.
+const PHYSIO_REGELN = regelnFuerBereich('physio', [
+  { code: 'WS', label: 'WS', hoechstmenge: 6, icd_accept: [], icd_exclude: [], icd_accept_unsicher: [], icd_ranges: [] },
+]);
+/** Wie die Maske: Beginn aus beginnFuerMaske(). Ausgestellt am 04.01.2026. */
+const physioCodes = (sitzungen, { heute = '2026-02-02', altsystemBeginn = '', ...ueber } = {}) => {
+  const vo = voAusGespeicherterVerordnung(zeile([], { therapie_bereich: 'physio', diagnosegruppe: 'WS', heilmittel: 'KG', heilmittel_position: '20501', anzahl_einheiten: 6, ...ueber }));
+  const behandlungsbeginn = beginnFuerMaske({ therapieBereich: 'physio', sitzungen, altsystemBeginn }, '2026-01-04', heute);
+  return pruefeVerordnung({ ...vo, behandlungsbeginn }, PHYSIO_REGELN, { heute }).befunde.filter(b => /^(FRIST|BEGINN)_/.test(b.code)).map(b => b.code);
+};
+test('Physio in der Maske: an Tag 5 begonnen, an Tag 29 und 60 kein Fristbefund', () => {
+  const s = [sitzung('2026-01-09T09:00:00Z'), sitzung(null, 'planned')];
+  for (const heute of ['2026-02-02', '2026-03-05']) {
+    assert.deepEqual(physioCodes(s, { heute }), [], heute);
+    assert.deepEqual(physioCodes([], { heute, altsystemBeginn: '2026-01-08' }), [], `Altsystem ${heute}`);
+  }
+});
+test('Physio in der Maske: nicht begonnen, zu spät, dringend und vor Ausstellung bleiben Befunde', () => {
+  assert.deepEqual(physioCodes([]), ['FRIST_ABGELAUFEN']);
+  assert.deepEqual(physioCodes([sitzung(null, 'planned'), sitzung('2026-01-12T09:00:00Z', 'cancelled')]), ['FRIST_ABGELAUFEN']);
+  assert.deepEqual(physioCodes([sitzung('2026-02-02T09:00:00Z')], { heute: '2026-02-10' }), ['FRIST_VERSAEUMT']);
+  assert.deepEqual(physioCodes([sitzung('2026-01-18T09:00:00Z')], { is_dringend: true }), []);
+  assert.deepEqual(physioCodes([sitzung('2026-01-19T09:00:00Z')], { is_dringend: true }), ['FRIST_VERSAEUMT']);
+  assert.deepEqual(physioCodes([sitzung('2026-01-12T09:00:00Z')], { altsystemBeginn: '2026-01-02' }), ['BEGINN_VOR_AUSSTELLUNG']);
 });
 
 test('gespeicherter Beginn: früherer Altsystem-Tag gilt, ein Tag vor der Ausstellung wird weiter gemeldet', () => {
@@ -92,13 +118,15 @@ test('Liste und Detail laden den Zeitpunkt der Sitzung mit', () => {
   }
 });
 
-test('Maske: Beginn der bearbeiteten Verordnung, bei Physio und Podologie weiter leer', () => {
+test('Maske: Beginn der bearbeiteten Verordnung, bei Podologie weiter leer', () => {
   const b = (therapieBereich, mehr = {}) => ({ therapieBereich, sitzungen: [sitzung('2026-01-12T09:00:00Z')], ...mehr });
   assert.equal(beginnFuerMaske(b('ergo'), '2026-01-04', HEUTE), '2026-01-12');
   assert.equal(beginnFuerMaske(b('stimme'), '2026-01-04', HEUTE), '2026-01-12');
   assert.equal(beginnFuerMaske(b('ergo', { altsystemBeginn: '2026-01-08' }), '2026-01-04', HEUTE), '2026-01-08');
   assert.equal(beginnFuerMaske(b('ergo', { sitzungen: [] }), '2026-01-04', HEUTE), '');
-  for (const bereich of ['physio', 'podo', 'ernaehrung', '']) assert.equal(beginnFuerMaske(b(bereich, { altsystemBeginn: '2026-01-08' }), '2026-01-04', HEUTE), '', bereich);
+  assert.equal(beginnFuerMaske(b('physio'), '2026-01-04', HEUTE), '2026-01-12');
+  assert.equal(beginnFuerMaske(b('physio', { altsystemBeginn: '2026-01-08' }), '2026-01-04', HEUTE), '2026-01-08');
+  for (const bereich of ['podo', 'ernaehrung', '']) assert.equal(beginnFuerMaske(b(bereich, { altsystemBeginn: '2026-01-08' }), '2026-01-04', HEUTE), '', bereich);
   assert.equal(beginnFuerMaske(null, '2026-01-04', HEUTE), '');
   const knopf = readFileSync(new URL('verordnung-pruefen-knopf.js', import.meta.url), 'utf8');
   assert.match(knopf, /behandlungsbeginn:\s*beginnFuerMaske\(bearbeitung\(\), wert\('rzAusstDate'\)\)/);

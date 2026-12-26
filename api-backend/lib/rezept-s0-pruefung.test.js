@@ -82,7 +82,7 @@ test('LHB-Kreuz ohne zweiten ICD: Klärung auch unter der Regelmenge, mit den We
   const r = pruefe({ ...M47, anzahl_einheiten: 6, is_lhb_bvb: true });
   assert.ok(r.klaerung);
   const w = r.v.warnings.find(x => r.v.warnings && x.code === 'LHB_BVB_HINWEIS');
-  assert.match(w?.msg || '', /zweite Diagnose der Verordnung nachtragen, falls sie dort steht, sonst Kreuz entfernen oder Genehmigung eintragen/);
+  assert.match(w?.msg || '', /zweite Diagnose der Verordnung nachtragen, falls sie dort steht, sonst Kreuz entfernen\.$/);
   assert.equal(w?.art, 'klaerung');
 });
 test('ohne Kreuz bleibt beides wie bisher bestätigt', () => {

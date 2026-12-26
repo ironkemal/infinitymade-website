@@ -8,14 +8,14 @@ import { readFileSync } from 'node:fs';
 import '../../tools/test-browser-config.mjs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
-  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
+  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
-import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, leitetBeginnAb } from './behandlungsbeginn.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, leitetBeginnAb } from './behandlungsbeginn.js';
 
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const provenance = { quelle:'barcode', format:'PDF417', parser_version:'KBV-BFB-4.80-M13-10', bestaetigt:true };
@@ -107,9 +107,9 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
   const dependencies = {
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung,
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
-    rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt,
+    rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt,
     ermittleGueltigBis, therapieBereichAusRezept,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{

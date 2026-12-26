@@ -47,7 +47,7 @@
 
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
 import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261225m1';
-import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261225m1';
+import { BLANKO_ERGO_MELDUNG } from './katalog-regeln.js?v=20261226p1';
 
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",
@@ -165,6 +165,7 @@ export const BEREICHE = {
     leitsymptomatikKatalog: null,
     hoechstmengeRueckfall: null,   // steht in der DB
     orientierendeMenge: null,
+    lhbNachweis: LHB_LISTE,        // Kreuz „LHB / BVB“ nur mit Listeneintrag
     quelle: 'HeilM-RL 15.05.2025, Heilmittelkatalog Teil I',
     stand: 'HeilM-RL 15.05.2025, iK 05.08.2025',
   },
@@ -175,6 +176,7 @@ export const BEREICHE = {
     // Ergotherapie ordnet der Diagnosegruppe die Heilmittel zu (eigene Form).
     katalog: ERGO_KATALOG,
     lhb: LHB_LISTE,
+    lhbNachweis: LHB_LISTE,
     blankoMeldung: BLANKO_ERGO_MELDUNG,
     hoechstmengeRueckfall: Object.fromEntries(Object.entries(ERGO_KATALOG).map(([code, g]) => [code, g.hoechstmenge])),
     rueckfallQuelle: Q_ERGO,

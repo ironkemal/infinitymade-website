@@ -47,7 +47,7 @@ import { createExternAbgerechnetRouter } from './billing/api/extern-abgerechnet.
 import { createOffenePostenRouter } from './billing/api/offene-posten.routes.js';
 import { createNurLesenGate, createKutuNurLesenGate } from './lib/nur-lesen.js';
 import { berlinOffsetMin, berlinLocalToUTC, berlinHeute } from './lib/berlin-tag.js';
-import { abgeleiteterBeginn, ohneAbgeleitetenBeginn } from './lib/behandlungsbeginn.js';
+import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn } from './lib/behandlungsbeginn.js';
 import dsgvoRouter from './routes/dsgvo.js';
 import praxisExportRouter from './routes/praxis-export.js';
 import { createUeberRouter } from './routes/ueber.js';
@@ -66,7 +66,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
-import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
+import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -2852,7 +2852,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, behandlungsbeginn, rezeptart, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, behandlungsbeginn, rezeptart, rezept_typ, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2912,7 +2912,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // Sendet der Aufrufer das Entlass-Paar nicht, gilt der gespeicherte Stand.
     const rezeptForValidator = rezeptEingabe(rezept, arzt, patient.geburtsdatum,
       'entlassmanagement' in entlassFelder ? entlassFelder : bestehend);
-    // Ergo/Logo: erster Behandlungstag aus den Sitzungen, nur für die Prüfung. Er steht weder im Patch noch im Prüfprotokoll.
+    // Ergo/Logo/Physio: erster Behandlungstag aus den Sitzungen, nur für die Prüfung. Er steht weder im Patch noch im Prüfprotokoll.
     const patchBeginn = { ...bestehend, ...behandlungsbeginnFuerPatch(rezept, bestehend) }.behandlungsbeginn || null;
     const beginnAbgeleitet = await abgeleiteterBeginn(supabase, {
       id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, ausstellungsdatum: arzt.ausstellungsdatum,
@@ -2920,7 +2920,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     });
     const nurAbgeleiteterTag = beginnAbgeleitet.behandlungsbeginn && beginnAbgeleitet.behandlungsbeginn !== patchBeginn
       ? beginnAbgeleitet.behandlungsbeginn : null;
-    let validation = validateRezept({ ...rezeptForValidator, ...beginnAbgeleitet });
+    let validation = pruefeMitBeginn(validateRezept, rezeptForValidator, beginnAbgeleitet, bestehend.therapie_bereich || rezept.therapiebereich);
 
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept,
@@ -3030,6 +3030,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       frequenz: rezept.frequenz || null,
       ausstellungsdatum: arzt.ausstellungsdatum || null,
       ...behandlungsbeginnFuerPatch(rezept, bestehend),
+      ...rezeptTypFuerPatch(rezept, bestehend),
       is_dringend: !!rezept.is_dringend,
       hausbesuch: !!rezept.hausbesuch,
       is_blanko: !!rezept.is_blanko,

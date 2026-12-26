@@ -43,17 +43,17 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226e3';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225m1';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261226p1';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261226e6f';
-import { befundArt } from './befund-art.js?v=20261226e6f';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261226p1';
+import { befundArt } from './befund-art.js?v=20261226p1';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
-  altersgrenze, altersKriteriumErfuellt, zweiterIcdFehlt,
-} from './katalog-regeln.js?v=20261225m1';
+  altersgrenze, altersKriteriumErfuellt, zweiterIcdFehlt, lhbKreuzHindernis, hatGueltigeLhbGenehmigung,
+} from './katalog-regeln.js?v=20261226p1';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -144,7 +144,7 @@ export function heilmittelGegenLeitsymptomatik({ buchstabe, dg, steht, position 
  * Eine Verordnung prüfen.
  *
  * @param {object} vo  Normalisierte Verordnung:
- *   {bereich, icd, diagnosegruppe, diagnosetext, leitsymptomatik, leitsymptomatikFreitext,
+ *   {bereich, icd, icdErst (erstes ICD-Feld allein, dort sucht die Kassendatei den LHB/BVB-Eintrag), diagnosegruppe, diagnosetext, leitsymptomatik, leitsymptomatikFreitext,
  *    heilmittel, heilmittelPosition, heilmittelItems, ergaenzendesHeilmittel, ergaenzendPosition,
  *    ergaenzendEinheiten, geburtsdatum, blanko, lhbKreuz,
  *    anzahl, frequenz, ausstellungsdatum, behandlungsbeginn, dringend,
@@ -178,6 +178,10 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const dg = dgWurzel(vo?.diagnosegruppe);
   const blankoGesperrt = !!profil?.blankoMeldung && (vo?.blanko === true || istBlankoText(vo?.heilmittel));
   const katalogGruppe = blankoGesperrt ? null : profil?.katalog?.[dg] || null;
+  // Kreuz „LHB / BVB“ ohne Anspruch: derselbe Grund wie auf dem Server und in der Kassendatei (gkv-302 25.4).
+  const kreuzHindernis = istGkv && vo?.lhbKreuz && profil?.lhbNachweis && vo.blanko !== true && !istBlankoText(vo.heilmittel) && !hatGueltigeLhbGenehmigung(vo)
+    ? lhbKreuzHindernis(profil.lhbNachweis, { icd10: vo.icdErst ?? vo.icd, diagnosegruppe: katalogGruppe ? dg : vo.diagnosegruppe, ausstellungsdatum: vo.ausstellungsdatum, geburtsdatum: vo.geburtsdatum })
+    : null;
 
   // ── 1. Pflichtangaben ────────────────────────────────────────────────────
   geprueft.push('Pflichtangaben');
@@ -223,7 +227,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   if (!icdCodes.length) {
     if (profil?.pflichtIcd && istGkv) {   // ICD bestimmt die Diagnosegruppe — und die gibt es nur bei Kasse
       melde(SCHWERE.blocker, 'PFLICHT_ICD', 'ICD-10-Kode fehlt — in der Podologie bestimmt er die Diagnosegruppe.', 'icd', QUELLE_PFLICHT);
-    } else if (istGkv) {
+    } else if (istGkv && kreuzHindernis?.code !== 'LHB_ICD_FEHLT') {   // sonst stünde der fehlende ICD zweimal da
       melde(SCHWERE.hinweis, 'ICD_FEHLT', 'Kein ICD-10-Kode erfasst. Für die §302-Abgabe wird er benötigt.', 'icd', QUELLE_PFLICHT);
     }
   }
@@ -350,7 +354,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // LHB/BVB (HeilM-RL § 7 Abs. 5): mit passender Gruppe bindet die Höchstmenge nicht,
   // es gilt die Menge für 12 Wochen. Verlangt die Liste ein Alter oder einen zweiten
   // ICD-Kode, entscheidet das wie auf dem Server (lhbBvbRules.js).
-  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt
+  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt && kreuzHindernis?.code !== 'LHB_ICD_FEHLT'
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
   const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
   const ueberHoechstmenge = hoechstmenge != null && anzahl > hoechstmenge;
@@ -382,6 +386,12 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
         `LHB/BVB: ${grenze.text}`,
         grenze.feld === 'frequenz' ? 'frequenz' : 'anzahl', profil.quelle);
     }
+  }
+
+  // Auch unter der Höchstmenge. Gruppe und Alter nennt bei Ergo schon der Block darüber.
+  if (kreuzHindernis && !befunde.some(b => b.code === kreuzHindernis.code)) {
+    const { code, msg, field, alter_erfuellt } = kreuzHindernis;
+    melde(SCHWERE.warnung, code, msg, field === 'icd10' ? 'icd' : field, profil.quelle, { alter_erfuellt });
   }
 
   if (!lhbGreift && !blankoGesperrt && hoechstmenge != null && Number.isFinite(anzahl) && anzahl > 0) {
@@ -600,6 +610,7 @@ export function voAusGespeicherterVerordnung(row) {
   return {
     bereich:            row?.therapie_bereich || '',
     icd,
+    icdErst:            Array.isArray(row?.icd10) ? undefined : row?.icd10 || '',
     diagnosegruppe:     row?.diagnosegruppe || '',
     diagnosetext:       row?.diagnose_freitext || '',
     // Reihenfolge umgedreht (06.09.2026): `pat_leitsymptomatik` ist FREITEXT.

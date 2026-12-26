@@ -11,7 +11,7 @@
  *   damit auch Praxen mit >150 bzw. >200 offenen Verordnungen exakte Zähler sehen.
  */
 
-import { behandlungsbeginnFuerPruefung, leitetBeginnAb } from './behandlungsbeginn-pruefung.js?v=20261226e6f';
+import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261226p1';
 
 export const RX_FRISTEN_SELECT_VOLL =
   'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,leads!patient_id(id,first_name,last_name,phone,handy)';
@@ -88,7 +88,7 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
   const erste = new Map();
   const ids = [...new Set((rezepte || []).filter((r) => r?.id && !r.behandlungsbeginn && r.ausstellungsdatum).map((r) => String(r.id)))];
   if (!supabase || !ids.length) return erste;
-  const abgeleitet = new Set(rezepte.filter((r) => leitetBeginnAb(r?.therapie_bereich)).map((r) => String(r.id)));
+  const abgeleitet = new Set(rezepte.filter((r) => istErgoOderLogo(r?.therapie_bereich)).map((r) => String(r.id)));
   /** @param {string} id @param {string | null | undefined} tag */
   const merke = (id, tag) => { if (id && tag && (!erste.has(id) || tag < /** @type {string} */ (erste.get(id)))) erste.set(id, tag); };
   try {
@@ -100,7 +100,7 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
       ]);
       if (s.error && p.error) return new Map();
       if (!s.error) {
-        for (const rx of rezepte.filter((r) => leitetBeginnAb(r?.therapie_bereich) && teil.includes(String(r.id)))) {
+        for (const rx of rezepte.filter((r) => istErgoOderLogo(r?.therapie_bereich) && teil.includes(String(r.id)))) {
           merke(String(rx.id), behandlungsbeginnFuerPruefung(rx, (s.data || []).filter((z) => z.prescription_id === rx.id)));
         }
         for (const z of s.data || []) {

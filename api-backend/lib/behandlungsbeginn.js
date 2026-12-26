@@ -1,6 +1,6 @@
 // Erster Behandlungstag für die Prüfung beim Speichern. `sitzung_abschliessen` setzt
 // `behandlungsbeginn` nur bei Physio; bei Ergo und Logo wird der Tag beim Lesen abgeleitet und nie
-// gespeichert (gkv-302, 25.12.2026). Zählt: Status `done` mit `done_at`, Kalendertag Berlin.
+// gespeichert (gkv-302, 25.12.2026). Physio leitet nur für die Prüfung ab, weil die Maske das Feld leer schickt. Zählt: Status `done` mit `done_at`, Kalendertag Berlin.
 // Spiegel: module/behandlungsbeginn-pruefung.js (Parität in module/behandlungsbeginn-pruefung.test.js).
 
 import { fachbereichKanon } from '../billing/codes/fachbereich.js';
@@ -8,10 +8,27 @@ import { kalendertag } from '../billing/zuzahlung/calculator.js';
 import { ersterBehandlungstagDerVerordnung } from '../billing/zuzahlung/tagesstatus.js';
 import { berlinHeute } from './berlin-tag.js';
 
-/** @param {unknown} bereich */
-export function leitetBeginnAb(bereich) {
+/** Bereiche, in denen die Datenbank keinen Beginn speichert. @param {unknown} bereich */
+export function istErgoOderLogo(bereich) {
   const kanon = fachbereichKanon(bereich);
   return kanon === 'ergo' || kanon === 'logo';
+}
+
+/** Podologie hat eine eigene Behandlungstabelle und leitet nicht ab. @param {unknown} bereich */
+export function leitetBeginnAb(bereich) {
+  return istErgoOderLogo(bereich) || fachbereichKanon(bereich) === 'physio';
+}
+
+/**
+ * Prüfung mit abgeleitetem Beginn. Bei Physio kommen nur die Befunde daraus: `computed` wird gespeichert und bleibt
+ * wie ohne Ableitung, den Physio-Beginn setzen die Datenbankfunktionen.
+ * @param {(eingabe: any) => any} pruefe @param {any} eingabe
+ * @param {{ behandlungsbeginn?: string | null }} beginn  aus abgeleiteterBeginn() @param {unknown} bereich
+ */
+export function pruefeMitBeginn(pruefe, eingabe, beginn, bereich) {
+  const validation = pruefe({ ...eingabe, ...beginn });
+  if (!beginn.behandlungsbeginn || beginn.behandlungsbeginn === eingabe.behandlungsbeginn || istErgoOderLogo(bereich)) return validation;
+  return { ...validation, computed: pruefe(eingabe).computed };
 }
 
 /**
@@ -33,7 +50,7 @@ export function behandlungsbeginnFuerPruefung(rx, sitzungen, heute = berlinHeute
 
 /**
  * Beginn für den Regelmotor beim Ändern: gültiger Stand nach dem Speichern plus erbrachte Sitzungen.
- * Ohne Ableitung (Physio, Podologie) kommt `{}` zurück, die Eingabe bleibt dann unverändert.
+ * Ohne Ableitung (Podologie) kommt `{}` zurück, die Eingabe bleibt dann unverändert.
  * @param {any} supabase
  * @param {{ id: string, bereich: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null }} rx
  * @returns {Promise<{ behandlungsbeginn?: string | null }>}
