@@ -33,10 +33,10 @@
  * Kalender, der stimmt, und eine Abrechnung, die nicht stattgefunden hat.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
-import { istMehrfachItems } from './sitzung-abgleich.js?v=20261225m1';
+import { istMehrfachItems, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -158,7 +158,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
               meldung: `Einheit Nr. ${s.session_number} passt zu keinem Heilmittel der Verordnung und wurde nicht zugeordnet. Bitte die Heilmittel in der Verordnung prüfen.`,
             };
           }
-          const einhRaw = item ? (item.einheiten ?? item.anzahl_einheiten) : rx.anzahl_einheiten;
+          const einhRaw = item ? (zeilenMenge(item) ?? item.anzahl_einheiten) : rx.anzahl_einheiten;
           const doppel = item ? !!item.doppelbehandlung : !!rx.doppelbehandlung;
           const nEinheiten = parseInt(einhRaw, 10);
           const maxTermine = Number.isFinite(nEinheiten)
@@ -184,7 +184,9 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
                   gebunden: 0,
                   erwartet,
                   fehlend: ids,
-                  meldung: `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`,
+                  meldung: Number.isInteger(item?.einheiten_zulaessig)
+                    ? `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} zulässigen Termine vergeben. Verordnet sind ${item.einheiten} Einheiten, mit der Kasse abrechenbar höchstens ${zeilenMenge(item)}.`
+                    : `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`,
                 };
               }
             }

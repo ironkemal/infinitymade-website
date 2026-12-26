@@ -152,6 +152,7 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['Diese Rechnung hängt an einem Rezept.', 'Diese Rechnung hängt an einer Verordnung.'],
   ['Zuzahlungsbelege werden über den Druck am Rezept ausgestellt und sind nicht bearbeitbar.', 'Zuzahlungsbelege werden über den Druck an der Verordnung ausgestellt und sind nicht bearbeitbar.'],
   ['Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.', 'Mehrere unterschiedliche Barcodes erkannt. Bitte nur eine Verordnung auswählen.'],
+  ['Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.', 'Mehrere unterschiedliche Barcodes erkannt. Bitte nur eine Verordnung fotografieren.'],
   ['Rezeptmaske nicht verfügbar.', 'Verordnungsmaske nicht verfügbar.'],
   ['Prüfen Sie das Rezept', 'Prüfen Sie die Verordnung'],
   ['Gescanntes Rezept', 'Gescannte Verordnung'],
@@ -211,6 +212,9 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)', '21 Kalendertage ab Eingang der vollständigen Unterlagen'],
   ['Rezeptprüfung (Barcode + Regelprüfung)', 'Verordnungsprüfung (Barcode + Regelprüfung)'],
   ['z.B. WS2', 'z.B. SB1'],
+  ['z. B. Tagesform, Hinweise für die nächste Sitzung', 'z. B. Tagesform, Hinweise für die nächste Behandlung'],
+  ['Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.', 'Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Behandlung wurde nicht abgeschlossen.'],
+  ['Menge bestätigt, aber die Sitzungen fehlen noch. Bitte die Verordnung einmal öffnen und speichern.', 'Menge bestätigt, aber die Einheiten fehlen noch. Bitte die Verordnung einmal öffnen und speichern.'],
 ]));
 
 let ergo = false;

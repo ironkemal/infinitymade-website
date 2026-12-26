@@ -3,9 +3,8 @@
 // Das Speichern hält eine zu große Menge schon als Entwurf fest. Diese Sperre greift für Zeilen, die trotzdem bestätigt in
 // der Datenbank stehen, z. B. Altbestand. Gerechnet wird mit den Funktionen der Rezeptprüfung (ai/validators), hier steht
 // keine eigene Tabelle. Ergänzende Heilmittel, Hausbesuche, Schienen und die Bedarfsanalyse zählen nicht mit.
-import { getKatalogGruppe } from '../../ai/validators/catalog.js';
-import { hatGueltigeLhbGenehmigung, heilmittelArt, lhbGrenze } from '../../ai/validators/katalogRules.js';
-import { validateLhbBvb } from '../../ai/validators/lhbBvbRules.js';
+import { getKatalogGruppe, icdFuerListe, lookupLhbBvb } from '../../ai/validators/catalog.js';
+import { heilmittelArt, mengenGrenze } from '../../ai/validators/katalogRules.js';
 
 /**
  * Zulässige Einheiten je Verordnung. `null` = keine Grenze bestimmbar: Gruppe unbekannt, Frequenz nicht lesbar oder mehr als „täglich“ sicher hergibt.
@@ -14,16 +13,13 @@ import { validateLhbBvb } from '../../ai/validators/lhbBvbRules.js';
  */
 function zulaessig(rx, geburtsdatum, erbracht) {
   const katalog = getKatalogGruppe(rx?.diagnosegruppe, 'ergo');
-  const regelmenge = katalog?.gruppe.hoechstmenge;
-  if (!katalog || regelmenge == null) return null;
+  if (!katalog || katalog.gruppe.hoechstmenge == null) return null;
   const dg = katalog.code;
-  // `standard` = Bedingung der Liste nicht erfüllt oder nicht belegt; ohne Eintrag fehlt `lhb_bvb_diagnose`.
-  const { computed } = validateLhbBvb({ ...rx, diagnosegruppe: dg, patient_geburtsdatum: geburtsdatum, anzahl_einheiten: erbracht });
-  const nachListe = 'lhb_bvb_diagnose' in computed && computed.verordnung_typ !== 'standard';
-  // Das Kreuz allein hebt die Grenze nicht auf (gkv-302, 25.4).
-  if (!nachListe && !hatGueltigeLhbGenehmigung(rx)) return { max: regelmenge, dg, lhb: false, ohneFrequenz: false };
-  const grenze = lhbGrenze(dg, katalog.gruppe, rx.frequenz, erbracht);
-  return grenze.max === null ? null : { max: grenze.max, dg, lhb: true, ohneFrequenz: !String(rx.frequenz ?? '').trim() };
+  const rezept = { ...rx, diagnosegruppe: dg, patient_geburtsdatum: geburtsdatum };
+  const eintrag = lookupLhbBvb(icdFuerListe(rx.icd10, dg), rx.ausstellungsdatum);
+  // Das Kreuz allein hebt die Grenze nicht auf (gkv-302, 25.4): `mengenGrenze` verlangt den Listeneintrag.
+  const { max, lhb } = mengenGrenze(rezept, katalog.gruppe, eintrag, erbracht);
+  return max === null ? null : { max, dg, lhb, ohneFrequenz: lhb && !String(rx.frequenz ?? '').trim() };
 }
 
 /**

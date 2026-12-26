@@ -23,14 +23,14 @@
  * wächst nicht mehr.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { ladePodoTermine, loeseTermin, podoBelegung, ladeVerordnungsBehandlungen } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { gleicheSitzungenAb, terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
+import { gleicheSitzungenAb, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
@@ -401,7 +401,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     const currentBookingId = deps?.bookingId || (typeof document !== 'undefined' ? document.getElementById('bk-id')?.value : null) || null;
     const sitzungsZiel = terminZielToplam(rx);
     // Abgesagte belegen keinen Platz: sie verhindern den Ersatz nicht und sind nicht wählbar.
-    sessions = aktiveSitzungszeilen(sessions || []);
+    sessions = planbareSitzungen(rx, aktiveSitzungszeilen(sessions || []));
     let sitzungenFehlen = sessions.length < sitzungsZiel;
     if (sb && !currentBookingId && sitzungenFehlen && !rxGeschlossen(rx) && rx.status !== 'parsed') {
       setzeWert('bkSelectedSessionId', '');
@@ -415,7 +415,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       });
       if (!fehler) {
         const { data } = await sb.from('prescription_sessions').select(TERMIN_SITZUNGSFELDER).eq('prescription_id', rx.id);
-        sessions = aktiveSitzungszeilen(data || sessions);
+        sessions = planbareSitzungen(rx, aktiveSitzungszeilen(data || sessions));
         sitzungenFehlen = sessions.length < sitzungsZiel;
       }
       if (document.getElementById('bkSelectedRxId')?.value !== rx.id) return;

@@ -12,24 +12,27 @@
  */
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import {
-  KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261225m1';
+  KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, filtere, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
+} from './behandlungsdoku-daten.js?v=20261226m2';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
-import { aendereMitGrund } from './loeschen-geprueft.js?v=20261226e3';
+import { aendereMitGrund } from './loeschen-geprueft.js?v=20261226m2';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261225bt4';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261226e3';
+import { emit } from './signal.js?v=20260813';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261226m2';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
 /**
  * @typedef {{ supabase: any, getOwnerId: () => string, userId: () => string|null, getBusinessId: () => string|null,
- *   showToast: (text: string, art?: string) => void, frage: any, frageGrund: any, darf: () => boolean }} Ctx
+ *   showToast: (text: string, art?: string) => void, frage: any, frageGrund: any, darf: () => boolean, sektor?: () => string }} Ctx
  */
 
 const GRUPPEN_JE_SEITE = 30;
+/** Eintrag neu, korrigiert oder storniert: „Dokumentation offen“ (Startseite, Überblick) zieht sofort nach. */
+const meldeAenderung = () => emit('behandlungsnotizen:changed');
 const LADEFEHLER = 'Dokumentation konnte nicht geladen werden.';
 const LEER = 'Noch nichts dokumentiert. Einträge entstehen beim Abschließen einer Sitzung oder über „+ Eintrag“.';
 
@@ -193,7 +196,7 @@ export function verdrahteBehandlungsdoku(ctx) {
       frageGrund: ctx.frageGrund, titel: 'Eintrag stornieren', showToast: ctx.showToast, erfolg: 'Eintrag storniert.',
       text: 'Der Eintrag wird durchgestrichen und bleibt in der Akte sichtbar. Bitte den Grund angeben, z. B. „falscher Patient“.',
       abfrage: stornoAbfrage(ctx.supabase, eintrag),
-    })) return lade();
+    })) { meldeAenderung(); return lade(); }
   });
 }
 
@@ -270,7 +273,7 @@ function baueFenster({ titel, inhalt, fuss, was, geaendert, frage, zu }) {
   fokusHinein(ov);
   return {
     ov, schliesse,
-    fehler: (/** @type {string} */ text) => { const f = /** @type {HTMLElement} */ (ov.querySelector('[data-fehler]')); f.textContent = text; f.hidden = !text; },
+    fehler: (/** @type {string} */ text) => { const f = /** @type {HTMLElement} */ (ov.querySelector('[data-fehler]')); f.textContent = text; f.hidden = !text; if (text && ov.querySelector('.doku-wirkung')) f.scrollIntoView?.({ block: 'nearest' }); },
     sperre: (/** @type {boolean} */ an) => { gesperrt = an; ov.querySelectorAll('button, textarea, select, input').forEach((b) => { /** @type {any} */ (b).disabled = an; }); },
   };
 }
@@ -343,6 +346,7 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
           const r = await speichereEintrag(ctx.supabase, { ...s, id, ownerId, leadId, businessId: ctx.getBusinessId(), bookingId: termin, datum, basis });
           if (!r.ok) { fehler(r.error); return; }
           notizId = id;
+          meldeAenderung();
         }
       }
       const offen = [];
@@ -380,34 +384,128 @@ export function letzterEintrag(gruppen, bookingId) {
 }
 
 /**
- * „Sitzung abschließen“ mit mehrzeiligem Dokumentationsfeld. Bleibt bei einem Fehler offen, damit kein Text verloren geht.
+ * Erkennt Logopädie-Termine nach E51: Bereich der verknüpften Verordnung (`stimme`) vor Praxis-Sektor (`logopaedie`).
+ * @param {any} booking
+ * @param {string|null|undefined} sektor
+ */
+export function terminIstLogo(booking, sektor) {
+  const bereiche = (booking?.prescription_sessions || [])
+    .map((/** @type {any} */ s) => s?.prescriptions?.therapie_bereich)
+    .filter(Boolean);
+  if (bereiche.length) return bereiche.some((/** @type {string} */ b) => b === 'stimme');
+  return sektor === 'logopaedie';
+}
+
+let abschlussWirdGeoeffnet = false;
+
+/**
+ * „Sitzung abschließen“ mit mehrzeiligem Dokumentationsfeld. Bei Logopädie (und aktiver 0190 + Recht „Notizen“)
+ * vier freiwillige Felder: Maßnahmen, Wirkung (nichts vorgewählt + Freitext), Besonderheiten, Übung für zu Hause.
+ * Bleibt bei jedem Fehler offen, damit kein Text verloren geht.
  * @param {Ctx} ctx
  * @param {{ booking: any, apiBase: string, findeLead: () => Promise<string|null> }} o
  * @returns {Promise<{ prescriptionIds: string[], notiz: string } | null>}  null = abgebrochen
  */
-export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
-  if (document.getElementById('dokuFenster')) return Promise.resolve(null);
+export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
+  if (document.getElementById('dokuFenster') || abschlussWirdGeoeffnet) return null;
   const mitNotiz = ctx.darf();
+  let logoModus = false;
+  if (mitNotiz && terminIstLogo(booking, ctx.sektor?.())) {
+    abschlussWirdGeoeffnet = true;
+    try {
+      logoModus = await dokuTabelleDa(ctx.supabase, ctx.getOwnerId());
+    } finally { abschlussWirdGeoeffnet = false; }
+  }
+  if (document.getElementById('dokuFenster')) return null;
+
+  let speichert = false;
+  let geschlossen = false;
+
+  const logoInhalt = `
+    <label>Maßnahmen (optional)<textarea class="form-input" data-text rows="4" maxlength="${MAX_TEXT}" placeholder="Welche Übungen oder Maßnahmen wurden durchgeführt?"></textarea></label>
+    <fieldset class="doku-filter doku-wirkung"><legend>Wirkung (optional)</legend>${WIRKUNG_OPTIONEN.map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuWirkung" value="${k}">${escapeHtml(l)}</label>`).join('')}</fieldset>
+    <label>Ergänzung zur Wirkung (optional)<input type="text" class="form-input" data-wirkung-text maxlength="500" placeholder="Kurze Beobachtung zur Wirkung"></label>
+    <label>Besonderheiten (optional)<textarea class="form-input" data-besonderheit rows="2" maxlength="${MAX_TEXT}" placeholder="${fb('z. B. Tagesform, Hinweise für die nächste Sitzung')}"></textarea><span class="doku-meta doku-feld-hinweis">Erscheint nicht im Arztbericht, gehört aber zur Akte.</span></label>
+    <label>Übung für zu Hause (optional)<textarea class="form-input" data-eigenuebung rows="2" maxlength="${MAX_TEXT}" placeholder="Welche Übung wurde mitgegeben?"></textarea></label>
+    <p class="doku-meta doku-hinweis-leer" data-doku-leer-hinweis>Ohne Eintrag unter Maßnahmen oder Wirkung fehlt die Dokumentation noch und erscheint unter „Dokumentation offen“. Abschließen bleibt möglich.</p>
+    <div data-letzter hidden></div>`;
+
   return new Promise((fertig) => {
     /** @type {{ prescriptionIds: string[], notiz: string } | null} */
     let ergebnis = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
       titel: fb('Sitzung abschließen'), was: 'Die Dokumentation', frage: ctx.frage,
-      inhalt: `${mitNotiz ? `<label>Dokumentation (optional)<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></label>
-        <div data-letzter hidden></div>` : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
+      inhalt: `${mitNotiz ? (logoModus ? logoInhalt : `<label>Dokumentation (optional)<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></label>
+        <div data-letzter hidden></div>`) : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
-      geaendert: () => !!text(), zu: () => fertig(ergebnis),
+      geaendert: () => !!text() || (logoModus && (!!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!uebungText())),
+      zu: () => { geschlossen = true; fertig(ergebnis); },
     });
     const feld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-text]'));
+    const wirkungFeld = /** @type {HTMLInputElement|null} */ (ov.querySelector('[data-wirkung-text]'));
+    const besFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-besonderheit]'));
+    const uebFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-eigenuebung]'));
+    const leerHinweis = /** @type {HTMLElement|null} */ (ov.querySelector('[data-doku-leer-hinweis]'));
     const text = () => feld?.value.trim() || '';
+    const wirkungWert = () => /** @type {HTMLInputElement|null} */ (ov.querySelector('[name="dokuWirkung"]:checked'))?.value || '';
+    const wirkungFreitext = () => wirkungFeld?.value.trim() || '';
+    const besonderheitText = () => besFeld?.value.trim() || '';
+    const uebungText = () => uebFeld?.value.trim() || '';
+    const notizFuerServer = () => (logoModus
+      ? formatiereLogoNotiz({ massnahmen: text(), wirkung: wirkungWert(), wirkungText: wirkungFreitext() })
+      : text());
+    const aktualisiereLeerHinweis = () => {
+      if (!leerHinweis) return;
+      leerHinweis.hidden = !!notizFuerServer();
+    };
+    if (logoModus) {
+      ov.addEventListener('input', aktualisiereLeerHinweis);
+      ov.addEventListener('change', aktualisiereLeerHinweis);
+      aktualisiereLeerHinweis();
+    }
+
     const knopf = /** @type {HTMLButtonElement} */ (ov.querySelector('[data-abschliessen]'));
+    // Eigene Einträge neben der Sitzungsnotiz. Die ID bleibt über Wiederholungen gleich. Sobald ein Text gespeichert ist
+    // (oder sein kann), ist das Feld gesperrt: Eine Änderung danach käme nicht mehr an und ginge still verloren.
+    const zusatz = [
+      { kategorie: 'besonderheit', name: 'Besonderheiten', feld: besFeld, id: crypto.randomUUID(), gespeichert: false },
+      { kategorie: 'eigenuebung', name: 'Übung für zu Hause', feld: uebFeld, id: crypto.randomUUID(), gespeichert: false },
+    ];
+    const zusatzHinweis = () => {
+      const fertige = zusatz.filter((z) => z.gespeichert).map((z) => `„${z.name}“`);
+      return fertige.length ? ` Bereits gespeichert: ${fertige.join(' und ')}. Ändern geht danach in der Akte.` : '';
+    };
+
     knopf.addEventListener('click', async () => {
+      if (speichert) return;
+      speichert = true;
       fehler('');
-      const notiz = text();
+      const notiz = notizFuerServer();
+      if (logoModus && notiz.length > MAX_TEXT) {
+        speichert = false;
+        fehler(`Maßnahmen und Wirkung sind zusammen zu lang (${notiz.length} von ${MAX_TEXT} Zeichen). Es wurde nichts gespeichert. Bitte kürzen.`);
+        return;
+      }
       sperre(true);
       try {
+        const offen = logoModus ? zusatz.filter((z) => !z.gespeichert && z.feld?.value.trim()) : [];
+        const leadId = offen.length ? await findeLead() : null;
+        if (offen.length && !leadId) {
+          fehler(fb('Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.'));
+          return;
+        }
+        for (const z of offen) {
+          const feldZ = /** @type {HTMLTextAreaElement} */ (z.feld);
+          const r = await speichereEintrag(ctx.supabase, {
+            id: z.id, ownerId: ctx.getOwnerId(), leadId: /** @type {string} */ (leadId), businessId: ctx.getBusinessId(), bookingId: booking.id,
+            datum: alsBerlinDatum(booking.start_time) || heuteBerlin(), kategorie: z.kategorie, text: feldZ.value, wichtig: false,
+          });
+          if (r.ok) z.gespeichert = true;
+          feldZ.readOnly = r.ok || !!r.unklar;
+          if (!r.ok) { fehler(`„${z.name}“: ${r.error}${zusatzHinweis()}`); return; }
+        }
         const { data: { session } } = await ctx.supabase.auth.getSession();
-        if (!session?.access_token) { fehler('Bitte erneut anmelden.'); return; }
+        if (!session?.access_token) { fehler(`Bitte erneut anmelden.${zusatzHinweis()}`); return; }
         const res = await fetch(`${apiBase}/booking/${encodeURIComponent(booking.id)}/sitzung-abschliessen`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
@@ -416,29 +514,37 @@ export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
         });
         const antwort = await res.json().catch(() => null);
         if (!res.ok || !Array.isArray(antwort?.prescriptionIds)) {
-          fehler(fb(antwort?.error || '') || fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.'));
+          fehler(`${fb(antwort?.error || '') || fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.')}${zusatzHinweis()}`);
           return;
         }
         ergebnis = { prescriptionIds: antwort.prescriptionIds, notiz };
         schliesse();
       } catch {
-        fehler(fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Ihr Text ist noch da, bitte erneut versuchen.'));
-      } finally { sperre(false); }
+        fehler(`${fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Ihr Text ist noch da, bitte erneut versuchen.')}${zusatzHinweis()}`);
+      } finally {
+        speichert = false;
+        sperre(false);
+      }
     });
     setTimeout(() => (feld || knopf).focus(), 50);
     if (mitNotiz) zeigeLetzten().catch(() => {});
 
     async function zeigeLetzten() {
       const leadId = await findeLead();
-      if (!leadId) return;
-      const letzter = letzterEintrag((await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId })).gruppen, booking.id);
+      if (!leadId || geschlossen || !ov.isConnected) return;
+      const daten = await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId });
+      if (geschlossen || !ov.isConnected) return;
+      const letzter = letzterEintrag(daten.gruppen, booking.id);
       const platz = /** @type {HTMLElement|null} */ (ov.querySelector('[data-letzter]'));
       if (!letzter || !platz || !feld) return;
+      const uebernahme = logoModus ? massnahmenAusNotiz(letzter.text) : letzter.text;
+      if (!uebernahme) return;
       platz.className = 'doku-letzter';
       platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">Letzten Eintrag übernehmen</button>`;
       platz.hidden = false;
       /** @type {HTMLButtonElement} */ (platz.querySelector('button')).onclick = () => {
-        feld.value = [feld.value.trim(), letzter.text].filter(Boolean).join('\n').slice(0, MAX_TEXT);
+        feld.value = [feld.value.trim(), uebernahme].filter(Boolean).join('\n').slice(0, MAX_TEXT);
+        if (logoModus) aktualisiereLeerHinweis();
         feld.focus();
       };
     }

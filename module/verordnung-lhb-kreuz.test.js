@@ -60,12 +60,23 @@ test('Stichtag der Liste: G23.2 am 30.12.2026 nicht, am 04.01.2027 gelistet', ()
   }
 });
 
-test('Unverändert: Logo, Podologie, Blanko, Privat, Selbstzahler und BG', () => {
-  for (const vo of [LOGO, PODO]) {
-    assert.deepEqual(pruefeVerordnung(vo, REGELN[vo.bereich], { heute: '2026-12-15' }).befunde,
-      pruefeVerordnung({ ...vo, lhbKreuz: false }, REGELN[vo.bereich], { heute: '2026-12-15' }).befunde, vo.bereich);
-    beide(vo);
+test('Logo: eigener Satz für das Kreuz ohne Listeneintrag, Server und Browser gleich, sonst ändert sich nichts', () => {
+  const befunde = (/** @type {any} */ vo) => pruefeVerordnung(vo, REGELN.logopaedie, { heute: '2026-12-15' }).befunde;
+  for (const anzahl of [6, 12]) for (const icd of ['R49.0', '']) {
+    const vo = { ...LOGO, anzahl, icd };
+    assert.deepEqual(beide(vo).map((/** @type {any} */ x) => [x.text, x.art, x.feld]), [[serverRegeln.LHB_NICHT_AUF_LISTE_LOGO, 'klaerung', 'icd']]);
+    assert.deepEqual(befunde(vo).filter((/** @type {any} */ b) => b.code !== CODE), befunde({ ...vo, lhbKreuz: false }));
+    for (const mehr of [{ lhbKreuz: false }, { lhbKreuz: undefined }, { blanko: true }]) assert.equal(beide({ ...vo, ...mehr }).length, 0);
+    for (const rezeptart of ['privat', 'selbstzahler', 'bg']) assert.equal(beide({ ...vo, rezeptart }).length, 0, rezeptart);
   }
+  assert.equal(beide({ ...LOGO, icd: 'F80.1', diagnosegruppe: 'SP1' }).length, 0, 'gelistet');
+  assert.equal(beide({ ...LOGO, icd: 'F80.1' }).length, 0, 'gelistet, andere Diagnosegruppe');
+});
+
+test('Unverändert: Podologie, Blanko, Privat, Selbstzahler und BG', () => {
+  assert.deepEqual(pruefeVerordnung(PODO, REGELN.podologie, { heute: '2026-12-15' }).befunde,
+    pruefeVerordnung({ ...PODO, lhbKreuz: false }, REGELN.podologie, { heute: '2026-12-15' }).befunde);
+  beide(PODO);
   for (const vo of [PHYSIO, ERGO]) {
     assert.equal(beide({ ...vo, blanko: true }).length, 0);
     assert.equal(beide({ ...vo, heilmittel: 'BLANKOVERORDNUNG' }).length, 0);

@@ -575,20 +575,23 @@ textarea {
 .perm-item--gesperrt { opacity: .55; cursor: not-allowed; }
 .perm-item--gesperrt input { cursor: not-allowed; }
 
-/* Verordnung erfassen: drei Wege untereinander (#rezeptScanModal) */
-.rx-wege { display: flex; flex-direction: column; gap: 10px; }
-.rx-wege-frage { margin: 0 0 4px; font-size: 15px; color: var(--text-main); }
-.rx-wege-hinweis { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
+/* Verordnung hinzufügen am Computer: Datei zuerst, darunter Kamera und von Hand (#rezeptScanModal) */
+.rx-wege { display: flex; flex-direction: column; gap: 12px; }
+.rx-wege-hinweis { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.rx-ablage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 188px; padding: 24px 16px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.rx-ablage svg { margin-bottom: 8px; color: var(--primary); }
+.rx-ablage strong { font-size: 17px; font-weight: 600; }
+.rx-ablage small { font-size: 14px; color: var(--text-muted); }
+.rx-ablage:hover, .rx-wege[data-ziehen] .rx-ablage { border-color: var(--primary); background: var(--primary-dim); }
+.rx-wege[data-ziehen] .rx-ablage { border-style: solid; }
+.rx-wege-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .rx-weg { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
 .rx-weg:hover { border-color: var(--primary); background: var(--bg-hover); }
-.rx-weg:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.rx-weg--haupt { border-color: var(--primary); background: var(--primary-dim); }
+:is(.rx-weg, .rx-ablage):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .rx-weg-symbol { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; background: var(--bg-hover); }
-.rx-weg--haupt .rx-weg-symbol { background: var(--primary); color: var(--bg-card-solid); }
 .rx-weg-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .rx-weg-text strong { font-size: 16px; font-weight: 600; }
 .rx-weg-text small { font-size: 13px; line-height: 1.4; color: var(--text-muted); }
-.rx-weg-pfeil { flex-shrink: 0; font-size: 22px; color: var(--text-muted); }
 
 /* Mitarbeiter > Dienstleistungen — Card-Stil (Faz: Personel iyilestirme) */
 .emp-srv-toolbar {
@@ -6185,6 +6188,26 @@ textarea {
 .doku-letzter { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .doku-letzter .doku-text { max-height: 9em; overflow-y: auto; }
 .doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
+.doku-wirkung { margin: 0 0 12px; }
+.doku-feld-hinweis { display: block; margin-top: 4px; }
+.doku-hinweis-leer { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--warning-dim); color: var(--text-main); }
+.doku-offen-box { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); }
+.doku-offen-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; color: var(--text-main); }
+.doku-offen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.doku-offen-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.doku-offen-zeile:first-child { border-top: 0; }
+.doku-offen-haupt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.doku-offen-name { background: none; border: 0; padding: 0; color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.doku-offen-name:hover, .doku-offen-name:focus-visible { text-decoration: underline; }
+.doku-offen-fehler { margin: 0 0 8px; font-size: 13px; color: var(--warning-text); }
+.doku-offen-rest { margin: 8px 0 0; font-size: 13px; }
+.doku-offen-rest > summary { display: flex; align-items: center; color: var(--text-main); cursor: pointer; }
+.doku-fenster textarea[readonly] { opacity: 0.7; }
+@media (max-width: 600px), (pointer: coarse) {
+  .doku-wirkung .doku-chip, .doku-offen-btn, .doku-offen-rest > summary { min-height: 44px; min-width: 44px; }
+  /* !important und ID: praxura-handwerk.css setzt im alten Design 34 px bzw. `.btn-sm` 28 px !important. Nur das Logopädie-Fenster. */
+  #ublDokuOffen .doku-offen-btn, #dokuFenster:has(.doku-wirkung) :is(.modal-close, .modal-footer button, .doku-letzter button) { min-height: 44px !important; min-width: 44px; }
+}
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
 
 /* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */
@@ -9189,3 +9212,11 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 
 /* Handy-Teile (module/mobil-shell.js, kalender-mobil.js) stehen immer im Dokument; design/mobil.css zeigt sie nur in der Handy-Ansicht. Beide Designs. */
 @media screen { .px-mobil-titel, .px-mobil-leiste, .px-kal { display: none; } }
+@media screen { .ab-nur-computer, .px-srv-nur-computer { display: none; } }
+/* Abwesenheit eintragen (Reiter „Urlaub“), auf jedem Gerät beschriftet. Beide Designs. */
+@media screen {
+  .emp-urlaub-formular { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .emp-urlaub-formular[hidden] { display: none; }
+  .emp-urlaub-formular label { display: grid; flex: 1 1 140px; gap: 4px; font-size: 13px; color: var(--text-muted); }
+  .emp-urlaub-formular :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+}

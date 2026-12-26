@@ -136,7 +136,7 @@ export const REGEL_SCHWERE = Object.freeze({
   'S:01007': { schwere: 'hart', kasse: 'zeile', quelle: 'Anlage 1 TP5 V21, Kap. 5.5.3.2 (EHE, NK M)', hinweis: 'Einzelbetrag <= 0' },
   'S:01008': { schwere: 'warnung', kasse: 'unbekannt', quelle: 'hausregel',                            hinweis: 'Einzelbetrag auffällig hoch — Tippfehlerbremse, kein Verstoß' },
   'S:01009': { schwere: 'warnung', kasse: 'unbekannt', quelle: 'hausregel (§ 61 SGB V, 10 %)',         hinweis: 'Zuzahlungssumme weicht von 10 % ab' },
-  'S:01010': { schwere: 'hart', kasse: 'zeile', quelle: 'HeilM-RL § 16 Abs. 4; Podologie: Vertrag § 7 Abs. 7', hinweis: 'Unterbrechung > 14 Tage (Podologie: > 12 Kalenderwochen)' },
+  'S:01010': { schwere: 'beides', kasse: 'zeile', quelle: 'HeilM-RL § 16 Abs. 4; Podologie: Vertrag § 7 Abs. 7', hinweis: 'Unterbrechung > 14 Tage (Podologie: > 12 Kalenderwochen); Logopädie nur Warnung: Der Vertrag nennt dafür keine Absetzung' },
   'S:01011': { schwere: 'hart', kasse: 'zeile', quelle: '§ 125 SGB V Verträge (MT/MLD/KGG/KG-ZNS)',          hinweis: 'Therapeut ohne erforderliche Qualifikation' },
   // 'S:01012' entfernt (Ops #340, 22.10.2026, gkv-302): pauschale 84-Tage-Sperre unbelegt, siehe REGELN.md. Code nicht wiederverwenden.
   'S:01013': { schwere: 'hart', kasse: 'zeile', quelle: 'HeilM-RL § 12 Abs. 8; Podologie Anlage 2 § 2 c (78610 bis 2× je Tag)', hinweis: 'Mehr als eine Behandlung (78010/78020) je Tag an derselben Verordnung' },

@@ -370,13 +370,13 @@ test('Blanko-Haken: Physio EX wie mit Text; Podologie und Logopädie weiter gesp
     validateRezept({ ...physio, heilmittel_feld_text: 'BLANKOVERORDNUNG' })
   );
   assert.equal(validateRezept({ ...physio, is_blanko: true, rezept_typ: 'standard' }).engine, 'blanko');
-  for (const eingabe of [
-    { icd10: 'E11.74', diagnosegruppe: 'DF', therapie_bereich: 'podologie' },
-    { icd10: 'R49.0', diagnosegruppe: 'ST1', therapie_bereich: 'logopaedie' },
-  ]) {
+  for (const [eingabe, text] of /** @type {Array<[any, RegExp]>} */ ([
+    [{ icd10: 'E11.74', diagnosegruppe: 'DF', therapie_bereich: 'podologie' }, /Schulter/],
+    [{ icd10: 'R49.0', diagnosegruppe: 'ST1', therapie_bereich: 'logopaedie' }, /^Für Logopädie gibt es keinen Blankovertrag/],
+  ])) {
     const r = validateRezept({ ...eingabe, is_blanko: true, ausstellungsdatum: '2026-05-10' });
     assert.deepEqual(r.blockers.map(b => b.code), ['BLANKO_NICHT_VERFUEGBAR']);
-    assert.match(r.blockers[0].msg, /Schulter/);
+    assert.match(r.blockers[0].msg, text);
   }
 });
 
@@ -490,7 +490,7 @@ test('Ergo-Import: d/x ohne Freitext wird gespeichert, bleibt aber Entwurf mit p
   }
   const freitext = importiere('Greifen fällt schwer');
   assert.equal(freitext.gespeichert, null);
-  assert.match(freitext.zeile.entwurfGrund, /Keine Leitsymptomatik/);
+  assert.match(freitext.zeile.entwurfGrund, /Leitsymptomatik fehlt.*Eine neue Arztunterschrift ist nicht nötig/);
 });
 
 test('Schiene und Analyse zählen nicht zu den vorrangigen Einheiten', () => {

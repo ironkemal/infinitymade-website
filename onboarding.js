@@ -3,7 +3,7 @@ import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 import { fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
 import { istZugangsfehler } from './module/anmelde-fehler.js?v=20261207ban1';
-import { setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261226e3';
+import { setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261226m2';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 

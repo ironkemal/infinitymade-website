@@ -122,13 +122,37 @@ export function therapiefrequenzFuer(sector, frequenz) {
   return frequenz;
 }
 
+const JE_TAG = '(?:t[äa]gl(?:ich|\\.)?|tgl\\.?|(?:(?:am|pro|je)\\s+|/\\s*)Tag)';
+const MEHRMALS = '(?:(?:[1-9]\\s*(?:x|×|mal)?\\s*(?:[-–]|bis)\\s*)?[2-9]\\s*(?:x|×|mal)|(?:zwei|drei|vier|mehr)mals?|mehrfach)';
+/** Ganzer Text wie „2x täglich“, „täglich 2x“, „mehrmals am Tag“ oder „täglich, bis zu mehreren Einheiten pro Tag“ (Katalog, ST3). */
+const MEHRMALS_TAEGLICH = new RegExp(`^(?:${MEHRMALS}\\s*${JE_TAG}|t[äa]glich,?\\s*${MEHRMALS}|(?:t[äa]glich,?\\s*)?(?:bis zu\\s+)?mehreren?\\s+Einheiten\\s+${JE_TAG})$`, 'i');
+
+/**
+ * Hält an, wenn die Verordnung mehrere Behandlungen am Tag nennt (Ergo und Logo).
+ *
+ * Warum: „2x täglich“ ging bis 26.12.2026 als „9“ in die Kassendatei. Das Feld hat eine Stelle, gemeint sind 10 bis 14 je
+ * Woche, und ein Schlüssel dafür ist nicht belegt (gkv-302, E53). Der Text sagt der Praxis, wen sie fragt. Er fordert
+ * nicht zum Umschreiben der Frequenz auf, anders als THERAPIEFREQUENZ_UNLESBAR.
+ * Zuerst benutzt: therapiefrequenzErgoLogo(), dazu die Zuzahlungsforderung, die Feld 17 aus der Ursprungsdatei übernimmt.
+ *
+ * @param {string | null | undefined} freq
+ */
+export function haltBeiMehrmalsTaeglich(freq) {
+  const text = String(freq ?? '').trim();
+  if (!MEHRMALS_TAEGLICH.test(text)) return;
+  throw Object.assign(
+    new Error(`Für ‚${text}‘ ist in der Kassendatei kein Wert festgelegt. Die Behandlung kann weitergehen, die Abrechnung wartet. Bitte den Wert bei der Datenannahmestelle der Krankenkasse erfragen.`),
+    { status: 422, code: 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH' },
+  );
+}
+
 /**
  * Therapiefrequenz (ZHE Feld 17, n1) für Ergotherapie und Logopädie aus dem Freitext der Verordnung.
  *
  * Anlage 1 TP5 V21 und V22, Kap. 5.5.3.3: bei einer Spanne der höchste Wert („1-3x“ = 3), ohne
  * Frequenzangabe „0“. Für „1x alle N Wochen“, „Flex (1–8 Wochen)“ und „monatlich“ nennt die Anlage keinen Wert; dort bleibt
  * es bei „1“ wie in der Physiotherapie. Was sich nicht lesen lässt, hält an: eine geratene Zahl nimmt
- * die Kasse an, und niemand merkt den Fehler.
+ * die Kasse an, und niemand merkt den Fehler. „Täglich“ als „7“ ist eine Annahme, bis der GKV-Spitzenverband antwortet (E53).
  *
  * Physio und Podologie benutzen diese Funktion nicht.
  *
@@ -144,7 +168,7 @@ export function therapiefrequenzErgoLogo(freq) {
   const einmal = `(?:1\\s*${mal}\\s*)?`;
 
   // Jedes Muster muss den ganzen Text erklären (^…$): „14-tägig oder 2x pro Woche“ oder „nicht 2x täglich“ hält an.
-  if (new RegExp(`^2\\s*${mal}\\s*t[äa]gl(?:ich|\\.)?$`, 'i').test(text)) return '9';
+  haltBeiMehrmalsTaeglich(text);
   if (new RegExp(`^${einmal}t[äa]gl(?:ich|\\.)?$`, 'i').test(text)) return '7';
 
   // Abstand zwischen den Behandlungen, keine Anzahl je Woche. „Flex (1–8 Wochen)“ ist auch ein Abstand (Entscheidung

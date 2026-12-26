@@ -51,6 +51,9 @@
   [data-design="neu"] .px-k-list { grid-area: list; }
   [data-design="neu"] .px-k-vo { grid-area: vo; }
   [data-design="neu"] .px-k-frei { grid-area: frei; }
+  [data-design="neu"] .px-k-doku-offen { grid-column: 1 / -1; }
+  [data-design="neu"] .px-doku-offen-liste { padding: 12px 24px 16px; }
+  [data-design="neu"] .px-k-doku-offen .doku-offen-rest { margin: 0; padding: 0 24px 16px; }
   [data-design="neu"] .px-k-woche { grid-column: 1 / -1; }
   [data-design="neu"] .px-verf-personen, [data-design="neu"] .px-verf-woche { padding: 16px 24px; }
   [data-design="neu"] .px-verf-person + .px-verf-person { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }

@@ -12,8 +12,8 @@
  * Zählt: Status `done` mit `done_at`, Kalendertag Berlin. Regel: `ersterBehandlungstagDerVerordnung`.
  * Spiegel: api-backend/lib/behandlungsbeginn.js (Parität in behandlungsbeginn-pruefung.test.js).
  */
-import { ersterBehandlungstagDerVerordnung, kalendertag } from './zuzahlung-rechnen.js?v=20261222h1';
-import { bereichSchluessel } from './verordnung-regeln.js?v=20261226p1';
+import { ersterBehandlungstagDerVerordnung, kalendertag } from './zuzahlung-rechnen.js?v=20261226m2';
+import { bereichSchluessel } from './verordnung-regeln.js?v=20261226m2';
 
 /** Bereiche, in denen die Datenbank keinen Beginn speichert. @param {unknown} bereich */
 export function istErgoOderLogo(bereich) {

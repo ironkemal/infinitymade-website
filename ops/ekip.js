@@ -2,10 +2,10 @@
 // Seite je Rolle: ekip-ajan.js. Liest ops_ekip_durum / ops_ekip_kayitlar / ops_ekip_komutlar, schreibt ausschließlich über die RPC ops_ekip_komut_ver (ops/schema-ekip.sql).
 // Der Assistent holt Befehle alle 10 Sekunden ab. „Angefordert“ und „ausgeführt“ sind deshalb zwei Zustände.
 // Die Sätze zu einem Vorgang (neden, uyarilar) schickt der Assistent fertig auf Türkisch, wie in Telegram.
-import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261225b';
-import { oeffneKontakt } from './crm.js?v=20261225b';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261225b';
-import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261225b';
+import { sb, $, esc, toast, fmtDate, fmtDateTime, memberById, confirmDialog } from './app.js?v=20261226a';
+import { oeffneKontakt } from './crm.js?v=20261226a';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261226a';
+import { ajanSeite, offenerEintrag, ROLLEN_FOLGE } from './ekip-ajan.js?v=20261226a';
 
 extendDict('de', {
   'ek.title': 'KI-Ekip', 'ek.sub': 'Was das KI-Ekip gerade tut. Es schreibt Entwürfe, senden kannst nur du.', 'ek.refresh': 'Aktualisieren',

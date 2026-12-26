@@ -17,7 +17,7 @@
  * NICHT verschluckt: ohne Regeln gibt es kein Urteil, `null` sagt das offen.
  */
 
-import { bereichSchluessel, dgWurzel, regelnFuerBereich } from './verordnung-regeln.js?v=20261226p1';
+import { bereichSchluessel, dgWurzel, regelnFuerBereich } from './verordnung-regeln.js?v=20261226m2';
 
 /** @type {WeakMap<object, Map<string, any>>} */
 const _caches = new WeakMap();

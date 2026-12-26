@@ -47,7 +47,7 @@
  * Dropdown vorbehalten.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,

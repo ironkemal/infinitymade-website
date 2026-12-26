@@ -1,11 +1,12 @@
 import { alsBerlinDatum } from './berlin-datum.js';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226e3';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226m2';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BEREICHE = Object.freeze({ podo: 'podologie', physio: 'physiotherapie', ergo: 'ergotherapie', stimme: 'logopaedie' });
 const ABRECHNUNG = new Set(['', 'bereit', 'in_abrechnung', 'gesendet', 'accepted', 'paid', 'rejected', 'teilabsetzung', 'storniert', 'archiviert']);
-const RX_FELDER = 'id,owner_id,patient_id,status,abrechnung_status,rezeptart,rezept_typ,is_blanko,is_lhb_bvb,therapie_bereich,ausstellungsdatum,is_dringend,behandlungsbeginn,anzahl_einheiten,extern_abgerechnet_am';
+const RX_FELDER = 'id,owner_id,patient_id,status,abrechnung_status,rezeptart,rezept_typ,is_blanko,is_lhb_bvb,therapie_bereich,ausstellungsdatum,is_dringend,behandlungsbeginn,anzahl_einheiten,extern_abgerechnet_am,entlassmanagement,entlassungsdatum';
 const BEHANDLUNG_FELDER = 'id,owner_id,verordnung_id,behandlungsdatum,hpnr_codes,storniert_am';
 const SESSION_FELDER = 'id,prescription_id,booking_id,status,done_at,heilmittel_index,prescriptions!inner(id,owner_id)';
 const BOOKING_FELDER = 'id,owner_id,verordnung_id,start_time,status,no_show';
@@ -148,6 +149,8 @@ export async function ladeHandlungsbedarfInput({ supabase, heute, scope: origina
     const v = { id: r.id, bereich: BEREICHE[r.therapie_bereich], ausstellungsdatum: r.ausstellungsdatum,
       dringend: r.is_dringend, behandlungsbeginn: r.behandlungsbeginn, restbedarf: null,
       behandlungen: quelle(), termine: quelle() };
+    const beginn = beginnFrist(r);
+    if (beginn.nachEntlassung) v.beginnBis = beginn.frist;   // Logopädie: 7 Tage nach Entlassung statt 14/28 ab Ausstellung
     vo.set(r.id, { raw: r, v, einheiten: [] });
   }
   const verarbeite = async (ids, args, nutze, quelleName) => {

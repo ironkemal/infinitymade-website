@@ -1,4 +1,4 @@
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 /**
@@ -28,7 +28,7 @@ import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
-import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261226e3';
+import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261226m2';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
@@ -41,7 +41,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
-import { suchePasst } from './ueberblick-listen.js?v=20261226e3';
+import { suchePasst } from './ueberblick-listen.js?v=20261226m2';
 
 let d = null;
 
@@ -66,13 +66,21 @@ export function rechnungsModus(modus) {
   };
 }
 
-/** Wendet rechnungsModus() auf die DOM-Elemente an. */
+let letzterModus = 'liste';
+let listenStand = 0;
+
+/** Wendet rechnungsModus() auf die DOM-Elemente an. Eine geöffnete Rechnung beginnt oben, die Liste dort, wo man war. */
 export function zeigeRechnungsModus(modus) {
+  const rolle = document.getElementById('mainArea');
+  const wechsel = modus !== letzterModus;
+  if (wechsel && letzterModus === 'liste') listenStand = rolle?.scrollTop || 0;
+  letzterModus = modus;
   const hidden = rechnungsModus(modus);
   for (const id in hidden) {
     const el = document.getElementById(id);
     if (el) el.hidden = hidden[id];
   }
+  if (wechsel) rolle?.scrollTo?.({ top: modus === 'liste' ? listenStand : 0 });
 }
 
 export function renderRezeptBadges(inv) {

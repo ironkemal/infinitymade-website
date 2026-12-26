@@ -23,7 +23,7 @@
 'use strict';
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 

@@ -22,7 +22,7 @@
  * kommt.
  */
 
-import { bindePodoSerieVonRezept } from './podo-einheiten.js?v=20261226p1';
+import { bindePodoSerieVonRezept } from './podo-einheiten.js?v=20261226m2';
 
 /** Patient, fuer den die Wahl geoeffnet wurde — `null` heisst „noch offen". */
 let _leadId = null;
@@ -30,6 +30,10 @@ let _leadId = null;
 let _terminId = null;
 
 const g = (id) => document.getElementById(id);
+
+/** Am Handy statt der Wahl gleich die Kamera; meldet `true`, wenn sie übernimmt (module/rezept-barcode-dialog.js). */
+let _kameraWeg = /** @type {(() => boolean) | null} */ (null);
+export function setzeKameraWeg(/** @type {() => boolean} */ fn) { _kameraWeg = fn; }
 
 /**
  * Die Wahl oeffnen.
@@ -42,6 +46,7 @@ const g = (id) => document.getElementById(id);
 export function oeffneAnlegenWahl(leadId = null, terminId = null) {
   _leadId = leadId || null;
   _terminId = terminId || null;
+  if (_kameraWeg?.()) return;
   const fehler = g('rxScanError');
   if (fehler) fehler.style.display = 'none';
   const wahl = g('rxScanChooser');

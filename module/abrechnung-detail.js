@@ -44,8 +44,8 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
-import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261226m2';
 import { fmtEur } from './geld.js?v=20260909';
 import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';

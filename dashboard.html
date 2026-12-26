@@ -23,14 +23,14 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261225m2" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261226m2" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261226m2" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
-  <link rel="stylesheet" href="design/kalender.css?v=20261225zt8">
+  <link rel="stylesheet" href="design/kalender.css?v=20261226m2">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/startseite.css?v=20261225sa4">
-  <link rel="stylesheet" href="design/seiten.css?v=20261225sa1">
+  <link rel="stylesheet" href="design/startseite.css?v=20261226m2">
+  <link rel="stylesheet" href="design/seiten.css?v=20261226m2">
   <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
   <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261225nd2">
@@ -40,7 +40,8 @@
   <link rel="stylesheet" href="geteilte-ansicht.css?v=20261225bt3">
   <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/mobil.css?v=20261225m2">
+  <link rel="stylesheet" href="design/mobil.css?v=20261226m2">
+  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261226m2">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -829,7 +830,7 @@
                 <button class="tab-btn" data-tab="services" data-i18n="nav_services">Leistungen</button>
                 <button class="tab-btn" data-tab="certificates">Zertifikate</button>
                 <button class="tab-btn" data-tab="permissions" id="empTabPermissions" hidden>Berechtigungen</button>
-                <button class="tab-btn" data-tab="urlaub">🌴 Urlaub</button>
+                <button class="tab-btn" data-tab="urlaub">Urlaub</button>
                 <button class="tab-btn" data-tab="anwesenheit">Anwesenheit</button>
                 <button class="tab-btn" data-tab="standorte" hidden>Standorte</button>
               </div>
@@ -957,15 +958,15 @@
               <div class="tab-content" id="tab-anwesenheit"></div>
               <div class="tab-content" id="tab-urlaub">
                 <div class="emp-urlaub-kpi" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap;"></div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                  <input type="date" class="form-input emp-urlaub-from" style="flex:1;font-size:13px;" />
-                  <input type="date" class="form-input emp-urlaub-to" style="flex:1;font-size:13px;" />
-                  <select class="form-select emp-urlaub-type" style="flex:1;font-size:13px;">
+                <div class="emp-urlaub-formular">
+                  <label>Von <input type="date" class="form-input emp-urlaub-from" /></label>
+                  <label>Bis <input type="date" class="form-input emp-urlaub-to" /></label>
+                  <label>Art <select class="form-select emp-urlaub-type">
                     <option value="urlaub">Urlaub</option>
                     <option value="krank">Krank</option>
                     <option value="frei">Frei</option>
                     <option value="elternzeit">Elternzeit</option>
-                  </select>
+                  </select></label>
                 </div>
                 <button class="btn-primary" id="empUrlaubSaveBtn" type="button" style="width:100%;padding:8px;">Eintragen</button>
                 <div class="emp-urlaub-list" style="margin-top:12px;"></div>
@@ -1202,7 +1203,7 @@
               <div id="invvFooterText" style="margin-top:20px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;color:#666;white-space:pre-line;"></div>
             </div>
 
-            <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+            <div class="no-print inv-knoepfe" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
               <button class="btn-primary" id="invvPrintBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
               <button class="btn-primary" id="invvFinalizeBtn" type="button" hidden title="Rechnung GoBD-konform festschreiben (ermöglicht E-Mail-Versand und Zahlung)">✓ Abschließen</button>
               <button class="btn-ghost" id="invvPaymentsBtn" type="button" hidden title="Zahlungseingänge anzeigen, erfassen, erstatten oder stornieren">Zahlungen</button>
@@ -1333,7 +1334,7 @@
                   placeholder="z. B. Rezeptgebühr, Verordnung…"></textarea>
               </div>
 
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;">
+              <div class="inv-knoepfe" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;">
                 <button class="btn-primary" id="invSaveBtn">Rechnung erstellen</button>
                 <button class="btn-ghost" id="invPrintBtn" disabled aria-describedby="invErstSpeichern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
                 <button class="btn-ghost" id="invDmrzBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
@@ -1443,6 +1444,7 @@
               <div class="ga-detail ga-detail--breit" data-ab-ansicht="neu" hidden>
                 <button type="button" class="ga-zurueck" data-ab-goto="einstieg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
                 <h2>Neue Abrechnung</h2>
+                <p class="ab-nur-computer">Dateien für die Kassen erstellen und verschicken Sie am Computer. Hier sehen Sie, was noch fehlt.</p>
                 <p id="abAuswahlHinweis" class="ga-unter ga-abstand">
                   Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
                   Klick, wie viele Dateien und Umschläge daraus werden.
@@ -3959,29 +3961,27 @@
   <div class="modal-overlay" id="rezeptScanModal" hidden>
     <div class="modal modal-lg">
       <div class="modal-header">
-        <span class="modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Heilmittelverordnung scannen</span>
+        <span class="modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Verordnung hinzufügen</span>
         <button class="modal-close" data-modal="rezeptScanModal">✕</button>
       </div>
       <div class="modal-body">
         <div id="rxScanChooser" class="rx-wege">
-          <p class="rx-wege-frage">Wie möchten Sie die Verordnung erfassen?</p>
-          <button class="rx-weg rx-weg--haupt" id="rxScanWebcamBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-            <span class="rx-weg-text"><strong>Mit Kamera scannen</strong><small>Erst wird der Barcode automatisch erkannt, dann nehmen Sie das ganze Blatt auf</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
+          <button class="rx-ablage" id="rxScanFileBtn" type="button">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 14.5l3-3 3 3"/></svg>
+            <strong>PDF oder Bild auswählen</strong><small>oder die Datei hierher ziehen, bis 20 MB</small>
           </button>
-          <button class="rx-weg" id="rxScanFileBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
-            <span class="rx-weg-text"><strong>Bild oder PDF auswählen</strong><small>Vorhandenes Foto oder eingescannte Datei, bis 20 MB</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
-          </button>
-          <button class="rx-weg" id="rxScanManuellBtn" type="button">
-            <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-            <span class="rx-weg-text"><strong>Von Hand eintippen</strong><small>Leeres Formular öffnen und selbst ausfüllen</small></span>
-            <span class="rx-weg-pfeil" aria-hidden="true">›</span>
-          </button>
+          <div class="rx-wege-paar">
+            <button class="rx-weg" id="rxScanWebcamBtn" type="button">
+              <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+              <span class="rx-weg-text"><strong>Mit Kamera</strong><small>Blatt vor die Kamera halten</small></span>
+            </button>
+            <button class="rx-weg" id="rxScanManuellBtn" type="button">
+              <span class="rx-weg-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+              <span class="rx-weg-text"><strong>Von Hand</strong><small>Leeres Formular ausfüllen</small></span>
+            </button>
+          </div>
           <input type="file" id="rxScanFileInput" accept="image/*,application/pdf,.pdf" hidden />
-          <p class="rx-wege-hinweis">Geht auch ohne Barcode. Bild und PDF werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
+          <p class="rx-wege-hinweis">Barcode und Text werden direkt in Ihrem Browser gelesen. Erst wenn Sie die Verordnung speichern, kommt der Scan in die Patientenakte.</p>
         </div>
         <div id="rxScanCamera" style="display:none;">
           <!-- Sucher: roter Rahmen = Bereich, der live auf den PDF417-Barcode gelesen wird (module/rezept-barcode-dialog.js) -->
@@ -5829,7 +5829,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261226p1"></script>
+  <script type="module" src="dashboard.js?v=20261226m2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

@@ -5,8 +5,11 @@
 import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken } from './startseite-darstellung.js?v=20261113f603';
 import { uhrzeitBerlin } from './termin-heute.js?v=20261004m113';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261226e3';
+import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261226m2';
 import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226m2';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261226m2';
+import { on } from './signal.js?v=20260813';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SVG = (p, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
@@ -182,7 +185,7 @@ export function montiereStartansicht(k) {
  const root = document.createElement('div'); root.id = 'pxStartseite'; root.className = 'px-start'; root.hidden = true;
  // Slots werden nur einmal angelegt. Insbesondere der Aufgabenslot ist keine Renderinsel.
  // V6.F07 (Melih 13.11.): DOM-Folge = Telefon-Folge (Verordnungen vor Termine heute), damit die Tab-Folge nicht zurückspringt.
- root.innerHTML = `<div data-start-insel="kopf"></div><div class="px-start-raster"><div data-start-insel="next" style="display:contents"></div><div data-start-insel="todo" style="display:contents"></div><section class="px-karte px-k-vo"><div class="px-karte-kopf"><h2>Verordnungen</h2></div>${voNeu ? '<div data-start-insel="bedarf"></div>' : '<div data-start-slot="vo"></div><p class="px-karte-zustand" data-start-vo-unbekannt>Verordnungszahlen sind noch nicht verfügbar.</p>'}</section><section class="px-karte px-k-list"><div data-start-insel="liste" style="display:contents"></div><details class="px-start-bestand"><summary>Kalenderansicht und Filter</summary><div data-start-slot="kalender"></div></details></section><section class="px-karte px-k-frei"><div class="px-karte-kopf"><h2>Freie Zeit</h2></div><div data-start-insel="frei" style="display:contents"></div><div class="px-frei-ziel" data-start-slot="frei"></div></section><div class="px-start-aufgaben" data-start-slot="aufgaben"></div></div>`;
+ root.innerHTML = `<div data-start-insel="kopf"></div><div class="px-start-raster"><div data-start-insel="next" style="display:contents"></div><div data-start-insel="todo" style="display:contents"></div><div data-start-insel="doku-offen" style="display:contents"></div><section class="px-karte px-k-vo"><div class="px-karte-kopf"><h2>Verordnungen</h2></div>${voNeu ? '<div data-start-insel="bedarf"></div>' : '<div data-start-slot="vo"></div><p class="px-karte-zustand" data-start-vo-unbekannt>Verordnungszahlen sind noch nicht verfügbar.</p>'}</section><section class="px-karte px-k-list"><div data-start-insel="liste" style="display:contents"></div><details class="px-start-bestand"><summary>Kalenderansicht und Filter</summary><div data-start-slot="kalender"></div></details></section><section class="px-karte px-k-frei"><div class="px-karte-kopf"><h2>Freie Zeit</h2></div><div data-start-insel="frei" style="display:contents"></div><div class="px-frei-ziel" data-start-slot="frei"></div></section><div class="px-start-aufgaben" data-start-slot="aufgaben"></div></div>`;
  // V6.B03: Zahlen nur, wenn Inhaberin = Mandant und eine API-Basis da ist (guvenlik 14.11.: owner, uid===ownerId, neues Design).
  const geldNeu = voNeu && typeof k.api === 'function' && !!k.api();
  if(istOwner()){
@@ -221,6 +224,28 @@ export function montiereStartansicht(k) {
   geld = r.status === 'ok' ? r : { status: 'fehler' }; geldStand = r.status === 'ok' ? Date.now() : 0; redraw();
  }
  const geldLeeren = () => { geldNr++; geldAbbruch?.abort(); geldAbbruch = null; geld = { status: 'laden' }; geldStand = 0; };
+ // S9b-A (E51): „Dokumentation offen“ für Logopädie — Inhabung sieht alle Lücken, Mitarbeitende mit Recht „Notizen“ nur eigene Termine.
+ // Schaltet KEINE weiteren Inhalte des Handlungsbedarfs für Mitarbeitende frei.
+ const dokuOffenAktiv = typeof k.darfNotizen === 'function' && k.sektor?.() !== 'podologie' && !!hb?.supabase && typeof hb.ownerId === 'function';
+ let dokuOffen = { verfuegbar: false, fehler: false, laden: false, eintraege: [], tage: DOKU_OFFEN_TAGE }, dokuNr = 0, dokuStand = 0, dokuHtml = '';
+ const dokuKontextOk = () => dokuOffenAktiv && k.darfNotizen() && document.documentElement.dataset.design === 'neu' && (k.scope?.() || `${k.rolle?.()}:${k.uid?.()}`) === boundScope;
+ async function dokuOffenLaden({ erzwingen = false } = {}) {
+  if (!dokuKontextOk() || (!erzwingen && dokuStand && Date.now() - dokuStand < 60000)) return;
+  const nr = ++dokuNr;
+  const bekannt = dokuOffen.eintraege.length > 0 || !!dokuOffen.bekannt;
+  dokuOffen = { ...dokuOffen, verfuegbar: true, laden: true, fehler: false }; redraw();
+  const r = await ladeOffeneDoku(hb.supabase, { ownerId: hb.ownerId(), heuteIso: alsBerlinDatum(new Date()), tage: DOKU_OFFEN_TAGE, nurUserId: istOwner() ? null : k.uid() });
+  if (nr !== dokuNr || !dokuKontextOk()) return;
+  dokuOffen = { ...r, bekannt, laden: false }; dokuStand = r.fehler ? 0 : Date.now(); redraw();
+ }
+ // Eintrag, Storno oder Abschluss: sofort nachziehen, Meldungsserien zu einem Laden bündeln. Beim Zurückkommen gilt die Minute.
+ let dokuUhr = 0;
+ const dokuNachziehen = () => { clearTimeout(dokuUhr); dokuUhr = window.setTimeout(() => dokuOffenLaden({ erzwingen: true }), 250); };
+ if (dokuOffenAktiv) {
+  for (const thema of ['behandlungsnotizen:changed', 'bookings:changed', 'verordnungen:changed']) on(thema, dokuNachziehen);
+  document.addEventListener('praxura:uebersicht', () => dokuOffenLaden());
+ }
+ const dokuOffenLeeren = () => { dokuNr++; dokuOffen = { verfuegbar: false, fehler: false, laden: false, eintraege: [], tage: DOKU_OFFEN_TAGE }; dokuStand = 0; };
  const insel = (name,html) => { const e=root.querySelector(`[data-start-insel="${name}"]`); if(e.innerHTML!==html)e.innerHTML=html; };
  function redraw() {
   if(root.hidden)return;
@@ -234,6 +259,7 @@ export function montiereStartansicht(k) {
   insel('frei',freiHtml());
   if(bedarf)insel('bedarf',handlungsbedarfHtml(bedarf.lesen(),{erreichbar:!!inLeiste('verordnungen')}));
   else root.querySelector('[data-start-vo-unbekannt]').hidden=voKpiDa();
+  const dokuNeu=dokuKontextOk()?dokuOffenKarteHtml(dokuOffen,{kontext:'neu',nurEigene:!istOwner(),sektor:k.sektor?.(),esc}):'';if(dokuNeu!==dokuHtml){dokuHtml=dokuNeu;insel('doku-offen',dokuNeu);}   // eigener Vergleich, sonst klappt „Weitere anzeigen“ jede Minute zu
   if(geldNeu)insel('geld',geldHtml(geldKontextOk()?geld:{status:'laden'}));
   if(focus && !focus.isConnected && key){const target=[...root.querySelectorAll('[data-termin],[data-aktion],[data-ziel]')].find(e=>e.dataset.termin===key||e.dataset.aktion===key||e.dataset.ziel===key);target?.focus({preventScroll:true});}
  }
@@ -245,11 +271,14 @@ export function montiereStartansicht(k) {
   for(const l of voLbl)l.e.textContent=neu?l.neu:l.alt;
   redraw();
   if(bedarf){if(neu)bedarf.laden();else bedarf.leeren();}
+  if(dokuOffenAktiv){if(neu)dokuOffenLaden();else dokuOffenLeeren();}
   if(geldNeu){if(neu)geldLaden();else geldLeeren();}
   // V9.05: Anfragen-Zähler lud bisher erst beim Öffnen von „Anfragen“ → „Zu erledigen“ blieb dauerhaft „nicht verfügbar“. Einmal je Seite, nur neu, nur wenn erreichbar.
   if(neu && !anfragenAngestossen && inLeiste('anfragen') && typeof k.anfragenLaden==='function'){anfragenAngestossen=true;Promise.resolve().then(()=>k.anfragenLaden()).catch(()=>{});}
  }
  root.addEventListener('click', e=>{
+  const dLead=e.target.closest('[data-doku-offen-lead]');if(dLead){k.akte?.(dLead.getAttribute('data-doku-offen-lead'));return;}
+  if(e.target.closest('[data-doku-offen-neu]')){dokuOffenLaden({erzwingen:true});return;}
   const b=e.target.closest('[data-aktion],[data-ziel]');if(!b||b.disabled)return;
   if(b.dataset.aktion==='neu-laden')k.neuLaden?.();
   else if(b.dataset.aktion==='bedarf-neu')bedarf?.laden({erzwingen:true});

@@ -27,6 +27,7 @@ import { entferneV4Praefix, ratenSchluessel } from './ip.js';
 import { monatsSchluessel } from './ki-jeton.js';
 import { berechneKiKostenEur, kiModellPreis } from '../api-backend/ai/ki-preise.js';
 import { lizenzEingabePruefen, lizenzSicht, tagesEndeBerlin } from './lizenz.js';
+import { entsperrCodeErzeugen } from './entsperren.js';
 
 const TAG_SEK = 86400;
 const RE_AKTEUR = /^[a-zA-Z0-9._:@-]{2,80}$/;
@@ -171,6 +172,7 @@ function summarizeReportRow(row, { textModel, transcribeModel }) {
  * @param {string | null} [opts.boxDomain]
  * @param {string | null} [opts.hostErwartet]
  * @param {number | null} [opts.kiStandardLimit]
+ * @param {boolean} [opts.kiKonfiguriert] KI_*-Konfiguration vollständig (kein Beleg, dass Entra antwortet)
  * @param {number} [opts.rateLimitMax]
  * @param {{ error: (...args: any[]) => void }} [opts.log]
  * @returns {import('express').Router | null}
@@ -183,6 +185,7 @@ export function erstelleAdminBridge({
   boxDomain = null,
   hostErwartet = null,
   kiStandardLimit = null,
+  kiKonfiguriert = false,
   rateLimitMax = 30,
   log = console,
 } = {}) {
@@ -346,6 +349,7 @@ export function erstelleAdminBridge({
       res.set('Cache-Control', 'no-store');
       return res.json({
         kiGlobal,
+        kiKonfiguriert: kiKonfiguriert === true, // nur ja/nein, nie Gründe (nennen Env-Namen)
         monatsLimitStandard: standardLimit,
         monat,
         boxes,
@@ -464,7 +468,7 @@ export function erstelleAdminBridge({
       const t = sek();
       db.tx(() => {
         if (nextStatus !== undefined) {
-          db.boxKiSetzen(name, nextStatus);
+          db.boxKiSetzen(name, nextStatus, t);
           db.adminLog(req.adminAkteur, nextStatus === 'aktiv' ? 'ki-an' : 'ki-aus', name, { quelle: 'admin-bridge' }, t);
         }
         if (hasLimit) {
@@ -529,7 +533,7 @@ export function erstelleAdminBridge({
       const vorher = lizenzSicht(box);
       let nr;
       db.tx(() => {
-        nr = db.boxLizenzSetzen(name, l);
+        nr = db.boxLizenzSetzen(name, l, t);
         db.adminLog(req.adminAkteur, 'lizenz-setzen', name, { vorher, nachher: { ...l, lizenz_nr: nr }, quelle: 'admin-bridge' }, t);
       });
       res.set('Cache-Control', 'no-store');
@@ -605,6 +609,24 @@ export function erstelleAdminBridge({
       return res.json({ ok: true, name, status: 'iptal' });
     } catch (err) {
       log.error('[merkez:admin-bridge] boxes/iptal fehler:', err?.message);
+      return res.status(500).json({ fehler: 'intern' });
+    }
+  });
+
+  // ── POST /boxes/:name/entsperren ───────────────────────────────────────────
+  // Gesperrte Box zurückholen (guvenlik 22.12.2026): kein Umschalten auf aktiv, sondern ein einmaliger Code (72 h).
+  // Erst die Registrierung auf der Box mit NEUEM Schlüssel hebt die Sperre auf; die KI ist danach aus.
+  router.post('/boxes/:name/entsperren', (req, res) => {
+    try {
+      const name = req.params.name;
+      if (typeof name !== 'string' || !NAME_FORMAT.test(name)) return res.status(400).json({ fehler: 'name' });
+      if (jsonBody(req)?.confirmPhrase !== `ENTSPERREN-${name}`) return res.status(400).json({ fehler: 'bestaetigung_fehlt' });
+      const r = entsperrCodeErzeugen({ db, name, jetzt: sek(), akteur: req.adminAkteur, quelle: 'admin-bridge' });
+      if (!r.ok) return res.status(r.fehler === 'box_nicht_gefunden' ? 404 : 409).json({ fehler: r.fehler });
+      res.set('Cache-Control', 'no-store');
+      return res.status(201).json({ name, code: r.code, gueltigBis: r.gueltigBis });
+    } catch (err) {
+      log.error('[merkez:admin-bridge] boxes/entsperren fehler:', err?.message);
       return res.status(500).json({ fehler: 'intern' });
     }
   });

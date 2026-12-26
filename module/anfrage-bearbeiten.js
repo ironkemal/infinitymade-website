@@ -38,10 +38,10 @@
  */
 'use strict';
 import { ergoDauer } from './termin-dauer.js?v=20261225m1';
-import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226m2';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
 import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261210b02';
-import { starteSerieAuswahl } from './anfrage-serie.js?v=20261226e3';
+import { starteSerieAuswahl } from './anfrage-serie.js?v=20261226m2';
 import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js?v=20261220p2';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';

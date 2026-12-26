@@ -65,9 +65,10 @@
  * zu sehen — dort BLOCKIERT `pruefeErsttermin()` unten, siehe dort.)
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
+import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
 
 export const TOLERANZ_WERKTAGE = 2;
 export const UNTERBRECHUNG_TAGE = 12 * 7;          // Podologie-Vertrag § 7 Abs. 7
@@ -352,7 +353,7 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
     titel: problem.urteil === 'unterbrechung'
       ? (istPodo ? 'Behandlungspause über 12 Wochen' : `Behandlungspause über ${grenze} Tage`)
       : 'Frequenz der Verordnung',
-    meldung: baueMeldung({ soll, seiten, problem, neu, istPodo, grenze }),
+    meldung: baueMeldung({ soll, seiten, problem, neu, istPodo, grenze, nurWarnung: regelnDerVerordnung(rx).pauseNurWarnung }),
     befund: { soll, seiten, urteil: problem.urteil },
   };
 }
@@ -396,7 +397,7 @@ function datumStr(d) {
   return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNTERBRECHUNG_TAGE_HEILM_RL }) {
+function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNTERBRECHUNG_TAGE_HEILM_RL, nurWarnung = false }) {
   const zeilen = [];
 
   // Bewusst ohne Spalten-Ausrichtung: der Dialog rendert in einer
@@ -426,6 +427,9 @@ function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNT
     zeilen.push(`Zwischen den Behandlungen liegen mehr als 12 Kalenderwochen.`);
     zeilen.push(`Nach dem Podologie-Vertrag (§ 7 Abs. 7) ist die Verordnung damit ungültig —`);
     zeilen.push(`für diesen Termin wird eine neue Verordnung benötigt.`);
+  } else if (problem.urteil === 'unterbrechung' && nurWarnung) {
+    zeilen.push('');
+    zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage. ${PAUSE_GRUND_TEXT}`);
   } else if (problem.urteil === 'unterbrechung') {
     zeilen.push('');
     zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage.`);

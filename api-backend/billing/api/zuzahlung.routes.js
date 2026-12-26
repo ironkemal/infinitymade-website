@@ -38,7 +38,8 @@ import { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSoll, lad
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
-import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
+import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { wortFuer } from '../../lib/fachbereich-wort.js';
 
@@ -101,11 +102,11 @@ async function saldoFuerRezept(tenantId, rxId) {
 }
 
 /**
- * Ergotherapie: die ersten `einheiten` Einheiten der Verordnung mit denselben Leistungszeilen wie Soll und
- * Kassendatei, also samt Hausbesuch, ergänzendem Heilmittel und Doppelbehandlung. Erbrachtes zuerst.
- * @param {{ rx: any, sector: string, einheiten: number, heute: string }} p
+ * Ergotherapie und Logopädie: die ersten `einheiten` Einheiten der Verordnung mit denselben Leistungszeilen wie Soll
+ * und Kassendatei, also samt Hausbesuch, ergänzendem Heilmittel, Doppelbehandlung und Mengendeckel. Erbrachtes zuerst.
+ * @param {{ rx: any, bereich: 'ergo' | 'logo', sector: string, einheiten: number, heute: string }} p
  */
-function betragErgo({ rx, sector, einheiten, heute }) {
+function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
   const plan = mitAusstehendenSitzungen(rx, heute);
@@ -113,11 +114,14 @@ function betragErgo({ rx, sector, einheiten, heute }) {
     throw Object.assign(new Error(`Verordnet sind ${plan.verordneteEinheiten} Einheiten. Mehr kann nicht berechnet werden.`),
       { status: 422, code: 'MEHR_ALS_VERORDNET' });
   }
+  // Nach Ablauf der Verordnung kommt keine Einheit mehr hinzu: dann zählt nur Erbrachtes.
+  const gueltigBis = mengenDeckel(rx, bereich)?.gueltigBis;
+  const moeglich = gueltigBis && heute > gueltigBis ? plan.sitzungen.filter((s) => !s.geplant) : plan.sitzungen;
   let rest = einheiten;
   let gehoertDazu = false;
   /** @type {any[]} */
   const sitzungen = [];
-  for (const z of physioLeistungszeilen(rx, plan.sitzungen, 'ergo')) {
+  for (const z of physioLeistungszeilen(rx, moeglich, bereich)) {
     let anzahl = z.anzahl;
     if (z.art === 'vorrangig') {
       anzahl = Math.min(z.anzahl, rest);
@@ -127,6 +131,10 @@ function betragErgo({ rx, sector, einheiten, heute }) {
     if (!gehoertDazu) continue;
     const geplant = !!(/** @type {any} */ (z.session).geplant);
     for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant });
+  }
+  if (rest > 0) {
+    throw Object.assign(new Error(`Mit der Kasse abrechenbar sind höchstens ${einheiten - rest} Einheiten. Mehr kann nicht berechnet werden.`),
+      { status: 422, code: 'MEHR_ALS_ZULAESSIG' });
   }
   const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht: { podo: false, sitzungen }, sector, heute });
   if (zeilen.some((/** @type {any} */ z) => !z.gefunden)) {
@@ -159,7 +167,7 @@ function betragErgo({ rx, sector, einheiten, heute }) {
  */
 export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berlinHeute() }) {
   const bereich = fachbereichDerVerordnung(rx, sector);
-  if (bereich === 'ergo') return betragErgo({ rx: { ...rx, leads: lead }, sector, einheiten, heute });
+  if (bereich === 'ergo' || bereich === 'logo') return betragAusLeistungszeilen({ rx: { ...rx, leads: lead }, bereich, sector, einheiten, heute });
   const abrechnungscode = abrechnungscodeFuerBereich(bereich);
 
   const hasItems = Array.isArray(rx.heilmittel_items) &&
@@ -198,7 +206,7 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       if (doneSessions[i]) dateStr = berlinHeute(new Date(doneSessions[i].done_at));
     }
 
-    const { preis_eur, zuzahlung_eur, position_frei, gefunden } = resolvePreis({
+    const { preis_eur, zuzahlung_eur, position_frei } = resolvePreis({
       bereich,
       code,
       datum: dateStr,
@@ -206,12 +214,6 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
       abrechnungscode,
       blanko: rx.is_blanko,
     });
-    // Logo: unbekannte Position anhalten statt mit 0 € rechnen (Ergo: betragErgo). Physio und Podologie
-    // rechnen hier wie bisher weiter.
-    if (!gefunden && bereich === 'logo') {
-      throw Object.assign(new Error(`Position ${code || '(leer)'} ist in der Preisliste nicht bekannt. Bitte in der Verordnung prüfen.`),
-        { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
-    }
     const tagFrei = grundAm(dateStr) !== null;
     const zuzahlungsfrei = tagFrei || position_frei;
     return {
@@ -236,6 +238,19 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
   return { betrag: r2(totals.gesZuzahlung ?? 0), preisProEinheit: sessions[0]?.preis_eur ?? 0 };
 }
 
+/**
+ * Erbrachtes, das die Kasse nicht bezahlt (Logopädie: über der zulässigen Menge oder nach Ablauf).
+ * Zuerst benutzt: GET /zuzahlung/soll/:id, angezeigt in der Verordnungsansicht.
+ * @param {any} rx @param {string | null} sector
+ */
+function nichtAbrechenbareSitzungen(rx, sector) {
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  if (!mengenDeckel(rx, bereich)) return [];
+  const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
+  return teileLeistungen(rx, erbracht, bereich).nicht;
+}
+
 // ---------------------------------------------------------------------------
 // GET /zuzahlung/soll/:id — was diese Verordnung an Zuzahlung schuldet (Ops #419)
 // ---------------------------------------------------------------------------
@@ -257,6 +272,7 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       soll: s.soll, abzug: s.abzug, forderung: s.forderung, guthaben: s.guthaben,
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
+      nicht_abrechenbar: nichtAbrechenbareSitzungen(rx, sector),
       // Vorschau „Neue Abrechnung“: `datei` = was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand),
       // `dateiGrund` = warum es keinen Betrag gibt.
       ...(s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? { datei: null, dateiGrund: null } : betraegeDerKassendatei({ rx, sector })),
@@ -307,6 +323,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, '
         + 'zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
+        + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, '
         + 'leads:patient_id (geburtsdatum), '
         + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
       .eq('id', prescription_id)

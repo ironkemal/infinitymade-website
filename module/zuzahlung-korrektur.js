@@ -31,8 +31,9 @@
  * — wer, wann, alter Wert, neuer Wert, Grund. Das ist Geld und GoBD.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261222h1';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261226m2';
+import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
@@ -71,14 +72,15 @@ function esc(s) {
  * @returns {number}
  */
 export function erbrachteEinheiten(rx) {
+  // Mit Mengendeckel (Logopädie) zählt höchstens, was die Kasse bezahlt; mehr lehnt der Server ab.
   const fertig = (rx?.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
-  if (rx?.therapie_bereich !== 'ergo') return fertig.length;
-  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
+  if (rx?.therapie_bereich !== 'ergo' && !istGedeckelt(rx)) return fertig.length;
+  const items = Array.isArray(rx.heilmittel_items) && (rx.heilmittel_items.length > 1 || istGedeckelt(rx)) ? rx.heilmittel_items : null;
   const zeilen = items || [{ einheiten: rx.anzahl_einheiten, doppelbehandlung: rx.doppelbehandlung }];
   return zeilen.reduce((/** @type {number} */ summe, /** @type {any} */ z, /** @type {number} */ i) => {
     const n = items ? fertig.filter((/** @type {any} */ s) => (s.heilmittel_index ?? 0) === i).length : fertig.length;
     const einheiten = z?.doppelbehandlung ? 2 * n : n;
-    return summe + Math.min(einheiten, Number(z?.einheiten) || einheiten);
+    return summe + Math.min(einheiten, Number(items ? zeilenMenge(z) : z?.einheiten) || einheiten);
   }, 0);
 }
 

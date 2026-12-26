@@ -112,7 +112,24 @@ export const KNOWN_AI_CODES = Object.freeze({
   },
   AI_JETON_UNAVAILABLE: {
     status: 503,
-    message: 'Jeton-Client nicht initialisiert'
+    message: 'KI-Zugang konnte gerade nicht geholt werden. Bitte später erneut versuchen'
+  },
+  // Absagen von Merkez (ki-jeton.js merkezSperrCode) — neutral, weil auch Mitarbeiter sie sehen
+  AI_KI_PAUSIERT: {
+    status: 503,
+    message: 'Die KI ist bei Praxura derzeit pausiert'
+  },
+  AI_NICHT_FREIGESCHALTET: {
+    status: 503,
+    message: 'Die KI ist für diese Praxis noch nicht freigeschaltet'
+  },
+  AI_PRAXIS_NICHT_AKTIV: {
+    status: 503,
+    message: 'Die KI ist für diese Praxis nicht aktiv. Bitte an den Praxisinhaber wenden'
+  },
+  AI_BOX_NICHT_ANERKANNT: {
+    status: 503,
+    message: 'Praxura erkennt diese Box nicht an. Bitte den Praxura-Support kontaktieren'
   },
   AI_COMMUNICATION_ERROR: {
     status: 503,

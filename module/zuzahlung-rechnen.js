@@ -37,6 +37,7 @@
  * Anmerkung zur Pauschale unten. Zwei Antworten auf dieselbe Frage wären
  * schlimmer als eine ungeklärte.
  */
+import { aufZulaessigeMenge } from './sitzung-abgleich.js?v=20261226m2';
 
 /** Kaufmännische Rundung auf zwei Stellen — identisch zu calculator.js `r2`. */
 const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
@@ -279,14 +280,16 @@ export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBeha
  * Erwartet die Zeile mit eingebetteten `prescription_sessions` — ohne sie ist
  * `erbracht` null und es gilt die verordnete Menge, wie im Backend auch.
  *
- * @param {object} rx        prescriptions-Zeile
+ * @param {object} verordnung  prescriptions-Zeile
  * @param {object|null} position  Katalogtreffer ({preis, zuzahlung, zuzahlung_frei})
  * @returns {{brutto:number, prozent:number, pauschale:number, gesamt:number,
  *           befreit:boolean, einheiten:number, erbracht:number, verordnet:number}}
  */
-export function zuzahlungFuerRezept(rx, position, opt = {}) {
+export function zuzahlungFuerRezept(verordnung, position, opt = {}) {
+  const rx = aufZulaessigeMenge(verordnung);
   const sitzungen = (rx?.prescription_sessions || []).filter(s => s?.status === 'done');
-  const erbracht = Number.isFinite(opt.erbracht) ? opt.erbracht : (Number.isFinite(rx?.erbracht) ? rx.erbracht : sitzungen.length);
+  const gemeldet = Number.isFinite(opt.erbracht) ? opt.erbracht : (Number.isFinite(rx?.erbracht) ? rx.erbracht : sitzungen.length);
+  const erbracht = rx === verordnung ? gemeldet : Math.min(gemeldet, rx.anzahl_einheiten);   // Mengendeckel (Logopädie)
   // Physio/Ergo: voller Betrag ab dem ersten Termin (Verträge § 8; Ops #419) — die Menge bleibt die verordnete,
   // nur der Stichtag der Blattgebühr kommt weiter aus den erbrachten Sitzungen. Verbindlich rechnet der Server
   // (billing/zuzahlung/verordnung-soll.js); hier entsteht die Anzeige, bis seine Antwort da ist.

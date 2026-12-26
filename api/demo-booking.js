@@ -324,7 +324,7 @@ async function handleCreate(req, res) {
   } catch (e) { console.error('[demo-booking] calendar', e); }
 
   try { await sendConfirmationEmails(booking, meetLink, booking.reschedule_token); }
-  catch (e) { console.error('[demo-booking] email', e); }
+  catch (e) { console.error('[demo-booking] email', /** @type {any} */ (e)?.code); }
 
   return json(res, 200, { ok: true, meet_link: meetLink, reschedule_token: booking.reschedule_token });
 }
@@ -369,7 +369,7 @@ async function handleReschedule(req, res) {
   catch (e) { console.error('[demo-booking] calendar reschedule', e); }
 
   try { await sendRescheduleEmails(upd, meetLink); }
-  catch (e) { console.error('[demo-booking] email reschedule', e); }
+  catch (e) { console.error('[demo-booking] email reschedule', /** @type {any} */ (e)?.code); }
 
   return json(res, 200, { ok: true, meet_link: meetLink });
 }

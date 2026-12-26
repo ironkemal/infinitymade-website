@@ -28,13 +28,13 @@ import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
-import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261226p1';
+import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261226m2';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226p1';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226p1';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226m2';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261226p1';
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225m1';
+import { sendeAnServer } from './verordnung-maske.js?v=20261226m2';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226m2';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225m1';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
@@ -583,6 +583,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
         ? Object.entries(HOECHSTMENGE).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
         : (normBereich === 'ergo')
           ? Object.entries(BEREICHE.ergotherapie.hoechstmengeRueckfall).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
+          : (normBereich === 'logo')
+            ? Object.entries(BEREICHE.logopaedie.hoechstmengeRueckfall).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
           : [];
     regelsatz = regelnFuerBereich(normBereich, fallbackDb);
   }
@@ -1016,7 +1018,7 @@ export function oeffneVerordnungImport(d) {
             prescriptionId: rxId,
             anzahlEinheiten: z.verordnung.anzahl || 0,
             doppelbehandlung: !!z.verordnung.doppelbehandlung,
-            items: z.verordnung.heilmittel_items || [],
+            items: antwort?.heilmittel_items || z.verordnung.heilmittel_items || [],
           });
         }
         // Im Altsystem schon kassierte Zuzahlung als Vermerk (Migration 0086) — Praxura kassiert nur den Rest.

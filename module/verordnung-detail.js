@@ -66,7 +66,7 @@
  * über `module/zuzahlung-korrektur.js`.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
@@ -76,13 +76,13 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226p1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226p1';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226p1';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226m2';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226m2';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226e3';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226e3';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226m2';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226m2';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
@@ -94,14 +94,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226p1';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226p1';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226p1';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226m2';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261226m2';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226m2';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226m2';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
+import { istGedeckelt, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261226e3';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261226m2';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -226,18 +227,18 @@ function _block(titel, felder, esc) {
 }
 
 /** Freitext (Hinweise/Notizen) als dieselbe Karte wie `_block`, statt frei fliessend. */
-function _freitextBlock(titel, text, esc) {
+function _freitextBlock(titel, text, esc, danach = '') {
   if (!text) return '';
   return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--bg-card);margin-top:12px;">
     ${_ueberschrift(titel, esc)}
-    <div style="color:var(--text-main);white-space:pre-wrap;">${esc(text)}</div>
+    <div style="color:var(--text-main);white-space:pre-wrap;">${esc(text)}</div>${danach}
   </div>`;
 }
 
 /** Block „Noch zu klären“; alte Entwürfe ohne Einteilung bekommen nur den Weg zur Neuprüfung. */
 function _klaerungBlock(rx, esc) {
   const offen = serverKlaerungen(rx.warnings);
-  if (offen.length) return _freitextBlock('Noch zu klären', offen.join('\n'), esc);
+  if (offen.length) return _freitextBlock('Noch zu klären', offen.join('\n'), esc, mengenKnopfHtml(rx, esc));
   // `ausTopf()` legt den Bearbeitungsstand in `bearbeitung_status` ab.
   const entwurf = (rx.bearbeitung_status ?? rx.status) === 'parsed';
   if (!entwurf || (rx.warnings || []).some(w => w?.art)) return '';
@@ -535,11 +536,12 @@ function _termine(rx, esc, quelle, termine, katalog = null) {
     let istUeberzaehlig = false;
     if (s.booking_id && !istErledigt) {
       if (multiItems && it) {
-        const itemZiel = it.doppelbehandlung ? Math.ceil((Number(it.einheiten) || 0) / 2) : (Number(it.einheiten) || 0);
+        const itemMenge = Number(zeilenMenge(it)) || 0;
+        const itemZiel = it.doppelbehandlung ? Math.ceil(itemMenge / 2) : itemMenge;
         const bisherigeItemSitzungen = sitzungen.filter(prev => (prev.heilmittel_index ?? 0) === itIdx && (prev.session_number || 0) <= (s.session_number || 0));
         if (bisherigeItemSitzungen.length > itemZiel) istUeberzaehlig = true;
       } else {
-        const gesamtZiel = rx.doppelbehandlung ? Math.ceil((Number(rx.anzahl_einheiten) || 0) / 2) : (Number(rx.anzahl_einheiten) || 0);
+        const gesamtZiel = istGedeckelt(rx) ? terminZielToplam(rx) : rx.doppelbehandlung ? Math.ceil((Number(rx.anzahl_einheiten) || 0) / 2) : (Number(rx.anzahl_einheiten) || 0);
         // Vergebene zählen, nicht die Nummer: der Ersatz für eine abgesagte Sitzung trägt die 6 von 5.
         const vergebenBisHier = vergeben.filter(prev => (prev.session_number || 0) <= (s.session_number || 0));
         if (vergebenBisHier.length > gesamtZiel) istUeberzaehlig = true;
@@ -929,6 +931,7 @@ export function verordnungDetailHtml(rx, opt = {}) {
     ${_merkmale(rx, esc, quelle, opt.pruefung)}
     ${_klaerungBlock(rx, esc)}
     ${_freitextBlock('Zur Information', serverHinweise(rx.warnings).join('\n'), esc)}
+    <div data-klaerung-hinweise></div>
 
     <!-- Untere Hälfte: links die Felder, rechts Verschreibung und Termine.
          flex-wrap statt Medienabfrage — auf schmalen Bildschirmen rutscht
@@ -1150,6 +1153,7 @@ function _verdrahteTermine(wurzel, { supabase, vord }) {
  * @param {HTMLElement|null} [ctx.titel]    textContent = Patientenname.
  * @param {HTMLElement} ctx.inhalt          Ziel für das HTML.
  * @param {(s:string)=>string} ctx.escapeHtml
+ * @param {(text:string, art?:string)=>void} [ctx.toast]
  * @returns {Promise<object|null>} die geladene Zeile (oder null bei Fehler)
  */
 function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
@@ -1390,6 +1394,13 @@ export async function zeigeVerordnungDetail(ctx) {
     });
     inhalt.style.opacity = '';
     inhalt.dataset.geladen = '1';
+
+    if (quelle !== 'podologie') {
+      mountKlaerung(inhalt, {
+        supabase, apiBase: ctx.apiBase, rx, veraltet: istVeraltet, neuLaden: () => zeigeVerordnungDetail(ctx),
+        toast: (text, art) => ctx.toast?.(text, art), zeichne: (t, text) => _freitextBlock(t, text, escapeHtml),
+      }).catch(e => console.warn('[zeigeVerordnungDetail] Klärung:', e?.message));
+    }
 
     // Nicht abwarten: die Berichtsliste ist ein Zusatz, die Verordnung steht schon.
     mountTherapiebericht(inhalt.querySelector('[data-therapiebericht]'), {

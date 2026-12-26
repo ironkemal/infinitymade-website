@@ -188,7 +188,8 @@ test('Höchstmenge Ergo: LHB/BVB nach Liste mit und ohne Kreuz, 24 bei zweimal p
 
 test('Höchstmenge: Logopädie bekommt keine Ergo-Sperre', () => {
   const rx = { ...drei('ergo')[0], therapie_bereich: 'logo', heilmittel: 'Stimmtherapie', heilmittel_position: '33102', diagnosegruppe: 'ST1', icd10: 'R49.0', anzahl_einheiten: 60, befreiungen: [], prescription_sessions: termine(12) };
-  assert.equal(mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, null, 'logopaedie').sessions.length, 12);
+  // Dort kürzt der Mengendeckel auf die zulässigen 10, statt anzuhalten (lib/mengendeckel.js).
+  assert.equal(mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, null, 'logopaedie').sessions.length, 10);
 });
 
 test('Höchstmenge Ergo: Erstellen und Vorprüfung nennen dieselbe Verordnung', async () => {

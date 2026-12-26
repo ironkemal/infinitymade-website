@@ -16,13 +16,14 @@ import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/verordnung-soll.js';
 import { logAccess } from '../../_lib/access-log.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { mengenDeckel } from '../../lib/mengendeckel.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_IDS = 100;
 const FELDER = 'id, owner_id, patient_id, therapie_bereich, rezeptart, status, abrechnung_status, abrechnung_id, belegnummer, '
-  + 'extern_abgerechnet_am, ausstellungsdatum, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
-  + `verordnungsnummer, leads:patient_id (first_name, last_name, patientennummer), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
+  + 'extern_abgerechnet_am, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
+  + `verordnungsnummer, leads:patient_id (first_name, last_name, geburtsdatum, patientennummer), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /**
  * @typedef {{ erbracht: number, verordnet: number, letzte: string | null, offen: boolean }} Leistungsstand
@@ -37,9 +38,11 @@ export function leistungsstand(rx, behandlungen, heute) {
     return { erbracht, verordnet, letzte: tage.at(-1) || null, offen: erbracht < verordnet };
   }
   const plan = mitAusstehendenSitzungen(rx, heute);
+  // Logopädie: Sind alle zulässigen Einheiten erbracht, ist die Behandlung fertig und kein Abbruch.
+  const zuErbringen = mengenDeckel(rx, rx.therapie_bereich)?.max ?? plan.verordneteEinheiten;
   const tage = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
     .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))).sort();
-  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || null, offen: plan.erbrachteEinheiten < plan.verordneteEinheiten };
+  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || null, offen: plan.erbrachteEinheiten < zuErbringen };
 }
 
 /** Grundsätzlich markierbar (unabhängig von Datum und Leistungsstand)? @param {any} rx @returns {string | null} Hinderungsgrund */

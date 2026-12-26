@@ -398,7 +398,7 @@ export function renderArztRegister(containerId, suche = '') {
           ${rows.map(a => `
             <tr data-arzt-id="${esc(a.id)}" class="arzt-zeile" tabindex="0"
                 title="Zuweisungen dieses Arztes ansehen">
-              <td><strong>${esc(a.nachname || a.arzt_name)}</strong></td>
+              <td><strong>${esc(a.nachname || a.arzt_name) || 'Ohne Namen'}</strong></td>
               <td>${esc(a.vorname) || '<span class="text-muted">—</span>'}</td>
               <td class="mono" data-feld="Arzt-Nr.">${esc(a.lanr) || '<span class="text-muted">—</span>'}</td>
               <td class="mono" data-feld="Betriebs-Nr.">${esc(a.bsnr) || '<span class="text-muted">—</span>'}</td>

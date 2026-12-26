@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfassung.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
-  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt,
+  rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
+import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
+import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
@@ -18,8 +20,8 @@ import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn } from './b
 const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const ROUTEN = { post: '/api/rezept/confirm', patch: '/api/rezept/:id' };
 
-/** @param {'post'|'patch'} method @param {Record<string, any>} rezept @param {{ geburtsdatum?: string | null, proceed?: boolean, validator?: (input: any) => any, sitzungen?: any[], sitzungsFehler?: string, bestehend?: Record<string, any>, ausstellungsdatum?: string, erwartet?: number }} [opts] */
-async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed = false, validator = validateRezept, sitzungen = [], sitzungsFehler = '', bestehend = {}, ausstellungsdatum = '2026-11-02', erwartet = 200 } = {}) {
+/** @param {'post'|'patch'} method @param {Record<string, any>} rezept @param {{ geburtsdatum?: string | null, proceed?: boolean, validator?: (input: any) => any, sitzungen?: any[], sitzungsFehler?: string, bestehend?: Record<string, any>, ausstellungsdatum?: string, erwartet?: number, bestaetigung?: any, erwartetUpdatedAt?: string }} [opts] */
+async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed = false, validator = validateRezept, sitzungen = [], sitzungsFehler = '', bestehend = {}, ausstellungsdatum = '2026-11-02', erwartet = 200, bestaetigung = null, erwartetUpdatedAt } = {}) {
   /** @type {Record<string, any>[]} */
   const geschrieben = [];
   /** @type {Record<string, any> | null} */
@@ -28,7 +30,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     let operation = 'select';
     /** @type {any} */
     const chain = {
-      select() { return chain; }, eq() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; },
+      select() { return chain; }, eq() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; }, order() { return chain; },
       ilike() { return chain; }, single() { return chain; }, maybeSingle() { return chain; },
       insert(/** @type {any} */ v) { operation = 'insert'; if (table === 'prescriptions') geschrieben.push(v); if (table === 'prescription_validations') protokoll = v; return chain; },
       update(/** @type {any} */ v) { operation = 'update'; if (table === 'prescriptions') geschrieben.push(v); return chain; },
@@ -39,6 +41,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
         if (table === 'prescriptions' && operation === 'select') antwort = { id: 'synthetic', owner_id: 'tenant', status: 'parsed', ...bestehend };
         else if (table === 'prescription_sessions') return Promise.resolve({ data: sitzungsFehler ? null : sitzungen, error: sitzungsFehler ? { message: sitzungsFehler } : null }).then(ok, nein);
         else if (table === 'prescriptions' && operation === 'update') antwort = [data];
+        else if (table === 'prescription_validations' && operation === 'select') antwort = bestaetigung;
         return Promise.resolve({ data: antwort, error: null }).then(ok, nein);
       },
     };
@@ -48,7 +51,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, rezeptEingabe, ergoSperreBeimSpeichern, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
     console: { error: (/** @type {unknown[]} */ ...a) => { if (erwartet === 200) assert.fail(String(a[1] ?? a[0])); } },
@@ -64,7 +67,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
   const res = { statusCode: 200, /** @type {any} */ body: null,
     status(/** @type {number} */ c) { this.statusCode = c; return this; }, json(/** @type {any} */ v) { this.body = v; return this; } };
   await handler({ auth: { tenantId: 'tenant', userId: 'user' }, params: { id: 'synthetic' }, body: {
-    patient_neu: true, proceed_anyway: proceed, parsed: {
+    patient_neu: true, proceed_anyway: proceed, expected_updated_at: erwartetUpdatedAt, parsed: {
       patient: { first_name: 'Synthetic', last_name: 'Fixture', geburtsdatum },
       arzt: { ausstellungsdatum },
       rezept: { therapiebereich: 'physiotherapy', heilmittel: 'KG', anzahl_einheiten: 6, diagnosegruppe: 'WS',
@@ -121,16 +124,23 @@ const PODO = { therapiebereich: 'podo', heilmittel: 'Nagelspangenbehandlung', ic
 const FAELLE = [
   ['R13.0+SC, 60 Jahre, 30 Einheiten', R13, { geburtsdatum: ALT_60 }, 'parsed', ['LHB_BVB_ALTER']],
   ['R13.0+SC, 60 Jahre, 10 Einheiten', { ...R13, anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 }, 'confirmed', []],
-  ['R13.0+SC, 80 Jahre, 30 Einheiten', R13, { geburtsdatum: ALT_80 }, 'confirmed', []],
+  ['R13.0+SC, 80 Jahre, 30 Einheiten, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: ALT_80 }, 'confirmed', []],
   ['R13.0+SC, Tag vor dem 70. Geburtstag', R13, { geburtsdatum: '1956-11-03' }, 'parsed', ['LHB_BVB_ALTER']],
-  ['R13.0+SC, am 70. Geburtstag', R13, { geburtsdatum: '1956-11-02' }, 'confirmed', []],
-  ['R13.0+SC, Tag nach dem 70. Geburtstag', R13, { geburtsdatum: '1956-11-01' }, 'confirmed', []],
-  ['F80.1+SP1, 6 Jahre, 30 Einheiten', F80, { geburtsdatum: KIND_6 }, 'confirmed', []],
+  ['R13.0+SC, am 70. Geburtstag, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: '1956-11-02' }, 'confirmed', []],
+  ['R13.0+SC, Tag nach dem 70. Geburtstag, Kreuz', { ...R13, is_lhb_bvb: true }, { geburtsdatum: '1956-11-01' }, 'confirmed', []],
+  ['F80.1+SP1, 6 Jahre, 30 Einheiten, Kreuz', { ...F80, is_lhb_bvb: true }, { geburtsdatum: KIND_6 }, 'confirmed', []],
   ['F80.1+SP1, 13 Jahre, 30 Einheiten', F80, { geburtsdatum: KIND_13 }, 'parsed', ['LHB_BVB_ALTER']],
   ['F80.1+SP1, 13 Jahre, 10 Einheiten', { ...F80, anzahl_einheiten: 10 }, { geburtsdatum: KIND_13 }, 'confirmed', []],
-  ['F80.1+SP1, Tag vor dem 12. Geburtstag', F80, { geburtsdatum: '2014-11-03' }, 'confirmed', []],
+  ['F80.1+SP1, Tag vor dem 12. Geburtstag, Kreuz', { ...F80, is_lhb_bvb: true }, { geburtsdatum: '2014-11-03' }, 'confirmed', []],
   ['F80.1+SP1, am 12. Geburtstag', F80, { geburtsdatum: '2014-11-02' }, 'parsed', ['LHB_BVB_ALTER']],
   ['F80.1+SP1, Tag nach dem 12. Geburtstag', F80, { geburtsdatum: '2014-11-01' }, 'parsed', ['LHB_BVB_ALTER']],
+  // Ohne Kreuz ginge Verordnungsart 03 statt 04 an die Kasse (S4S5 Punkt 8).
+  ['R13.0+SC, 80 Jahre, 30 Einheiten, Kreuz fehlt', R13, { geburtsdatum: ALT_80 }, 'parsed', ['LHB_KREUZ_FEHLT']],
+  ['R13.0+SC, 80 Jahre, 10 Einheiten, Kreuz fehlt', { ...R13, anzahl_einheiten: 10 }, { geburtsdatum: ALT_80 }, 'confirmed', []],
+  ['F80.1+SP1, 6 Jahre, 30 Einheiten, Kreuz fehlt', F80, { geburtsdatum: KIND_6 }, 'parsed', ['LHB_KREUZ_FEHLT']],
+  ['F80.1+SP1, 6 Jahre, 40 Einheiten, Kreuz fehlt', { ...F80, anzahl_einheiten: 40 }, { geburtsdatum: KIND_6 }, 'parsed', ['OVER_12_WEEKS_HEURISTIC']],
+  ['Kreuz, Diagnose nicht auf der Liste', { ...R13, icd10: 'R47.0', diagnosegruppe: 'SP5', is_lhb_bvb: true }, { geburtsdatum: ALT_60 }, 'parsed', ['OVER_HOECHSTMENGE', 'NOT_ON_LHB_BVB_LIST']],
+  ['Kreuz, Diagnose nicht auf der Liste, 10 Einheiten', { ...R13, icd10: 'R47.0', diagnosegruppe: 'SP5', is_lhb_bvb: true, anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 }, 'parsed', ['NOT_ON_LHB_BVB_LIST']],
   ['Geburtsdatum fehlt, über Höchstmenge', F80, { geburtsdatum: null }, 'parsed', ['OVER_HOECHSTMENGE']],
   ['Geburtsdatum fehlt, 10 Einheiten', { ...F80, anzahl_einheiten: 10 }, { geburtsdatum: null }, 'confirmed', []],
   ['LHB-Kreuz trotz falschem Alter', { ...F80, anzahl_einheiten: 10, is_lhb_bvb: true }, { geburtsdatum: KIND_13 }, 'parsed', ['LHB_BVB_HINWEIS']],
@@ -214,6 +224,21 @@ test('PATCH Logo und Entlassmanagement: abgeleiteter Tag nicht im Prüfprotokoll
   const altsystem = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-02-02', hinweise: 'Aus Altsystem übernommen' } });
   assert.deepEqual(klaerung(altsystem.res), ['START_AFTER_DEADLINE']);
   assert.match(altsystem.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /2026-02-02/);
+});
+test('PATCH Logo mit gespeicherter Bestätigung und geprüftem Stand: abgeleiteter Tag weder an der Verordnung noch im Prüfprotokoll', async () => {
+  const rezept = { ...R13, icd10: 'I69.3', diagnosegruppe: 'SP5', is_lhb_bvb: true, anzahl_einheiten: 40, frequenz: '2x wöchentlich', behandlungsbeginn: null };
+  const updated_at = '2026-01-20T08:00:00.123456+00:00';
+  const opts = { ...ERGO_OPTS, bestehend: { therapie_bereich: 'stimme', updated_at }, sitzungen: erbracht('2026-02-02T09:00:00Z'),
+    bestaetigung: { input_snapshot: { anzahl_einheiten: 40, frequenz: '2x wöchentlich', icd10: 'I69.3', icd10_2: '', diagnosegruppe: 'SP5', zulaessig: 24 } } };
+  const { res, zeile, protokoll } = await speichere('patch', rezept, { ...opts, erwartetUpdatedAt: '2026-01-20T09:00:00.123456+01:00' });
+  assert.ok(res.validation.warnings.some((/** @type {any} */ w) => w.bestaetigt === true), 'die Bestätigung der Menge gilt weiter');
+  assert.deepEqual([res.status, klaerung(res)], ['parsed', ['START_AFTER_DEADLINE']]);
+  assert.ok(protokoll);
+  assert.equal(zeile.behandlungsbeginn, null);
+  assert.ok(zeile.warnings.some((/** @type {any} */ w) => w.bestaetigt === true));
+  assert.doesNotMatch(JSON.stringify([zeile, protokoll]), /2026-02-02|02\.02\.2026/);
+  const veraltet = await speichere('patch', rezept, { ...opts, erwartetUpdatedAt: '2026-01-19T08:00:00Z', erwartet: 409 });
+  assert.deepEqual([veraltet.res.code, veraltet.zeile, veraltet.protokoll], ['KONFLIKT_VERALTET', undefined, null]);
 });
 test('PATCH Logo und Physio wie Ergo: erste Sitzung nach der Frist bleibt Klärung', async () => {
   const LOGO = { ...R13, anzahl_einheiten: 10, behandlungsbeginn: null };

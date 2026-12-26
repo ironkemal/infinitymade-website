@@ -12,7 +12,7 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb, istErgo } from './fachbereich-begriffe.js?v=20261226m2';
 
 /**
  * @typedef {{ id: string, label: string, text?: string, unter?: string, standardAn?: boolean, einzelfreigabe?: boolean }} Recht
@@ -113,7 +113,7 @@ export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}, { ausf
     const standard = gruppenStandard(m, groupAccess);
     const an = overrideMap[m.id] !== undefined ? !!overrideMap[m.id] : standard;
     const text = [m.unter ? `Gehört zu „${NACH_ID.get(m.unter)?.label}“` : '', m.text || ''].filter(Boolean).join(' · ');
-    const weg = istErgo() && m.id === 'anatomiekarten';   // nur ausblenden, der gespeicherte Wert bleibt
+    const weg = istErgo() && ['anatomiekarten', 'fussbefund'].includes(m.id);   // nur ausblenden, der gespeicherte Wert bleibt
     return `<label class="perm-item"${weg ? ' style="display:none"' : ''}>
       <input type="checkbox" data-perm="${esc(m.id)}" ${an ? 'checked' : ''} data-standard="${standard ? '1' : '0'}"${m.unter ? ` data-unter="${esc(m.unter)}"` : ''} />
       <span class="perm-item-text"><span>${esc(m.label)}</span>${text ? `<small>${esc(text)}</small>` : ''}</span>

@@ -47,3 +47,4 @@ vendor/pdfjs/standard_fonts/LICENSE_LIBERATION whitespace=-blank-at-eol,-blank-a
 
 # Windows-Starter (Doppelklick): cmd.exe braucht CRLF.
 installieren/*.cmd text eol=crlf
+hosting/**/*.sh text eol=lf

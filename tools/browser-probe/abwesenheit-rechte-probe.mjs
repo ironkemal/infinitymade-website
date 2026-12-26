@@ -45,7 +45,7 @@ try {
     const m = '/module/';
     const abw = await import(m + 'abwesenheit.js?v=20261214e1');
     const { zeigeMitarbeiterTag } = await import(m + 'mitarbeiter-tagesplan.js?v=20261201ab1');
-    const { bereiteUrlaubReiterVor } = await import(m + 'abwesenheit-team.js?v=20261201ab1');
+    const { bereiteUrlaubReiterVor } = await import(m + 'abwesenheit-team.js?v=20261226m2');
     const liste = /** @type {HTMLElement} */ (document.getElementById('tag'));
     const $ = (/** @type {string} */ s) => /** @type {any} */ (document.querySelector(s));
     const warte = (/** @type {number} */ ms) => new Promise(ok => setTimeout(ok, ms));
@@ -111,7 +111,7 @@ try {
       $('#tab-urlaub').classList.add('active'); // nur zum Messen der Sichtbarkeit
       const sichtbar = (/** @type {string} */ s) => getComputedStyle($(s)).display !== 'none';
       return { ...dann, alt: $('#tab-urlaub').textContent.includes('Krank von vorher'),
-        formular: sichtbar('#empUrlaubSaveBtn') || getComputedStyle($('#tab-urlaub .emp-urlaub-from').parentElement).display !== 'none',
+        formular: sichtbar('#empUrlaubSaveBtn') || getComputedStyle($('#tab-urlaub .emp-urlaub-formular')).display !== 'none',
         hinweise: document.querySelectorAll('#tab-urlaub .emp-urlaub-hinweis').length };
     };
     aus.reiterInhaber = reiter(true, 'kollege');

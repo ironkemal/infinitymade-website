@@ -4,6 +4,8 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const fehler = [];
 page.on('pageerror', e => fehler.push(String(e.message)));
 page.on('console', m => { if (m.type() === 'error') fehler.push(m.text()); });
+// Die Tagesansicht prüft feste Termine am 23.12.2026. Ohne gestellte Uhr kämen an diesem Tag die Termine um „jetzt“ dazu.
+await page.clock.setFixedTime(new Date('2026-12-21T14:00:00+01:00'));
 await page.goto(`http://localhost:${process.env.PROBE_PORT || 8081}/tools/browser-probe/raum-probe.html`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.title === 'fertig', null, { timeout: 20000 })
   .catch(e => fehler.push(`Probe nicht abgeschlossen: ${e.message}`));

@@ -62,13 +62,13 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261222h1';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226e3';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261226m2';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261214n1';
-import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261226e3';
+import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261226m2';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 

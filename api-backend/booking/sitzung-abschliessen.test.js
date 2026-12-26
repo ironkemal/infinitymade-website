@@ -74,6 +74,16 @@ test('Chrome1911 übersetzt fachliche RPC-Ablehnungen und gibt interne Fehler ne
   }
 });
 
+for (const [name, code, message, status, error] of /** @type {const} */ ([
+  ['Fall 10: NOTIZ_NICHT_SPEICHERBAR (PT409) kommt als 409 mit wörtlicher Meldung', 'PT409', 'NOTIZ_NICHT_SPEICHERBAR', 409,
+    'Ihr Text wurde nicht gespeichert, zum Beispiel weil das Recht ‚Notizen‘ fehlt. Bitte sichern Sie ihn oder wenden Sie sich an die Praxisleitung.'],
+  ['Fall 18: PRAXIS_NUR_LESEN (P0001 aus 0189) kommt als 403 mit wörtlicher Meldung', 'P0001', 'PRAXIS_NUR_LESEN', 403,
+    'Die Praxis ist auf „Nur Lesen“ gestellt. Es wurde nichts gespeichert.'],
+])) test(name, async () => {
+  const r = await rufeAuf(createSitzungsabschluss({ clientFuerToken: () => ({ rpc: async () => ({ error: { code, message } }) }) }));
+  assert.deepEqual([r.status, r.body.error], [status, error]);
+});
+
 const RUECK = { zurueckgenommen: true, selber_tag: true, kassiert_eur: 0, notiz_bleibt: false, verordnungen: [] };
 
 test('#419 Rücknahme: ungültige Angaben und fehlende Anmeldung erreichen die Datenbank nicht', async () => {

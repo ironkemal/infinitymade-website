@@ -56,7 +56,7 @@ const ABRECHNEN_TEXT = /** @type {Record<string, string>} */ ({ abrechnung: 'Zur
  * @param {Zeile} v
  */
 export function offeneBeginnFrist(v) {
-  return !v.erbracht && !v.begonnen && istKasse(v.rezeptart) ? behandlungsbeginnFrist(v.datum, v.dringend) : null;
+  return !v.erbracht && !v.begonnen && istKasse(v.rezeptart) ? (v.beginnBis || behandlungsbeginnFrist(v.datum, v.dringend)) : null;
 }
 
 /**

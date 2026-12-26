@@ -31,7 +31,7 @@ function setup(phase = 'bookings') {
     formatDateDE: d => d.toISOString().slice(0, 10), toISODate: d => d.toISOString().slice(0, 10),
     getOwnerId: () => 'o', supabase: { from: () => query }, TERMIN_SELECT: 'id',
     termineDesStandorts: rows => rows, zeigeStandortHinweis: () => {}, planSpalten: async (_, { team }) => delay('plan', team),
-    ladeAbwesenheiten: async () => delay('absences', []), ladeVerfuegbarkeit: async () => delay('plaene', null), zeigeLegende: () => {}, zeichneBaender: () => {}, rasterStunden: () => ({ von: 8, bis: 9 }),
+    ladeAbwesenheiten: async () => delay('absences', []), ladeVerfuegbarkeit: async () => delay('plaene', null), zeigeLegende: () => {}, zeichneBaender: () => {}, zeigeAbsagen: async () => {}, DV_SLOT_PX: 56, neuerTerminUm: () => {}, rasterStunden: () => ({ von: 8, bis: 9 }),
     EMP_COLORS: ['#123456'], moveBooking: null, istAbwesend: () => false, anzeigeName,
   });
   const render = vm.runInContext(`${source}\nrenderDayView`, context);

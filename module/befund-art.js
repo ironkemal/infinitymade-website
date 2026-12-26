@@ -25,6 +25,7 @@ export const BEFUND_ART = Object.freeze({
   ICD_DG_MISMATCH_STRENG: 'klaerung',
   OVER_HOECHSTMENGE: 'klaerung',
   LHB_BVB_ALTER: 'klaerung',
+  LHB_KREUZ_FEHLT: 'klaerung',
   OVER_12_WEEKS_HEURISTIC: 'klaerung',
   HM_ERGAENZEND_NICHT_ZULAESSIG: 'klaerung',
   HM_ERGAENZEND_OHNE_MFB_SPB: 'klaerung',

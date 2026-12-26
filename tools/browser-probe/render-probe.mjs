@@ -45,7 +45,7 @@ p('24 Rasterfelder je Tag (7×24=168)', d.wochenSlots === 168, String(d.wochenSl
 p('Termine gezeichnet', d.wochenBloecke === 2, String(d.wochenBloecke));
 p('09:00-Termin sitzt exakt auf der 09:00-Linie', d.blockOben === d.slotOben, `Block ${d.blockOben}, Slot ${d.slotOben}`);
 p('Blockfläche trägt die Leistungsfarbe', /239, 68, 68/.test(d.blockFlaeche || ''), d.blockFlaeche);
-p('linker Rand trägt die Mitarbeiterfarbe', /34, 197, 94/.test(d.blockRand || ''), d.blockRand);
+p('linke Kante zeigt den Stand des Termins (geplant)', /100, 116, 139/.test(d.blockRand || ''), d.blockRand);
 p('Abwesenheit (Bert) steht im Spaltenkopf, blockiert die Spalte nicht', d.wvAbwesendHinweis.some(t => t.includes('Bert')), d.wvAbwesendHinweis.join(' | '));
 
 console.log('\n══ MONATSANSICHT');
@@ -173,7 +173,7 @@ p('der Klick meldet sich', ev4.some(e => e.was === 'vk-anlegen' && e.lage === 'v
 
 // Bestehende aktive Bindung darf auch jenseits der fünf Vorschläge sichtbar bleiben.
 const bindung = await page.evaluate(async () => {
-  const { zeigeVerordnungenFuerTermin } = await import('../../module/termin-verordnung.js?v=20261226e3');
+  const { zeigeVerordnungenFuerTermin } = await import('../../module/termin-verordnung.js?v=20261226m2');
   const rxs = Array.from({ length: 7 }, (_, i) => ({
     id: `lokale-rx-${i + 1}`, patient_id: 'synthetischer-patient', status: 'active',
     heilmittel: `Testverordnung ${i + 1}`, anzahl_einheiten: 6, prescription_sessions: [],

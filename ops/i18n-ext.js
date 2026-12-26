@@ -1,6 +1,6 @@
 // Praxura Cockpit — Texte für Shell, Heute, Pipeline, Marketing, Befehlspalette (04.12.2026).
 // Ergänzt i18n.js; OVERRIDE ersetzt einzelne bestehende Bezeichnungen der neuen Navigation.
-import { extendDict, overrideDict } from './i18n.js?v=20261225b';
+import { extendDict, overrideDict } from './i18n.js?v=20261226a';
 
 const DE = {
   // Kundenbereich (kundenbereich.js)

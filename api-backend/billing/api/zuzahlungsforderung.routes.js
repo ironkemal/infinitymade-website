@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { parseOriginalDtaMessage } from '../dta/zuzahlungsforderung-ursprung.js';
+import { haltBeiMehrmalsTaeglich } from '../dta/zhe-kennzeichen.js';
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import {
@@ -353,7 +354,7 @@ export function createZuzahlungsforderungRouter(deps) {
           .eq('prescription_id', sourceZeile.prescription_id),
         supabase
           .from('prescriptions')
-          .select('id, patient_id, zuzahlung_kassiert_am, zuzahlung_eur')
+          .select('id, patient_id, zuzahlung_kassiert_am, zuzahlung_eur, frequenz')
           .eq('id', sourceZeile.prescription_id)
           .eq('owner_id', tenantId)
           .maybeSingle(),
@@ -946,6 +947,13 @@ export function createZuzahlungsforderungRouter(deps) {
           }
 
         }
+      }
+
+      // Feld 17 kommt aus der Ursprungsdatei. Eine alte „9“ aus „2x täglich“ geht bei Logo (3) und Ergo (4) nicht noch einmal hinaus (E53).
+      const { heilmittelBereich, therapiefrequenz } = dtaPrescription.verordnung;
+      if (['3', '4'].includes(heilmittelBereich) && therapiefrequenz === '9') {
+        try { haltBeiMehrmalsTaeglich(rxRes.data.frequenz); }
+        catch (e) { return res.status(e.status || 500).json({ error: e.message, code: e.code }); }
       }
 
       // 10. Empfänger & Annahmestelle ermitteln

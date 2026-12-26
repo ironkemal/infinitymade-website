@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226m2';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,16 +86,17 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226p1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226p1';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226m2';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
 import { on } from './signal.js?v=20260813';
-import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261226e3';
+import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261226m2';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261225m1';
+import { planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];
@@ -295,7 +296,7 @@ export async function ladeAktiveVerordnungen(
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
-    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, is_lhb_bvb, ' +
+    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, is_lhb_bvb, entlassmanagement, entlassungsdatum, warnings, ' +
     'leads!patient_id(first_name, last_name, patientennummer, geburtsdatum, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +
@@ -437,6 +438,7 @@ export async function ladeAktiveVerordnungen(
       quelle: 'physio',
       ziel: 'verordnungen',
       datum: rx.ausstellungsdatum,
+      beginnBis: beginnFrist(rx).frist,
       titel: (Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1)
         ? rx.heilmittel_items.map(it => heilmittelText(it.bezeichnung) || positionText(it.code, rx.therapie_bereich)).filter(Boolean).join(' · ')
         : (heilmittelText(rx.heilmittel) || rx.diagnosegruppe || 'Verordnung'),
@@ -507,7 +509,7 @@ export async function ladeAktiveVerordnungen(
  */
 export function physioTermine(rx, jetztIso) {
   const zeilen = Array.isArray(rx?.prescription_sessions) ? rx.prescription_sessions : [];
-  const aktiv = aktiveSitzungszeilen(zeilen);
+  const aktiv = planbareSitzungen(rx, aktiveSitzungszeilen(zeilen));
   const unvergeben = aktiv.filter((/** @type {any} */ s) => !s.booking_id && !PHYSIO_ERBRACHT.includes(s.status)).length;
   const fehlend = Math.max(0, terminZielToplam(rx) - zeilen.filter((/** @type {any} */ s) => s.status !== 'cancelled').length);
   return { offen: unvergeben + fehlend, naechsterTermin: naechsterTermin(aktiv.filter((/** @type {any} */ s) => !PHYSIO_ERBRACHT.includes(s.status)).map((/** @type {any} */ s) => s.bookings), jetztIso) };

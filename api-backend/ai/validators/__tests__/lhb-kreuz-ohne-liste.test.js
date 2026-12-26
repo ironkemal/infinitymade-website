@@ -1,5 +1,5 @@
 // Kreuz „LHB / BVB“ ohne Eintrag der Diagnose auf der Liste (gkv-302, 25.4): Physio und Ergo bleiben Entwurf, auch unter der
-// Höchstmenge. Alle anderen Fachbereiche und Rezeptarten verhalten sich wie bisher. Erfundene Daten.
+// Höchstmenge. Logopädie meldet denselben Code mit eigenem Satz; Podologie, Blanko und andere Rezeptarten wie bisher. Erfundene Daten.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateRezept } from '../validate.js';
@@ -9,6 +9,8 @@ import { entwurfStand, pruefungNachArt } from '../../../lib/rezept-felder.js';
 
 const TEXT = 'Diese Diagnose steht nicht auf der Liste für LHB/BVB. Bitte die Kennzeichnung entfernen. Mit einer Genehmigung der Krankenkasse '
   + 'bleibt die Verordnung vorerst Entwurf, weil sich die Genehmigung noch nicht erfassen lässt.';
+const LOGO_TEXT = 'Langfristiger oder besonderer Bedarf ist angekreuzt, die Diagnose steht aber nicht auf der Diagnoseliste. '
+  + 'Dafür braucht es eine Genehmigung der Krankenkasse. Bitte das Kreuz mit dem Vordruck vergleichen.';
 const CODE = 'NOT_ON_LHB_BVB_LIST';
 const basis = { ausstellungsdatum: '2026-12-14', behandlungsbeginn: '2026-12-16', patient_geburtsdatum: '1980-01-01', rezept_typ: 'standard', is_lhb_bvb: true };
 const PHYSIO = { ...basis, icd10: 'M54.5', diagnosegruppe: 'WS', heilmittel: 'KG', therapie_bereich: 'physiotherapie', anzahl_einheiten: 6, frequenz: '1x pro Woche' };
@@ -45,7 +47,7 @@ for (const [name, rezept] of /** @type {const} */ ([['Physio M54.5, WS', PHYSIO]
 test('Fachbereich fehlt: die Diagnosegruppe entscheidet', () => {
   assert.equal(pruefe({ ...PHYSIO, therapie_bereich: null }).treffer.length, 1);
   assert.equal(pruefe({ ...ERGO, therapie_bereich: '' }).treffer.length, 1);
-  assert.equal(pruefe({ ...LOGO, therapie_bereich: null }).treffer.length, 0);
+  assert.deepEqual(pruefe({ ...LOGO, therapie_bereich: null }).treffer.map(b => b.msg), [LOGO_TEXT]);
   assert.equal(pruefe({ ...PODO, therapie_bereich: null }).treffer.length, 0);
 });
 
@@ -67,11 +69,17 @@ test('Stichtag der Liste: G23.2 zählt erst ab 2027', () => {
   }
 });
 
-test('Unverändert: Logo, Podologie und Blanko', () => {
-  for (const [name, rezept] of /** @type {const} */ ([['Logo', LOGO], ['Podologie', PODO], ['Logo Typ', { ...LOGO, rezept_typ: null }]])) {
-    const mit = pruefe(rezept), ohne = pruefe({ ...rezept, is_lhb_bvb: false });
-    assert.deepEqual(mit.v, ohne.v, name);
+test('Logo: Kreuz ohne Liste ist eine Klärung mit eigenem Satz, sonst ändert sich nichts', () => {
+  for (const rezept_typ of ['standard', null]) for (const icd10 of ['R49.0', ...LEER]) {
+    const mit = pruefe({ ...LOGO, icd10, rezept_typ }), ohne = pruefe({ ...LOGO, icd10, rezept_typ, is_lhb_bvb: false });
+    assert.deepEqual(mit.treffer.map(b => [b.msg, b.art, b.field]), [[LOGO_TEXT, 'klaerung', 'is_lhb_bvb']]);
+    assert.deepEqual([mit.entwurf, ohne.entwurf, ohne.treffer], [true, false, []]);
+    assert.deepEqual({ ...mit.v, warnings: mit.v.warnings.filter(w => w.code !== CODE) }, ohne.v);
   }
+});
+
+test('Unverändert: Podologie und Blanko', () => {
+  assert.deepEqual(pruefe(PODO).v, pruefe({ ...PODO, is_lhb_bvb: false }).v);
   for (const rezept of [PHYSIO, ERGO]) {
     assert.equal(pruefe({ ...rezept, is_blanko: true }).treffer.length, 0);
     assert.equal(pruefe({ ...rezept, rezept_typ: null, heilmittel: 'BLANKOVERORDNUNG' }).treffer.length, 0);
@@ -120,8 +128,8 @@ for (const [name, rezept] of /** @type {const} */ ([['Physio', PHYSIO], ['Ergo',
     }
   });
 }
-test('Logo und Podologie ohne ICD: das Kreuz ändert nichts', () => {
-  for (const rezept of [LOGO, PODO]) for (const icd10 of LEER) {
+test('Podologie ohne ICD: das Kreuz ändert nichts', () => {
+  for (const rezept of [PODO]) for (const icd10 of LEER) {
     assert.deepEqual(pruefe({ ...rezept, icd10 }).v, pruefe({ ...rezept, icd10, is_lhb_bvb: false }).v);
   }
 });

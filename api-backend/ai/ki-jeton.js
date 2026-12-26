@@ -148,6 +148,21 @@ function raceSignal(promise, signal, defaultErrMsg = 'Anfrage vor Jeton-Abruf ab
 }
 
 /**
+ * Absage von Merkez (`{ fehler }`, merkez/server.js) → feste Codes aus ki-privacy.js. null = vorübergehender Fehler.
+ * Merkez-Text wird nie durchgereicht.
+ * @param {number | undefined} status
+ * @param {unknown} grund
+ * @returns {string | null}
+ */
+export function merkezSperrCode(status, grund) {
+  if (status === 401) return 'AI_BOX_NICHT_ANERKANNT';
+  if (status === 403) return grund === 'vertrag_beendet' ? 'AI_PRAXIS_NICHT_AKTIV' : 'AI_KI_PAUSIERT';
+  if (status === 503 && grund === 'ki_aus') return 'AI_KI_PAUSIERT';
+  if (status === 503 && grund === 'ki_nicht_freigeschaltet') return 'AI_NICHT_FREIGESCHALTET';
+  return null;
+}
+
+/**
  * Creates an isolated, RAM-only Jeton client.
  *
  * @param {Object} [options]
@@ -433,14 +448,11 @@ export function createJetonClient(options = {}) {
     // Konsey 21.12.2026 (guvenlik): Bei expliziter KI-Sperre/Deaktivierung durch Merkez
     // sofortigen RAM-Token-Reset erzwingen (kein 60-Min.-Rest-Token im Speicher).
     // Merkez nennt den Grund im Feld `fehler` (merkez/server.js, README), nicht in `code`.
-    const sperrgrund = body?.fehler ?? body?.code;
-    if (res?.status === 403 || (res?.status === 503 && (sperrgrund === 'ki_aus' || sperrgrund === 'ki_nicht_freigeschaltet'))) {
+    // 401 = Merkez erkennt die Box nicht an (gesperrt, neu gebunden oder Uhr falsch) — ebenfalls eine klare Absage.
+    const sperrCode = merkezSperrCode(res?.status, body?.fehler ?? body?.code);
+    if (sperrCode) {
       currentToken = null;
-      throw makeJetonError(
-        'KI-Paket ist derzeit pausiert oder nicht freigeschaltet',
-        typeof sperrgrund === 'string' && sperrgrund ? sperrgrund : 'AI_KI_PAUSIERT',
-        503
-      );
+      throw makeJetonError('KI-Paket ist derzeit pausiert oder nicht freigeschaltet', sperrCode, 503);
     }
 
     if (!res?.ok || !body) {

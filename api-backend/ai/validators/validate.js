@@ -18,8 +18,8 @@ import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
 import { fristNachBereich } from './fristen.js';
 import { mitBefundArt } from './befund-art.js';
-import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, dgSchluessel, diagnosegruppen, heilmittelCatalog, icdFuerListe, istPhysioOderErgo } from './catalog.js';
-import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, BLANKO_ERGO_MELDUNG } from './katalogRules.js';
+import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, heilmittelCatalog, sektorDerGruppe, icdFuerListe, istPhysioOderErgo } from './catalog.js';
+import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO, BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
@@ -75,6 +75,7 @@ import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, lhbKreu
  * @property {unknown} [ampel]
  * @property {boolean | null} [alter_erfuellt]
  * @property {boolean} [beleg_fehlt]
+ * @property {boolean} [kreuz_fehlt]  Menge nur mit LHB/BVB-Kreuz abrechenbar
  * @property {'hinweis' | 'klaerung'} [art]
  */
 
@@ -168,13 +169,15 @@ function inferRezeptTyp(rezept) {
  * @returns {ValidatorResult | null}
  */
 function blankoScopeGuard(rezept) {
-  const istErgo = /^ergo/i.test(rezept.therapie_bereich || '')
-    || Object.prototype.hasOwnProperty.call(diagnosegruppen.ergo, dgSchluessel(rezept.diagnosegruppe));
-  if (istErgo) {
+  const sektor = sektorDerGruppe(rezept.diagnosegruppe);
+  const bereich = rezept.therapie_bereich || '';
+  const msg = /^ergo/i.test(bereich) || sektor === 'ergotherapie' ? BLANKO_ERGO_MELDUNG
+    : /^(?:stimme|logo)/i.test(bereich) || sektor === 'logopaedie' ? BLANKO_LOGO_MELDUNG : null;
+  if (msg) {
     return {
       ok: false,
       warnings: [],
-      blockers: [{ code: 'BLANKO_NICHT_VERFUEGBAR', msg: BLANKO_ERGO_MELDUNG, field: 'rezept_typ', regulation: '§125a SGB V' }],
+      blockers: [{ code: 'BLANKO_NICHT_VERFUEGBAR', msg, field: 'rezept_typ', regulation: '§125a SGB V' }],
       computed: {}
     };
   }
@@ -259,9 +262,18 @@ export function validateRezept(rezept) {
     }
   }
 
+  // Kreuz ohne gelistete Diagnose: nur mit Genehmigung der Kasse. Den Nachweis gibt es hier noch nicht.
+  if (typ === 'standard' && rezept.is_lhb_bvb && sektorDerGruppe(rezept.diagnosegruppe) === 'logopaedie') {
+    result.warnings.push({
+      code: 'NOT_ON_LHB_BVB_LIST',
+      msg: LHB_NICHT_AUF_LISTE_LOGO,
+      field: 'is_lhb_bvb'
+    });
+  }
+
   result.warnings.push(...positionen);
   if (katalog) {
-    const lhb = lookupLhbBvb(rezept.icd10, rezept.ausstellungsdatum);
+    const lhb = lookupLhbBvb(icdFuerListe(rezept.icd10, rezept.diagnosegruppe), rezept.ausstellungsdatum);
     const k = pruefeKatalog(katalog.code, katalog.gruppe, {
       leitsymptomatik: rezept.leitsymptomatik,
       leitsymptomatikFreitext: rezept.pat_leitsymptomatik,

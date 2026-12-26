@@ -58,7 +58,7 @@
  * Entscheidung.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226e3';
+import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
@@ -67,14 +67,16 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226e6f';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261226e3';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226e3';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e3';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261222h1';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261226m2';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261226m2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226m2';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226m2';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261226m2';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
@@ -84,6 +86,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226m2';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226m2';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -112,6 +116,8 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
         z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
+        // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
+        for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) (z.hinweise ||= []).push({ art: 'warn', text });
         continue;
       }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
@@ -680,6 +686,19 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   }
   await serverBetraegeUebernehmen(zeilen, (rxId) => ladeZuzahlungSoll({ sb: ctx.supabase, apiBase: ctx.apiBase, rxId }));
 
+  // S9b-A (Logopädie): Hinweis bei offenen Behandlungseinträgen (gesamte Verordnung, ohne Zeitgrenze, nie ein Halt).
+  if (typeof ctx.darfNotizen === 'function' && ctx.darfNotizen()) {
+    const logoIds = zeilen.filter((z) => z.fachbereich === 'logo').map((z) => z.id);
+    if (logoIds.length) {
+      const offen = await ladeOffeneDoku(ctx.supabase, { ownerId, ohneZeitgrenze: true, prescriptionIds: logoIds });
+      for (const z of zeilen) {
+        if (z.fachbereich !== 'logo') continue;
+        const h = dokuOffenAbrechnungHinweis(offen, z.id);
+        if (h) z.hinweise.push(h);
+      }
+    }
+  }
+
   // ── Podologie ────────────────────────────────────────────────────────────
   const podoRoh = (podoRes.data || []).map(ausTopf);
   const zuschnitt = standortZuschnitt(podoRoh, ctx.aktiverStandort?.());
@@ -858,7 +877,8 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   const out = [];
   if (issues.isReportMissing) out.push({ art: 'warn', text: `Therapiebericht ausstehend (${rx.bericht_status || 'offen'}) — Abrechnen ist möglich, die Entscheidung wird protokolliert.` });
   if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}${fb("' für die Sitzung am ")}${issues.missingCertDate}.` });
-  if (issues.has14DayGap)              out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  if (issues.has14DayGap && issues.pauseNurWarnung) out.push({ art: 'warn', text: `Pause von ${issues.gapDays} Tagen (${issues.gapDates}). ${PAUSE_GRUND_TEXT}` });
+  else if (issues.has14DayGap)         out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });

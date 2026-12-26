@@ -34,14 +34,15 @@
  * eine fehlerhafte Verordnung muss erfassbar bleiben.
  */
 
-import { pruefeVerordnung, zaehleBefunde, SCHWERE } from './verordnung-pruefung.js?v=20261226p1';
+import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261226m2';
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226p1';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261226p1';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261226m2';
+import { entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20260930c';
-import { bearbeitung } from './verordnung-maske.js?v=20261226p1';
-import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261226p1';
+import { bearbeitung } from './verordnung-maske.js?v=20261226m2';
+import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261226m2';
 
 const $ = (id) => document.getElementById(id);
 const wert = (id) => ($(id)?.value ?? '').toString().trim();
@@ -59,11 +60,17 @@ function schuetze(s) {
  * erfasst — das Feld gibt es auf dem Formular nicht; die Frist wird deshalb
  * nur als laufende Frist gemeldet, nicht als versäumte.
  */
+/** Ist die Menge der geöffneten Verordnung bestätigt und seitdem unverändert? */
+function mitBestaetigung(vo) {
+  const stand = bearbeitung()?.bestaetigterStand;
+  return { ...vo, mengeBestaetigt: !!stand && stand === mengenStand(vo) };
+}
+
 function lesenMuster13() {
   const ls = ['a', 'b', 'c'].filter(b => haken(`rzLs${b.toUpperCase()}`));
   const hm = liesHeilmittelZeilenAusMaske();
   const spiegel = hm.spiegel;
-  return {
+  return mitBestaetigung({
     bereich:            wert('rzTherapieBereich'),
     // Beide Diagnosefelder, komma-getrennt: `parseIcdList()` (icd-dg-match.js)
     // trennt am Komma und schneidet danach den Titel ab — ein Titel mit Komma
@@ -98,8 +105,10 @@ function lesenMuster13() {
     kasseIk:            wert('rzPatKasseIk'),
     arztLanr:           wert('rzLanr'),
     arztBsnr:           wert('rzBsnr'),
+    ...entlassNutzlastAusMaske(document, { istBlanko: haken('rzBlanko') }),
     rezeptart:          normalisiereRezeptart(document.getElementById('rzMaskeWrap')?.dataset.rezeptart),
-  };
+    kasse:              wert('rzPatKasse'),
+  });
 }
 
 // `wurzel` ist der Bereich, in dem die Befunde an die Felder gesetzt werden
