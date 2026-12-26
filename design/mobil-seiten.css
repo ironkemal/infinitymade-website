@@ -261,9 +261,10 @@
   [data-design="neu"][data-px-mobil] #panel-services .px-srv-header > div { display: none; }
   [data-design="neu"][data-px-mobil="telefon"] #panel-services :is(.px-srv-header, .px-srv-tabs, .px-srv-detail-acts) { display: none; }
   [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-nur-computer { display: block; margin: 16px 0 0; font-size: 14px; line-height: 20px; text-align: center; color: var(--text-muted); }
-  [data-design="neu"][data-px-mobil] #panel-services .px-srv-root { padding: 14px 16px 24px; }
+  [data-design="neu"][data-px-mobil] #panel-services .px-srv-root { flex: 1 0 100%; min-width: 0; box-sizing: border-box; padding: 14px 16px 24px; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-root { margin-right: -16px; } /* geteilte Seiten: der Rahmen lässt nur rechts Rand */
   [data-design="neu"][data-px-mobil] #panel-services .px-srv-workspace { border: 0; border-radius: var(--radius); box-shadow: var(--shadow-e1); }
-  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-row[aria-current="true"] { background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-row[aria-current="true"]:not(:active) { background: transparent; box-shadow: none; }
   [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-row-title { font-size: 16px; line-height: 21px; }
   [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-filters { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-filters > * { flex: none; }
@@ -305,6 +306,7 @@
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile + .arzt-zeile { border-top: 1px solid var(--border-subtle, var(--border)); }
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile::after { content: ''; position: absolute; right: 18px; top: calc(50% - 4px); width: 8px; height: 8px; border: solid var(--text-muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td { display: block; width: auto; height: auto; padding: 0; border: 0; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:nth-child(2) { order: -1; } /* Vorname vor Nachname */
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:is(:nth-child(3), :nth-child(4), .arzt-zeile-aktionen) { display: none; }
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:nth-child(5) { flex: 1 1 100%; font-size: 14px; color: var(--text-muted); }
   [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td::before { content: none; }

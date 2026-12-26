@@ -533189,8 +533189,8 @@
    "lang": "js",
    "file": "tools/browser-probe/seiten-mobil-probe.mjs",
    "start": 16,
-   "end": 37,
-   "lines": 22,
+   "end": 38,
+   "lines": 23,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -533271,9 +533271,9 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/seiten-mobil-probe.mjs",
-   "start": 38,
-   "end": 63,
-   "lines": 26,
+   "start": 39,
+   "end": 65,
+   "lines": 27,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -533352,8 +533352,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "tools/browser-probe/seiten-mobil-probe.mjs",
-   "start": 50,
-   "end": 56,
+   "start": 52,
+   "end": 58,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -533426,8 +533426,8 @@
    "kind": "function",
    "lang": "js",
    "file": "tools/browser-probe/seiten-mobil-probe.mjs",
-   "start": 64,
-   "end": 73,
+   "start": 66,
+   "end": 75,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -584090,7 +584090,7 @@
    "name": "rechner",
    "orte": [
     "tools/browser-probe/kalender-status-probe.mjs:23",
-    "tools/browser-probe/seiten-mobil-probe.mjs:64",
+    "tools/browser-probe/seiten-mobil-probe.mjs:66",
     "tools/browser-probe/team-mobil-probe.mjs:36"
    ],
    "aynalar": []
@@ -586521,7 +586521,7 @@
    "name": "seiten",
    "orte": [
     "module/startseite-handlungsbedarf-laden.js:35",
-    "tools/browser-probe/seiten-mobil-probe.mjs:38"
+    "tools/browser-probe/seiten-mobil-probe.mjs:39"
    ],
    "aynalar": []
   },

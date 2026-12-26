@@ -32,6 +32,7 @@ async function einstellungen(rolle, breite, hoehe, theme) {
     await p.locator('.einst-suche').fill(''); await ruhe(p, 200);
     if (telefon) { await zeile('Datenschutz').click(); await ruhe(p, 300); assert.equal(await sichtbar(p, '.em-hinweis'), false, 'Datenschutz ohne Umweg'); await zurueck(p); }
   }
+  if (breite === 820) { await wechsle(p, 'services'); await ruhe(p, 400); assert.ok((await p.locator('.px-srv-workspace').boundingBox()).width > 740, 'Tablet: Leistungen füllen die Seite'); await passt(p, 'Tablet Leistungen'); }
   await wechsle(p, 'overview'); await ruhe(p, 200); await wechsle(p, 'settings'); await ruhe(p, 400); assert.ok(await sichtbar(p, '.em-liste'), `${name}: beginnt wieder mit der Liste`);
   await ende(`einstellungen-${name}`);
 }
@@ -43,7 +44,8 @@ async function seiten(rolle, breite, hoehe, theme) {
     const klein = await p.locator('.panel.active button').evaluateAll((l) => l.filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.height < 40 && !b.closest('.ar-schritte') && getComputedStyle(b).visibility !== 'hidden'; }).map((b) => b.id || b.className));
     assert.deepEqual(klein, [], `${name} ${s}: Tippziele`);
     if (s === 'services') {
-      for (const w of ['.px-srv-tabs', '#pxSrvNeuBtn']) assert.equal(await sichtbar(p, w), false, `Leistungen ohne ${w}`);
+      const w = await p.locator('.px-srv-workspace').boundingBox(); assert.ok(Math.abs(w.x - (breite - w.x - w.width)) < 2, 'Leistungen: links und rechts gleicher Rand');
+      for (const x of ['.px-srv-tabs', '#pxSrvNeuBtn']) assert.equal(await sichtbar(p, x), false, `Leistungen ohne ${x}`);
       await p.locator('.px-srv-row').first().click(); await ruhe(p, 300); assert.equal(await sichtbar(p, '.px-srv-detail-acts'), false); await zurueck(p); assert.ok(await sichtbar(p, '.px-srv-row'), 'Leistungen: zurück zur Liste');
     }
     if (s === 'rechnungen') {
