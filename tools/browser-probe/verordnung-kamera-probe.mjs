@@ -47,7 +47,7 @@ async function mit(name, o, fn) {
   await n.kontext.close(); erg.push(name);
 }
 const stufe = (p, s) => p.waitForSelector(`.px-kam[data-stufe="${s}"]`, { timeout: 15000 });
-const plusVerordnung = async (p) => { await p.locator('[data-ziel=plus]').click(); await p.locator('.px-blatt-zeile', { hasText: 'Verordnung' }).click(); };
+const plusVerordnung = async (p) => { await p.locator('[data-ziel=plus]').click(); await p.locator('.px-blatt .px-blatt-zeile', { hasText: 'Verordnung' }).click(); };
 const maskeAuf = (p) => p.waitForSelector('#rezeptModal:not([hidden])', { timeout: 30000 });
 const spurenAus = (p) => p.evaluate(() => window.__spuren.length > 0 && window.__spuren.every((t) => t.readyState === 'ended'));
 const beleg = (p) => p.evaluate(async () => {
@@ -67,8 +67,8 @@ const FAELLE = [
   () => mit('ein-foto', {}, async (p, bild) => {
     await kamera(p, 'barcode');
     await p.locator('[data-ziel=plus]').click();
-    assert.deepEqual(await p.locator('.px-blatt-zeile').allTextContents(), ['Termin', 'Patient', 'Verordnung', 'Rechnung schreiben']);
-    await p.locator('.px-blatt-zeile', { hasText: 'Verordnung' }).click();
+    assert.deepEqual(await p.locator('.px-blatt .px-blatt-zeile').allTextContents(), ['Termin', 'Patient', 'Verordnung', 'Rechnung schreiben']);
+    await p.locator('.px-blatt .px-blatt-zeile', { hasText: 'Verordnung' }).click();
     await stufe(p, 'kamera'); await p.waitForSelector('.px-kam[data-blatt]', { timeout: 8000 }); await ruhe(p, 250); await bild('kamera');
     assert.ok(await p.locator('#rezeptScanModal').isHidden(), 'kein Auswahlmenü davor');
     assert.deepEqual(await masse(p), GUT);

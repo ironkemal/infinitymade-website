@@ -38,12 +38,12 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20261226ks1';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
-import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226ks1';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226tm1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { zeigeAbsagen } from './kalender-status.js?v=20261226ks1';
+import { zeigeAbsagen } from './kalender-status.js?v=20261226tm1';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({

@@ -332,10 +332,10 @@ export function verlaufHtml(zeilen, { korrigierbar = false, mitPerson = false } 
   const korrigiert = (/** @type {any} */ z) => (z.note && z.note.includes('[Korrektur') ? ` <span class="anw-korrigiert" title="${esc(z.note)}">korrigiert</span>` : '');
   return `<p class="anw-summe">${zeilen.length} ${zeilen.length === 1 ? 'Eintrag' : 'Einträge'} · ${dauerText(summe)} Arbeitszeit (abgeschlossene Tage, Pausen abgezogen)</p>
     <div class="anw-tabelle"><table><thead><tr>${mitPerson ? '<th>Person</th>' : ''}<th>Datum</th><th>Beginn</th><th>Ende</th><th>Pause</th><th>Arbeitszeit</th><th>Status</th>${korrigierbar ? '<th aria-label="Aktion"></th>' : ''}</tr></thead><tbody>${zeilen.map((z) => `<tr>
-      ${mitPerson ? `<td>${esc(z.name)}</td>` : ''}<td>${datumText(z.date)}</td><td>${uhrzeit(z.check_in_at)}</td><td>${uhrzeit(z.check_out_at)}</td>
-      <td>${z.pause_minuten ? `${z.pause_minuten} Min.` : '—'}</td>
-      <td>${z.check_in_at && z.check_out_at ? dauerText(nettoMinuten(z)) : '—'}</td>
-      <td>${STATUS_TEXT[/** @type {'present'} */ (z.status)] || esc(z.status)}${korrigiert(z)}</td>${korrigierbar ? `<td><button type="button" class="btn-sm btn-ghost anw-korrigieren" data-datum="${esc(z.date)}">Korrigieren</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+      ${mitPerson ? `<td class="anw-t-name">${esc(z.name)}</td>` : ''}<td class="anw-t-datum">${datumText(z.date)}</td><td class="anw-t-von">${uhrzeit(z.check_in_at)}</td><td class="anw-t-bis">${uhrzeit(z.check_out_at)}</td>
+      <td class="anw-t-pause">${z.pause_minuten ? `${z.pause_minuten} Min.` : '—'}</td>
+      <td class="anw-t-dauer">${z.check_in_at && z.check_out_at ? dauerText(nettoMinuten(z)) : '—'}</td>
+      <td class="anw-t-stand">${STATUS_TEXT[/** @type {'present'} */ (z.status)] || esc(z.status)}${korrigiert(z)}</td>${korrigierbar ? `<td class="anw-t-akt"><button type="button" class="btn-sm btn-ghost anw-korrigieren" data-datum="${esc(z.date)}">Korrigieren</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /**

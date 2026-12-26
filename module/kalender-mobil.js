@@ -8,9 +8,9 @@
  * Ihre Knöpfe bleiben im DOM: Heute, Abwesenheit und Buchungslink werden hier nur ausgelöst.
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226ks1';
-import { oeffneBlatt } from './mobil-blatt.js?v=20261225mo1';
-import { wochenTage } from './kalender-woche.js?v=20261226ks1';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226tm1';
+import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
+import { wochenTage } from './kalender-woche.js?v=20261226tm1';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -195,6 +195,12 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
 
   let offen = false;
   return {
+    /** Kalender dieser Person zeigen (Team → Person → Kalender). @param {string} id */
+    zeigePerson(id) {
+      personGesetzt = true;
+      try { localStorage.setItem(merkName, id); } catch { /* privat */ }
+      if (k.person() !== id) k.waehlePerson(id);
+    },
     aktualisieren() {
       const an = !!mobilJetzt(), hier = document.documentElement.dataset.pxPanel === 'calendar';
       kopf.hidden = !an;

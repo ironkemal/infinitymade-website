@@ -12,7 +12,7 @@
  * übersprungen, außer ganz am Anfang (dort würde das Überspringen die Praxis verlassen).
  */
 import { ermittleZurueckSchritt } from './zurueck-navigation.js?v=20261225sa2';
-import { schliesseBlatt, blattOffen } from './mobil-blatt.js?v=20261225mo1';
+import { schliesseBlatt, blattOffen } from './mobil-blatt.js?v=20261226tm1';
 
 /**
  * Reine Hilfe (testbar): Was tut „Zurück“ nach dem Sprung von `vorher` auf `jetzt`?

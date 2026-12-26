@@ -34,8 +34,8 @@ const rechner = async (/** @type {string} */ theme) => { // Tag, Woche, Monat
       await p.locator('.kal-absage').first().click(); await p.waitForSelector('.px-blatt');
       assert.match(await p.locator('.px-blatt').innerText(), /Abgesagt[\s\S]*kein Grund angegeben/);
       await bild(p, `absage-${theme}`);
-      if (await p.locator('.px-blatt-zeile').count()) {
-        await p.locator('.px-blatt-zeile').click(); await p.waitForSelector('#bookingModal.active, #bookingModal.show, #bookingModal:not([hidden])'); await ruhe(p, 400);
+      if (await p.locator('.px-blatt .px-blatt-zeile').count()) {
+        await p.locator('.px-blatt .px-blatt-zeile').click(); await p.waitForSelector('#bookingModal.active, #bookingModal.show, #bookingModal:not([hidden])'); await ruhe(p, 400);
         assert.equal(await p.locator('#bkEmployee').inputValue() !== '', true, 'neuer Termin beim selben Menschen');
         await p.keyboard.press('Escape'); await ruhe(p, 400);
       } else await p.locator('.px-blatt-zu').click();
@@ -59,11 +59,11 @@ const TEILE = [
   async () => { // Handy und Tablet
     for (const [breite, hoehe, theme] of [[390, 844, 'hell'], [390, 844, 'dunkel'], [820, 1180, 'hell']]) {
       const n = await oeffne({ breite, hoehe, theme }), p = n.page, name = `${breite}-${theme}`;
-      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt-zeile', { hasText: /^Tag/ }).click(); await p.waitForSelector('.dv-col .kal-absage'); await ruhe(p, 400);
+      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt .px-blatt-zeile', { hasText: /^Tag/ }).click(); await p.waitForSelector('.dv-col .kal-absage'); await ruhe(p, 400);
       const d = await daneben(p);
       assert.match(d.ziel, /dv-slot/); assert.ok(d.hoehe >= 44, `${name}: Tippziel ${d.hoehe}`);
       await bild(p, `handy-tag-${name}`);
-      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt-zeile', { hasText: 'Farben und Zeichen' }).click(); await ruhe(p, 400);
+      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt .px-blatt-zeile', { hasText: 'Farben und Zeichen' }).click(); await ruhe(p, 400);
       assert.deepEqual(await p.locator('.px-zeichen').allTextContents(), ['Geplant', 'Wahrgenommen', 'Nicht erschienen', 'Abgesagt, der Platz daneben ist frei', 'Farbe der Leistung', 'Frei', 'Pause', 'Nicht verfügbar']);
       await bild(p, `handy-zeichen-${name}`);
       await p.locator('.px-blatt-zu').click(); await ruhe(p, 300);

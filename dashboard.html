@@ -40,7 +40,8 @@
   <link rel="stylesheet" href="geteilte-ansicht.css?v=20261225bt3">
   <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/mobil.css?v=20261226ks1">
+  <link rel="stylesheet" href="design/mobil.css?v=20261226tm1">
+  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261226tm1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -829,7 +830,7 @@
                 <button class="tab-btn" data-tab="services" data-i18n="nav_services">Leistungen</button>
                 <button class="tab-btn" data-tab="certificates">Zertifikate</button>
                 <button class="tab-btn" data-tab="permissions" id="empTabPermissions" hidden>Berechtigungen</button>
-                <button class="tab-btn" data-tab="urlaub">🌴 Urlaub</button>
+                <button class="tab-btn" data-tab="urlaub">Urlaub</button>
                 <button class="tab-btn" data-tab="anwesenheit">Anwesenheit</button>
                 <button class="tab-btn" data-tab="standorte" hidden>Standorte</button>
               </div>
@@ -957,15 +958,15 @@
               <div class="tab-content" id="tab-anwesenheit"></div>
               <div class="tab-content" id="tab-urlaub">
                 <div class="emp-urlaub-kpi" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap;"></div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                  <input type="date" class="form-input emp-urlaub-from" style="flex:1;font-size:13px;" />
-                  <input type="date" class="form-input emp-urlaub-to" style="flex:1;font-size:13px;" />
-                  <select class="form-select emp-urlaub-type" style="flex:1;font-size:13px;">
+                <div class="emp-urlaub-formular">
+                  <label>Von <input type="date" class="form-input emp-urlaub-from" /></label>
+                  <label>Bis <input type="date" class="form-input emp-urlaub-to" /></label>
+                  <label>Art <select class="form-select emp-urlaub-type">
                     <option value="urlaub">Urlaub</option>
                     <option value="krank">Krank</option>
                     <option value="frei">Frei</option>
                     <option value="elternzeit">Elternzeit</option>
-                  </select>
+                  </select></label>
                 </div>
                 <button class="btn-primary" id="empUrlaubSaveBtn" type="button" style="width:100%;padding:8px;">Eintragen</button>
                 <div class="emp-urlaub-list" style="margin-top:12px;"></div>
@@ -5827,7 +5828,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261226ks1"></script>
+  <script type="module" src="dashboard.js?v=20261226tm1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

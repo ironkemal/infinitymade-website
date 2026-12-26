@@ -95,7 +95,7 @@ try {
     assert.equal(await page.locator(profil).last().textContent(), 'Abmelden');
     await page.keyboard.press('Escape'); await page.waitForTimeout(400); assert.equal(await page.locator('.px-profil').evaluate(el => document.activeElement === el), true, 'profile Escape focus');
     const mobil = await page.locator('.px-mobil-leiste').isVisible(), menue = mobil ? '#pxMobilMenue' : '#hamburger';
-    if (mobil) { await page.locator('.px-mobil-plus').click(); assert.ok(await page.locator('.px-blatt-zeile').count() > 0, 'new sheet empty'); }
+    if (mobil) { await page.locator('.px-mobil-plus').click(); assert.ok(await page.locator('.px-blatt .px-blatt-zeile').count() > 0, 'new sheet empty'); }
     else { await page.locator('.px-neu').click(); assert.ok(await page.locator('#pxNeuMenue [role=menuitem]').count() > 0, 'new menu empty'); }
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     if (width >= 900) {

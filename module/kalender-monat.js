@@ -26,7 +26,7 @@ import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261214e1';
-import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226ks1';
+import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226tm1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anzeigeName } from './kalender-block.js?v=20261214c1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';

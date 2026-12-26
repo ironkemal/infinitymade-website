@@ -11,8 +11,9 @@ import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261225sa4';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
-import { montiereMobil } from './mobil-shell.js?v=20261226rx1';
-import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226ks1';
+import { montiereMobil } from './mobil-shell.js?v=20261226tm1';
+import { montiereTeamMobil } from './team-mobil.js?v=20261226tm1';
+import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226tm1';
 import { wacheNeueVersion } from './neue-version.js?v=20261225mo1';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
@@ -81,7 +82,9 @@ export function montiereShellansicht(k) {
   const suche = montierePatientensuche(k.suche, aktiv);
   // Telefon und Tablet hochkant: Leiste unten, eigener Kalenderkopf (Kemal 25.12.2026).
   const kalenderMobil = k.kalender ? montiereKalenderMobil(k.kalender, { uid, rolle }) : null;
-  const mobil = montiereMobil({ aktiv, name: () => k.name?.() || '', verlassenErlaubt: k.verlassenErlaubt, nachWechsel: () => kalenderMobil?.aktualisieren() });
+  let team = /** @type {ReturnType<typeof montiereTeamMobil>} */ (null);   // montiereMobil ruft nachWechsel schon beim Einhängen
+  const mobil = montiereMobil({ aktiv, name: () => k.name?.() || '', verlassenErlaubt: k.verlassenErlaubt, nachWechsel: () => { kalenderMobil?.aktualisieren(); team?.aktualisieren(); } });
+  team = montiereTeamMobil({ verlassenErlaubt: k.verlassenErlaubt, kalenderVon: kalenderMobil ? (id) => { kalenderMobil.zeigePerson(id); /** @type {HTMLElement | null} */ (document.querySelector('.px-mobil-leiste [data-ziel="calendar"]'))?.click(); } : undefined });
   wacheNeueVersion({ gesperrt: () => gesperrt || !!document.querySelector('#kioskOverlay:not([hidden])')?.getClientRects().length, verlassenErlaubt: k.verlassenErlaubt });
   // Einstellungen nutzt module/einstellungen-nav.js (design/praxis-seiten.css) — keine doppelte px-abschnitte-Leiste.
   const abschnitte = [];

@@ -12,8 +12,8 @@
  * Fehlt jemandem ein Bereich, steht er nicht in #sidebarNav und damit auch nicht unten; ein anderer rückt nach.
  */
 import { liesMobilArt, mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { oeffneBlatt, schliesseBlatt } from './mobil-blatt.js?v=20261225mo1';
-import { verdrahteMobilZurueck } from './mobil-zurueck.js?v=20261225mo1';
+import { oeffneBlatt, schliesseBlatt } from './mobil-blatt.js?v=20261226tm1';
+import { verdrahteMobilZurueck } from './mobil-zurueck.js?v=20261226tm1';
 import { neuAktionen } from './kopf-neu.js?v=20261226rx1';
 import { panelName } from './zurueck-navigation.js?v=20261225sa2';
 
@@ -62,6 +62,15 @@ const standortName = () => (frei($('bizSwitcher')) ? $('bizSwitcherCurrent') : $
 
 /** @type {{ aktualisieren: () => void } | null} */
 let instanz = null;
+/** Titel einer Unterseite (z. B. eine Person im Team): gilt nur, solange dieser Bereich offen ist. */
+let unterseite = { panel: '', titel: '', unter: '' };
+/** @param {string} panel @param {string} titel leer = wieder der Name des Bereichs @param {string} [unter] zweite Zeile statt des Standorts */
+export function setzeSeitentitel(panel, titel, unter = '') {
+  if (!titel && unterseite.panel !== panel) return;
+  if (unterseite.titel === titel && unterseite.unter === unter && unterseite.panel === (titel ? panel : '')) return;
+  unterseite = { panel: titel ? panel : '', titel, unter };
+  instanz?.aktualisieren();
+}
 
 /**
  * Einmal nach der Shell einhängen (module/shell-ansicht.js).
@@ -208,10 +217,12 @@ export function montiereMobil(k) {
     if (zahl && zahl.textContent !== text) zahl.textContent = text;
     if (zahl) zahl.hidden = !text;
     $('pxMobilMenue')?.setAttribute('aria-label', text ? `Menü, ${text} offene Anfragen` : 'Menü');
-    const name = offen ? 'Menü' : TITEL[panel] || navEintrag(panel)?.querySelector('span:not(.icon):not(.nav-badge)')?.textContent?.trim() || panelName(panel);
+    const eigen = !offen && unterseite.panel === panel ? unterseite : null;
+    const name = offen ? 'Menü' : eigen?.titel || TITEL[panel] || navEintrag(panel)?.querySelector('span:not(.icon):not(.nav-badge)')?.textContent?.trim() || panelName(panel);
     if (seite.textContent !== name) seite.textContent = name;
-    if (ort.textContent !== standortName()) ort.textContent = standortName();
-    titel.toggleAttribute('data-wahl', standorte().length > 1);
+    const zweite = eigen?.unter || standortName();
+    if (ort.textContent !== zweite) ort.textContent = zweite;
+    titel.toggleAttribute('data-wahl', !eigen?.unter && standorte().length > 1);
     const reiter = /** @type {HTMLElement | null} */ (document.querySelector('.ar-reiter[aria-current]')), reihe = reiter?.parentElement;
     if (reiter && reihe) reihe.scrollLeft = reiter.offsetLeft - (reihe.clientWidth - reiter.offsetWidth) / 2;   // aktiven Abrechnungs-Reiter ins Bild
     html.toggleAttribute('data-px-reiterseite', !!eigener || offen);   // oberste Ebene: Zurück-Pfeil nur bei offenem Detail

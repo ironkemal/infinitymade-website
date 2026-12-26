@@ -37,7 +37,7 @@ const TEILE = [
       assert.deepEqual(await p.locator('.px-mobil-reiter').evaluateAll((l) => l.map((b) => b.dataset.ziel)), ['overview', 'calendar', 'plus', 'kunden', 'menue']);
       assert.deepEqual(await masse(p), GUT, name);
       await p.locator('[data-ziel=plus]').click();
-      assert.equal(await p.locator('.px-blatt-zeile').count(), o.rolle ? 3 : 4, `${name}: Einträge unter +`);
+      assert.equal(await p.locator('.px-blatt .px-blatt-zeile').count(), o.rolle ? 3 : 4, `${name}: Einträge unter +`);
       await p.waitForFunction(() => history.state?.pxWache); await p.goBack(); await p.waitForSelector('.px-blatt', { state: 'detached' }); await ruhe(p, 300);
       assert.equal(await p.evaluate(() => !!history.state?.pxWache), false, `${name}: kein leerer Zurück-Schritt übrig`);
       assert.equal(await aktiv(p), 'panel-overview', `${name}: Gerät-Zurück schließt nur das Blatt`);
@@ -70,11 +70,11 @@ const TEILE = [
     assert.equal(await tag(p), '2026-10-20');
     await wisch(p, '.px-kal-streifen', -150); await ruhe(p, 300);
     assert.equal(await tag(p), '2026-10-27', 'Wischen über den Streifen: nächste Woche');
-    await p.locator('.px-kal-person').click(); await p.locator('.px-blatt-zeile').nth(1).click(); await ruhe(p, 400);
+    await p.locator('.px-kal-person').click(); await p.locator('.px-blatt .px-blatt-zeile').nth(1).click(); await ruhe(p, 400);
     await wisch(p, '#dayViewGrid', 150); await ruhe(p, 300);
     assert.equal(await tag(p), '2026-10-26', 'Wischen über den Tag: Vortag');
     for (const [wort, ansicht] of [['Woche', 'week'], ['Monat', 'month'], ['Tag', 'day']]) {
-      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt-zeile', { hasText: wort }).first().click(); await ruhe(p, 400);
+      await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt .px-blatt-zeile', { hasText: wort }).first().click(); await ruhe(p, 400);
       assert.equal(await p.locator('#panel-calendar').getAttribute('data-px-ansicht'), ansicht);
       assert.deepEqual(await masse(p), GUT, ansicht);
     }
@@ -92,7 +92,7 @@ const TEILE = [
     const n = await oeffne({ fixtureAnpassen: zwei }), p = n.page;
     assert.ok(await p.locator('.px-mobil-titel[data-wahl]').count(), 'mehrere Standorte: Titel ist Auswahl');
     await p.locator('.px-mobil-titel').click();
-    assert.ok(await p.locator('.px-blatt-zeile', { hasText: 'Zweigstelle Nord' }).isVisible());
+    assert.ok(await p.locator('.px-blatt .px-blatt-zeile', { hasText: 'Zweigstelle Nord' }).isVisible());
     await p.keyboard.press('Escape'); await p.waitForSelector('.px-blatt', { state: 'detached' });
     await p.locator('[data-ziel=kunden]').click(); await ruhe(p, 400);
     assert.equal(await p.locator('#pxGlobalBackBtn').isVisible(), false, 'Hauptseite ohne Pfeil');

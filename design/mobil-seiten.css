@@ -1,0 +1,116 @@
+/* mobil-seiten.css — einzelne Seiten für Telefon und hochkant gehaltenes Tablet (Kemal 26.12.2026).
+   Rahmen, Kalender und Blätter stehen in design/mobil.css. Hier: Seiten, die am Handy anders aufgebaut sind,
+   nicht nur schmaler. Gilt nur unter [data-px-mobil]; der Rechner bleibt unberührt. */
+
+/* ── 1 Team (module/team-mobil.js) ────────────────────────────────────────── */
+@media screen {
+  [data-design="neu"]:not([data-px-mobil]) :is(.tm-leute, .tm-person) { display: none; }
+
+  /* Karten, Einladungstext und Reiter bleiben im DOM: von dort kommen Daten, Rechte und Handlungen. */
+  [data-design="neu"][data-px-mobil] #panel-team > :is(.panel-header, .invite-card),
+  [data-design="neu"][data-px-mobil] #panel-team :is(#employeeList, .emp-detail-header, .emp-detail > .tab-bar) { display: none !important; } /* gegen Inline-Anzeige der Einladungskarte */
+  [data-design="neu"][data-px-mobil] #panel-team > .anw-selbst:has(~ #teamDetailView:not([hidden])) { display: none; }
+  [data-design="neu"][data-px-mobil]:not([data-tm-seite]) #teamDetailView > .emp-detail { display: none; }
+  [data-design="neu"][data-px-mobil][data-tm-seite] #teamDetailView > .tm-person { display: none; }
+
+  [data-design="neu"][data-px-mobil] #panel-team .anw-selbst { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-block: 0 16px; padding: 16px; border: 0; border-radius: var(--radius); }
+  [data-design="neu"][data-px-mobil] #panel-team .anw-selbst .anw-titel { flex: 1 1 100%; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+  [data-design="neu"][data-px-mobil] #panel-team .anw-selbst .anw-knopf { margin-left: auto; min-height: 44px; padding: 0 20px !important; font-size: 15px !important; } /* gegen .btn-sm !important */
+  [data-design="neu"][data-px-mobil] #panel-team .anw-selbst .anw-link { display: none; } /* dieselbe Handlung wie der Knopf daneben */
+
+  /* Eine Gruppe Zeilen auf einer Fläche: dieselbe Sprache wie das Menü. */
+  [data-design="neu"][data-px-mobil] :is(.tm-leute, .tm-gruppe) { overflow: hidden; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] :is(.tm-leute, .tm-gruppe) > .px-blatt-zeile { min-height: 60px; padding: 8px 14px; border-radius: 0; }
+  [data-design="neu"][data-px-mobil] :is(.tm-leute, .tm-gruppe) > .px-blatt-zeile + .px-blatt-zeile { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] .tm-leute > .px-blatt-zeile { min-height: 68px; }
+  [data-design="neu"][data-px-mobil] .tm-leute .px-blatt-symbol { width: 44px; height: 44px; border-radius: 50%; }
+
+  [data-design="neu"][data-px-mobil] .tm-bild { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--nav-active); color: var(--text-main); font-size: 17px; font-weight: 600; }
+  [data-design="neu"][data-px-mobil] .tm-bild img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  [data-design="neu"][data-px-mobil] .tm-bild[data-da]::after { content: ''; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border: 2px solid var(--bg-card-solid); border-radius: 50%; background: var(--success, #16A34A); }
+
+  [data-design="neu"][data-px-mobil] .tm-person { display: flex; flex-direction: column; gap: 8px; }
+  [data-design="neu"][data-px-mobil] .tm-kopf { display: flex; flex-direction: column; align-items: center; padding: 8px 0 4px; text-align: center; }
+  [data-design="neu"][data-px-mobil] .tm-kopf .tm-bild { width: 84px; height: 84px; margin-bottom: 12px; font-size: 32px; background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] .tm-kopf h3 { max-width: 100%; margin: 0; overflow-wrap: anywhere; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  [data-design="neu"][data-px-mobil] .tm-kopf p { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: var(--text-muted); }
+
+  [data-design="neu"][data-px-mobil] .tm-stand { display: flex; align-items: center; gap: 10px; min-height: 60px; margin-top: 8px; padding: 8px 8px 8px 16px; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] .tm-zeit { flex: 1; min-width: 0; font-size: 14px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .tm-stand > button { min-height: 44px; padding: 0 18px; font-size: 15px; }
+
+  [data-design="neu"][data-px-mobil] .tm-schnell { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  [data-design="neu"][data-px-mobil] .tm-schnell button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; margin: 0; padding: 8px 4px; border: 0; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); color: var(--text-main); font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; }
+  [data-design="neu"][data-px-mobil] .tm-schnell button:active { background: var(--bg-hover); }
+  [data-design="neu"][data-px-mobil] .tm-schnell svg { width: 23px; height: 23px; }
+  [data-design="neu"][data-px-mobil] .tm-gruppentitel { margin: 12px 4px 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .tm-gruppentitel + .tm-gruppe { margin-top: 0; }
+  [data-design="neu"][data-px-mobil] .tm-person > .tm-gruppe:last-child { margin-top: 12px; }
+  [data-design="neu"][data-px-mobil="tablet"] #panel-team > * { max-width: 640px; margin-inline: auto; }
+
+  /* Eine Sache je Seite: ohne Karte in der Karte. */
+  [data-design="neu"][data-px-mobil] #panel-team .emp-detail { padding: 0; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-team .emp-detail { max-width: none; }
+  [data-design="neu"][data-px-mobil] #panel-team .tab-content { padding: 0; }
+  [data-design="neu"][data-px-mobil] #panel-team .tab-content > .btn-primary { position: sticky; bottom: 12px; z-index: 2; width: 100%; min-height: 50px; margin-top: 16px; justify-content: center; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] #panel-team .emp-srv-list,
+  [data-design="neu"][data-px-mobil] #panel-team .emp-srv-toolbar { width: 100%; max-width: none; box-sizing: border-box; }
+  [data-design="neu"][data-px-mobil] #panel-team :is(.emp-srv-list, #empCertificatesGrid) { display: block !important; overflow: hidden; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); } /* gegen Inline-flex der Zertifikate */
+  [data-design="neu"][data-px-mobil] #panel-team :is(.emp-srv-row, #empCertificatesGrid .perm-item) { display: flex; align-items: center; gap: 14px !important; width: 100%; min-height: 54px; margin: 0; padding: 8px 16px; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; font-size: 16px; line-height: 21px; }
+  [data-design="neu"][data-px-mobil] #panel-team :is(.emp-srv-row + .emp-srv-row, #empCertificatesGrid .perm-item + .perm-item) { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] #panel-team :is(.emp-srv-row, #empCertificatesGrid .perm-item) input { flex: none; order: 2; width: 22px; height: 22px; margin: 0 0 0 auto; }
+  [data-design="neu"][data-px-mobil] #panel-team .emp-srv-row-title { font-size: 16px; }
+  [data-design="neu"][data-px-mobil] #panel-team .emp-srv-toolbar { border: 0; padding: 0 0 10px; background: transparent; }
+  [data-design="neu"][data-px-mobil] #panel-team #anwTeamBericht { max-width: none; margin-top: 16px; padding: 0 16px !important; border: 0; }
+  [data-design="neu"][data-px-mobil] #panel-team #anwTeamBericht > summary { display: flex; align-items: center; min-height: 56px; font-size: 16px; font-weight: 500; }
+
+  /* Zeitraum: zwei Felder nebeneinander, der Knopf darunter. */
+  [data-design="neu"][data-px-mobil] .anw-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  [data-design="neu"][data-px-mobil] .anw-filter label:not(.anw-alle) { display: grid; gap: 4px; font-size: 14px; }
+  [data-design="neu"][data-px-mobil] .anw-filter .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
+  [data-design="neu"][data-px-mobil] .anw-filter > button { grid-column: 1 / -1; min-height: 46px; justify-content: center; font-size: 15px !important; } /* gegen .btn-sm !important */
+  /* Tage als Einträge statt als breite Tabelle. */
+  [data-design="neu"][data-px-mobil] .anw-tabelle { overflow: hidden; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] .anw-tabelle :is(table, tbody) { display: block; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle thead { display: none; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle tr { display: grid; grid-template-columns: auto auto 1fr auto; align-items: baseline; gap: 2px 0; padding: 12px 16px; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle tr + tr { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] .anw-tabelle td { padding: 0; border: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-name { grid-column: 1 / -1; font-size: 16px; font-weight: 600; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-datum { grid-area: auto / 1 / auto / 4; font-size: 16px; line-height: 22px; font-weight: 500; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-dauer { order: -1; grid-column: 4; font-size: 16px; font-weight: 500; color: var(--text-main); font-variant-numeric: tabular-nums; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle :is(.anw-t-name, .anw-t-datum) { order: -2; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-bis::before { content: '\2009–\2009'; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-pause::before { content: ' · Pause '; white-space: pre; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-stand { text-align: right; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-akt { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] .anw-tabelle .anw-t-akt button { min-height: 44px; margin-left: -12px; border: 0; background: transparent; font-size: 14px; }
+}
+
+/* ── 2 Wochenzeiten: Person im Team und Seite „Verfügbarkeit“ ─────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] .hours-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; border-bottom: 0; }
+  [data-design="neu"][data-px-mobil] .hours-row:not(:first-child) { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] .hours-row > div:empty { display: none; }
+  [data-design="neu"][data-px-mobil] .hours-day { flex: 0 0 88px; min-width: 0; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] .hours-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1; gap: 8px; width: auto; }
+  [data-design="neu"][data-px-mobil] .hours-times input[type="time"] { width: 100%; min-width: 0; min-height: 46px; padding: 0 6px; box-sizing: border-box; font-size: 16px; text-align: center; }
+  [data-design="neu"][data-px-mobil] .hours-times input[type="time"]::-webkit-calendar-picker-indicator { display: none; } /* Platz für die Uhrzeit; Antippen öffnet am Handy ohnehin die Auswahl */
+  [data-design="neu"][data-px-mobil] .hours-row.inactive .hours-times { visibility: hidden; }
+  [data-design="neu"][data-px-mobil] .hours-row.inactive + .hours-breaks-wrap { display: none; }
+  [data-design="neu"][data-px-mobil] .hours-breaks-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-height: 0; margin: -6px 0 0 !important; padding: 0 12px 4px !important; border: 0; } /* gegen Inline-Einzug aus loadEmpHours */
+  [data-design="neu"][data-px-mobil] .hours-breaks-wrap .btn-ghost-sm { min-height: 44px; border: 0; background: transparent; color: var(--text-muted); font-size: 14px !important; }
+}
+
+/* Abwesenheit eintragen (Reiter „Urlaub“), auf jedem Gerät beschriftet. */
+@media screen {
+  .emp-urlaub-formular { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .emp-urlaub-formular[hidden] { display: none; }
+  .emp-urlaub-formular label { display: grid; flex: 1 1 140px; gap: 4px; font-size: 13px; color: var(--text-muted); }
+  .emp-urlaub-formular :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+  [data-design="neu"][data-px-mobil] .emp-urlaub-formular { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin-top: 4px; }
+  [data-design="neu"][data-px-mobil] .emp-urlaub-formular[hidden] { display: none; }
+  [data-design="neu"][data-px-mobil] .emp-urlaub-formular label { font-size: 14px; }
+  [data-design="neu"][data-px-mobil] .emp-urlaub-formular label:last-child { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] #tab-urlaub > .emp-anstellung { width: 100%; min-height: 46px; margin-bottom: 12px; font-size: 15px !important; }
+}

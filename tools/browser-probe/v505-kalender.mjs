@@ -18,7 +18,7 @@ async function lauf(design, breite) {
     // 1 Ansichten
     r[1] = {};
     for (const v of ['week', 'month', 'day']) {
-      if (await page.locator('.px-kal-ansicht').isVisible()) { await page.click('.px-kal-ansicht'); await page.locator('.px-blatt-zeile', { hasText: { week: 'Woche', month: 'Monat', day: 'Tag' }[v] }).first().click(); }   // Handy-Ansicht
+      if (await page.locator('.px-kal-ansicht').isVisible()) { await page.click('.px-kal-ansicht'); await page.locator('.px-blatt .px-blatt-zeile', { hasText: { week: 'Woche', month: 'Monat', day: 'Tag' }[v] }).first().click(); }   // Handy-Ansicht
       else await page.click(`.cal-view-btn[data-view="${v}"]`); await ruhe(page, 500);
       const s = {}; for (const [k, sel] of Object.entries(ANSICHT)) s[k] = await sicht(page, sel);
       r[1][v] = Object.entries(s).filter(([, x]) => x).map(([k]) => k).join(',');
@@ -82,7 +82,7 @@ async function freiSlot(page, ab) {
 async function ueber(page) { return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0); }
 async function anlegen(page) {
   await schliesseAlles(page);
-  if (await page.locator('.px-mobil-plus').isVisible()) { await page.click('.px-mobil-plus'); await page.locator('.px-blatt-zeile', { hasText: 'Termin' }).first().click(); }
+  if (await page.locator('.px-mobil-plus').isVisible()) { await page.click('.px-mobil-plus'); await page.locator('.px-blatt .px-blatt-zeile', { hasText: 'Termin' }).first().click(); }
   else await page.click('#calAddBookingBtn'); await ruhe(page, 500);
   const o = { knopf: await sicht(page, '#bookingModal') };
   await page.evaluate(() => { const m = document.getElementById('bookingModal'); if (m) m.hidden = true; }); await ruhe(page, 200);

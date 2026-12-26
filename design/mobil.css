@@ -232,6 +232,9 @@
   [data-design="neu"] .px-blatt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   [data-design="neu"] .px-blatt-text small { display: block; font-size: 13px; line-height: 18px; color: var(--text-muted); }
   [data-design="neu"] .px-blatt-zeile[aria-pressed="true"] { font-weight: 600; }
+  [data-design="neu"] .px-blatt-wert { flex: none; max-width: 45%; overflow: hidden; font-size: 15px; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+  [data-design="neu"] .px-blatt-weiter { display: grid; flex: none; margin-right: -4px; color: var(--text-muted); }
+  [data-design="neu"] .px-blatt-weiter svg { width: 20px; height: 20px; }
   [data-design="neu"] .px-blatt-haken { display: grid; flex: none; color: var(--text-main); }
   [data-design="neu"] .px-blatt-haken svg { width: 22px; height: 22px; }
   [data-design="neu"] .px-blatt-zeile--gefahr { color: var(--danger); }
