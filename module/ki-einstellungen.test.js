@@ -133,14 +133,20 @@ test('ki-einstellungen: Aufgaben-Schalter (Häkchen = erlaubt), escaped, nur fü
   assert.ok(!ma.container.innerHTML.includes('id="kiAufgaben"'));
 });
 
-test('ki-einstellungen: Verbindungstest nur für Inhaber im Modus direkt; eigener Zugang benannt', async () => {
+test('ki-einstellungen: Verbindungstest nur für Inhaber, bei eigenem und bei Praxura-Zugang, nicht bei KI aus', async () => {
   const a = createContainerFixture();
   await mountKiEinstellungen(a.container, { isOwner: () => true, getSessionToken: async () => 't', apiBase: '/api/ai', fetchImpl: async () => ({ ok: true, json: async () => ({ success: true, active: true, mode: 'direkt', anbieter: { name: 'Eigener Azure-Zugang (Admin-Konfiguration)', region: 'germanywestcentral', euRegion: true, eigener: true } }) }) });
   assert.ok(a.container.innerHTML.includes('id="kiVerbindungstestBtn"'));
   assert.ok(a.container.innerHTML.includes('Eigener Zugang, eingerichtet vom Administrator.'));
   const b = createContainerFixture();
   await mountKiEinstellungen(b.container, { isOwner: () => true, getSessionToken: async () => 't', apiBase: '/api/ai', fetchImpl: async () => ({ ok: true, json: async () => ({ success: true, active: false, mode: 'jeton' }) }) });
-  assert.ok(!b.container.innerHTML.includes('kiVerbindungstestBtn'));
+  assert.ok(b.container.innerHTML.includes('id="kiVerbindungstestBtn"'));
+  assert.ok(b.container.innerHTML.includes('Zugang über Praxura.'));
+  for (const [mode, inhaber] of [['aus', true], ['jeton', false]]) {
+    const c = createContainerFixture();
+    await mountKiEinstellungen(c.container, { isOwner: () => inhaber, getSessionToken: async () => 't', apiBase: '/api/ai', fetchImpl: async () => ({ ok: true, json: async () => ({ success: true, ok: true, active: false, mode }) }) });
+    assert.ok(!c.container.innerHTML.includes('id="kiVerbindungstestBtn"'), `${mode} ${inhaber}`);
+  }
 });
 
 test('ki-client: Verbindungstest liefert nur ok/Code, Texte verständlich', async () => {

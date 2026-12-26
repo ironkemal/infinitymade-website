@@ -3,6 +3,7 @@
 //
 //   node admin.js kod-neu                  neuer Einrichtungscode (14 Tage, einmalig)
 //   node admin.js kod-rebind <name>        Wiederverbindungs-Code für bestehende Box (72 h): Backup-Rückkehr / neue Hardware
+//   node admin.js entsperren <name> ENTSPERREN-<name>   Code (72 h) für eine gesperrte Box; neuer Schlüssel nötig, KI danach aus
 //   node admin.js iptal <name>             Kimlik sperren (Ad/Y3/KI zugleich) + acme-dns-Zugang (CNAME) schließen; A-Eintrag BLEIBT
 //   node admin.js adresse-loeschen <name>  A-/CAA-Eintrag entfernen (nur nach iptal); Name bleibt auf dem Grabstein
 //   node admin.js liste [--tage=14] [--nur-auffaellig]
@@ -35,6 +36,7 @@ import { erstelleCloudflare } from './cloudflare.js';
 import { monatsSchluessel } from './ki-jeton.js';
 import { abgleichen, berichtTokens, utcTag, STANDARD_TOLERANZ } from './ki-abgleich.js';
 import { lizenzEingabePruefen, lizenzSicht, tagesEndeBerlin, schluesselErzeugen } from './lizenz.js';
+import { entsperrCodeErzeugen, ENTSPERR_FEHLER } from './entsperren.js';
 
 const TAG = 86400;
 const STANDARD_STILL_TAGE = 14;
@@ -91,10 +93,17 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
     }
     case 'kod-rebind': {
       if (!name || !db.boxNachName(name)) throw new Error('Unbekannte Box: ' + name);
+      if (db.boxNachName(name).status !== 'aktiv') throw new Error('Box ist gesperrt — dafür gibt es "entsperren"');
       const code = generateSetupCode(10, FORMAT_KUTU);
       db.codeAnlegen({ codeHash: hashCode(code, FORMAT_KUTU), art: 'rebind', boxName: name, gueltigBis: t + 3 * TAG, jetzt: t });
       db.adminLog(akteur, 'kod-rebind', name, { gueltig_stunden: 72 }, t);
       return { code: formatSetupCode(code, FORMAT_KUTU), text: `Wiederverbindungs-Code für ${name} (einmalig, 72 h): ${formatSetupCode(code, FORMAT_KUTU)}\nMit der Registrierung wird der alte Schlüssel ungültig.` };
+    }
+    case 'entsperren': {
+      if (arg3 !== `ENTSPERREN-${name}`) throw new Error(`Zur Bestätigung: entsperren ${name || '<name>'} ENTSPERREN-${name || '<name>'}`);
+      const r = entsperrCodeErzeugen({ db, name, jetzt: t, akteur });
+      if (!r.ok) throw new Error(ENTSPERR_FEHLER[r.fehler]);
+      return { code: r.code, text: `Entsperr-Code für ${name} (einmalig, 72 h): ${r.code}\nDie Sperre endet erst, wenn sich die Box damit und mit neuem Schlüssel registriert. Die KI ist danach aus.` };
     }
     case 'iptal': {
       if (!name) throw new Error('Name fehlt');
@@ -146,13 +155,13 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
     }
     case 'ki-an': {
       if (!name || !db.boxNachName(name)) throw new Error('Unbekannte Box: ' + (name || ''));
-      db.boxKiSetzen(name, 'aktiv');
+      db.boxKiSetzen(name, 'aktiv', t);
       db.adminLog(akteur, 'ki-an', name, null, t);
       return { text: `KI aktiviert für ${name}.` };
     }
     case 'ki-aus': {
       if (!name || !db.boxNachName(name)) throw new Error('Unbekannte Box: ' + (name || ''));
-      db.boxKiSetzen(name, 'aus');
+      db.boxKiSetzen(name, 'aus', t);
       db.adminLog(akteur, 'ki-aus', name, null, t);
       return { text: `KI deaktiviert für ${name}.` };
     }
@@ -286,7 +295,7 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
       const vorher = lizenzSicht(box);
       let nr;
       db.tx(() => {
-        nr = db.boxLizenzSetzen(name, l);
+        nr = db.boxLizenzSetzen(name, l, t);
         db.adminLog(akteur, 'lizenz-setzen', name, { vorher, nachher: { ...l, lizenz_nr: nr } }, t);
       });
       const bis = new Date(l.gueltig_bis * 1000).toISOString().slice(0, 10);
@@ -313,7 +322,7 @@ export async function adminBefehl({ db, cloudflare, boxDomain, jetzt = Date.now,
       return { text: `Privater Lizenzschlüssel: ${name} (0600). Verschlüsselte Offline-Kopie anlegen!\nÖffentlicher Teil für lizenz-schluessel.js (an Melih):\n${k.eintrag}` };
     }
     default:
-      throw new Error('Befehl: kod-neu | kod-rebind <name> | iptal <name> | adresse-loeschen <name> | liste | ki-an <name> | ki-aus <name> | ki-limit <name> <n|standard> | ki-global an|aus | ki-stand [name] | ki-abgleich <JJJJ-MM-TT> <azure_tokens> [--abschalten] | lizenz-setzen <name> [--paket= --behandler= --standorte= --bis= --stand=] | lizenz-stand [name] | lizenz-schluessel-neu <pfad>');
+      throw new Error('Befehl: kod-neu | kod-rebind <name> | iptal <name> | entsperren <name> ENTSPERREN-<name> | adresse-loeschen <name> | liste | ki-an <name> | ki-aus <name> | ki-limit <name> <n|standard> | ki-global an|aus | ki-stand [name] | ki-abgleich <JJJJ-MM-TT> <azure_tokens> [--abschalten] | lizenz-setzen <name> [--paket= --behandler= --standorte= --bis= --stand=] | lizenz-stand [name] | lizenz-schluessel-neu <pfad>');
   }
 }
 

@@ -3,9 +3,9 @@
 // Schreiben: POST /api/cockpit/merkez/boxes/:name/lizenz (nur founder). Merkez prüft, signiert neu (lizenz_nr + 1);
 // die Box übernimmt die Lizenz beim nächsten Abruf. Gezählt werden Behandler:innen inkl. Inhaber:in, Empfang ist frei.
 // Die Grenze gehört allein nach Merkez (LIZENZ-VERTRAG.md §5) — hier wird nichts gespeichert.
-import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261225b';
-import { t, extendDict } from './i18n.js?v=20261225b';
-import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261225b';
+import { sb, $, esc, toast, openModal, myRole } from './app.js?v=20261226a';
+import { t, extendDict } from './i18n.js?v=20261226a';
+import { cockpitFetch, merkezStatus } from './cockpit-api.js?v=20261226a';
 
 /** Standardplätze je Box-Paket (Gleichlauf mit api-backend/lib/pakete.js, Test tools/ops-praxen-box.test.js). */
 export const BOX_PAKET_PLAETZE = Object.freeze({ solo: 1, praxis: 5, team: 10 });
@@ -17,8 +17,8 @@ const DE = {
   'pbx.sub': 'Hier gibst du frei, wie viele Behandler:innen (Inhaber:in eingeschlossen) und Standorte eine Box-Praxis anlegen darf. Empfangskonten sind frei.',
   'pbx.col.praxis': 'Praxis', 'pbx.col.box': 'Box', 'pbx.col.paket': 'Paket', 'pbx.col.plaetze': 'Behandler-Plätze',
   'pbx.col.standorte': 'Standorte', 'pbx.col.bis': 'Gültig bis', 'pbx.col.abruf': 'Von der Box abgerufen',
-  'pbx.none': 'keine Lizenz', 'pbx.never': 'noch nie', 'pbx.iptal': 'gekündigt', 'pbx.empty': 'Keine Box gefunden.',
-  'pbx.zeigeIptal': 'Gekündigte anzeigen ({n})', 'pbx.verbergeIptal': 'Gekündigte ausblenden',
+  'pbx.none': 'keine Lizenz', 'pbx.never': 'noch nie', 'pbx.iptal': 'gesperrt', 'pbx.empty': 'Keine Box gefunden.',
+  'pbx.zeigeIptal': 'Gesperrte anzeigen ({n})', 'pbx.verbergeIptal': 'Gesperrte ausblenden',
   'pbx.ohnePraxis': 'Praxisname fehlt bei {n} Box(en): unter Kunden → Kunde bearbeiten → „Box-Name“ den Box-Namen eintragen.',
   'pbx.err': 'Boxen konnten nicht geladen werden ({reason}).', 'pbx.notConfigured': 'Merkez-Verbindung ist auf dem Server nicht eingerichtet.',
   'pbx.edit': 'Plätze freigeben: {name}',
@@ -41,8 +41,8 @@ const EN = {
   'pbx.sub': 'Set how many practitioners (owner included) and locations a box practice may add. Reception accounts are free.',
   'pbx.col.praxis': 'Practice', 'pbx.col.box': 'Box', 'pbx.col.paket': 'Package', 'pbx.col.plaetze': 'Practitioner seats',
   'pbx.col.standorte': 'Locations', 'pbx.col.bis': 'Valid until', 'pbx.col.abruf': 'Fetched by box',
-  'pbx.none': 'no licence', 'pbx.never': 'never', 'pbx.iptal': 'cancelled', 'pbx.empty': 'No box found.',
-  'pbx.zeigeIptal': 'Show cancelled ({n})', 'pbx.verbergeIptal': 'Hide cancelled',
+  'pbx.none': 'no licence', 'pbx.never': 'never', 'pbx.iptal': 'blocked', 'pbx.empty': 'No box found.',
+  'pbx.zeigeIptal': 'Show blocked ({n})', 'pbx.verbergeIptal': 'Hide blocked',
   'pbx.ohnePraxis': 'Practice name missing for {n} box(es): enter the box name under Customers → edit customer → “Box name”.',
   'pbx.err': 'Boxes could not be loaded ({reason}).', 'pbx.notConfigured': 'Merkez bridge is not configured on the server.',
   'pbx.edit': 'Release seats: {name}',

@@ -144,5 +144,6 @@ export function lizenzSicht(box) {
     stand: box.lizenz_stand,
     lizenz_nr: box.lizenz_nr,
     abgerufen_am: box.lizenz_abgerufen_am ?? null,
+    geaendert_am: box.lizenz_geaendert_am ?? null,
   };
 }

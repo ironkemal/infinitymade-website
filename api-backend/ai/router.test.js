@@ -114,8 +114,24 @@ test('POST /_verbindungstest: nur Inhaber, nur direkt, synthetischer Ping, nur o
  const fehler = router({ pingTransport: async () => { const e = /** @type {any} */ (new Error('Antwort mit Geheimnis https://intern')); e.code = 'AI_HTTP_401'; throw e; } });
  const f = await request(fehler, { method: 'POST', path: '/_verbindungstest', body: {} });
  assert.deepEqual(f.body, { success: true, ok: false, code: 'AI_HTTP_401' });
- const jeton = router({ configProvider: () => ({ ...active, mode: 'jeton' }), pingTransport: ok });
- assert.deepEqual((await request(jeton, { method: 'POST', path: '/_verbindungstest', body: {} })).body, { success: true, ok: false, code: 'NUR_DIREKT' });
+ const aus = router({ configProvider: () => ({ ...active, mode: 'aus' }), pingTransport: ok });
+ assert.deepEqual((await request(aus, { method: 'POST', path: '/_verbindungstest', body: {} })).body, { success: true, ok: false, code: 'AI_MODE_AUS' });
+});
+
+test('POST /_verbindungstest im Praxura-Zugang: frisches Jeton, Absage von Merkez kommt als fester Code, dann kein Ping', async () => {
+ /** @type {any[]} */ const pings = []; /** @type {any[]} */ const abrufe = [];
+ const ping = async (/** @type {any} */ o) => { pings.push(o); return { content: 'OK' }; };
+ const cfg = () => ({ ...active, mode: 'jeton' });
+ const gut = { getToken: async (/** @type {any} */ o) => { abrufe.push(o); return { token: 't' }; } };
+ const r = router({ configProvider: cfg, pingTransport: ping, jetonClient: gut });
+ assert.equal((await request(r, { method: 'POST', path: '/_verbindungstest', body: {}, auth: employee })).status, 403);
+ assert.equal(abrufe.length, 0);
+ assert.deepEqual((await request(r, { method: 'POST', path: '/_verbindungstest', body: {} })).body, { success: true, ok: true });
+ assert.deepEqual(abrufe, [{ forceRefresh: true }]); assert.equal(pings[0].jetonClient, gut);
+ const zu = { getToken: async () => { throw Object.assign(new Error('intern'), { code: 'AI_NICHT_FREIGESCHALTET' }); } };
+ const f = await request(router({ configProvider: cfg, pingTransport: ping, jetonClient: zu }), { method: 'POST', path: '/_verbindungstest', body: {} });
+ assert.deepEqual(f.body, { success: true, ok: false, code: 'AI_NICHT_FREIGESCHALTET' });
+ assert.equal(pings.length, 1);
 });
 
 test('anbieterAnzeige: eigener Host = „Eigener Azure-Zugang (Admin-Konfiguration)“, Praxura-Host = Microsoft-Name', async () => {

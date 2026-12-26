@@ -1,12 +1,12 @@
 // Praxura Cockpit — Seite „Kontakte“: eine Liste für alle Personen und Praxen, rechts die Karte mit allem dazu.
 // Reiter der Karte (Daten, Vertrag, Einrichtung, Konto) zeichnet customers.js; hier liegen Liste, Kopf, Verlauf und Zusammenführen.
-import { sb, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261225b';
-import { t, extendDict, onLangChange } from './i18n.js?v=20261225b';
+import { sb, $, esc, toast, fail, fmtDate, openModal, showView, memberById } from './app.js?v=20261226a';
+import { t, extendDict, onLangChange } from './i18n.js?v=20261226a';
 import {
   ALL_STAGES, ACT_ICON, icon, relDay, relTime, followupState, todayIso, addDays, activityText, fachText,
   loadActivities, logActivity, updateCustomer, setStage, openLeadModal, openLogModal, openLostModal, onCrmChange, emitCrmChange,
-} from './crm.js?v=20261225b';
-import { bindeAnsicht, ladeKontakte, kontaktZeilen, reiterFuer, zeichneTab } from './customers.js?v=20261225b';
+} from './crm.js?v=20261226a';
+import { bindeAnsicht, ladeKontakte, kontaktZeilen, reiterFuer, zeichneTab } from './customers.js?v=20261226a';
 
 extendDict('de', {
   'kt.konto': 'Konto',
