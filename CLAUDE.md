@@ -17,7 +17,8 @@
   rakamı yazılmaz, fiyata dayalı hesap (birim ekonomi, başabaş) yapılmaz.
 
 ## Yığın
-- Frontend: vanilla HTML/CSS/JS (ES modules), Vercel. Ana uygulama `dashboard.html` + `dashboard.js`.
+- Frontend: vanilla HTML/CSS/JS (ES modules). praxura.de/www kendi sunucumuz kobi'de (`hosting/`);
+  app/admin/ops ve `api/` fonksiyonları şimdilik Vercel'de. Ana uygulama `dashboard.html` + `dashboard.js`.
 - Backend: Express, `api-backend/`, Hetzner VPS'te Docker. Container adı `calendar-api` yanıltıcı —
   bütün backend odur. `node start.mjs` (cluster) ile açılır; PM2 yok.
 - DB/Auth: Supabase `njvuclullotbksskpwgk`. Hasta tablosu **`leads`** (`patients` değil).
@@ -27,7 +28,7 @@
 - Stripe **LIVE** (gerçek ödeme). Mail: nodemailer + SMTP — Resend/Postmark kullanılmaz.
 
 ## Deploy
-- `git push` main → Vercel (frontend) + image build → Watchtower ~60 sn'de VPS'i yeniler.
+- `git push` main → Vercel (app/admin/ops) + image build'ler → VPS (Watchtower) ve kobi (praxura.de) ~60 sn'de yenilenir.
   Push = canlı; yarım iş push edilmez. Bozuk image da 60 sn'de canlıdadır.
 - Host'a dosya kopyalamak (WinSCP) işe yaramaz — kod image içinde.
 - SSH/VPS ayrıntısı `INFRASTRUCTURE.md`'de (gitignore'lu). Depo **public**: bu dosyaya SSH,
