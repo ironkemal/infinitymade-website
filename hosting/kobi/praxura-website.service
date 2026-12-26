@@ -6,5 +6,6 @@ Requires=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/praxura-website
+ExecStart=/bin/sh /opt/praxura-website/adressen.sh
 ExecStart=/usr/bin/docker compose pull -q
 ExecStart=/usr/bin/docker compose up -d --quiet-pull

@@ -11,7 +11,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     mem_limit: 256m
-    env_file: [.env]
+    env_file:
+      - path: .env
+        format: raw # Passwörter mit $ oder # unverändert lesen
     networks: [web]
     labels:
       - traefik.enable=true
