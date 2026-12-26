@@ -11,6 +11,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     mem_limit: 256m
+    logging:
+      driver: json-file
+      options: { max-size: '1m', max-file: '3' }
     env_file:
       - path: .env
         format: raw # Passwörter mit $ oder # unverändert lesen

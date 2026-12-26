@@ -190,7 +190,7 @@ async function handler(req, res) {
             );
             if (luOk && luData?.users?.[0]) {
               userId = luData.users[0].id;
-              console.log('[webhook] reusing existing user for email:', pending.email, userId);
+              console.log('[webhook] reusing existing user', userId);
             }
           }
           if (!userId) { console.error('[webhook] user creation failed and no existing user found', uData); break; }
@@ -206,7 +206,7 @@ async function handler(req, res) {
           }),
         });
         if (!emailOk) console.error('[webhook] confirmation email (resend) failed', emailStatus, emailData);
-        else console.log('[webhook] confirmation email sent via resend to', pending.email);
+        else console.log('[webhook] confirmation email sent for', userId);
 
         const od = pending.onboarding_data || {};
 

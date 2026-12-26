@@ -166,3 +166,5 @@ verordnung-data-map.html
 
 # Eigener Webserver (25.12.2026): Bauwerkzeug, kein Web-Asset
 hosting/
+# Alter Chatbot-Text, von keiner Seite geladen; enthielt überholte Aussagen (legal-de 26.12.2026)
+chatbot_prompt.txt

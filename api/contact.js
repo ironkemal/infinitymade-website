@@ -84,7 +84,7 @@ async function handler(req, res) {
     });
     return json(res, 200, { ok: true });
   } catch (e) {
-    console.error('[contact] sendMail failed', e);
+    console.error('[contact] sendMail failed', /** @type {any} */ (e)?.code); // Fehlerobjekt nennt den Empfänger
     return json(res, 500, { error: 'E-Mail konnte nicht gesendet werden.' });
   }
 }
