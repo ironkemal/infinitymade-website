@@ -100,7 +100,7 @@ export function offenePostenHtml(d, { filter = 'alle', alle = false, istInhaber 
       <div><strong style="font-size:20px;font-variant-numeric:tabular-nums;">${esc(fmtEur(s.gesamt.summe))}</strong>
         <span style="font-size:12px;color:var(--text-muted);">${s.gesamt.anzahl} Posten</span></div>
     </div>
-    <p class="form-hint" style="margin:4px 0 0;">Alles, was Patienten noch zahlen müssen. Unter „Mahnwesen“ steht nur, was schon gemahnt werden kann: Rechnungen und Ausfallrechnungen nach Ablauf der Zahlungsfrist und Zuzahlungen nach der Kassenabrechnung. Ältere Rechnungen ohne gespeicherte Frist stehen nur hier.</p>`;
+    <p class="form-hint op-erklaerung" style="margin:4px 0 0;">Alles, was Patienten noch zahlen müssen. Unter „Mahnwesen“ steht nur, was schon gemahnt werden kann: Rechnungen und Ausfallrechnungen nach Ablauf der Zahlungsfrist und Zuzahlungen nach der Kassenabrechnung. Ältere Rechnungen ohne gespeicherte Frist stehen nur hier.</p>`;
   if (!d.posten.length) return `${kopf}<p class="form-hint" style="margin:8px 0 0;">Nichts offen.</p>${hinweise}`;
 
   const chips = [

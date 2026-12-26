@@ -17,7 +17,7 @@
 import { normalizeIcd, normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 // @ts-ignore TS2307
-import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261225ab1';
+import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261226ss1';
 
 /**
  * @typedef {'gleich' | 'anders' | 'nachtrag' | 'ansehen' | 'unlesbar'} Stand

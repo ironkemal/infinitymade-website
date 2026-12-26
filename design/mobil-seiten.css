@@ -114,3 +114,234 @@
   [data-design="neu"][data-px-mobil] .emp-urlaub-formular label:last-child { grid-column: 1 / -1; }
   [data-design="neu"][data-px-mobil] #tab-urlaub > .emp-anstellung { width: 100%; min-height: 46px; margin-bottom: 12px; font-size: 15px !important; }
 }
+
+/* ── 3 Einstellungen: Liste, dann ein Bereich je Seite (module/einstellungen-mobil.js) ── */
+@media screen {
+  [data-design="neu"]:not([data-px-mobil]) :is(.em-liste, .em-griff, .em-hinweis) { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings :is(.einst-schublade-knopf, .einst-leer) { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings .einst-layout { display: block; max-width: none; }
+  [data-design="neu"][data-px-mobil]:not([data-em-seite]) #panel-settings .settings-sections { display: none; }
+  [data-design="neu"][data-px-mobil][data-em-seite] #panel-settings :is(.einst-nav, .em-liste) { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings .einst-suche { margin: 0; min-height: 48px; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] .em-liste { display: flex; flex-direction: column; gap: 8px; }
+  [data-design="neu"][data-px-mobil] .em-leer { margin: 32px 0; text-align: center; font-size: 15px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .em-liste .px-blatt-zeile { min-height: 56px; }
+  [data-design="neu"][data-px-mobil="tablet"] #panel-settings .einst-layout { max-width: 640px; margin-inline: auto; }
+
+  [data-design="neu"][data-px-mobil] .em-griff { display: contents; }
+  [data-design="neu"][data-px-mobil] .em-griff:not(.ga--auf) > .ga-zurueck { display: none; }
+  [data-design="neu"][data-px-mobil] .em-griff.ga--auf > .ga-zurueck { display: block; position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+  /* Titel und „gilt nur für Sie“ stehen schon im Kopf bzw. in der Liste. */
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-group > :is(.settings-group-label, .settings-group-hint) { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-group { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-group[data-einst-leer] { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-section { margin: 0; padding: 18px 16px; border: 0; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-section-title { margin: 0 0 14px; padding: 0; border: 0; font-size: 17px; line-height: 24px; }
+  [data-design="neu"][data-px-mobil] #panel-settings .settings-section-body { padding: 0; }
+
+  /* Nur Ansicht: lesbar wie ein Datenblatt, ohne Knöpfe, die hier nichts tun sollen. */
+  [data-design="neu"][data-px-mobil] .em-hinweis { display: none; }
+  [data-design="neu"][data-px-mobil][data-em-lesen] .em-hinweis { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 12px 12px 16px; border-radius: var(--radius); background: var(--bg-sunken); }
+  [data-design="neu"][data-px-mobil] .em-hinweis p { flex: 1; margin: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .em-hinweis button { flex: none; min-height: 44px; }
+  [data-em-lesen] #panel-settings .settings-section:not(.einst-verweis) .settings-section-body :is(input, select, textarea, .toggle-switch) { pointer-events: none; }
+  [data-em-lesen] #panel-settings .settings-section:not(.einst-verweis) .settings-section-body :is(.form-input, .form-select, .form-textarea) { border-color: transparent; background: var(--bg-sunken); }
+  [data-em-lesen] #panel-settings .settings-section:not(.einst-verweis) .settings-section-body :is(button, input[type="file"]) { display: none !important; } /* gegen Inline-Anzeige einzelner Knöpfe */
+}
+
+/* ── 4 Alle Seiten: Untertitel erklärt, was der Kopf schon sagt ─────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header .panel-sub { display: none; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header:not(:has(button, a, select, input)) { min-height: 0; margin: 0; padding: 0; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header:has(button, a, select, input) { display: flex; margin-bottom: 14px; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header > .panel-actions { flex: 1; width: 100%; }
+  [data-design="neu"][data-px-mobil] .main-area > .panel > .panel-header > div:not(.panel-actions):not(:has(button, a, select, input)) { position: absolute; }
+  [data-design="neu"][data-px-mobil="telefon"] .main-area > .panel > .panel-header > .panel-actions > .btn-primary:only-child { width: 100%; min-height: 48px; justify-content: center; font-size: 16px; }
+  /* Geteilte Seiten: eine Fläche bis unten statt weißem Block auf Grau. */
+  [data-design="neu"][data-px-mobil="telefon"] #mainArea:has(> .panel.active > .ga:not(#leistungenGeteilt)) { background: var(--bg-card-solid); }
+}
+
+/* ── 5 Geld: Rechnungen, offene Posten, Journal als Einträge statt Tabellen ── */
+@media screen {
+  [data-design="neu"][data-px-mobil] .op-erklaerung { display: none; }
+  [data-design="neu"][data-px-mobil] :is(#offenePosten, #invListWrap) { padding: 0 !important; border: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] #invListWrap > .inv-titel, [data-design="neu"][data-px-mobil] #offenePosten h3 { margin: 0; padding: 0; font-size: 17px !important; font-weight: 600; } /* gegen Inline 15px */
+  [data-design="neu"][data-px-mobil] #invListWrap > .inv-titel { margin: 24px 0 10px; }
+  [data-design="neu"][data-px-mobil] #offenePosten .hw-chips { flex-wrap: nowrap; margin-inline: -16px !important; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; } /* gegen Inline-Abstand */
+  [data-design="neu"][data-px-mobil] #offenePosten .hw-chips::-webkit-scrollbar { display: none; }
+  [data-design="neu"][data-px-mobil] #offenePosten .hw-chips > * { flex: none; }
+
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) { display: block; min-width: 0; overflow: hidden; border: 0; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] #offenePosten .table-wrap { overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > thead { display: none; }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > tbody { display: block; }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > tbody > tr:has(> td:nth-child(2)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px 12px; margin: 0; padding: 12px 14px 12px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > tbody > tr:has(> td:nth-child(2)) + tr:has(> td:nth-child(2)) { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > tbody > tr > td:not([colspan]) { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] :is(.op-tabelle, #invListWrap .data-table, #panel-belegliste .data-table) > tbody > tr > td::before { content: none; }
+
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(1) { grid-area: 1 / 1; font-size: 16px; font-weight: 500; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(4) { grid-area: 1 / 2; font-size: 16px; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(2) { grid-area: 2 / 1; }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(3) { grid-area: 3 / 1; }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(5) { grid-area: 2 / 2 / 4 / 3; align-self: end; }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td > div { display: inline; font-size: 13px !important; } /* gegen Inline 11px */
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:not(:nth-child(4)) > div::before { content: ' · '; }
+  [data-design="neu"][data-px-mobil] .op-tabelle > tbody > tr > td:nth-child(4) > div { display: block; }
+
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(2) { grid-area: 1 / 1; font-size: 16px !important; font-weight: 500; color: var(--text-main) !important; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(4) { grid-area: 1 / 2; font-size: 16px !important; font-weight: 600; color: var(--text-main) !important; text-align: right; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(1) { grid-area: 2 / 1; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(1) strong { font-weight: 400; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(5) { grid-area: 2 / 2; justify-self: end; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(3) { grid-area: 3 / 1; }
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(6):not([colspan]) { display: none !important; } /* gegen die Grundregel für Zellen oben */
+  [data-design="neu"][data-px-mobil] #invListBody > tr > td:nth-child(7) { display: flex !important; gap: 6px; grid-area: 3 / 2; justify-content: flex-end; }
+
+  [data-design="neu"][data-px-mobil] #panel-belegliste > .card:has(.data-table) { padding: 0; border: 0 !important; background: transparent !important; box-shadow: none; } /* gegen Inline-Rahmen */
+  [data-design="neu"][data-px-mobil] #panel-belegliste > .card:has(#blFilterFrom) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none; } /* gegen Inline-flex */
+  [data-design="neu"][data-px-mobil] #panel-belegliste > .card :is(input, select) { width: 100% !important; min-width: 0; min-height: 46px; box-sizing: border-box; }
+  [data-design="neu"][data-px-mobil] #panel-belegliste > .card .form-label { font-size: 13px !important; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-belegliste :is(#blExportCsvBtn, #blDatevExportBtn) { display: none; } /* Export für die Steuerberatung: am Computer */
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(3) { grid-area: 1 / 1; font-size: 16px; font-weight: 500; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(5) { grid-area: 1 / 2; font-size: 16px; font-weight: 600; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(2) { grid-area: 2 / 1; }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(4) { grid-area: 2 / 2; justify-self: end; }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(6) { grid-area: 3 / 1; overflow-wrap: anywhere; }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:nth-child(9) { grid-area: 3 / 2; justify-self: end; }
+  [data-design="neu"][data-px-mobil] #beleglisteBody > tr > td:is(:nth-child(1), :nth-child(7), :nth-child(8)):not([colspan]) { display: none !important; }
+
+  /* Übersicht: der ganze Schritt ist der Knopf. */
+  [data-design="neu"][data-px-mobil] .ar-kopf { display: none; }
+  [data-design="neu"][data-px-mobil] .ar-karten { gap: 16px; margin: 0; }
+  [data-design="neu"][data-px-mobil] .ar-unten { margin-top: 16px; }
+  [data-design="neu"][data-px-mobil] .ar-karte { padding: 16px 16px 4px; }
+  [data-design="neu"][data-px-mobil] .ar-karte h2 { margin: 0 0 4px; font-size: 17px; }
+  [data-design="neu"][data-px-mobil] .ar-schritte li { position: relative; flex-wrap: nowrap; padding: 12px 0; }
+  [data-design="neu"][data-px-mobil] .ar-schritte .ar-text { flex: 1; min-width: 0; }
+  [data-design="neu"][data-px-mobil] .ar-schritte .btn-ghost { display: grid; place-items: center; position: static; width: 20px; min-width: 20px; min-height: 20px; margin: 0; padding: 0; overflow: hidden; border: 0; background: transparent; color: transparent; font-size: 0 !important; } /* gegen .btn-sm !important */
+  [data-design="neu"][data-px-mobil] .ar-schritte .btn-ghost::before { content: ''; box-sizing: content-box; width: 7px; height: 7px; border: solid var(--text-muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  [data-design="neu"][data-px-mobil] .ar-schritte .btn-ghost::after { content: ''; position: absolute; inset: 0 -16px; }
+  [data-design="neu"][data-px-mobil] .ar-schritte li:active { background: var(--bg-hover); }
+
+  /* Kassenabrechnung: am Telefon nachsehen, erstellen am Computer. */
+  .ab-nur-computer { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-abrechnung .ab-nur-computer { display: block; margin: 0 0 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--bg-sunken); font-size: 15px; line-height: 21px; color: var(--text-main); }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-abrechnung :is(#abAuswahlHinweis, [data-ab-ansicht="neu"] > h2) { display: none; }
+}
+
+/* ── 6 Auswertungen: Zahlen auf einen Blick, zwei nebeneinander ─────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] #panel-statistik .panel-header select { width: 100% !important; min-height: 46px; } /* gegen Inline auto */
+  [data-design="neu"][data-px-mobil] #panel-statistik .stat-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; margin-bottom: 16px !important; } /* gegen Inline-Raster */
+  [data-design="neu"][data-px-mobil="tablet"] #panel-statistik .stat-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  [data-design="neu"][data-px-mobil] #panel-statistik .stat-kpis > .card { display: flex; flex-direction: column; min-width: 0; padding: 14px !important; border: 0 !important; text-align: left !important; }
+  [data-design="neu"][data-px-mobil] #panel-statistik .stat-kpis > .card > div:first-child { margin: 0 0 8px !important; font-size: 13px !important; line-height: 17px; }
+  [data-design="neu"][data-px-mobil] #panel-statistik .stat-kpis > .card > div:nth-child(2) { margin-top: auto; font-size: 24px !important; line-height: 30px; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
+  [data-design="neu"][data-px-mobil] #panel-statistik .stat-kpis > .card > div:nth-child(3) { min-height: 17px; font-size: 12px !important; line-height: 17px; }
+  [data-design="neu"][data-px-mobil] #panel-statistik > .card { padding: 16px !important; border: 0 !important; }
+  [data-design="neu"][data-px-mobil] #panel-statistik > .card > div:first-child { font-size: 16px !important; }
+  [data-design="neu"][data-px-mobil] #statBarChart > div > div:first-child { max-width: 44px; }
+  [data-design="neu"][data-px-mobil] #statBarLegend { flex-direction: column; gap: 6px !important; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable { display: block; min-width: 0 !important; } /* gegen Inline 640px */
+  [data-design="neu"][data-px-mobil] #statAerzteTable thead { display: none; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable tbody { display: block; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable tr:has(td:nth-child(2)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable td { padding: 0 !important; font-size: 14px; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable td:nth-child(1) { font-size: 16px; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable td:nth-child(2):not([colspan])::after { content: ' Patienten'; font-weight: 400; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] #statAerzteTable td:nth-child(4) { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] #statAerzteTable td:is(:nth-child(3), :nth-child(5), :nth-child(6)) { display: none; }
+}
+
+/* ── 7 Leistungen: nachschlagen am Telefon, Preise ändern am Computer ───────── */
+@media screen {
+  .px-srv-nur-computer { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-services .px-srv-header > div { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services :is(.px-srv-header, .px-srv-tabs, .px-srv-detail-acts) { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-nur-computer { display: block; margin: 16px 0 0; font-size: 14px; line-height: 20px; text-align: center; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] #panel-services .px-srv-root { padding: 14px 16px 24px; }
+  [data-design="neu"][data-px-mobil] #panel-services .px-srv-workspace { border: 0; border-radius: var(--radius); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-row[aria-current="true"] { background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-row-title { font-size: 16px; line-height: 21px; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-filters { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services .px-srv-filters > * { flex: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-services:has(.px-srv-mobile-detail) .px-srv-toolbar { display: none; }
+}
+
+/* ── 8 Verfügbarkeit: ein Tag, eine Zeile ───────────────────────────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] #panel-hours #hoursGeteilt { border: 0; border-radius: 0; box-shadow: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-tag { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 12px 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-name { min-width: 0; font-size: 16px; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-zeit { display: flex; grid-area: 1 / 2; align-items: center; gap: 6px; margin: 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-frei .wz-zeit { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-zeit input[type="time"] { width: 78px; flex: none; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 16px; text-align: center; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-zeit input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-zeit > span { font-size: 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-zeit > span::before { content: '–'; font-size: 16px; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours :is(.wz-pausen, .wz-form:not([hidden])) { grid-column: 1 / -1; margin: 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #panel-hours .wz-frei .wz-pausen { display: none; }
+}
+
+/* ── 9 Behandlungen, Fußbefund, Ärzte ───────────────────────────────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] #panel-podologie-billing .pod-vord-row { margin: 0 0 8px !important; padding: 14px 16px !important; border: 0 !important; border-radius: var(--radius) !important; background: var(--bg-card-solid) !important; box-shadow: var(--shadow-e1); } /* Inline-Maße aus podologie-abrechnung.js */
+  [data-design="neu"][data-px-mobil] #panel-podologie-billing .pod-vord-row > div:first-child > div:first-child > span:first-child { flex: 1 1 100%; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] #panel-podologie-billing .pod-vord-row > div:first-child > div:last-child { width: 100%; justify-content: space-between; }
+  [data-design="neu"][data-px-mobil] #panel-podologie-billing .pod-praxisweit { display: none; }
+  [data-design="neu"][data-px-mobil] #panel-fahrtenbuch .fb-zeitraum { padding-top: 12px; }
+  [data-design="neu"][data-px-mobil] #panel-podologie-billing :is(.card, div):has(> h4 ~ .pod-vord-row, > h4 ~ div > .pod-vord-row) { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none; } /* gegen Inline-Karte aus podologie-abrechnung.js */
+
+  [data-design="neu"][data-px-mobil] #panel-fussstatus input[type="checkbox"] { width: 22px; height: 22px; }
+
+  [data-design="neu"][data-px-mobil] #arztTabRegister > p.text-muted { display: none; }
+  [data-design="neu"][data-px-mobil] .arzt-register-wrap { padding: 0; border: 0; overflow: visible; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table { display: block; overflow: hidden; border-radius: var(--radius); background: var(--bg-card-solid); box-shadow: var(--shadow-e1); }
+  [data-design="neu"][data-px-mobil] .arzt-register-table thead { display: none; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table tbody { display: block; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 60px; margin: 0; padding: 10px 40px 10px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; position: relative; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile + .arzt-zeile { border-top: 1px solid var(--border-subtle, var(--border)); }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile::after { content: ''; position: absolute; right: 18px; top: calc(50% - 4px); width: 8px; height: 8px; border: solid var(--text-muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td { display: block; width: auto; height: auto; padding: 0; border: 0; font-size: 16px; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:is(:nth-child(3), :nth-child(4), .arzt-zeile-aktionen) { display: none; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:nth-child(5) { flex: 1 1 100%; font-size: 14px; color: var(--text-muted); }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td::before { content: none; }
+  [data-design="neu"][data-px-mobil] .arzt-register-table .arzt-zeile > td:is(:nth-child(2), :nth-child(5)):has(> .text-muted:only-child) { display: none; }
+}
+@media screen {
+  [data-design="neu"][data-px-mobil="telefon"] #panel-abrechnung :is(#abSammelLeiste, .ab-erstellen-btn, .ab-gruppe-check, .ab-zeile-check, .ab-fehler-grund, .ab-fehler-btn) { display: none !important; } /* gegen Inline-flex der Sammelleiste */
+}
+
+/* ── 10 Rechnung schreiben und ansehen ──────────────────────────────────────── */
+@media screen {
+  [data-design="neu"][data-px-mobil] #panel-rechnungen :is(.px-local-back, #invvBackBtn, #invDmrzBtn, #invvDmrzBtn) { display: none; } /* Zurück steht im Kopf, DMRZ-Datei am Computer */
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .inv-knoepfe { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; } /* gegen Inline-flex */
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .inv-knoepfe > button { min-height: 48px; justify-content: center; white-space: normal; }
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .inv-knoepfe > :is(.btn-primary, #invvCopyDraftBtn, .form-hint) { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .invoice-print-card { padding: 16px; }
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .invoice-print-header { gap: 12px; }
+
+  [data-design="neu"][data-px-mobil] #panel-rechnungen .table-wrap:has(> #invLineTable) { overflow: visible; margin: 0; border: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] #invLineTable { display: block; min-width: 0; border: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] #invLineTable > thead { display: none; }
+  [data-design="neu"][data-px-mobil] #invLineTable > tbody { display: block; }
+  [data-design="neu"][data-px-mobil] #invLineTable > tbody > tr { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto 44px; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+  [data-design="neu"][data-px-mobil] #invLineTable > tbody > tr > td { display: block; width: auto; height: auto; min-height: 0; padding: 0; border: 0; }
+  [data-design="neu"][data-px-mobil] #invLineTable > tbody > tr > td::before { content: none; }
+  [data-design="neu"][data-px-mobil] #invLineTable > tbody > tr > td:first-child { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] #invLineTable :is(input, select) { width: 100% !important; min-width: 0 !important; min-height: 46px; font-size: 16px !important; } /* gegen Inline-Breiten aus rechnung-editor.js */
+  [data-design="neu"][data-px-mobil] #invLineTable .inv-del-line { width: 44px; min-height: 44px; }
+}
+
+/* ── 11 Erkannte Verordnung prüfen (module/rezept-barcode-bestaetigung.js) ──── */
+@media screen {
+  [data-design="neu"]:not([data-px-mobil]) .rz-bb-mehr > summary { display: none; }
+  [data-design="neu"][data-px-mobil] #rzBarcodeBestaetigungWrap .rz-bb-werte { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 14px !important; } /* gegen Inline-Raster */
+  [data-design="neu"][data-px-mobil] #rzBarcodeBestaetigungWrap .rz-bb-werte > :nth-child(3) { grid-column: 1 / -1; }
+  [data-design="neu"][data-px-mobil] .rz-bb-mehr > summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--text-muted); cursor: pointer; }
+  [data-design="neu"][data-px-mobil] .rz-bb-mehr > summary::after { content: ''; width: 7px; height: 7px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  [data-design="neu"][data-px-mobil] .rz-bb-mehr[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+  [data-design="neu"][data-px-mobil] .rz-bb-mehr > p { margin: 0 0 8px; }
+}

@@ -11,7 +11,7 @@
  * Wurde die Ebene schon mit dem Knopf geschlossen, bleibt der Eintrag übrig; er wird beim nächsten Zurück
  * übersprungen, außer ganz am Anfang (dort würde das Überspringen die Praxis verlassen).
  */
-import { ermittleZurueckSchritt } from './zurueck-navigation.js?v=20261225sa2';
+import { ermittleZurueckSchritt } from './zurueck-navigation.js?v=20261226ss1';
 import { schliesseBlatt, blattOffen } from './mobil-blatt.js?v=20261226tm1';
 
 /**

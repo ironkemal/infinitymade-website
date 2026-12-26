@@ -266,7 +266,8 @@ export function erstelleBlockVerlauf({ doc }) {
   };
 
   const aktuellerSchritt = (aktivPanel) => {
-    if (aktivPanel === 'settings' && einstellungenStack.length > 0) {
+    // Am Handy führt der Pfeil aus der Liste der Bereiche hinaus, nicht in den Bereich davor (module/einstellungen-mobil.js).
+    if (aktivPanel === 'settings' && einstellungenStack.length > 0 && !doc?.documentElement?.dataset?.pxMobil) {
       const zielSlug = einstellungenStack[einstellungenStack.length - 1];
       const zielBtn = doc?.querySelector?.(`.einst-nav-eintrag[data-bereich="${zielSlug}"]`);
       const zielTitel = zielBtn?.textContent?.trim() || zielSlug;

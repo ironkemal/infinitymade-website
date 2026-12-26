@@ -72,7 +72,9 @@ const FAELLE = [
     await stufe(p, 'kamera'); await p.waitForSelector('.px-kam[data-blatt]', { timeout: 8000 }); await ruhe(p, 250); await bild('kamera');
     assert.ok(await p.locator('#rezeptScanModal').isHidden(), 'kein Auswahlmenü davor');
     assert.deepEqual(await masse(p), GUT);
-    await p.locator('[data-kam=foto]').click(); await p.waitForSelector('.px-kam-bild img:not([hidden])'); await bild('liest');
+    // Das Lesen kann schneller fertig sein als die nächste Abfrage von außen: in der Seite mitschreiben, dass das Blatt zu sehen war.
+    await p.evaluate(() => { new MutationObserver(() => { if (document.querySelector('.px-kam-bild img[src]:not([hidden])')) window.__blattGezeigt = true; }).observe(document.querySelector('.px-kam'), { subtree: true, attributes: true }); });
+    await p.locator('[data-kam=foto]').click(); await p.waitForFunction(() => window.__blattGezeigt === true); await bild('liest');
     await maskeAuf(p); await p.waitForFunction(() => document.getElementById('rzPatName').value === 'Müller');
     assert.equal(await p.locator('.px-kam').count(), 0); assert.ok(await spurenAus(p), 'Kamera ist aus');
     assert.deepEqual(await beleg(p), { art: 'image/jpeg', hoehe: 3000, verhaeltnis: 1.41 }, 'zugeschnittene Seite wird der Beleg');

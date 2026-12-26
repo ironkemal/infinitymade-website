@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
   <link rel="stylesheet" href="design/mobil.css?v=20261226tm1">
-  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261226tm1">
+  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261226ss1">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -1203,7 +1203,7 @@
               <div id="invvFooterText" style="margin-top:20px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;color:#666;white-space:pre-line;"></div>
             </div>
 
-            <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+            <div class="no-print inv-knoepfe" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
               <button class="btn-primary" id="invvPrintBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
               <button class="btn-primary" id="invvFinalizeBtn" type="button" hidden title="Rechnung GoBD-konform festschreiben (ermöglicht E-Mail-Versand und Zahlung)">✓ Abschließen</button>
               <button class="btn-ghost" id="invvPaymentsBtn" type="button" hidden title="Zahlungseingänge anzeigen, erfassen, erstatten oder stornieren">Zahlungen</button>
@@ -1334,7 +1334,7 @@
                   placeholder="z. B. Rezeptgebühr, Verordnung…"></textarea>
               </div>
 
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;">
+              <div class="inv-knoepfe" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;">
                 <button class="btn-primary" id="invSaveBtn">Rechnung erstellen</button>
                 <button class="btn-ghost" id="invPrintBtn" disabled aria-describedby="invErstSpeichern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Drucken</button>
                 <button class="btn-ghost" id="invDmrzBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
@@ -1444,6 +1444,7 @@
               <div class="ga-detail ga-detail--breit" data-ab-ansicht="neu" hidden>
                 <button type="button" class="ga-zurueck" data-ab-goto="einstieg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Abrechnungen</button>
                 <h2>Neue Abrechnung</h2>
+                <p class="ab-nur-computer">Dateien für die Kassen erstellen und verschicken Sie am Computer. Hier sehen Sie, was noch fehlt.</p>
                 <p id="abAuswahlHinweis" class="ga-unter ga-abstand">
                   Je Kasse entsteht eine eigene Datei mit eigenem Begleitzettel. Der Hinweis über der Liste sagt vor dem
                   Klick, wie viele Dateien und Umschläge daraus werden.
@@ -5828,7 +5829,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261226tm1"></script>
+  <script type="module" src="dashboard.js?v=20261226ss1"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

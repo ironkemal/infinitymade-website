@@ -79,7 +79,7 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
   const title = document.createElement('strong');
   title.textContent = lokaltext ? 'Verordnungsangaben erkannt' : 'Barcode gelesen — mit Papierrezept vergleichen';
   wrap.append(title);
-  const fields = document.createElement('div');
+  const fields = document.createElement('div'); fields.className = 'rz-bb-werte';
   fields.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;padding:14px 0;';
   /** @type {HTMLElement[]} */
   const values = [];
@@ -94,8 +94,11 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     ? ['Patient auswählen. Fehlende Felder, Unterschrift und alle Kästchen anhand der Vorlage prüfen und ergänzen.']
     : ['Barcode enthält keine Anschrift oder Unterschrift. Fehlende Angaben bitte am Papier prüfen.',
       'Handschriftliche Korrekturen benötigen Arztunterschrift und Datum auf dem Original.'];
+  // Am Handy eingeklappt: Erst die Werte und die Häkchen, die Erklärung auf einen Tipp. Am Rechner steht sie offen da.
+  const mehr = document.createElement('details'); mehr.className = 'rz-bb-mehr'; mehr.open = !document.documentElement?.dataset?.pxMobil;
+  const kopf = document.createElement('summary'); kopf.textContent = 'Am Papier selbst prüfen'; mehr.append(kopf); wrap.append(mehr);
   for (const text of [...hinweise, ...pruefhinweise]) {
-    const p = document.createElement('p'); p.textContent = text; p.style.cssText = 'font-size:13px;color:var(--text-muted);'; wrap.append(p);
+    const p = document.createElement('p'); p.textContent = text; p.style.cssText = 'font-size:13px;color:var(--text-muted);'; mehr.append(p);
   }
   function checkbox(/** @type {string} */ id, /** @type {string} */ text) {
     const label = document.createElement('label'); label.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;';
@@ -135,7 +138,7 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     values[0].textContent = val('rzDg') || 'Bitte ergänzen';
     values[1].textContent = [val('rzIcd'), val('rzIcd2')].filter(Boolean).join(', ') || 'Bitte ergänzen';
     values[2].textContent = `${val('rzHm') || 'Bitte wählen'} · ${val('rzAnzahl') || '—'} Einheiten`;
-    values[3].textContent = val('rzAusstDate') || 'Bitte ergänzen';
+    values[3].textContent = String(val('rzAusstDate') || '').replace(/^(\d{4})-(\d\d)-(\d\d)$/, '$3.$2.$1') || 'Bitte ergänzen';
     values[4].textContent = val('rzHausbesuch') ? 'Ja' : (lokaltext ? 'Bitte prüfen' : 'Nein');
   }
   function changed(/** @type {Event} */ event) {

@@ -179,6 +179,13 @@ export function bereichAusHash(h) {
 }
 
 let kat = null; // Zustand des Kategorie-Modus
+/** @type {((slug: string) => void) | null} */
+let nachBereich = null;
+/** @type {(() => void) | null} */
+let nachAufbau = null;
+/** Am Handy ist jeder Bereich eine eigene Seite (module/einstellungen-mobil.js): meldet jedes gewollte Öffnen und jeden Aufbau.
+ * @param {(slug: string) => void} fn @param {() => void} aufbau */
+export function beiBereich(fn, aufbau) { nachBereich = fn; nachAufbau = aufbau; }
 
 /** Suchtext eines Abschnitts: Titel + Feldbeschriftungen (label/.form-label), ohne Werte der Felder. @param {Element} sec */
 function suchText(sec) {
@@ -264,6 +271,7 @@ export function einstellungenKategorienAufbauen(o = {}) {
   // Rolle bei jedem Aufruf übernehmen (erster Aufruf ohne Argumente darf Mitarbeitern nicht dauerhaft alles zeigen).
   if (typeof o.istOwner === 'function') kat.istOwner = o.istOwner;
   anwenden();
+  nachAufbau?.();
   return kat;
 }
 
@@ -400,8 +408,10 @@ function zeigeBereich(slug, o = {}) {
   kat.dirty = false;
   kat.aktiv = slug; kat.suche.value = ''; kat.signatur = '';
   try { globalThis.localStorage?.setItem(SPEICHER, slug); } catch { /* privater Modus */ }
-  try { if (globalThis.location && globalThis.history && globalThis.location.hash !== HASH + slug) globalThis.history.replaceState(null, '', HASH + slug); } catch { /* file:// o. ä. */ }
+  // Am Handy bleibt die Adresse stehen: Die Zurück-Taste führt dort über module/mobil-zurueck.js, ein zweiter Eintrag öffnete den Bereich erneut.
+  try { if (!kat.doc.documentElement?.dataset?.pxMobil && globalThis.location && globalThis.history && globalThis.location.hash !== HASH + slug) globalThis.history.replaceState(null, '', HASH + slug); } catch { /* file:// o. ä. */ }
   anwenden();
+  nachBereich?.(slug);
   if (o.fokus) kat.inhalt.querySelector(`.settings-group[data-einst="${slug}"] .settings-section:not([data-einst-aus]) .settings-section-title`)?.scrollIntoView?.({ block: 'nearest' });
 }
 

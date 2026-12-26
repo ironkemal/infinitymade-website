@@ -11,7 +11,7 @@
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { baueSeitenzeile } from './mobil-blatt.js?v=20261226tm1';
-import { setzeSeitentitel } from './mobil-shell.js?v=20261226tm1';
+import { setzeSeitentitel } from './mobil-shell.js?v=20261226ss1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
 const SYMBOL = {

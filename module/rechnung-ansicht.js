@@ -64,13 +64,21 @@ export function rechnungsModus(modus) {
   };
 }
 
-/** Wendet rechnungsModus() auf die DOM-Elemente an. */
+let letzterModus = 'liste';
+let listenStand = 0;
+
+/** Wendet rechnungsModus() auf die DOM-Elemente an. Eine geöffnete Rechnung beginnt oben, die Liste dort, wo man war. */
 export function zeigeRechnungsModus(modus) {
+  const rolle = document.getElementById('mainArea');
+  const wechsel = modus !== letzterModus;
+  if (wechsel && letzterModus === 'liste') listenStand = rolle?.scrollTop || 0;
+  letzterModus = modus;
   const hidden = rechnungsModus(modus);
   for (const id in hidden) {
     const el = document.getElementById(id);
     if (el) el.hidden = hidden[id];
   }
+  if (wechsel) rolle?.scrollTo?.({ top: modus === 'liste' ? listenStand : 0 });
 }
 
 export function renderRezeptBadges(inv) {
