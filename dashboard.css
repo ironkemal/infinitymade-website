@@ -6185,6 +6185,26 @@ textarea {
 .doku-letzter { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .doku-letzter .doku-text { max-height: 9em; overflow-y: auto; }
 .doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
+.doku-wirkung { margin: 0 0 12px; }
+.doku-feld-hinweis { display: block; margin-top: 4px; }
+.doku-hinweis-leer { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--warning-dim); color: var(--text-main); }
+.doku-offen-box { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); }
+.doku-offen-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; color: var(--text-main); }
+.doku-offen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.doku-offen-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.doku-offen-zeile:first-child { border-top: 0; }
+.doku-offen-haupt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.doku-offen-name { background: none; border: 0; padding: 0; color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.doku-offen-name:hover, .doku-offen-name:focus-visible { text-decoration: underline; }
+.doku-offen-fehler { margin: 0 0 8px; font-size: 13px; color: var(--warning-text); }
+.doku-offen-rest { margin: 8px 0 0; font-size: 13px; }
+.doku-offen-rest > summary { display: flex; align-items: center; color: var(--text-main); cursor: pointer; }
+.doku-fenster textarea[readonly] { opacity: 0.7; }
+@media (max-width: 600px), (pointer: coarse) {
+  .doku-wirkung .doku-chip, .doku-offen-btn, .doku-offen-rest > summary { min-height: 44px; min-width: 44px; }
+  /* !important und ID: praxura-handwerk.css setzt im alten Design 34 px bzw. `.btn-sm` 28 px !important. Nur das Logopädie-Fenster. */
+  #ublDokuOffen .doku-offen-btn, #dokuFenster:has(.doku-wirkung) :is(.modal-close, .modal-footer button, .doku-letzter button) { min-height: 44px !important; min-width: 44px; }
+}
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
 
 /* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */

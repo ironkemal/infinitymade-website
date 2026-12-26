@@ -11,6 +11,7 @@ const MELDUNGEN = new Map([
   ['KEINE_SITZUNG', 'Diesem Termin ist keine Sitzung zugeordnet. Bitte den Termin bearbeiten und eine offene Einheit der bestätigten Verordnung auswählen.'],
   ['VERORDNUNG_FEHLT', 'Die verknüpfte Verordnung konnte nicht geprüft werden.'],
   ['ENTWURF', 'Die verknüpfte Verordnung ist ein Entwurf. Bitte zuerst die Verordnung bestätigen.'],
+  ['NOTIZ_NICHT_SPEICHERBAR', 'Ihr Text wurde nicht gespeichert, zum Beispiel weil das Recht ‚Notizen‘ fehlt. Bitte sichern Sie ihn oder wenden Sie sich an die Praxisleitung.'],
 ]);
 
 /**
@@ -38,6 +39,9 @@ export function createSitzungsabschluss({ clientFuerToken }) {
       if (error) {
         if (['PT401', 'PT404', 'PT409'].includes(error.code) && MELDUNGEN.has(error.message)) {
           return res.status(Number(error.code.slice(2))).json({ error: MELDUNGEN.get(error.message) });
+        }
+        if (error.message === 'PRAXIS_NUR_LESEN' && error.code === 'P0001') {
+          return res.status(403).json({ error: 'Die Praxis ist auf „Nur Lesen“ gestellt. Es wurde nichts gespeichert.' });
         }
         throw error;
       }

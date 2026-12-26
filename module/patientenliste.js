@@ -28,7 +28,7 @@ import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261225s46';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261226s9';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */

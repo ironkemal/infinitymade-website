@@ -85,6 +85,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s9';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s9';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -682,6 +684,19 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     zeilen.push(zeile);
   }
   await serverBetraegeUebernehmen(zeilen, (rxId) => ladeZuzahlungSoll({ sb: ctx.supabase, apiBase: ctx.apiBase, rxId }));
+
+  // S9b-A (Logopädie): Hinweis bei offenen Behandlungseinträgen (gesamte Verordnung, ohne Zeitgrenze, nie ein Halt).
+  if (typeof ctx.darfNotizen === 'function' && ctx.darfNotizen()) {
+    const logoIds = zeilen.filter((z) => z.fachbereich === 'logo').map((z) => z.id);
+    if (logoIds.length) {
+      const offen = await ladeOffeneDoku(ctx.supabase, { ownerId, ohneZeitgrenze: true, prescriptionIds: logoIds });
+      for (const z of zeilen) {
+        if (z.fachbereich !== 'logo') continue;
+        const h = dokuOffenAbrechnungHinweis(offen, z.id);
+        if (h) z.hinweise.push(h);
+      }
+    }
+  }
 
   // ── Podologie ────────────────────────────────────────────────────────────
   const podoRoh = (podoRes.data || []).map(ausTopf);

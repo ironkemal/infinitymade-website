@@ -42,6 +42,8 @@ import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261225mr1';
 import { on } from './signal.js?v=20260813';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s9';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261226s9';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,9 +127,12 @@ const state = {
   abwesenheitenFehler: false,
   geburtstageRoh: [],
   geburtstageFehler: false,
+  dokuOffen: /** @type {{ verfuegbar: boolean, fehler: boolean, laden: boolean, bekannt?: boolean, eintraege: any[], tage: number }} */ ({ verfuegbar: false, fehler: false, laden: false, eintraege: [], tage: DOKU_OFFEN_TAGE }),
 };
 
 let laufNr = 0;
+let dokuOffenNr = 0;
+let dokuOffenHtml = '';
 let aktiverKontext = null;
 let signalTimer = null;
 let signaleAktiv = false;
@@ -769,6 +774,55 @@ function renderDeadlines() {
   }
 }
 
+function renderDokuOffen() {
+  const sec = document.getElementById('ublDeadlinesSection');
+  if (!sec) return;
+  let host = document.getElementById('ublDokuOffen');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'ublDokuOffen';
+    sec.appendChild(host);
+  }
+  const such = state.suche.trim();
+  const gefiltert = !state.dokuOffen.verfuegbar || state.dokuOffen.fehler || state.dokuOffen.laden || !such
+    ? state.dokuOffen
+    : { ...state.dokuOffen, eintraege: state.dokuOffen.eintraege.filter((e) => suchePasst(such, [e.patientName, e.heilmittel, e.datumDe])) };
+  const html = dokuOffenKarteHtml(gefiltert, {
+    kontext: 'alt',
+    nurEigene: !state.istOwner,
+    sektor: aktiverKontext?.sektor?.(),
+    esc: aktiverKontext?.escapeHtml || escStandard,
+  });
+  if (html === dokuOffenHtml && host.innerHTML) return;   // „Weitere anzeigen“ bleibt aufgeklappt
+  dokuOffenHtml = html;
+  host.innerHTML = html;
+  host.hidden = !html;
+}
+
+/** Nur „Dokumentation offen“ neu laden — nach Eintrag, Korrektur oder Storno ändert sich im Überblick sonst nichts. */
+async function ladeDokuOffen() {
+  const ctx = aktiverKontext;
+  if (!ctx) return;
+  const nr = ++dokuOffenNr;
+  const r = await dokuOffenAbfrage(ctx);
+  if (nr !== dokuOffenNr || ctx !== aktiverKontext) return;
+  uebernehmeDokuOffen(r);
+  renderDokuOffen();
+}
+
+/** Inhabung: alle Lücken der Praxis (E51), Mitarbeitende mit Recht „Notizen“: nur eigene Termine. */
+function dokuOffenAbfrage(ctx) {
+  const darf = typeof ctx.darfNotizen === 'function' && ctx.darfNotizen() && ctx.sektor?.() !== 'podologie';
+  return darf
+    ? ladeOffeneDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), heuteIso: alsBerlinDatum(new Date().toISOString()), tage: DOKU_OFFEN_TAGE, nurUserId: ctx.istOwner() ? null : ctx.getUserId() })
+    : Promise.resolve({ verfuegbar: false, fehler: false, eintraege: [], tage: DOKU_OFFEN_TAGE });
+}
+
+function uebernehmeDokuOffen(r) {
+  const bekannt = state.dokuOffen.eintraege.length > 0 || !!state.dokuOffen.bekannt;
+  state.dokuOffen = { ...r, bekannt, laden: false };
+}
+
 function renderVorgaenge() {
   const secEl = document.getElementById('ublVorgaengeSection');
   const tabsEl = document.getElementById('ublVorgaengeTabs');
@@ -1137,6 +1191,7 @@ function renderAlles() {
   renderMetricBar();
   renderWeekStrip();
   renderDeadlines();
+  renderDokuOffen();
   renderVorgaenge();
   renderNoShows();
   renderVacations();
@@ -1197,6 +1252,7 @@ function verdrahteEinmal() {
     on('verordnungen:changed', planeLiveAktualisierung);
     on('leads:changed', planeLiveAktualisierung);
     on('team:changed', planeLiveAktualisierung);
+    on('behandlungsnotizen:changed', () => { ladeDokuOffen(); });
     document.addEventListener('praxura:uebersicht', planeLiveAktualisierung);
     document.addEventListener('praxura:aufgaben-geaendert', planeLiveAktualisierung);
   }
@@ -1209,6 +1265,7 @@ function verdrahteEinmal() {
   const searchClear = document.getElementById('ublSearchClear');
   const sucheAnwenden = () => {
     renderDeadlines();
+    renderDokuOffen();
     renderVorgaenge();
     renderNoShows();
     renderVacations();
@@ -1375,6 +1432,18 @@ function verdrahteEinmal() {
     if (patBtn) {
       const leadId = patBtn.getAttribute('data-ubl-patient');
       if (leadId) aktiverKontext?.oeffnePatient?.(leadId);
+      return;
+    }
+
+    const dokuLeadBtn = target.closest('[data-doku-offen-lead]');
+    if (dokuLeadBtn) {
+      const leadId = dokuLeadBtn.getAttribute('data-doku-offen-lead');
+      if (leadId) aktiverKontext?.oeffnePatient?.(leadId);
+      return;
+    }
+
+    if (target.closest('[data-doku-offen-neu]')) {
+      ladeDokuOffen();
       return;
     }
 
@@ -1643,7 +1712,10 @@ export async function ladeUeberblickAnsicht(ctx) {
     ? ladeOffenePosten({ supabase, apiBase: ctx.apiBase })
     : Promise.resolve({ status: 'ok', daten: {} });
 
-  const [wocheRes, rxRes, gebRes, noShowRes, abwRes, anfRes, wlRes, aufgRes, rechRes] = await Promise.allSettled([
+  const dokuNr = ++dokuOffenNr;
+  const dokuOffenPromise = dokuOffenAbfrage(ctx);
+
+  const [wocheRes, rxRes, gebRes, noShowRes, abwRes, anfRes, wlRes, aufgRes, rechRes, dokuOffenRes] = await Promise.allSettled([
     wochePromise,
     rxPromise,
     gebPromise,
@@ -1653,6 +1725,7 @@ export async function ladeUeberblickAnsicht(ctx) {
     wartelistePromise,
     aufgabenPromise,
     rechnungenPromise,
+    dokuOffenPromise,
   ]);
 
   if (meineNr !== laufNr) return;
@@ -1757,6 +1830,8 @@ export async function ladeUeberblickAnsicht(ctx) {
     state.rechnungen = { liste: [], summeEur: 0, ueberfaelligAnzahl: 0 };
     state.rechnungenFehler = true;
   }
+
+  if (dokuOffenRes.status === 'fulfilled' && dokuNr === dokuOffenNr) uebernehmeDokuOffen(dokuOffenRes.value);   // ladeOffeneDoku wirft nie
 
   state.laedt = false;
   state.geladenUm = uhrzeitJetztBerlin();

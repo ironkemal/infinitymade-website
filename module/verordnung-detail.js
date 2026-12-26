@@ -101,7 +101,7 @@ import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { istGedeckelt, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261225s46';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261226s9';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
