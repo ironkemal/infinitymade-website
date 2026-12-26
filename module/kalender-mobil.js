@@ -10,7 +10,7 @@
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226tm1';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
-import { wochenTage } from './kalender-woche.js?v=20261226tm1';
+import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261226p1a';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -115,6 +115,13 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
   q('.px-kal-ansicht').addEventListener('click', () => oeffneBlatt({ titel: 'Kalender', fuellen: ({ gruppe, zeile }) => {
     const g = gruppe('Ansicht'), jetzt = k.ansicht();
     for (const [id, text] of ANSICHTEN) zeile(g, { text, symbol: SYMBOL[id === 'day' ? 'tag' : id === 'week' ? 'woche' : 'monat'], gewaehlt: jetzt === id, tun: () => k.geheZu(k.tag(), id) });
+    const umfang = leseWochenUmfang();
+    zeile(g, {
+      text: umfang === 5 ? 'Ganze Woche (Mo–So)' : 'Arbeitswoche (Mo–Fr)',
+      zusatz: umfang === 5 ? 'Samstag und Sonntag wieder einblenden' : 'Nur Montag bis Freitag anzeigen',
+      symbol: SYMBOL.woche,
+      tun: () => { speichereWochenUmfang(umfang === 5 ? 7 : 5); k.geheZu(k.tag(), 'week'); },
+    });
     zeile(g, { text: 'Farben und Zeichen', symbol: SYMBOL.zeichen, tun: zeigeZeichenBlatt });
     const abwesend = [el('calAddLeaveBtn'), el('calAusfallMeldenBtn')].find((b) => b && !b.hidden && b.style.display !== 'none');
     const buchung = el('myBookingLink');
@@ -185,8 +192,8 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
   const woche = el('weekViewGrid'), wochenSpalten = el('wvColsWrap');
   let wocheVon = '';
   if (woche && wochenSpalten) new MutationObserver(() => {
-    if (!mobilJetzt() || k.ansicht() !== 'week' || wochenSpalten.children.length < 7) return;
-    const tage = [...wochenSpalten.querySelectorAll('.dv-col-header')].map((h) => /** @type {HTMLElement} */ (h).dataset.datum || ''), schluessel = tage[0];
+    if (!mobilJetzt() || k.ansicht() !== 'week' || wochenSpalten.children.length < 5) return;
+    const tage = [...wochenSpalten.querySelectorAll('.dv-col-header')].map((h) => /** @type {HTMLElement} */ (h).dataset.datum || ''), schluessel = `${tage[0]}|${tage.length}`;
     if (schluessel === wocheVon) return;   // nur beim Wechsel der Woche, nicht bei jedem Auffrischen
     wocheVon = schluessel;
     const spalte = /** @type {HTMLElement | undefined} */ (wochenSpalten.children[Math.max(0, tage.indexOf(tage.includes(heuteBerlinIso()) ? heuteBerlinIso() : k.tag()))]);

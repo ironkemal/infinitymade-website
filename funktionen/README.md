@@ -1591,3 +1591,9 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `api-backend/lib/mail-protokoll.js`: `reserviereEingangsbestaetigung` für die atomare 24h-Cap-RPC `public.reserviere_eingangsbestaetigung`.
 - `api-backend/lib/system-mails.js`: `sendePraxisHinweis` (streng patientenfrei für `create`/`cancel`/`accept-offer`), `sendePatientTerminBestaetigung` (neutrale Anrede, O-155 Box-Schutz, `accept-offer` & `auto-approve`), `sendeEingangsbestaetigung` (Default AUS, Kill-Switch, `leads.email`-Bestandsabgleich mit `created_at < requestCreatedAt`, atomare 24h-Limits, Self-Loop-Guard), `stornoSchluesselZusatz`, `bereinigeAbsenderName`, `istGueltigeEinzelEmail`, `datumDe`.
   - Nerede: `api-backend/server.js` (`/booking-request/create`, `/booking-request/cancel`, `/booking-request/accept-offer`), nach `res.json(...)` entkoppelt.
+
+### 26.12.2026 · Phase 1 (Quick Wins): Mo–Fr-Wochenansicht & zuletzt geöffnete Patienten
+- `module/patient-zuletzt.js` (`speicherSchluessel`, `ladeZuletztPatienten`, `merkeZuletztPatient`, `loescheZuletztPatienten`, `loeseZuletztAuf`, `bindeAbmeldeLoeschung`): merkt max. 5 zuletzt geöffnete Patienten-UUIDs je `ownerId` lokal in `localStorage` (keine PHI, Löschen bei `SIGNED_OUT`).
+  - Nerede: erste Verwendung `module/patientenkarte.js` (Merken beim Öffnen einer Akte) und `module/patientenliste.js` (Anzeige/Auswahl als `#patZuletzt`-Streifen).
+- `module/kalender-woche.js`: `leseWochenUmfang`, `speichereWochenUmfang`, `zaehleWochenendTermine`, `zeigeUmfangUmschalter`, optionales `anzahlTage` in `wochenTage` und `renderWoche`.
+  - Nerede: `#wvUmfangToggle` (`Mo–Fr | Mo–So`) in der Kalender-Werkzeugleiste (mit Zähler für verborgene Wochenendtermine) und Wechsel im mobilen Ansichtsblatt in `module/kalender-mobil.js`.

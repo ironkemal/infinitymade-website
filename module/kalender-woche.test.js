@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { montagDerWoche, wochenTage, pixelFuerMinute, renderWoche, verteileWochenkarten } from './kalender-woche.js';
+import { montagDerWoche, wochenTage, pixelFuerMinute, renderWoche, verteileWochenkarten, leseWochenUmfang, speichereWochenUmfang, zaehleWochenendTermine, WOCHEN_UMFANG_SPEICHER } from './kalender-woche.js';
 import { mitDeckkraft } from './kalender-farben.js';
 import { WV_SLOT_PX } from './kalender-raster.js';
 
@@ -174,4 +174,84 @@ test('früher Termin: das Raster beginnt früher, der Termin liegt nie über dem
   assert.equal(frueh.oben, 0);
   assert.equal(spaeter.oben, WV_SLOT_PX * 2);
   assert.equal(pixelFuerMinute(7 * 60, 7), 0);
+});
+
+test('wochenTage mit anzahlTage=5 liefert Mo–Fr', () => {
+  const tage = wochenTage('2026-11-18', 5);
+  assert.deepEqual(tage.map(iso), [
+    '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20',
+  ]);
+});
+
+test('Wochenumfang lesen und speichern fällt sicher auf 7 zurück', () => {
+  const map = new Map();
+  const s = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
+  assert.equal(leseWochenUmfang(s), 7);
+  assert.equal(speichereWochenUmfang(5, s), 5);
+  assert.equal(map.get(WOCHEN_UMFANG_SPEICHER), '5');
+  assert.equal(leseWochenUmfang(s), 5);
+  assert.equal(speichereWochenUmfang(99, s), 7);
+  assert.equal(leseWochenUmfang(s), 7);
+  assert.equal(leseWochenUmfang(null), 7);
+});
+
+test('zaehleWochenendTermine zählt nur nicht abgesagte Termine am Samstag/Sonntag', () => {
+  const montag = montagDerWoche('2026-11-16');
+  const termine = [
+    { start_time: '2026-11-20T10:00:00', status: 'confirmed' }, // Fr
+    { start_time: '2026-11-21T09:00:00', status: 'confirmed' }, // Sa
+    { start_time: '2026-11-22T11:00:00', status: 'pending' },   // So
+    { start_time: '2026-11-22T12:00:00', status: 'cancelled' }, // So abgesagt
+  ];
+  assert.equal(zaehleWochenendTermine(termine, montag), 2);
+  assert.equal(zaehleWochenendTermine([], montag), 0);
+});
+
+test('renderWoche mit anzahlTage=5 zeigt 5 Spalten, Mo–Fr-Label und streckt Raster nicht durch Samstagstermin', async (t) => {
+  const vorher = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  t.after(() => { if (vorher) Object.defineProperty(globalThis, 'document', vorher); else delete globalThis.document; });
+  const mk = (tag = 'div') => ({
+    tag, children: [], dataset: {}, style: { setProperty() {} }, className: '', textContent: '', hidden: false,
+    classList: { add() {} }, attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+    appendChild(child) { this.children.push(child); }, append(...cs) { this.children.push(...cs); },
+    addEventListener() {}, after() {}, querySelector() { return null; },
+    set innerHTML(value) { this.children = []; this._html = value; },
+    get innerHTML() { return this._html || ''; },
+  });
+  const timeCol = mk();
+  const colsWrap = mk();
+  const btn5 = mk('button');
+  const btn7 = mk('button');
+  const toggle = mk('div');
+  toggle.querySelector = (sel) => sel === '[data-umfang="5"]' ? btn5 : sel === '[data-umfang="7"]' ? btn7 : null;
+  globalThis.document = {
+    getElementById: (id) => id === 'wvTimeCol' ? timeCol : id === 'wvColsWrap' ? colsWrap : id === 'wvUmfangToggle' ? toggle : null,
+    querySelector: () => null,
+    createElement: mk,
+  };
+  const rows = [
+    { id: 'fr', user_id: 'e', start_time: '2026-11-20T09:00:00', end_time: '2026-11-20T09:30:00', status: 'confirmed' },
+    { id: 'sa-frueh', user_id: 'e', start_time: '2026-11-21T06:00:00', end_time: '2026-11-21T06:30:00', status: 'confirmed' },
+    { id: 'so', user_id: 'e', start_time: '2026-11-22T10:00:00', end_time: '2026-11-22T10:30:00', status: 'confirmed' },
+  ];
+  const supabase = { from(table) {
+    const antwort = Promise.resolve({ data: table === 'bookings' ? rows : [] });
+    const query = { then: antwort.then.bind(antwort) };
+    for (const method of ['select', 'eq', 'gte', 'lte', 'in', 'neq']) query[method] = () => query;
+    return query;
+  } };
+  let label = '';
+  await renderWoche({
+    supabase, ownerId: 'o', dateStr: '2026-11-18', teamMembers: [{ id: 'e' }],
+    anzahlTage: 5, setzeDatumsLabel: (v) => { label = v; },
+  });
+  assert.equal(label, '16.11. – 20.11.');
+  assert.deepEqual(colsWrap.children.map((col) => col.children[0].dataset.datum), [
+    '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20',
+  ]);
+  assert.equal(timeCol.children[0].children[0].textContent, '08:00', 'Samstagstermin um 06:00 darf Mo–Fr-Raster nicht strecken');
+  assert.equal(btn5.attrs['aria-pressed'], 'true');
+  assert.equal(btn7.attrs['aria-pressed'], 'false');
+  assert.match(btn7.innerHTML, /wv-we-hinweis.*2/, 'Wochenendzähler muss sichtbar sein');
 });
