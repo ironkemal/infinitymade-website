@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-26",
  "dateien": 1049,
- "funktionen": 9013,
+ "funktionen": 9014,
  "module": [
   "abrechnung",
   "anamnese",
@@ -31140,8 +31140,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 43,
-   "end": 45,
+   "start": 44,
+   "end": 46,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -31216,8 +31216,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 47,
-   "end": 63,
+   "start": 48,
+   "end": 64,
    "lines": 17,
    "spiegelHinweis": null,
    "tables": [],
@@ -31244,8 +31244,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 58,
-   "end": 65,
+   "start": 59,
+   "end": 66,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -31272,8 +31272,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 65,
-   "end": 95,
+   "start": 66,
+   "end": 96,
    "lines": 31,
    "spiegelHinweis": null,
    "tables": [],
@@ -31300,9 +31300,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 116,
-   "end": 1553,
-   "lines": 1438,
+   "start": 117,
+   "end": 1561,
+   "lines": 1445,
    "spiegelHinweis": null,
    "tables": [
     "profiles",
@@ -31348,6 +31348,7 @@
     "fachbereichAusSektor",
     "fremdeZuNummern",
     "get",
+    "haltBeiMehrmalsTaeglich",
     "has",
     "isSnapshotContentValid",
     "isoWeek",
@@ -31391,8 +31392,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-   "start": 1558,
-   "end": 1561,
+   "start": 1566,
+   "end": 1569,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -43064,12 +43065,38 @@
    ]
   },
   {
+   "name": "haltBeiMehrmalsTaeglich",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/billing/dta/zhe-kennzeichen.js",
+   "start": 140,
+   "end": 147,
+   "lines": 8,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "createZuzahlungsforderungRouter",
+    "therapiefrequenzErgoLogo"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "therapiefrequenzErgoLogo",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zhe-kennzeichen.js",
-   "start": 138,
-   "end": 171,
+   "start": 162,
+   "end": 195,
    "lines": 34,
    "spiegelHinweis": null,
    "tables": [],
@@ -43081,9 +43108,11 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
-    "g"
+    "g",
+    "haltBeiMehrmalsTaeglich"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/zhe-kennzeichen.js",
     "mapPrescriptionToDtaShape"
    ],
    "modules": [],
@@ -43095,8 +43124,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/billing/dta/zhe-kennzeichen.js",
-   "start": 178,
-   "end": 180,
+   "start": 202,
+   "end": 204,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -381524,6 +381553,7 @@
     "zeilenMenge"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/zhe-kennzeichen.js",
     "(datei) dashboard.js",
     "planbareSitzungen",
     "preflight",
@@ -608324,9 +608354,9 @@
       {
        "name": "createZuzahlungsforderungRouter",
        "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-       "start": 116,
-       "end": 1553,
-       "lines": 1438,
+       "start": 117,
+       "end": 1561,
+       "lines": 1445,
        "writes": [
         "abrechnung:update",
         "abrechnung:insert"
@@ -609869,9 +609899,9 @@
       {
        "name": "createZuzahlungsforderungRouter",
        "file": "api-backend/billing/api/zuzahlungsforderung.routes.js",
-       "start": 116,
-       "end": 1553,
-       "lines": 1438,
+       "start": 117,
+       "end": 1561,
+       "lines": 1445,
        "writes": [
         "abrechnung_zeile:insert"
        ],
@@ -614479,7 +614509,7 @@
    "orte": [
     "api-backend/billing/api/abrechnung.routes.js:130",
     "api-backend/billing/api/artefakt-registry.js:28",
-    "api-backend/billing/api/zuzahlungsforderung.routes.js:43",
+    "api-backend/billing/api/zuzahlungsforderung.routes.js:44",
     "api-backend/billing/dta/zuzahlungsforderung-ursprung.js:148",
     "api-backend/merkez-istemci/signatur.js:26",
     "module/einwilligung-texte.js:440"

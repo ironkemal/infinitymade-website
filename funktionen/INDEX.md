@@ -3,7 +3,7 @@
 > Üretim: 2026-12-26 · `node tools/funktionskarte.mjs`
 > **Elle düzenleme.** Script üretir; fonksiyon eklendiğinde "harita güncelle" ile tazelenir.
 
-**9013 fonksiyon** (8873 JS · 113 bash · 27 ps1) · 1049 dosya · 41 sidebar modülü
+**9014 fonksiyon** (8874 JS · 113 bash · 27 ps1) · 1049 dosya · 41 sidebar modülü
 
 ## Kopya adayları — aynı tabloya yazan, birbirini çağırmayan fonksiyonlar
 
@@ -392,7 +392,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 
 **Yol 1 — `createZuzahlungsforderungRouter()`** · Ekran: _UI yolu çözülemedi_
 - `aktualisiereArtefaktVersion()` — [api-backend/billing/api/artefakt-version.js:150](api-backend/billing/api/artefakt-version.js#L150-L246) · 97 satır · abrechnung:update
-- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:116](api-backend/billing/api/zuzahlungsforderung.routes.js#L116-L1553) · 1438 satır · abrechnung:update, abrechnung:insert
+- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:117](api-backend/billing/api/zuzahlungsforderung.routes.js#L117-L1561) · 1445 satır · abrechnung:update, abrechnung:insert
 
 **Yol 2 — `mountBegleitzettelNeuRoutes()`** · Ekran: _UI yolu çözülemedi_
 - `mountBegleitzettelNeuRoutes()` — [api-backend/billing/api/begleitzettel-neu.routes.js:62](api-backend/billing/api/begleitzettel-neu.routes.js#L62-L129) · 68 satır · abrechnung:update
@@ -583,7 +583,7 @@ Bu bir suçlama listesi değil, **inceleme kuyruğu**. Projede bilinçli katmanl
 ### `abrechnung_zeile` — 2 bağımsız yazma yolu
 
 **Yol 1 — `createZuzahlungsforderungRouter()`** · Ekran: _UI yolu çözülemedi_
-- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:116](api-backend/billing/api/zuzahlungsforderung.routes.js#L116-L1553) · 1438 satır · abrechnung_zeile:insert
+- `createZuzahlungsforderungRouter()` — [api-backend/billing/api/zuzahlungsforderung.routes.js:117](api-backend/billing/api/zuzahlungsforderung.routes.js#L117-L1561) · 1445 satır · abrechnung_zeile:insert
 
 **Yol 2 — `markiereNachgereicht()`** · Ekran: _UI yolu çözülemedi_
 - `markiereNachgereicht()` — [api-backend/billing/utils/absetzung-sperre.js:275](api-backend/billing/utils/absetzung-sperre.js#L275-L285) · 11 satır · abrechnung_zeile:update

@@ -27,8 +27,9 @@ function sha256Hex(buf) {
 /**
  * Erzeugt eine gültige DTA-Datei und passende Mock-Daten für Tests.
  */
-function erstelleTestDta({ claim20 = false, abrechnungscode = null } = {}) {
+function erstelleTestDta({ claim20 = false, abrechnungscode = null, verordnung = null } = {}) {
   const f = structuredClone(podoFixture);
+  if (verordnung) Object.assign(f.prescriptions[0].verordnung, verordnung);
   if (abrechnungscode) f.prescriptions[0].tarif = { ...f.prescriptions[0].tarif, abrechnungscode };
   f.absender.ik = '800000000'; // Gültige LE-IK Prüfziffer
   // Synthetische KVNR mit korrekter Prüfziffer (GKV §290 Anlage 1).
@@ -533,7 +534,9 @@ function erstelleSupabaseMock({
                   zuzahlung_kassiert_am: null,
                   zuzahlung_eur: testData.sourceZeile.zuzahlung_eur,
                 };
-                return { data: rx, error: null };
+                // Wie PostgREST: nur die abgefragten Spalten, sonst fiele eine vergessene Spalte hier nicht auf.
+                const spalten = String(cols).split(',').map(c => c.trim());
+                return { data: Object.fromEntries(Object.entries(rx).filter(([k]) => spalten.includes(k))), error: null };
               }
               if (table === 'prescription_documents') {
                 if (docRowOverride !== undefined) {
@@ -2710,4 +2713,28 @@ test('52 Fachbereich und Abrechnungscode kommen aus der Ursprungsdatei, nie 41/3
     const zeilenInsert = mock.state.insertCalls.find(i => i.table === 'abrechnung_zeile');
     assert.equal(zeilenInsert.payload.therapie_bereich, zeile, alt);
   }
+});
+
+test('53 E53: Zuzahlungsforderung übernimmt keine „9“ aus „2x täglich“ (Ergo, Logo); Physio und Wochenangaben laufen', async () => {
+  const lauf = async (/** @type {string} */ heilmittelBereich, /** @type {string} */ abrechnungscode, /** @type {string} */ frequenz, therapiefrequenz = '9') => {
+    const testData = erstelleTestDta({ claim20: true, abrechnungscode, verordnung: { heilmittelBereich, therapiefrequenz } });
+    const mock = erstelleSupabaseMock({ testData, rxRowOverride: { id: testData.rxId, patient_id: testData.patientId, zuzahlung_kassiert_am: null, zuzahlung_eur: 20, frequenz } });
+    const deps = erstelleMockDeps(mock);
+    const res = await callPostRoute(createZuzahlungsforderungRouter(deps), {
+      body: { zeileId: testData.zeileId, grund: '2', bestaetigt: true, nachweisDatum: '2026-09-01', mahnungId: testData.mahnungId, nachweisPruefung: validProof2 },
+    });
+    return { res, angelegt: mock.state.insertCalls.map(i => i.table).filter(t => t.startsWith('abrechnung')) };
+  };
+  for (const [bereich, code] of [['4', '26'], ['3', '23']]) {
+    const { res, angelegt } = await lauf(bereich, code, '2x täglich');
+    assert.deepEqual([res.status, res.body.code], [422, 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH'], `${bereich}: ${JSON.stringify(res.body)}`);
+    assert.match(res.body.error, /^Für ‚2x täglich‘ ist in der Kassendatei kein Wert festgelegt\./);
+    assert.deepEqual(angelegt, [], 'keine Reservierung, keine Nummer, kein Beleg');
+    for (const [frequenz, wert] of [['3x pro Woche', '3'], ['Täglich', '7'], ['9x pro Woche', '9']]) {
+      const frei = await lauf(bereich, code, frequenz, wert);
+      assert.equal(frei.res.status, 200, `${bereich} ${frequenz}: ${JSON.stringify(frei.res.body)}`);
+    }
+  }
+  const physio = await lauf('1', '22', '2x täglich');
+  assert.equal(physio.res.status, 200, JSON.stringify(physio.res.body));
 });
