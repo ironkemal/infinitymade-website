@@ -320,4 +320,18 @@
   [data-design="neu"] #dayViewGrid .kb-zeile1 .kb-leistung { line-height: 14px; } /* gleiche Ursache im Tag */
   [data-design="neu"] #weekViewGrid .wv-booking-name { flex: none; line-height: 14px; }
   [data-design="neu"] #weekViewGrid .wv-booking-meta { flex: none; margin-top: 0; font-size: 11px; line-height: 12px; }
+  [data-design="neu"] #panel-calendar #calRezepteBtn {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  [data-design="neu"] #panel-calendar #calRezeptePanel {
+    border-left-color: var(--border);
+    box-shadow: var(--shadow-e2, -8px 0 28px rgba(15, 23, 42, 0.14));
+  }
+  [data-design="neu"] #panel-calendar .cal-rezepte-suche {
+    background: var(--bg-card-solid);
+  }
 }

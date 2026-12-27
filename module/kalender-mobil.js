@@ -124,10 +124,13 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
     });
     zeile(g, { text: 'Farben und Zeichen', symbol: SYMBOL.zeichen, tun: zeigeZeichenBlatt });
     const abwesend = [el('calAddLeaveBtn'), el('calAusfallMeldenBtn')].find((b) => b && !b.hidden && b.style.display !== 'none');
+    const rezepte = el('calRezepteBtn');
+    const mitRezepte = !!rezepte && !rezepte.hidden;
     const buchung = el('myBookingLink');
     const mitLink = !!buchung && buchung.style.display !== 'none';
-    if (!abwesend && !mitLink) return;
+    if (!abwesend && !mitRezepte && !mitLink) return;
     const m = gruppe('Mehr');
+    if (mitRezepte) zeile(m, { text: 'Zu planende Rezepte', zusatz: rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim() ? `${rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim()} offen` : undefined, symbol: SYMBOL.woche, tun: () => rezepte.click() });
     if (abwesend) zeile(m, { text: abwesend.textContent?.trim() || 'Abwesenheit eintragen', symbol: SYMBOL.frei, tun: () => abwesend.click() });
     if (mitLink) zeile(m, { text: 'Buchungslink kopieren', zusatz: 'Für Patienten, die online buchen', symbol: SYMBOL.link, tun: () => el('myBookingCopy')?.click() });
   } }));

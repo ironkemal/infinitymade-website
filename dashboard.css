@@ -1871,6 +1871,177 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Zu planende Rezepte im Kalender (module/kalender-rezepte.js, Phase 2.1) */
+.cal-rezepte-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.cal-rezepte-btn[hidden] { display: none; }
+.cal-rezepte-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--bg-card-solid);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cal-rezepte-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  width: min(360px, 100vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+.cal-rezepte-panel[hidden] { display: none; }
+.cal-rezepte-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-rezepte-titel {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.cal-rezepte-titel-zahl {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cal-rezepte-zu {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  line-height: 1;
+}
+.cal-rezepte-suche {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+}
+.cal-rezepte-suche::placeholder { color: var(--text-muted); }
+.cal-rezepte-liste {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.cal-rezepte-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-rezepte-karte:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-strong, var(--border));
+}
+.cal-rezepte-karte:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--primary));
+  outline-offset: 2px;
+}
+.cal-rezepte-karte:disabled { opacity: 0.6; cursor: wait; }
+.cal-rezepte-zeile1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.cal-rezepte-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+.cal-rezepte-stand {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cal-rezepte-stand--null {
+  background: var(--primary-dim);
+  color: var(--primary);
+  font-weight: 600;
+}
+.cal-rezepte-heilmittel {
+  font-size: 13px;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+.cal-rezepte-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cal-rezepte-frist--eilig {
+  color: var(--danger, #dc2626);
+  font-weight: 500;
+}
+.cal-rezepte-hinweis {
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.cal-rezepte-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .cal-rezepte-panel { width: 100vw; border-left: 0; }
+  .cal-rezepte-suche { min-height: 44px; font-size: 16px; }
+  .cal-rezepte-karte { padding: 12px; }
+}
+
 /* Gleiche Groesse wie die Tag/Woche/Monat-Pillen daneben — .btn-ghost allein
    waere hier deutlich groesser (13px/8px 16px). */
 #calTodayBtn {

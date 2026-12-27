@@ -38,6 +38,11 @@ declare module './liste-werkzeug.js?v=*';
 declare module './mitarbeiter-zugang.js?v=*';
 declare module './kopf-dokumente.js?v=*';
 declare module './warteliste-zusatzfelder.js?v=*';
+declare module './verordnung-uebersicht.js?v=*';
+declare module './standort-zuschnitt.js?v=*';
+declare module './verordnung-ansicht.js?v=*';
+declare module './verordnung-serie.js?v=*';
+declare module './anfrage-slots.js?v=*';
 declare module './team-ansicht.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.

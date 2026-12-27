@@ -123,7 +123,7 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261214c1';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261226p1a';
+import { renderWoche } from './module/kalender-woche.js?v=20261226p1a'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261227kr1';
 import { renderMonat } from './module/kalender-monat.js?v=20261226tm1'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261226tm1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
@@ -805,7 +805,7 @@ async function switchPanel(id) {
       initCalRightPanel();
     }
     showMyBookingLink();
-    renderCalEmpChips();
+    renderCalEmpChips(); montiereKalenderRezepte({ supabase, getOwnerId, aktiverStandort: () => (dataSharing.patients || !currentBusiness?.id) ? null : currentBusiness.id, darfVerordnungen: () => hasModuleAccess('prescriptions'), starteSerienplanung: openBookingFromRxPreset, toast: showToast })?.aktualisieren();
     document.getElementById('dayViewDateLabel').textContent = formatDateDE(dayViewDate);
     if (document.documentElement.dataset.pxMobil === 'telefon') setCalendarView('day'); else setCalendarView('week'); // Pflichtpunkt 1: Woche zuerst, am Telefon der Tag (Kemal 25.12.2026); „Tag öffnen“ (Startseite) setzt danach selbst 'day'
   }
@@ -1793,7 +1793,7 @@ function renderCalEmpChips() {
     allLabel: t('cal_emp_all'),
     onPick: (id) => {
       calEmpFilter = id;
-      renderCalEmpChips();
+      renderCalEmpChips(); montiereKalenderRezepte({ supabase, getOwnerId, aktiverStandort: () => (dataSharing.patients || !currentBusiness?.id) ? null : currentBusiness.id, darfVerordnungen: () => hasModuleAccess('prescriptions'), starteSerienplanung: openBookingFromRxPreset, toast: showToast })?.aktualisieren();
       renderCalendarView();
     },
   });
@@ -8414,7 +8414,7 @@ async function loadTeam() {
   teamMembers = teamReihenfolge(data, currentSession?.user?.id);
 
   if (activePanel === 'calendar') {
-    renderCalEmpChips();
+    renderCalEmpChips(); montiereKalenderRezepte({ supabase, getOwnerId, aktiverStandort: () => (dataSharing.patients || !currentBusiness?.id) ? null : currentBusiness.id, darfVerordnungen: () => hasModuleAccess('prescriptions'), starteSerienplanung: openBookingFromRxPreset, toast: showToast })?.aktualisieren();
     try { await renderCalendarView(); } catch (e) {}
   }
 

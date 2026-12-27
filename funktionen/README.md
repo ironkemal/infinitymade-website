@@ -1598,3 +1598,8 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
   - Nerede: erste Verwendung `module/patientenkarte.js` (Merken beim Öffnen einer Akte) und `module/patientenliste.js` (Anzeige/Auswahl als `#patZuletzt`-Streifen).
 - `module/kalender-woche.js`: `leseWochenUmfang`, `speichereWochenUmfang`, `zaehleWochenendTermine`, `zeigeUmfangUmschalter`, optionales `anzahlTage` in `wochenTage` und `renderWoche`.
   - Nerede: `#wvUmfangToggle` (`Mo–Fr | Mo–So`) in der Kalender-Werkzeugleiste (mit Zähler für verborgene Wochenendtermine) und Wechsel im mobilen Ansichtsblatt in `module/kalender-mobil.js`.
+
+### 27.12.2026 · Phase 2.1: Zu planende Rezepte neben dem Kalender (Branch `feat/kalender-rezepte`)
+- `module/kalender-rezepte.js` (`bereitePlanungsListeAuf`, `verplantText`, `fristHinweis`, `montiereKalenderRezepte`): einklappbares Panel `#calRezeptePanel` und Zähler-Knopf `#calRezepteBtn` in `.cal-view-toolbar` (nur mit Recht `prescriptions`, standardmäßig eingeklappt, keine Patientennamen vor Klick).
+  - Wiederverwendung: `ladeAktiveVerordnungen`, `zuschnittAufbereitet`, `offeneBeginnFrist`, `planeOffeneTermine`, `fehlerHtml`, `on('verordnungen:changed' | 'bookings:changed')`.
+  - Nerede: `dashboard.js` (`switchPanel('calendar')`), mobiler Einstieg in `module/kalender-mobil.js` (Ansichtsblatt → Mehr).
