@@ -5,7 +5,7 @@
  * jede Änderung markiert → ausdrückliches Übernehmen. Gespeichert wird nie automatisch.
  * Wird nur geladen, wenn der Server `capabilities.notizKorrektur` meldet (Testkonten, ki-notiz-freigabe.js).
  */
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261227nk1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261227nk2';
 
 export const NOTIZ_KI_HINWEIS = 'Korrigiert Rechtschreibung, Grammatik und Satzbau. Der Text wird dafür maskiert an Microsoft Azure (EU) übermittelt. Diagnosen und Beschwerden bleiben lesbar.';
 export const NOTIZ_KI_PRUEFEN = 'KI-Vorschlag. Bitte mit dem Original vergleichen, besonders Diagnosen, Seitenangaben, Zahlen und Verneinungen. Gespeichert wird erst, wenn Sie übernehmen und speichern.';
@@ -45,7 +45,7 @@ export function haengeNotizKiAn(feld, deps) {
 
   const wurzel = neu('div', '', 'margin-top:8px;display:flex;flex-direction:column;gap:8px;color:var(--text-main);');
   wurzel.className = 'notiz-ki';
-  const start = knopf('Text sprachlich überarbeiten (KI)', 'btn-secondary btn-sm', () => { starte(); });
+  const start = knopf('Text sprachlich überarbeiten (KI)', 'btn-ghost btn-sm', () => { starte(); });
   start.style.alignSelf = 'flex-start';
   const hinweis = neu('p', NOTIZ_KI_HINWEIS, 'margin:0;font-size:12.5px;line-height:1.45;color:var(--text-muted);');
   const status = neu('p', '', 'margin:0;font-size:13px;line-height:1.45;');

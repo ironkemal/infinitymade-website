@@ -1,6 +1,6 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
-import { attachDiktatToMailInputs, setzeDiktatLokal, setzeNotizHaken } from './diktat.js?v=20261227nk1';
-import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261227nk1';
+import { attachDiktatToMailInputs, setzeDiktatLokal, setzeNotizHaken } from './diktat.js?v=20261227nk2';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261227nk2';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
 const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'notiz-korrektur', 'series-rank', 'series_meta']);
@@ -341,7 +341,7 @@ export async function refreshKiControls(deps = {}) {
     }
   }
   if (cfg.capabilities.notizKorrektur) {
-    try { const { haengeNotizKiAn } = await import('./notiz-ki.js?v=20261227nk1'); setzeNotizHaken((feld, zielSchluessel) => haengeNotizKiAn(feld, { ...deps, zielSchluessel })); } catch { setzeNotizHaken(null); }
+    try { const { haengeNotizKiAn } = await import('./notiz-ki.js?v=20261227nk2'); setzeNotizHaken((feld, zielSchluessel) => haengeNotizKiAn(feld, { ...deps, zielSchluessel })); } catch { setzeNotizHaken(null); }
   } else setzeNotizHaken(null);
   const diktat = { ...deps, diktat_verfuegbar: cfg.diktat_verfuegbar, diktat_lokal: cfg.diktat_lokal };
   try { attachDiktatToMailInputs(diktat); setzeDiktatLokal(diktat); } catch {}

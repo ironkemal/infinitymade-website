@@ -10,7 +10,7 @@ const ROOT = process.cwd();
 const HTML = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>:root{--bg-card-solid:#fff;--text-main:#0f172a;--text-muted:#475569;--border:#cbd5e1;--primary-dim:rgba(37,99,235,.14)}body{margin:0;padding:12px;font:15px system-ui}textarea{width:100%;box-sizing:border-box}*{box-sizing:border-box}</style>
 <select id="notesPatient"><option value="p1">A</option><option value="p2">B</option></select><textarea id="notesTherapist" rows="4"></textarea>
-<script type="module">import { refreshKiControls } from '/module/ki-client.js?v=20261227nk1'; window.neu = () => refreshKiControls({ getToken: async () => 't' }); await window.neu(); window.fertig = true;</script></html>`;
+<script type="module">import { refreshKiControls } from '/module/ki-client.js?v=20261227nk2'; window.neu = () => refreshKiControls({ getToken: async () => 't' }); await window.neu(); window.fertig = true;</script></html>`;
 
 let frei = true, antwort = /** @type {any} */ (null), bremse = Promise.resolve();
 /** @type {any[]} */ const anfragen = [];

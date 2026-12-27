@@ -15,7 +15,7 @@ import { montiereMobil } from './mobil-shell.js?v=20261226ss1';
 import { montiereEinstellungenMobil } from './einstellungen-mobil.js?v=20261226ss1';
 import { montiereTeamMobil } from './team-mobil.js?v=20261226ss1';
 import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226p1a';
-import { wacheNeueVersion } from './neue-version.js?v=20261227nk1';
+import { wacheNeueVersion } from './neue-version.js?v=20261227nk2';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
 /** @type {Record<string, string>} */

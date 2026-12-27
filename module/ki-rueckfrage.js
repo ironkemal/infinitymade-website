@@ -1,4 +1,4 @@
-import { validateKiChallenge } from './ki-client.js?v=20261227nk1';
+import { validateKiChallenge } from './ki-client.js?v=20261227nk2';
 import { zeigeBestaetigungsDialog } from './bestaetigungs-dialog.js?v=20261115v703';
 
 export async function zeigeKiRueckfrageDialog(challenge, deps = {}) {
