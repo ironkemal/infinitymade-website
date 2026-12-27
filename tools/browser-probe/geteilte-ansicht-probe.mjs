@@ -349,7 +349,7 @@ async function patientenMail(page) {
   if (process.env.PROBE_BILD) await page.screenshot({ path: process.env.PROBE_BILD });
   await page.locator('[data-mk-prompt-go]').click();
   await page.waitForFunction(() => document.querySelector('[data-mk-result]')?.textContent?.includes('Entwurf'));
-  assert.match(gesendet[0].anweisung, /Unterlagen fehlen.*nicht um Zusendung per E-Mail/);
+  assert.match(gesendet[0].anweisung, /Unterlagen von ihr fehlen.*Art der Unterlagen nicht nennen und nicht um Zusendung per E-Mail/);
   assert.ok(!JSON.stringify(gesendet[0]).includes(name.split(' ')[1]) && !/@/.test(JSON.stringify(gesendet[0])), 'weder Name noch Adresse an die KI');
   await page.locator('#emailComposeModal .modal-close').click();
   await zeilen.nth(1).click();
@@ -414,6 +414,9 @@ async function patientenFehler(page) {
   await wechsle(page, 'kunden');
   await page.locator('#leadTableBody [data-hw-aktion="neu-laden"]').waitFor();
   assert.equal(await page.locator('#leadEmpty').isVisible(), false, 'Ladefehler ist nicht „keine Patienten"');
+  const start = await page.locator('#patGeteilt .ga-start').innerText();
+  assert.match(start, /Nicht geladen: Ohne nächsten Termin/, 'rechts steht, was fehlt, statt einer leeren Fläche');
+  assert.doesNotMatch(start, /\b0\b/, 'unbekannt ist nicht 0');
   ok('Patienten: Ladefehler mit „Erneut laden"');
 }
 

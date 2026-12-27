@@ -315,3 +315,15 @@ test('B3 Register & Merkez-Berichtschema: mail-assist in KI_TASKS, KNOWN_AI_TASK
   });
   assert.equal(check.ok, true);
 });
+
+test('mail-assist schreiben: Absender ist die Praxis, keine erfundene Anrede (Live-Fund 27.12.2026)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-b3-'));
+  try {
+    const r = await runMitVorschau({ aktion: 'schreiben', anweisung: 'Bitte um Rückruf.' }, dir);
+    const system = r.sentMessages[0][0].content;
+    assert.match(system, /Absender ist immer die Praxis/);
+    assert.match(system, /Erfinde keine Namen/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

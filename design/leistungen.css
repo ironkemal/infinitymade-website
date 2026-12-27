@@ -220,13 +220,14 @@
     box-shadow: var(--shadow-e1);
     display: grid;
     grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-    min-height: 540px;
+    /* gleiche Höhe wie die Liste: nach einem Filter mit wenigen Treffern schrumpft die Karte nicht */
+    min-height: max(540px, calc(100vh - 316px));
     overflow: hidden;
   }
 
   [data-design="neu"] #panel-services .px-srv-list {
     border-right: 1px solid var(--border);
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh - 316px);
     min-height: 460px;
     overflow-y: auto;
   }
@@ -355,7 +356,7 @@
   /* ── Rechte Spalte: Praxis-Steckbrief ── */
   [data-design="neu"] #panel-services .px-srv-detail {
     padding: 26px 30px;
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh - 316px);
     overflow-y: auto;
     min-width: 0;
     display: flex;

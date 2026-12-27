@@ -138,7 +138,15 @@
   }
 }
 
-@media screen and (max-width: 960px) {
+/* Tablet hochkant: Liste und Bereich nebeneinander. Untereinander stand die Liste über der Startseite, also doppelt. */
+@media screen and (min-width: 769px) and (max-width: 960px) {
+  [data-design="neu"] #panel-settings .einst-layout {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media screen and (max-width: 768px) {
   [data-design="neu"] #panel-settings .einst-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -147,7 +155,9 @@
   [data-design="neu"] #panel-settings .einst-nav {
     position: static;
   }
+}
 
+@media screen and (max-width: 960px) {
   [data-design="neu"] #panel-settings .settings-section,
   [data-design="neu"] #panel-settings .settings-group > .settings-group-label,
   [data-design="neu"] #panel-settings .settings-group > .settings-group-hint {

@@ -21,8 +21,8 @@ export const MAIL_KI_ENTWURF_HINWEIS = 'KI-Entwurf — bitte vor dem Versand pr�
 const ANLASS_ZUSATZ = 'Neutraler Betreff, keine Angaben zu Gesundheit, Behandlung, Verordnung oder Krankenkasse, keine Werbung.';
 export const PATIENTEN_ANLAESSE = Object.freeze([
   { text: 'Termin abstimmen', anweisung: `Bitte um Rückmeldung zu passenden Zeiten für einen Termin. Keinen Tag, keine Uhrzeit, keinen Behandlungsgrund nennen. ${ANLASS_ZUSATZ}` },
-  { text: 'Unterlagen fehlen', anweisung: `Teile mit, dass uns noch Unterlagen fehlen. Bitte um Anruf oder Abgabe in der Praxis. Art der Unterlagen nicht nennen und nicht um Zusendung per E-Mail bitten. ${ANLASS_ZUSATZ}` },
-  { text: 'Um Rückruf bitten', anweisung: `Bitte freundlich um Rückruf in der Praxis. Keinen Grund nennen. ${ANLASS_ZUSATZ}` },
+  { text: 'Unterlagen fehlen', anweisung: `Teile der angeschriebenen Person mit, dass uns noch Unterlagen von ihr fehlen. Bitte um Anruf bei uns oder Abgabe in unserer Praxis. Art der Unterlagen nicht nennen und nicht um Zusendung per E-Mail bitten. ${ANLASS_ZUSATZ}` },
+  { text: 'Um Rückruf bitten', anweisung: `Bitte die angeschriebene Person freundlich, uns in unserer Praxis zurückzurufen. Keinen Grund nennen. ${ANLASS_ZUSATZ}` },
 ]);
 
 /** @type {Record<string, { label: string, brauchtText: boolean }>} */

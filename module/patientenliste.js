@@ -315,7 +315,13 @@ function setzeFilter(neu) {
 /** Anzahlen statt Namen, solange niemand gewählt ist. */
 function zeichneStart() {
   const huelle = el('patGeteilt');
-  if (aktueller() || ctx.daten().fehler) { zeigeStart(huelle, null); return; }
+  if (aktueller()) { zeigeStart(huelle, null); return; }
+  if (ctx.daten().fehler) {
+    // Meldung und „Erneut laden“ stehen links; hier nur, was deshalb fehlt. Nie 0 behaupten.
+    zeigeStart(huelle, { titel: 'Ihre Patientenkartei', zeilen: Object.entries(LUECKEN).map(([k, l]) => ({ schluessel: k, titel: l.titel, zahl: null })),
+      hinweis: 'Sobald die Liste geladen ist, stehen hier offene Angaben und Termine.' });
+    return;
+  }
   const voll = zeilen.length >= LISTE_VOLL, n = zeilen.length;
   const anlegen = darfAnlegen() ? { akt: 'anlegen', text: 'Neuer Patient' } : null;
   if (!n) {
