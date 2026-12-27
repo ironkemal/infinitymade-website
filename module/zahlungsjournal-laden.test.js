@@ -64,6 +64,22 @@ test('Bereits stornierter Originalbeleg bekommt keinen Storno-Knopf', async () =
   assert.ok(!f.rows[2].innerHTML.includes('bl-storno-btn'));
 });
 
+test('Rechnungszahlung (invoice_id) zeigt statt Storno-Knopf den Weg über die Rechnung (Live-Test 19.12.2026)', async () => {
+  const f = fixture();
+  const current = f.load();
+  await tick();
+  f.requests[0].resolve(response([
+    { ...row('rechnung', 29), id: 'r1', invoice_id: 'inv-1', bereits_storniert: false },
+    { ...row('zuzahlung', 30), id: 'z1', bereits_storniert: false },
+    { ...row('rechnung', 31), id: 'r2', invoice_id: 'inv-2', bereits_storniert: true },
+  ]));
+  await current;
+  assert.ok(!f.rows[0].innerHTML.includes('bl-storno-btn'));
+  assert.ok(f.rows[0].innerHTML.includes('über Rechnung'));
+  assert.ok(f.rows[1].innerHTML.includes('bl-storno-btn'));
+  assert.ok(!f.rows[2].innerHTML.includes('über Rechnung'), 'bereits stornierte Zahlung: kein Hinweis');
+});
+
 test('Schritt 8 (0183): Erstattung zeigt Badge „Erstattung“, Grund und keinen Storno-Knopf', async () => {
   const f = fixture();
   const current = f.load();

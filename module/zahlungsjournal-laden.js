@@ -161,7 +161,12 @@ return async function loadBelegliste() {
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid var(--border)';
 
-      const stornoBtn = r.type !== 'storno' && r.type !== 'erstattung' && !r.bereits_storniert
+      // Rechnungszahlungen storniert der Server hier nie (409): Zahlung und Rechnungsstatus
+      // müssen gemeinsam zurück. Statt eines Knopfs, der immer scheitert, der Weg dorthin (Live-Test 19.12.2026).
+      const ueberRechnung = !!r.invoice_id && r.type !== 'storno' && r.type !== 'erstattung' && !r.bereits_storniert;
+      const stornoBtn = ueberRechnung
+        ? '<span style="font-size:11.5px;color:var(--text-muted);" title="Rechnungszahlungen werden in der Rechnung unter „Zahlungen“ als Fehlbuchung storniert.">über Rechnung</span>'
+        : r.type !== 'storno' && r.type !== 'erstattung' && !r.bereits_storniert
         ? `<button class="btn-ghost btn-sm bl-storno-btn" data-id="${escapeHtml(r.id || '')}" data-nr="${r.beleg_nr}" data-val="${r.amount_eur}" data-rx="${r.prescription_id || ''}" data-pat="${r.patient_id || ''}" data-ref="${escapeHtml(r.reference_text || '')}">Storno</button>`
         : '';
 

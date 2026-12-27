@@ -9228,3 +9228,15 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .data-table.inv-ohne-vo :is(th, td):nth-child(6) { display: none; }
 .inv-titel { margin: 0; padding: 14px 16px 10px; font-size: 15px; }
 #invListBody .inv-view-btn + .inv-pay-btn { margin-left: 8px; }
+
+/* Grundregeln beider Designs zu design/mobil.css und mobil-seiten.css (dort nur [data-design="neu"]): Abwesenheit eintragen
+   mit Beschriftung; Hinweise „nur am Computer“ zeigt erst die Handy-Ansicht. */
+@media screen {
+  .emp-urlaub-formular { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .emp-urlaub-formular[hidden] { display: none; }
+  .emp-urlaub-formular label { display: grid; flex: 1 1 140px; gap: 4px; font-size: 13px; color: var(--text-muted); }
+  .emp-urlaub-formular :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+  .ab-nur-computer { display: none; }
+  .px-srv-nur-computer { display: none; }
+  .px-mobil-titel, .px-mobil-leiste, .px-kal { display: none; }
+}

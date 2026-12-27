@@ -19,3 +19,4 @@ Dieser Ordner enthält historische oder vorgemerkte SQL- und Konzept-Entwürfe. 
 | `rechnungsrechte-teil1.sql` | Rechnungsrechte Teil 1 (inaktive Mitarbeitende / Sperren) | ✅ **erledigt & live** | `api-backend/db/migrations/0120_rechnungsrechte_teil1.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
 | `rechnungsrechte-teil2-modulrecht.sql` | Rechnungsrechte Teil 2 (Modulrecht `abrechnung`) | ✅ **erledigt & live** | `api-backend/db/migrations/0121_rechnungen_modulrecht.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
 | `zaa-import-idempotenz.sql` | Idempotenz für ZAA-Import | ✅ **erledigt & live** | `api-backend/db/migrations/0114_zaa_import_idempotenz.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
+| `vorgabegruppe_empfang.sql` | Vorgabegruppe „Sekreter“ → „Empfang“ | 🟡 **offen (27.12.2026)** | wartet auf Live-GO von Melih und Abstimmung der Nummer mit Ergo/Logo | Schritte im Dateikopf. |

@@ -2,6 +2,7 @@
  *  Synthetische App ohne Login. Eine JSON-Zeile, Exit 1 bei Abweichung. */
 import assert from 'node:assert/strict';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18767';
 const server = await starteServer(), browser = await starteBrowser(), erg = [];
 const sichtbar = (p, s) => p.locator(s).first().isVisible();
@@ -10,8 +11,9 @@ const passt = async (p, wo) => assert.ok(await p.evaluate(() => document.documen
 const zurueck = async (p) => { await p.locator('#pxGlobalBackBtn').click(); await ruhe(p, 300); };
 async function auf(rolle, breite, hoehe, theme) {
   const n = await oeffneDashboard(browser, { basis: server.basis, theme, szenario: 'voll', breite, hoehe, rolle, design: 'neu' }), p = n.page;
+  const konsole = konsoleBeobachten(p);
   if (breite < 1000) await p.evaluate(() => { Object.defineProperty(screen.orientation, 'type', { get: () => 'portrait-primary' }); dispatchEvent(new Event('resize')); });
-  return { n, p, name: `${rolle}-${breite}`, ende: async (w) => { assert.deepEqual(n.protokoll.seitenfehler, [], w); erg.push(w); await n.kontext.close(); } };
+  return { n, p, name: `${rolle}-${breite}`, ende: async (w) => { assert.deepEqual([...n.protokoll.seitenfehler, ...n.protokoll.konsole, ...konsole.fehler], [], w); erg.push(w); await n.kontext.close(); } };
 }
 async function einstellungen(rolle, breite, hoehe, theme) {
   const { p, name, ende } = await auf(rolle, breite, hoehe, theme), telefon = breite < 600;
