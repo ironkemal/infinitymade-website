@@ -35,6 +35,7 @@
  * sind sie dort leer — die Prüfung würde jeden Druck blockieren, obwohl der
  * Server ihn zulässt (der lädt sie über `owner_id` nach).
  */
+import { druckeLeistungsnachweis } from './logo-leistungsnachweis.js?v=20261227s10';
 
 /**
  * Nur noch die Zuzahlungsrechnung (quittung_zuzahlung) unterliegt der Vorprüfung;
@@ -152,6 +153,9 @@ export async function oeffneBelegDruck(
   deps
 ) {
   const { supabase, api, ownerId, showHtmlModal, showToast, gehZuEinstellung, popupFehlerText } = deps;
+
+  // Kein Beleg vom Server: Das Blatt entsteht im Browser und hat eigene Prüfungen (S10, nur Logopädie).
+  if (typ === 'leistungsnachweis') return druckeLeistungsnachweis({ supabase, rxId, toast: showToast });
 
   if (istRechnungsartig(typ)) {
     const profil = await ladePraxisAbrechnungsProfil({ supabase, ownerId });

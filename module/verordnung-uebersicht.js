@@ -89,7 +89,7 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { on } from './signal.js?v=20260813';
-import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261224ph3';
+import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261227s10';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
@@ -455,6 +455,7 @@ export async function ladeAktiveVerordnungen(
       status: anzeigeStatus(rx, rx.status),
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
+      bereich: rx.therapie_bereich || null,
       ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '',
         ergaenzend: [rx.ergaenzend_einheiten && `${rx.ergaenzend_einheiten}×`, rx.ergaenzendes_heilmittel].filter(Boolean).join(' '),
         berichtOffen: !!rx.bericht_angefordert && rx.bericht_status !== 'erledigt' } : {}),
@@ -678,7 +679,7 @@ function karteHtml(v, mitMenue = false) {
   // den Beleg an die falsche Verordnung zu hängen. Text nach Kostenträger.
   const rahmen = `border-radius:10px;border:1px solid var(--border);border-left:3px solid ${farbe};background:var(--bg-card);`;
   const menue = mitMenue
-    ? `<div style="display:flex;justify-content:flex-end;padding:0 10px 8px;">${druckenMenueHtml({ id: v.id, rezeptart: v.rezeptart, touch: true, label: istKasse(v.rezeptart) ? 'Zuzahlung' : 'Rechnung' })}</div>`
+    ? `<div style="display:flex;justify-content:flex-end;padding:0 10px 8px;">${druckenMenueHtml({ id: v.id, rezeptart: v.rezeptart, bereich: v.bereich, touch: true, label: v.bereich === 'stimme' ? 'Drucken' : istKasse(v.rezeptart) ? 'Zuzahlung' : 'Rechnung' })}</div>`
     : '';
   const artBadge = mitMenue
     ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--text-muted);">${esc(istKasse(v.rezeptart) ? 'GKV' : (rezeptartLabel(v.rezeptart) || '').split(' ')[0])}</span>`

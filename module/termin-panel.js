@@ -30,7 +30,7 @@
  */
 
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227s7';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261227s11';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261227s10';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>

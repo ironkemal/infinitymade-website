@@ -157,7 +157,7 @@
     // Acquisition races use real dialog markup, but never open a physical camera.
     const scanModal=document.importNode(doc.getElementById('rezeptScanModal'),true);
     document.getElementById('mask-host').append(scanModal,document.importNode(doc.getElementById('rezeptScanBtn'),true));
-    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261227s11');
+    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261227s10');
     initBarcodeDialog({sichtbar:()=>true,wahl:()=>{scanModal.hidden=false;},schliessen:()=>{scanModal.hidden=true;},
       verdrahten:()=>{},maske:async()=>{maske.maskeHeimschicken();g('rezeptModal').hidden=false;g('rzTherapieBereich').value='podo';},patienten:()=>[]});
     const oldCapture=navigator.mediaDevices.getUserMedia;

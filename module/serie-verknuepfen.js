@@ -6,7 +6,7 @@
  */
 
 import { gleicheSitzungenAb as abgleichen, istGedeckelt, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
-import { meldePodoSerienBindung as podoBinden } from './podo-einheiten.js?v=20261227s11';
+import { meldePodoSerienBindung as podoBinden } from './podo-einheiten.js?v=20261227s10';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261226s3';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261227s7';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';

@@ -18,6 +18,7 @@ declare module './verordnung-regeln-logo.js?v=*';
 declare module './verordnung-gueltigkeit.js?v=*';
 declare module './lhb-bvb-liste.js?v=*';
 declare module './ergo-logo-gkv-katalog.js?v=*';
+declare module './logo-leistungsnachweis.js?v=*';
 declare module './kopf-menue.js?v=*';
 declare module './datum.js?v=*';
 declare module './extern-betrieb.js?v=*';

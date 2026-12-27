@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261227s11';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261227s10';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -16,7 +16,7 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227s7';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261227s11';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261227s10';
 import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261227s11';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 import { on } from './signal.js?v=20260813';

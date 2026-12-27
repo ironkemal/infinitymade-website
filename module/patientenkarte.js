@@ -31,7 +31,7 @@
 'use strict';
 
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261227s11';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261227s10';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
