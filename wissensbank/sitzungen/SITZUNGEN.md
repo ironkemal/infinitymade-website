@@ -13,8 +13,6 @@ Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): 
 
 Aktuelle Ergänzung (27.12., Fehler auf main, Gruppe „Empfang“, `dd9411ce`): [[2026-12-27_main-fixes-frequenz-zahlungen-empfang-0195]] — Therapiefrequenz in der Physio-Kassendatei mit Tabelle und offenen Annahmen, BG/Privat-Riegel, Zahlungs-Fixes, Migration `0195` live (nächste: `0196`), Lehren zu Tests.
 
-Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): [[2026-12-27_ki-vorschau-mail-entwuerfe-lesbar]] — Dialog lesbar statt Rohtext, Live-Test im Testkonto; offener Fund: Mail-Assistent im Chat sperrt, wenn ein Patientenname dem festen Vorlagentext ähnelt („Kasse“/„lasse“).
-
 Aktuelle Ergänzung (27.12., §302 Eingangsdatum + vollständige Liste, `3cc948f1`): [[2026-12-27_abrechnung-eingangsdatum-und-alle-dateien]] — Fristregel mit Fundstellen, Entscheidung zu den Statusknöpfen, sechs offene Punkte und Lehren.
 
 Aktuelle Ergänzung (23.12., KI-Vorschau gepusht, offene Punkte): [[2026-12-23_ki-vorschau-push-und-offene-punkte]] — `c298a827` und `01097903` mit GO gepusht, dazu die geordnete Liste der offenen Punkte (Seitenaufbau „Geteilt“, DATEV, Testserver, Rollentest, H4).
