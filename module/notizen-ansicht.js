@@ -12,7 +12,7 @@
 
 'use strict';
 
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';

@@ -361,6 +361,7 @@ async function abrechnung(page) {
   await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
   assert.deepEqual(await page.locator('#abMehr [role="menuitem"]').allInnerTexts(), ['E-Mail-Versand', 'Dateiversionen']);
   await page.keyboard.press('Escape');
+  assert.match(await detail.innerText(), /Zahlungsfrist ab\s+20\.9\.2026/);
   ok('Abrechnung: Zahlung ist Hauptknopf nach der Annahme, Rest unter „Mehr“');
 
   await page.selectOption('#abVerlaufSort', 'datum');
@@ -377,15 +378,34 @@ async function abrechnung(page) {
 async function abrechnungAnnahme(page) {
   await abrechnungsDaten(page, { status: 'heruntergeladen' });
   const gesendet = /** @type {string[]} */ ([]);
-  await page.route('**/annahme-bestaetigen', async (/** @type {any} */ r) => { gesendet.push(r.request().url().split('/').at(-2)); await r.fulfill({ json: { ok: true } }); });
+  await page.route('**/annahme-bestaetigen', async (/** @type {any} */ r) => { gesendet.push(`${r.request().url().split('/').at(-2)} ${r.request().postData()}`); await r.fulfill({ json: { ok: true } }); });
   await wechsle(page, 'abrechnung');
   await page.locator('[data-ga-id="a1"]').click(); await page.locator('#abDetailContent').getByText('ESOL0001').first().waitFor();
   assert.equal(await page.locator('#abDetailContent .ga-btn-haupt').innerText(), 'Signieren');
   await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
   await page.locator('#abMehr [role="menuitem"]', { hasText: 'Annahme bestätigt' }).click();
-  await page.waitForTimeout(500);
-  assert.deepEqual(gesendet, ['a1']);
-  ok('Abrechnung: „Annahme bestätigt“ aus „Mehr“ wird gesendet');
+  const feld = page.locator('#abEingangAm'), bestaetigen = page.locator('#htmlModalOk');
+  await feld.waitFor(); assert.equal(await feld.inputValue(), '', 'nichts vorbelegt');
+  await bestaetigen.click(); await page.waitForTimeout(300);
+  assert.deepEqual(gesendet, []); assert.ok(await feld.isVisible(), 'ohne Datum bleibt der Dialog offen');
+  await feld.fill('2026-10-10'); await bestaetigen.click(); await page.waitForTimeout(300);
+  assert.deepEqual(gesendet, [], 'vor dem Erstelltag 11.10. wird nichts gesendet');
+  await feld.fill('2026-10-12'); await bestaetigen.click(); await feld.waitFor({ state: 'hidden' });
+  assert.deepEqual(gesendet, ['a1 {"eingangAm":"2026-10-12"}']);
+  ok('Abrechnung: „Annahme bestätigt“ fragt nach dem Eingangsdatum und sendet es');
+}
+
+async function abrechnungViele(page) {
+  await abrechnungsDaten(page);
+  await page.evaluate(() => {
+    const alle = Array.from({ length: 130 }, (_, i) => ({ id: `v${i}`, kostentraeger_ik: '109905003', dateiname: `ESOL${i}`, rechnungsnummer: `R${i}`, betriebsart: 'echt', status: 'gesendet', total_eur: 10, zuzahlung_total: 0, prescription_count: 1, rejected_count: 0, created_at: '2026-10-01T08:00:00Z' }));
+    /** @type {any} */ (window).__rsAntwort = (/** @type {any} */ q) => (!q.schreib && q.tabelle === 'abrechnung' ? { data: alle.slice(q.ab, q.ab + (q.max ?? 1000)), error: null } : !q.schreib && /^abrechnung_z/.test(q.tabelle) ? { data: [], error: null } : undefined);
+  });
+  await wechsle(page, 'abrechnung');
+  await page.locator('[data-ga-id="v129"]').waitFor();
+  assert.equal(await page.locator('#abVerlaufTbody .ab-verlauf-row').count(), 130);
+  assert.match(await page.locator('#abEinstiegAltInfo').innerText(), /130 Dateien · 130 offen · 1\.300,00/);
+  ok('Abrechnung: 130 Dateien stehen alle in der Liste und in der Summe');
 }
 
 async function postVorEinrichtung(page) {
@@ -426,6 +446,7 @@ try {
     [{ breite: 1440, fixtureAnpassen: alsPhysio }, anamnese],
     [{ breite: 1440 }, abrechnung],
     [{ breite: 1440 }, abrechnungAnnahme],
+    [{ breite: 390, design: 'neu' }, abrechnungViele],
     [{ breite: 1440 }, postVorEinrichtung],
     [{ breite: 390, design: 'neu' }, abrechnungHandy],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],

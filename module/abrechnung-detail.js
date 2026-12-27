@@ -49,6 +49,8 @@ import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnun
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
+import { alsBerlinDatum } from './berlin-datum.js';
+import { eingangFehler, zahlungFaelligAm, zahlungsfrist, ZAHLUNGSFRIST_TAGE } from './abrechnung-frist.js?v=20261227ef2';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
@@ -92,8 +94,7 @@ export function zeitraumAusZeilen(zeilen) {
 }
 
 /**
- * Wann ist das Geld fällig? 4 Wochen ab Einreichung, sofern der Vertrag nichts
- * anderes sagt (Richtlinien-Text 20.11.2006 § 7 Abs. 2).
+ * Wann ist das Geld fällig? Rechnung und Fundstellen in abrechnung-frist.js.
  * `null`, solange die Datei nicht eingereicht ist — eine Frist auf eine Datei
  * zu setzen, die noch im Haus liegt, wäre eine erfundene Mahnung.
  */
@@ -101,15 +102,7 @@ export function faelligkeit(abrechnung, heute = new Date()) {
   if (!abrechnung?.zaa_uploaded_at) return null;
   // Keine Zahlungsfrist bei Testdateien, abgelehnten und verworfenen Dateien — dort wird nichts bezahlt (Live-QA C-6).
   if (istTestDatei(abrechnung) || abrechnung.status === 'rejected' || istVerworfen(abrechnung)) return null;
-  // F9: Podologie-Vertrag §18 Abs. 14 & Physio-Vertrag §18 Abs. 12: 21 Kalendertage ab Eingang vollständiger Unterlagen
-  const faellig = new Date(new Date(abrechnung.zaa_uploaded_at).getTime() + 21 * 864e5);
-  return {
-    // Lokales Datum, nicht UTC: um 00:00–02:00 Berlin lag das Fälligkeitsdatum
-    // sonst einen Tag zu früh (wie d92e422/6b853ea, datum.js).
-    am: alsISODatum(faellig),
-    tageRest: Math.ceil((faellig.getTime() - heute.getTime()) / 864e5),
-    ueberfaellig: faellig.getTime() < heute.getTime(),
-  };
+  return zahlungsfrist(abrechnung.zaa_uploaded_at, heute);
 }
 
 /**
@@ -280,8 +273,8 @@ function kopfHtml(ab) {
   return `
   <p class="ga-unter"><span${rot ? ' class="ga-rot"' : ''} title="${esc(info.hilfe)}">${esc(info.label)}</span>${
     [ab.dateiname, ab.rechnungsnummer].filter(Boolean).map((t) => ` · ${esc(t)}`).join('')}${
-    f ? ` · <span${f.ueberfaellig ? ' class="ga-rot"' : ''} title="21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)">${
-      f.ueberfaellig ? `überfällig seit ${tageText}` : `fällig in ${tageText}`}</span>` : ''}</p>
+    f ? ` · <span${f.ueberfaellig ? ' class="ga-rot"' : ''} title="21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 der Verträge), am Wochenende oder Feiertag der nächste Arbeitstag">${
+      f.ueberfaellig ? `überfällig seit ${tageText}` : f.tageRest === 0 ? 'heute fällig' : `fällig in ${tageText}`}</span>` : ''}</p>
   ${et.testHinweis ? `<p class="ga-unter">${esc(et.testHinweis)}</p>` : ''}
   ${info.key === 'ungeklaert' ? `<p class="ga-unter">${esc(info.hilfe)}</p>` : ''}
   ${verwerfungHtml(ab)}`;
@@ -297,7 +290,8 @@ function geldHtml(geld, ab) {
     ['Abgesetzt', fmtEur(geld.abgesetzt), Number(geld.abgesetzt) > 0],
     ['Bezahlt', fmtEur(geld.bezahlt)],
     ['Offen', fmtEur(geld.offen)],
-    [`${et.datumLabel} am`, et.istTest ? '' : ab.zaa_uploaded_at ? dat(ab.zaa_uploaded_at) : 'noch nicht'],
+    // Nach der Annahme steht im Feld der Eingangstag, nicht mehr der Versandtag.
+    [['accepted', 'paid'].includes(ab.status) ? 'Zahlungsfrist ab' : `${et.datumLabel} am`, et.istTest ? '' : ab.zaa_uploaded_at ? dat(ab.zaa_uploaded_at) : 'noch nicht'],
   ]) + (rekonstruiert ? '<p class="ga-unter ga-abstand">Beträge aus dem Kopfsatz — für diese Altdatei gibt es keine eingefrorenen Zeilenbeträge.</p>' : '');
 }
 
@@ -525,7 +519,7 @@ export function schritteFuer(ab) {
 const knopfHtml = (akt, text, titel = '', haupt = false) =>
   `<button type="button" class="ga-btn${haupt ? ' ga-btn-haupt' : ''}" data-ab-akt="${akt}"${titel ? ` title="${esc(titel)}"` : ''}>${esc(text)}</button>`;
 
-const AKT_TITEL = { 'annahme-bestaetigen': 'Fehlerfreie Eingangsquittung der Kasse bestätigen und 21-Tage-Zahlungsfrist starten' };
+const AKT_TITEL = { 'annahme-bestaetigen': 'Fehlerfreie Eingangsquittung der Kasse bestätigen und Eingangsdatum eintragen' };
 
 function aktionenHtml(ab) {
   const { haupt, neben } = schritteFuer(ab);
@@ -584,7 +578,7 @@ function _tue(akt, btn, ab, gruppen) {
     case 'vkz01-ausnahme':    return _vkz01Ausnahme(btn, ab);
     case 'zahlung-erfassen':  return _erfasseZahlung(ab, gruppen);
     case 'absetzung-erfassen': return _erfasseAbsetzung(btn, ab);
-    case 'annahme-bestaetigen': return _bestaetigeAnnahme(btn, ab);
+    case 'annahme-bestaetigen': return _bestaetigeAnnahme(ab);
   }
 }
 
@@ -802,25 +796,40 @@ function _erfasseAbsetzung(btn, ab) {
  *   Storage-Pfad bleibt bewusst `*.dta.enc.p7m` (O-131-Kollisionsschutz,
  *   filename.js) — nur der lokale Download-Name muss normgerecht sein.
  */
-async function _bestaetigeAnnahme(btn, ab) {
+async function _bestaetigeAnnahme(ab) {
   if (!ab?.id) return;
-  if (btn) btn.disabled = true;   // aus „Mehr" kommt der Aufruf ohne Knopf
-  try {
-    const { data: { session } } = await ctx.supabase.auth.getSession();
-    if (!session?.access_token) throw new Error('Nicht angemeldet');
-    const res = await fetch(`${ctx.apiBase}/billing/abrechnung/${ab.id}/annahme-bestaetigen`, {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
-    ctx.showToast?.('Annahme bestätigt — 21-Tage-Zahlungsfrist gestartet.', 'success');
-    await _ladeNeu(ab.id);
-  } catch (e) {
-    ctx.showToast?.(e instanceof Error ? e.message : 'Annahme konnte nicht bestätigt werden.', 'error');
-    if (btn) btn.disabled = false;
-  }
+  // Leer statt „heute“: die Frist läuft ab Eingang, nicht ab dem Klick.
+  ctx.showHtmlModal({
+    title: 'Annahme bestätigen',
+    confirmText: 'Bestätigen',
+    html: `
+      <label style="font-size:12px;color:var(--text-muted);">Eingang bei der Kasse
+        <input type="date" id="abEingangAm" class="form-input" min="${alsBerlinDatum(ab.created_at)}" max="${alsBerlinDatum(new Date())}" aria-describedby="abEingangHinweis" style="width:100%;margin-top:4px;">
+      </label>
+      <p id="abEingangHinweis" style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">Tag, an dem Daten und Papierunterlagen vollständig bei den Annahmestellen der Kasse vorlagen. Ab dann läuft die Zahlungsfrist von ${ZAHLUNGSFRIST_TAGE} Kalendertagen. Das Datum lässt sich danach nicht mehr ändern.</p>`,
+    afterRender: () => document.getElementById('abEingangAm')?.focus(),
+    onConfirm: async () => {
+      const eingangAm = /** @type {HTMLInputElement | null} */ (document.getElementById('abEingangAm'))?.value || '';
+      const fehler = eingangFehler(eingangAm, ab.created_at);
+      if (fehler) { ctx.showToast(fehler, 'error'); return false; }
+      try {
+        const { data: { session } } = await ctx.supabase.auth.getSession();
+        if (!session?.access_token) throw new Error('Nicht angemeldet');
+        const res = await fetch(`${ctx.apiBase}/billing/abrechnung/${ab.id}/annahme-bestaetigen`, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eingangAm }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+        ctx.showToast(`Annahme bestätigt. Zahlung fällig am ${dat(zahlungFaelligAm(eingangAm))}.`, 'success');
+        await _ladeNeu(ab.id);
+      } catch (e) {
+        ctx.showToast(e instanceof Error ? e.message : 'Annahme konnte nicht bestätigt werden.', 'error');
+        return false;
+      }
+    },
+  });
 }
 
 export async function downloadAbrechnungFile(path, abrechnungId, kind, downloadName) {

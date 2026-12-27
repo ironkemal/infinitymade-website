@@ -2744,7 +2744,7 @@ router.post('/abrechnung/:id/mark-sent', async (req, res) => {
 });
 
 // F8: Fehlerfreie Eingangsquittung manuell bestätigen („Annahme bestätigt“) —
-// setzt Status auf 'accepted' und startet die 21-Tage-Zahlungsfrist ab Bestätigung.
+// setzt Status auf 'accepted'; die Zahlungsfrist läuft ab `eingangAm` (Dialog in module/abrechnung-detail.js).
 router.post('/abrechnung/:id/annahme-bestaetigen', async (req, res) => {
   try {
     const wer = await nurInhaber(req, res);
@@ -2874,10 +2874,6 @@ function geldstand(abrechnung, zeilen, zahlungen) {
   return {
     eingereicht, abgesetzt, bezahlt,
     offen: r2(eingereicht - abgesetzt - bezahlt),
-    // F9: 21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio).
-    faelligAm: abrechnung.zaa_uploaded_at
-      ? new Date(new Date(abrechnung.zaa_uploaded_at).getTime() + 21 * 864e5).toISOString().slice(0, 10)
-      : null,
   };
 }
 

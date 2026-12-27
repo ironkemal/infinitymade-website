@@ -22,3 +22,24 @@ export async function ladeAlleSeiten(baue) {
   }
   return { data: [], error: new Error('Zu viele Zeilen für eine Liste.') };
 }
+
+/** So viele IDs passen sicher in eine Abfrage-URL. */
+const BLOCK = 100;
+
+/**
+ * Liest zu vielen IDs alle Zeilen, in Blöcken und seitenweise. Nie eine Teilmenge, wie `ladeAlleSeiten`.
+ * @param {string[]} ids
+ * @param {(teil: string[], von: number, bis: number) => any} baue
+ * @returns {Promise<{ data: any[], error: any }>}
+ */
+export async function ladeInBloecken(ids, baue) {
+  /** @type {Promise<{ data: any[], error: any }>[]} */
+  const bloecke = [];
+  for (let i = 0; i < ids.length; i += BLOCK) {
+    const teil = ids.slice(i, i + BLOCK);
+    bloecke.push(ladeAlleSeiten((von, bis) => baue(teil, von, bis)));
+  }
+  const teile = await Promise.all(bloecke);
+  const error = teile.find((t) => t.error)?.error || null;
+  return { data: error ? [] : teile.flatMap((t) => t.data), error };
+}
