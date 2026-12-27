@@ -6410,6 +6410,26 @@ textarea {
 .doku-fehler { margin: 10px 0 0; font-size: 13px; color: var(--danger); }
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
 
+/* Therapiebericht (module/therapiebericht.js): Dokumentation zum Nachlesen neben dem Bericht, im schmalen Fenster darunter und eingeklappt. */
+.tb-doku { min-width: 0; margin-bottom: 12px; padding: 0 12px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.tb-doku:not([open]) { padding-bottom: 0; }
+.tb-doku > summary { padding: 12px 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+.tb-doku > summary .doku-meta { margin-left: 4px; font-weight: 400; }
+.tb-zeitraum { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.tb-zeitraum label { flex: 1 1 140px; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.tb-doku [data-tb-meldung] { min-height: 18px; margin: 6px 0; line-height: 18px; }
+.tb-liste { max-height: 50vh; overflow-y: auto; }
+.tb-liste .doku-eintrag:last-child { margin-bottom: 0; }
+.tb-leer { margin: 8px 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+@media (min-width: 900px) {
+  .doku-fenster.tb-mit-doku { max-width: 1040px; }
+  .tb-mit-doku .modal-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 20px; }
+  .tb-mit-doku [data-tb-verlauf] { min-height: 180px; }
+  .tb-mit-doku .tb-doku { grid-area: 1 / 2 / span 2; align-self: start; margin-bottom: 0; }
+}
+/* Vier Klassen: sonst gewinnt im alten Design praxura-handwerk.css mit 34 px. */
+@media (max-width: 1024px), (pointer: coarse) { .modal-overlay .modal.doku-fenster.tb-fenster :is(button, select, input) { min-height: 44px; } }
+
 /* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */
 #pdKopfAktionen:not([hidden]) { display: inline-flex; }
 .pd-hinzu-wrap { position: relative; }

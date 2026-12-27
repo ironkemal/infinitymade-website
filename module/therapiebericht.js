@@ -24,7 +24,8 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
-import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261227st5';
+import { eintragHtml } from './behandlungsdoku.js?v=20261228tb1';
+import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261228tb1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 
 'use strict';
@@ -39,16 +40,20 @@ export const EMPFEHLUNGEN = [
   ['abklaerung', 'Ärztliche Abklärung erbeten'],
 ];
 
+const MAX_FELD = 4000;   // wie MAX_TEXT in api-backend/routes/dokument-mail.js
+
 /**
- * Sitzungsnotizen als Zeilen „09.11.2026: Text" für das Feld Verlauf.
- * @param {Array<{done_at?: string|null, notes?: string|null}>|null|undefined} sitzungen
- * @returns {string}
+ * Dokumentation an das Berichtsfeld anhängen. Getipptes bleibt stehen, schon vorhandene Zeilen kommen nicht doppelt.
+ * Passt nicht alles hinein, bleibt das Feld unverändert: Ein abgeschnittener Satz ginge sonst unbemerkt an die Arztpraxis.
+ * @param {string} feld @param {string} doku  eine Zeile je Eintrag (berichtText)
+ * @returns {{ text: string, neu: number, zuViel: number }}  zuViel: Zeichen über der Feldgrenze
  */
-export function notizenText(sitzungen) {
-  return (sitzungen || []).filter(s => s.notes?.trim()).map(s => {
-    const d = s.done_at ? new Date(s.done_at).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-    return [d, s.notes.trim().replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(': ');
-  }).join('\n');
+export function haengeDokuAn(feld, doku, max = MAX_FELD) {
+  const da = new Set(feld.split('\n').map((z) => z.trim()));
+  const neu = doku.split('\n').filter((z) => z.trim() && !da.has(z.trim()));
+  if (!neu.length) return { text: feld, neu: 0, zuViel: 0 };
+  const text = [feld.trim(), ...neu].filter(Boolean).join('\n');
+  return text.length > max ? { text: feld, neu: 0, zuViel: text.length - max } : { text, neu: neu.length, zuViel: 0 };
 }
 
 const WEG_LABEL = { mail: 'E-Mail', fax: 'Fax', druck: 'Druck' };
@@ -158,11 +163,114 @@ export async function schliesseMitRueckfrage({ geaendert, frage, zu }) {
   if (!geaendert() || typeof frage !== 'function' || await darfVerwerfen(frage, 'Der Therapiebericht')) zu();
 }
 
+const anzahl = (/** @type {number} */ n) => (n === 1 ? '1 Eintrag' : `${n} Einträge`);
+const DOKU_HTML = `
+  <details class="tb-doku" data-tb-doku hidden>
+    <summary>Behandlungsdokumentation <span class="doku-meta" data-tb-zahl></span></summary>
+    <div data-tb-werkzeug hidden>
+      <div class="tb-zeitraum" role="group" aria-label="Zeitraum der Dokumentation">
+        <label>Von<input type="date" class="form-input" data-tb-von></label>
+        <label>Bis<input type="date" class="form-input" data-tb-bis></label>
+        <button type="button" class="btn-ghost" data-tb-alle hidden>Zeitraum zurücksetzen</button>
+      </div>
+      <button type="button" class="btn-ghost" data-tb-notizen>Dokumentation einfügen</button>
+      <p class="doku-meta" data-tb-meldung role="status"></p>
+    </div>
+    <div class="tb-liste" data-tb-eintraege tabindex="0" role="region" aria-label="Einträge zu dieser Verordnung"></div>
+  </details>`;
+
+/**
+ * Spalte neben dem Bericht: Dokumentation der Verordnung nachlesen, auf einen Zeitraum eingrenzen, übernehmen. Eingefügt wird
+ * nur auf Klick: Interne Bemerkungen gingen sonst ungelesen an die Arztpraxis. Der Zeitraum gilt für Liste und Übernahme.
+ * @param {HTMLElement} ov  Overlay des Dialogs, enthält DOKU_HTML
+ * @param {{ supabase: any, rxId: string, nurMitInhalt: boolean }} o
+ *   nurMitInhalt: Podologie dokumentiert im Fußbefund, eine leere Spalte sähe dort nach fehlender Dokumentation aus
+ * @returns {() => void}  beim Schließen aufrufen
+ */
+function verdrahteDokuSpalte(ov, { supabase, rxId, nurMitInhalt }) {
+  const el = (/** @type {string} */ s) => /** @type {any} */ (ov.querySelector(s));
+  const spalte = el('[data-tb-doku]'), liste = el('[data-tb-eintraege]'), werkzeug = el('[data-tb-werkzeug]'), meldung = el('[data-tb-meldung]');
+  const von = el('[data-tb-von]'), bis = el('[data-tb-bis]'), einfuegen = el('[data-tb-notizen]'), alle = el('[data-tb-alle]');
+  /** @type {Awaited<ReturnType<typeof ladeBerichtDoku>>} */
+  let doku = { fehler: false, gruppen: [], namen: {} };
+  const zeige = (/** @type {boolean} */ an) => { spalte.hidden = !an; el('.modal')?.classList.toggle('tb-mit-doku', an); };
+  const zaehle = (/** @type {typeof doku.gruppen} */ g) => g.reduce((n, x) => n + x.eintraege.length, 0);
+  const hinweis = (/** @type {string} */ text) => `<p class="tb-leer">${text}</p>`;
+
+  /** Was der Zeitraum trifft; `fehler`, solange er nicht stimmt. */
+  const auswahl = () => {
+    const fehler = von.validity.badInput || bis.validity.badInput ? 'Bitte das Datum vollständig eingeben.'
+      : von.value && bis.value && von.value > bis.value ? '„Von“ liegt nach „Bis“. Bitte den Zeitraum ändern.' : '';
+    return { fehler, gruppen: fehler ? [] : filtere(doku.gruppen, { von: von.value, bis: bis.value }) };
+  };
+  const zeichne = () => {
+    const { fehler, gruppen } = auswahl(), gesamt = zaehle(doku.gruppen), treffer = zaehle(gruppen);
+    const begrenzt = !!(von.value || bis.value || fehler);
+    alle.hidden = !begrenzt;
+    meldung.textContent = '';
+    el('[data-tb-zahl]').textContent = begrenzt ? `${treffer} von ${gesamt} ${gesamt === 1 ? 'Eintrag' : 'Einträgen'}` : anzahl(gesamt);
+    einfuegen.disabled = !gruppen.some((g) => g.eintraege.some(darfInBericht));
+    liste.innerHTML = fehler ? hinweis(fehler)
+      : !treffer ? hinweis('Im gewählten Zeitraum gibt es keine Einträge.')
+        : gruppen.map((g) => g.eintraege.map((e) => eintragHtml(e, { namen: doku.namen, datum: g.datum, knapp: true, zusatz: darfInBericht(e) ? '' : 'wird nicht eingefügt' })).join('')).join('');
+    liste.scrollTop = 0;
+  };
+  const lade = async () => {
+    werkzeug.hidden = true;
+    el('[data-tb-zahl]').textContent = 'wird geladen';
+    liste.innerHTML = hinweis('Wird geladen …');
+    zeige(!nurMitInhalt);
+    const neu = await ladeBerichtDoku(supabase, rxId);
+    if (!spalte.isConnected) return;   // geschlossen oder schon versendet
+    doku = neu;
+    if (doku.fehler) {
+      zeige(true);
+      spalte.open = true;   // sonst bleibt der Fehler am Handy unbemerkt
+      el('[data-tb-zahl]').textContent = 'nicht geladen';
+      liste.innerHTML = `${hinweis('Dokumentation konnte nicht geladen werden.')}<button type="button" class="btn-ghost" data-tb-nochmal>Erneut versuchen</button>`;
+      el('[data-tb-nochmal]').onclick = async () => { await lade(); if (spalte.isConnected) liste.focus(); };
+    } else if (!doku.gruppen.length) {
+      zeige(!nurMitInhalt);
+      el('[data-tb-zahl]').textContent = 'keine Einträge';
+      liste.innerHTML = hinweis('Zu dieser Verordnung ist noch nichts dokumentiert.');
+    } else {
+      zeige(true);
+      werkzeug.hidden = false;
+      zeichne();
+    }
+  };
+
+  // blur: Ein halb getipptes Datum löst kein `input` aus.
+  for (const f of [von, bis]) for (const art of ['input', 'blur']) f.addEventListener(art, zeichne);
+  alle.onclick = () => { von.value = ''; bis.value = ''; zeichne(); von.focus(); };
+  einfuegen.onclick = () => {
+    const feld = el('[data-tb-verlauf]');
+    const { fehler, gruppen } = auswahl();
+    if (fehler) { zeichne(); return; }
+    const r = haengeDokuAn(feld.value, berichtText(gruppen));
+    if (r.zuViel) { meldung.textContent = `Nicht eingefügt: ${r.zuViel} Zeichen zu viel für das Feld. Bitte den Zeitraum eingrenzen oder Passendes aus der Liste kopieren.`; return; }
+    if (!r.neu) { meldung.textContent = 'Steht schon alles im Bericht.'; return; }
+    feld.value = r.text;
+    feld.rows = 7;
+    meldung.textContent = `${anzahl(r.neu)} eingefügt.`;
+    feld.focus();
+    feld.setSelectionRange(feld.value.length, feld.value.length);
+    feld.scrollTop = feld.scrollHeight;
+  };
+  // Neben dem Bericht offen, darunter (schmales Fenster) eingeklappt; auch beim Drehen des Tablets.
+  const breit = globalThis.matchMedia('(min-width: 900px)');
+  const stelle = () => { spalte.open = breit.matches; };
+  breit.addEventListener('change', stelle);
+  stelle();
+  lade();
+  return () => breit.removeEventListener('change', stelle);
+}
+
 /**
  * Der Dialog. Eigenes Overlay (Klassen aus dashboard.css), damit dashboard.html
  * nicht wächst und der Dialog überall aufgehen kann, wo eine Verordnung steht.
  */
-export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null, frage = null, mitNotizen = false }) {
+export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachher = null, frage = null, mitNotizen = false, podologie = false }) {
   let arzt = null;
   if (arztId) {
     const { data } = await supabase.from('aerzte').select('arzt_name, email, fax, telefon').eq('id', arztId).maybeSingle();
@@ -172,18 +280,19 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
   const ov = document.createElement('div');
   ov.className = 'modal-overlay';
   ov.innerHTML = `
-    <div class="modal" style="max-width:620px;">
+    <div class="modal doku-fenster tb-fenster">
       <div class="modal-header">
         <span class="modal-title">Therapiebericht</span>
-        <button type="button" class="modal-close" data-tb-zu>✕</button>
+        <button type="button" class="modal-close" data-tb-zu aria-label="Schließen">✕</button>
       </div>
       <div class="modal-body" data-tb-body>
+       <div>
         <p class="text-muted" style="margin:0 0 10px;font-size:13px;">
           An: <strong>${esc(arzt?.arzt_name || 'kein Arzt an der Verordnung')}</strong>.
           Patient, Verordnung, Behandlungen und Befund werden automatisch übernommen.
         </p>
         <label style="font-size:12px;color:var(--text-muted);">Art
-          <select class="form-input" data-tb-art style="display:block;font-size:13px;margin-bottom:10px;">
+          <select class="form-input" data-tb-art style="margin-bottom:10px;">
             <option value="zwischenbericht">Zwischenbericht</option>
             <option value="abschlussbericht">Abschlussbericht</option>
           </select>
@@ -192,41 +301,30 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
           ${EMPFEHLUNGEN.map(([c, l]) => `<button type="button" class="btn-outline" data-tb-code="${c}" aria-pressed="false" style="font-size:12px;padding:4px 10px;">${esc(l)}</button>`).join('')}
         </div>
         <label style="font-size:12px;color:var(--text-muted);">Verlauf / Besonderheiten
-          <textarea class="form-input" data-tb-verlauf rows="3" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
+          <textarea class="form-input" data-tb-verlauf rows="3" maxlength="${MAX_FELD}" style="margin-bottom:10px;"></textarea>
         </label>
-        <button type="button" class="btn-ghost" data-tb-notizen style="font-size:12px;margin:0 0 10px;" hidden>Dokumentation einfügen</button>
+       </div>${mitNotizen ? DOKU_HTML : ''}
+       <div>
         <label style="font-size:12px;color:var(--text-muted);">Empfehlung (Ergänzung)
-          <textarea class="form-input" data-tb-empf rows="2" maxlength="4000" style="display:block;width:100%;font-size:13px;margin-bottom:10px;"></textarea>
+          <textarea class="form-input" data-tb-empf rows="2" maxlength="${MAX_FELD}" style="margin-bottom:10px;"></textarea>
         </label>
         <label style="font-size:12px;color:var(--text-muted);">E-Mail des Arztes
-          <input class="form-input" type="email" data-tb-mail value="${esc(arzt?.email || '')}" style="display:block;width:100%;font-size:13px;">
+          <input class="form-input" type="email" data-tb-mail value="${esc(arzt?.email || '')}">
         </label>
-        <p data-tb-fehler style="color:var(--danger,#dc2626);font-size:12px;margin:8px 0 0;" hidden></p>
+        <p data-tb-fehler role="alert" style="color:var(--danger,#dc2626);font-size:12px;margin:8px 0 0;" hidden></p>
+       </div>
       </div>
       <div class="modal-footer" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;" data-tb-fuss>
-        <button type="button" class="btn-ghost" data-tb-aktion="vorschau">Vorschau</button>
+        <button type="button" class="btn-ghost" data-tb-aktion="vorschau" style="flex-basis:auto;">Vorschau</button>
         <button type="button" class="btn-outline" data-tb-aktion="druck">Drucken</button>
         <button type="button" class="btn-outline" data-tb-aktion="fax">Fax</button>
-        <button type="button" class="btn btn-primary" data-tb-aktion="mail">Per E-Mail senden</button>
+        <button type="button" class="btn btn-primary" data-tb-aktion="mail" style="flex-basis:auto;">Per E-Mail senden</button>
       </div>
     </div>`;
   document.body.appendChild(ov);
 
-  // Was beim Abschließen der Sitzungen notiert wurde, muss niemand abtippen. Eingefügt wird nur auf
-  // Klick: interne Bemerkungen gehen sonst ungelesen an die Arztpraxis.
-  // Nur mit Recht „Notizen“. Fehlt die neue Tabelle noch (Box vor 0190), kommen die alten Sitzungsnotizen.
-  const alteNotizen = async () => notizenText((await supabase.from('prescription_sessions').select('done_at, notes').eq('prescription_id', rxId)
-    .not('notes', 'is', null).order('session_number', { ascending: true })).data);
-  if (mitNotizen) berichtTextFuer(supabase, rxId).then((neu) => neu || alteNotizen()).then((text) => {
-    const knopf = ov.querySelector('[data-tb-notizen]');
-    if (!text || !knopf) return;
-    knopf.hidden = false;
-    knopf.onclick = () => {
-      const feld = ov.querySelector('[data-tb-verlauf]');
-      feld.value = [feld.value.trim(), text].filter(Boolean).join('\n').slice(0, 4000);
-      feld.rows = 7; knopf.hidden = true; feld.focus();
-    };
-  }).catch(() => {});
+  // Was beim Abschließen der Sitzungen notiert wurde, muss niemand abtippen. Nur mit Recht „Notizen“.
+  const loeseSpalte = mitNotizen ? verdrahteDokuSpalte(ov, { supabase, rxId, nurMitInhalt: podologie }) : () => {};
 
   // Nach dem Ergebnis sind die Felder weg (zeigeErgebnis) — dann gibt es nichts mehr zu verlieren.
   const stand = () => {
@@ -235,7 +333,7 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
   };
   const anfang = stand();
   let fragt = false;
-  const zu = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
+  const zu = () => { loeseSpalte(); ov.remove(); document.removeEventListener('keydown', esc_); };
   const versucheZu = async () => {
     if (fragt) return;
     fragt = true;
@@ -301,6 +399,7 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
 }
 
 function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher = null } = {}) {
+  ov.querySelector('.modal').classList.remove('tb-mit-doku');
   const body = ov.querySelector('[data-tb-body]');
   const fuss = ov.querySelector('[data-tb-fuss]');
   const tel = r.arzt?.telefon ? `<a href="tel:${esc(r.arzt.telefon.replace(/[^\d+]/g, ''))}" class="btn btn-secondary btn-sm">Arzt anrufen: ${esc(r.arzt.telefon)}</a>` : '';
@@ -328,7 +427,7 @@ function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher =
       </div>
       <p data-tb-vermerk-status style="margin:8px 0 0;font-size:12px;color:var(--text-muted);" hidden></p>
       ${r.code === 'SMTP_FEHLT' ? `<p style="margin:10px 0 0;font-size:13px;">Kein Postfach verbunden — ${einrichtenLinkHtml()}</p>` : ''}`;
-    body.querySelector('[data-mailversand-link]')?.addEventListener('click', () => ov.remove());
+    body.querySelector('[data-mailversand-link]')?.addEventListener('click', () => ov.querySelector('[data-tb-zu]').click());
     if (selbst && !istUnklar && r.pdf_base64) {
       const a = document.createElement('a');
       a.href = pdfBlobUrl(r.pdf_base64); a.download = r.dateiname || 'Therapiebericht.pdf';

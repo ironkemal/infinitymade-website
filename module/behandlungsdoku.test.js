@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { baueEintraege, berichtText, darfAendern, fehlerText, filtere, gruppiere, kurzfassung, ladeDoku, speichereEintrag } from './behandlungsdoku-daten.js';
+import { baueEintraege, berichtText, darfAendern, fehlerText, filtere, gruppiere, kurzfassung, ladeBerichtDoku, ladeDoku, speichereEintrag } from './behandlungsdoku-daten.js';
 import { eintragHtml, filterAuswahl, letzterEintrag } from './behandlungsdoku.js';
 
 const zeile = (o = {}) => ({ id: 'n1', eintrag_id: 'e1', version: 1, ist_aktuell: true, kategorie: 'behandlung', text: 'MT LWS', wichtig: false,
@@ -90,4 +90,60 @@ test('Letzter Eintrag beim Abschließen: anderer Termin, nur Behandlung', () => 
   const g = gruppiere({ eintraege: baueEintraege([zeile({ id: 'n9', eintrag_id: 'e9', booking_id: null, datum: '2026-12-10', kategorie: 'absprache' }), zeile()]) });
   assert.equal(letzterEintrag(g, 'andere')?.text, 'MT LWS');
   assert.equal(letzterEintrag(g, 'b1'), null);
+});
+
+test('Zeitraum: beide Randtage zählen mit, offen nach einer Seite, ohne Datum nur ohne Zeitraum', () => {
+  const g = [...gruppiere({ eintraege: baueEintraege(['2026-11-01', '2026-11-15', '2026-12-01'].map((datum, i) => zeile({ id: `n${i}`, eintrag_id: `e${i}`, booking_id: null, datum, text: datum }))) }),
+    { schluessel: 'ohne-datum', datum: '', beginn: null, titel: 'Ohne Datum', bookingId: null, eintraege: baueEintraege([zeile({ id: 'x', eintrag_id: 'x', text: 'undatiert' })]) }];
+  const tage = (f) => filtere(g, f).map((x) => x.datum);
+  assert.deepEqual(tage({}), ['2026-12-01', '2026-11-15', '2026-11-01', ''], 'ohne Zeitraum fehlt nichts');
+  assert.deepEqual(tage({ von: '2026-11-01', bis: '2026-11-15' }), ['2026-11-15', '2026-11-01']);
+  assert.deepEqual(tage({ von: '2026-11-15' }), ['2026-12-01', '2026-11-15']);
+  assert.deepEqual(tage({ bis: '2026-11-14' }), ['2026-11-01']);
+  assert.deepEqual(tage({ von: '2027-01-01' }), []);
+  assert.equal(berichtText(filtere(g, { von: '2026-11-15', bis: '2026-11-15' })), '15.11.2026: 2026-11-15');
+});
+
+const RX = { data: { owner_id: 'o', patient_id: 'l' }, error: null };
+const FEHLT = { data: null, error: { code: '42P01' } };
+
+test('Bericht: nur Einträge dieser Verordnung, Internes sichtbar aber nie im Text, Storniertes gar nicht', async () => {
+  const d = await ladeBerichtDoku(sbMit({ prescriptions: RX, behandlungsnotizen: { data: [zeile(),
+    zeile({ id: 'n2', eintrag_id: 'e2', kategorie: 'absprache', text: 'zahlt nicht' }), zeile({ id: 'n3', eintrag_id: 'e3', kategorie: 'besonderheit', text: 'Marcumar' }),
+    zeile({ id: 'n4', eintrag_id: 'e4', text: 'falscher Patient', storniert_am: '2026-12-02T10:00:00Z' }),
+    zeile({ id: 'n5', eintrag_id: 'e5', booking_id: 'b9', prescription_id: 'r2', text: 'andere Verordnung' })], error: null },
+    prescription_sessions: { data: [sitzung()], error: null } }), 'r1');
+  assert.equal(d.fehler, false);
+  assert.deepEqual(d.gruppen.flatMap((g) => g.eintraege).map((e) => e.text), ['MT LWS', 'zahlt nicht', 'Marcumar']);
+  assert.equal(berichtText(d.gruppen), '01.12.2026: MT LWS');
+});
+
+test('Bericht: Tabelle fehlt oder ist leer → alte Sitzungsnotizen, auch ohne Datum; Tag in Berliner Zeit', async () => {
+  const ohne = { booking_id: null, bookings: null };
+  const alt = { data: [sitzung({ ...ohne, id: 'a', done_at: '2026-11-09T23:30:00Z', notes: ' NRS 6.\n Übung gezeigt ' }),
+    sitzung({ ...ohne, id: 'b', done_at: '2026-11-16T08:00:00Z', notes: '  ' }), sitzung({ ...ohne, id: 'c', done_at: null, notes: 'ohne Datum' })], error: null };
+  for (const behandlungsnotizen of [FEHLT, { data: [], error: null }]) {
+    const d = await ladeBerichtDoku(sbMit({ prescriptions: RX, behandlungsnotizen, prescription_sessions: alt }), 'r1');
+    assert.equal(berichtText(d.gruppen), 'ohne Datum\n10.11.2026: NRS 6. Übung gezeigt');
+  }
+  const leer = await ladeBerichtDoku(sbMit({ prescriptions: RX, behandlungsnotizen: FEHLT }), 'r1');
+  assert.deepEqual([leer.fehler, leer.gruppen], [false, []]);
+});
+
+test('Bericht: gleichlautende Notiz einer anderen Verordnung am selben Tag verdrängt die eigene nicht', async () => {
+  const ohne = { booking_id: null, bookings: null, notes: 'wie gehabt' };
+  const eigene = sitzung({ ...ohne, id: 's2' });
+  const abfragen = [{ data: [sitzung({ ...ohne, id: 's1', prescription_id: 'r2' }), eigene], error: null }, { data: [eigene], error: null }];
+  const sb = sbMit({ prescriptions: RX });
+  // Erste Abfrage der Sitzungen: nur diese Verordnung, zweite (ladeDoku): alle des Patienten.
+  const d = await ladeBerichtDoku({ from: (t) => (t === 'prescription_sessions' ? sbMit({ [t]: abfragen.pop() }).from(t) : sb.from(t)) }, 'r1');
+  assert.equal(berichtText(d.gruppen), '01.12.2026: wie gehabt');
+});
+
+test('Bericht: jeder Lesefehler heißt „unbekannt“, nie „nichts dokumentiert“', async () => {
+  const weg = { data: null, error: { code: '57014' } };
+  for (const t of ['prescriptions', 'prescription_sessions', 'behandlungsnotizen', 'bookings']) {
+    assert.equal((await ladeBerichtDoku(sbMit({ prescriptions: RX, [t]: weg }), 'r1')).fehler, true, t);
+  }
+  assert.equal((await ladeBerichtDoku({ from: () => { throw new Error('offline'); } }, 'r1')).fehler, true);
 });

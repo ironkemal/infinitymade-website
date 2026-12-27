@@ -14,7 +14,7 @@
 
 import {
   KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261227st5';
+} from './behandlungsdoku-daten.js?v=20261228tb1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
@@ -42,9 +42,9 @@ const katName = (/** @type {string} */ k) => /** @type {Record<string, string>} 
 /**
  * Ein Eintrag als HTML. Alles aus der Datenbank läuft durch escapeHtml.
  * @param {Eintrag} e
- * @param {{ namen: Record<string, string>, datum: string, aendern?: boolean, knapp?: boolean }} o
+ * @param {{ namen: Record<string, string>, datum: string, aendern?: boolean, knapp?: boolean, zusatz?: string }} o  zusatz: Hinweis neben der Kategorie
  */
-export function eintragHtml(e, { namen, datum, aendern = false, knapp = false }) {
+export function eintragHtml(e, { namen, datum, aendern = false, knapp = false, zusatz = '' }) {
   const wer = (/** @type {string|null} */ id) => escapeHtml((id && namen[id]) || 'unbekannt');
   const meta = [];
   if (e.alt) meta.push('Sitzungsnotiz (früher erfasst, ohne Verfasser)');
@@ -61,7 +61,7 @@ export function eintragHtml(e, { namen, datum, aendern = false, knapp = false })
         <div class="doku-fassung"><span class="doku-meta">${tagVon(f.am)}, ${uhr(f.am)} Uhr · ${wer(f.von)} · ${escapeHtml(katName(f.kategorie))}</span><p class="doku-text">${escapeHtml(f.text)}</p></div>`).join('')}</details>` : '';
   const knoepfe = aendern ? `<span class="doku-aktionen"><button type="button" class="btn-ghost btn-sm" data-doku="korrigieren" data-id="${id}">Korrigieren</button><button type="button" class="btn-ghost btn-sm" data-doku="stornieren" data-id="${id}">Stornieren</button></span>` : '';
   return `<article class="doku-eintrag${e.wichtig && !e.storno ? ' ist-wichtig' : ''}${e.storno ? ' ist-storniert' : ''}">
-    <div class="doku-zeile"><span class="doku-kat">${escapeHtml(katName(e.kategorie))}</span>${e.wichtig ? '<span class="doku-kat doku-kat-wichtig">Wichtig</span>' : ''}${knapp ? `<span class="doku-meta">${tag(datum)}</span>` : ''}<span class="doku-meta">${meta.join(' · ')}</span></div>
+    <div class="doku-zeile"><span class="doku-kat">${escapeHtml(katName(e.kategorie))}</span>${e.wichtig ? '<span class="doku-kat doku-kat-wichtig">Wichtig</span>' : ''}${zusatz ? `<span class="doku-meta">${escapeHtml(zusatz)}</span>` : ''}${knapp ? `<span class="doku-meta">${tag(datum) || 'ohne Datum'}</span>` : ''}<span class="doku-meta">${meta.join(' · ')}</span></div>
     <p class="doku-text">${escapeHtml(e.text)}</p>
     ${e.storno ? `<p class="doku-meta doku-storno">storniert am ${tagVon(e.storno.am)} von ${wer(e.storno.von)} · Grund: ${escapeHtml(e.storno.grund)}</p>` : ''}
     ${anhaenge}${frueher}${knoepfe}</article>`;

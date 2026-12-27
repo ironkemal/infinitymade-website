@@ -1603,3 +1603,9 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `module/kalender-rezepte.js` (`bereitePlanungsListeAuf`, `verplantText`, `fristHinweis`, `montiereKalenderRezepte`): einklappbares Panel `#calRezeptePanel` und Zähler-Knopf `#calRezepteBtn` in `.cal-view-toolbar` (nur mit Recht `prescriptions`, standardmäßig eingeklappt, keine Patientennamen vor Klick).
   - Wiederverwendung: `ladeAktiveVerordnungen`, `zuschnittAufbereitet`, `offeneBeginnFrist`, `planeOffeneTermine`, `fehlerHtml`, `on('verordnungen:changed' | 'bookings:changed')`.
   - Nerede: `dashboard.js` (`switchPanel('calendar')`), mobiler Einstieg in `module/kalender-mobil.js` (Ansichtsblatt → Mehr).
+
+### 27.12.2026 · Therapiebericht: Behandlungsdokumentation daneben, Zeitraum Von/Bis
+- `module/behandlungsdoku-daten.js`: `ladeBerichtDoku` (ersetzt `berichtTextFuer`) lädt die Einträge einer Verordnung samt Lesefehler; `darfInBericht` ist die eine Regel, was an die Arztpraxis darf; `filtere` kennt zusätzlich `von`/`bis`; `altEintrag` macht aus einer alten Sitzungsnotiz einen Eintrag (vorher in `gruppiere`).
+- `module/therapiebericht.js`: `verdrahteDokuSpalte` (Spalte, Zeitraum, Zustände) und `haengeDokuAn` (anhängen ohne Doppel, ohne Abschneiden). `notizenText` entfällt, alte Notizen laufen jetzt durch `berichtText`.
+  - Niye: Beim Schreiben des Berichts fehlte der Blick in die Dokumentation; „Dokumentation einfügen“ nahm immer alles und schnitt bei 4000 Zeichen ab.
+  - Nerede: Dialog „Therapiebericht“ an der Verordnung (`module/verordnung-detail.js` → `mountTherapiebericht`), aus der Verordnungsliste und aus „Verordnungen als Tabelle“ bei den Patienten.
