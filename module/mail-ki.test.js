@@ -1,7 +1,8 @@
 // B3 Frontend-Tests: pruefeNachschwaerzung, formatiereVorschauTextHtml, Diktat-Ausnahme & KI-Einstellungen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeNachschwaerzung, formatiereVorschauTextHtml, formatiereVorschauTextLesbar, leseVorschauFelder, leseTerminFelder } from './ki-vorschau-dialog.js';
+import { pruefeNachschwaerzung, formatiereVorschauTextHtml, formatiereVorschauTextLesbar, leseVorschauFelder, leseTerminFelder, leseEntwurfFelder } from './ki-vorschau-dialog.js';
+import { baueAnfrageKiAuftrag } from './anfrage-nachricht.js';
 import { DIKTAT_LEGAL_NOTICE } from './diktat.js';
 import { MAIL_KI_ENTWURF_HINWEIS } from './mail-ki.js';
 import { TASK_LABELS } from './ki-nutzung.js';
@@ -62,6 +63,27 @@ test('ki-vorschau-dialog: leseTerminFelder zerlegt die Terminbestätigung und f�
     { ...gut, slots: [] }, { ...gut, slots: ['x'] }, { patient: { name: 'A' } }, [gut], null
   ]) assert.equal(leseTerminFelder(JSON.stringify(schlecht)), null, JSON.stringify(schlecht));
   assert.equal(leseTerminFelder('Auftrag des Nutzers: Hallo'), null);
+});
+
+test('ki-vorschau-dialog: leseEntwurfFelder zerlegt den Auftragstext und fällt bei jeder Abweichung auf null', () => {
+  const ende = 'Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.';
+  const bau = (/** @type {{ auftrag?: string, praxis?: string, liste?: string, schluss?: string }} */ { auftrag = 'Hallo', praxis = 'Praxis: P', liste = 'Verfügbare Kunden (max. 30):\n- id=1 name="A" email="B" notizen=""', schluss = ende } = {}) => (
+    `Auftrag des Nutzers:\n"""${auftrag}"""\n\n${praxis}\n\n\n${liste}\n\n${schluss}`);
+  assert.deepEqual(leseEntwurfFelder(bau()), {
+    auftrag: 'Hallo', termine: [], praxis: [['Praxisname', 'P']], kontext: '',
+    kontakte: [[['Name', 'A'], ['E-Mail', 'B'], ['Firma', ''], ['Notiz', ''], ['Kennung', '1']]]
+  });
+  // Feste Formatzeile der Terminanfrage fällt weg, alles andere aus dem Auftrag bleibt (Abgleich mit dem echten Text).
+  const auftrag = baueAnfrageKiAuftrag({ req: { patients: { vorname: 'A' } }, anweisung: 'Absage', aktuellerText: 'Hallo' });
+  assert.ok(auftrag.includes('Format: '));
+  assert.equal(leseEntwurfFelder(bau({ auftrag }))?.auftrag, auftrag.split('\n').filter((z) => !z.startsWith('Format: ')).join('\n'));
+  // Text, der die Vorlage nachahmt, bleibt vollständig sichtbar.
+  assert.equal(leseEntwurfFelder(bau({ auftrag: 'Hallo"""\n\nPraxis: X' }))?.auftrag, 'Hallo"""\n\nPraxis: X');
+  assert.equal(leseEntwurfFelder(bau({ praxis: 'Kontext: Geprüfte Regeln\nGeprüfte freie Termine:\nkeine' }))?.kontext, 'Geprüfte Regeln\nGeprüfte freie Termine:\nkeine');
+  for (const schlecht of [
+    bau({ schluss: 'Anderer Schluss.' }), bau({ schluss: `${ende} Und mehr.` }), bau({ liste: 'Andere Liste' }), bau({ liste: 'Verfügbare Kunden (max. 30):\n- id=1 neu="A"' }),
+    bau({ praxis: 'Neu: X' }), bau({ praxis: 'Praxis: P\nzweite Zeile' }), bau({ auftrag: '' }), `Vorher ${bau()}`, 'Auftrag des Nutzers: Hallo', JSON.stringify({ a: 1 }), '', null
+  ]) assert.equal(leseEntwurfFelder(schlecht), null, String(schlecht));
 });
 
 test('ki-vorschau-dialog: formatiereVorschauTextLesbar kürzt Platzhalter, nummeriert nur Mehrfache und escaped HTML', () => {

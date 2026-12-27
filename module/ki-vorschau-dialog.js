@@ -138,13 +138,103 @@ export function leseTerminFelder(content) {
   return teile.length ? teile : null;
 }
 
+const EIN_TOKEN_RE = /^⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧$/;
+
+// Feste Texte aus api-backend/ai/tasks/b2c-draft.js und b2b-draft.js. Weicht etwas ab, zeigt der Dialog den
+// Rohtext. Den Abgleich mit dem Server prüft api-backend/ai/ki-vorschau-lesbar.test.js.
+const ENTWURF_ANFANG = 'Auftrag des Nutzers:\n"""';
+const ENTWURF_ARTEN = [
+  { ende: 'Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.',
+    ohne: 'Keine Kundenliste mitgegeben.', liste: 'Verfügbare Kunden (max. 30):\n' },
+  { ende: 'Wähle ggf. den passenden Geschäftspartner aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine geschäftliche Vorlage.',
+    ohne: 'Keine Kontaktliste mitgegeben.', liste: 'Verfügbare Geschäftspartner/Kontakte (max. 30):\n' }
+];
+const ENTWURF_TERMINE = 'Geprüfte freie Termine:\n';
+/** Feste Formatzeile aus module/anfrage-nachricht.js; nie Nutzerdaten, bleibt unter „Technische Details“ sichtbar. */
+const ENTWURF_FORMATZEILE = 'Format: Nur der Nachrichtentext. KEINE Anrede, KEINE Grußformel, KEINE Signatur und keinen Namen am Ende — die Praxis setzt Anrede und Gruß automatisch.';
+/** @type {Array<[string, string]>} */
+const ENTWURF_PRAXIS = [['Praxis: ', 'Praxisname'], ['Absender: ', 'Absender'], ['Stadt: ', 'Ort'], ['Behandler: ', 'Behandler'], ['Branche: ', 'Fachbereich']];
+const KONTAKT_RE = /^- id=(\S*) name="(.*)" email="(.*?)"(?: firma="(.*)")? notizen="(.*)"$/;
+
+/**
+ * Zerlegt den Auftragstext der Mail-Entwürfe (b2c-draft, b2b-draft). Streng wie leseVorschauFelder: Jede Zeile ist
+ * entweder ein bekannter fester Text oder steht im Ergebnis, sonst `null`.
+ * @param {unknown} content
+ * @returns {null | { auftrag: string, termine: string[], praxis: Array<[string, string]>, kontext: string, kontakte: Array<Array<[string, string]>> }}
+ */
+export function leseEntwurfFelder(content) {
+  const roh = String(content ?? '').trim();
+  const art = ENTWURF_ARTEN.find((a) => roh.endsWith(`\n\n${a.ende}`));
+  const auftragEnde = roh.lastIndexOf('"""\n\n');
+  if (!art || !roh.startsWith(ENTWURF_ANFANG) || auftragEnde < ENTWURF_ANFANG.length) return null;
+  const auftrag = roh.slice(ENTWURF_ANFANG.length, auftragEnde).split('\n').filter((z) => z !== ENTWURF_FORMATZEILE).join('\n').trim();
+  let rest = roh.slice(auftragEnde + 4, -(art.ende.length + 2));
+
+  /** @type {Array<Array<[string, string]>>} */
+  const kontakte = [];
+  const listeAb = rest.lastIndexOf(`\n${art.liste}`);
+  if (rest.endsWith(`\n${art.ohne}`)) rest = rest.slice(0, -art.ohne.length);
+  else if (listeAb >= 0) {
+    for (const zeile of rest.slice(listeAb + 1 + art.liste.length).split('\n')) {
+      const m = KONTAKT_RE.exec(zeile);
+      if (!m) return null;
+      kontakte.push([['Name', m[2]], ['E-Mail', m[3]], ['Firma', m[4] || ''], ['Notiz', m[5]], ['Kennung', m[1]]]);
+    }
+    rest = rest.slice(0, listeAb);
+  } else return null;
+
+  /** @type {string[]} */
+  let termine = [];
+  const termineAb = rest.lastIndexOf(`\n${ENTWURF_TERMINE}`);
+  if (termineAb >= 0) {
+    const zeilen = rest.slice(termineAb + 1 + ENTWURF_TERMINE.length).trim().split('\n');
+    // Kein Terminblock, sondern Text der Praxis mit derselben Überschrift: bleibt im Rest stehen.
+    if (zeilen.every((z) => z.startsWith('- '))) {
+      termine = zeilen.map((z) => z.slice(2));
+      rest = rest.slice(0, termineAb);
+    }
+  }
+
+  /** @type {Array<[string, string]>} */
+  const praxis = [];
+  rest = rest.trim();
+  for (const [vorsatz, name] of ENTWURF_PRAXIS) {
+    if (!rest.startsWith(vorsatz)) continue;
+    const ende = rest.indexOf('\n');
+    praxis.push([name, rest.slice(vorsatz.length, ende < 0 ? undefined : ende)]);
+    rest = ende < 0 ? '' : rest.slice(ende + 1);
+  }
+  if (rest && !rest.startsWith('Kontext: ')) return null;
+  return auftrag ? { auftrag, termine, praxis, kontext: rest.slice('Kontext: '.length).trim(), kontakte } : null;
+}
+
+/** @param {NonNullable<ReturnType<typeof leseEntwurfFelder>>} f @param {(p: [string, string]) => string} wert @param {(t: string) => string} z */
+function entwurfHtml(f, wert, z) {
+  const teil = (/** @type {string} */ marke, /** @type {string} */ html) => (html ? `<div class="ki-vd-text"><span class="ki-vd-marke">${marke}</span>${html}</div>` : '');
+  // Namen behalten ihre Nummer („Name 1“), damit sie zum Auftrag passen. Die Kennung steht nur da, wenn sie offen ist.
+  const kontakt = (/** @type {Array<[string, string]>} */ k) => k
+    .filter(([name, v]) => v && !(name === 'Kennung' && EIN_TOKEN_RE.test(v)))
+    .map(([name, v]) => (name === 'Name' ? z(v) : wert([name, v]))).join(' ');
+  const maskiert = f.kontakte.every((k) => k.every(([, v]) => !v || EIN_TOKEN_RE.test(v)));
+  const anzahl = `${f.kontakte.length} ${f.kontakte.length === 1 ? 'Kontakt' : 'Kontakte'} aus Ihrer Liste`;
+  return `<div class="ki-vd-brief">${[
+    teil('Ihr Auftrag', z(f.auftrag)),
+    teil('Geprüfte freie Termine', z(f.termine.join('\n'))),
+    teil('Angaben zur Praxis', f.praxis.map(wert).join(' ')),
+    teil('Hinweise Ihrer Praxis', z(f.kontext)),
+    f.kontakte.length ? `<details class="ki-vd-mehr" style="padding:0 16px"${maskiert && f.kontakte.length > 3 ? '' : ' open'}><summary>${anzahl}${maskiert ? ', nur als Platzhalter' : ''}</summary><div class="ki-vd-kontakte" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:28px">${f.kontakte.map(kontakt).join('\n')}</div></details>` : ''
+  ].join('')}</div>`;
+}
+
 /** @param {string} content */
 function briefHtml(content) {
+  // Platzhalter tragen hier den Feldnamen („Datum“), offene Werte stehen mit Feldnamen im Klartext da.
+  const wert = (/** @type {[string, string]} */ [name, v]) => (EIN_TOKEN_RE.test(v)
+    ? `<mark class="ki-vd-platzhalter" title="Wird als Platzhalter gesendet">${esc(name)}</mark>` : `${esc(name)}: ${formatiereVorschauTextLesbar(v, content)}`);
+  const entwurf = leseEntwurfFelder(content);
+  if (entwurf) return entwurfHtml(entwurf, wert, (t) => formatiereVorschauTextLesbar(t, content));
   const termin = leseTerminFelder(content);
   if (termin) {
-    // Platzhalter tragen hier den Feldnamen („Datum“), offene Werte stehen mit Feldnamen im Klartext da.
-    const wert = (/** @type {[string, string]} */ [name, v]) => (/^⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧$/.test(v)
-      ? `<mark class="ki-vd-platzhalter" title="Wird als Platzhalter gesendet">${esc(name)}</mark>` : `${esc(name)}: ${formatiereVorschauTextLesbar(v, content)}`);
     return `<div class="ki-vd-brief">${termin.map((t) => `<div class="ki-vd-text"><span class="ki-vd-marke">${t.titel}</span>${t.zeilen.map((z) => z.map(wert).join(' ')).join('\n')}</div>`).join('')}</div>`;
   }
   const f = leseVorschauFelder(content);
@@ -329,7 +419,7 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
     const userMsgs = (vorschau.nachrichten || []).filter((m) => m.role !== 'system');
     const sysMsgs = (vorschau.nachrichten || []).filter((m) => m.role === 'system');
     const abbruchText = vorschau.abbruchHinweis || 'Bei Abbruch werden keine Daten an den KI-Dienst übertragen.';
-    const aktion = userMsgs.map((m) => leseVorschauFelder(m.content)?.aktion).find(Boolean) || '';
+    const aktion = userMsgs.map((m) => leseVorschauFelder(m.content)?.aktion || (leseEntwurfFelder(m.content) ? 'schreiben' : '')).find(Boolean) || '';
     const roh = (/** @type {string} */ titel, /** @type {Array<{ content: string }>} */ msgs) => msgs.map((m) => (
       `<p class="ki-vd-rohtitel">${titel}</p><div class="ki-vd-roh" tabindex="0" role="group" aria-label="${titel}">${formatiereVorschauTextHtml(m.content)}</div>`
     )).join('');

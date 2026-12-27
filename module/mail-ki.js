@@ -9,7 +9,7 @@
  * - Stale-Discard bei Kontext-/Patientenwechsel, Textänderung oder Modal-Schließen.
  */
 
-import { getKiConfig, requestKiTask, createKiSourceGuard, schliesseKiVorschauDialog } from './ki-client.js?v=20261227nk2';
+import { getKiConfig, requestKiTask, createKiSourceGuard, schliesseKiVorschauDialog } from './ki-client.js?v=20261227cv1';
 import { kiArbeitetText } from './sende-animation.js?v=20261222ki1';
 
 export const MAIL_KI_ENTWURF_HINWEIS = 'KI-Entwurf — bitte vor dem Versand prüfen.';
