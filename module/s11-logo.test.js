@@ -83,6 +83,10 @@ test('Fall 04/28: vorhandene Alteinträge bleiben erreichbar (nur eigener Mandan
   assert.equal(leer.knopf.befund.style.display, 'none');
   assert.equal(leer.knopf.messreihen.style.display, 'none');
   assert.ok(db.filter.some(([t, k, v]) => t === 'messreihen' && k === 'owner_id' && v === 'o1'), 'Mandantenfilter');
+  // Die Spalten müssen es in der Datenbank geben, sonst scheitert die Abfrage und leere Reiter bleiben stehen.
+  const schema = readFileSync(new URL('../db/SCHEMA.sql', import.meta.url), 'utf8');
+  for (const [t, k] of db.filter) assert.match(schema.split(`CREATE TABLE public.${t} (`)[1].split('\n);')[0], new RegExp(`^  ${k} `, 'm'), `${t}.${k}`);
+  assert.ok(db.filter.some(([, k, v]) => k === 'lead_id' && v === 'l1'), 'Patientenfilter');
 
   const voll = reiterDoc();
   await zeigeLogoAltReiter({ supabase: zaehlDb({ physio_befunde: { data: [{ id: 1 }] }, messreihen: { error: new Error('x') } }), ownerId: 'o1', leadId: 'l1', nochOffen: () => true }, voll);

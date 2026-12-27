@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ladeNachweis, nachweisDaten, nachweisHtml, druckeLeistungsnachweis, kuerzelImTeam } from './logo-leistungsnachweis.js?v=20261227s10';
+import { ladeNachweis, nachweisDaten, nachweisHtml, druckeLeistungsnachweis, kuerzelImTeam } from './logo-leistungsnachweis.js?v=20261227e64';
 import { druckenMenueHtml } from './rechnung-zur-verordnung.js?v=20261227s10';
-import { verordnungDetailHtml } from './verordnung-detail.js?v=20261227s10';
+import { verordnungDetailHtml } from './verordnung-detail.js?v=20261227s2';
 
 const OWNER = '10000000-0000-4000-8000-000000000001';
 const RXID = '50000000-0000-4000-8000-000000000001';
@@ -279,4 +279,27 @@ test('E58.3: beide Menü-Aufrufer geben den Bereich mit, belegOeffnen kennt den 
   assert.match(lies('./verordnung-uebersicht.js'), /bereich: rx\.therapie_bereich/);
   // Auf der Aktenkarte hieße das Menü sonst „Zuzahlung“ und niemand fände den Leistungsnachweis darin.
   assert.match(lies('./verordnung-uebersicht.js'), /label: v\.bereich === 'stimme' \? 'Drucken' : istKasse\(v\.rezeptart\) \? 'Zuzahlung' : 'Rechnung'/);
+});
+
+test('E64: Fußblock ist die letzte Tabellenzeile, damit jede Seite Name und Verordnung trägt', () => {
+  const h = html(rxMit({ anzahl_einheiten: 24 }));
+  assert.match(h, /<tr class="unten"><td colspan="7">[\s\S]*Die Praxis unterschreibt nie selbst[\s\S]*<\/td><\/tr><\/tbody>\s*<\/table>/);
+});
+
+test('E64: erledigte Einheit ohne Abschlusstag bekommt nie das Datum des Termins', () => {
+  const z = zeilen(rxMit({ prescription_sessions: [sitzung('2026-11-02', { done_at: null }), sitzung('2026-11-09')] }));
+  assert.deepEqual(mitDatum(z).map((r) => r.datum), ['09.11.2026']);
+  assert.equal(z.length, 10);
+});
+
+test('E64: eine Behandlung heißt „1 Behandlung“', () => {
+  assert.match(html(rxMit({ anzahl_einheiten: 1 })), / 1 Behandlung</);
+  assert.match(html(rxMit({ anzahl_einheiten: 10 })), / 10 Behandlungen</);
+});
+
+test('E64: Handzeile auch, wenn der 18. Geburtstag im nächsten Jahr liegt, sonst bei Kindern nicht', () => {
+  const mit = (geburtsdatum) => html(rxMit({ leads: { ...rxMit().leads, geburtsdatum } }));
+  assert.match(mit('2009-01-25'), /Ab 18, falls nicht selbst unterschrieben/);
+  assert.match(mit('1980-01-01'), /Ab 18, falls nicht selbst unterschrieben/);
+  assert.doesNotMatch(mit('2010-06-01'), /Ab 18, falls nicht selbst unterschrieben/);
 });

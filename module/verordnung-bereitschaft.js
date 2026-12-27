@@ -1,4 +1,4 @@
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226s3';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261227s2';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { pruefeVerordnung, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 

@@ -42,6 +42,7 @@
 
 import { fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { pruefeErgoSperre } from '../codes/ergo-125a.js';
+import { logoSperre } from '../codes/logo-sperre.js';
 import { findPodologiePosition, istPodologiePositionZulaessigFuerVerordnung } from '../codes/podologie_positions.js';
 import { resolvePositionZuzahlung } from '../zuzahlung/calculator.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
@@ -103,6 +104,8 @@ export function resolvePreis({
     ? findPodologiePosition(code, datum || undefined)
     : findeBereichPosition(fachbereich, code, abrechnungscode, datum);
   if (fachbereich === 'ergo') pruefeErgoSperre({ position: katalogPosition, blanko });
+  const gesperrt = fachbereich === 'logo' ? logoSperre(katalogPosition) : null;
+  if (gesperrt) throw Object.assign(new Error(gesperrt.message), { status: 422, code: gesperrt.code });
 
   if (abrechnung && (!katalogPosition || ('ausserhalb_preisfenster' in katalogPosition && katalogPosition.ausserhalb_preisfenster))) {
     /** @type {PreisError} */

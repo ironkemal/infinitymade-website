@@ -2,7 +2,8 @@
  * Ort des Hausbesuchs in der Verordnungsmaske (`#rzHbOrt`).
  *
  * Der leere Eintrag heißt „Wohnung“ und wird als `haeuslich` gespeichert. In der Ergotherapie entscheidet
- * der Ort über die Position (X9952 Wohnung, X9953 soziale Einrichtung, Anlage 2 zum Vertrag § 125). Fehlt er
+ * der Ort über die Position (X9952 Wohnung, X9953 soziale Einrichtung, Anlage 2 zum Vertrag § 125); in
+ * der Logopädie ändert er den Preis nicht. Fehlt er
  * an einer Verordnung mit Hausbesuch, zeigt die Maske deshalb „Ort wählen …“ statt „Wohnung“ —
  * sonst würde ein unbeteiligtes Speichern den Ort still festlegen.
  */
@@ -19,7 +20,7 @@ const OFFEN = 'offen';
 export function markiereOffenenOrt(rx, praxisBereich = null, feld = globalThis.document?.getElementById('rzHbOrt')) {
   if (!feld) return;
   feld.querySelector?.(`option[value="${OFFEN}"]`)?.remove();
-  if (!rx || normalizeBereich(rx.therapie_bereich || praxisBereich) !== 'ergo' || !rx.hausbesuch || rx.hausbesuch_ort) return;
+  if (!rx || !['ergo', 'logo'].includes(normalizeBereich(rx.therapie_bereich || praxisBereich)) || !rx.hausbesuch || rx.hausbesuch_ort) return;
   const option = feld.ownerDocument.createElement('option');
   option.value = OFFEN;
   option.textContent = 'Ort wählen …';

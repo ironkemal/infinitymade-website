@@ -150,12 +150,15 @@ async function blaetter() {
     { name: '20-einheiten-kind-unter-7', daten: fall({}), geburt: '2020-05-04', zeilen: 20, seiten: 1 },
     { name: '20-zeilen-doppel-ohne-geburtsdatum', daten: fall({ doppelt: true, erbracht: 6 }), geburt: null, zeilen: 20, seiten: 1 },
     { name: '20-zeilen-doppel-erwachsen', daten: fall({ doppelt: true, erbracht: 6 }), geburt: '1980-02-02', zeilen: 20, seiten: 1 },
+    // Nur der Fußtext rutscht auf Seite 2: Auch dort muss stehen, zu wem er gehört.
+    { name: '23-einheiten-fusstext-umbruch', daten: fall({ menge: 23 }), geburt: '1980-02-02', zeilen: 23, seiten: 2 },
     { name: '40-zeilen-doppel', daten: fall({ menge: 40, doppelt: true, erbracht: 12 }), geburt: '2020-05-04', zeilen: 40, seiten: 2 },
   ];
   for (const f of faelle) {
     const { page, zu } = await seite(f.daten, { geburt: f.geburt });
     const fenster = await blatt(page, await oeffneMenue(page));
-    assert.equal(await fenster.locator('tbody tr').count(), f.zeilen, f.name);
+    assert.equal(await fenster.locator('tbody tr:not(.unten)').count(), f.zeilen, f.name);
+    assert.equal(await fenster.locator('tbody tr.unten').count(), 1, `${f.name}: Fußtext`);
     const seiten = await pdf(fenster, f.name);
     assert.equal(seiten.length, f.seiten, `${f.name}: ${seiten.length} Seiten`);
     for (const s of seiten) assert.match(s, /Leistungsnachweis Logopädie[\s\S]*Toni Physio-Test[\s\S]*Unterschrift/, `${f.name}: Kopf fehlt`);
@@ -188,7 +191,7 @@ async function ansichten() {
       assert.ok(k.x >= 0 && k.x + k.width <= breite + 1, `${name} ${art}: ragt über den Rand ${JSON.stringify(k)}`);
       await bild(page, `${art}-${name}`);
       const fenster = await blatt(page, ziel);
-      assert.equal(await fenster.locator('tbody tr').count(), 20);
+      assert.equal(await fenster.locator('tbody tr:not(.unten)').count(), 20);
       await zu();
     }
     ok(`${name}: Menüeintrag und Knopf sichtbar, ab 44 px, beide drucken`);

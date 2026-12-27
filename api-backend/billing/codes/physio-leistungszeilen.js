@@ -19,7 +19,10 @@
 //     Kurzzeitpflege, betreutes Wohnen. Ohne Ort (Altbestand) häuslich.
 //   • Hausbesuch Ergotherapie (Anlage 2 zum Vertrag § 125, ab 01.07.2026, Teil B Abs. 5 und 6): X9952 im häuslichen
 //     Umfeld, X9953 in der sozialen Einrichtung, höchstens einer je Tag. Ohne Ort wird angehalten, nicht geraten.
+//   • Hausbesuch Logopädie (Anlage 2 zum Vertrag § 125 SSSST): eine Pauschale 39901 für jeden Ort. Nie bei Gruppe und
+//     Telemedizin. Der Ort ändert weder Preis noch Datei, fehlt er, wird nicht angehalten. Zwei Termine mit Hausbesuch am selben Tag halten an (nie still zweimal).
 
+import { LOGO_POSITIONS } from './logo_positions.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { kuerzeAufDeckel, mengenDeckel } from '../../lib/mengendeckel.js';
 
@@ -39,12 +42,27 @@ export const HAUSBESUCH_POSITION_ERGO = Object.freeze({
   tagespflege_kurzzeit_betreut: 'X9953',
 });
 
+/** Logopädie: eine Pauschale für jeden Ort (Anlage 2 zum Vertrag § 125 SSSST, Position 39901). */
+export const HAUSBESUCH_POSITION_LOGO = Object.freeze({
+  haeuslich: 'X9901',
+  soziale_einrichtung: 'X9901',
+  tagespflege_kurzzeit_betreut: 'X9901',
+});
+
 /**
- * Hausbesuch-Positionen je Fachbereich. Logo (X9901) folgt mit dem eigenen Auftrag; bis dahin hält die
- * Physio-Position dort beim Preis mit 422 an, statt eine falsche Zeile zu erzeugen.
- * @type {Record<string, Record<string, string>>}
+ * Hausbesuch-Regeln je Fachbereich. `ortPflicht`: ohne Ort anhalten statt „häuslich“ anzunehmen.
+ * `jeTag`: 'einmal' = zweiter Termin am Tag ohne Pauschale, 'anhalten' = Praxis muss entscheiden.
+ * `ohnePauschale`: Leistungen, bei denen nie eine Pauschale entsteht.
+ * @type {Record<string, { positionen: Record<string, string>, ortPflicht?: boolean, jeTag?: 'einmal' | 'anhalten', ohnePauschale?: Set<string> }>}
  */
-const HAUSBESUCH_JE_BEREICH = { physio: HAUSBESUCH_POSITION, ergo: HAUSBESUCH_POSITION_ERGO };
+const HAUSBESUCH_REGEL = {
+  physio: { positionen: HAUSBESUCH_POSITION },
+  ergo: { positionen: HAUSBESUCH_POSITION_ERGO, ortPflicht: true, jeTag: 'einmal' },
+  logo: {
+    positionen: HAUSBESUCH_POSITION_LOGO, jeTag: 'anhalten',
+    ohnePauschale: new Set(LOGO_POSITIONS.filter((p) => ('gruppe' in p && p.gruppe) || ('telemed' in p && p.telemed)).flatMap((p) => [p.x, p.hpnr])),
+  },
+};
 
 /**
  * @param {string} msg
@@ -141,8 +159,8 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
   /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;
-  const hbMap = HAUSBESUCH_JE_BEREICH[bereich] || HAUSBESUCH_POSITION;
-  const hbOrt = (ortKey && Object.hasOwn(hbMap, ortKey) && hbMap[ortKey]) || (bereich === 'ergo' ? null : hbMap.haeuslich);
+  const hbRegel = HAUSBESUCH_REGEL[bereich] || HAUSBESUCH_REGEL.physio;
+  const hbOrt = (ortKey && Object.hasOwn(hbRegel.positionen, ortKey) && hbRegel.positionen[ortKey]) || (hbRegel.ortPflicht ? null : hbRegel.positionen.haeuslich);
   let ergAnzahl = 0;
 
   /** @type {Set<string>} */
@@ -150,18 +168,25 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
   /**
    * Code der Hausbesuch-Pauschale für diese Sitzung oder null, wenn keine Zeile entsteht.
    * Hausbesuch ohne „ja" auf der Verordnung ist nicht abrechenbar.
-   * @param {PhysioSessionInput} s
+   * @param {PhysioSessionInput & { geplant?: boolean }} s
+   * @param {string} leistung  Position der vorrangigen Leistung dieser Sitzung
    */
-  const hausbesuchCode = (s) => {
-    if (!rx?.hausbesuch || !s.bookings?.hausbesuch) return null;
+  const hausbesuchCode = (s, leistung) => {
+    if (!rx?.hausbesuch || !s.bookings?.hausbesuch || hbRegel.ohnePauschale?.has(leistung)) return null;
     if (!hbOrt) {
       throw fehler('Ort des Hausbesuchs fehlt. Bitte in der Verordnung beim Hausbesuch „Wohnung“ oder „Heim / soziale Einrichtung“ wählen und speichern.',
         'HAUSBESUCH_ORT_FEHLT');
     }
-    // Ergotherapie: einmal je Tag. Verordnete Einheiten ohne Termin tragen alle dasselbe Ersatzdatum und zählen einzeln.
-    if (bereich === 'ergo' && s.done_at && !s.ohneTermin) {
+    // Ergo und Logo: einmal je Tag. Verordnete Einheiten ohne Termin tragen alle dasselbe Ersatzdatum und zählen einzeln.
+    if (hbRegel.jeTag && s.done_at && !s.ohneTermin) {
       const tag = berlinHeute(new Date(s.done_at));
-      if (hausbesuchTage.has(tag)) return null;
+      if (hausbesuchTage.has(tag)) {
+        if (hbRegel.jeTag === 'anhalten' && !s.geplant) {
+          throw fehler(`Am ${tag.split('-').reverse().join('.')} sind zwei Termine als Hausbesuch eingetragen. War es eine Anfahrt, `
+            + 'bitte bei einem der beiden Termine das Kreuz „Hausbesuch“ entfernen. Waren es zwei, bitte vorher mit der Krankenkasse klären.', 'HAUSBESUCH_DOPPELT_AM_TAG');
+        }
+        return null;
+      }
       hausbesuchTage.add(tag);
     }
     return hbOrt;
@@ -221,7 +246,7 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
         zeilen.push({ ...basis, id: `${s.id}:erg`, code: rx.ergaenzend_position, anzahl: 1, art: 'ergaenzend' });
       }
 
-      const hb = hausbesuchCode(s);
+      const hb = hausbesuchCode(s, code);
       if (hb) zeilen.push({ ...basis, id: `${s.id}:hb`, code: hb, anzahl: 1, art: 'hausbesuch' });
     }
 
@@ -257,7 +282,7 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
       zeilen.push({ ...basis, id: `${s.id}:erg`, code: rx.ergaenzend_position, anzahl: 1, art: 'ergaenzend' });
     }
 
-    const hb = hausbesuchCode(s);
+    const hb = hausbesuchCode(s, vorrangig);
     if (hb) zeilen.push({ ...basis, id: `${s.id}:hb`, code: hb, anzahl: 1, art: 'hausbesuch' });
   }
   return zeilen;

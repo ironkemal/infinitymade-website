@@ -128,7 +128,7 @@ export function nachweisDaten(rx, team, jetzt = new Date()) {
   const erbracht = (rx.prescription_sessions || []).flatMap((/** @type {any} */ s) => {
     const b = s.bookings;
     if (!erbrachtStatus(s) || b?.no_show || ['cancelled', 'no_show'].includes(b?.status)) return [];
-    const wann = s.done_at || b?.start_time || null;
+    const wann = s.done_at || null;   // wie die Kassendatei: ohne Abschlusstag kein Datum, nie das des Termins
     if (wann && Date.parse(wann) > jetzt.getTime()) return [];
     return [{ s, wann, ms: wann ? Date.parse(wann) : Infinity }];
   }).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.ms - b.ms) || (a.s.session_number - b.s.session_number));
@@ -170,7 +170,9 @@ export function nachweisHtml({ rx, team, jetzt = new Date() }) {
   const p = rx.leads || {};
   const nummer = belegnummerText(rx, { patientennummer: p.patientennummer });
   const alterHeute = alterAm(geburt, alsBerlinDatum(jetzt));
-  const volljaehrig = alterHeute === null || alterHeute >= 18;
+  // Auch wer im Lauf der Verordnung 18 wird, braucht die Handzeile.
+  const inEinemJahr = new Date(jetzt.getTime() + 365 * 86400000);
+  const handzeile = alterHeute === null || Number(alterAm(geburt, alsBerlinDatum(inEinemJahr))) >= 18;
   const tr = zeilen.map((z) => `<tr class="z">
     <td>${esc(z.datum)}</td><td>${esc(z.leistung)}</td><td>${esc(z.zeit)}</td><td>${esc(z.hausbesuch)}</td><td>${esc(z.kuerzel)}</td><td></td>
     <td>${z.vertretung ? `<span class="v">${esc(z.vertretung)}</span>` : ''}</td></tr>`).join('');
@@ -191,7 +193,7 @@ export function nachweisHtml({ rx, team, jetzt = new Date() }) {
   .kopfzeile { display: flex; justify-content: space-between; gap: 6mm; }
   .kopf h1 { font-size: 13pt; margin: 0 0 1mm; }
   .v { display: block; font-size: 6.5pt; line-height: 1.15; }
-  .unten { break-inside: avoid; margin-top: 2.5mm; font-size: 8.5pt; }
+  .unten td { border: 0; padding: 2.5mm 0 0; font-size: 8.5pt; }
   .unten p { margin: 0 0 1mm; }
   .linie { border-bottom: .5pt solid #000; height: 6.2mm; display: flex; align-items: flex-end; }
   @media screen { body { padding: 10mm; max-width: 210mm; margin: 0 auto; } }
@@ -202,21 +204,21 @@ export function nachweisHtml({ rx, team, jetzt = new Date() }) {
     <tr class="kopf"><th colspan="7"><div class="kopfzeile">
       <div><h1>Leistungsnachweis Logopädie</h1>
         <div><strong>${esc([p.first_name, p.last_name].filter(Boolean).join(' '))}</strong>${geburt ? `, geb. ${esc(datumDe(geburt))}` : ''}</div>
-        <div>Verordnung vom ${esc(datumDe(String(rx.ausstellungsdatum || '').slice(0, 10)) || '—')}${nummer ? ` · Beleg-Nr. ${esc(nummer)}` : ''} · ${esc(menge)} Behandlungen</div>
+        <div>Verordnung vom ${esc(datumDe(String(rx.ausstellungsdatum || '').slice(0, 10)) || '—')}${nummer ? ` · Beleg-Nr. ${esc(nummer)}` : ''} · ${esc(menge)} ${Number(menge) === 1 ? 'Behandlung' : 'Behandlungen'}</div>
       </div>
       <div style="text-align:right"><strong>${esc(praxis.name)}</strong><div>${esc(praxis.strasse)}</div><div>${esc(praxis.plzOrt)}</div>${praxis.ik ? `<div>IK ${esc(praxis.ik)}</div>` : ''}</div>
     </div></th></tr>
     <tr>${KOPF.map((k) => `<th scope="col">${k}</th>`).join('')}</tr>
   </thead>
-  <tbody>${tr}</tbody>
-</table>
-<div class="unten">
+  <tbody>${tr}
+<tr class="unten"><td colspan="7">
   ${doppelt ? `<p><strong>${esc(LOGO_TEXT.empfang)}</strong></p>` : ''}
   ${geburt ? '' : '<p><strong>Geburtsdatum fehlt: Bitte selbst prüfen, wer unterschreiben darf.</strong></p>'}
   <p>Unterschrift am Behandlungstag: unter 7 Jahren die Vertretung oder Betreuungsperson (Name und Funktion), von 7 bis 17 wahlweise. Ab 18 nur, wenn die Person nicht selbst unterschreiben kann. <strong>Die Praxis unterschreibt nie selbst.</strong></p>
-  ${volljaehrig ? '<div class="linie">Falls nicht selbst unterschrieben – Name und Funktion:</div>' : ''}
+  ${handzeile ? '<div class="linie">Ab 18, falls nicht selbst unterschrieben, Name und Funktion:</div>' : ''}
   ${VERMERKE.map((v) => `<div class="linie">${esc(v)}:</div>`).join('')}
-</div>
+</td></tr></tbody>
+</table>
 <script>window.addEventListener('load', function () { window.print(); });<\/script>
 </body></html>`;
 }

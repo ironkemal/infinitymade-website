@@ -39,7 +39,7 @@ export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmit
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
   + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
-  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
+  + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, bericht_angefordert, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /** @param {unknown} v */

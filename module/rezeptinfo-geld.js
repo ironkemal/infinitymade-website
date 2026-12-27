@@ -69,6 +69,7 @@ import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261214n1';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261227s10';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261227s7';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 
@@ -155,6 +156,14 @@ export function istVolleMenge(rx, sector = null) {
 }
 
 /**
+ * Logopädie mit Hausbesuch: die Pauschale (39901) samt ihren Regeln kennt nur der Server. Die Rechnung im Browser wäre
+ * zu niedrig, darum gilt hier allein sein Soll.
+ */
+function nurServerKennt(rx, sector = null) {
+  return !!rx?.hausbesuch && normalizeBereich(rx.therapie_bereich || sector) === 'logo';
+}
+
+/**
  * Das verbindliche Soll vom Server — dieselbe Funktion, gegen die er die Buchung prüft und aus der
  * der Beleg entsteht. Wirft nie: ein Fehler kommt als `{ladefehler}` zurück, dann wird nicht kassiert.
  */
@@ -227,7 +236,7 @@ export async function ladePodoPrivatSumme({ sb, ownerId, rx, services = [], kata
  * @param {'gkv'|'privat'|'unbekannt'} args.zahler
  * @param {object|null} [args.position] GKV-Katalogposition (findePosition)
  * @param {object|null} [args.privat]   Privatsumme (ladePrivatSumme)
- * @param {object|null} [args.soll]     Serverwert (ladeZuzahlungSoll), nur Physio/Ergo
+ * @param {object|null} [args.soll]     Serverwert (ladeZuzahlungSoll): Physio, Ergo, Logo mit Hausbesuch
  * @param {string|null} [args.sector]   Fachbereich der Praxis, falls die Verordnung keinen trägt
  * @returns {{zahler:string, brutto:number, gesamt:number, befreit:boolean,
  *           einheiten:number, unbekannt:boolean, offenePreise:number}}
@@ -273,11 +282,11 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
     volleMenge: istVolleMenge(rx, sector),
   });
 
-  const unbekannt = hasItems
+  const unbekannt = nurServerKennt(rx, sector) || (hasItems
     ? rx.heilmittel_items.some(it => !resolvePos(it?.code))
-    : !position;
+    : !position);
 
-  return { ...betrag, zahler, einheiten: betrag.einheiten, unbekannt, offenePreise: 0 };
+  return { ...betrag, zahler, einheiten: betrag.einheiten, unbekannt, offenePreise: 0, ...(nurServerKennt(rx, sector) ? { nurServer: true } : {}) };
 }
 
 /**
@@ -581,7 +590,7 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   }
 
   daten.position = findePosition(rx, { katalog });
-  daten.vorlaeufig = !!ladeSoll && istVolleMenge(rx, sector);
+  daten.vorlaeufig = !!ladeSoll && (istVolleMenge(rx, sector) || nurServerKennt(rx, sector));
   zeichne();
 
   (async () => {
@@ -654,7 +663,7 @@ export async function ladeGeldDaten({ sb, ownerId, rx, sector, katalog = [], ser
     const { data: belege } = await sb.from('belegliste').select('amount_eur').eq('owner_id', ownerId).eq('prescription_id', rx.id);
     if (belege?.length) daten.kassiert = Math.round(belege.reduce((s, b) => s + (Number(b.amount_eur) || 0), 0) * 100) / 100;
   }
-  if (ladeSoll && rx?.id && istVolleMenge(rx, sector)) {
+  if (ladeSoll && rx?.id && (istVolleMenge(rx, sector) || nurServerKennt(rx, sector))) {
     daten.soll = await ladeSoll(rx.id);
     daten.ladefehler = daten.soll?.ladefehler || null;
     daten.vorlaeufig = false;

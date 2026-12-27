@@ -39,6 +39,7 @@ import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
+import { logoHinweise } from '../dta/logo-pruefung.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
@@ -272,6 +273,7 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
       nicht_abrechenbar: nichtAbrechenbareSitzungen(rx, sector),
+      ...(fachbereichDerVerordnung(rx, sector) === 'logo' ? { hinweise: logoHinweise(rx) } : {}),
       // Vorschau „Neue Abrechnung“: `datei` = was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand),
       // `dateiGrund` = warum es keinen Betrag gibt.
       ...(s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? { datei: null, dateiGrund: null } : betraegeDerKassendatei({ rx, sector })),

@@ -10,7 +10,7 @@
  * Blockiert nichts (Dialog bleibt „Trotzdem speichern").
  */
 
-import { gespeicherterKodeHinweis } from '../katalog-suche.js?v=20261226s3';
+import { gespeicherterKodeHinweis } from '../katalog-suche.js?v=20261227s2';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 

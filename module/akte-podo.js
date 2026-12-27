@@ -77,7 +77,7 @@ export async function zeigeLogoAltReiter({ supabase, ownerId, leadId, nochOffen 
   await Promise.all([['befund', 'physio_befunde'], ['messreihen', 'messreihen']].map(async ([tab, tabelle]) => {
     let da = true;
     try {
-      const { data, error } = await supabase.from(tabelle).select('id').eq('owner_id', ownerId).eq('patient_id', leadId).limit(1);
+      const { data, error } = await supabase.from(tabelle).select('id').eq('owner_id', ownerId).eq('lead_id', leadId).limit(1);
       da = !!error || !!data?.length;
     } catch { /* bleibt sichtbar */ }
     const knopf = /** @type {HTMLElement|null} */ (doc.querySelector(`.pd-tab[data-tab="${tab}"]`));

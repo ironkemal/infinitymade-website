@@ -8,23 +8,28 @@
  * Verwendet in dashboard.js (GKV_LEISTUNGSKATALOG): autoSeedGkvServices() legt daraus die Leistungen einer
  * neuen Ergo- oder Logo-Praxis an, applyGueltigePreise() setzt den am Tag gültigen Preis aus `preise`.
  *
- * Nicht enthalten, weil keine buchbare Einzelleistung: Gruppen- und Parallelbehandlung, Telemedizin,
- * Hausbesuch, Berichte und die temporären Schienen X4405/X4406 (ohne Festpreis). Abrechenbar bleiben sie
- * über die Positionsliste.
+ * Ergotherapie ohne Gruppen- und Parallelbehandlung, Telemedizin, Hausbesuch, Berichte und die temporären
+ * Schienen X4405/X4406 (ohne Festpreis): keine buchbare Einzelleistung, abrechenbar über die Positionsliste.
+ * Logopädie mit allen Positionen der Vertragsliste; Berichte, Hausbesuch und Telemedizin legt die Oberfläche nicht
+ * von selbst an, Telemedizin und 33303 sind gesperrt (gleiche Sätze wie logoSperre() im Server).
  *
  * `kuerzel` sind eigene, beschreibende Kurztexte: amtliche Kürzel sind nicht belegt.
  */
 
-/** @typedef {{ code: string, kuerzel: string, title: string, duration: number|null, price: number, price_min: number, price_max: number, locked: true, preise: Record<string, number> }} KatalogEintrag */
+/** @typedef {{ code: string, kuerzel: string, title: string, duration: number|null, price: number, price_min: number, price_max: number, locked: true, preise: Record<string, number>, nichtAnlegen?: true, keinHeilmittel?: true, gesperrt?: string, hinweis?: string }} KatalogEintrag */
 
 /**
  * @param {string} code @param {string} kuerzel @param {string} title @param {number|null} duration
  * @param {Record<string, number>} preise  Preis je Fensterbeginn (JJJJ-MM-TT)
+ * @param {{ nichtAnlegen?: true, keinHeilmittel?: true, gesperrt?: string }} [mehr]  keinHeilmittel: buchbar, aber nie
+ *   verordnetes Heilmittel (Tabellenimport). nichtAnlegen: autoSeedGkvServices() legt die Leistung
+ *   nicht von selbst an. gesperrt: Praxura rechnet sie noch nicht ab, mit diesem Grund.
  * @returns {KatalogEintrag}
  */
-function eintrag(code, kuerzel, title, duration, preise) {
+function eintrag(code, kuerzel, title, duration, preise, mehr = {}) {
   const price = preise[Object.keys(preise).sort()[0]];
-  return { code, kuerzel, title, duration, price, price_min: price, price_max: price, locked: true, preise };
+  return { code, kuerzel, title, duration, price, price_min: price, price_max: price, locked: true, preise,
+    ...mehr, ...(mehr.gesperrt ? { hinweis: mehr.gesperrt } : {}) };
 }
 
 export const ERGO_GKV_KATALOG = [
@@ -88,12 +93,31 @@ export function ergoSuchwort(suche) {
   return s;
 }
 
+/** @type {{ nichtAnlegen: true, gesperrt: string }} */
+const TELEMEDIZIN = { nichtAnlegen: true, gesperrt: 'Telemedizin kann in der Logopädie noch nicht abgerechnet werden: Praxura prüft die Bedingungen dafür noch nicht. Bitte nicht als normale Behandlung eintragen.' };
+/** @type {{ nichtAnlegen: true, gesperrt: string }} */
+const BERICHT_33303 = { nichtAnlegen: true, gesperrt: 'Der Bericht auf besondere Anforderung (33303) ist noch gesperrt: Praxura hat dafür noch keine Berichtsvorlage und prüft die Anforderung noch nicht.' };
+
 export const LOGO_GKV_KATALOG = [
-  eintrag('X3010', 'Erstdiagnostik', 'Erstdiagnostik (60 Min)', 60, { '2026-07-01': 120.86 }),
-  eintrag('X3011', 'Bedarfsdiagnostik', 'Bedarfsdiagnostik (30 Min)', 30, { '2026-07-01': 60.43 }),
+  eintrag('X3010', 'Erstdiagnostik', 'Erstdiagnostik (60 Min)', 60, { '2026-07-01': 120.86 }, { keinHeilmittel: true }),
+  eintrag('X3011', 'Bedarfsdiagnostik', 'Bedarfsdiagnostik (30 Min)', 30, { '2026-07-01': 60.43 }, { keinHeilmittel: true }),
   eintrag('X3102', 'Einzel 30', 'Einzeltherapie 30 Min', 30, { '2026-07-01': 57.06 }),
   eintrag('X3103', 'Einzel 45', 'Einzeltherapie 45 Min', 45, { '2026-07-01': 76.06 }),
   eintrag('X3104', 'Einzel 60', 'Einzeltherapie 60 Min', 60, { '2026-07-01': 95.10 }),
+  eintrag('X3122', 'Einzel 30 Tele', 'Einzeltherapie 30 Min (telemedizinisch)', 30, { '2026-07-01': 57.06 }, TELEMEDIZIN),
+  eintrag('X3123', 'Einzel 45 Tele', 'Einzeltherapie 45 Min (telemedizinisch)', 45, { '2026-07-01': 76.06 }, TELEMEDIZIN),
+  eintrag('X3124', 'Einzel 60 Tele', 'Einzeltherapie 60 Min (telemedizinisch)', 60, { '2026-07-01': 95.10 }, TELEMEDIZIN),
+  eintrag('X3220', 'Gruppe 45 (2 Pat.)', 'Gruppentherapie (2 Patienten) 45 Min', 45, { '2026-07-01': 68.45 }),
+  eintrag('X3240', 'Gruppe 45 (2) Tele', 'Gruppentherapie (2 Patienten) 45 Min (telemedizinisch)', 45, { '2026-07-01': 68.45 }, TELEMEDIZIN),
+  eintrag('X3223', 'Gruppe 90 (2 Pat.)', 'Gruppentherapie (2 Patienten) 90 Min', 90, { '2026-07-01': 119.83 }),
+  eintrag('X3243', 'Gruppe 90 (2) Tele', 'Gruppentherapie (2 Patienten) 90 Min (telemedizinisch)', 90, { '2026-07-01': 119.83 }, TELEMEDIZIN),
+  eintrag('X3222', 'Gruppe 45 (3-5 Pat.)', 'Gruppentherapie (3-5 Patienten) 45 Min', 45, { '2026-07-01': 34.24 }),
+  eintrag('X3242', 'Gruppe 45 (3-5) Tele', 'Gruppentherapie (3-5 Patienten) 45 Min (telemedizinisch)', 45, { '2026-07-01': 34.24 }, TELEMEDIZIN),
+  eintrag('X3224', 'Gruppe 90 (3-5 Pat.)', 'Gruppentherapie (3-5 Patienten) 90 Min', 90, { '2026-07-01': 59.91 }),
+  eintrag('X3244', 'Gruppe 90 (3-5) Tele', 'Gruppentherapie (3-5 Patienten) 90 Min (telemedizinisch)', 90, { '2026-07-01': 59.91 }, TELEMEDIZIN),
+  eintrag('X9901', 'Hausbesuch', 'Hausbesuch (Einsatzpauschale inkl. Wegegeld)', null, { '2026-07-01': 23.06 }, { nichtAnlegen: true }),
+  eintrag('X3302', 'Verordnungsbericht', 'Bericht an verordnende Ärztin/Arzt (Anhang A)', null, { '2026-07-01': 6.72 }, { nichtAnlegen: true }),
+  eintrag('X3303', 'Bericht Anforderung', 'Bericht auf besondere Anforderung (Anhang C)', null, { '2026-07-01': 120.86 }, BERICHT_33303),
 ];
 
 /** Gruppentherapie: keine Karte im Leistungskatalog, aber als Verordnungsposition wählbar (wie ERGO_MEHRERE_ZEIT). */
@@ -112,7 +136,7 @@ const LOGO_GRUPPEN = [
  */
 export function logoHeilmittel() {
   return [
-    ...LOGO_GKV_KATALOG.filter(e => e.code.startsWith('X31')).map(({ code, kuerzel, title }) => ({ code, kuerzel, label: title })),
+    ...LOGO_GKV_KATALOG.filter(e => e.code.startsWith('X31') && !e.nichtAnlegen).map(({ code, kuerzel, title }) => ({ code, kuerzel, label: title })),
     ...LOGO_GRUPPEN,
   ];
 }

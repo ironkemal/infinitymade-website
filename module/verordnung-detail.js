@@ -86,7 +86,7 @@ import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin }
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { emit } from './signal.js?v=20260813';
-import { druckeLeistungsnachweis } from './logo-leistungsnachweis.js?v=20261227s10';
+import { druckeLeistungsnachweis } from './logo-leistungsnachweis.js?v=20261227e64';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine podologische Zeile in den Wortschatz, den `_felderPodo()` und die
 // restlichen Podologie-Funktionen dieser Datei schon immer erwartet haben.
@@ -94,10 +94,10 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s11';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s10';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s11';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s11';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s2';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s2';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s2';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s2';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
 import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';

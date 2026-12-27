@@ -20,10 +20,10 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261226s3';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261227s2';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261226s3';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261226s3';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261227s2';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261227s2';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
@@ -33,10 +33,10 @@ import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { sendeAnServer } from './verordnung-maske.js?v=20261227s11';
+import { sendeAnServer } from './verordnung-maske.js?v=20261227s2';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261226s3';
+import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261227e66';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
 import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';
@@ -399,7 +399,9 @@ function logoHeilmittel(roh, katalog) {
   if (!z) return null;
   if (!z.position) return { code: '', bezeichnung: roh };
   const treffer = loesePosition(z.position, katalog);
-  return { code: treffer?.code || z.position, bezeichnung: z.angenommen ? roh : treffer?.bezeichnung || roh, ...(z.angenommen ? { minuten_angenommen: true } : {}) };
+  // Nicht im Katalog der Heilmittel (z. B. Diagnostik): als unbekannt melden, nicht ungeprüft übernehmen.
+  if (!treffer) return null;
+  return { code: treffer.code, bezeichnung: z.angenommen ? roh : treffer.bezeichnung || roh, ...(z.angenommen ? { minuten_angenommen: true } : {}) };
 }
 
 /**
@@ -966,7 +968,7 @@ export function oeffneVerordnungImport(d) {
       heute,
       bereich: normBereich,
       // Bereichsübergreifend gehört der Katalog der Praxis zur Physiotherapie, Ergo und Logopädie bringen ihren eigenen mit.
-      katalog: (uebergreifend && { ergo: ERGO_GKV_KATALOG, logo: LOGO_GKV_KATALOG }[normBereich]) || d.katalog || null,
+      katalog: ((uebergreifend && { ergo: ERGO_GKV_KATALOG, logo: LOGO_GKV_KATALOG }[normBereich]) || d.katalog)?.filter((e) => !e.nichtAnlegen && !e.keinHeilmittel) || null,
       regelsatz,
     });
 

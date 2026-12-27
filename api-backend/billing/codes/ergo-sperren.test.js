@@ -66,7 +66,7 @@ test('resolvePreis fragt die Sperre, auch in der Vorschau; Nachbarpositionen ble
 });
 
 test('Physio, Logopädie und Podologie kennen diese Sperre nicht', () => {
-  for (const [bereich, code] of [['physiotherapie', 'X0501'], ['stimme', 'X3122'], ['podologie', '78010']]) {
+  for (const [bereich, code] of [['physiotherapie', 'X0501'], ['stimme', 'X3102'], ['podologie', '78010']]) {
     const opts = { bereich, code, datum: '2026-12-23' };
     assert.deepEqual(resolvePreis({ ...opts, blanko: true }), resolvePreis(opts), bereich);
   }

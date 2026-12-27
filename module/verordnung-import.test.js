@@ -25,7 +25,7 @@ import { pruefeHeilmittelItems } from '../api-backend/lib/heilmittel-items-pruef
 import { haltBeiLogoZeilen } from '../api-backend/billing/dta/logo-pruefung.js';
 import { regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261226s3';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261227e66';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 
@@ -934,6 +934,18 @@ test('Fall 16 · Import: zwei Zeilen bekommen nach dem Bestätigen ihre Einheite
   const rx = { ...zeilen[0], status: 'confirmed', anzahl_einheiten: 10 };
   assert.equal(pruefeHeilmittelItems(rx.heilmittel_items, { therapie_bereich: 'stimme' }).summeEinheiten, 10);
   assert.doesNotThrow(() => haltBeiLogoZeilen(rx));
+});
+
+test('E66 · Import: Diagnostik wird nie als verordnetes Heilmittel übernommen, die Einzeltherapie daneben schon', async (t) => {
+  uhr(t);
+  for (const [bereich, wahl] of [['logopaedie', undefined], ['praxis', 'logo']]) {
+    for (const Heilmittel of ['33010', 'X3010', 'X3011', 'Erstdiagnostik', '33103']) {
+      const zeilen = [];
+      const lauf = await importLauf({ csv: logoDatei({ Heilmittel }), bereich, wahl, katalog: LOGO_GKV_KATALOG, zeilen });
+      if (Heilmittel === '33103') assert.match(lauf.vorschau, /1 ok/, bereich);
+      else assert.match(lauf.vorschau, /0 ok[\s\S]*Heilmittel\/Position „[^<]{3,30} unbekannt/, `${Heilmittel} ${bereich}`);
+    }
+  }
 });
 
 test('Fall 19 · Import: ICD ohne Punkt wird bei Logopädie mit Punkt gespeichert und wie mit Punkt geprüft', () => {

@@ -155,9 +155,10 @@ test('Ort fehlt oder ist unbekannt: Soll und Kassendatei halten mit Klartext an'
   assert.equal((await soll(mfb({ hausbesuch_ort: null, prescription_sessions: serie({ erledigt: 10, hb: false }) }))).soll, 69.3);
 });
 
-test('Logopädie ohne eigenen Eintrag hält an, statt eine Physio-Position abzurechnen', () => {
-  const rx = mfb({ therapie_bereich: 'stimme', heilmittel_position: 'X3103', befreiungen: [], prescription_sessions: serie({ erledigt: 1 }) });
-  assert.throws(() => mapPrescriptionToDtaShape(rx, rx.leads, null, null, 'logopaedie'), { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
+test('Logopädie bekommt ihre eigene Pauschale 39901, nie eine Physio- oder Ergo-Position', () => {
+  const rx = mfb({ therapie_bereich: 'stimme', heilmittel_position: 'X3103', diagnosegruppe: 'SP1', icd10: 'F80.1', befreiungen: [], prescription_sessions: serie({ erledigt: 1 }) });
+  const dta = mapPrescriptionToDtaShape(rx, rx.leads, null, null, 'logopaedie');
+  assert.deepEqual(dta.sessions.map((s) => s.positionsnummer), ['33103', '39901']);
 });
 
 test('Zwei Verordnungen eines Patienten: ein Hausbesuch je Tag, sonst hält die Kassendatei an', async () => {

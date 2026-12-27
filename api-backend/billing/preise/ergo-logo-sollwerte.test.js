@@ -57,6 +57,8 @@ const LOGO = [
   ['39901', 23.06, 2.31], ['33302', 6.72, null], ['33303', 120.86, null],
 ];
 
+const LOGO_GESPERRT = new Set(['33122', '33123', '33124', '33240', '33242', '33243', '33244', '33303']);
+
 for (const [bereich, tabelle, anzahl] of /** @type {const} */ ([['ergo', ERGO, 40], ['logo', LOGO, 19]])) {
   test(`${bereich}: Preis und Zuzahlung jeder Position stimmen mit der zweiten Lesung überein`, () => {
     for (const [nummer, preis, zuzahlung] of tabelle) for (const code of [nummer, 'X' + nummer.slice(1)]) {
@@ -65,6 +67,13 @@ for (const [bereich, tabelle, anzahl] of /** @type {const} */ ([['ergo', ERGO, 4
         // Telemedizin ist gesperrt; Preis und Zuzahlung stehen trotzdem richtig in der Liste.
         assert.throws(() => resolvePreis(opts), { status: 422, code: 'TELEMEDIZIN_NICHT_ABRECHENBAR' }, code);
         const p = findeBereichPosition('ergo', code, null, TAG);
+        assert.deepEqual([p?.preis, p?.zuzahlung], [preis, zuzahlung], code);
+        continue;
+      }
+      if (bereich === 'logo' && LOGO_GESPERRT.has(nummer)) {
+        // S2a: gleiches Vorgehen in der Logopädie — gesperrt, Preis und Zuzahlung stehen trotzdem richtig in der Liste.
+        assert.throws(() => resolvePreis(opts), { status: 422, code: nummer === '33303' ? 'BERICHT_33303_GESPERRT' : 'TELEMEDIZIN_NICHT_ABRECHENBAR' }, code);
+        const p = findeBereichPosition('logo', code, null, TAG);
         assert.deepEqual([p?.preis, p?.zuzahlung], [preis, zuzahlung], code);
         continue;
       }

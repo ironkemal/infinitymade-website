@@ -62,14 +62,14 @@ import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226s3';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261227s2';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s10';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227s10';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227s2';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
@@ -117,7 +117,7 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
         z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
         // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
-        for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) (z.hinweise ||= []).push({ art: 'warn', text });
+        for (const text of [...nichtAbrechenbarSaetze(s?.nicht_abrechenbar), ...(s?.hinweise || [])]) (z.hinweise ||= []).push({ art: 'warn', text });
         continue;
       }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;

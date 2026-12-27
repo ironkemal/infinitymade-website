@@ -198,6 +198,14 @@ test('Gruppe bei SC, Gruppe ohne Zeit und unklare Gruppengröße halten an, stat
   assert.throws(() => datei({ heilmittel_position: null, heilmittel: 'Gruppentherapie 45 Min' }), { code: 'HM_GRUPPENGROESSE', message: /3 bis 5 Patienten/ });
 });
 
+test('Fall 05: keine Gruppe bei SF, SPZ, SCZ, OFZ; ST1 mit Gruppenposition läuft', () => {
+  const gruppe = { heilmittel_position: '33103', heilmittel_items: zeilen(['33103', 5], ['33220', 5]) };
+  for (const diagnosegruppe of ['SF', 'SPZ', 'SCZ', 'OFZ']) {
+    assert.throws(() => datei({ ...gruppe, diagnosegruppe }), { status: 422, code: 'HM_GRUPPE_NICHT_MOEGLICH' }, diagnosegruppe);
+  }
+  assert.doesNotThrow(() => datei({ ...gruppe, diagnosegruppe: 'ST1', icd10: 'R49.0' }));
+});
+
 test('Fall 17, 18: zwei Einheiten derselben Zeile am selben Berliner Tag nur mit Doppelbehandlung oder ST3', () => {
   const zwei = { heilmittel_position: '33103', heilmittel_items: zeilen(['33103', 5], ['33102', 5]) };
   const abends = (/** @type {number} */ zeile) => [{ ...jeZeile([['2026-08-10', 0]])[0] }, { ...jeZeile([['2026-08-10', zeile]])[0], id: 's9', session_number: 9, done_at: '2026-08-10T15:00:00Z' }];

@@ -58,7 +58,7 @@
 
 // Dieselbe Version wie in `dashboard.js` — eine abweichende Query-Zeichenkette
 // wäre für den Browser ein zweites Modul.
-import { attachArztSearch, arztMetaText } from '../arzt-suche.js?v=20261226s3';
+import { attachArztSearch, arztMetaText } from '../arzt-suche.js?v=20261227s2';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { mountFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 

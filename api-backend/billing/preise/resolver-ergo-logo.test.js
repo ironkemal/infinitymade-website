@@ -23,6 +23,11 @@ test('jede Ergo- und Logo-Position löst in jedem Preisfenster auf, als X-Code u
           assert.throws(() => resolvePreis(opts), { status: 422, code: 'TELEMEDIZIN_NICHT_ABRECHENBAR' }, `${bereich} ${code}`);
           continue;
         }
+        // S2a: Logopädie sperrt Telemedizin und den Bericht auf Anforderung mit Grund.
+        if (fenster === LOGO_PREISFENSTER && ('telemed' in p && p.telemed || p.hpnr === '33303')) {
+          assert.throws(() => resolvePreis(opts), { status: 422, code: p.hpnr === '33303' ? 'BERICHT_33303_GESPERRT' : 'TELEMEDIZIN_NICHT_ABRECHENBAR' }, `${bereich} ${code}`);
+          continue;
+        }
         if (p.preis == null) {
           ohnePreis.add(p.x);
           assert.throws(() => resolvePreis(opts), { status: 422, code: 'PREIS_NICHT_FESTGELEGT' }, `${bereich} ${code}`);
