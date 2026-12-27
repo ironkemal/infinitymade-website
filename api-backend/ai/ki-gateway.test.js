@@ -864,7 +864,8 @@ test('verworfene Antwort nennt den Grund als festen Code, nie den Text', async (
     [JSON.stringify({ ok: `Frau ${tok}` }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
     [JSON.stringify({ ok: 'Frau ⟦NAME_1⟧' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
     [JSON.stringify({ ok: '⟦NAME_ohne Ende' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
-    [JSON.stringify({ ok: 'private@example.test' }), 'KI_ANTWORT_KLARTEXT']
+    [JSON.stringify({ ok: 'private@example.test' }), 'KI_ANTWORT_KLARTEXT_KONTAKT'],
+    [JSON.stringify({ ok: 'Sehr geehrte Frau Unbekannt' }), 'KI_ANTWORT_KLARTEXT_ANREDE']
   ]) {
     const params = syntheticAppointment(); params.validateOutput = () => true;
     params.dependencies.transport = async () => ({ content });
@@ -876,4 +877,75 @@ test('verworfene Antwort nennt den Grund als festen Code, nie den Text', async (
   const params = syntheticAppointment(); params.validateOutput = () => false;
   params.dependencies.transport = async () => ({ content: '{}' });
   await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {any} */ e) => e.grund === 'KI_ANTWORT_SCHEMA');
+});
+
+test('Alltagswort = Patientenname bleibt gesperrt, das Protokoll nennt nur die Regel', async () => {
+  for (const [name, satz, grund] of [
+    ['Anna Kurz', 'Bitte rufen Sie uns kurz an.', 'KI_ANTWORT_KLARTEXT_NAME'],
+    ['Eva Montag', 'Ihr Termin am Montag entfällt.', 'KI_ANTWORT_KLARTEXT_NAME'],
+    ['Ina Melder', 'Wir melden uns bei Ihnen.', 'KI_ANTWORT_KLARTEXT_AEHNLICH']
+  ]) {
+    const params = syntheticAppointment(); params.validateOutput = () => true;
+    params.dependencies.dictionary = /** @type {any} */ ([name]);
+    params.dependencies.transport = async () => ({ content: JSON.stringify({ ok: satz }) });
+    await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {any} */ e) => {
+      assert.deepEqual([e.code, e.grund], ['KI_ANTWORT_UNGUELTIG', grund], name);
+      return true;
+    });
+  }
+});
+
+test('verworfene Antwort: derselbe bestätigte Text geht genau einmal erneut hinaus, jeder Aufruf wird gemeldet', async () => {
+  /** @param {string[]} antworten */
+  const lauf = async (antworten) => {
+    /** @type {any[]} */
+    const gesendet = [];
+    /** @type {any[]} */
+    const gemeldet = [];
+    const params = syntheticAppointment();
+    Object.assign(params.dependencies, {
+      transport: async (/** @type {any} */ o) => {
+        gesendet.push(JSON.stringify(o.messages));
+        return { content: antworten[gesendet.length - 1], usage: { total_tokens: gesendet.length }, model: 'm', deployment: 'd', latency_ms: 5 };
+      },
+      antwortVerworfen: (/** @type {any} */ info) => { gemeldet.push(info); }
+    });
+    const ergebnis = await executeMitVorschau(/** @type {any} */ (params)).then((r) => ({ r, e: null }), (e) => ({ r: null, e }));
+    return { ...ergebnis, gesendet, gemeldet };
+  };
+  const leck = '{"ok":"private@example.test"}', gut = '{"ok":true}';
+
+  const zweiterGut = await lauf([leck, gut]);
+  assert.equal(zweiterGut.r?.output.ok, true);
+  assert.equal(zweiterGut.gesendet.length, 2);
+  assert.equal(zweiterGut.gesendet[0], zweiterGut.gesendet[1]);
+  assert.equal(zweiterGut.r?.meta.usage?.total_tokens, 2);
+  assert.deepEqual(zweiterGut.gemeldet, [{ grund: 'KI_ANTWORT_SCHEMA', aufruf: { model: 'm', deployment: 'd', usage: { total_tokens: 1 }, latency_ms: 5, dry_run: false } }]);
+
+  const beideSchlecht = await lauf([leck, leck, gut]);
+  assert.equal(beideSchlecht.e?.code, 'KI_ANTWORT_UNGUELTIG');
+  assert.equal(beideSchlecht.gesendet.length, 2);
+  assert.equal(beideSchlecht.gemeldet.length, 1);
+  assert.equal(beideSchlecht.e?.aufruf.usage.total_tokens, 2);
+  assert.ok(!JSON.stringify([beideSchlecht.gemeldet, beideSchlecht.e]).includes('private@'));
+
+  assert.equal((await lauf([gut])).gesendet.length, 1);
+});
+
+test('kein zweiter Aufruf nach Widerruf der Einwilligung oder bei Übertragungsfehlern', async () => {
+  let aufrufe = 0; let enabled = true;
+  const params = syntheticAppointment();
+  delete (/** @type {any} */ (params.dependencies)).ownerDecision;
+  Object.assign(params.dependencies, {
+    ownerDecisionStore: { read: async () => ({ enabled }) },
+    transport: async (/** @type {any} */ o) => { await o.beforeSend(); aufrufe++; enabled = false; return { content: 'kein json' }; }
+  });
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {any} */ e) => e.code === 'AI_OWNER_OPTIN_REQUIRED');
+  assert.equal(aufrufe, 1);
+
+  let fehler = 0;
+  const p2 = syntheticAppointment();
+  p2.dependencies.transport = async () => { fehler++; throw Object.assign(new Error('x'), { code: 'AI_TIMEOUT' }); };
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (p2)), (/** @type {any} */ e) => e.code === 'AI_TIMEOUT');
+  assert.equal(fehler, 1);
 });

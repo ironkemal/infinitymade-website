@@ -140,7 +140,9 @@ test('Hohes Alter allein sperrt nicht, zusammen mit einem Ort weiterhin', async 
 test('Vorlagen verbieten erfundene Platzhalter, und die 20er-Grenze des Gateways reicht auch mit 9 Terminen', () => {
   for (const datei of ['b2c-draft.js', 'b2b-draft.js']) {
     const quelle = fs.readFileSync(new URL(`./tasks/${datei}`, import.meta.url), 'utf8');
-    assert.match(quelle, /Übernimm Platzhalter im Format ⟦\.\.\.⟧ exakt.*Erfinde keine eigenen Platzhalter/);
+    assert.match(quelle, /Übernimm Platzhalter in Doppelklammern exakt.*Erfinde keine eigenen Platzhalter/);
+    // Ein ausgeschriebenes Muster würde selbst maskiert, und die KI kopiert es in den Entwurf (live 27.12.2026).
+    assert.doesNotMatch(/const SYSTEM = `([\s\S]*?)`;/.exec(quelle)?.[1] || '', /[⟦⟧]|<<|>>/);
     const saetze = /const SYSTEM = `([\s\S]*?)`;/.exec(quelle)?.[1].split('\n').filter((z) => /^[A-ZÄÖÜ]/.test(z)) || [];
     assert.ok(saetze.length > 0 && saetze.length + 4 + 2 + 9 <= 20, `${datei}: ${saetze.length} Sätze`);
   }

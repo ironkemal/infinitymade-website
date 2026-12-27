@@ -88,6 +88,26 @@ test('Grund einer verworfenen KI-Antwort steht nur im Protokoll, Unbekanntes nie
     assert.equal(JSON.stringify(res.body).includes('PLATZHALTER'), false);
   }
 });
+test('Zweiter Versuch: je KI-Aufruf eine Protokollzeile, auch verworfene mit Verbrauch', async () => {
+  for (const zweiterGut of [true, false]) {
+    /** @type {any[]} */
+    const zeilen = [];
+    const db = { from: () => ({ insert: async (/** @type {any} */ value) => { zeilen.push(value); return { error: null }; } }) };
+    const aufruf = (/** @type {number} */ n) => ({ model: 'm', deployment: 'd', usage: { prompt_tokens: n, completion_tokens: n, total_tokens: 2 * n }, latency_ms: n, dry_run: false });
+    const r = router({ supabase: db, tasks: { fixture: async (/** @type {any} */ _p, /** @type {any} */ context) => {
+      await context.dependencies.antwortVerworfen({ grund: 'KI_ANTWORT_KLARTEXT_NAME', aufruf: aufruf(3) });
+      if (zweiterGut) return { draft: {}, _meta: aufruf(4) };
+      throw Object.assign(new Error('x'), { code: 'KI_ANTWORT_UNGUELTIG', grund: 'KI_ANTWORT_KLARTEXT_AEHNLICH', aufruf: aufruf(5) });
+    } } });
+    const res = await request(r, { method: 'POST', path: '/fixture', body: {} });
+    assert.equal(res.status, zweiterGut ? 200 : 502);
+    assert.ok(!JSON.stringify(res.body).includes('KLARTEXT'));
+    assert.deepEqual(zeilen.map((z) => [z.status, z.error, z.total_tokens]), [
+      ['error', 'KI_ANTWORT_KLARTEXT_NAME', 6],
+      zweiterGut ? ['ok', null, 8] : ['error', 'KI_ANTWORT_KLARTEXT_AEHNLICH', 10]
+    ]);
+  }
+});
 test('Only bounded fresh complete challenge receives 409 candidate response',async()=>{
  const expiresAt=Date.now()+60000;const challengeId='a'.repeat(64)+'.'+expiresAt;
  const good={code:'KI_RUECKFRAGE',challengeId,expiresAt,candidates:[{id:'c_1',text:'Synthetische Rückfrage',type:'NAME'}]};

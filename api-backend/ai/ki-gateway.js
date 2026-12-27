@@ -104,10 +104,12 @@ export const VORSCHAU_PFLICHT_TASKS = new Set([
 
 /**
  * @typedef {{ userId: string, tenantId: string, role: string }} GatewayAuth
+ * @typedef {{ model?: string, deployment?: string, usage?: Record<string, unknown>, latency_ms?: number, dry_run?: boolean }} AufrufDaten
  * @typedef {Error & {
  *   status?: number,
  *   code?: string,
  *   grund?: string,
+ *   aufruf?: AufrufDaten,
  *   challengeId?: string,
  *   expiresAt?: number,
  *   candidates?: unknown[],
@@ -144,7 +146,8 @@ export const VORSCHAU_PFLICHT_TASKS = new Set([
  *   dictionary?: string[],
  *   loadDictionary?: (auth: GatewayAuth) => Promise<string[]>,
  *   confirmationService?: ReturnType<typeof createConfirmationService>,
- *   vorschauService?: ReturnType<typeof createVorschauService>
+ *   vorschauService?: ReturnType<typeof createVorschauService>,
+ *   antwortVerworfen?: (info: { grund?: string, aufruf: AufrufDaten }) => Promise<void> | void
  * }} GatewayDependencies
  * @typedef {{
  *   userId?: string | null,
@@ -264,11 +267,22 @@ function createGatewayError(message, status = 500, code = 'KI_GATEWAY_ERROR', gr
 }
 
 /**
- * Warum scanOutputPII eine Antwort ablehnt, als fester Code. Gibt nie Text aus der Antwort zurück.
- * @param {string} antwort @param {string[]} violations
+ * Verbrauch eines KI-Aufrufs fürs Protokoll, bewusst ohne den Text der Antwort.
+ * @param {GatewayTransportResult} res @returns {AufrufDaten}
  */
-function grundDerAblehnung(antwort, violations) {
-  if (!violations.some(v => v === 'Unbekannter Platzhalter' || v === 'MALFORMED_PLACEHOLDER')) return 'KI_ANTWORT_KLARTEXT';
+function aufrufDaten(res) {
+  return { model: res.model, deployment: res.deployment, usage: res.usage, latency_ms: res.latency_ms, dry_run: !!res.dry_run };
+}
+
+/**
+ * Warum scanOutputPII eine Antwort ablehnt, als fester Code. Gibt nie Text aus der Antwort zurück.
+ * @param {string} antwort @param {{ violations: string[], arten: string[] }} scan
+ */
+function grundDerAblehnung(antwort, { violations, arten }) {
+  if (!violations.some(v => v === 'Unbekannter Platzhalter' || v === 'MALFORMED_PLACEHOLDER')) {
+    const art = ['KONTAKT', 'NAME', 'ANREDE', 'AEHNLICH'].find(x => arten.includes(x));
+    return art ? `KI_ANTWORT_KLARTEXT_${art}` : 'KI_ANTWORT_KLARTEXT';
+  }
   // Unsere Platzhalter enden auf "_<Nummer>⟧". Etwas wie ⟦Telefonnummer⟧ hat das Modell selbst erfunden.
   return /⟦[^⟧\r\n]*[^\d⟧]⟧/.test(antwort) ? 'KI_ANTWORT_PLATZHALTER_ERFUNDEN' : 'KI_ANTWORT_PLATZHALTER_VERAENDERT';
 }
@@ -915,60 +929,77 @@ export async function executeKiTask({
       }
     };
 
-    const transportRes = await transport(transportOptions);
+    const ctx = maskingContext;
+    /** @param {GatewayTransportResult} transportRes */
+    const pruefeAntwort = async (transportRes) => {
+      // 9. Output processing & validation
+      const rawContent = String(transportRes.content ?? '');
+      /** @type {Record<string, unknown>} */
+      let parsedOutput;
+      try {
+        parsedOutput = JSON.parse(rawContent);
+      } catch {
+        throw createGatewayError('KI-Antwort konnte nicht als JSON verarbeitet werden', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_KEIN_JSON');
+      }
 
-    // 9. Output processing & validation
-    const rawContent = String(transportRes.content ?? '');
-    /** @type {Record<string, unknown>} */
-    let parsedOutput;
-    try {
-      parsedOutput = JSON.parse(rawContent);
-    } catch {
-      throw createGatewayError('KI-Antwort konnte nicht als JSON verarbeitet werden', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_KEIN_JSON');
-    }
+      // validateOutput callback on parsed pseudonymized object
+      const validationResult = await validateOutput(parsedOutput, {
+        maskMap: Object.freeze(Object.assign(Object.create(null), ctx.map)),
+        nonce
+      });
+      if (validationResult !== true) {
+        throw createGatewayError('Validierung der Modellantwort fehlgeschlagen', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_SCHEMA');
+      }
 
-    // validateOutput callback on parsed pseudonymized object
-    const validationResult = await validateOutput(parsedOutput, {
-      maskMap: Object.freeze(Object.assign(Object.create(null), maskingContext.map)),
-      nonce
-    });
-    if (validationResult !== true) {
-      throw createGatewayError('Validierung der Modellantwort fehlgeschlagen', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_SCHEMA');
-    }
+      // Output PII scan before restore
+      const outputScan = scanOutputPII(JSON.stringify(parsedOutput), ctx.map, {
+        dictionary: normalizedDictionary,
+        nameIndex: ctx.getNameIndex ? ctx.getNameIndex() : null
+      });
+      if (!outputScan.safe) {
+        throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG', grundDerAblehnung(rawContent, outputScan));
+      }
 
-    // Output PII scan before restore
-    const outputScan = scanOutputPII(JSON.stringify(parsedOutput), maskingContext.map, {
-      dictionary: normalizedDictionary,
-      nameIndex: maskingContext.getNameIndex ? maskingContext.getNameIndex() : null
-    });
-    if (!outputScan.safe) {
-      throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG', grundDerAblehnung(rawContent, outputScan.violations));
-    }
-
-    // Unmask parsed values only (never object keys)
-    /** @param {unknown} value */
-    function rejectTokenKeys(value) {
-      if (value && typeof value === 'object') {
-        const rec = /** @type {Record<string, unknown>} */ (value);
-        for (const key of Object.keys(rec)) {
-          if (/[⟦⟧]|<<|>>/.test(key)) throw createGatewayError('Antwortschlüssel ungültig', 502, 'KI_ANTWORT_UNGUELTIG');
-          rejectTokenKeys(rec[key]);
+      // Unmask parsed values only (never object keys)
+      /** @param {unknown} value */
+      function rejectTokenKeys(value) {
+        if (value && typeof value === 'object') {
+          const rec = /** @type {Record<string, unknown>} */ (value);
+          for (const key of Object.keys(rec)) {
+            if (/[⟦⟧]|<<|>>/.test(key)) throw createGatewayError('Antwortschlüssel ungültig', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_SCHEMA');
+            rejectTokenKeys(rec[key]);
+          }
         }
       }
-    }
-    rejectTokenKeys(parsedOutput);
-    const restoredOutput = /** @type {Record<string, unknown>} */ (unmaskValues(parsedOutput, maskingContext.unmaskStreng));
+      rejectTokenKeys(parsedOutput);
+      const restoredOutput = /** @type {Record<string, unknown>} */ (unmaskValues(parsedOutput, ctx.unmaskStreng));
 
-    return {
-      output: restoredOutput,
-      meta: {
-        model: transportRes.model,
-        deployment: transportRes.deployment,
-        usage: transportRes.usage,
-        dry_run: !!transportRes.dry_run,
-        latency_ms: transportRes.latency_ms
-      }
+      return {
+        output: restoredOutput,
+        meta: { ...aufrufDaten(transportRes), dry_run: !!transportRes.dry_run }
+      };
     };
+
+    const ersterAufruf = await transport(transportOptions);
+    try {
+      return await pruefeAntwort(ersterAufruf);
+    } catch (err) {
+      const ablehnung = /** @type {GatewayError} */ (err);
+      if (ablehnung?.code !== 'KI_ANTWORT_UNGUELTIG') throw err;
+      ablehnung.aufruf = aufrufDaten(ersterAufruf);
+      if (!gepruefteVorschau) throw err;
+      // Der bestätigte Text geht unverändert ein zweites Mal hinaus. Nie den Grund oder das Wort mitschicken:
+      // Es kann ein Patientenname sein (guvenlik 27.12.2026).
+      await dependencies.antwortVerworfen?.({ grund: ablehnung.grund, aufruf: ablehnung.aufruf });
+    }
+    const zweiterAufruf = await transport(transportOptions);
+    try {
+      return await pruefeAntwort(zweiterAufruf);
+    } catch (err) {
+      const ablehnung = /** @type {GatewayError} */ (err);
+      if (ablehnung?.code === 'KI_ANTWORT_UNGUELTIG') ablehnung.aufruf = aufrufDaten(zweiterAufruf);
+      throw err;
+    }
   } finally {
     // Map clear finally on success and errors
     maskingContext?.clear();
