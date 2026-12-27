@@ -3,11 +3,11 @@
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261226s3';
 import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
-import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
+import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225s46';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226s3';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):

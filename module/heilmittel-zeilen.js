@@ -3,10 +3,12 @@
  * (Heilmittel nach Maßgabe des Kataloges).
  *
  * HeilM-RL § 12 Abs. 2 S. 1: Bis zu drei vorrangige Heilmittel je Verordnung,
- * nur für Physiotherapie und Ergotherapie.
+ * nur für Physiotherapie und Ergotherapie. Logopädie (§ 12 Abs. 8): bis zu drei verschiedene Heilmittel,
+ * verschieden heißt andere Zeit oder Einzel statt Gruppe.
  */
 
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
+import { LOGO_TEXT, logoPosition, logoZeile } from './logo-zeilen-regeln.js?v=20261226s3';
 
 export function normalizeBereich(bereich) {
   const b = String(bereich || '').trim().toLowerCase();
@@ -43,15 +45,16 @@ export function pruefeHeilmittelZeilen({ bereich, zeilen = [], ergaenzend = null
     return hasCode || hasBez || hasEinh;
   });
 
-  // 1. Bereichsprüfung: Mehrere vorrangige Zeilen nur in Physio und Ergo
+  // 1. Bereichsprüfung: Mehrere vorrangige Zeilen in Physio, Ergo und Logopädie
+  const logo = normBereich === 'logo';
   const istMehrfach = aktiveZeilen.length > 1;
-  if (istMehrfach && normBereich !== 'physio' && normBereich !== 'ergo') {
+  if (istMehrfach && !logo && normBereich !== 'physio' && normBereich !== 'ergo') {
     fehler.push('Mehrere vorrangige Heilmittel sind nur in der Physiotherapie und Ergotherapie zulässig.');
   }
 
   // 2. Maximal 3 vorrangige Heilmittel
   if (aktiveZeilen.length > 3) {
-    fehler.push('Maximal 3 vorrangige Heilmittel sind zulässig.');
+    fehler.push(logo ? LOGO_TEXT.zuViele : 'Maximal 3 vorrangige Heilmittel sind zulässig.');
   }
 
   // 3. Prüfungen je vorrangige Zeile
@@ -81,7 +84,8 @@ export function pruefeHeilmittelZeilen({ bereich, zeilen = [], ergaenzend = null
     }
 
     // Gleicher Code / gleiches Heilmittel doppelt
-    const ident = code || bez.toLowerCase();
+    const ident = (logo && (logoPosition(code) || logoPosition(logoZeile({ code, bezeichnung: bez })?.position)))
+      || code || bez.toLowerCase();
     if (ident) {
       if (geseheneCodes.has(ident)) {
         fehler.push('Das Heilmittel darf nicht mehrfach angegeben werden.');
@@ -91,8 +95,8 @@ export function pruefeHeilmittelZeilen({ bereich, zeilen = [], ergaenzend = null
     }
   }
 
-  // 4. Ergänzendes Heilmittel prüfen
-  if (ergaenzend) {
+  // 4. Ergänzendes Heilmittel prüfen (Logopädie kennt keins: das meldet pruefeLogoZeilen() als Klärung)
+  if (ergaenzend && !logo) {
     if (Array.isArray(ergaenzend) && ergaenzend.length > 1) {
       fehler.push('Maximal ein ergänzendes Heilmittel ist zulässig.');
     }
@@ -180,7 +184,9 @@ export function pruefeItemsAenderung(altItems, neuItems, sitzungen) {
     const neuInfo = extrahiereCodeOderKuerzel(neu[i]);
 
     const codeWechsel = altInfo.code && neuInfo.code && altInfo.code !== neuInfo.code;
-    const kuerzelWechsel = altInfo.kuerzel && neuInfo.kuerzel && altInfo.kuerzel !== neuInfo.kuerzel;
+    // Logopädie: 33102 und X3102 sind dieselbe Position. Ohne Kurzname steht im Kürzel nur die Schreibweise.
+    const gleicheLogoPosition = !!logoPosition(altInfo.code) && altInfo.code === neuInfo.code;
+    const kuerzelWechsel = !gleicheLogoPosition && altInfo.kuerzel && neuInfo.kuerzel && altInfo.kuerzel !== neuInfo.kuerzel;
 
     if (codeWechsel || kuerzelWechsel) {
       const label = altInfo.kuerzel || altInfo.code || `Position ${i + 1}`;

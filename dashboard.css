@@ -8193,6 +8193,35 @@ textarea:focus-visible,
   outline-offset: 1px;
 }
 
+/* Heilmittel im Terminfenster wählen (module/logo-zeilen-wahl.js): eine Zeile je Heilmittel der Verordnung. */
+.bk-zeilen { display: grid; gap: 6px; margin-bottom: 10px; }
+.bk-zeilen[hidden] { display: none; }
+.bk-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.bk-zeile > strong { font-weight: 600; }
+.bk-zeile > span { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bk-zeile:hover:not(:disabled) { border-color: var(--text-muted); }
+.bk-zeile[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.bk-zeile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bk-zeile:disabled { background: transparent; cursor: default; }
+.bk-zeile:disabled > strong { color: var(--text-muted); font-weight: 500; }
+
 /* Unvergebene Einheit, die durch einen Ausfall wieder frei geworden ist.
    Ops-Karte a8186cb8 — Kemal, 31.08.2026: „soll sich zu [den] unvergebenen
    Terminen mit einer roten Markierung bewegen, dass man das auch sieht."

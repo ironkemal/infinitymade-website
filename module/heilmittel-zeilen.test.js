@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeHeilmittelZeilen, normalizeBereich, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
+import { pruefeHeilmittelZeilen, normalizeBereich, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261226s3';
 
 test('normalizeBereich normalisiert Fachbereiche korrekt', () => {
   // Physio-Varianten
@@ -92,7 +92,7 @@ test('>3 vorrangig wird sert abgewiesen', () => {
   assert.ok(r.fehler.some(f => f.includes('Maximal 3 vorrangige Heilmittel')));
 });
 
-test('Podologie und Logo sperren Mehrfachzeilen sert ab', () => {
+test('Podologie sperrt Mehrfachzeilen sert ab', () => {
   const r1 = pruefeHeilmittelZeilen({
     bereich: 'podo',
     zeilen: [
@@ -101,15 +101,31 @@ test('Podologie und Logo sperren Mehrfachzeilen sert ab', () => {
     ],
   });
   assert.ok(r1.fehler.some(f => f.includes('nur in der Physiotherapie und Ergotherapie')));
+});
 
-  const r2 = pruefeHeilmittelZeilen({
-    bereich: 'stimme',
-    zeilen: [
-      { code: 'X3101', einheiten: 10 },
-      { code: 'X3102', einheiten: 10 },
-    ],
-  });
-  assert.ok(r2.fehler.some(f => f.includes('nur in der Physiotherapie und Ergotherapie')));
+const logo = (...zeilen) => pruefeHeilmittelZeilen({ bereich: 'stimme', zeilen: zeilen.map(([code, einheiten]) => ({ code, einheiten })) }).fehler;
+
+test('Fall 01/02/03: Logopädie nimmt bis zu drei verschiedene Heilmittel, auch Einzel und Gruppe', () => {
+  assert.deepEqual(logo(['X3102', 5], ['X3103', 5]), []);
+  assert.deepEqual(logo(['X3103', 6], ['X3222', 4]), []);
+  assert.deepEqual(logo(['33103', 4], ['33224', 4], ['33102', 2]), []);
+});
+
+test('Fall 04: die vierte Logo-Zeile wird abgelehnt', () => {
+  assert.equal(logo(['X3102', 2], ['X3103', 2], ['X3104', 2], ['X3222', 2]).length, 1);
+});
+
+test('Fall 05: dieselbe Logo-Position zweimal wird abgelehnt, auch als Zahl, Text oder X-Form', () => {
+  assert.equal(logo(['X3103', 5], ['33103', 5]).length, 1);
+  const r = pruefeHeilmittelZeilen({ bereich: 'logopaedie', zeilen: [
+    { code: 'X3102', einheiten: 5 }, { bezeichnung: 'Sprachtherapie', einheiten: 5 },
+  ] });
+  assert.equal(r.fehler.length, 1, 'ohne Zeit gelten 30 Minuten, das ist dieselbe Position');
+});
+
+test('Fall 06: ein ergänzendes Heilmittel sperrt das Speichern bei Logo nicht (Klärung kommt aus pruefeLogoZeilen)', () => {
+  const r = pruefeHeilmittelZeilen({ bereich: 'stimme', zeilen: [{ code: 'X3103', einheiten: 5 }], ergaenzend: { code: 'X1501', einheiten: 9 } });
+  assert.deepEqual(r.fehler, []);
 });
 
 test('Aynı code iki kez girildiğinde sert red', () => {
@@ -355,3 +371,16 @@ test('pruefeItemsAenderung: Einzelne Verordnung 20501 -> X0501 (selbes Heilmitte
 });
 
 
+
+test('Fall 23 · Logopädie: Zeile mit Behandlung bleibt, die letzte ungebundene Zeile darf weg', () => {
+  const alt = [{ code: '33102', einheiten: 5 }, { code: '33103', einheiten: 5 }];
+  const sitzungen = [
+    { heilmittel_index: 0, status: 'done', booking_id: 'b1' }, { heilmittel_index: 0, status: 'planned', booking_id: null },
+    { heilmittel_index: 1, status: 'planned', booking_id: null },
+  ];
+  assert.match(pruefeItemsAenderung(alt, [{ code: '33104', einheiten: 5 }, alt[1]], sitzungen) || '', /Position 1 .*kann nicht geändert werden/);
+  assert.match(pruefeItemsAenderung(alt, [alt[1]], sitzungen) || '', /kann nicht geändert werden/, 'Zeile 1 gelöscht, Zeile 2 rückt nach');
+  assert.equal(pruefeItemsAenderung(alt, [alt[0]], sitzungen), null);
+  assert.equal(pruefeItemsAenderung(alt, [{ code: 'X3102', einheiten: 5 }], sitzungen), null, 'andere Schreibweise ist kein Wechsel');
+  assert.match(pruefeItemsAenderung(alt, [alt[0]], [...sitzungen, { heilmittel_index: 1, status: 'planned', booking_id: 'b2' }]) || '', /Position 2 kann nicht gelöscht werden/);
+});

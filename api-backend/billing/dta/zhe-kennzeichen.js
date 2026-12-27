@@ -9,6 +9,7 @@
  */
 
 import { fachbereichAusSektor } from '../codes/fachbereich.js';
+import { istTaeglich, mehrmalsTaeglichText } from './taeglich-regel.js';
 import { VERORDNUNGSART_HEILMITTEL, VERORDNUNGSBESONDERHEITEN } from '../codes/anlage3_v22.js';
 
 const ENTLASSMANAGEMENT = '4';
@@ -122,11 +123,6 @@ export function therapiefrequenzFuer(sector, frequenz) {
   return frequenz;
 }
 
-const JE_TAG = '(?:t[äa]gl(?:ich|\\.)?|tgl\\.?|(?:(?:am|pro|je)\\s+|/\\s*)Tag)';
-const MEHRMALS = '(?:(?:[1-9]\\s*(?:x|×|mal)?\\s*(?:[-–]|bis)\\s*)?[2-9]\\s*(?:x|×|mal)|(?:zwei|drei|vier|mehr)mals?|mehrfach)';
-/** Ganzer Text wie „2x täglich“, „täglich 2x“, „mehrmals am Tag“ oder „täglich, bis zu mehreren Einheiten pro Tag“ (Katalog, ST3). */
-const MEHRMALS_TAEGLICH = new RegExp(`^(?:${MEHRMALS}\\s*${JE_TAG}|t[äa]glich,?\\s*${MEHRMALS}|(?:t[äa]glich,?\\s*)?(?:bis zu\\s+)?mehreren?\\s+Einheiten\\s+${JE_TAG})$`, 'i');
-
 /**
  * Hält an, wenn die Verordnung mehrere Behandlungen am Tag nennt (Ergo und Logo).
  *
@@ -138,12 +134,8 @@ const MEHRMALS_TAEGLICH = new RegExp(`^(?:${MEHRMALS}\\s*${JE_TAG}|t[äa]glich,?
  * @param {string | null | undefined} freq
  */
 export function haltBeiMehrmalsTaeglich(freq) {
-  const text = String(freq ?? '').trim();
-  if (!MEHRMALS_TAEGLICH.test(text)) return;
-  throw Object.assign(
-    new Error(`Für ‚${text}‘ ist in der Kassendatei kein Wert festgelegt. Die Behandlung kann weitergehen, die Abrechnung wartet. Bitte den Wert bei der Datenannahmestelle der Krankenkasse erfragen.`),
-    { status: 422, code: 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH' },
-  );
+  const halt = mehrmalsTaeglichText(freq);
+  if (halt) throw Object.assign(new Error(halt), { status: 422, code: 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH' });
 }
 
 /**
@@ -169,7 +161,7 @@ export function therapiefrequenzErgoLogo(freq) {
 
   // Jedes Muster muss den ganzen Text erklären (^…$): „14-tägig oder 2x pro Woche“ oder „nicht 2x täglich“ hält an.
   haltBeiMehrmalsTaeglich(text);
-  if (new RegExp(`^${einmal}t[äa]gl(?:ich|\\.)?$`, 'i').test(text)) return '7';
+  if (istTaeglich(text)) return '7';
 
   // Abstand zwischen den Behandlungen, keine Anzahl je Woche. „Flex (1–8 Wochen)“ ist auch ein Abstand (Entscheidung
   // E13, wie module/frequenz-pruefung.js). Unter 7 Tagen wären es mehrere Behandlungen je Woche: nicht raten.

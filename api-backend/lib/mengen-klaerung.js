@@ -9,6 +9,7 @@
 import { bereichsRegeln } from '../ai/validators/katalogRules.js';
 import { befundArt } from '../ai/validators/befund-art.js';
 import { validateRezept } from '../ai/validators/validate.js';
+import { LOGO_TEXT } from '../ai/validators/logoZeilenRegeln.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
 import { FACHBEREICHE, fachbereichKanon } from '../billing/codes/fachbereich.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
@@ -107,9 +108,11 @@ export async function bestaetigeMenge(supabase, { tenantId, userId, id, arztInfo
   }
 
   // Leere Leitsymptomatik wurde beim Speichern nur gemeldet, wenn die Eingabe das Feld kannte. Dabei bleibt es.
+  // Der Vergleich mit dem Papier (Import ohne Behandlungszeit) ist mit der Menge nicht erledigt.
+  const zeitAusImport = (rx.warnings || []).some((/** @type {Befund} */ w) => w.msg === LOGO_TEXT.zeitImport);
   const lsGemeldet = (rx.warnings || []).some((/** @type {Befund} */ w) => w.code === 'LS_FEHLT');
   const eingabe = rezeptEingabe({
-    ...rx, rezept_typ: undefined, diagnose_text: rx.diagnose_freitext,
+    ...rx, rezept_typ: undefined, diagnose_text: rx.diagnose_freitext, aus_import: zeitAusImport,
     leitsymptomatik: rx.leitsymptomatik ?? (lsGemeldet ? '' : undefined),
   }, { ausstellungsdatum: rx.ausstellungsdatum }, rx.leads?.geburtsdatum, rx);
   const validation = pruefungNachArt(validateRezept(eingabe), { rezeptart: rx.rezeptart, anzahl: rx.anzahl_einheiten });

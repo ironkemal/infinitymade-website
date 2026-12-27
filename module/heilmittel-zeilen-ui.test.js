@@ -67,7 +67,7 @@ const {
   fuegeHeilmittelZeilenHinzu,
   leseHeilmittelZeilenPayload,
   leereHeilmittelZeilen,
-} = await import('./heilmittel-zeilen-ui.js?v=20261225s46');
+} = await import('./heilmittel-zeilen-ui.js?v=20261226s3');
 
 test('Doppelbehandlung-Sichtbarkeit und Konsistenz bei Umschalten zwischen 1 und mehreren Zeilen', () => {
   const table = getOrCreate('rzHmTable');
@@ -135,3 +135,19 @@ test('leereHeilmittelZeilen leert extraZeilen und setzt Doppel-Haken zurueck', (
   assert.equal(dGlobal.checked, false);
 });
 
+test('Fall 06: ergänzendes Heilmittel ist bei Logopädie verborgen, ein übernommener Wert bleibt sichtbar', () => {
+  const zeile = getOrCreate('rzHmErgZeile'), erg = getOrCreate('rzHmErg', 'input');
+  const zeige = (bereich) => {
+    initialisiereHeilmittelZeilen({ tableEl: getOrCreate('rzHmTable'), addBtnEl: getOrCreate('rzHmAddLineWrap'), bereichFn: () => bereich });
+    zeile.style.display = ''; // so setzt es die Podologie-Umschaltung für alle Bereiche zurück
+    aktualisiereAddBtnSichtbarkeit();
+    return !zeile.hidden;
+  };
+  assert.equal(zeige('stimme'), false);
+  assert.equal(zeige('physio'), true);
+  assert.equal(zeige('ergo'), true);
+  erg.value = 'Übungsbehandlung';
+  assert.equal(zeige('stimme'), true, 'ein vorhandener Wert darf nicht unsichtbar mitgespeichert werden');
+  erg.value = '';
+  assert.equal(zeige('stimme'), false);
+});

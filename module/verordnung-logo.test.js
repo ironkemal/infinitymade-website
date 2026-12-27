@@ -43,14 +43,14 @@ const fall = (dg, ueber = {}) => ({
 const GLEICH = /** @type {Record<string, string>} */ ({
   OVER_HOECHSTMENGE: 'UEBER_HOECHSTMENGE', LHB_BVB_ALTER: 'UEBER_HOECHSTMENGE', OVER_12_WEEKS_HEURISTIC: 'LHB_UEBER_12_WOCHEN',
 });
-const VERGLICHEN = /^(LS_|BLANKO_|UEBER_|LHB_(UEBER|KREUZ)|DG_MISMATCH_LHB)/;
+const VERGLICHEN = /^(HM_|LS_|BLANKO_|UEBER_|LHB_(UEBER|KREUZ)|DG_MISMATCH_LHB)/;
 
 /** Derselbe Fall durch beide Prüfungen; die Klärungen müssen gleich sein. @param {any} vo */
 function beide(vo) {
   const server = validateRezept(rezeptEingabe({
     icd10: vo.icd, diagnosegruppe: vo.diagnosegruppe, therapiebereich: vo.bereich, leitsymptomatik: vo.leitsymptomatik,
     pat_leitsymptomatik: vo.leitsymptomatikFreitext, heilmittel: vo.heilmittel, heilmittel_position: vo.heilmittelPosition,
-    heilmittel_items: vo.heilmittelItems, anzahl_einheiten: vo.anzahl, is_blanko: vo.blanko, is_lhb_bvb: vo.lhbKreuz, frequenz: vo.frequenz,
+    heilmittel_items: vo.heilmittelItems, ergaenzendes_heilmittel: vo.ergaenzendesHeilmittel, ergaenzend_einheiten: vo.ergaenzendEinheiten, anzahl_einheiten: vo.anzahl, is_blanko: vo.blanko, is_lhb_bvb: vo.lhbKreuz, frequenz: vo.frequenz,
   }, { ausstellungsdatum: vo.ausstellungsdatum }, vo.geburtsdatum));
   const browser = pruefeVerordnung(vo, REGELN, { heute: '2026-12-02' });
   const codes = (/** @type {any[]} */ liste) => [...new Set(liste.map((b) => GLEICH[b.code] || b.code).filter((c) => VERGLICHEN.test(c)))].sort();
@@ -91,6 +91,31 @@ for (const [dg, [max, ls]] of Object.entries(SOLL)) {
     assert.deepEqual(beide(fall(dg, { leitsymptomatik: '', leitsymptomatikFreitext: 'spricht im Störschall undeutlich' })).klaeren, []);
   });
 }
+
+test('Fall 01 bis 09 · Heilmittelzeilen: Browser und Server klären dasselbe mit demselben Text', () => {
+  const zeile = (/** @type {string} */ code, /** @type {any} */ einheiten = 5, bezeichnung = '') => ({ code, bezeichnung, einheiten });
+  const gruppe = zeile('X3222', 4), einzel = zeile('X3103', 6);
+  const faelle = /** @type {[string, any, string[]][]} */ ([
+    ['SP5', { heilmittelItems: [zeile('X3102'), zeile('X3103')] }, []],
+    ['SP5', { heilmittelItems: [einzel, gruppe, zeile('X3104')] }, []],
+    ['SP5', { heilmittelItems: [zeile('X3102'), zeile('X3103'), zeile('X3104'), gruppe] }, ['HM_ZU_VIELE']],
+    ['SP5', { heilmittelItems: [zeile('X3102'), zeile('X3103', null)] }, ['HM_MENGE_FEHLT']],
+    ['SP5', { ergaenzendesHeilmittel: 'Eis', ergaenzendEinheiten: 10 }, ['HM_ERGAENZEND_NICHT_ZULAESSIG']],
+    ['SP5', { heilmittelPosition: '', heilmittel: 'Gruppentherapie' }, ['HM_ZEIT_FEHLT']],
+    ['SP5', { heilmittelPosition: '', heilmittel: 'Stimmtherapie 20 Min' }, ['HM_ZEIT_UNGUELTIG']],
+    ['SP5', { heilmittelItems: [{ ...zeile('X3102', 20), minuten_angenommen: true }] }, []],
+    ['SC', { heilmittelItems: [einzel, gruppe] }, ['HM_GRUPPE_NICHT_MOEGLICH']],
+    ['SF', { heilmittelPosition: '33220', heilmittel: 'Gruppentherapie' }, ['HM_GRUPPE_NICHT_MOEGLICH']],
+  ]);
+  for (const [dg, ueber, soll] of faelle) {
+    const { klaeren, browser, server } = beide(fall(dg, ueber));
+    assert.deepEqual(klaeren, soll, JSON.stringify(ueber));
+    assert.deepEqual(server.blockers, [], 'nie eine Absage beim Speichern');
+    for (const code of soll) {
+      assert.equal(browser.befunde.find((/** @type {any} */ b) => b.code === code).text, server.warnings.find((/** @type {any} */ w) => w.code === code).msg);
+    }
+  }
+});
 
 test('Blanko wird auf beiden Seiten mit dem Weg zur richtigen Verordnung abgelehnt', () => {
   const { browser, server } = beide(fall('SP5', { blanko: true }));

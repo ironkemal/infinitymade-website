@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { verordnungFuerBackend, verordnungFuerAendern, trennePlzOrt } from './verordnung-an-backend.js?v=20260907';
+import { verordnungFuerBackend, verordnungFuerAendern, trennePlzOrt } from './verordnung-an-backend.js?v=20261226s3';
 import { ocrAlsVerordnung, ocrAlsPatientkopf } from './verordnung-aus-ocr.js?v=20260906';
 
 /** So sieht `nutzlastAusMaske()` aus (gekuerzt, aber echt geformt). */

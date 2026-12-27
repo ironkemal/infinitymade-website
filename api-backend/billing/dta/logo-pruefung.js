@@ -7,6 +7,7 @@
  * hält nicht an). Heilbare Angaben (Frequenz, Leitsymptomatik, Heilmittel) stehen nicht hier.
  */
 import { sektorDerGruppe } from '../../ai/validators/catalog.js';
+import { LOGO_TEXT, logoPosition, mehrereAmTag, pruefeLogoZeilen } from '../../ai/validators/logoZeilenRegeln.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 
 const DAY = 86400000;
@@ -22,13 +23,58 @@ function spaetesterBeginn(rx) {
   return new Date(Date.parse(`${String(rx.ausstellungsdatum).slice(0, 10)}T00:00:00Z`) + (rx.is_dringend ? 14 : 28) * DAY).toISOString().slice(0, 10);
 }
 
+/** @typedef {{ code: string, field: string, message: string }} Halt */
+
+/** @param {Halt[]} errors */
+function halte(errors) {
+  if (!errors.length) return;
+  throw Object.assign(new Error(errors.map((e) => e.message).join(' ')), {
+    status: 422, code: errors[0].code, validation: { ok: false, errors, warnings: [] },
+  });
+}
+
+/**
+ * Heilmittelzeilen, die so nicht in die Kassendatei dürfen: Entwurf, ergänzendes Heilmittel, Gruppe ohne Zeit, Gruppe bei
+ * einer reinen Einzeldiagnose, vierte Zeile, Zeile ohne Menge oder Position, erbrachte Sitzung ohne bekannte Zeile. Warum
+ * eigene Funktion: Sie läuft, bevor eine Position aufgelöst wird, und sieht auch Zeilen ohne erbrachte Sitzung. Zuerst
+ * benutzt: mapPrescriptionToDtaShape(), also Anlegen, Vorprüfung und Korrektur.
+ * @param {Record<string, any>} rx
+ */
+export function haltBeiLogoZeilen(rx) {
+  if (rx.status === 'parsed') {
+    throw Object.assign(new Error('Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.'), { status: 409, code: 'VERORDNUNG_ENTWURF' });
+  }
+  const { warnungen, hinweise } = pruefeLogoZeilen({
+    diagnosegruppe: rx.diagnosegruppe, heilmittel: rx.heilmittel, heilmittelPosition: rx.heilmittel_position,
+    heilmittelItems: rx.heilmittel_items, anzahl: rx.anzahl_einheiten, doppelbehandlung: rx.doppelbehandlung,
+    ergaenzendesHeilmittel: rx.ergaenzendes_heilmittel, ergaenzendPosition: rx.ergaenzend_position, ergaenzendEinheiten: rx.ergaenzend_einheiten,
+  });
+  // Eine Gruppe ohne Gruppengröße ist richtig verordnet, hat aber noch keine Position.
+  halte([...warnungen, ...hinweise.filter((h) => h.code === 'HM_GRUPPENGROESSE')].map((w) => ({ code: w.code, field: w.field, message: w.msg })));
+  /** @type {any[]} */
+  const items = (Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : []).filter((/** @type {any} */ it) => it && typeof it === 'object');
+  const jeZeile = items.some((it) => it.einheiten != null);
+  if (!(jeZeile ? items.every((it) => Number(it.einheiten) > 0) : Number(rx.vorrangig_einheiten) > 0 || Number(rx.anzahl_einheiten) > 0)) {
+    halte([{ code: 'HM_MENGE_FEHLT', field: 'anzahl', message: LOGO_TEXT.mengeFehlt }]);
+  }
+  if (jeZeile && !items.every((it) => logoPosition(it.code || it.position))) {
+    halte([{ code: 'HEILMITTEL_POSITION_FEHLT', field: 'heilmittel', message: 'Bei einem Heilmittel fehlt die Positionsnummer. Bitte in der Verordnung die Leistung aus der Liste wählen.' }]);
+  }
+  // Bei mehreren Zeilen wird eine Sitzung ohne Zeile nicht der ersten zugerechnet.
+  const offen = items.length > 1 && (rx.prescription_sessions || []).find((/** @type {any} */ s) => s.status === 'done' && s.heilmittel_index == null);
+  if (offen) {
+    const am = offen.done_at && !Number.isNaN(Date.parse(offen.done_at)) ? ` am ${tagMonatJahr(berlinHeute(new Date(offen.done_at)))}` : '';
+    halte([{ code: 'LOGO_ZEILE_UNBEKANNT', field: 'prescription_sessions', message: `Bei der Behandlung${am} ist nicht festgehalten, welches Heilmittel erbracht wurde. Bitte nicht abrechnen und den Support informieren.` }]);
+  }
+}
+
 /**
  * Zuerst benutzt: mapPrescriptionToDtaShape() in api/abrechnung.routes.js, also vor jeder Kassendatei.
- * @param {{ rx: Record<string, any>, lead?: { geburtsdatum?: string | null } | null, tage: (string | null | undefined)[] }} angaben
- *   tage: Zeitstempel der erbrachten Leistungen
+ * @param {{ rx: Record<string, any>, lead?: { geburtsdatum?: string | null } | null,
+ *   sitzungen: { done_at?: string | null, heilmittel_index?: number | null }[] }} angaben  sitzungen: nur erbrachte
  */
-export function haltBeiLogo({ rx, lead, tage }) {
-  /** @type {{ code: string, field: string, message: string }[]} */
+export function haltBeiLogo({ rx, lead, sitzungen }) {
+  /** @type {Halt[]} */
   const errors = [];
   const melde = (/** @type {string} */ code, /** @type {string} */ field, /** @type {string} */ message) => errors.push({ code, field, message });
   const nachEinreichung = 'Nach der Einreichung geht das nicht mehr.';
@@ -50,14 +96,21 @@ export function haltBeiLogo({ rx, lead, tage }) {
   if (rx.unterschrift_vorhanden === false) {
     melde('LOGO_ARZTUNTERSCHRIFT_FEHLT', 'unterschrift_vorhanden', `Stempel oder Unterschrift der Arztpraxis fehlt. Bitte dort nachholen lassen. ${nachEinreichung}`);
   }
-  const erster = tage.filter((t) => !!t && !Number.isNaN(Date.parse(t))).map((t) => berlinHeute(new Date(String(t)))).sort()[0];
+  const erbracht = sitzungen.filter((s) => !!s.done_at && !Number.isNaN(Date.parse(s.done_at)))
+    .map((s) => ({ tag: berlinHeute(new Date(String(s.done_at))), zeile: Number(s.heilmittel_index ?? 0) }))
+    .sort((a, b) => a.tag.localeCompare(b.tag));
+  const erster = erbracht[0]?.tag;
   const frist = spaetesterBeginn(rx);
   if (erster && frist && erster > frist) {
     melde('LOGO_BEGINN_FRIST', 'behandlungsbeginn', `Die erste Behandlung (${tagMonatJahr(erster)}) liegt nach der Frist (${tagMonatJahr(frist)}). `
       + 'Falsches Datum oder falsches „dringlich“ berichtigen, sonst braucht es eine neue Verordnung.');
   }
-  if (!errors.length) return;
-  throw Object.assign(new Error(errors.map((e) => e.message).join(' ')), {
-    status: 422, code: errors[0].code, validation: { ok: false, errors, warnings: [] },
-  });
+  const items = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : [];
+  const doppelt = erbracht.find((s, i) => erbracht.some((v, j) => j < i && v.tag === s.tag && v.zeile === s.zeile)
+    && !mehrereAmTag({ diagnosegruppe: dg, doppelbehandlung: items[s.zeile]?.einheiten != null ? items[s.zeile].doppelbehandlung : rx.doppelbehandlung }));
+  if (doppelt) {
+    melde('LOGO_ZWEI_AM_TAG', 'prescription_sessions', `Am ${tagMonatJahr(doppelt.tag)} sind zwei Einheiten desselben Heilmittels erbracht. `
+      + 'Zwei Einheiten am selben Tag gehen nur, wenn eine Doppelbehandlung verordnet ist. Bitte Termine und Verordnung prüfen.');
+  }
+  halte(errors);
 }

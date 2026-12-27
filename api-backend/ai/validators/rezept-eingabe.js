@@ -26,6 +26,8 @@ export function rezeptEingabe(rezept, arzt, geburtsdatum, entlass = {}) {
     ergaenzend_position: rezept.ergaenzend_position,
     ergaenzend_einheiten: rezept.ergaenzend_einheiten ?? rezept.anzahl_ergaenzend,
     anzahl_einheiten: rezept.anzahl_einheiten,
+    doppelbehandlung: !!rezept.doppelbehandlung,
+    aus_import: rezept.aus_import === true,
     frequenz: rezept.frequenz,
     ausstellungsdatum: arzt?.ausstellungsdatum,
     behandlungsbeginn: rezept.behandlungsbeginn,

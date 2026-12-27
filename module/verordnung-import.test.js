@@ -20,8 +20,8 @@ import {
 import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.js';
 import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
 import { heilmittelPositionAufloesen, therapieBereichAusRezept } from '../api-backend/lib/rezept-felder.js';
-import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225m1';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261226s3';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 
@@ -734,4 +734,70 @@ test('voImportSchluessel: Physio, Ergo und Logo bilden den Schlüssel wie bisher
   assert.equal(s('physio', []), null);
   assert.equal(s('ergo', []), null);
   assert.equal(s('stimme', []), 'p1|2026-10-15|123456601|WS');
+});
+
+// ── Logopädie: Behandlungszeit, mehrere Zeilen, ergänzendes Heilmittel (S3) ──
+
+const logoCsv = (felder) => 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Frequenz;Unterschrift;Heilmittel;Anzahl;Heilmittel 2;Anzahl Einheiten 2;Ergänzendes Heilmittel;Ergänzende Einheiten\n'
+  + `Muster;Erika;01.02.1950;15.10.2026;123456601;123456700;SP5;R47.0;1x wöchentlich;ja;${felder}\n`;
+const logoZeilen = (felder, extra = {}) => {
+  const csv = logoCsv(felder);
+  return pruefeVerordnungen(csv, zuVon(csv), k({ bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, ...extra })).zeilen[0];
+};
+
+test('Fall 09 · Import: Einzel ohne Zeit = 30 Minuten mit Marke, als Entwurf bis zum Vergleich mit dem Papier', () => {
+  const z = logoZeilen('Stimmtherapie;10;;;;');
+  assert.deepEqual(z.fehler, []);
+  assert.deepEqual([z.verordnung.heilmittel_items[0].code, z.verordnung.heilmittel_items[0].minuten_angenommen], ['X3102', true]);
+  assert.equal(z.istEntwurf, true);
+  assert.match(z.entwurfGrund, /In der übernommenen Liste steht keine Behandlungszeit/);
+  const rezept = voRumpf(z.verordnung, '2026-10-20').parsed.rezept;
+  assert.deepEqual([rezept.aus_import, rezept.heilmittel_items[0].minuten_angenommen], [true, true]);
+});
+
+test('Fall 09 · Import: Zeit im Text gilt, Gruppe ohne Zeit und falsche Zeit werden nie gefüllt', () => {
+  const mit = logoZeilen('Stimmtherapie 45 Min;10;;;;');
+  assert.equal(mit.verordnung.heilmittel_position, 'X3103');
+  assert.equal(mit.istEntwurf, false);
+  for (const [text, grund] of [['Gruppentherapie', /fehlt die Behandlungszeit/], ['Stimmtherapie 20 Min', /30, 45 oder 60/]]) {
+    const z = logoZeilen(`${text};10;;;;`);
+    assert.deepEqual(z.fehler, []);
+    assert.equal(z.verordnung.heilmittel_position, null, text);
+    assert.equal(z.verordnung.heilmittel, text);
+    assert.match(z.entwurfGrund, grund);
+  }
+});
+
+test('Fall 01, 05, 06 · Import: zwei Zeilen; doppelte Position bleibt rot; ergänzendes Heilmittel und fehlende Menge werden Entwurf', () => {
+  const zwei = logoZeilen('Einzel 30;5;Einzel 45;5;;');
+  assert.deepEqual([zwei.fehler, zwei.istEntwurf, zwei.verordnung.anzahl], [[], false, 10]);
+  assert.deepEqual(zwei.verordnung.heilmittel_items.map((i) => [i.code, i.einheiten]), [['X3102', 5], ['X3103', 5]]);
+  assert.match(logoZeilen('Einzel 45;5;33103;5;;').fehler.join(), /nicht mehrfach/);
+  const erg = logoZeilen('Einzel 45;10;;;Eis;10');
+  assert.deepEqual(erg.fehler, []);
+  assert.match(erg.entwurfGrund, /kein ergänzendes Heilmittel/);
+  assert.equal(erg.verordnung.ergaenzendes_heilmittel, 'Eis', 'nichts wird verworfen');
+  const ohne = logoZeilen('Einzel 30;5;Einzel 45;;;');
+  assert.deepEqual(ohne.fehler, []);
+  assert.match(ohne.entwurfGrund, /fehlt die Anzahl/);
+  assert.match(logoZeilen('Einzel 30;;;;;').fehler.join(), /größer als 0/, 'ganz ohne Menge bleibt die Zeile rot');
+});
+
+test('Import: Eine ungeklärte Logo-Zeile wird beim zweiten Einlesen wiedererkannt', () => {
+  const z = logoZeilen('Gruppentherapie;10;;;;');
+  const key = voImportSchluessel({ patientId: 'p1', ausstellungsdatum: '2026-10-15', codes: codesAusVerordnung({ heilmittel: 'Gruppentherapie', heilmittel_position: null }), bereich: 'stimme' });
+  assert.equal(z.schluessel, key);
+});
+
+test('Fall 29 bis 31 · Import: Physio, Ergo und Podologie senden kein aus_import', () => {
+  for (const bereich of ['physio', 'ergo', 'podo']) {
+    const v = pruefeVerordnungen(CSV_LOGO, zuVon(CSV_LOGO), k({ bereich })).zeilen[0].verordnung;
+    assert.equal('aus_import' in voRumpf(v, '2026-10-20').parsed.rezept, false, bereich);
+  }
+});
+
+test('Import Logopädie: ohne Heilmittelspalte fehlt eine Pflichtspalte', () => {
+  const zu = { nachname: 0, geburtsdatum: 1, ausstellungsdatum: 2, lanr: 3, diagnosegruppe: 4, leitsymptomatik: 5, anzahl: 6 };
+  assert.deepEqual(voFehlendePflicht(zu, 'logopaedie'), ['Heilmittel']);
+  assert.deepEqual(voFehlendePflicht({ ...zu, heilmittel: 7 }, 'logopaedie'), []);
 });

@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261226l1" />
+  <link rel="stylesheet" href="dashboard.css?v=20261226s3" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
@@ -3057,6 +3057,7 @@
             <div id="bkSessionPickerTitle" style="font-size:12px;font-weight:600;color:var(--accent,#b1891b);"></div>
             <button type="button" id="bkVeroDeselect" style="font-size:11px;color:var(--text-muted);background:none;border:none;cursor:pointer;padding:0;">✕ Abwählen</button>
           </div>
+          <div id="bkSessionZeilen" class="bk-zeilen" role="group" aria-label="Heilmittel für diesen Termin" hidden></div>
           <!-- Seans nokta gösterimi -->
           <div id="bkSessionDots" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
           <div id="bkSessionPickerInfo" style="font-size:11px;color:var(--text-muted);"></div>
@@ -3252,7 +3253,7 @@
         </div>
         </details>
       </div>
-      <div id="bkSaveError" role="alert" hidden style="margin:0 24px 12px;padding:10px 12px;border-radius:8px;background:var(--danger-dim);color:var(--danger);font-size:13px;line-height:1.4;"></div>
+      <div id="bkSaveError" role="alert" hidden style="scroll-margin-bottom:96px;margin:0 24px 12px;padding:10px 12px;border-radius:8px;background:var(--danger-dim);color:var(--danger);font-size:13px;line-height:1.4;"></div>
       <div class="modal-footer">
         <button class="btn-ghost" id="bkWlMatchBtn" style="gap:6px;display:inline-flex;align-items:center;margin-right:auto;" hidden>🔍 Warteliste</button>
         <button class="btn-danger" id="bkDeleteBtn" hidden>Termin absagen</button>
@@ -3594,7 +3595,7 @@
                 <div><div class="m13-cap">Heilmittel</div><input class="m13-v" id="rzHm" autocomplete="off" placeholder=""></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                   <input class="m13-v m13-center" id="rzAnzahl" type="number" min="1" placeholder="" style="flex:1;min-width:0;max-width:54px;">
-                  <label class="m13-th m13-hm-doppel" id="rzHmRow1DoppelWrap" style="display:none;font-size:11px;margin:0;cursor:pointer;white-space:nowrap;align-items:center;" title="Doppelbehandlung">
+                  <label class="m13-th m13-hm-doppel" id="rzHmRow1DoppelWrap" style="display:none;font-size:11px;margin:0;cursor:pointer;white-space:nowrap;align-items:center;min-height:44px;" title="Doppelbehandlung">
                     <input type="checkbox" id="rzDoppelRow1" class="m13-cbx"><span class="m13-chk"></span> <span style="font-size:11px;margin-left:2px;">Doppelb.</span>
                   </label>
                   <span id="rzHmRow1DelPlaceholder" style="display:none;min-width:44px;min-height:44px;"></span>
@@ -3604,7 +3605,7 @@
               <div id="rzHmAddLineWrap" style="padding:4px 7px;border-bottom:1px solid #9aa8bd;display:none;">
                 <button type="button" id="rzHmAddLine" style="min-height:44px;background:none;border:none;color:var(--primary,#2563eb);opacity:1;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>weiteres Heilmittel</span></button>
               </div>
-              <div class="m13-hmline">
+              <div class="m13-hmline" id="rzHmErgZeile">
                 <div><div class="m13-cap">Ergänzendes Heilmittel (z. B. Wärme, Kälte, Elektro)</div><input class="m13-v" id="rzHmErg" autocomplete="off" placeholder=""><input type="hidden" id="rzHmErgPosition" /></div>
                 <div><input class="m13-v m13-center" id="rzAnzahlErg" type="number" min="1" placeholder=""></div>
               </div>
@@ -3850,8 +3851,17 @@
     .m13-hmtable{ margin-top:5px; border-top:1.4px solid #3a4a63; }
     .m13-hmline{ display:grid; grid-template-columns:1fr 96px; border-bottom:1px solid #9aa8bd; }
     .m13-hmtable.is-multi .m13-hmline{ grid-template-columns:1fr 150px; }
+    .m13-hmline[hidden]{ display:none; }
     .m13-hmline > div{ padding:7px; }
     .m13-hmline > div:first-child{ border-right:1px solid #9aa8bd; }
+    /* Logopädie mit mehreren Zeilen: Platz für die Zahl der Einheiten; am Handy steht sie unter dem Heilmittel. */
+    .m13-hmtable.is-multi.is-logo .m13-hmline{ grid-template-columns:1fr 208px; }
+    @media (max-width:600px){
+      .m13-hmtable.is-multi.is-logo .m13-hmline{ grid-template-columns:1fr; }
+      .m13-hmtable.is-multi.is-logo .m13-hmline > div:first-child{ border-right:0; padding-bottom:0; }
+      .m13-hmtable.is-multi.is-logo .m13-hmline > div:last-child::before{ content:"Einheiten"; font-size:12px; font-weight:600; color:#4a5568; }
+    }
+    .m13-hm-hinweis{ margin-top:6px; font-size:13px; line-height:1.4; font-weight:500; color:#182740; text-wrap:pretty; }
 
     .m13-opts{ margin-top:18px; display:grid; grid-template-columns:1.2fr 1fr; gap:16px 22px; align-items:start; }
     .m13-optline{ display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; color:#111; }
@@ -5829,7 +5839,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261226s9"></script>
+  <script type="module" src="dashboard.js?v=20261226s3"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

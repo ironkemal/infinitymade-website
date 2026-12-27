@@ -77,6 +77,7 @@ import { startWarnungen } from './lib/start-pruefungen.js';
 import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
+import { mitLogoZeiten } from './lib/logo-eingabe.js';
 import { itemsMitDeckel, itemsNachAenderung } from './lib/mengendeckel.js';
 import { bestaetigeMenge, mitGespeicherterBestaetigung } from './lib/mengen-klaerung.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
@@ -2559,7 +2560,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
 
     const patient = parsed.patient || {};
     const arzt = parsed.arzt || {};
-    const rezept = parsed.rezept || {};
+    const rezept = mitLogoZeiten(parsed.rezept || {});
     let entlassFelder;
     try { entlassFelder = entlassFelderAusRezept(rezept); }
     catch (e) { return res.status(422).json({ code: e.code, error: e.message, field: 'entlassmanagement' }); }
@@ -2850,7 +2851,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
 
     const patient = parsed.patient || {};
     const arzt = parsed.arzt || {};
-    const rezept = parsed.rezept || {};
+    let rezept = parsed.rezept || {};
     let entlassFelder;
     try { entlassFelder = entlassFelderAusRezept(rezept); }
     catch (e) { return res.status(422).json({ code: e.code, error: e.message, field: 'entlassmanagement' }); }
@@ -2872,6 +2873,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
         updated_at: bestehend.updated_at,
       });
     }
+    rezept = mitLogoZeiten(rezept, bestehend);
     let computed;
     try { computed = computedMitErfassung(null, req.body?.erfassung, bestehend.computed); }
     catch (e) { return res.status(400).json({ error: e.message }); }

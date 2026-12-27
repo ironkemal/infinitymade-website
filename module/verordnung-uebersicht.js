@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226s3';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,14 +86,14 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225s46';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226s3';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261224ph3';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
-import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261225s46';
+import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
+import { planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';

@@ -38,12 +38,23 @@ declare module './abwesenheit-termine.js?v=*';
 declare module './praxis-code.js?v=*';
 declare module './signal.js?v=*';
 declare module './termin-patient-bezug.js?v=*';
+declare module './termin-verordnung.js?v=*';
+declare module './termin-vo-datum.js?v=*';
 declare module '../widget/booking-widget.logic.js?v=*';
 declare module './liste-werkzeug.js?v=*';
 declare module './mitarbeiter-zugang.js?v=*';
 declare module './kopf-dokumente.js?v=*';
 declare module './warteliste-zusatzfelder.js?v=*';
 declare module './team-ansicht.js?v=*';
+declare module './sitzung-abgleich.js?v=*';
+declare module './sitzung-aktiv.js?v=*';
+declare module './sitzung-bindung.js?v=*';
+declare module './logo-zeilen-termin.js?v=*';
+declare module './logo-termin.js?v=*';
+declare module './podo-einheiten.js?v=*';
+declare module './heilmittel-anzeige.js?v=*';
+declare module './logo-zeilen-regeln.js?v=*';
+declare module './taeglich-regel.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {
@@ -375,4 +386,3 @@ declare module 'nodemailer' {
   const nodemailerDefault: { createTransport: typeof createTransport };
   export default nodemailerDefault;
 }
-

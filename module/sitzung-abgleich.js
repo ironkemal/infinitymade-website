@@ -56,6 +56,8 @@
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
 
+import { istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
+
 /**
  * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput
  * @typedef {{
@@ -67,6 +69,7 @@
  *   session_number: number,
  *   status?: string | null,
  *   heilmittel_index?: number | null,
+ *   bookings?: { status?: string | null } | null,
  * }} VorhandeneSitzung
  * @typedef {{
  *   prescription_id: string,
@@ -237,7 +240,7 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
 
   const { data: vorhandene, error: leseFehler } = await supabase
     .from('prescription_sessions')
-    .select('session_number, status, heilmittel_index')
+    .select('session_number, status, heilmittel_index, bookings(status)')
     .eq('prescription_id', prescriptionId);
   if (leseFehler) return { ergaenzt: 0, fehler: leseFehler.message };
 
@@ -288,7 +291,7 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
       if (typeof ziel !== 'number' || !Number.isFinite(ziel) || ziel <= 0) continue;
 
       const vorhandenFuerItem = (vorhandene || []).filter(s =>
-        s.status !== 'cancelled' && getSessionIndex(s) === i
+        istAktiveSitzung(s) && getSessionIndex(s) === i
       ).length;
 
       const bedarf = Math.max(0, ziel - vorhandenFuerItem);
@@ -315,7 +318,7 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
     }
     // Eine abgesagte Sitzung behält ihre Nummer, oben fehlt also nichts. Ersatz gibt es wie bei mehreren
     // Heilmitteln mit der nächsten freien Nummer, bis die verordnete Zahl wieder erreicht ist.
-    const aktive = (vorhandene || []).filter(s => s.status !== 'cancelled').length;
+    const aktive = (vorhandene || []).filter(istAktiveSitzung).length;
     for (let n = aktive + fehlt.length; n < Number(soll); n++) {
       zeilen.push({
         prescription_id: prescriptionId,
@@ -334,4 +337,24 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
   if (schreibFehler) return { ergaenzt: 0, fehler: schreibFehler.message };
 
   return { ergaenzt: zeilen.length, fehler: null };
+}
+
+/**
+ * Zwei offene Einheiten tauschen ihr Heilmittel. Beide Zeilen gehen in EINEM Schreibvorgang.
+ * Warum: Zwei einzelne Schreibvorgänge ließen bei einem Abbruch dazwischen eine Heilmittelzeile mit einer Einheit zu viel
+ * und eine mit einer zu wenig stehen. Zuerst benutzt: Heilmittelwahl je Sitzung in verordnung-detail.js.
+ * @param {{ supabase: any, a: any, b: any }} p  die Einheiten, wie der Bildschirm sie zeigt
+ * @returns {Promise<void>} wirft mit Meldung; dann ist nichts geändert
+ */
+export async function tauscheHeilmittel({ supabase, a, b }) {
+  const { data, error } = await supabase.from('prescription_sessions')
+    .select('id,prescription_id,session_number,heilmittel_index,status').in('id', [a.id, b.id]);
+  if (error) throw error;
+  const stand = (/** @type {any} */ s) => (data || []).find((/** @type {any} */ x) => x.id === s.id && x.status === 'planned' && (x.heilmittel_index ?? 0) === (s.heilmittel_index ?? 0));
+  const [neuA, neuB] = [stand(a), stand(b)];
+  if (!neuA || !neuB) throw new Error('Die Sitzungen wurden inzwischen geändert. Bitte die Verordnung neu öffnen.');
+  const zeile = (/** @type {any} */ s, /** @type {any} */ index) => ({ id: s.id, prescription_id: s.prescription_id, session_number: s.session_number, heilmittel_index: index ?? 0 });
+  const { error: schreibFehler } = await supabase.from('prescription_sessions')
+    .upsert([zeile(neuA, b.heilmittel_index), zeile(neuB, a.heilmittel_index)], { onConflict: 'id' });
+  if (schreibFehler) throw schreibFehler;
 }

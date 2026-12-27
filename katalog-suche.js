@@ -27,7 +27,7 @@
 
 'use strict';
 
-import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261225m1';
+import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261226s3';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Fachbereiche
@@ -599,8 +599,14 @@ export function attachHeilmittelSearch(inputEl, sb, opts = {}) {
       // Bei Eingabe nur die Zeilen, deren Text passt — sonst blieben die drei
       // Katalogzeilen bei jeder Suche oben kleben.
       const suche = String(q || '').trim().toLowerCase();
-      const passt = it => !suche || String(it.label || '').toLowerCase().includes(suche);
-      return [...extra.filter(passt), ...rows];
+      const passt = it => {
+        if (!suche) return true;
+        if (!it.code) return String(it.label || '').toLowerCase().includes(suche);
+        const text = `${it.code} ${it.kuerzel || ''} ${it.label || ''}`.toLowerCase();
+        return suche.split(/\s+/).every(wort => text.includes(wort));
+      };
+      // Kennt der Katalog die Position selbst, steht sie nur einmal da.
+      return [...extra.filter(it => passt(it) && !(it.code && rows.some(r => r.code === it.code))), ...rows];
     },
     toText: it => (it.__ls ? '' : (codeOnly ? it.code : `${it.code} – ${it.label}`)),
     renderItem: it => it.__ls

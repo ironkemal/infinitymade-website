@@ -6,6 +6,7 @@
  *   - module/verordnung-regeln-ergo.js, module/verordnung-regeln-logo.js   (dieselben Daten für den Browser)
  *   - module/lhb-bvb-liste.js            (LHB/BVB-Liste aus heilmittel-catalog.json)
  *   - module/katalog-regeln.js           (Kopie von katalogRules.js)
+ *   - module/taeglich-regel.js           (Kopie von billing/dta/taeglich-regel.js)
  *
  * Aufruf: node tools/ergo-regeln-erzeugen.mjs
  * Die Aktualität prüfen module/verordnung-ergo.test.js und module/verordnung-logo.test.js.
@@ -129,6 +130,8 @@ export async function erzeuge() {
     'module/verordnung-regeln-logo.js': KOPF(QUELLE) + `export const LOGO_KATALOG = ${JSON.stringify(logo, null, 2)};\n`,
     'module/lhb-bvb-liste.js': lhbListe(),
     'module/katalog-regeln.js': lies('api-backend/ai/validators/katalogRules.js'),
+    'module/taeglich-regel.js': lies('api-backend/billing/dta/taeglich-regel.js'),
+    'module/logo-zeilen-regeln.js': lies('api-backend/ai/validators/logoZeilenRegeln.js'),
   };
 }
 

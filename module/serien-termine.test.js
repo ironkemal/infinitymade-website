@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { istGedeckelt, terminZielToplam } from './sitzung-abgleich.js';
+import { einKlick } from './rechnung-speichern.js';
+import { verknuepfeSerie } from './serie-verknuepfen.js';
 import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText } from './serien-termine.js';
 
 // 2026-09-16 ist ein Mittwoch (Wochentag 3).
@@ -15,7 +16,7 @@ test('wöchentlich, ein Wochentag — sieben Tage Abstand', () => {
 
 test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung zu', async () => {
   const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
-  const start = dashboard.indexOf("document.getElementById('bkSaveBtn').addEventListener('click', async () => {");
+  const start = dashboard.indexOf("document.getElementById('bkSaveBtn').addEventListener('click', einKlick(async () => {");
   const ende = dashboard.indexOf('// "Offene Einheiten als Serie verteilen"', start);
   /** @type {Record<string, {value?: string, checked?: boolean}>} */
   const felder = {
@@ -32,11 +33,13 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
   /** @type {{slots: object[]}} */
   let gesendet = { slots: [] };
   let bestaetigung = { createdCount: 0, conflictCount: 0 };
+  let anfragen = 0;
 
   runInNewContext(dashboard.slice(start, ende), {
     document: { getElementById: (/** @type {string} */ id) => id === 'bkSaveBtn'
       ? { addEventListener: (/** @type {string} */ _, /** @type {typeof speichern} */ listener) => { speichern = listener; } }
       : felder[id] },
+    einKlick,
     checkPlanActive: () => true,
     loescheTerminFehler() {},
     raumFelder: () => ({ room_id: null }),
@@ -53,6 +56,7 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
     supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'synthetisch' } } }) } },
     fetch: async (/** @type {string} */ url, /** @type {{body: string}} */ { body }) => {
       assert.equal(url, '/api/booking/batch-create-explicit');
+      anfragen++;
       gesendet = JSON.parse(body);
       return { ok: true, json: async () => ({ created: erstellte, conflicts: [{ slot: gesendet.slots[1] }] }) };
     },
@@ -64,7 +68,8 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
     showSeriterminConfirmDialog: (/** @type {typeof bestaetigung} */ info) => { bestaetigung = info; },
   });
 
-  await speichern();
+  await Promise.all([speichern(), speichern()]);
+  assert.equal(anfragen, 1, 'Doppelklick auf „Speichern“ legt nur einmal an');
   assert.equal(gesendet.slots.length, 2);
   assert.deepEqual(links, [{ id: 'physio-rezept', termine: erstellte }]);
   assert.equal(bestaetigung.createdCount, 1);
@@ -76,9 +81,6 @@ test('Manuelle Serie ordnet nur erstellte Termine der ausgewählten Verordnung z
 });
 
 test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler', async () => {
-  const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
-  const start = dashboard.indexOf('async function linkBookingsToPrescriptionSessions(');
-  const ende = dashboard.indexOf('async function maybeOfferAppointmentConfirmEmail(', start);
   const sitzungen = new Map([['s1', 'parallel'], ['s2', null]]);
   /** @type {string[]} */
   const gemeldet = [];
@@ -113,18 +115,16 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
     };
     return abfrage;
   };
-  const verknuepfen = runInNewContext(`${dashboard.slice(start, ende)}\nlinkBookingsToPrescriptionSessions`, {
+  const deps = {
     supabase: { from },
     meldePodoSerienBindung: async () => false,
     getOwnerId: () => 'praxis',
     gleicheSitzungenAb: async () => ({}),
-    terminZielToplam: () => 6, istGedeckelt: () => false,
     emit: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     showToast: (/** @type {string} */ meldung) => gemeldet.push(meldung),
-    console,
-  });
+  };
 
-  await verknuepfen('rx', [{ id: 'termin-1' }, { id: 'termin-2' }]);
+  await verknuepfeSerie('rx', [{ id: 'termin-1' }, { id: 'termin-2' }], deps);
   assert.equal(sitzungen.get('s1'), 'parallel');
   assert.equal(sitzungen.get('s2'), 'termin-2');
   assert.equal(gemeldet[0], 'verordnungen:changed');
@@ -132,9 +132,6 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
 });
 
 test('Logopädie: Serie bindet nur bis zur zulässigen Menge, der elfte Termin bleibt ohne Verordnung', async () => {
-  const dashboard = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
-  const start = dashboard.indexOf('async function linkBookingsToPrescriptionSessions');
-  const ende = dashboard.indexOf('\n}\n', start) + 2;
   const lauf = async (/** @type {any} */ zeile) => {
     /** @type {string[]} */ const gebunden = [];
     /** @type {string[]} */ const meldungen = [];
@@ -149,11 +146,10 @@ test('Logopädie: Serie bindet nur bis zur zulässigen Menge, der elfte Termin b
         then: (/** @type {any} */ ok) => { gebunden.push(daten.booking_id); return Promise.resolve({ data: [{ id: 'x' }] }).then(ok); } };
       return q;
     };
-    const binde = runInNewContext(`${dashboard.slice(start, ende)}\nlinkBookingsToPrescriptionSessions`, {
+    await verknuepfeSerie('rx', [{ id: 't10' }, { id: 't11' }, { id: 't12' }], {
       supabase: { from }, meldePodoSerienBindung: async () => false, getOwnerId: () => 'praxis', gleicheSitzungenAb: async () => ({}),
-      terminZielToplam, istGedeckelt, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
+      emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m),
     });
-    await binde('rx', [{ id: 't10' }, { id: 't11' }, { id: 't12' }]);
     return { gebunden, meldungen };
   };
   const logo = await lauf({ code: '33103', einheiten: 14, einheiten_zulaessig: 10 });

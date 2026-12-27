@@ -26,14 +26,19 @@
 import { ladePodoTermine, loeseTermin, podoBelegung, ladeVerordnungsBehandlungen } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261226s3';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { gleicheSitzungenAb, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261225s46';
-import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
+import { gleicheSitzungenAb, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
+import { aktiveSitzungszeilen, istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
+import { logoMehrzeilig, logoZeilen, zeileFuerTermin } from './logo-zeilen-termin.js?v=20261226s3';
+import { zeichneZeilenWahl } from './logo-zeilen-wahl.js?v=20261226s3';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
-const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
+const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id,bookings(status)';
+
+/** Logopädie mit mehreren Zeilen: Wechsel der Leistung wählt die passende Zeile. @type {{ rxId: string, nachLeistung: (id: string) => boolean } | null} */
+let zeilenWahl = null;
 
 // ── Frequenz ─────────────────────────────────────────────────────────────
 
@@ -165,7 +170,7 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
     // Podologie: `sessions` ist strukturell leer (kein Hauptbuch) — der Platz
     // wird unten asynchron nachgefüllt, statt hier fälschlich 0 zu behaupten.
     const done = istPodo ? 0 : sessions.filter(s => s.status === 'done' || s.status === 'completed').length;
-    const planned = istPodo ? 0 : sessions.filter(s => !!s.booking_id && s.status !== 'done' && s.status !== 'completed' && s.status !== 'cancelled').length;
+    const planned = istPodo ? 0 : sessions.filter(s => !!s.booking_id && s.status !== 'done' && s.status !== 'completed' && istAktiveSitzung(s)).length;
     const total = rx.anzahl_einheiten || sessions.length || 0;
     const zaehlerText = veroZaehlerText({ erbracht: done, geplant: planned, verordnet: total });
     const issued = rx.ausstellungsdatum
@@ -235,10 +240,12 @@ const PUNKT_STIL = {
  * Zeichnet Sitzungspunkte, setzt die verborgenen Felder und meldet über
  * `onDienstleistung` die zur Verordnung passende Leistung nach oben.
  *
- * deps: { escapeHtml, aufDienstleistung(rx), aufAbwahl() }
+ * deps: { escapeHtml, aufDienstleistung(rx, { serviceId }), aufAbwahl(), leistungen }
  */
 export async function waehleVerordnung(rx, sessions, deps = {}) {
   const { aufDienstleistung, sb, ownerId, leadId } = deps;
+  zeilenWahl = null;
+  zeichneZeilenWahl(null);
 
   document.querySelectorAll('.bk-vero-card').forEach(c => {
     c.style.borderColor = 'var(--border)';
@@ -331,6 +338,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     const sitzungsZiel = terminZielToplam(rx);
     // Abgesagte belegen keinen Platz: sie verhindern den Ersatz nicht und sind nicht wählbar.
     sessions = planbareSitzungen(rx, aktiveSitzungszeilen(sessions || []));
+    let ladeFehler = false;
     let sitzungenFehlen = sessions.length < sitzungsZiel;
     if (sb && !currentBookingId && sitzungenFehlen && !rxGeschlossen(rx) && rx.status !== 'parsed') {
       setzeWert('bkSelectedSessionId', '');
@@ -343,7 +351,8 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items,
       });
       if (!fehler) {
-        const { data } = await sb.from('prescription_sessions').select(TERMIN_SITZUNGSFELDER).eq('prescription_id', rx.id);
+        const { data, error } = await sb.from('prescription_sessions').select(TERMIN_SITZUNGSFELDER).eq('prescription_id', rx.id);
+        ladeFehler = !!error;
         sessions = planbareSitzungen(rx, aktiveSitzungszeilen(data || sessions));
         sitzungenFehlen = sessions.length < sitzungsZiel;
       }
@@ -356,16 +365,26 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     const offeneSessions = (sessions || [])
       .filter(s => (s.status === 'planned' || !s.status) && !s.booking_id)
       .sort((a, b) => a.session_number - b.session_number);
-    serienVorgabe(offeneSessions.length);
-    const naechste = eigeneSession || offeneSessions[0] || null;
+    // Logopädie mit mehreren Zeilen: erst die Zeile, dann ihre nächste offene Einheit. Andere Verordnungen: zeilen = null.
+    const zeilen = logoMehrzeilig(rx) ? logoZeilen(rx, sessions) : null;
+    const gewaehlteLeistung = () => (deps?.leistungen || []).find(l => l.id === document.getElementById('bkService')?.value) || null;
+    const zeileZuLeistung = () => {
+      const dienst = gewaehlteLeistung();
+      if (!zeilen || !dienst) return null;
+      return zeileFuerTermin(zeilen, { dienst, minuten: Number(dienst.duration_minutes) || null });
+    };
+    let zeile = !zeilen ? null : eigeneSession ? zeilen[eigeneSession.heilmittel_index ?? 0] : zeileZuLeistung() || zeilen.find(z => z.offen.length) || null;
+    serienVorgabe(zeilen ? zeile?.offen.length || 0 : offeneSessions.length);
+    const naechste = eigeneSession || (zeilen ? zeile?.offen[0] : offeneSessions[0]) || null;
 
     const hmKuerzelFuerSitzung = (s) => {
       const it = multiItems ? multiItems[s?.heilmittel_index ?? 0] : null;
       return it ? kuerzelAusKatalog(it, deps?.katalog) : (multiItems ? '' : kuerzelAusKatalog(rx, deps?.katalog));
     };
 
-    dotsEl.innerHTML = (sessions || [])
-      .slice()
+    const punktGroesse = zeilen ? 44 : 32;
+    const zeichnePunkte = () => { dotsEl.innerHTML = (sessions || [])
+      .filter(s => !zeilen || !zeile || (s.heilmittel_index ?? 0) === zeile.index)
       .sort((a, b) => a.session_number - b.session_number)
       .map(s => {
         const erledigt = s.status === 'done' || s.status === 'completed';
@@ -376,10 +395,20 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         const kZusatz = k ? ` (${k})` : '';
         return `<button type="button" class="bk-sess-dot" data-sess-id="${s.id}" data-sess-num="${s.session_number}" data-sess-hm="${k}" data-pending="${waehlbar ? '1' : '0'}"
         title="Sitzung ${s.session_number}${kZusatz}: ${stil.titel}"
-        style="width:32px;height:32px;border-radius:50%;border:2px ${stil.art} ${stil.rand};background:${stil.fuell};cursor:${waehlbar ? 'pointer' : 'default'};font-size:13px;font-weight:700;color:${stil.text};display:flex;align-items:center;justify-content:center;line-height:1;">
+        style="width:${punktGroesse}px;height:${punktGroesse}px;border-radius:50%;border:2px ${stil.art} ${stil.rand};background:${stil.fuell};cursor:${waehlbar ? 'pointer' : 'default'};font-size:13px;font-weight:700;color:${stil.text};display:flex;align-items:center;justify-content:center;line-height:1;">
         ${s.session_number}
       </button>`;
       }).join('');
+      dotsEl.querySelectorAll('.bk-sess-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          if (dot.dataset.pending !== '1') return;
+          const targetSess = (sessions || []).find(s => s.id === dot.dataset.sessId);
+          if (targetSess) {
+            waehleSitzung(targetSess, { istInit: false });
+          }
+        });
+      });
+    };
 
     const waehleSitzung = (s, { istInit = false } = {}) => {
       if (!s) return;
@@ -406,28 +435,53 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
         heilmittel: it.bezeichnung || it.code || rx.heilmittel,
         heilmittel_position: it.code || rx.heilmittel_position,
         doppelbehandlung: !!it.doppelbehandlung,
+        // Logopädie: die Dauer folgt der gewählten Zeile, auch bei Doppelbehandlung (termin-dauer.js).
+        ...(zeilen ? { mehrereZeilen: true } : {}),
       } : rx;
 
       if (typeof aufDienstleistung === 'function') {
-        aufDienstleistung(zielObj);
+        // Passt die schon gewählte Leistung zur Zeile (z. B. andere Gruppengröße), bleibt sie stehen.
+        const passt = zeilen && zeileZuLeistung()?.index === (s.heilmittel_index ?? 0);
+        aufDienstleistung(zielObj, passt ? { serviceId: gewaehlteLeistung().id } : undefined);
       }
     };
 
-    dotsEl.querySelectorAll('.bk-sess-dot').forEach(dot => {
-      dot.addEventListener('click', () => {
-        if (dot.dataset.pending !== '1') return;
-        const targetSess = (sessions || []).find(s => s.id === dot.dataset.sessId);
-        if (targetSess) {
-          waehleSitzung(targetSess, { istInit: false });
-        }
-      });
-    });
+    const zeigeZeilen = () => zeichneZeilenWahl(eigeneSession ? null : zeilen, zeile, z => waehleZeile(z));
+    const zeileVoll = z => {
+      if (infoEl) infoEl.textContent = `${z.name}: alle ${z.ziel} Termine sind vergeben. Bitte ein anderes Heilmittel wählen.`;
+      setzeWert('bkSelectedSessionId', '');
+      window._pendingRxSession = null;
+    };
+    const waehleZeile = z => {
+      zeile = z;
+      serienVorgabe(z.offen.length);
+      zeichnePunkte();
+      zeigeZeilen();
+      if (z.offen[0]) waehleSitzung(z.offen[0], { istInit: true });
+      else zeileVoll(z);
+    };
+    zeichnePunkte();
+    if (zeilen && !currentBookingId) {
+      zeigeZeilen();
+      zeilenWahl = {
+        rxId: rx.id,
+        nachLeistung: () => {
+          const z = zeileZuLeistung();
+          if (z && z !== zeile) waehleZeile(z);
+          if (z && typeof window !== 'undefined') window._bkErwarteteServiceId = gewaehlteLeistung().id;
+          return !!z;
+        },
+      };
+    }
 
-    if (naechste) {
+    if (zeile && !naechste && zeile.vergeben >= zeile.ziel) {
+      zeileVoll(zeile);
+    } else if (naechste) {
       waehleSitzung(naechste, { istInit: true });
     } else {
       if (infoEl) {
         if (rx.status === 'parsed') infoEl.textContent = 'Die Verordnung ist noch ein Entwurf.';
+        else if (ladeFehler) infoEl.textContent = 'Die Sitzungen konnten nicht geladen werden. Bitte die Verordnung erneut auswählen.';
         else if (sitzungenFehlen || !sessions?.length) infoEl.textContent = 'Die Sitzungsdaten fehlen. Bitte die Verordnung öffnen und erneut speichern.';
         else infoEl.textContent = 'Alle Sitzungen bereits vergeben.';
       }
@@ -446,6 +500,7 @@ export function verdrahteServiceAbweichungWarnung(toastFn) {
   if (!el || el.dataset.abwVerdrahtet === '1') return;
   el.dataset.abwVerdrahtet = '1';
   el.addEventListener('change', (e) => {
+    if (zeilenWahl?.rxId && document.getElementById('bkSelectedRxId')?.value === zeilenWahl.rxId && zeilenWahl.nachLeistung(e.target.value)) return;
     if (typeof window !== 'undefined' && window._pendingRxSession && window._bkErwarteteServiceId && e.target.value !== window._bkErwarteteServiceId) {
       const toast = toastFn || (typeof window !== 'undefined' ? window.showToast : null);
       if (typeof toast === 'function') {

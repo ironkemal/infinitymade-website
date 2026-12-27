@@ -5,24 +5,26 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261225s46';
-import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
+import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261226s3';
+import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225s46';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261225s46';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226s3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226s3';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261226s3';
 
 const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch';
 
 /**
  * Wie viele Einheiten sind jetzt ohne Termin? Wirft bei Ladefehlern — „0" oder „alle" wäre geraten.
  * @param {any} supabase @param {string} ownerId @param {any} rx
- * @returns {Promise<number>}
+ * @returns {Promise<{ offen: number, sitzungen: any[] }>}  sitzungen: offene Einheiten, leer bei Podologie
  */
 async function offeneEinheiten(supabase, ownerId, rx) {
   const melder = mitFehlerMelder(supabase);
   let offen = 0;
+  /** @type {any[]} */
+  let sitzungen = [];
   if (rx.therapie_bereich === 'podo') {
     const [{ vergeben }, behandlungen] = await Promise.all([
       ladePodoTermine(melder.client, { ownerId, vordId: rx.id, leadId: undefined }),
@@ -35,10 +37,11 @@ async function offeneEinheiten(supabase, ownerId, rx) {
     if (fehler) throw new Error(fehler);
     const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id, bookings(status)').eq('prescription_id', rx.id);
     if (error) throw error;
-    offen = planbareSitzungen(rx, aktiveSitzungszeilen(data || [])).filter((/** @type {any} */ s) => !s.booking_id && !['done', 'completed'].includes(s.status)).length;
+    sitzungen = planbareSitzungen(rx, aktiveSitzungszeilen(data || [])).filter((/** @type {any} */ s) => !s.booking_id && !['done', 'completed'].includes(s.status));
+    offen = sitzungen.length;
   }
   if (melder.fehler()) throw new Error('Termine nicht geladen');
-  return offen;
+  return { offen, sitzungen };
 }
 
 /**
@@ -57,10 +60,10 @@ export async function planeOffeneTermine({ supabase, ownerId, v, starteSerienpla
     const zu = rx ? rxGeschlossen(rx) : 'gelöscht';
     if (zu) { toast(`Keine Termine buchbar: Die Verordnung ist ${zu}.`, 'info'); return false; }
     if (rx.status === 'parsed') { toast('Die Verordnung ist noch ein Entwurf. Bitte zuerst prüfen und speichern.', 'info'); return false; }
-    const offen = await offeneEinheiten(supabase, ownerId, rx);
+    const { offen, sitzungen } = await offeneEinheiten(supabase, ownerId, rx);
     if (!offen) { toast('Alle Einheiten haben schon einen Termin.', 'info'); return false; }
     await verteileOffeneSitzungen({
-      rx, offen, patientId: rx.patient_id, starteSerienplanung, toast, schliessePanel: undefined,
+      rx, offen, sitzungen, patientId: rx.patient_id, starteSerienplanung, toast, schliessePanel: undefined,
       booking: { customer_name: [v.vorname, v.nachname].filter(Boolean).join(' '), hausbesuch: !!rx.hausbesuch },
     });
     return true;

@@ -19,6 +19,7 @@ import { validateBlanko } from './blankoRules.js';
 import { fristNachBereich } from './fristen.js';
 import { mitBefundArt } from './befund-art.js';
 import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, sektorDerGruppe, icdFuerListe } from './catalog.js';
+import { pruefeLogoZeilen } from './logoZeilenRegeln.js';
 import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalogRules.js';
 
 /**
@@ -53,6 +54,8 @@ import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_
  * @property {ReadonlyArray<any> | null} [heilmittel_items]
  * @property {string | null} [ergaenzendes_heilmittel]
  * @property {string | null} [ergaenzend_position]
+ * @property {boolean | null} [doppelbehandlung]
+ * @property {boolean | null} [aus_import]  Zeile aus einer Altdatei, noch nicht mit dem Papier verglichen
  */
 
 /**
@@ -277,6 +280,22 @@ export function validateRezept(rezept) {
     });
     result.warnings.push(...k.warnungen);
     result.hinweise = k.hinweise;
+  }
+  if (/^(?:stimme|logo)/i.test(rezept.therapie_bereich || '') || (!rezept.therapie_bereich && katalog?.gruppe && sektorDerGruppe(katalog.code) === 'logopaedie')) {
+    const l = pruefeLogoZeilen({
+      diagnosegruppe: rezept.diagnosegruppe,
+      heilmittel: rezept.heilmittel,
+      heilmittelPosition: rezept.heilmittel_position,
+      heilmittelItems: rezept.heilmittel_items,
+      anzahl: rezept.anzahl_einheiten,
+      doppelbehandlung: rezept.doppelbehandlung,
+      ergaenzendesHeilmittel: rezept.ergaenzendes_heilmittel,
+      ergaenzendPosition: rezept.ergaenzend_position,
+      ergaenzendEinheiten: rezept.ergaenzend_einheiten,
+      ausImport: rezept.aus_import === true,
+    });
+    result.warnings.push(...l.warnungen);
+    result.hinweise = [...(result.hinweise || []), ...l.hinweise];
   }
 
   fristNachBereich(result, rezept);

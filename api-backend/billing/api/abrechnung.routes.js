@@ -29,7 +29,7 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
-import { haltBeiLogo } from '../dta/logo-pruefung.js';
+import { haltBeiLogo, haltBeiLogoZeilen } from '../dta/logo-pruefung.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -628,6 +628,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt, eine fremde Nummer braucht eine neue Auswahl.
   const ergoGesperrt = ergoGeldsperre(rx, sector);
   if (ergoGesperrt) throw Object.assign(new Error(ergoGesperrt.message), { status: 422, code: ergoGesperrt.code });
+  if (bereich === 'logo') haltBeiLogoZeilen(rx);
   const tarif = tarifFuerVerordnung(rx, sector, legsOpts);
   const { abrechnungscode } = tarif;
 
@@ -742,7 +743,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     e.status = 422; e.code = 'KEINE_ERBRACHTEN_SITZUNGEN'; throw e;
   }
 
-  if (bereich === 'logo') haltBeiLogo({ rx, lead, tage: doneSessions.map(s => s.done_at) });
+  if (bereich === 'logo') haltBeiLogo({ rx, lead, sitzungen: doneSessions });
 
   return {
     patient: {
@@ -1257,7 +1258,7 @@ router.post('/abrechnung/create', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
+        hausbesuch_ort, doppelbehandlung, ergaenzendes_heilmittel, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
         status, abrechnung_status, abrechnung_id, absetzung_betrag, extern_abgerechnet_am, therapie_bereich, rezeptart,
@@ -4465,10 +4466,10 @@ router.post('/abrechnung/preflight', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
+        hausbesuch_ort, doppelbehandlung, ergaenzendes_heilmittel, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit, rezeptart,
-        abrechnung_status, therapie_bereich,
+        status, abrechnung_status, therapie_bereich,
         bericht_angefordert,
         bericht_status,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),

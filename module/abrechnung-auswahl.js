@@ -62,22 +62,23 @@ import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261225m1';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226s3';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261225s46';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225s46';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261225s46';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261226s3';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226s3';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
+import { istTaeglich, mehrmalsTaeglichText, TAEGLICH_HINWEIS } from './taeglich-regel.js?v=20261226s3';
 import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261225s46';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261226s3';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
@@ -85,8 +86,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s9';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s9';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s3';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s3';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -652,6 +653,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     const zz = zuzahlungFuerRezept(rx, pos, { findePosition: (code) => _findePhysioPosition(code, positionen) });
     const issues = checkPrescriptionCompliance(rx, certsMap);
     const ohnePreis = positionenOhnePreis(rx, ctx.sektor?.(), positionen);
+    const freq = frequenzHinweis(rx, ctx.sektor?.());
     const lead = rx.leads || {};
     const zeile = {
       bereich: 'physio',
@@ -677,8 +679,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // der VERORDNETEN Menge (gkv-302 Audit) — die Prüfung hier ist also
       // KEIN Spiegel eines länger bestehenden Server-Verhaltens, sondern
       // zieht mit dessen Korrektur gleich.
-      blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
-      hinweise: _physioHinweise(issues, rx, lead, zz, ohnePreis),
+      blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0 || freq?.art === 'stop',
+      hinweise: [..._physioHinweise(issues, rx, lead, zz, ohnePreis), ...(freq ? [freq] : [])],
     };
     zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
     zeilen.push(zeile);
@@ -870,6 +872,21 @@ export function positionenOhnePreis(rx, sektor, positionen) {
   const codes = items.map((/** @type {any} */ it) => String(it?.code || rx.heilmittel_position || '').trim()).filter(Boolean);
   return [...new Set(codes)].filter(code => (/^\d/.test(code) && !ziffern.includes(code[0]))
     || _findePhysioPosition(code, positionen)?.preis == null);
+}
+
+/**
+ * Ergo und Logo: Frequenz vor dem Erstellen prüfen. Warum: „2x täglich“ weist der Server ab, das soll nicht erst nach dem
+ * Klick auffallen; „täglich“ läuft durch, der Wert ist aber noch nicht amtlich. Physio und Podologie: immer leer.
+ * Zuerst benutzt: ladeAbrechnungAuswahl().
+ * @param {any} rx prescriptions-Zeile
+ * @param {string|null|undefined} sektor profiles.sector der Praxis
+ * @returns {{ art: 'stop'|'warn', text: string } | null}
+ */
+export function frequenzHinweis(rx, sektor) {
+  if (!['ergo', 'logo'].includes(normalizeBereich(rx?.therapie_bereich || sektor))) return null;
+  const halt = mehrmalsTaeglichText(rx.frequenz);
+  if (halt) return { art: 'stop', text: halt };
+  return istTaeglich(rx.frequenz) ? { art: 'warn', text: TAEGLICH_HINWEIS } : null;
 }
 
 function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {

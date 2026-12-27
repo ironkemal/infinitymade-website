@@ -19,8 +19,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kassenanteil, podoSperren, gruppenKey, baueGruppen, auswahlStand, imZeitraum,
          keineDokumentierteBehandlung, podoStrukturBlocker, podoBefundOhneBehandlung,
-         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf, einstiegText, einstiegZahlen, positionenOhnePreis }
+         preflightGruende, fehlerText, ansichtNachErstellung, zeigeIkKnopf, einstiegText, einstiegZahlen, positionenOhnePreis, frequenzHinweis }
   from './abrechnung-auswahl.js';
+import { therapiefrequenzErgoLogo } from '../api-backend/billing/dta/zhe-kennzeichen.js';
 
 const quelle = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');
 
@@ -414,4 +415,19 @@ test('positionenOhnePreis: Physio, Podologie und Altsektoren bleiben unveränder
     assert.deepEqual(positionenOhnePreis({ therapie_bereich: bereich, heilmittel_position: 'X9999' }, sektor, []), [], `${bereich}/${sektor}`);
   }
   assert.match(quelle, /zz\.erbracht === 0 \|\| ohnePreis\.length > 0/, 'die Sperre hängt an blockiert');
+});
+
+test('Fall 29 bis 31 · Frequenz: Auswahl und Server halten bei denselben Texten mit demselben Satz an', () => {
+  for (const frequenz of ['2x täglich', 'täglich 2x', 'mehrmals täglich', '2-3x am Tag', 'täglich, bis zu mehreren Einheiten pro Tag', 'Täglich', '1x täglich', '1-3x pro Woche', '', null]) {
+    let halt = null, wert = null;
+    try { wert = therapiefrequenzErgoLogo(frequenz); } catch (e) { halt = e.message; }
+    for (const bereich of ['ergo', 'stimme', 'logo']) {
+      const h = frequenzHinweis({ therapie_bereich: bereich, frequenz }, null);
+      assert.equal(h?.art === 'stop' ? h.text : null, halt, `${bereich}: ${frequenz}`);
+      assert.equal(h?.art === 'warn', wert === '7', `${bereich}: ${frequenz}`);
+    }
+    for (const bereich of ['physio', 'podo', null]) assert.equal(frequenzHinweis({ therapie_bereich: bereich, frequenz }, 'physiotherapie'), null);
+  }
+  assert.equal(frequenzHinweis({ therapie_bereich: null, frequenz: 'täglich' }, 'logopaedie').text,
+    '‚Täglich‘ geht als 7 Behandlungen pro Woche in die Kassendatei. Eine amtliche Festlegung dazu gibt es noch nicht.');
 });

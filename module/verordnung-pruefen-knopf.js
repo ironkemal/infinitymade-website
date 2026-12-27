@@ -34,13 +34,13 @@
  * eine fehlerhafte Verordnung muss erfassbar bleiben.
  */
 
-import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261225s46';
+import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261226s3';
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261225s46';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261226s3';
 import { entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
-import { bearbeitung } from './verordnung-maske.js?v=20261225s46';
+import { bearbeitung } from './verordnung-maske.js?v=20261226s3';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20260930c';
 
 const $ = (id) => document.getElementById(id);
@@ -88,6 +88,7 @@ function lesenMuster13() {
     heilmittel:         spiegel.heilmittel || wert('rzHm'),
     heilmittelPosition: spiegel.heilmittel_position || wert('rzHmPosition'),
     heilmittelItems:    hm.items || null,
+    doppelbehandlung:   !!spiegel.doppelbehandlung,
     ergaenzendesHeilmittel: wert('rzHmErg'),
     ergaenzendEinheiten: parseInt(wert('rzAnzahlErg'), 10) || null,
     ergaenzendPosition: wert('rzHmErgPosition'),

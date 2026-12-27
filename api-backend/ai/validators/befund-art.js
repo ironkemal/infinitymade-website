@@ -41,6 +41,11 @@ export const BEFUND_ART = Object.freeze({
   HM_GRUPPE_NICHT_MOEGLICH: 'klaerung',
   HM_NICHT_ZULAESSIG: 'klaerung',
   HM_POSITION_UNGUELTIG: 'klaerung',
+  // Logopädie: Zeit, Menge oder Anzahl der Heilmittel passt nicht zum Vertrag.
+  HM_MENGE_FEHLT: 'klaerung',
+  HM_ZEIT_FEHLT: 'klaerung',
+  HM_ZEIT_UNGUELTIG: 'klaerung',
+  HM_ZU_VIELE: 'klaerung',
   LS_FEHLT: 'klaerung',
   LS_UNBEKANNT: 'klaerung',
   START_AFTER_DEADLINE: 'klaerung',

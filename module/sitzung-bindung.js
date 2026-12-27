@@ -34,8 +34,54 @@
  */
 
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
-import { istMehrfachItems, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
+import { istMehrfachItems, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
+import { istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
+import { istLogoVerordnung } from './logo-zeilen-termin.js?v=20261226s3';
+
+/**
+ * Ist in der Heilmittelzeile dieser Einheiten noch Platz? Warum: Die Regel stand in `bindeSitzungenAnTermin()` und griff
+ * erst, wenn der Termin schon angelegt war. Die Logopädie fragt sie jetzt vorher.
+ * Zuerst benutzt: `bindeSitzungenAnTermin()` und logo-termin.js `logoVorTermin()`.
+ * @param {any} rx
+ * @param {any[]} alleSess   alle Sitzungen der Verordnung, mit `bookings(status)`
+ * @param {any[]} gewaehlte  Einheiten, die einen Termin bekommen sollen
+ * @returns {string} leer = Platz, sonst die Meldung
+ */
+export function pruefeZeilenPlatz(rx, alleSess, gewaehlte) {
+  const ids = gewaehlte.map(s => s.id);
+  // Altbestand ohne `einheiten` je Heilmittel hat keine Zeilen: dort gilt die Menge der Verordnung.
+  const zeilen = istMehrfachItems(rx.heilmittel_items) ? rx.heilmittel_items : [];
+  const mehrereZeilen = zeilen.length > 1;
+  for (const s of gewaehlte) {
+    const itIdx = s.heilmittel_index ?? 0;
+    // Bei genau einer Zeile gilt immer sie, auch wenn der Index der Einheit nicht passt.
+    const item = mehrereZeilen ? zeilen[itIdx] : (zeilen[0] || null);
+    if (mehrereZeilen && !item) {
+      return `Einheit Nr. ${s.session_number} passt zu keinem Heilmittel der Verordnung und wurde nicht zugeordnet. Bitte die Heilmittel in der Verordnung prüfen.`;
+    }
+    const nEinheiten = parseInt(item ? (zeilenMenge(item) ?? item.anzahl_einheiten) : rx.anzahl_einheiten, 10);
+    if (!Number.isFinite(nEinheiten)) continue;
+    const maxTermine = (item ? item.doppelbehandlung : rx.doppelbehandlung) ? Math.ceil(nEinheiten / 2) : nEinheiten;
+    // Es zählen die vergebenen Einheiten, nie die Sitzungsnummer: sie läuft über alle Zeilen durch
+    // (bei 5 + 5 trägt Zeile 2 die 6 bis 10) und der Ersatz für eine abgesagte Einheit bekommt die
+    // nächste freie (gleicheSitzungenAb). Einheiten desselben Aufrufs sind gleich mit vergeben.
+    // Ohne weitere Zeilen zählt jede Einheit, auch eine mit übrig gebliebenem Index.
+    const belegt = alleSess.filter(other =>
+      (!mehrereZeilen || (other.heilmittel_index ?? 0) === itIdx) &&
+      other.id !== s.id &&
+      (ids.includes(other.id) ||
+        (istAktiveSitzung(other) && Boolean(other.booking_id || other.status === 'done' || other.status === 'completed')))
+    ).length;
+    if (alleSess.length && belegt >= maxTermine) {
+      const kuerzel = item ? kuerzelAusKatalog(item) : (kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel) || 'Heilmittel');
+      return Number.isInteger(item?.einheiten_zulaessig)
+        ? `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} zulässigen Termine vergeben. Verordnet sind ${item.einheiten} Einheiten, mit der Kasse abrechenbar höchstens ${zeilenMenge(item)}.`
+        : `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`;
+    }
+  }
+  return '';
+}
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -89,6 +135,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
     };
   }
 
+  let logo = false;
   let gefundeneSess = [];
   try {
     const qSess = supabase.from('prescription_sessions')
@@ -125,7 +172,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
       let rx = null;
       try {
         const qRx = supabase.from('prescriptions')
-          .select('id, anzahl_einheiten, heilmittel_position, heilmittel, heilmittel_items, doppelbehandlung, ausstellungsdatum')
+          .select('id, anzahl_einheiten, heilmittel_position, heilmittel, heilmittel_items, doppelbehandlung, ausstellungsdatum, therapie_bereich')
           .eq('id', rxId);
         const resRx = typeof qRx?.maybeSingle === 'function' ? await qRx.maybeSingle() : await qRx;
         rx = resRx?.data || null;
@@ -135,71 +182,25 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
         let alleSess = [];
         try {
           const qAll = supabase.from('prescription_sessions')
-            .select('id, session_number, heilmittel_index, status, booking_id')
+            .select('id, session_number, heilmittel_index, status, booking_id, bookings(status)')
             .eq('prescription_id', rxId);
           const resAll = typeof qAll?.maybeSingle === 'function' ? await qAll : await qAll;
           alleSess = resAll?.data || [];
         } catch (_e) { /* mock / fallback */ }
 
-        for (const s of gefundeneSess) {
-          const itIdx = s.heilmittel_index ?? 0;
-          // Altbestand ohne `einheiten` je Heilmittel hat keine Zeilen: dort gilt die Menge der Verordnung.
-          const zeilen = istMehrfachItems(rx.heilmittel_items) ? rx.heilmittel_items : [];
-          const mehrereZeilen = zeilen.length > 1;
-          // Bei genau einer Zeile gilt immer sie, auch wenn der Index der Einheit nicht passt.
-          const item = mehrereZeilen ? zeilen[itIdx] : (zeilen[0] || null);
-          if (mehrereZeilen && !item) {
-            return {
-              ok: false,
-              gebunden: 0,
-              erwartet,
-              fehlend: ids,
-              meldung: `Einheit Nr. ${s.session_number} passt zu keinem Heilmittel der Verordnung und wurde nicht zugeordnet. Bitte die Heilmittel in der Verordnung prüfen.`,
-            };
-          }
-          const einhRaw = item ? (zeilenMenge(item) ?? item.anzahl_einheiten) : rx.anzahl_einheiten;
-          const doppel = item ? !!item.doppelbehandlung : !!rx.doppelbehandlung;
-          const nEinheiten = parseInt(einhRaw, 10);
-          const maxTermine = Number.isFinite(nEinheiten)
-            ? (doppel ? Math.ceil(nEinheiten / 2) : nEinheiten)
-            : null;
-          const kuerzel = item ? kuerzelAusKatalog(item) : (kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel) || 'Heilmittel');
-
-          if (maxTermine !== null) {
-            // Es zählen die vergebenen Einheiten, nie die Sitzungsnummer: sie läuft über alle Zeilen durch
-            // (bei 5 + 5 trägt Zeile 2 die 6 bis 10) und der Ersatz für eine abgesagte Einheit bekommt die
-            // nächste freie (gleicheSitzungenAb). Einheiten desselben Aufrufs sind gleich mit vergeben.
-            // Ohne weitere Zeilen zählt jede Einheit, auch eine mit übrig gebliebenem Index.
-            if (alleSess.length > 0) {
-              const belegt = alleSess.filter(other =>
-                (!mehrereZeilen || (other.heilmittel_index ?? 0) === itIdx) &&
-                other.id !== s.id &&
-                (ids.includes(other.id) ||
-                  (other.status !== 'cancelled' && Boolean(other.booking_id || other.status === 'done' || other.status === 'completed')))
-              ).length;
-              if (belegt >= maxTermine) {
-                return {
-                  ok: false,
-                  gebunden: 0,
-                  erwartet,
-                  fehlend: ids,
-                  meldung: Number.isInteger(item?.einheiten_zulaessig)
-                    ? `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} zulässigen Termine vergeben. Verordnet sind ${item.einheiten} Einheiten, mit der Kasse abrechenbar höchstens ${zeilenMenge(item)}.`
-                    : `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`,
-                };
-              }
-            }
-          }
-        }
+        const voll = pruefeZeilenPlatz(rx, alleSess, gefundeneSess);
+        if (voll) return { ok: false, gebunden: 0, erwartet, fehlend: ids, meldung: voll };
+        logo = istLogoVerordnung(rx);
       }
     }
   }
 
-  const { data, error } = await supabase
+  const schreiben = supabase
     .from('prescription_sessions')
     .update({ booking_id: bookingId, status: 'planned' })
-    .in('id', ids)
-    .select('id');
+    .in('id', ids);
+  // Logopädie: nur freie Einheiten. Sonst nimmt der zweite Arbeitsplatz dem ersten Termin die Einheit wieder weg.
+  const { data, error } = await (logo ? schreiben.is('booking_id', null) : schreiben).select('id');
 
   if (error) {
     return {

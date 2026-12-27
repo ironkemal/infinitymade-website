@@ -35,11 +35,12 @@
 export const BK_PANEL_OFFSET = '456px';
 
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261225s46';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261226s3';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261225s46';
+import { logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261226s3';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -525,9 +526,12 @@ export function normalisierePodoFrequenz(rxFrequenz) {
  * Funktion bedient auch den Physio/Ergo/Logo-Serienknopf (dashboard.js
  * `loadRxSessionsPanel`), und dessen `rx` führt an dieser Stelle weder ein
  * verlässliches `hausbesuch` noch dieselbe Frequenzkultur. Bleibt unverändert.
+ *
+ * `sitzungen` (S3, nur Logopädie mit mehreren Heilmittelzeilen): die offenen oder angehakten Einheiten. Geplant wird eine
+ * Zeile nach der anderen, weil 30 und 45 Minuten zwei verschiedene Leistungen sind; die nächste nennt der Hinweis.
  */
 export async function verteileOffeneSitzungen({
-  rx, offen, booking, patientId, schliessePanel, starteSerienplanung, toast,
+  rx, offen, booking, patientId, schliessePanel, starteSerienplanung, toast, sitzungen = [],
 }) {
   if (!patientId) { toast?.('Kein Patient zur Verordnung gefunden.', 'error'); return; }
   if (!rx?.id) { toast?.('Keine Verordnung ausgewählt.', 'error'); return; }
@@ -554,6 +558,15 @@ export async function verteileOffeneSitzungen({
     hausbesuch,
     patient_name: parseNameMitGeburt(booking?.customer_name).name,
   };
+
+  if (logoMehrzeilig(rx)) {
+    const zeilen = logoZeilen(rx).map((z) => ({ ...z, anzahl: sitzungen.filter((s) => (s.heilmittel_index ?? 0) === z.index).length })).filter((z) => z.anzahl);
+    const [erste, ...weitere] = zeilen;
+    if (erste) {
+      Object.assign(preset, { anzahl: erste.anzahl, heilmittel: erste.name, heilmittel_position: erste.position, service_id: null });
+      if (weitere.length) toast?.(`Geplant wird ${erste.name} (${erste.anzahl}×). Danach bitte ${weitere.map((z) => `${z.name} (${z.anzahl}×)`).join(' und ')} planen.`, 'info');
+    }
+  }
 
   window._physioFlow = preset;
   schliessePanel?.();

@@ -75,16 +75,16 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261225s46';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226s3';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225s46';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226s3';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261225s46';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261225s46';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226s3';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine podologische Zeile in den Wortschatz, den `_felderPodo()` und die
@@ -93,15 +93,17 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261225s46';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261225s46';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261225s46';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261225s46';
-import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { istGedeckelt, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226s3';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261226s3';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226s3';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226s3';
+import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
+import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261226s3';
+import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261226s3';
+import { istGedeckelt, tauscheHeilmittel, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261226s3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261226s9';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261226s3';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -606,6 +608,10 @@ function _felderPhysio(rx, esc, opt = {}) {
   const leit = [rx.leitsymptomatik, rx.pat_leitsymptomatik].filter(Boolean).join(' · ');
   const heilmittel = [heilmittelText(rx.heilmittel), rx.heilmittel_position ? `(${positionText(rx.heilmittel_position, rx.therapie_bereich)})` : '']
     .filter(Boolean).join(' ');
+  // Logopädie: alle Zeilen mit ihrer Menge, sonst sähe die Praxis nur die erste. Eine angenommene Zeit steht dauerhaft dabei.
+  const logoItems = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : [];
+  const zeilen = logoMehrzeilig(rx) ? logoZeilen(rx) : [];
+  const zeitAngenommen = istLogoVerordnung(rx) && logoItems.some(it => it?.minuten_angenommen) ? LOGO_TEXT.zeitAngenommen : '';
   const ergaenzend = rx.ergaenzendes_heilmittel
     ? `${rx.ergaenzendes_heilmittel}${rx.ergaenzend_einheiten ? ` · ${rx.ergaenzend_einheiten} EH` : ''}`
     : '';
@@ -628,7 +634,9 @@ function _felderPhysio(rx, esc, opt = {}) {
     ], esc)}
 
     ${_block('Heilmittel', [
-      _feld('Heilmittel', heilmittel, esc, { fett: true }),
+      ...(zeilen.length ? zeilen.map((z, i) => _feld(`${i + 1}. Heilmittel`, `${logoItems[i].einheiten ?? '?'} × ${z.name}${z.doppelt ? ' · Doppelbehandlung' : ''}${z.position ? ` (${positionText(z.position, rx.therapie_bereich)})` : ''}`, esc, { fett: true }))
+        : [_feld('Heilmittel', heilmittel, esc, { fett: true })]),
+      ...(zeitAngenommen ? [_feld('Behandlungszeit', zeitAngenommen, esc)] : []),
       _feldEinheiten(rx, esc, erledigt, { quelle: 'physio', rolle: opt.rolle }),
       _feld('Ergänzendes Heilmittel', ergaenzend, esc),
       _feld('Frequenz', rx.frequenz, esc),
@@ -1193,23 +1201,11 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
         return;
       }
 
-      selectEl.disabled = true;
+      // Ein Tausch nach dem anderen: Ein zweiter rechnete sonst mit den alten Nummern.
+      const frei = [...selects].filter(s => !s.disabled);
+      for (const s of frei) s.disabled = true;
       try {
-        const { error: errA } = await supabase
-          .from('prescription_sessions')
-          .update({ heilmittel_index: targetIdx })
-          .eq('id', sessionA.id);
-        if (errA) throw errA;
-
-        const { error: errB } = await supabase
-          .from('prescription_sessions')
-          .update({ heilmittel_index: currentIdx })
-          .eq('id', sessionB.id);
-        if (errB) {
-          // Halber Tausch verschöbe die Zähler je Heilmittel — erste Zeile zurück.
-          await supabase.from('prescription_sessions').update({ heilmittel_index: currentIdx }).eq('id', sessionA.id);
-          throw errB;
-        }
+        await tauscheHeilmittel({ supabase, a: sessionA, b: sessionB });
 
         sessionA.heilmittel_index = targetIdx;
         sessionB.heilmittel_index = currentIdx;
@@ -1221,7 +1217,7 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
         console.error('[hm-swap]', err);
         window.showToast?.('Tausch fehlgeschlagen: ' + (err?.message || 'Bitte noch einmal versuchen.'), 'error');
         selectEl.value = String(currentIdx);
-        selectEl.disabled = false;
+        for (const s of frei) s.disabled = false;
       }
     });
   });

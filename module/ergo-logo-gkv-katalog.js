@@ -95,3 +95,24 @@ export const LOGO_GKV_KATALOG = [
   eintrag('X3103', 'Einzel 45', 'Einzeltherapie 45 Min', 45, { '2026-07-01': 76.06 }),
   eintrag('X3104', 'Einzel 60', 'Einzeltherapie 60 Min', 60, { '2026-07-01': 95.10 }),
 ];
+
+/** Gruppentherapie: keine Karte im Leistungskatalog, aber als Verordnungsposition wählbar (wie ERGO_MEHRERE_ZEIT). */
+const LOGO_GRUPPEN = [
+  { code: 'X3220', kuerzel: 'Gruppe 45 (2 Pat.)', label: 'Gruppentherapie (2 Patienten) 45 Min' },
+  { code: 'X3222', kuerzel: 'Gruppe 45 (3-5 Pat.)', label: 'Gruppentherapie (3-5 Patienten) 45 Min' },
+  { code: 'X3223', kuerzel: 'Gruppe 90 (2 Pat.)', label: 'Gruppentherapie (2 Patienten) 90 Min' },
+  { code: 'X3224', kuerzel: 'Gruppe 90 (3-5 Pat.)', label: 'Gruppentherapie (3-5 Patienten) 90 Min' },
+];
+
+/**
+ * Was eine Logopädie-Verordnung verordnen kann: Einzel 30/45/60, Gruppe 45/90. Warum: `heilmittel_katalog` hat für die
+ * Logopädie noch keine Zeilen (db/entwuerfe/0190), die Heilmittelsuche bliebe leer. Zuerst benutzt: Heilmittelfelder
+ * der Verordnungsmaske über heilmittelKatalogVorschlaege().
+ * @returns {{ code: string, kuerzel: string, label: string }[]}
+ */
+export function logoHeilmittel() {
+  return [
+    ...LOGO_GKV_KATALOG.filter(e => e.code.startsWith('X31')).map(({ code, kuerzel, title }) => ({ code, kuerzel, label: title })),
+    ...LOGO_GRUPPEN,
+  ];
+}

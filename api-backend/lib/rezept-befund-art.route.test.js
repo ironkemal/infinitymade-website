@@ -8,6 +8,7 @@ import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeicher
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
+import { mitLogoZeiten } from './logo-eingabe.js';
 import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { istPraxisPfad } from './storage-pfad.js';
@@ -49,7 +50,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, validateRezept: validator,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, mitLogoZeiten, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
     console: { error: (/** @type {unknown[]} */ ...a) => assert.fail(String(a[1] ?? a[0])) },
@@ -172,5 +173,37 @@ for (const method of /** @type {const} */ (['post', 'patch'])) {
     assert.equal(res.status, 'confirmed');
     assert.ok(protokoll);
     assert.doesNotMatch(JSON.stringify(protokoll), /Sentinel/);
+  });
+}
+
+// ── Logopädie: mehrere Behandlungszeiten (S3) ───────────────────────────────
+
+const LOGO = { therapiebereich: 'logo', heilmittel: 'Sprachtherapie', icd10: 'R47.8', diagnosegruppe: 'SP1', frequenz: '1-3x wöchentlich', leitsymptomatik: ['a'] };
+const logoZeilen = (/** @type {[string | null, number][]} */ ...z) => z.map(([code, einheiten]) => ({ code, einheiten, doppelbehandlung: false }));
+
+for (const method of /** @type {const} */ (['post', 'patch'])) {
+  const name = method.toUpperCase();
+  test(`Fall 01, 03, 10 ${name}: zwei Behandlungszeiten werden bestätigt gespeichert, der Kopf trägt die erste`, async () => {
+    const { res, zeile } = await speichere(method, { ...LOGO, heilmittel_items: logoZeilen(['33102', 5], ['33103', 5]), anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 });
+    assert.equal(res.status, 'confirmed', JSON.stringify(res.validation.warnings));
+    assert.deepEqual(zeile.heilmittel_items.map((/** @type {any} */ i) => [i.code, i.einheiten]), [['33102', 5], ['33103', 5]]);
+    assert.deepEqual([zeile.heilmittel_position, zeile.anzahl_einheiten, zeile.vorrangig_einheiten], ['33102', 10, 5]);
+  });
+  test(`Fall 06 ${name}: ergänzendes Heilmittel wird gespeichert, bleibt aber Entwurf`, async () => {
+    const { res, zeile } = await speichere(method, { ...LOGO, heilmittel_position: '33103', anzahl_einheiten: 10, ergaenzendes_heilmittel: 'Wärme' }, { geburtsdatum: ALT_60 });
+    assert.equal(res.status, 'parsed');
+    assert.equal(zeile.ergaenzendes_heilmittel, 'Wärme');
+    assert.ok(zeile.warnings.some((/** @type {any} */ w) => w.code === 'HM_ERGAENZEND_NICHT_ZULAESSIG'));
+  });
+  test(`Fall 09 ${name}: Einzel ohne Zeit wird mit Marke bestätigt, aus einer Altdatei bleibt es Entwurf`, async () => {
+    const ohne = { ...LOGO, anzahl_einheiten: 10 };
+    const maske = await speichere(method, ohne, { geburtsdatum: ALT_60 });
+    assert.deepEqual([maske.res.status, maske.zeile.heilmittel_position, maske.zeile.heilmittel_items?.[0]?.minuten_angenommen], ['confirmed', '33102', true]);
+    const datei = await speichere(method, { ...ohne, aus_import: true }, { geburtsdatum: ALT_60 });
+    assert.deepEqual([datei.res.status, datei.zeile.heilmittel_position], ['parsed', '33102']);
+  });
+  test(`Fall 09 ${name}: Gruppe ohne Zeit bleibt Entwurf ohne Position`, async () => {
+    const { res, zeile } = await speichere(method, { ...LOGO, heilmittel: 'Sprachtherapie Gruppe', anzahl_einheiten: 10 }, { geburtsdatum: ALT_60 });
+    assert.deepEqual([res.status, zeile.heilmittel_position], ['parsed', null]);
   });
 }

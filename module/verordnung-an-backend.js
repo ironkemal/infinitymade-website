@@ -130,6 +130,8 @@ function geparstAusMaske({ nutzlast, patientFelder }) {
       // Server nimmt beim Anlegen dann `kassen` und lässt beim Ändern die
       // Spalte unberührt.
       ...(n.rezeptart ? { rezeptart: n.rezeptart } : {}),
+      // Zeile aus einer Altdatei (nur Logopädie): Der Server hält sie als Entwurf, bis die Zeit mit dem Papier verglichen ist.
+      ...(n.aus_import ? { aus_import: true } : {}),
       // BG-Angaben (nur bei Art bg, sonst fehlt der Schlüssel; der Server leert sie bei Wechsel weg von BG).
       ...(n.bg ? { bg: n.bg } : {}),
       // Podologie: an der Verordnung, nicht an der Behandlung. Nur wenn die Maske

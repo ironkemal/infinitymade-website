@@ -83,7 +83,7 @@ test('>3 vorrangige Heilmittel wird mit 422 abgewiesen', () => {
   assert.match(r.error, /Maximal 3/);
 });
 
-test('Mehrfachzeilen in Podologie oder Logopädie werden mit 422 abgewiesen', () => {
+test('Mehrfachzeilen in der Podologie werden mit 422 abgewiesen (Logopädie: logo-eingabe.test.js)', () => {
   const items = [
     { code: '78010', einheiten: 6 },
     { code: '78020', einheiten: 6 },
@@ -92,11 +92,6 @@ test('Mehrfachzeilen in Podologie oder Logopädie werden mit 422 abgewiesen', ()
   assert.equal(r1.ok, false);
   assert.equal(r1.status, 422);
   assert.match(r1.error, /Physiotherapie und Ergotherapie/);
-
-  const r2 = pruefeHeilmittelItems(items, { therapie_bereich: 'logo' });
-  assert.equal(r2.ok, false);
-  assert.equal(r2.status, 422);
-  assert.match(r2.error, /Physiotherapie und Ergotherapie/);
 });
 
 test('Doppelter Code wird mit 422 abgewiesen', () => {
@@ -158,4 +153,13 @@ test('Einzelmenge ohne Zeilen: dieselbe Grenze 1..60 wie je Zeile (B-06, Gesamtt
   const mehr = pruefeHeilmittelItems([{ code: 'X0501', einheiten: 6 }, { code: 'X1501', einheiten: 6 }], { therapie_bereich: 'physio', einzelEinheiten: 136 });
   assert.equal(mehr.ok, true);
   assert.equal(mehr.summeEinheiten, 12);
+});
+
+test('Logopädie: Zeile ohne Menge zählt 0, egal ob das Feld leer ist oder fehlt', () => {
+  for (const leer of [{}, { einheiten: null }, { einheiten: '' }]) {
+    const r = pruefeHeilmittelItems([{ code: '33102', einheiten: 5 }, { code: '33103', ...leer }], { therapie_bereich: 'stimme' });
+    assert.equal(r.ok, true);
+    assert.equal(r.summeEinheiten, 5);
+    assert.equal(r.items?.[1].einheiten, null);
+  }
 });

@@ -7,14 +7,14 @@ import { verdrahteFlyout, kopfRollen, schliesseFlyout } from './leiste-flyout.js
 import { verdrahteProfil, profilAuffrischen } from './kopf-profil.js?v=20261110p01shell3';
 import { verdrahteNeu } from './kopf-neu.js?v=20261226rx1';
 import { verdrahteSchublade } from './schublade-neu.js?v=20261225mo1';
-import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261225s46';
+import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261226s3';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
 import { montiereMobil } from './mobil-shell.js?v=20261226l1';
 import { montiereEinstellungenMobil } from './einstellungen-mobil.js?v=20261226l1';
 import { montiereTeamMobil } from './team-mobil.js?v=20261226l1';
-import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226l1';
+import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226s3';
 import { wacheNeueVersion } from './neue-version.js?v=20261225mo1';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };

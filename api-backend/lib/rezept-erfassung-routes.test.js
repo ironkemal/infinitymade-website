@@ -11,6 +11,7 @@ import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeicher
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
+import { mitLogoZeiten } from './logo-eingabe.js';
 import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
@@ -108,7 +109,7 @@ function fixture({ existing, foreignPatient=false, validationOk=true, prescripti
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
     ermittleGueltigBis, therapieBereichAusRezept,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, mitLogoZeiten,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{

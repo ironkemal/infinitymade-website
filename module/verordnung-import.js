@@ -20,10 +20,10 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261225m1';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261226s3';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261225m1';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261225m1';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261226s3';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261226s3';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
@@ -31,14 +31,15 @@ import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261225s46';
-import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261225s46';
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261225s46';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226s3';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
+import { sendeAnServer } from './verordnung-maske.js?v=20261226s3';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225m1';
+import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261226s3';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261226s3';
+import { logoZeile } from './logo-zeilen-regeln.js?v=20261226s3';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 
@@ -117,7 +118,7 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
   if (zu.ausstellungsdatum == null) fehlt.push('Ausstellungsdatum');
   if (zu.lanr == null) fehlt.push('LANR');
   if (zu.diagnosegruppe == null) fehlt.push('Diagnosegruppe');
-  if (normBereich === 'physio' || normBereich === 'ergo') {
+  if (normBereich === 'physio' || normBereich === 'ergo' || normBereich === 'logo') {
     if (zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
   } else {
     if (zu.leitsymptomatik == null && zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
@@ -384,6 +385,21 @@ export function loesePosition(roh, katalog = null) {
 }
 
 /**
+ * Heilmittel einer Logopädie-Zeile. Warum: Die Katalogsuche findet zu „Stimmtherapie“ irgendeine Position mit ähnlichem
+ * Namen. Hier zählt die Zeit im Text; fehlt sie, gelten 30 Minuten mit Marke, bei Gruppen bleibt die Position leer.
+ * Zuerst benutzt: `zeileZuVerordnung()`.
+ * @param {string} roh @param {Array} [katalog]
+ * @returns {{ code: string, bezeichnung: string, minuten_angenommen?: boolean } | null}  null: gewohnte Katalogsuche
+ */
+function logoHeilmittel(roh, katalog) {
+  const z = logoZeile({ code: roh, bezeichnung: roh });
+  if (!z) return null;
+  if (!z.position) return { code: '', bezeichnung: roh };
+  const treffer = loesePosition(z.position, katalog);
+  return { code: treffer?.code || z.position, bezeichnung: z.angenommen ? roh : treffer?.bezeichnung || roh, ...(z.angenommen ? { minuten_angenommen: true } : {}) };
+}
+
+/**
  * Eine Zeile → Verordnung + Fehler/Hinweise.
  * @param {string[]} werte
  * @param {object} zu  Feld → Spaltenindex
@@ -476,10 +492,10 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     // Die Ergotherapie-Prüfung braucht die Leitsymptomatik — und sie soll mitgespeichert werden.
     if (normBereich === 'ergo') ergoLs = ergoLeitsymptomatik(w('leitsymptomatik'));
 
-    const vorrangigeZeilen = [];
+    const vorrangigeZeilen = [], istLogo = normBereich === 'logo';
     for (const rz of rawZeilen) {
       if (!rz.hm && !rz.anz) continue;
-      const geloest = loesePosition(rz.hm, k.katalog);
+      const geloest = (istLogo && rz.hm && logoHeilmittel(rz.hm, k.katalog)) || loesePosition(rz.hm, k.katalog);
       if (rz.hm && !geloest) fehler.push(`Heilmittel/Position „${rz.hm}" unbekannt`);
       const einh = Number.parseInt(rz.anz, 10);
       vorrangigeZeilen.push({
@@ -487,6 +503,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
         bezeichnung: geloest ? geloest.bezeichnung : (rz.hm || ''),
         einheiten: Number.isInteger(einh) ? einh : (rz.anz || ''),
         doppelbehandlung,
+        ...(geloest?.minuten_angenommen ? { minuten_angenommen: true } : {}),
       });
     }
 
@@ -495,7 +512,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     let ergZeile = null;
     if (hmErg || anzErg) {
       const geloestErg = loesePosition(hmErg, k.katalog);
-      if (hmErg && !geloestErg) fehler.push(`Heilmittel/Position „${hmErg}" unbekannt`);
+      if (hmErg && !geloestErg && !istLogo) fehler.push(`Heilmittel/Position „${hmErg}" unbekannt`);
       const einhErg = Number.parseInt(anzErg, 10);
       ergZeile = {
         code: geloestErg ? geloestErg.code : (hmErg || ''),
@@ -512,7 +529,11 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       fehler.push('Heilmittel/Position fehlt');
     }
 
-    const hzCheck = pruefeHeilmittelZeilen({ bereich: normBereich, zeilen: vorrangigeZeilen, ergaenzend: ergZeile });
+    const hzCheck = pruefeHeilmittelZeilen({
+      bereich: normBereich, zeilen: vorrangigeZeilen, ergaenzend: ergZeile,
+      // Logopädie: Fehlt die Menge nur in einer von mehreren Zeilen, wird es ein Entwurf und keine Absage.
+      istEntwurf: istLogo && vorrangigeZeilen.length > 1 && vorrangigeZeilen.some(z => z.einheiten > 0),
+    });
     fehler.push(...hzCheck.fehler);
     hinweise.push(...hzCheck.warnungen);
 
@@ -521,6 +542,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       bezeichnung: z.bezeichnung || null,
       einheiten: Number.isInteger(z.einheiten) ? z.einheiten : (parseInt(z.einheiten, 10) || null),
       doppelbehandlung: !!z.doppelbehandlung,
+      ...(z.minuten_angenommen ? { minuten_angenommen: true } : {}),
     }));
 
     if (items.length > 0) {
@@ -613,6 +635,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
         heilmittelItems: items,
         ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, geburtsdatum,
       } : {}),
+      ...(normBereich === 'logo' ? { heilmittelItems: items, ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, ausImport: true } : {}),
     };
     const res = pruefeVerordnung(pruefVo, regelsatz, { heute: k.heute });
     const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung');
@@ -622,6 +645,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       // Exporte aus Altsystemen führen sie oft nicht: Hinweis genügt, sonst wäre jede übernommene Verordnung ein Entwurf ohne Termine.
       // Ergo ausgenommen: Dort prüft auch der Server die Angabe und hält die Verordnung als Entwurf.
       if (wBefund.code === 'LS_FEHLT' && normBereich !== 'ergo') { hinweise.push('Leitsymptomatik (a/b/c) fehlt — vor der Abrechnung ergänzen'); continue; }
+      // Logopädie: „Behandlungszeit fehlt“ sagt, was zu tun ist. Dass deshalb die Position fehlt, wäre dieselbe Meldung zweimal.
+      if (normBereich === 'logo' && wBefund.code === 'POSITION_FEHLT' && warnungen.some(b => b.code.startsWith('HM_ZEIT_'))) continue;
       istEntwurf = true;
       let grund = wBefund.text;
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
@@ -639,7 +664,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   // Schon vorhanden? (Dublettenprüfung)
   const rowCodes = normBereich !== 'podo'
     ? [
-        ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code) : [w('heilmittel_position') || w('heilmittel')]),
+        ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code || (normBereich === 'logo' ? it.bezeichnung : null)) : [w('heilmittel_position') || w('heilmittel')]),
         ergaenzendPosition
       ].filter(Boolean)
     : [];
@@ -745,6 +770,7 @@ export function voRumpf(v, heute) {
       ergaenzend_einheiten: v.ergaenzend_einheiten || null,
       ergaenzend_position: v.ergaenzend_position || null,
       doppelbehandlung: !!v.doppelbehandlung,
+      aus_import: bereich === 'stimme',
       frequenz: v.frequenz,
       is_dringend: v.dringlich,
       hausbesuch: v.hausbesuch,

@@ -46,11 +46,12 @@ import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261226s3';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
   bereichsRegeln, lhbAnspruch, ueberHoechstmengeText,
 } from './katalog-regeln.js?v=20261225s46';
+import { pruefeLogoZeilen } from './logo-zeilen-regeln.js?v=20261226s3';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -142,7 +143,7 @@ export function heilmittelGegenLeitsymptomatik({ buchstabe, dg, steht, position 
  *
  * @param {object} vo  Normalisierte Verordnung:
  *   {bereich, icd, diagnosegruppe, diagnosetext, leitsymptomatik, leitsymptomatikFreitext,
- *    heilmittel, heilmittelPosition, heilmittelItems, ergaenzendesHeilmittel, ergaenzendPosition,
+ *    heilmittel, heilmittelPosition, heilmittelItems, doppelbehandlung, ergaenzendesHeilmittel, ergaenzendPosition,
  *    ergaenzendEinheiten, geburtsdatum, blanko,
  *    anzahl, frequenz, ausstellungsdatum, behandlungsbeginn, dringend,
  *    versichertennummer, kasseIk, arztLanr, arztBsnr, rezeptart}
@@ -490,6 +491,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     geprueft.push('Positionsnummer');
     for (const b of pruefeErgoPositionen(vo || {})) melde(SCHWERE.warnung, b.code, b.msg, b.field);
   }
+  // Logopädie: Behandlungszeit, Einzel/Gruppe, Menge je Zeile (dieselbe Datei wie auf dem Server).
+  if (bereich === 'logopaedie' && !blankoGesperrt) {
+    geprueft.push('Behandlungszeiten');
+    const l = pruefeLogoZeilen(vo || {});
+    for (const b of l.warnungen) melde(SCHWERE.warnung, b.code, b.msg, b.field);
+    for (const b of l.hinweise) melde(SCHWERE.hinweis, b.code, b.msg, b.field);
+  }
 
   // ── 6. Fristen und Datumslogik ───────────────────────────────────────────
   // [Q] HeilM-RL § 15: Behandlungsbeginn innerhalb von 28 Kalendertagen,
@@ -633,7 +641,8 @@ export function voAusGespeicherterVerordnung(row) {
     leitsymptomatikFreitext: row?.pat_leitsymptomatik || '',
     heilmittel:         row?.heilmittel || heilmittelAusItems(row?.heilmittel_items),
     heilmittelPosition: row?.heilmittel_position || erstePositionAusItems(row?.heilmittel_items),
-    heilmittelItems:    Array.isArray(row?.heilmittel_items) && row.heilmittel_items.length > 1 ? row.heilmittel_items : null,
+    heilmittelItems:    Array.isArray(row?.heilmittel_items) && (row.heilmittel_items.length > 1 || row.heilmittel_items[0]?.minuten_angenommen) ? row.heilmittel_items : null,
+    doppelbehandlung:   row?.doppelbehandlung === true,
     ergaenzendesHeilmittel: row?.ergaenzendes_heilmittel || '',
     ergaenzendEinheiten:    row?.ergaenzend_einheiten || null,
     ergaenzendPosition:     row?.ergaenzend_position || '',

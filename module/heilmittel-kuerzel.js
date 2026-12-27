@@ -5,7 +5,7 @@
  * Unbekannte Codes bleiben als Code unverändert stehen.
  */
 
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261226s3';
 
 const BEKANNTE_KUERZEL = {
   'X0501': 'KG',
@@ -19,6 +19,10 @@ const BEKANNTE_KUERZEL = {
   'X0702': 'Muko',
   'X0106': 'KMT',
   'X1104': 'TRK',
+  'X3220': 'Gruppe 45 (2 Pat.)',
+  'X3222': 'Gruppe 45 (3-5 Pat.)',
+  'X3223': 'Gruppe 90 (2 Pat.)',
+  'X3224': 'Gruppe 90 (3-5 Pat.)',
   '78010': 'pod. Beh. kl.',
   '78020': 'pod. Beh. gr.',
   '78030': 'Hornhautbeh.',

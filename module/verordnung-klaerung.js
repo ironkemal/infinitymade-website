@@ -6,10 +6,10 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
-import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261225s46';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261225s46';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261225s46';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261225s46';
+import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226s3';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261226s3';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226s3';
 import { emit } from './signal.js?v=20260813';
 
 /** Dieselben Codes wie MENGEN_CODES in api-backend/lib/mengen-klaerung.js. */

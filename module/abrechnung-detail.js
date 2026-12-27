@@ -52,7 +52,7 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
 

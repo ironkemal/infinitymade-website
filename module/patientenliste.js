@@ -24,11 +24,11 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226l1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261225s46';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225s46';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226s3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226s3';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261226s9';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261226s3';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */

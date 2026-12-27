@@ -98,15 +98,15 @@ export function itemsNachAenderung({ rx, bereich, gesendet, gespeichert, wunsch 
 }
 
 /**
- * Eine einzelne Zeile gibt es in Bereichen mit Deckel nur wegen des Deckels. Fällt er weg, fällt auch sie weg, sonst
- * trüge die Verordnung ihre Menge an zwei Stellen.
+ * Eine einzelne Zeile gibt es in Bereichen mit Deckel nur wegen des Deckels oder weil sie festhält, dass die
+ * Behandlungszeit nicht verordnet war. Ohne beides fällt sie weg, sonst trüge die Verordnung ihre Menge an zwei Stellen.
  * @param {any[] | null} items @param {any} rx @param {unknown} bereich
  */
 function ohneDeckelzeile(items, rx, bereich) {
   const kanon = fachbereichKanon(bereich);
   const hatDeckel = kanon && bereichsRegeln(FACHBEREICHE[kanon].sektor).mengendeckel;
   const it = items?.length === 1 ? items[0] : null;
-  const doppelt = it?.einheiten != null && it.code === rx.heilmittel_position
+  const doppelt = it?.einheiten != null && !it.minuten_angenommen && it.code === rx.heilmittel_position
     && Number(it.einheiten) === Number(rx.anzahl_einheiten) && !!it.doppelbehandlung === !!rx.doppelbehandlung;
   return hatDeckel && doppelt ? null : items;
 }

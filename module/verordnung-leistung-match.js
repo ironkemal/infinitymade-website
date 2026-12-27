@@ -13,8 +13,9 @@
  * prüfbar, ohne einen Browser zu simulieren.
  */
 
-import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261225m1';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
+import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261226s3';
+import { logoPosition } from './logo-zeilen-regeln.js?v=20261226s3';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
 
 /**
  * @param {{heilmittel?:?string, heilmittel_position?:?string}} rx  Verordnungszeile
@@ -34,10 +35,11 @@ export function passendeLeistungId(rx, dienste) {
   }
   // 1b) Ergotherapie: die Verordnung speichert „54102“, die Leistung heißt „X4102“ (Verordnungstext:
   // „X4102 – Motorisch-funktionelle …“).
-  const ergo = ergoPosition(hpnr) || ergoPosition(String(rx?.heilmittel || '').trim().split(/[\s–]/)[0]);
-  if (ergo) {
-    const byErgo = dienste.find(s => (ergoPosition(s.gkv_position_nr) || ergoPosition(s.code)) === ergo);
-    if (byErgo) return byErgo.id;
+  // Logopädie genauso: „33103“ und „X3103“. Ohne das bekam die 45-Minuten-Zeile die erste Leistung mit ähnlichem Namen.
+  for (const lies of [ergoPosition, logoPosition]) {
+    const position = lies(hpnr) || lies(String(rx?.heilmittel || '').trim().split(/[\s–]/)[0]);
+    const treffer = position && dienste.find(s => (lies(s.gkv_position_nr) || lies(s.code)) === position);
+    if (treffer) return treffer.id;
   }
 
   // 2) Freitext, beidseitig geprüft: `heilmittel` ist der lange Verordnungstext

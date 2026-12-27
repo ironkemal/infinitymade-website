@@ -11,11 +11,14 @@
  *   - Maximal 3 Elemente
  *   - Jedes Element: {code: /^[A-Z0-9]{4,6}$/, einheiten: 1..60 (Ganzzahl), doppelbehandlung: bool, bezeichnung: string<=80}
  *   - Gleicher code darf nicht mehrfach vorkommen
- *   - Mehrere Heilmittel (>1) nur in Physiotherapie und Ergotherapie (physio, ergo und Varianten)
+ *   - Mehrere Heilmittel (>1) nur in Physiotherapie, Ergotherapie und Logopädie (und Varianten)
+ *   - Logopädie: Fehlt die Position (Gruppe ohne Zeit) oder die Menge einer Zeile, wird gespeichert und die Prüfung
+ *     meldet die Klärung (ai/validators/logoZeilenRegeln.js)
  *   - anzahl_einheiten = Summe aller Einheiten
  */
 
 import { normalizeBereich } from '../billing/codes/fachbereich.js';
+import { LOGO_TEXT, logoPosition, logoZeile } from '../ai/validators/logoZeilenRegeln.js';
 
 export { normalizeBereich };
 
@@ -63,16 +66,17 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
     return { ok: true, items, summeEinheiten: null, isLegacy: true };
   }
 
+  const normBereich = normalizeBereich(therapie_bereich);
+  const istLogo = normBereich === 'logo';
   if (items.length > 3) {
     return {
       ok: false,
       status: 422,
-      error: 'Maximal 3 vorrangige Heilmittel zulässig.'
+      error: istLogo ? LOGO_TEXT.zuViele : 'Maximal 3 vorrangige Heilmittel zulässig.'
     };
   }
 
-  const normBereich = normalizeBereich(therapie_bereich);
-  if (items.length > 1 && normBereich !== 'physio' && normBereich !== 'ergo') {
+  if (items.length > 1 && normBereich !== 'physio' && normBereich !== 'ergo' && !istLogo) {
     return {
       ok: false,
       status: 422,
@@ -95,7 +99,8 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
     }
 
     const code = String(it.code || '').trim().toUpperCase();
-    if (!RE_CODE.test(code)) {
+    const ohnePosition = istLogo && !code && !!logoZeile(it)?.klaerung;
+    if (!RE_CODE.test(code) && !ohnePosition) {
       return {
         ok: false,
         status: 422,
@@ -103,24 +108,27 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
       };
     }
 
-    if (seenCodes.has(code)) {
+    const gleich = (istLogo && logoPosition(code)) || code;
+    if (code && seenCodes.has(gleich)) {
       return {
         ok: false,
         status: 422,
         error: `Die Positionsnummer „${code}“ darf nicht mehrfach verordnet werden.`
       };
     }
-    seenCodes.add(code);
+    seenCodes.add(gleich);
 
+    const ohneMenge = istLogo && items.length > 1 && String(it.einheiten ?? '').trim() === '';
     const einheiten = Number(it.einheiten);
-    if (!Number.isInteger(einheiten) || einheiten < 1 || einheiten > 60) {
+    if (!ohneMenge && (!Number.isInteger(einheiten) || einheiten < 1 || einheiten > 60)) {
       return {
         ok: false,
         status: 422,
         error: `Ungültige Einheitenanzahl für Position „${code}“: ganze Zahl zwischen 1 und 60 erwartet.`
       };
     }
-    summeEinheiten += einheiten;
+    // Fehlt die Menge einer Logo-Zeile (undefined), ergäbe Number() NaN und die Verordnung verlöre ihre Gesamtzahl.
+    summeEinheiten += ohneMenge ? 0 : einheiten;
 
     if (it.doppelbehandlung !== undefined && typeof it.doppelbehandlung !== 'boolean') {
       return {
@@ -141,10 +149,11 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
     }
 
     bereinigt.push({
-      code,
-      einheiten,
+      code: code || null,
+      einheiten: ohneMenge ? null : einheiten,
       doppelbehandlung: Boolean(it.doppelbehandlung),
-      ...(it.bezeichnung ? { bezeichnung: it.bezeichnung.trim() } : {})
+      ...(it.bezeichnung ? { bezeichnung: it.bezeichnung.trim() } : {}),
+      ...(istLogo && it.minuten_angenommen === true ? { minuten_angenommen: true } : {})
     });
   }
 

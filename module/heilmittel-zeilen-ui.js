@@ -2,7 +2,7 @@
  * heilmittel-zeilen-ui.js — Dynamische Heilmittelzeilen in Muster 13 (Ops #202).
  *
  * Verwaltet bis zu drei vorrangige Heilmittelzeilen für Physiotherapie und
- * Ergotherapie (HeilM-RL § 12 Abs. 2 S. 1).
+ * Ergotherapie (HeilM-RL § 12 Abs. 2 S. 1) und Logopädie (§ 12 Abs. 8: verschiedene Zeiten, Einzel und Gruppe).
  *
  * Regeln:
  * - Zeile 1 (#rzHm, #rzAnzahl) bleibt immer bestehen.
@@ -15,9 +15,10 @@
 
 'use strict';
 
-import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261225m1';
-import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261225s46';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
+import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261226s3';
+import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261226s3';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261226s3';
+import { LOGO_TEXT, logoZeile } from './logo-zeilen-regeln.js?v=20261226s3';
 
 let _tableEl = null;
 let _addBtnEl = null;
@@ -30,10 +31,84 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function istMehrfachErlaubt() {
-  const b = normalizeBereich(_bereichFn ? _bereichFn() : '');
-  return b === 'physio' || b === 'ergo';
+/** Fachbereich der Praxis. Geht es um Logopädie, gilt das Kreuz auf der Verordnung (auch in Praxen mit mehreren Bereichen). */
+function bereichJetzt() {
+  const praxis = _bereichFn ? _bereichFn() : '';
+  const kreuz = $('rzTherapieBereich')?.value;
+  return kreuz && [kreuz, praxis].some((b) => normalizeBereich(b) === 'logo') ? kreuz : praxis;
 }
+
+const istLogo = () => normalizeBereich(bereichJetzt()) === 'logo';
+
+function istMehrfachErlaubt() {
+  return ['physio', 'ergo', 'logo'].includes(normalizeBereich(bereichJetzt()));
+}
+
+/** Zeile n: Textfeld und verstecktes Positionsfeld. */
+const zeilenFelder = (n) => ({ hm: $(n > 1 ? `rzHm${n}` : 'rzHm'), pos: $(n > 1 ? `rzHmPosition${n}` : 'rzHmPosition') });
+
+/** `minuten_angenommen` merkt sich die Zeile am Positionsfeld: Auf der Verordnung stand keine Zeit, es gelten 30 Minuten. */
+function merkeAngenommen(pos, ja) {
+  if (!pos?.dataset) return;
+  if (ja) pos.dataset.minutenAngenommen = '1';
+  else delete pos.dataset.minutenAngenommen;
+}
+const angenommen = (pos) => istLogo() && pos?.dataset?.minutenAngenommen === '1' && !!pos.value;
+
+/** Text unter ein Heilmittelfeld schreiben; ohne Text verschwindet er. */
+function setzeHinweis(feld, text) {
+  const zelle = feld?.parentElement;
+  if (!zelle?.querySelector) return;
+  let el = zelle.querySelector('.m13-hm-hinweis');
+  if (!el) {
+    if (!text) return;
+    el = document.createElement('div');
+    el.className = 'm13-hm-hinweis';
+    el.setAttribute('role', 'status');
+    zelle.appendChild(el);
+  }
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+/**
+ * Logopädie: an jeder Zeile zeigen, wenn die Behandlungszeit angenommen ist oder geklärt werden muss, und das Feld für
+ * ein ergänzendes Heilmittel weglassen (gibt es dort nicht; ein vorhandener Wert bleibt sichtbar und löschbar).
+ * Warum: Die Praxis sieht sofort, was in die Kassendatei geht. Zuerst benutzt: aktualisiereAddBtnSichtbarkeit().
+ */
+function zeigeLogoAngaben() {
+  const logo = istLogo();
+  for (let n = 1; n <= anzahlZeilen(); n++) {
+    const { hm, pos } = zeilenFelder(n);
+    const z = logo && hm?.value ? logoZeile({ code: pos?.value, bezeichnung: hm.value, minuten_angenommen: angenommen(pos) }) : null;
+    setzeHinweis(hm, !z ? '' : z.klaerung ? LOGO_TEXT[z.klaerung] : z.angenommen ? LOGO_TEXT.zeitAngenommen : '');
+    // Am Handy ist das Ende des Textes abgeschnitten; ohne Zeit in der Überschrift sähen alle Zeilen gleich aus.
+    const cap = hm?.parentElement?.querySelector?.('.m13-cap');
+    if (cap && (logo || cap.dataset.zeit)) {
+      cap.dataset.zeit = z?.minuten ? ` · ${z.gruppe ? 'Gruppe' : 'Einzel'} ${z.minuten} Min` : z?.gruppe ? ' · Gruppe' : '';
+      cap.textContent = `${n > 1 ? `${n}. ` : ''}Heilmittel${cap.dataset.zeit}`;
+    }
+  }
+  const erg = $('rzHmErgZeile');
+  if (!erg) return;
+  const belegt = ['rzHmErg', 'rzHmErgPosition', 'rzAnzahlErg'].some((id) => $(id)?.value);
+  erg.hidden = logo && !belegt; // nicht style.display: das setzt die Podologie (verordnung-podo.js) für alle Bereiche zurück
+  setzeHinweis($('rzHmErg'), logo && belegt ? LOGO_TEXT.ergaenzend : '');
+}
+
+/** Von Hand geänderter Logo-Text: Die Positionsnummer gehörte zum alten Text. */
+function beiEingabe(e) {
+  const m = /^rzHm(\d?)$/.exec(e.target?.id || '');
+  if (!m || !istLogo()) return;
+  const { hm, pos } = zeilenFelder(Number(m[1]) || 1);
+  if (hm.dataset.hmStand === undefined || hm.value === hm.dataset.hmStand) return;
+  hm.dataset.hmStand = hm.value;
+  if (pos) pos.value = '';
+  merkeAngenommen(pos, false);
+}
+
+/** Zeile fertig: weiter zum nächsten Feld. Logopädie hat kein ergänzendes Heilmittel. */
+const nachDenZeilen = () => (istLogo() ? $('rzFreq') : $('rzHmErg'))?.focus();
 
 function anzahlZeilen() {
   const extras = _extraLinesWrap ? _extraLinesWrap.querySelectorAll('.m13-hmline-extra').length : 0;
@@ -41,6 +116,7 @@ function anzahlZeilen() {
 }
 
 export function aktualisiereAddBtnSichtbarkeit() {
+  zeigeLogoAngaben();
   const btnWrap = $('rzHmAddLineWrap');
   if (!btnWrap) return;
   const erlaubt = istMehrfachErlaubt();
@@ -58,11 +134,12 @@ export function aktualisiereAddBtnSichtbarkeit() {
     if (d1Wrap) d1Wrap.style.display = 'inline-flex';
     if (d1Placeholder) d1Placeholder.style.display = 'inline-block';
     if (table) table.classList.add('is-multi');
+    if (table) table.classList[istLogo() ? 'add' : 'remove']('is-logo');
     if (rzDoppelWrap) rzDoppelWrap.style.display = 'none';
   } else {
     if (d1Wrap) d1Wrap.style.display = 'none';
     if (d1Placeholder) d1Placeholder.style.display = 'none';
-    if (table) table.classList.remove('is-multi');
+    if (table) table.classList.remove('is-multi', 'is-logo');
     if (rzDoppelWrap) rzDoppelWrap.style.display = '';
     const d1 = $('rzDoppelRow1');
     if (d1 && rzDoppelEl) rzDoppelEl.checked = !!d1.checked;
@@ -79,7 +156,7 @@ function baueZeileHtml(index) {
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
       <input class="m13-v m13-center" id="rzAnzahl${numId}" type="number" min="1" placeholder="" style="flex:1;min-width:0;max-width:54px;">
-      <label class="m13-th m13-hm-doppel" id="rzHmRow${numId}DoppelWrap" style="font-size:11px;margin:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;" title="Doppelbehandlung">
+      <label class="m13-th m13-hm-doppel" id="rzHmRow${numId}DoppelWrap" style="font-size:11px;margin:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;" title="Doppelbehandlung">
         <input type="checkbox" id="rzDoppelRow${numId}" class="m13-cbx"><span class="m13-chk"></span> <span style="font-size:11px;margin-left:2px;">Doppelb.</span>
       </label>
       <button type="button" class="m13-hm-del-btn" data-del-zeile="${numId}" aria-label="Heilmittelzeile entfernen" style="min-width:44px;min-height:44px;border:none;background:transparent;color:var(--danger,#dc2626);cursor:pointer;font-size:20px;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;">×</button>
@@ -121,11 +198,12 @@ export function fuegeHeilmittelZeileHinzu(vorbelegung = null) {
     if (posInput && vorbelegung.code) posInput.value = vorbelegung.code;
     if (anzahlInput && vorbelegung.einheiten != null) anzahlInput.value = vorbelegung.einheiten;
     if (doppelCb && vorbelegung.doppelbehandlung != null) doppelCb.checked = !!vorbelegung.doppelbehandlung;
+    merkeAngenommen(posInput, vorbelegung.minuten_angenommen === true);
   }
 
   if (_supabase && hmInput) {
     attachHeilmittelSearch(hmInput, _supabase, {
-      bereich: _bereichFn,
+      bereich: bereichJetzt,
       extraItems: heilmittelKatalogVorschlaege,
       onSelect: (it) => heilmittelAuswahlUebernehmen(it, posInput ? posInput.id : null),
     });
@@ -152,8 +230,7 @@ export function fuegeHeilmittelZeileHinzu(vorbelegung = null) {
             if (nextHm) nextHm.focus();
           }
         } else {
-          const erg = $('rzHmErg');
-          if (erg) erg.focus();
+          nachDenZeilen();
         }
       }
     });
@@ -213,6 +290,7 @@ export function leereHeilmittelZeilen() {
   if (d1) d1.checked = false;
   const d = $('rzDoppel');
   if (d) d.checked = false;
+  merkeAngenommen($('rzHmPosition'), false);
   if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
     document.querySelectorAll('[id^="rzDoppelRow"]').forEach(cb => { cb.checked = false; });
   }
@@ -240,6 +318,7 @@ export function fuelleHeilmittelZeilen(items) {
     if (anz1 && item1.einheiten != null) anz1.value = item1.einheiten;
     if (dop1) dop1.checked = !!item1.doppelbehandlung;
     if (dopAll) dopAll.checked = !!item1.doppelbehandlung;
+    merkeAngenommen(pos1, item1.minuten_angenommen === true);
   }
 
   // Zeilen 2 und 3 füllen
@@ -251,6 +330,7 @@ export function fuelleHeilmittelZeilen(items) {
         code: it.code || '',
         einheiten: it.einheiten,
         doppelbehandlung: it.doppelbehandlung,
+        minuten_angenommen: it.minuten_angenommen,
       });
     }
   }
@@ -281,6 +361,7 @@ export function liesHeilmittelZeilenAusMaske() {
       code: p1 || t1,
       einheiten: a1,
       doppelbehandlung: d1,
+      ...(angenommen(g('rzHmPosition')) ? { minuten_angenommen: true } : {}),
     });
   }
 
@@ -300,6 +381,7 @@ export function liesHeilmittelZeilenAusMaske() {
           code: p || t,
           einheiten: a,
           doppelbehandlung: d,
+          ...(angenommen(g(`rzHmPosition${num}`)) ? { minuten_angenommen: true } : {}),
         });
       }
     });
@@ -320,7 +402,8 @@ export function liesHeilmittelZeilenAusMaske() {
   }
 
   return {
-    items: null,
+    // Eine Zeile braucht `heilmittel_items` nur für die Marke der angenommenen Zeit.
+    items: zeilen[0]?.minuten_angenommen && a1 != null ? zeilen : null,
     spiegel: {
       heilmittel: t1 || null,
       heilmittel_position: p1 || null,
@@ -350,6 +433,19 @@ export function initialisiereHeilmittelZeilen({ tableEl, addBtnEl, bereichFn, on
     };
   }
 
+  if (_tableEl?.addEventListener) {
+    _tableEl.addEventListener('focusin', (e) => {
+      if (/^rzHm\d?$/.test(e.target?.id || '')) e.target.dataset.hmStand = e.target.value;
+    });
+    _tableEl.addEventListener('input', beiEingabe);
+    // Die Suche schreibt erst den Text, dann die Position: danach lesen.
+    _tableEl.addEventListener('change', () => setTimeout(zeigeLogoAngaben, 0));
+    // Anderer Therapiebereich angekreuzt: andere Zeilenregeln.
+    _tableEl.closest?.('#rzMaskeWrap')?.addEventListener('click', (e) => {
+      if (e.target?.closest?.('.m13-th, .m13-chk[data-th]')) setTimeout(aktualisiereAddBtnSichtbarkeit, 0);
+    });
+  }
+
   // Enter-Taste auf Zeile 1 verdrahten
   const hm1 = $('rzHm');
   const anz1 = $('rzAnzahl');
@@ -370,8 +466,7 @@ export function initialisiereHeilmittelZeilen({ tableEl, addBtnEl, bereichFn, on
             if (nextHm) nextHm.focus();
           }
         } else {
-          const erg = $('rzHmErg');
-          if (erg) erg.focus();
+          nachDenZeilen();
         }
       }
     });

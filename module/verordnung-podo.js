@@ -40,11 +40,13 @@ import { datumDe } from './datum.js?v=20261001a';
 import { parseIcdList, dgsAcceptingIcd } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { NAGEL_WERTE, nagelLabel } from './eingangsbefundung-regel.js?v=20261003a';
+import { logoHeilmittel } from './ergo-logo-gkv-katalog.js?v=20261226s3';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261226s3';
 import { sitzungsplan } from './sitzungsplan.js?v=20261225s46';
 import { TOPF } from './verordnung-topf.js?v=20260930c';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { POD_KATALOG, POD_HOECHSTMENGE, POD_ORIENTIEREND, dgWurzel } from './verordnung-regeln.js?v=20261225s46';
-import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261225s46';
+import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261226s3';
 
 // [Q1] Heilmittelkatalog Podologische Therapie, Höchstmenge und orientierende
 // Menge je Diagnosegruppe stehen zentral in `verordnung-regeln.js` — dort
@@ -360,10 +362,11 @@ function leitsymptomatikAnwenden() {
 // Rest schreibt weiterhin allein `leitsymptomatikAnwenden()`.
 
 /**
- * Katalogzeilen für das `rzHm`-Dropdown. Leer ausserhalb der Podologie oder
- * ohne erkannte Diagnosegruppe — ohne Katalog gibt es nichts vorzuschlagen.
+ * Katalogzeilen für das `rzHm`-Dropdown: Podologie nach Diagnosegruppe, Logopädie die Zeiten der Einzel- und
+ * Gruppentherapie. Sonst leer — ohne Katalog gibt es nichts vorzuschlagen.
  */
 export function heilmittelKatalogVorschlaege() {
+  if (normalizeBereich($('rzTherapieBereich')?.value) === 'logo') return logoHeilmittel();
   if (!istPodo()) return [];
   const katalog = POD_KATALOG[dgWurzel($('rzDg')?.value)];
   if (!katalog) return [];

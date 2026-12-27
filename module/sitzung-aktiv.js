@@ -16,10 +16,21 @@
  * @typedef {{ status?: string | null, bookings?: { status?: string | null } | null }} Sitzungszeile
  */
 /**
+ * Zählt diese Sitzung gegen die verordnete Menge? Abgesagt zählt nicht, auch nicht eine nur geplante an einem abgesagten
+ * Termin (Altbestand). Erbracht bleibt erbracht, auch wenn der Termin später abgesagt wurde: sie wird abgerechnet.
+ * Warum: Anzeige und Abgleich hatten je eine eigene Regel, die Ersatzsitzung fehlte dann. Zuerst benutzt:
+ * `aktiveSitzungszeilen()` und `gleicheSitzungenAb()`.
+ * @param {Sitzungszeile} s
+ */
+export function istAktiveSitzung(s) {
+  return s.status !== 'cancelled' && (s.bookings?.status !== 'cancelled' || ['done', 'completed'].includes(s.status || ''));
+}
+
+/**
  * @template {Sitzungszeile} T
  * @param {T[]} [sitzungen=[]]
  * @returns {T[]}
  */
 export function aktiveSitzungszeilen(sitzungen = []) {
-  return sitzungen.filter(s => s.status !== 'cancelled' && s.bookings?.status !== 'cancelled');
+  return sitzungen.filter(istAktiveSitzung);
 }

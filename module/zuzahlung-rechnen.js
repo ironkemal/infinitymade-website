@@ -37,7 +37,7 @@
  * Anmerkung zur Pauschale unten. Zwei Antworten auf dieselbe Frage wären
  * schlimmer als eine ungeklärte.
  */
-import { aufZulaessigeMenge } from './sitzung-abgleich.js?v=20261225s46';
+import { aufZulaessigeMenge } from './sitzung-abgleich.js?v=20261226s3';
 
 /** Kaufmännische Rundung auf zwei Stellen — identisch zu calculator.js `r2`. */
 const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
