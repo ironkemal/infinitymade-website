@@ -9,6 +9,8 @@ tags: [sitzung, uebersicht]
 
 **Bei „Was ist noch offen?“:** [[2026-12-14_ops-419_physio-gesamtstand-chats-tests-journal]] (Physio, Stand 14.12.2026 abends), [[2026-12-13_ops419-abschluss-und-offene-aufgaben]] (Gesamtstand vom 13.12.2026) und [[2026-11-11_offene-punkte-wiederaufnahme]] zuerst lesen, dann neuere Belege und führende Restmatrix abgleichen. Enthält Restpunkte, Zuständigkeiten, externe Mitwirkung und Rückstellungen.
 
+Aktuelle Ergänzung (27.12., §302 Eingangsdatum + vollständige Liste, `3cc948f1`): [[2026-12-27_abrechnung-eingangsdatum-und-alle-dateien]] — Fristregel mit Fundstellen, Entscheidung zu den Statusknöpfen, sechs offene Punkte und Lehren.
+
 Aktuelle Ergänzung (23.12., KI-Vorschau gepusht, offene Punkte): [[2026-12-23_ki-vorschau-push-und-offene-punkte]] — `c298a827` und `01097903` mit GO gepusht, dazu die geordnete Liste der offenen Punkte (Seitenaufbau „Geteilt“, DATEV, Testserver, Rollentest, H4).
 
 Aktuelle Ergänzung (20.–23.12., QA-Prüfbericht Fix-Pakete 1–3, 43/43 Browser-Proben & 0189-Lizenz-Gate): [[2026-12-23_qa-pakete-1-3-und-proben-abnahme]] — alle drei Fix-Pakete (`99eeb5d9`, `11d7255e`, `f4ab2b0e`, Boot-Fix `adde14cc`), neue `qa-pakete-probe.mjs`, reparierte `physio-ablauf-probe.mjs` + `raum-probe.html` (`0b642f3f`, relatives Folgedatum) und `lizenz-daten-offen.test.js` für 0189 (`19494fc6`). Lokal 100 % grün (`npm test` 7.789/0, `typecheck` 0, `43/43` Browser-Proben).
