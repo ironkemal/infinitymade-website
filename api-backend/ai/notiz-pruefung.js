@@ -49,6 +49,9 @@ const norm = (s) => s.normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replac
 
 const RE_TEIL = /\p{L}\d{2}\.\d{1,2}|\d+(?:[.,:/]\d+)*|\p{L}+|%|°/gu;
 
+/** Gesprochener Auftakt („Ja also …“). Nur vor „also“: ein „ja“ im Text kann eine Antwort sein. */
+const RE_AUFTAKT = /^\s*(?:na\s+)?ja[\s,]+(?=also(?!\p{L}))/iu;
+
 /** @param {string} text */
 const teile = (text) => (norm(text).match(RE_TEIL) || []);
 const istZahl = (/** @type {string} */ t) => /\d/.test(t);
@@ -101,6 +104,7 @@ function aehnlich(a, b) {
 
 /**
  * Hat jedes Inhaltswort aus `von` ein Gegenstück in `nach` (auch zusammen- oder getrennt geschrieben)?
+ * Kurze Wörter (bis 3 Zeichen) nur bei genauer Zusammenschreibung: sonst verschwände „ja“ in „Schmerzen ja“.
  * @param {string[]} von @param {string[]} nach @param {(w: string) => boolean} egal
  */
 function alleGedeckt(von, nach, egal) {
@@ -110,7 +114,7 @@ function alleGedeckt(von, nach, egal) {
   return von.every((w, i) => egal(w) || vorrat.has(w)
     || nach.some((n) => aehnlich(w, n))
     || paare.some((p) => aehnlich(w, p))
-    || vonPaare[i].some((p) => p && nach.some((n) => n.length >= 6 && aehnlich(p, n))));
+    || vonPaare[i].some((p) => p && nach.some((n) => n.length >= 6 && (w.length <= 3 ? p === n : aehnlich(p, n)))));
 }
 
 /**
@@ -122,7 +126,8 @@ export function inhaltUnveraendert(original, vorschlag) {
   if (typeof original !== 'string' || typeof vorschlag !== 'string' || !vorschlag.trim()) return false;
   if (JSON.stringify(kritischeAngaben(original)) !== JSON.stringify(kritischeAngaben(vorschlag))) return false;
   const inhalt = (/** @type {string} */ s) => teile(s).filter((w) => !istZahl(w) && !EINHEITEN.has(w));
-  const a = inhalt(original), b = inhalt(vorschlag);
+  const a = inhalt(original.replace(RE_AUFTAKT, '')), b = inhalt(vorschlag);
+  if (RE_AUFTAKT.test(original) && b[0] === 'ja') b.shift();
   return alleGedeckt(b, a, (w) => FUNKTIONSWOERTER.has(w))
     && alleGedeckt(a, b, (w) => FUNKTIONSWOERTER.has(w) || FUELLWOERTER.has(w));
 }

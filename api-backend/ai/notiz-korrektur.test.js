@@ -151,3 +151,12 @@ test('Platzhalter: Anzahl und Reihenfolge müssen gleich bleiben', () => {
   assert.ok(platzhalterUnveraendert(`${a} x ${b}`, `${a}, x: ${b}`));
   for (const s of [`${b} x ${a}`, `${a} x`, `${a} x ${b} ${b}`]) assert.ok(!platzhalterUnveraendert(`${a} x ${b}`, s));
 });
+
+test('Prüfung: gesprochener Auftakt „Ja also“ darf entfallen, ein „ja“ als Antwort nicht', () => {
+  const o = 'Ja also Knie rechts geschwollen, Beugung bis 90 Grad.';
+  for (const v of ['Knie rechts geschwollen, Beugung bis 90 Grad.', 'Ja, Knie rechts geschwollen, Beugung bis 90 Grad.', o]) assert.equal(inhaltUnveraendert(o, v), true, v);
+  assert.equal(inhaltUnveraendert(o, 'Knie links geschwollen, Beugung bis 90 Grad.'), false);
+  assert.equal(inhaltUnveraendert('Schmerzen ja, Schwellung rechts.', 'Schmerzen, Schwellung rechts.'), false);
+  assert.equal(inhaltUnveraendert('Ja, Schmerzen rechts.', 'Schmerzen rechts.'), false);
+  assert.equal(inhaltUnveraendert('Schmerzen rechts.', 'Ja, Schmerzen rechts.'), false);
+});
