@@ -916,11 +916,19 @@ export function unmaskValues(val, unmaskFn) {
   return val;
 }
 
+/** Regel -> Kurzname fürs Protokoll. Unbekanntes heißt KONTAKT. @type {Record<string, string>} */
+const SCAN_ART = Object.freeze({
+  EMAIL: 'EMAIL', EMAIL_REST: 'EMAIL',
+  PHONE: 'NUMMER', NUMBER: 'NUMMER', ZIFFERNFOLGE: 'NUMMER',
+  ADDRESS: 'ADRESSE', LOCATION: 'ADRESSE', PLZ_REST: 'ADRESSE',
+  ANREDE_REST: 'ANREDE'
+});
+
 /**
  * @param {string} text
  * @param {Map<string, string> | Record<string, string>} [knownMap=new Map()]
  * @param {{ dictionary?: string[], nameIndex?: NameIndex | null }} [opts={}]
- * @returns {{ safe: boolean, violations: string[], arten: string[] }} arten: welche Regel anschlug (KONTAKT, NAME, ANREDE, AEHNLICH), nie der Text
+ * @returns {{ safe: boolean, violations: string[], arten: string[] }} arten: welche Regel anschlug (EMAIL, NUMMER, ADRESSE, KONTAKT, NAME, ANREDE, AEHNLICH), nie der Text
  */
 export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nameIndex = null } = {}) {
   /** @type {string[]} */
@@ -939,8 +947,8 @@ export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nam
   const stellen = findPiiSpans(clean, [], dictionary, true, null, false, false, nameIndex);
   const reste = scanneReste(clean, dictionary);
   if (stellen.length > 0 || reste.length > 0) violations.push('RAW_PII');
-  for (const s of stellen) arten.push(s.type !== 'NAME' ? 'KONTAKT' : s.isContextual ? 'ANREDE' : 'NAME');
-  for (const b of reste) arten.push(b.art === 'ANREDE_REST' ? 'ANREDE' : b.art !== 'FUZZY_NAME_REST' ? 'KONTAKT' : b.genau ? 'NAME' : 'AEHNLICH');
+  for (const s of stellen) arten.push(s.type !== 'NAME' ? SCAN_ART[s.type] || 'KONTAKT' : s.isContextual ? 'ANREDE' : 'NAME');
+  for (const b of reste) arten.push(b.art === 'FUZZY_NAME_REST' ? (b.genau ? 'NAME' : 'AEHNLICH') : SCAN_ART[b.art] || 'KONTAKT');
 
   // O(1)-Lookup für einfache Wörterbuchwerte (skaliert auf 20.000+ Namen) + Regex-Fallback für Sonderzeichenwerte (E-Mail, Telefon etc.)
   /** @type {Set<string>} */

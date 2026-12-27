@@ -107,6 +107,18 @@ export const KNOWN_AI_CODES = Object.freeze({
     status: 502,
     message: 'KI-Antwort ungültig oder unsicher'
   },
+  KI_ANTWORT_KLARTEXT_EMAIL: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_NUMMER: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_ADRESSE: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
   KI_ANTWORT_KLARTEXT_KONTAKT: {
     status: 502,
     message: 'KI-Antwort ungültig oder unsicher'

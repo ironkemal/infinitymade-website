@@ -280,7 +280,7 @@ function aufrufDaten(res) {
  */
 function grundDerAblehnung(antwort, { violations, arten }) {
   if (!violations.some(v => v === 'Unbekannter Platzhalter' || v === 'MALFORMED_PLACEHOLDER')) {
-    const art = ['KONTAKT', 'NAME', 'ANREDE', 'AEHNLICH'].find(x => arten.includes(x));
+    const art = ['EMAIL', 'NUMMER', 'ADRESSE', 'KONTAKT', 'NAME', 'ANREDE', 'AEHNLICH'].find(x => arten.includes(x));
     return art ? `KI_ANTWORT_KLARTEXT_${art}` : 'KI_ANTWORT_KLARTEXT';
   }
   // Unsere Platzhalter enden auf "_<Nummer>⟧". Etwas wie ⟦Telefonnummer⟧ hat das Modell selbst erfunden.

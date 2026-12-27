@@ -864,7 +864,10 @@ test('verworfene Antwort nennt den Grund als festen Code, nie den Text', async (
     [JSON.stringify({ ok: `Frau ${tok}` }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
     [JSON.stringify({ ok: 'Frau ⟦NAME_1⟧' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
     [JSON.stringify({ ok: '⟦NAME_ohne Ende' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
-    [JSON.stringify({ ok: 'private@example.test' }), 'KI_ANTWORT_KLARTEXT_KONTAKT'],
+    [JSON.stringify({ ok: 'private@example.test' }), 'KI_ANTWORT_KLARTEXT_EMAIL'],
+    [JSON.stringify({ ok: 'Tel. 0221 1234567' }), 'KI_ANTWORT_KLARTEXT_NUMMER'],
+    [JSON.stringify({ ok: '53721 Siegburg' }), 'KI_ANTWORT_KLARTEXT_ADRESSE'],
+    [JSON.stringify({ ok: 'KVNR A123456789' }), 'KI_ANTWORT_KLARTEXT_KONTAKT'],
     [JSON.stringify({ ok: 'Sehr geehrte Frau Unbekannt' }), 'KI_ANTWORT_KLARTEXT_ANREDE']
   ]) {
     const params = syntheticAppointment(); params.validateOutput = () => true;

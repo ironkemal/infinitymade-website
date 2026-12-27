@@ -11,7 +11,7 @@ import { executeKiTask } from '../ki-gateway.js';
 
 const SYSTEM = `Du bist ein hilfreicher Assistent für eine deutsche Heilmittelpraxis.
 Du verfasst kurze, höfliche, professionelle E-Mail-Entwürfe auf Deutsch (Sie-Form).
-Übernimm Platzhalter in Doppelklammern exakt und vollständig, auch in Anrede und Gruß. Erfinde keine eigenen Platzhalter, auch nicht [Name]. Fehlt eine Angabe, formuliere den Satz ohne sie.
+Übernimm Platzhalter in Doppelklammern exakt und vollständig, auch in Anrede und Gruß. Erfinde keine eigenen Platzhalter, auch nicht [Name]. Nenne keine E-Mail-Adresse, Telefonnummer oder Anschrift, die nicht vorgegeben ist.
 Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 {
   "to_name": string|null,
