@@ -140,14 +140,22 @@ export function leseTerminFelder(content) {
 
 const EIN_TOKEN_RE = /^⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧$/;
 
+/**
+ * Fester Text, in dem einzelne Wörter maskiert sein dürfen: Heißt ein Patient „Max“, wird aus „(max. 30)“ ein
+ * Platzhalter. Verdeckt nie Klartext, denn passen darf nur das Wort selbst oder ein Platzhalter.
+ * @param {string} text @param {string} vor @param {string} [nach]
+ */
+const festMuster = (text, vor, nach = '') => new RegExp(vor + text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+  .replace(/\p{L}+/gu, (w) => `(?:${w}|${EIN_TOKEN_RE.source.slice(1, -1)})`) + nach, 'gu');
+
 // Feste Texte aus api-backend/ai/tasks/b2c-draft.js und b2b-draft.js. Weicht etwas ab, zeigt der Dialog den
 // Rohtext. Den Abgleich mit dem Server prüft api-backend/ai/ki-vorschau-lesbar.test.js.
-const ENTWURF_ANFANG = 'Auftrag des Nutzers:\n"""';
+const ENTWURF_ANFANG = festMuster('Auftrag des Nutzers:\n"""', '^');
 const ENTWURF_ARTEN = [
-  { ende: 'Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.',
-    ohne: 'Keine Kundenliste mitgegeben.', liste: 'Verfügbare Kunden (max. 30):\n' },
-  { ende: 'Wähle ggf. den passenden Geschäftspartner aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine geschäftliche Vorlage.',
-    ohne: 'Keine Kontaktliste mitgegeben.', liste: 'Verfügbare Geschäftspartner/Kontakte (max. 30):\n' }
+  { ende: festMuster('Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.', '\\n\\n', '$'),
+    ohne: festMuster('Keine Kundenliste mitgegeben.', '\\n', '$'), liste: festMuster('Verfügbare Kunden (max. 30):\n', '\\n') },
+  { ende: festMuster('Wähle ggf. den passenden Geschäftspartner aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine geschäftliche Vorlage.', '\\n\\n', '$'),
+    ohne: festMuster('Keine Kontaktliste mitgegeben.', '\\n', '$'), liste: festMuster('Verfügbare Geschäftspartner/Kontakte (max. 30):\n', '\\n') }
 ];
 const ENTWURF_TERMINE = 'Geprüfte freie Termine:\n';
 /** Feste Formatzeile aus module/anfrage-nachricht.js; nie Nutzerdaten, bleibt unter „Technische Details“ sichtbar. */
@@ -164,23 +172,26 @@ const KONTAKT_RE = /^- id=(\S*) name="(.*)" email="(.*?)"(?: firma="(.*)")? noti
  */
 export function leseEntwurfFelder(content) {
   const roh = String(content ?? '').trim();
-  const art = ENTWURF_ARTEN.find((a) => roh.endsWith(`\n\n${a.ende}`));
+  const treffer = (/** @type {RegExp} */ muster, /** @type {string} */ text) => [...text.matchAll(muster)].pop();
+  const anfang = treffer(ENTWURF_ANFANG, roh)?.[0].length;
+  const art = ENTWURF_ARTEN.find((a) => treffer(a.ende, roh));
   const auftragEnde = roh.lastIndexOf('"""\n\n');
-  if (!art || !roh.startsWith(ENTWURF_ANFANG) || auftragEnde < ENTWURF_ANFANG.length) return null;
-  const auftrag = roh.slice(ENTWURF_ANFANG.length, auftragEnde).split('\n').filter((z) => z !== ENTWURF_FORMATZEILE).join('\n').trim();
-  let rest = roh.slice(auftragEnde + 4, -(art.ende.length + 2));
+  if (!art || !anfang || auftragEnde < anfang) return null;
+  const auftrag = roh.slice(anfang, auftragEnde).split('\n').filter((z) => z !== ENTWURF_FORMATZEILE).join('\n').trim();
+  let rest = roh.slice(auftragEnde + 4, treffer(art.ende, roh)?.index);
 
   /** @type {Array<Array<[string, string]>>} */
   const kontakte = [];
-  const listeAb = rest.lastIndexOf(`\n${art.liste}`);
-  if (rest.endsWith(`\n${art.ohne}`)) rest = rest.slice(0, -art.ohne.length);
-  else if (listeAb >= 0) {
-    for (const zeile of rest.slice(listeAb + 1 + art.liste.length).split('\n')) {
+  const ohne = treffer(art.ohne, rest);
+  const liste = treffer(art.liste, rest);
+  if (ohne) rest = rest.slice(0, ohne.index + 1);
+  else if (liste) {
+    for (const zeile of rest.slice(liste.index + liste[0].length).split('\n')) {
       const m = KONTAKT_RE.exec(zeile);
       if (!m) return null;
       kontakte.push([['Name', m[2]], ['E-Mail', m[3]], ['Firma', m[4] || ''], ['Notiz', m[5]], ['Kennung', m[1]]]);
     }
-    rest = rest.slice(0, listeAb);
+    rest = rest.slice(0, liste.index);
   } else return null;
 
   /** @type {string[]} */

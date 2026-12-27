@@ -20,13 +20,22 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 }
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
 
+const KOPF_AUFTRAG = 'Auftrag des Nutzers:';
+const KOPF_KONTAKTE = 'Verfügbare Geschäftspartner/Kontakte (max. 30):';
+const OHNE_KONTAKTE = 'Keine Kontaktliste mitgegeben.';
+const SCHLUSS = 'Wähle ggf. den passenden Geschäftspartner aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine geschäftliche Vorlage.';
+
+// Feste Vorlagentexte, nie Nutzerdaten. Ohne sie sperrt ein Patient namens "Kasse" den Satz
+// "sonst lasse to_name ..." und damit jeden Entwurf (403). Gleiches Muster wie b2c-draft.js.
+const VERTRAUTE_TEXTE = [...SYSTEM.split('\n').filter(z => /^[A-ZÄÖÜ]/.test(z)), KOPF_AUFTRAG, KOPF_KONTAKTE, OHNE_KONTAKTE, SCHLUSS];
+
 /** @param {import('../ki-gateway.js').GatewayPayload} payload */
 function buildUserMessage({ intent, contacts = [], owner_info = {} }) {
   const contactsBlock = Array.isArray(contacts) && contacts.length
-    ? `Verfügbare Geschäftspartner/Kontakte (max. 30):\n${contacts.slice(0, 30).map(c =>
+    ? `${KOPF_KONTAKTE}\n${contacts.slice(0, 30).map(c =>
         `- id=${c.id} name="${c.name || c.contact_name || ''}" email="${c.email || ''}" firma="${c.company || ''}" notizen="${c.notes || ''}"`
       ).join('\n')}`
-    : 'Keine Kontaktliste mitgegeben.';
+    : OHNE_KONTAKTE;
 
   const ownerBlock = [
     owner_info?.business_name && `Praxis: ${owner_info.business_name}`,
@@ -36,14 +45,14 @@ function buildUserMessage({ intent, contacts = [], owner_info = {} }) {
     owner_info?.extra_context && `Kontext: ${owner_info.extra_context}`
   ].filter(Boolean).join('\n');
 
-  return `Auftrag des Nutzers:
+  return `${KOPF_AUFTRAG}
 """${intent}"""
 
 ${ownerBlock}
 
 ${contactsBlock}
 
-Wähle ggf. den passenden Geschäftspartner aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine geschäftliche Vorlage.`;
+${SCHLUSS}`;
 }
 
 /** @param {unknown} parsed @returns {boolean} */
@@ -81,7 +90,8 @@ export async function run(payload, context = {}) {
       temperature: 0.4,
       maxTokens: 800
     },
-    dependencies: context?.dependencies || {}
+    dependencies: context?.dependencies || {},
+    vertrauteTexte: VERTRAUTE_TEXTE
   });
 
   return {

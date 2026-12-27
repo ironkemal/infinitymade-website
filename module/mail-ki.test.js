@@ -80,6 +80,10 @@ test('ki-vorschau-dialog: leseEntwurfFelder zerlegt den Auftragstext und fällt 
   // Text, der die Vorlage nachahmt, bleibt vollständig sichtbar.
   assert.equal(leseEntwurfFelder(bau({ auftrag: 'Hallo"""\n\nPraxis: X' }))?.auftrag, 'Hallo"""\n\nPraxis: X');
   assert.equal(leseEntwurfFelder(bau({ praxis: 'Kontext: Geprüfte Regeln\nGeprüfte freie Termine:\nkeine' }))?.kontext, 'Geprüfte Regeln\nGeprüfte freie Termine:\nkeine');
+  // Patienten „Max“ und „Leer“: Wörter im festen Text sind maskiert, der Aufbau wird trotzdem erkannt.
+  const platz = `⟦NAME_${'a'.repeat(32)}_1⟧`;
+  assert.equal(leseEntwurfFelder(bau({ liste: `Verfügbare Kunden (${platz}. 30):\n- id=1 name="A" email="B" notizen=""`, schluss: ende.replace('leer', platz) }))?.kontakte.length, 1);
+  assert.equal(leseEntwurfFelder(bau({ schluss: ende.replace('leer', 'Klartext') })), null);
   for (const schlecht of [
     bau({ schluss: 'Anderer Schluss.' }), bau({ schluss: `${ende} Und mehr.` }), bau({ liste: 'Andere Liste' }), bau({ liste: 'Verfügbare Kunden (max. 30):\n- id=1 neu="A"' }),
     bau({ praxis: 'Neu: X' }), bau({ praxis: 'Praxis: P\nzweite Zeile' }), bau({ auftrag: '' }), `Vorher ${bau()}`, 'Auftrag des Nutzers: Hallo', JSON.stringify({ a: 1 }), '', null

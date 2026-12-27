@@ -7,7 +7,7 @@
  * `patient-documents` und die Tabelle `patient_dokumente` (§ 630f BGB).
  */
 
-import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261227cv1';
+import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261227cv2';
 
 'use strict';
 

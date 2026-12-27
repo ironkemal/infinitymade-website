@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-27",
  "dateien": 1022,
- "funktionen": 8669,
+ "funktionen": 8671,
  "module": [
   "abrechnung",
   "anamnese",
@@ -17004,8 +17004,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2b-draft.js",
-   "start": 24,
-   "end": 47,
+   "start": 33,
+   "end": 56,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -17069,8 +17069,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2b-draft.js",
-   "start": 50,
-   "end": 63,
+   "start": 59,
+   "end": 72,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -17094,9 +17094,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2b-draft.js",
-   "start": 69,
-   "end": 91,
-   "lines": 23,
+   "start": 78,
+   "end": 101,
+   "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -17173,8 +17173,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 31,
-   "end": 34,
+   "start": 36,
+   "end": 39,
    "lines": 4,
    "spiegelHinweis": null,
    "tables": [],
@@ -17238,9 +17238,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 42,
-   "end": 46,
-   "lines": 5,
+   "start": 49,
+   "end": 54,
+   "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -17303,8 +17303,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 49,
-   "end": 79,
+   "start": 57,
+   "end": 87,
    "lines": 31,
    "spiegelHinweis": null,
    "tables": [],
@@ -17368,8 +17368,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 82,
-   "end": 95,
+   "start": 90,
+   "end": 103,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -17393,8 +17393,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/b2c-draft.js",
-   "start": 101,
-   "end": 124,
+   "start": 109,
+   "end": 132,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -74757,7 +74757,8 @@
    "calledBy": [
     "(datei) tools/tabellenkarte.mjs",
     "berechneHandlungsbedarf",
-    "fakeDb"
+    "fakeDb",
+    "leseEntwurfFelder"
    ],
    "modules": [
     "abrechnung",
@@ -255294,13 +255295,38 @@
    ]
   },
   {
+   "name": "festMuster",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/ki-vorschau-dialog.js",
+   "start": 148,
+   "end": 156,
+   "lines": 9,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) module/ki-vorschau-dialog.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "leseEntwurfFelder",
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 165,
-   "end": 209,
-   "lines": 45,
+   "start": 173,
+   "end": 220,
+   "lines": 48,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -255312,7 +255338,8 @@
    "domRender": false,
    "calls": [
     "find",
-    "push"
+    "push",
+    "treffer"
    ],
    "calledBy": [
     "briefHtml",
@@ -255364,12 +255391,82 @@
    ]
   },
   {
+   "name": "treffer",
+   "kind": "arrow",
+   "lang": "js",
+   "file": "module/ki-vorschau-dialog.js",
+   "start": 175,
+   "end": 183,
+   "lines": 9,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "find"
+   ],
+   "calledBy": [
+    "(datei) tools/tabellenkarte.mjs",
+    "berechneHandlungsbedarf",
+    "fakeDb",
+    "leseEntwurfFelder"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "entwurfHtml",
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 212,
-   "end": 227,
+   "start": 223,
+   "end": 238,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -255438,8 +255535,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 213,
-   "end": 226,
+   "start": 224,
+   "end": 237,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -255512,8 +255609,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 215,
-   "end": 226,
+   "start": 226,
+   "end": 237,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -255539,8 +255636,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 230,
-   "end": 250,
+   "start": 241,
+   "end": 261,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [],
@@ -255613,8 +255710,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 232,
-   "end": 239,
+   "start": 243,
+   "end": 250,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -255711,8 +255808,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 241,
-   "end": 249,
+   "start": 252,
+   "end": 260,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -255793,8 +255890,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 243,
-   "end": 249,
+   "start": 254,
+   "end": 260,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -255866,8 +255963,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 258,
-   "end": 271,
+   "start": 269,
+   "end": 282,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -255934,8 +256031,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 274,
-   "end": 303,
+   "start": 285,
+   "end": 314,
    "lines": 30,
    "spiegelHinweis": null,
    "tables": [],
@@ -256007,8 +256104,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 285,
-   "end": 291,
+   "start": 296,
+   "end": 302,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -256032,8 +256129,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 306,
-   "end": 313,
+   "start": 317,
+   "end": 324,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -256102,8 +256199,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 316,
-   "end": 334,
+   "start": 327,
+   "end": 345,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
@@ -256175,8 +256272,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 342,
-   "end": 360,
+   "start": 353,
+   "end": 371,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [],
@@ -256241,8 +256338,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 382,
-   "end": 595,
+   "start": 393,
+   "end": 606,
    "lines": 214,
    "spiegelHinweis": null,
    "tables": [],
@@ -256340,8 +256437,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 423,
-   "end": 432,
+   "start": 434,
+   "end": 443,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -256407,8 +256504,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 496,
-   "end": 500,
+   "start": 507,
+   "end": 511,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -256474,8 +256571,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 502,
-   "end": 525,
+   "start": 513,
+   "end": 536,
    "lines": 24,
    "spiegelHinweis": null,
    "tables": [],
@@ -256543,8 +256640,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 527,
-   "end": 529,
+   "start": 538,
+   "end": 540,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -256568,8 +256665,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 531,
-   "end": 542,
+   "start": 542,
+   "end": 553,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -256640,8 +256737,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 544,
-   "end": 550,
+   "start": 555,
+   "end": 561,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -256665,8 +256762,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 552,
-   "end": 562,
+   "start": 563,
+   "end": 573,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -256736,8 +256833,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/ki-vorschau-dialog.js",
-   "start": 603,
-   "end": 610,
+   "start": 614,
+   "end": 621,
    "lines": 8,
    "spiegelHinweis": null,
    "tables": [],
@@ -381088,7 +381185,8 @@
    "calledBy": [
     "(datei) tools/tabellenkarte.mjs",
     "berechneHandlungsbedarf",
-    "fakeDb"
+    "fakeDb",
+    "leseEntwurfFelder"
    ],
    "modules": [
     "abrechnung",
@@ -559089,6 +559187,7 @@
     "tick",
     "titel",
     "titelVon",
+    "treffer",
     "trigger",
     "uebernehme",
     "uhr",
@@ -573668,7 +573767,8 @@
    "calledBy": [
     "(datei) tools/tabellenkarte.mjs",
     "berechneHandlungsbedarf",
-    "fakeDb"
+    "fakeDb",
+    "leseEntwurfFelder"
    ],
    "modules": [
     "abrechnung",
@@ -587356,7 +587456,7 @@
     "module/fahrtenbuch-ansicht.js:209",
     "module/fahrtenbuch-regeln.js:307",
     "module/hausbesuch-route.js:33",
-    "module/ki-vorschau-dialog.js:232",
+    "module/ki-vorschau-dialog.js:243",
     "module/mail-entwurf.js:132",
     "module/mailversand.js:342",
     "module/plan-anfrage.js:164",
@@ -587821,8 +587921,8 @@
    "name": "run",
    "orte": [
     "api-backend/ai/tasks/appointment-confirm-draft.js:17",
-    "api-backend/ai/tasks/b2b-draft.js:69",
-    "api-backend/ai/tasks/b2c-draft.js:101",
+    "api-backend/ai/tasks/b2b-draft.js:78",
+    "api-backend/ai/tasks/b2c-draft.js:109",
     "api-backend/ai/tasks/mail-assist.js:199",
     "api-backend/ai/tasks/notiz-korrektur.js:24",
     "api-backend/ai/tasks/rezept-normalize.js:136",
@@ -588263,8 +588363,8 @@
    "orte": [
     "module/formular-editor.js:574",
     "module/formular-unterschreiben.js:405",
-    "module/ki-vorschau-dialog.js:285",
-    "module/ki-vorschau-dialog.js:544",
+    "module/ki-vorschau-dialog.js:296",
+    "module/ki-vorschau-dialog.js:555",
     "module/rechnung-zahlungseingang.js:687",
     "module/tageszentrale-ansicht.js:691",
     "module/zurueck-navigation.js:423"
@@ -589339,8 +589439,8 @@
   {
    "name": "teil",
    "orte": [
-    "module/ki-vorschau-dialog.js:213",
-    "module/ki-vorschau-dialog.js:243",
+    "module/ki-vorschau-dialog.js:224",
+    "module/ki-vorschau-dialog.js:254",
     "module/offene-posten.js:58",
     "module/startseite-geld.js:44"
    ],
@@ -589353,6 +589453,16 @@
     "module/team-mobil.js:160",
     "tools/browser-probe/seiten-mobil-probe.mjs:8",
     "tools/browser-probe/team-mobil-probe.mjs:8"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "treffer",
+   "orte": [
+    "api-backend/lib/terminerinnerung-testdaten.js:52",
+    "module/ki-vorschau-dialog.js:175",
+    "module/startseite-handlungsbedarf.js:77",
+    "tools/tabellenkarte.mjs:130"
    ],
    "aynalar": []
   },
@@ -589489,8 +589599,8 @@
   {
    "name": "buildUserMessage",
    "orte": [
-    "api-backend/ai/tasks/b2b-draft.js:24",
-    "api-backend/ai/tasks/b2c-draft.js:49",
+    "api-backend/ai/tasks/b2b-draft.js:33",
+    "api-backend/ai/tasks/b2c-draft.js:57",
     "api-backend/ai/tasks/mail-assist.js:183"
    ],
    "aynalar": []
@@ -590135,15 +590245,6 @@
    "aynalar": []
   },
   {
-   "name": "treffer",
-   "orte": [
-    "api-backend/lib/terminerinnerung-testdaten.js:52",
-    "module/startseite-handlungsbedarf.js:77",
-    "tools/tabellenkarte.mjs:130"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "trifft",
    "orte": [
     "api-backend/booking/termin-pruefung.js:24",
@@ -590200,7 +590301,7 @@
   {
    "name": "z",
    "orte": [
-    "module/ki-vorschau-dialog.js:241",
+    "module/ki-vorschau-dialog.js:252",
     "module/startseite-ansicht.js:94",
     "tools/browser-probe/anamnese-ablauf-probe.mjs:1487"
    ],
@@ -590285,7 +590386,7 @@
    "name": "addTerm",
    "orte": [
     "api-backend/ai/ki-woerterbuch.js:67",
-    "module/ki-vorschau-dialog.js:552"
+    "module/ki-vorschau-dialog.js:563"
    ],
    "aynalar": []
   },
@@ -592424,7 +592525,7 @@
    "name": "setzeStatus",
    "orte": [
     "module/abrechnungsstatus.js:465",
-    "module/ki-vorschau-dialog.js:306"
+    "module/ki-vorschau-dialog.js:317"
    ],
    "aynalar": []
   },
@@ -592623,7 +592724,7 @@
   {
    "name": "systemFuer",
    "orte": [
-    "api-backend/ai/tasks/b2c-draft.js:31",
+    "api-backend/ai/tasks/b2c-draft.js:36",
     "api-backend/ai/tasks/mail-assist.js:69"
    ],
    "aynalar": []
@@ -592815,8 +592916,8 @@
   {
    "name": "validateDraftOutput",
    "orte": [
-    "api-backend/ai/tasks/b2b-draft.js:50",
-    "api-backend/ai/tasks/b2c-draft.js:82"
+    "api-backend/ai/tasks/b2b-draft.js:59",
+    "api-backend/ai/tasks/b2c-draft.js:90"
    ],
    "aynalar": []
   },
@@ -592879,7 +592980,7 @@
   {
    "name": "vertrauteTexte",
    "orte": [
-    "api-backend/ai/tasks/b2c-draft.js:42",
+    "api-backend/ai/tasks/b2c-draft.js:49",
     "api-backend/ai/tasks/mail-assist.js:81"
    ],
    "aynalar": []

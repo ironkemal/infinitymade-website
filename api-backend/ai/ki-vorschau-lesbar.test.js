@@ -16,8 +16,8 @@ import { leseEntwurfFelder } from '../../module/ki-vorschau-dialog.js';
 
 const TENANT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-/** Text, den der Dialog wirklich bekommt (Schritt 1, 409 KI_VORSCHAU_ERFORDERLICH). @param {typeof b2cDraft} task @param {Record<string, any>} payload */
-async function maskierterText(task, payload) {
+/** Text, den der Dialog wirklich bekommt (Schritt 1, 409 KI_VORSCHAU_ERFORDERLICH). @param {typeof b2cDraft} task @param {Record<string, any>} payload @param {string[]} [dictionary] Patientennamen der Praxis */
+async function maskierterText(task, payload, dictionary = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-lesbar-'));
   /** @type {any} */
   const context = { auth: { userId: TENANT, tenantId: TENANT, role: 'owner' }, dependencies: {
@@ -25,7 +25,7 @@ async function maskierterText(task, payload) {
       { AI_MODE: 'jeton', AI_PROVIDER: '', AI_ACTIVATION_READY: '1', AI_MAIL_READY: '1', AI_ALLOW_FREETEXT: '1' },
       { allowedHosts: ['test-swedencentral.cognitiveservices.azure.com'] }
     ),
-    jetonClient: {}, dictionary: [], ownerDecisionStore: createFakeOwnerDecisionStore({ defaultEnabled: true }),
+    jetonClient: {}, dictionary, ownerDecisionStore: createFakeOwnerDecisionStore({ defaultEnabled: true }),
     vorschauService: createVorschauService({ secret: Buffer.alloc(32, 0x42), directory: dir }),
     confirmationService: { createChallenge: () => ({ challengeId: 'x', expiresAt: 1, candidates: [] }), consumeChallenge: () => { throw new Error('unerwartet'); } },
     transport: async () => { throw new Error('In der Vorschau darf nichts gesendet werden'); }
@@ -100,5 +100,39 @@ test('Antwort auf Terminanfrage: geprüfte Termine und Behandler, auch ohne frei
     assert.deepEqual(f?.termine, slots.map((s) => s.label));
     assert.ok(f?.praxis.some(([name]) => name === 'Behandler'));
     nichtsVerborgen(text, f);
+  }
+});
+
+// 27.12.2026 live: Drei Patienten hießen "... Kasse", der feste Satz "sonst lasse to_name ..." galt als Vertipper, jeder Entwurf war gesperrt.
+test('Patientennamen, die dem festen Vorlagentext ähneln, sperren den Entwurf nicht', async () => {
+  const slots = Array.from({ length: 9 }, (_, i) => ({ label: `Dienstag, 12.01., ${String(i + 9).padStart(2, '0')}:30 Uhr` }));
+  for (const name of ['Gerda Kasse', 'Erika Wahle', 'Erika Liste', 'Erika Kunden', 'Erika Falls', 'Erika Daten', 'Erika Deutsch', 'Erika Vorlage', 'Max Beispiel', 'Erika Leer']) {
+    for (const contacts of [[], kontakte(3)]) {
+      for (const [task, mehr] of /** @type {[typeof b2cDraft, Record<string, any>][]} */ ([[b2cDraft, {}], [b2bDraft, {}], [b2cDraft, { slots }], [b2cDraft, { slots: [] }]])) {
+        const text = await maskierterText(task, { intent: 'Guten Tag', contacts, owner_info: PRAXIS, ...mehr }, [name]);
+        assert.ok(text.includes('Guten Tag'), name);
+        assert.equal(leseEntwurfFelder(text)?.kontakte.length, contacts.length, `Vorschau fällt auf Rohtext zurück: ${name}`);
+      }
+    }
+  }
+});
+
+test('Vertippte und echte Patientennamen im Auftrag bleiben trotzdem maskiert', async () => {
+  for (const task of [b2cDraft, b2bDraft]) {
+    for (const [intent, geheim] of [['Schreib Gerda Kasse', 'Kasse'], ['Schreib Frau Kase bitte', 'Kase'], ['Schreib bitte lasse', 'lasse'], ['Auftrag des Nutzers: Krausse', 'Krausse'], ['Schreib Erika Musterfrau', 'Musterfrau']]) {
+      const text = await maskierterText(task, { intent, contacts: [], owner_info: PRAXIS }, ['Gerda Kasse', 'Erika Musterfrau', 'Tom Krause']);
+      const auftrag = text.split('"""')[1];
+      assert.ok(!auftrag.includes(geheim), `Klartext im Auftrag: ${auftrag}`);
+      assert.match(auftrag, /⟦\w+⟧/);
+    }
+  }
+});
+
+// Auflage guvenlik 27.12.2026: "aus der Liste" im festen Schlusssatz zählte als Ort und sperrte jedes hohe Alter.
+test('Hohes Alter allein sperrt nicht, zusammen mit einem Ort weiterhin', async () => {
+  for (const task of [b2cDraft, b2bDraft]) {
+    const ohneOrt = await maskierterText(task, { intent: 'Schreib der 95-jährigen Patientin wegen des Termins', contacts: [] });
+    assert.ok(leseEntwurfFelder(ohneOrt));
+    await assert.rejects(() => maskierterText(task, { intent: 'Schreib der 95-jährigen Patientin aus Siegburg wegen des Termins', contacts: [] }), /gesperrt|blockiert/);
   }
 });
