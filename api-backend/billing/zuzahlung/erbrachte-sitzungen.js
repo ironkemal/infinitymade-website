@@ -64,7 +64,7 @@ export async function ladeErbrachteSitzungen({ supabase, rx, tenantId, sector = 
  * Physio/Ergo/Logo: erbrachte Leistungszeilen aus den mitgeladenen Sitzungen (rein, ohne DB).
  * @param {ErbrachteSitzungenRx} rx
  * @param {string | null} [sector]  Sektor der Praxis, falls die Verordnung keinen Bereich trägt
- * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch' }> }}
+ * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch', altsystem?: true }> }}
  */
 export function erbrachteAusSitzungen(rx, sector = null) {
   // Physio/Ergo/Logo: dieselben Zeilen wie der §302-Mapper (ergänzend, Hausbesuch,
@@ -73,11 +73,11 @@ export function erbrachteAusSitzungen(rx, sector = null) {
   const erbrachtSortiert = (rx?.prescription_sessions || [])
     .filter(s => s.status === 'done')
     .sort((a, b) => (a.done_at || '').localeCompare(b.done_at || ''));
-  /** @type {Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch' }>} */
+  /** @type {Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch', altsystem?: true }>} */
   const sitzungen = [];
   for (const z of physioLeistungszeilen(rx, erbrachtSortiert, fachbereichDerVerordnung(rx, sector))) {
     for (let i = 0; i < z.anzahl; i++) {
-      sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art });
+      sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art, ...(z.session.altsystem ? { altsystem: true } : {}) });
     }
   }
   return { podo: false, sitzungen };

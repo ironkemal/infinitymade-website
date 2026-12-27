@@ -16,6 +16,7 @@
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
+import { altsystemEinheiten } from '../../lib/altsystem-vermerk.js';
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
@@ -134,7 +135,8 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
 
   // Nur was schon fällig sein kann: erbracht, podologisch (deren Behandlungen lädt der Stapelweg). Das Kennzeichen
   // `zuzahlung_befreit` siebt nicht aus: es gilt für den Ausstellungstag, im neuen Jahr kann Zuzahlung anfallen (H1).
-  const kandidaten = verordnungen.filter((/** @type {any} */ r) => r.therapie_bereich === 'podo'
+  // Übernommene Ergo-Verordnung: die Behandlung hat schon im alten System begonnen.
+  const kandidaten = verordnungen.filter((/** @type {any} */ r) => r.therapie_bereich === 'podo' || altsystemEinheiten(r).some((n) => n > 0)
     || (r.prescription_sessions || []).some((/** @type {any} */ s) => s.status === 'done'));
   const ids = kandidaten.map((/** @type {any} */ r) => r.id);
   const [sollJeRx, belege, kassenforderungen] = await Promise.all([

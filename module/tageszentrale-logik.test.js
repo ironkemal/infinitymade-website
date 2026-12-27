@@ -242,4 +242,9 @@ test('Verordnung am Termin: Ersatz über der verordneten Menge zeigt die Nummer,
   assert.equal(erbracht(2), 'VO 2/5');
   assert.equal(erbracht(6), 'VO 5/5');
   assert.equal(vo({ prescriptions: { anzahl_einheiten: 5, erledigte_einheiten: 7 } }), 'VO 5/5');
+  // Ergotherapie, 3 von 10 Einheiten im alten System: erster Praxura-Termin 1/7, gezählt 3 + 2 = 5 von 10.
+  const alt = { therapie_bereich: 'ergo', anzahl_einheiten: 10, hinweise: 'Aus Altsystem übernommen am 20.10.2026. Teilweise im Altsystem erbracht: 3 Einheit(en), zuletzt am 12.10.2026.' };
+  assert.equal(vo({ prescription_sessions: [{ session_number: 1, prescriptions: alt }] }), 'VO 1/7');
+  assert.equal(vo({ prescriptions: { ...alt, prescription_sessions: [{ status: 'done' }, { status: 'done' }] } }), 'VO 5/10');
+  assert.equal(vo({ prescription_sessions: [{ session_number: 1, prescriptions: { ...alt, therapie_bereich: 'physio' } }] }), 'VO 1/10');
 });

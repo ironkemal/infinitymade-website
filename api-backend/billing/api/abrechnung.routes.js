@@ -3509,8 +3509,8 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
 
     const printSessions = resolvedSessions.map(({ session: s, preis_eur, zuzahlung_eur, position_frei, tag_frei, label }) => ({
       session_id: s.id,
-      datum: s.geplant ? null : s.done_at,   // noch nicht erbracht: kein Leistungsdatum behaupten
-      ...(s.geplant ? { geplant: true } : {}),
+      datum: s.geplant || s.altsystem ? null : s.done_at,   // noch nicht erbracht oder Tag unbekannt: kein Leistungsdatum behaupten
+      ...(s.geplant ? { geplant: true } : {}), ...(s.altsystem ? { altsystem: true } : {}),
       position: s.code,
       bezeichnung: label || rx.heilmittel || bereichTexte(sektorDerVerordnung(rx, tenantSector)).leistung,
       brutto: preis_eur,
@@ -3901,8 +3901,8 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       if (offen) return res.status(422).type('text/plain').send(offen.message);
       if (!(zahlung.erhalten > 0)) return res.status(422).type('text/plain').send(KEINE_QUITTUNG);
       const printSessions = sitzungenFuerDruck(rx, tenantSector, resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
-        datum: s.geplant ? null : s.done_at,
-        geplant: !!s.geplant,
+        datum: s.geplant || s.altsystem ? null : s.done_at,
+        geplant: !!s.geplant, altsystem: !!s.altsystem,
         position: s.code,
         bezeichnung: label || rx.heilmittel || bereichTexte(sektorDerVerordnung(rx, tenantSector)).leistung,
         zuzahlung: (tag_frei || position_frei) ? 0 : zuzahlung_eur

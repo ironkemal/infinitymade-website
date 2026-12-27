@@ -76,13 +76,13 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226m2';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226m2';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e11';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226m2';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226m2';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226e11';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226e11';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
@@ -94,15 +94,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226m2';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261226m2';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226m2';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226m2';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226e11';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261226e11';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226e11';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226e11';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { istGedeckelt, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
+import { istGedeckelt, ohneAltsystem, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261226m2';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261226e11';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -513,8 +513,9 @@ function _terminePodo(rx, esc, termine) {
   return _spaltenKasten('Termine', inhalt, esc);
 }
 
-function _termine(rx, esc, quelle, termine, katalog = null) {
-  if (quelle === 'podologie') return _terminePodo(rx, esc, termine);
+function _termine(verordnung, esc, quelle, termine, katalog = null) {
+  if (quelle === 'podologie') return _terminePodo(verordnung, esc, termine);
+  const rx = ohneAltsystem(verordnung);   // Termine gibt es nur für die Einheiten, die Praxura noch erbringt
 
   const sitzungen = aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [])
     .slice()

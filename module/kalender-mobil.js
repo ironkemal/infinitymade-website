@@ -8,9 +8,9 @@
  * Ihre Knöpfe bleiben im DOM: Heute, Abwesenheit und Buchungslink werden hier nur ausgelöst.
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226m2';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226e11';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226m2';
-import { wochenTage } from './kalender-woche.js?v=20261226m2';
+import { wochenTage } from './kalender-woche.js?v=20261226e11';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;

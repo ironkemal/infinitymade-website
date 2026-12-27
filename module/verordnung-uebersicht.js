@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226m2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e11';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,14 +86,14 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226m2';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261226m2';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
+import { altsystemSumme, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
@@ -143,7 +143,7 @@ function esc(s) {
  */
 export function physioZaehler(rx) {
   const sessions = Array.isArray(rx?.prescription_sessions) ? rx.prescription_sessions : [];
-  const erbracht = sessions.filter(s => PHYSIO_ERBRACHT.includes(s.status)).length;
+  const erbracht = sessions.filter(s => PHYSIO_ERBRACHT.includes(s.status)).length + altsystemSumme(rx);
   const verordnet = Number(rx?.anzahl_einheiten) || sessions.length || 0;
   return { erbracht, verordnet };
 }
@@ -296,7 +296,7 @@ export async function ladeAktiveVerordnungen(
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
     // C2 (01.12.2026): Felder, die voAusGespeicherterVerordnung liest — sonst falsche ⚠ in der Liste.
-    'diagnose_freitext, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, is_lhb_bvb, entlassmanagement, entlassungsdatum, warnings, ' +
+    'diagnose_freitext, hinweise, ergaenzendes_heilmittel, ergaenzend_einheiten, ergaenzend_position, is_blanko, is_lhb_bvb, entlassmanagement, entlassungsdatum, warnings, ' +
     'leads!patient_id(first_name, last_name, patientennummer, geburtsdatum, versichertennummer, business_id), aerzte!arzt_id(arzt_name, lanr, bsnr)';
   const voSelect =
     'id, patient_id, patient_name, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, ' +

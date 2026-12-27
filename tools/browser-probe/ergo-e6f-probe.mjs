@@ -1,5 +1,6 @@
 /** Ergo, Scheibe E6f, im echten Dashboard mit erfundenen Daten: erbrachte Verordnung nach Tag 28 speichern,
- *  Hinweis ohne Entwurf, Serie behält ihre Verordnung, Zuzahlungszeile beim Kind.
+ *  Hinweis ohne Entwurf, Serie behält ihre Verordnung, Zuzahlungszeile beim Kind,
+ *  begonnen übernommene Verordnung: zu viel kassiert und Zuzahlungskorrektur (E11a).
  *  Aufruf: node tools/browser-probe/ergo-e6f-probe.mjs   (eigener Port 8193, PROBE_BILD=<Ordner> legt Bilder ab,
  *  PROBE_BREITEN=390,390d wählt Breiten, d = dunkel,
  *  PROBE_WURZEL=<Ordner> prüft einen anderen Code-Stand, z. B. die ausgepackte Vorversion) */
@@ -14,8 +15,8 @@ const UHR = '2027-02-10T10:15:00+01:00';
 const OWNER = '10000000-0000-4000-8000-000000000001', MITARB = '10000000-0000-4000-8000-000000000002';
 const pat = (/** @type {number} */ n) => `20000000-0000-4000-8000-00000000000${n}`;
 const vo = (/** @type {number} */ n) => `50000000-0000-4000-8000-0000000009${String(n).padStart(2, '0')}`;
-const [ERIKA, HANS, PETRA, KARL, OTTO] = [pat(1), pat(2), pat(3), pat(4), pat(8)];
-const VO = { erbracht: vo(1), falsch: vo(2), serie: vo(3), kind: vo(4), geburtstag: vo(5) };
+const [ERIKA, HANS, PETRA, KARL, OTTO] = [pat(1), pat(2), pat(3), pat(4), pat(8)], ALT = pat(5);
+const VO = { erbracht: vo(1), falsch: vo(2), serie: vo(3), kind: vo(4), geburtstag: vo(5), begonnen: vo(6) };
 
 const dienste = ERGO_GKV_KATALOG.map((e, i) => ({ id: `30000000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, title: e.title, name: e.title,
   code: e.kuerzel, gkv_position_nr: e.code, duration_minutes: e.duration, duration: e.duration, price: e.price, employee_services: [] }));
@@ -29,6 +30,9 @@ const verordnungen = [
   rx(VO.falsch, HANS, { diagnosegruppe: 'SB1', icd10: 'M19.9', heilmittel: 'X4104 – Hirnleistungstraining: Einzelbehandlung (45 Min)', heilmittel_position: '54104' }),
   rx(VO.serie, OTTO, { ausstellungsdatum: '2027-02-10' }),
   rx(VO.kind, PETRA, { icd10: 'G80.0' }), rx(VO.geburtstag, KARL, { icd10: 'G80.0' }),
+  // 3 von 10 Einheiten im alten System, dort 69,30 € kassiert, in Praxura nichts erbracht.
+  rx(VO.begonnen, ALT, { ausstellungsdatum: '2027-01-15', behandlungsbeginn: '2027-01-20', status: 'cancelled', zuzahlung_altsystem_eur: 69.3,
+    hinweise: 'Aus Altsystem übernommen am 01.02.2027. Teilweise im Altsystem erbracht: 3 Einheit(en), zuletzt am 29.01.2027.' }),
 ];
 const sitzung = (/** @type {string} */ id, /** @type {number} */ n, /** @type {any} */ mehr = {}) => ({ id: `6${id.slice(1, -3)}${id.at(-1)}${String(n).padStart(2, '0')}`, owner_id: OWNER, prescription_id: id, session_number: n, heilmittel_index: 0, status: 'planned', done_at: null, booking_id: null, created_at: '2027-02-01T08:00:00Z', ...mehr });
 const zehn = (/** @type {string} */ id) => Array.from({ length: 10 }, (_, i) => sitzung(id, i + 1));
@@ -37,10 +41,12 @@ const termin = (/** @type {number} */ n, /** @type {string} */ lead, /** @type {
 const termine = [
   termin(1, ERIKA, '2027-01-12T09:00:00Z', '2027-01-12T09:45:00Z', { status: 'completed' }),
   termin(2, PETRA, '2027-02-10T12:00:00Z', '2027-02-10T12:45:00Z'), termin(3, KARL, '2027-02-10T14:00:00Z', '2027-02-10T14:45:00Z'),
+  termin(4, ALT, '2027-02-10T10:00:00Z', '2027-02-10T10:45:00Z'),
 ];
 const sitzungen = [
   sitzung(VO.erbracht, 1, { status: 'done', done_at: '2027-01-12T09:45:00Z', booking_id: termine[0].id }), ...zehn(VO.erbracht).slice(1), ...zehn(VO.falsch), ...zehn(VO.serie),
   sitzung(VO.kind, 1, { booking_id: termine[1].id }), ...zehn(VO.kind).slice(1), sitzung(VO.geburtstag, 1, { booking_id: termine[2].id }), ...zehn(VO.geburtstag).slice(1),
+  sitzung(VO.begonnen, 1, { booking_id: termine[3].id }), ...zehn(VO.begonnen).slice(1, 7),
 ];
 const gruppe = (/** @type {string} */ code, /** @type {string} */ label) => ({ code, label, bereich: 'ergotherapie', aktiv: true, hoechstmenge: 10, untergruppen: ['a', 'b', 'c'],
   icd_accept: [], icd_exclude: [], icd_accept_unsicher: [], icd_auto_select: [], icd_ranges: [], icd_enforcement: 'warn', sort: 1 });
@@ -92,7 +98,8 @@ const bild = async (page, name) => { if (process.env.PROBE_BILD) await page.scre
 const rahmen = async (page, name) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1, `${name}: Seite läuft seitlich über`);
 /** Teilbefreiung wie der Server sie meldet: der 18. Geburtstag liegt in der Serie, ein Rest bleibt offen. */
 const SOLL = { quelle: 'verordnet', einheiten: 10, brutto: 592.7, abzug: 0, guthaben: 0, unbekannt: false };
-const soll = { [VO.kind]: { ...SOLL, soll: 0, forderung: 0, prozent: 0, pauschale: 0, befreit: true }, [VO.geburtstag]: { ...SOLL, soll: 32.79, forderung: 32.79, prozent: 17.79, pauschale: 15, befreit: false } };
+const soll = { [VO.kind]: { ...SOLL, soll: 0, forderung: 0, prozent: 0, pauschale: 0, befreit: true }, [VO.geburtstag]: { ...SOLL, soll: 32.79, forderung: 32.79, prozent: 17.79, pauschale: 15, befreit: false },
+  [VO.begonnen]: { ...SOLL, quelle: 'erbracht', einheiten: 3, brutto: 177.81, soll: 27.79, abzug: 69.3, forderung: 0, prozent: 17.79, pauschale: 10, befreit: false } };
 
 async function seite(o) {
   const auf = () => oeffneDashboard(browser, { basis: server.basis, design: 'neu', hoehe: 900, uhr: UHR, fixtureAnpassen, ...o });
@@ -105,6 +112,8 @@ async function seite(o) {
     if (weg.includes('/zuzahlung/soll/')) return r.fulfill({ json: soll[weg.split('/').at(-1)] || { ...SOLL, soll: 74.3, forderung: 74.3, prozent: 59.3, pauschale: 15, befreit: false } });
     if (q.method() === 'GET') return r.fallback();
     post.push({ weg: `${q.method()} ${weg}`, rumpf });
+    if (weg.endsWith('/zuzahlung/korrektur') && rumpf.neue_einheiten === 5) return r.fulfill({ json: { neuBetrag: 39.65, saldo_eur: 69.3, guthaben: 0, restforderung: 0, guthaben_vorhanden_eur: 41.51, guthaben_zuviel_eur: 11.86, hinweis: MEHR_GUTHABEN } });
+    if (weg.endsWith('/zuzahlung/korrektur')) return r.fulfill({ json: { neuBetrag: 27.79, saldo_eur: 69.3, guthaben: 41.51, restforderung: 0 } });
     if (weg.endsWith('/termin-pruefen')) return r.fulfill({ json: { konflikte: [], vorschlaege: [] } });
     if (weg.endsWith('/batch-create-explicit')) { const created = await page.evaluate((b) => /** @type {any} */ (window).__e6f.termineAn(b), rumpf); return r.fulfill({ json: { created, conflicts: [], count: created.length } }); }
     if (weg.endsWith('/arzt/resolve')) return r.fulfill({ json: { arzt_id: null, arzt: null, created: false, enriched: [] } });
@@ -114,6 +123,7 @@ async function seite(o) {
   await page.route('**/api/**', antworte);
   return Object.assign(app, { post, beobachtung: konsoleBeobachten(page) });
 }
+const MEHR_GUTHABEN = 'Aus dieser Verordnung gibt es schon 41,51 € Guthaben, das sind 11,86 € mehr, als jetzt zusteht. Es wurde nichts gelöscht, bitte prüfen.';
 async function zu(app, was) {
   assert.deepEqual(app.protokoll.seitenfehler, [], `${was}: Seitenfehler`); assert.deepEqual(app.beobachtung.fehler, [], `${was}: Konsole`);
   await app.kontext.close();
@@ -235,6 +245,29 @@ async function kind({ breite, theme, name }) {
   assert.match(await warn.innerText(), /offen/); assert.match(await warn.innerText(), /Kassieren/);
   await rahmen(page, name);
   ok(`${name}: 18. Geburtstag in der Serie bleibt kassierbar`);
+
+  // Begonnen übernommen und abgebrochen: 3 × 5,93 + 10 = 27,79 € fällig, 69,30 € kassiert → 41,51 € zu viel.
+  await page.locator('#bkActionModal').getByRole('button', { name: /^(Zurück|✕)/ }).filter({ visible: true }).first().click();
+  await oeffne('Maria');
+  await page.locator('#bkRxGeldZeile').filter({ hasText: /41,51.€ zu viel/ }).waitFor();
+  assert.match(await warn.innerText(), /Nichts zu kassieren/); assert.doesNotMatch(await warn.innerText(), /offen|Kassieren\b/);
+  await rahmen(page, name); await bild(page, `${name}-8-zu-viel-kassiert`);
+  await warn.locator('[data-zuzahl="korrektur"]').click();
+  const fenster = page.locator('#_zkModal [role=dialog]');
+  await fenster.getByText('41,51').first().waitFor();
+  const text = (await fenster.innerText()).replace(/\s+/g, ' ');
+  for (const teil of ['0 von 7', 'Im alten System erbracht 3 von 10 Einheiten', 'Vorbelegt mit 3 Einheiten, davon 3 aus dem alten System.', 'Bereits kassiert 69,30', 'Neuer Betrag 27,79']) assert.ok(text.includes(teil), `${name}: ${teil} fehlt in ${text}`);
+  assert.equal(await fenster.locator('#_zkEinheiten').inputValue(), '3');
+  const passt = () => fenster.evaluate((e) => [...e.querySelectorAll('*')].every((k) => !k.getClientRects().length || k.getBoundingClientRect().right <= document.documentElement.clientWidth));
+  assert.equal(await passt(), true, `${name}: Korrekturfenster passt`);
+  assert.equal(await fenster.locator('#_zkHinweis').isVisible(), false, `${name}: ohne vorhandenes Guthaben kein Hinweis`);
+  await bild(page, `${name}-9-korrektur`);
+  // Zweite Korrektur mit 5 Einheiten: Das alte Guthaben ist nun zu hoch, das steht im Fenster.
+  await fenster.locator('#_zkEinheiten').fill('5');
+  await fenster.locator('#_zkHinweis', { hasText: MEHR_GUTHABEN }).waitFor({ state: 'visible' });
+  assert.equal(await passt(), true, `${name}: Korrekturfenster mit Hinweis passt`);
+  await bild(page, `${name}-10-korrektur-hinweis`);
+  ok(`${name}: zu viel Kassiertes steht in der Geldzeile und im Korrekturfenster`);
   await zu(app, name);
 }
 

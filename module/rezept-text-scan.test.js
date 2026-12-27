@@ -32,3 +32,29 @@ test('Konflikte und ungültiges Datum bleiben leer', () => {
   assert.equal(ergebnis, null);
   assert.equal(parseMuster13Text(verordnung.replace('07.10.2026', '31.02.2026')).arzt.ausstellungsdatum, undefined);
 });
+
+const ergoText = (zeile, kopf = 'Ergotherapie\n', dg = 'SB1') => parseMuster13Text(
+  `Heilmittelverordnung 13\n${kopf}Diagnosegruppe ${dg} ICD-10 M18.1\nAusgestellt am 07.10.2026\nVERORDNETES HEILMITTEL\n${zeile}`).rezept;
+
+test('Ergo: Kürzel und ausgeschriebene Namen führen zur richtigen Position', () => {
+  for (const [name, code] of [
+    ['MFB', 'X4102'], ['motorisch-funktionell', 'X4102'], ['SPB', 'X4103'], ['HLT', 'X4104'], ['Hirnleistungstraining', 'X4104'],
+    ['neuropsychologisch orientiert', 'X4104'], ['PFB', 'X4105'], ['psychisch-funktionell', 'X4105'],
+  ]) {
+    const r = ergoText(`${name} 10 Behandlungseinheiten`);
+    assert.deepEqual([r.therapiebereich, r.heilmittel_position, r.anzahl_einheiten, r.is_blanko], ['ergo', code, 10, null], name);
+    assert.match(r.heilmittel, new RegExp(`^${code} – `), name);
+  }
+});
+
+test('Ergo: ohne gelesenes Kästchen zählt die Diagnosegruppe, fremde Gruppen werden nicht zu Ergo', () => {
+  assert.equal(ergoText('PFB 10 Behandlungseinheiten', '', 'PS3').therapiebereich, 'ergo');
+  const fremd = ergoText('MFB 10 Behandlungseinheiten', '', 'WS');
+  assert.equal(fremd.therapiebereich, undefined);
+  assert.equal(Object.hasOwn(fremd, 'is_blanko'), false);
+});
+
+test('Ergo: „Blankoverordnung“ im Feld Heilmittel ist Blanko ohne Menge', () => {
+  const r = ergoText('BLANKOVERORDNUNG', 'Ergotherapie\n', 'PS3');
+  assert.deepEqual([r.is_blanko, r.heilmittel, r.anzahl_einheiten, r.heilmittel_position], [true, 'Blankoverordnung', undefined, undefined]);
+});

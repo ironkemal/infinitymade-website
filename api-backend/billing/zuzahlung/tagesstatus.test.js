@@ -99,6 +99,14 @@ test('H2: Import-Hinweis „Teilweise im Altsystem erbracht: 2“ verlangt zwei 
   assert.deepEqual(bild(WEGE.podo({ tage: TAGE, rx: { hinweise }, herkunft: ['altsystem', 'altsystem'] })), ['3', TAGE, 10]);
 });
 
+// Für Geld und Planung zählt bei Ergo nur der vollständige Vermerk des Imports; die Kassendatei hält schon bei einem Teil davon an.
+test('Kassendatei: ein einzelner Satz „Teilweise im Altsystem erbracht“ hält auch bei Ergo weiter an', () => {
+  for (const hinweise of ['Teilweise im Altsystem erbracht: 2 Einheit(en).', 'Ziel: Greifen. Teilweise im Altsystem erbracht: 30 Einheit(en), zuletzt am 12.10.2026.']) {
+    assert.throws(() => zuzahlungFuerKassendatei({ rx: { ...basis, therapie_bereich: 'ergo', hinweise }, geburtsdatum: lead.geburtsdatum, tage: TAGE.map(t => `${t}T09:00:00Z`) }),
+      (/** @type {any} */ e) => e.code === 'BEHANDLUNGSTAGE_FEHLEN');
+  }
+});
+
 test('Nachweis ohne Enddatum gilt nur bis Jahresende, auch wenn das Kennzeichen gesetzt ist', () => {
   const grund = befreiungsgrundJeTag({ ausstellungsdatum: '2027-01-02', zuzahlung_befreit: true, befreiungen: [{ ...B26, befreit_bis: null }] }, null);
   assert.equal(grund('2027-01-04'), null);

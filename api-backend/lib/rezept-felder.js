@@ -19,6 +19,7 @@
 import { defaultPositionForHeilmittel, resolvePositionsnummer } from '../billing/codes/physio_positions.js';
 import { ergoSperre } from '../billing/codes/ergo-125a.js';
 import { FACHBEREICHE, fachbereichAusSektor, fachbereichKanon, findeBereichPosition, normalizeBereich, positionsnummerFuer } from '../billing/codes/fachbereich.js';
+import { leseAltsystemVermerk, leseImportVermerk } from './altsystem-vermerk.js';
 import { berlinHeute, istStichtag } from './berlin-tag.js';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { PODOLOGIE_POSITIONS_2025, PODOLOGIE_POSITIONS_2026 } from '../billing/codes/podologie_positions.js';
@@ -226,13 +227,15 @@ function kostentraegerAbfrage(supabase, heute = berlinHeute()) {
 /**
  * `behandlungsbeginn` beim ÄNDERN. Die Maske schickt das Feld leer mit, das Leeren lässt es danach aus den erfassten
  * Tagen neu entstehen. Bei übernommenen Verordnungen kennt aber nur der Import den ersten Tag im alten Programm; an ihm
- * hängt die Verordnungspauschale (10 € / 15 €, H2 22.12.2026) — dort bleibt er stehen.
- * @param {{ behandlungsbeginn?: string | null }} rezept @param {{ hinweise?: string | null }} bestehend
+ * hängt die Verordnungspauschale (10 € / 15 €, H2 22.12.2026) — dort bleibt er stehen. In der Ergotherapie zählt dafür nur
+ * der vollständige Vermerk des Imports, ein einzelner Satz im Text ändert kein Geld (altsystem-vermerk.js).
+ * @param {{ behandlungsbeginn?: string | null }} rezept @param {{ hinweise?: string | null, therapie_bereich?: string | null }} bestehend
  * @returns {{ behandlungsbeginn?: string | null }}
  */
 export function behandlungsbeginnFuerPatch(rezept, bestehend) {
   if (rezept?.behandlungsbeginn) return { behandlungsbeginn: rezept.behandlungsbeginn };
-  return /Aus Altsystem übernommen/.test(String(bestehend?.hinweise || '')) ? {} : { behandlungsbeginn: null };
+  const uebernommen = bestehend?.therapie_bereich === 'ergo' ? leseImportVermerk(bestehend.hinweise) : leseAltsystemVermerk(bestehend?.hinweise).uebernommen;
+  return uebernommen ? {} : { behandlungsbeginn: null };
 }
 
 /**

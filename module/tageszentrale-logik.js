@@ -7,6 +7,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { altsystemSumme, ohneAltsystem } from './sitzung-abgleich.js?v=20261226e11';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TZ = 'Europe/Berlin';
@@ -245,9 +246,9 @@ function verordnungFortschritt(b) {
   if (!Number.isFinite(gesamt) || gesamt <= 0) return rx.diagnosegruppe ? String(rx.diagnosegruppe) : '';
   const dg = rx.diagnosegruppe ? `${rx.diagnosegruppe} · ` : '';
   const nummer = Number(sess?.session_number);
-  if (nummer > 0) return `${dg}VO ${sitzungVonMenge(nummer, gesamt)}`;
+  if (nummer > 0) return `${dg}VO ${sitzungVonMenge(nummer, ohneAltsystem(rx).anzahl_einheiten || gesamt)}`;
   const erledigt = Array.isArray(rx.prescription_sessions)
-    ? rx.prescription_sessions.filter((s) => s?.status === 'done').length
+    ? rx.prescription_sessions.filter((s) => s?.status === 'done').length + altsystemSumme(rx)
     : Number(rx.erledigte_einheiten || 0);
   return `${dg}VO ${Math.min(erledigt, gesamt)}/${gesamt}`;
 }

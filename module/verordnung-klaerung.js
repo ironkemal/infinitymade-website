@@ -7,10 +7,10 @@
  */
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226m2';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261226m2';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226m2';
+import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e11';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261226e11';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
 import { emit } from './signal.js?v=20260813';
 
 /** Dieselben Codes wie MENGEN_CODES in api-backend/lib/mengen-klaerung.js. */
@@ -119,7 +119,7 @@ export async function mountKlaerung(wurzel, { supabase, apiBase, rx, toast, neuL
       const json = await sendeAnServer(supabase, { methode: 'POST', pfad: `/rezept/${rx.id}/menge-bestaetigen`, rumpf: { arzt_informiert_am: datum || null, expected_updated_at: rx.updated_at || null }, apiBasis: apiBase });
       const { fehler: abgleich } = await gleicheSitzungenAb({
         supabase, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten, status: json.status,
-        doppelbehandlung: !!rx.doppelbehandlung, items: json.heilmittel_items ?? rx.heilmittel_items,
+        doppelbehandlung: !!rx.doppelbehandlung, items: json.heilmittel_items ?? rx.heilmittel_items, rx,
       });
       if (abgleich) toast(fb('Menge bestätigt, aber die Sitzungen fehlen noch. Bitte die Verordnung einmal öffnen und speichern.'), 'warning');
       else if (json.status === 'parsed') toast(`Menge bestätigt. Noch offen: ${(json.entwurf_gruende || []).join(' ') || 'bitte die Verordnung öffnen und speichern.'}`, 'warning');

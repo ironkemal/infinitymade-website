@@ -14,6 +14,8 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/verordnung-soll.js';
+import { mitAltsystemSitzungen } from '../zuzahlung/altsystem-sitzungen.js';
+import { altsystemVermerkFehler, leseImportVermerk } from '../../lib/altsystem-vermerk.js';
 import { logAccess } from '../../_lib/access-log.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
@@ -22,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_IDS = 100;
 const FELDER = 'id, owner_id, patient_id, therapie_bereich, rezeptart, status, abrechnung_status, abrechnung_id, belegnummer, '
-  + 'extern_abgerechnet_am, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
+  + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hinweise, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + `verordnungsnummer, leads:patient_id (first_name, last_name, geburtsdatum, patientennummer), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /**
@@ -37,20 +39,29 @@ export function leistungsstand(rx, behandlungen, heute) {
     const tage = behandlungen.map((b) => String(b.behandlungsdatum || '').slice(0, 10)).filter(Boolean).sort();
     return { erbracht, verordnet, letzte: tage.at(-1) || null, offen: erbracht < verordnet };
   }
-  const plan = mitAusstehendenSitzungen(rx, heute);
+  // Übernommene Ergo-Verordnung: die Einheiten aus dem alten System sind erbracht, ihr letzter Tag steht im Vermerk.
+  // Kann der Vermerk nicht stimmen, zählen hier nur die Sitzungen aus Praxura: Die Liste bleibt lesbar, markieren verhindert `hindernis`.
+  const mitAlten = altsystemVermerkFehler(rx, heute) ? rx : mitAltsystemSitzungen(rx, heute);
+  const plan = mitAusstehendenSitzungen(mitAlten, heute);
   // Logopädie: Sind alle zulässigen Einheiten erbracht, ist die Behandlung fertig und kein Abbruch.
   const zuErbringen = mengenDeckel(rx, rx.therapie_bereich)?.max ?? plan.verordneteEinheiten;
   const tage = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
     .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))).sort();
-  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || null, offen: plan.erbrachteEinheiten < zuErbringen };
+  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || (mitAlten !== rx && (leseImportVermerk(rx.hinweise)?.letzterTag || rx.behandlungsbeginn)) || null, offen: plan.erbrachteEinheiten < zuErbringen };
 }
 
-/** Grundsätzlich markierbar (unabhängig von Datum und Leistungsstand)? @param {any} rx @returns {string | null} Hinderungsgrund */
-export function hindernis(rx) {
+/**
+ * Grundsätzlich markierbar (unabhängig von Datum und Leistungsstand)?
+ * @param {any} rx @param {string} [heute] nur beim Markieren: prüft auch den Vermerk über das alte System; in der Liste bleibt die Verordnung sichtbar
+ * @returns {string | null} Hinderungsgrund
+ */
+export function hindernis(rx, heute) {
   if (!hatGesetzlicheZuzahlung(rx)) return 'keine Kassenverordnung';
   if (rx.status === 'parsed') return 'noch ein Entwurf';
   if (rx.status === 'cancelled') return 'storniert';
   if (rx.abrechnung_id || rx.belegnummer || (rx.abrechnung_status && rx.abrechnung_status !== 'bereit')) return 'schon in einer Praxura-Abrechnung';
+  const vermerk = heute ? altsystemVermerkFehler(rx, heute) : null;
+  if (vermerk) return `Vermerk über das alte System stimmt nicht (${vermerk})`;
   return null;
 }
 
@@ -152,7 +163,7 @@ export function createExternAbgerechnetRouter({ supabase, log = logAccess, heute
         const abbruch = [];
         for (const rx of rows) {
           const stand = leistungsstand(rx, podo.get(rx.id) || [], tag);
-          const grund = hindernis(rx)
+          const grund = hindernis(rx, tag)
             || (rx.extern_abgerechnet_am ? 'schon als extern abgerechnet markiert' : null)
             || (stand.erbracht < 1 ? 'noch keine Behandlung erbracht' : null)
             || (rx.ausstellungsdatum && datum < rx.ausstellungsdatum ? 'Datum liegt vor der Ausstellung' : null)

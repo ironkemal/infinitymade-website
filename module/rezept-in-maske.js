@@ -32,13 +32,13 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261226m2';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261226e11';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
-} from './verordnung-aus-ocr.js?v=20260930c';
+} from './verordnung-aus-ocr.js?v=20261226e11';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261226m2';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226m2';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261226e11';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e11';
 
 const g = (id) => document.getElementById(id);
 

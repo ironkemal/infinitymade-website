@@ -34,7 +34,8 @@ import {
   folgenDerKorrektur,
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
-import { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen } from '../zuzahlung/verordnung-soll.js';
+import { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen, staendeDerAltenZeilen } from '../zuzahlung/verordnung-soll.js';
+import { mitAltsystemSitzungen, pruefeAltsystemStand } from '../zuzahlung/altsystem-sitzungen.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
@@ -103,12 +104,14 @@ async function saldoFuerRezept(tenantId, rxId) {
 
 /**
  * Ergotherapie und Logopädie: die ersten `einheiten` Einheiten der Verordnung mit denselben Leistungszeilen wie Soll
- * und Kassendatei, also samt Hausbesuch, ergänzendem Heilmittel, Doppelbehandlung und Mengendeckel. Erbrachtes zuerst.
+ * und Kassendatei, also samt Hausbesuch, ergänzendem Heilmittel, Doppelbehandlung und Mengendeckel. Erbrachtes zuerst,
+ * bei einer übernommenen Ergo-Verordnung samt den Einheiten aus dem alten System.
  * @param {{ rx: any, bereich: 'ergo' | 'logo', sector: string, einheiten: number, heute: string }} p
  */
 function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+  rx = mitAltsystemSitzungen(rx);
   const plan = mitAusstehendenSitzungen(rx, heute);
   if (einheiten > plan.verordneteEinheiten) {
     throw Object.assign(new Error(`Verordnet sind ${plan.verordneteEinheiten} Einheiten. Mehr kann nicht berechnet werden.`),
@@ -129,8 +132,8 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
       gehoertDazu = anzahl > 0;
     }
     if (!gehoertDazu) continue;
-    const geplant = !!(/** @type {any} */ (z.session).geplant);
-    for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant });
+    const { geplant = false, altsystem = false } = /** @type {any} */ (z.session);
+    for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant, altsystem });
   }
   if (rest > 0) {
     throw Object.assign(new Error(`Mit der Kasse abrechenbar sind höchstens ${einheiten - rest} Einheiten. Mehr kann nicht berechnet werden.`),
@@ -141,6 +144,7 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
     throw Object.assign(new Error('Für diese Verordnung fehlt ein Vertragspreis. Bitte das Heilmittel in der Verordnung prüfen.'),
       { status: 422, code: 'PREIS_POSITION_UNBEKANNT' });
   }
+  if (!live.befreiungsgrund) pruefeAltsystemStand(rx, staendeDerAltenZeilen(rx, { podo: false, sitzungen }, sector));
   return { betrag: r2(live.gesZuzahlung ?? 0), preisProEinheit: zeilen[0]?.preis_eur ?? 0 };
 }
 
@@ -285,6 +289,23 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
   }
 });
 
+/** @param {number} n */
+const euro = (n) => `${n.toFixed(2).replace('.', ',')} €`;
+
+/**
+ * Guthaben, das nach einer weiteren Korrektur noch fehlt, wenn aus derselben Verordnung schon welches entstanden ist.
+ * @param {number} zusteht  zu viel gezahlt nach der neuen Rechnung @param {number} vorhanden  schon angelegt
+ */
+function guthabenNurDifferenz(zusteht, vorhanden) {
+  const zuviel = r2(Math.max(0, vorhanden - zusteht));
+  return {
+    guthaben: r2(Math.max(0, zusteht - vorhanden)), guthaben_vorhanden_eur: vorhanden, guthaben_zuviel_eur: zuviel,
+    hinweis: zuviel > 0
+      ? `Aus dieser Verordnung gibt es schon ${euro(vorhanden)} Guthaben, das sind ${euro(zuviel)} mehr, als jetzt zusteht. Es wurde nichts gelöscht, bitte prüfen.`
+      : `Aus dieser Verordnung gibt es schon ${euro(vorhanden)} Guthaben. Neu angelegt wird nur, was noch fehlt.`,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // POST /zuzahlung/korrektur
 // ---------------------------------------------------------------------------
@@ -322,7 +343,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       .from('prescriptions')
       .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, '
-        + 'zuzahlung_eur, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
+        + 'zuzahlung_eur, zuzahlung_altsystem_eur, hinweise, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
         + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, '
         + 'leads:patient_id (geburtsdatum), '
         + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
@@ -362,10 +383,22 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       neuBetrag = /** @type {{ betrag: number, preisProEinheit: number }} */ (gerechnet).betrag;
     }
 
-    const saldo = await saldoFuerRezept(auth.tenantId, rx.id);
+    // Ergo: was schon das alte System kassiert hat, zählt mit. Sonst sähe niemand, was dem Patienten zusteht.
+    const saldo = await saldoFuerRezept(auth.tenantId, rx.id)
+      + (rx.therapie_bereich === 'ergo' ? Number(rx.zuzahlung_altsystem_eur) || 0 : 0);
     const folgen = folgenDerKorrektur({
       altBetrag: rx.zuzahlung_eur, neuBetrag, saldo,
     });
+
+    // Ergo: Eine frühere Korrektur hat vielleicht schon Guthaben angelegt. Neu entsteht nur der Unterschied, sonst bekäme der
+    // Patient denselben Betrag bei jeder Wiederholung noch einmal. Gelöscht wird nie, zu viel Guthaben wird genannt.
+    if (rx.therapie_bereich === 'ergo') {
+      const { data: schonDa, error: schonFehler } = await supabase.from('zuzahlung_guthaben').select('betrag_eur')
+        .eq('owner_id', auth.tenantId).eq('quelle_prescription_id', rx.id);
+      if (schonFehler) return res.status(500).json({ error: 'Das vorhandene Guthaben konnte nicht gelesen werden. Es wurde nichts geändert, bitte noch einmal versuchen.' });
+      const vorhanden = r2((schonDa || []).reduce((/** @type {number} */ a, /** @type {any} */ g) => a + (Number(g.betrag_eur) || 0), 0));
+      if (vorhanden > 0) Object.assign(folgen, guthabenNurDifferenz(folgen.guthaben, vorhanden));
+    }
 
     if (vorschau) {
       return res.status(200).json({

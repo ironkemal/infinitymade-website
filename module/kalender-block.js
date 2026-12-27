@@ -29,6 +29,7 @@
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { ohneAltsystem } from './sitzung-abgleich.js?v=20261226e11';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */
@@ -100,7 +101,7 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     ? `<span class="kb-leistung" title="${esc(leistung || leistungKurz)}">${kalender ? '' : ' · '}${esc(leistungKurz)}</span>`
     : '';
   const dg = rx?.diagnosegruppe || '';
-  const zaehler = (sess?.session_number && rx?.anzahl_einheiten) ? sitzungVonMenge(sess.session_number, rx.anzahl_einheiten) : '';
+  const zaehler = (sess?.session_number && rx?.anzahl_einheiten) ? sitzungVonMenge(sess.session_number, ohneAltsystem(rx).anzahl_einheiten || rx.anzahl_einheiten) : '';
   const bereit = rx?.abrechnung_status === 'bereit' && !rx.extern_abgerechnet_am ? '<span class="kb-bereit" title="Abrechnungsbereit">●</span>' : '';
   const rest = [therapiezeitEtikett(b.services?.code, katalog), dg].filter(Boolean).map(esc).join(' · ');
   const nichtDa = b.status === 'no_show' ? ' kb-nicht-erschienen' : '';

@@ -8,6 +8,7 @@ import { fb } from './fachbereich-begriffe.js?v=20261226m2';
  *   korrigiert: boolean;
  *   bestaetigt: boolean;
  *   quelle: 'barcode' | 'lokaltext';
+ *   blankoOffen?: boolean;
  *   check?: (() => void) | null;
  * }} BarcodeState
  */
@@ -56,10 +57,33 @@ export function barcodeErfassung() {
 export function pruefeBarcodeBestaetigung() {
   if (!state) return null;
   state.check?.();
+  if (state.blankoOffen) throw new Error('Bitte am Papier prüfen und angeben, ob es eine Blankoverordnung ist.');
   if (!state.bestaetigt) throw new Error(istLokalerRezepttextAktiv()
     ? 'Bitte Angaben mit der Vorlage vergleichen und bestätigen.'
     : fb('Bitte Angaben mit dem Papierrezept vergleichen und bestätigen.'));
   return barcodeErfassung();
+}
+
+/** „Blankoverordnung?“ steht weder sicher im Barcode noch im Text: Der Mensch sagt es, ohne Vorauswahl. */
+function blankoFrage() {
+  if (state) state.blankoOffen = true;
+  const frage = document.createElement('fieldset'); frage.id = 'rzBlankoFrage';
+  frage.style.cssText = 'border:0;margin:0;padding:6px 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;';
+  const text = document.createElement('legend'); text.textContent = 'Ist es laut Papier eine Blankoverordnung?';
+  text.style.cssText = 'padding:0;font-size:14px;font-weight:600;'; frage.append(text);
+  for (const [wert, name] of [['ja', 'Ja'], ['nein', 'Nein']]) {
+    const label = document.createElement('label'); label.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;padding-right:12px;cursor:pointer;';
+    const input = document.createElement('input'); input.type = 'radio'; input.name = 'rzBlankoPapier'; input.value = wert; input.id = `rzBlankoPapier_${wert}`;
+    const caption = document.createElement('span'); caption.textContent = name; label.append(input, caption); frage.append(label);
+    input.addEventListener('change', () => {
+      if (state) state.blankoOffen = false;
+      const haken = /** @type {HTMLInputElement | null} */ (g('rzBlanko'));
+      if (!haken || haken.checked === (wert === 'ja')) return;
+      haken.checked = wert === 'ja';
+      haken.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  return frage;
 }
 
 /**
@@ -109,8 +133,9 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     const caption = document.createElement('span'); caption.textContent = text; label.append(input, caption); wrap.append(label); return input;
   }
   const hand = lokaltext ? null : checkbox('rzBarcodePapierGeaendert', 'Papier handschriftlich geändert?');
-  const confirm = checkbox('rzBarcodeBestaetigt', lokaltext ? 'Angaben mit Vorlage verglichen' : 'Angaben mit Papier verglichen');
   const p = parsed.rezept || {}, a = parsed.arzt || {};
+  if (p.therapiebereich === 'ergo' && p.is_blanko === null) wrap.append(blankoFrage());
+  const confirm = checkbox('rzBarcodeBestaetigt', lokaltext ? 'Angaben mit Vorlage verglichen' : 'Angaben mit Papier verglichen');
   /** @type {Record<string, any>} */
   const initial = {
     rzDg: p.diagnosegruppe,
@@ -142,6 +167,13 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
     values[1].textContent = [val('rzIcd'), val('rzIcd2')].filter(Boolean).join(', ') || 'Bitte ergänzen';
     values[2].textContent = `${val('rzHm') || 'Bitte wählen'} · ${val('rzAnzahl') || '—'} Einheiten`;
     values[3].textContent = String(val('rzAusstDate') || '').replace(/^(\d{4})-(\d\d)-(\d\d)$/, '$3.$2.$1') || 'Bitte ergänzen';
+    // Der Haken in der Maske zählt; die Frage zeigt denselben Stand.
+    const haken = /** @type {HTMLInputElement | null} */ (g('rzBlanko'));
+    if (state && haken?.checked) state.blankoOffen = false;
+    if (state?.blankoOffen === false && haken) {
+      const wahl = /** @type {HTMLInputElement | null} */ (g(`rzBlankoPapier_${haken.checked ? 'ja' : 'nein'}`));
+      if (wahl) wahl.checked = true;
+    }
     values[4].textContent = val('rzHausbesuch') ? 'Ja' : (lokaltext ? 'Bitte prüfen' : 'Nein');
   }
   function changed(/** @type {Event} */ event) {

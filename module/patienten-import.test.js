@@ -211,3 +211,17 @@ test('P1-7: CSV-Geburtsdatum in Zukunft oder vor 1900 wird nicht importierbar', 
   }
   assert.deepEqual(zeileZuPatient(['Test', 'Person', '01.01.1900'], zuo).fehler, []);
 });
+
+test('leseCsv: offenes Anführungszeichen wird gemeldet, das Ergebnis bleibt gleich', () => {
+  /** @type {Array<[string, number | null]>} */
+  const faelle = [
+    ['a;b\n1;2', null], ['a;b\n"x; ""y""";"z\nw"\n1;2', null], ['a;b\n"x" ;2', null], ['a;b\n1;"x"', null],
+    ['a;b\n1;"x', 2], ['a;b\r\n"x\r\ny";2\r\n3;"offen\r\n4;5', 4],
+    ['a;b\n1;"x\n2;3\n4;"y"', 2],   // das nächste öffnende schließt scheinbar: Schuld ist die erste Zeile
+  ];
+  for (const [csv, zeile] of faelle) {
+    const hinweis = { offeneZeile: null };
+    assert.deepEqual(leseCsv(csv, hinweis), leseCsv(csv), csv);
+    assert.equal(hinweis.offeneZeile, zeile, JSON.stringify(csv));
+  }
+});

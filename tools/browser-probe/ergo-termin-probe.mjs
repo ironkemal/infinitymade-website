@@ -1,11 +1,12 @@
 /**
  * Ergotherapie in der Terminmaske mit dem echten Dashboard und erfundenen Werten (E6a):
  * Dauer-Vorschlag beim Einzeltermin, in der Serie und beim Ziehen einer offenen Sitzung, Ort des Hausbesuchs.
- * Aufruf: node tools/browser-probe/ergo-termin-probe.mjs   (eigener Port 8191, PROBE_BILD=<Ordner> für Bilder)
+ * Aufruf: node tools/browser-probe/ergo-termin-probe.mjs   (eigener Port 8194, PROBE_BILD=<Ordner> für Bilder)
  */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { API_ANTWORTEN, starteBrowser, starteServer, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 import { PHYSIO_TEST as T, physioFixtureSource } from './physio-ablauf-fixture.mjs';
 import { ERGO_GKV_KATALOG } from '../../module/ergo-logo-gkv-katalog.js';
 
@@ -50,8 +51,8 @@ const termin = {
   hausbesuch: false, customer_name: T.patientName, created_at: '2026-10-16T08:00:00Z',
 };
 
-const fehler = /** @type {string[]} */ ([]);
-process.env.REDESIGN_PORT = '8191';
+const fehler = /** @type {string[]} */ ([]), beobachtet = /** @type {{ fehler: string[] }[]} */ ([]);
+process.env.REDESIGN_PORT = '8194';
 const server = await starteServer();
 const browser = await starteBrowser();
 
@@ -82,7 +83,7 @@ async function seite(zustand) {
   }, [JSON.stringify({ bookingServices: [], events: [], errors: [], bookings: [], ...zustand })]);
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
-  page.on('pageerror', e => fehler.push(e.message));
+  beobachtet.push(konsoleBeobachten(page));
   await page.clock.setFixedTime(new Date(UHR));
   await page.goto(`${server.basis}/dashboard.html?design=alt`);
   await page.locator('#app').waitFor({ state: 'visible', timeout: 20000 });
@@ -194,6 +195,7 @@ try {
   const laeufe = await Promise.allSettled([einzelUndSerie(), folgetermin(), hausbesuchOrt()]);
   const kaputt = laeufe.filter(l => l.status === 'rejected');
   for (const k of kaputt) console.error('FEHLER', /** @type {any} */ (k).reason?.message);
+  fehler.push(...beobachtet.flatMap((b) => b.fehler));
   if (fehler.length) console.error('Seitenfehler:', [...new Set(fehler)].join('\n'));
   assert.equal(kaputt.length + fehler.length, 0);
   console.log('Alle Prüfungen bestanden.');

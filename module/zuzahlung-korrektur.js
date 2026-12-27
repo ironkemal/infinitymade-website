@@ -32,8 +32,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261226m2';
-import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261226e11';
+import { altsystemEinheiten, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
@@ -67,7 +67,7 @@ function esc(s) {
 
 /**
  * Erbrachte Einheiten für die Vorbelegung. Ergotherapie: eine Doppelbehandlung ist ein Termin mit zwei
- * Einheiten, höchstens so viele wie verordnet. Sonst zählt wie bisher jede erbrachte Sitzung als eine.
+ * Einheiten, höchstens so viele wie verordnet; Einheiten aus dem alten System zählen mit. Sonst zählt wie bisher jede erbrachte Sitzung als eine.
  * @param {any} rx
  * @returns {number}
  */
@@ -76,10 +76,11 @@ export function erbrachteEinheiten(rx) {
   const fertig = (rx?.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
   if (rx?.therapie_bereich !== 'ergo' && !istGedeckelt(rx)) return fertig.length;
   const items = Array.isArray(rx.heilmittel_items) && (rx.heilmittel_items.length > 1 || istGedeckelt(rx)) ? rx.heilmittel_items : null;
+  const alt = altsystemEinheiten(rx);
   const zeilen = items || [{ einheiten: rx.anzahl_einheiten, doppelbehandlung: rx.doppelbehandlung }];
   return zeilen.reduce((/** @type {number} */ summe, /** @type {any} */ z, /** @type {number} */ i) => {
     const n = items ? fertig.filter((/** @type {any} */ s) => (s.heilmittel_index ?? 0) === i).length : fertig.length;
-    const einheiten = z?.doppelbehandlung ? 2 * n : n;
+    const einheiten = (z?.doppelbehandlung ? 2 * n : n) + (alt[i] || 0);
     return summe + Math.min(einheiten, Number(items ? zeilenMenge(z) : z?.einheiten) || einheiten);
   }, 0);
 }
@@ -106,7 +107,7 @@ export async function oeffneZuzahlungKorrektur({
   const { data: rx } = await supabase
     .from('prescriptions')
     .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, extern_abgerechnet_am, '
-      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, prescription_sessions(id, status, heilmittel_index)')
+      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, hinweise, prescription_sessions(id, status, heilmittel_index)')
     .eq('id', prescriptionId)
     .maybeSingle();
 
@@ -116,6 +117,7 @@ export async function oeffneZuzahlungKorrektur({
   const erbracht = (rx.prescription_sessions || []).filter(s => s.status === 'done').length;
   const verordnet = Number(rx.anzahl_einheiten) || 0;
   const einheiten = erbrachteEinheiten(rx);
+  const alt = altsystemSumme(rx);
   const altBetrag = Number(rx.zuzahlung_eur) || 0;
 
   const token = (await supabase.auth.getSession()).data?.session?.access_token || '';
@@ -160,7 +162,9 @@ export async function oeffneZuzahlungKorrektur({
           <div style="${zeile}"><span style="color:var(--text-muted);">Bereits kassiert</span>
             <span id="_zkSaldo" style="font-weight:600;">—</span></div>
           <div style="${zeile}"><span style="color:var(--text-muted);">${fb('Sitzungen erbracht')}</span>
-            <span style="font-weight:600;">${erbracht} von ${verordnet}</span></div>
+            <span style="font-weight:600;">${erbracht} von ${verordnet - alt}</span></div>
+          ${alt ? `<div style="${zeile}" data-zk-alt><span style="color:var(--text-muted);">Im alten System erbracht</span>
+            <span style="font-weight:600;">${alt} von ${verordnet} Einheiten</span></div>` : ''}
         </div>
 
         <div style="display:grid;gap:12px;">
@@ -169,7 +173,7 @@ export async function oeffneZuzahlungKorrektur({
             <input id="_zkEinheiten" type="number" min="0" step="1" max="${verordnet || 999}"
                    value="${einheiten}" style="${feld}">
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              ${einheiten === erbracht ? fb('Vorbelegt mit den erbrachten Sitzungen.') : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht}${fb(' Sitzungen (Doppelbehandlung).')}`} Die Verordnungspauschale
+              ${alt ? `Vorbelegt mit ${einheiten} Einheiten, davon ${alt} aus dem alten System.` : einheiten === erbracht ? fb('Vorbelegt mit den erbrachten Sitzungen.') : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht}${fb(' Sitzungen (Doppelbehandlung).')}`} Die Verordnungspauschale
               bleibt dabei stehen — sie hängt an der Verordnung, ${fb('nicht an der Sitzung.')}
             </div>
           </label>
@@ -193,6 +197,7 @@ export async function oeffneZuzahlungKorrektur({
             <div id="_zkOffenZeile" style="${zeile}display:none;">
               <span style="color:var(--text-muted);">Bleibt offen</span>
               <span id="_zkOffen" style="font-weight:700;color:var(--warning-text,var(--warning));">—</span></div>
+            <div id="_zkHinweis" role="status" style="display:none;font-size:12px;line-height:1.45;margin-top:6px;color:var(--text-main);"></div>
           </div>
 
           <label id="_zkGuthabenOpt" style="display:none;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
@@ -272,6 +277,8 @@ export async function oeffneZuzahlungKorrektur({
         $('#_zkGuthabenOpt').style.display = r.guthaben > 0 ? 'flex' : 'none';
         $('#_zkOffenZeile').style.display = r.restforderung > 0 ? 'flex' : 'none';
         $('#_zkOffen').textContent = eur(r.restforderung);
+        $('#_zkHinweis').style.display = r.hinweis ? 'block' : 'none';
+        $('#_zkHinweis').textContent = r.hinweis || '';
       } catch (e) {
         if (lauf === laeuft) zeigeFehler(e.message);
       }
@@ -297,9 +304,9 @@ export async function oeffneZuzahlungKorrektur({
           grund_code: $('#_zkGrundCode').value,
           guthaben_anlegen: $('#_zkGuthabenAn').checked,
         });
-        toast(r.guthaben > 0
+        toast((r.guthaben > 0
           ? `Zuzahlung korrigiert · ${eur(r.guthaben)} Guthaben angelegt ✓`
-          : 'Zuzahlung korrigiert ✓');
+          : 'Zuzahlung korrigiert ✓') + (r.guthaben_zuviel_eur > 0 ? ` ${r.hinweis}` : ''));
         schliessen(true);
       } catch (e) {
         btn.disabled = false;

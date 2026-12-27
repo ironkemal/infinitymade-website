@@ -27,6 +27,7 @@ import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fac
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
+import { mitAltsystemSitzungen, pruefeAltsystemStand } from './altsystem-sitzungen.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
@@ -37,7 +38,7 @@ const VOLLE_MENGE = new Set(['physio', 'ergo']);
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
+export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
   + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, belegnummer, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
@@ -154,12 +155,12 @@ export function mitAusstehendenSitzungen(rx, heute) {
 
   const posten = verordnetePosten(rx);
   const rest = posten.map(p => p.einheiten);
-  /** @param {number} i */
-  const verbrauche = (i) => { const n = Math.min(posten[i].jeSitzung, rest[i]); rest[i] -= n; return n; };
+  /** @param {number} i @param {number} [je] */
+  const verbrauche = (i, je = posten[i].jeSitzung) => { const n = Math.min(je, rest[i]); rest[i] -= n; return n; };
   let erbrachteEinheiten = 0;
   for (const s of erbracht) {
     const i = posten.length > 1 ? Number(s.heilmittel_index ?? 0) : 0;
-    if (rest[i] > 0) erbrachteEinheiten += verbrauche(i);   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
+    if (rest[i] > 0) erbrachteEinheiten += verbrauche(i, s.altsystem ? 1 : undefined);   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
   }
   const verordneteEinheiten = posten.reduce((sum, p) => sum + p.einheiten, 0);
 
@@ -386,6 +387,23 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
 }
 
 /**
+ * Preis und Befreiung der Zeilen aus dem alten System an einem beliebigen Tag, für `pruefeAltsystemStand`.
+ * @param {any} rx @param {{ podo: boolean, sitzungen: any[] }} erbracht @param {string | null} sector
+ * @returns {(tag: string) => { stand: string, ohnePreis: boolean }}
+ */
+export function staendeDerAltenZeilen(rx, erbracht, sector) {
+  const alte = erbracht.sitzungen.filter((s) => s.altsystem);
+  const grundAm = befreiungsgrundJeTag(rx, rx.leads?.geburtsdatum);
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  return (tag) => ({
+    stand: JSON.stringify([grundAm(tag) !== null, ...loeseSitzungenAuf(rx, { podo: false, sitzungen: alte.map((s) => ({ ...s, done_at: tag })) }, sector)
+      .map((z) => [z.preis_eur, z.zuzahlung_eur, z.position_frei])]),
+    // Vor dem ältesten Preisfenster liefert der Katalog ersatzweise den neuen Preis.
+    ohnePreis: bereich !== 'podo' && alte.some((s) => findeBereichPosition(bereich, String(s.code), abrechnungscodeFuerBereich(bereich), tag)?.ausserhalb_preisfenster),
+  });
+}
+
+/**
  * Die Rechnung selbst: rein, ohne Datenbank.
  * @param {{ rx: any, vorrang: ReturnType<typeof ordneVorrangquellen>, erbracht: { podo: boolean, sitzungen: any[] }, sector: string | null, heute: string }} p
  * @returns {ZuzahlungSoll}
@@ -404,6 +422,8 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   // Auch ohne erbrachte Sitzung: eine gesperrte Verordnung (Ergo, Logo-Blanko) hat kein Soll, und eine ältere Korrektur gibt keins frei.
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+  const mitAlten = mitAltsystemSitzungen(rx);
+  if (mitAlten !== rx) { rx = mitAlten; erbracht = erbrachteAusSitzungen(rx, sector); }
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;
   let voll = false;
@@ -418,7 +438,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
       for (const z of physioLeistungszeilen(rx, plan.sitzungen, fachbereichDerVerordnung(rx, sector))) {
         for (let i = 0; i < z.anzahl; i++) {
           sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art,
-            ...(/** @type {any} */ (z.session).geplant ? { geplant: true } : {}) });
+            ...(/** @type {any} */ (z.session).geplant ? { geplant: true } : {}), ...(z.session.altsystem ? { altsystem: true } : {}) });
         }
       }
       erbracht = { podo: false, sitzungen };
@@ -430,6 +450,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   const fest = vorrang.zeile ? vorrang.zeile.zuzahlung_eur : vorrang.korrektur?.neu_betrag_eur;
   // Befreit oder unter 18 schlägt eine ältere Korrektur, nicht aber das, was die Kasse schon abgezogen hat.
   const gilt = fest != null && (vorrang.zeile || !live.befreiungsgrund);
+  if (!gilt && !live.befreiungsgrund) pruefeAltsystemStand(rx, staendeDerAltenZeilen(rx, erbracht, sector));
   const soll = r2(gilt ? fest : live.gesZuzahlung);
   const abzug = r2((Number(rx.zuzahlung_altsystem_eur) || 0) + vorrang.verrechnet);
   return {

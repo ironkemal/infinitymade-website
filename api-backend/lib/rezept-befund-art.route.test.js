@@ -7,6 +7,7 @@ import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfass
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
+import { hinweiseFuerPatch, pruefeAltsystemVermerk } from './altsystem-vermerk.js';
 import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
 import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
@@ -48,7 +49,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     return chain;
   } };
   const bindings = {
-    supabase, istPraxisPfad, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
+    supabase, istPraxisPfad, hinweiseFuerPatch, pruefeAltsystemVermerk, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
     normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
@@ -221,7 +222,7 @@ test('PATCH Logo und Entlassmanagement: abgeleiteter Tag nicht im Prüfprotokoll
   assert.doesNotMatch(JSON.stringify(entlass.zeile), /2026-01-12/);
   assert.match(entlass.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /^Behandlungsbeginn liegt nach /);
 
-  const altsystem = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-02-02', hinweise: 'Aus Altsystem übernommen' } });
+  const altsystem = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-02-02', hinweise: 'Aus Altsystem übernommen am 09.02.2026. Teilweise im Altsystem erbracht: 3 Einheit(en).' } });
   assert.deepEqual(klaerung(altsystem.res), ['START_AFTER_DEADLINE']);
   assert.match(altsystem.protokoll.result.warnings.find((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE').msg, /2026-02-02/);
 });
@@ -267,7 +268,7 @@ test('PATCH Physio: rechtzeitig begonnen bleibt bestätigt, dringend gilt 14 Tag
 });
 test('PATCH Ergo: Altsystem-Beginn gilt für die Prüfung und bleibt an der Verordnung stehen', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-10T09:00:00Z') });
-  const { zeile } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-01-08', hinweise: 'Aus Altsystem übernommen' } });
+  const { zeile } = await speichere('patch', ERGO, { ...ERGO_OPTS, sitzungen: [], bestehend: { therapie_bereich: 'ergo', behandlungsbeginn: '2026-01-08', hinweise: 'Aus Altsystem übernommen am 09.02.2026. Teilweise im Altsystem erbracht: 3 Einheit(en).' } });
   assert.equal(zeile.computed.zuzahlung_eur_per_blatt, 10);
   assert.equal('behandlungsbeginn' in zeile, false);
 });

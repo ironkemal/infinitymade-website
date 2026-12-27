@@ -293,3 +293,52 @@ test('EDIFACT: Rohdaten mit Sonderzeichen werden durch freitext() und buildSegme
   assert.equal(parsed.parsed.patient.last_name,"O'Neil:+?");
   assert.equal(buildSegment('NAD',[parsed.parsed.patient.last_name]),"NAD+O?'Neil?:?+??'");
 });
+
+// ── Ergotherapie: dieselben Felder wie bei der Eingabe von Hand (Scheibe E11a) ──
+const ergoBarcode = (abw = {}) => parseMuster13Barcode(erstelleBarcode({
+  15: '4', 16: 'M18.1 G R', 17: '', 18: 'SB1', 19: 'a', 21: 'MFB', 22: '10', 31: '0', ...abw,
+})).parsed.rezept;
+
+test('Ergo-Barcode: Kürzel und ausgeschriebene Namen führen zur richtigen Position', () => {
+  for (const [text, code] of [
+    ['MFB', 'X4102'], ['motorisch-funktionell', 'X4102'], ['SPB', 'X4103'], ['sensomotorisch-perzeptive Behandlung', 'X4103'],
+    ['HLT', 'X4104'], ['Hirnleistungstraining', 'X4104'], ['neuropsychologisch orientiert', 'X4104'], ['PFB', 'X4105'], ['psychisch-funktionell', 'X4105'],
+  ]) {
+    const r = ergoBarcode({ 21: text });
+    assert.equal(r.heilmittel_position, code, text);
+    assert.match(r.heilmittel, new RegExp(`^${code} – `), text);
+  }
+  const fremd = ergoBarcode({ 21: 'Krankengymnastik' });
+  assert.equal(fremd.heilmittel_position, null);
+  assert.equal(fremd.heilmittel, 'Krankengymnastik', 'Unbekanntes bleibt stehen, wie es auf dem Papier steht');
+});
+
+test('Ergo-Barcode: drei Heilmittel, Wärme und Kode ohne Seitenzusatz', () => {
+  const r = ergoBarcode({ 18: 'PS4', 21: 'PFB', 22: '4', 23: 'HLT', 24: '3', 25: 'MFB', 26: '2', 27: 'Wärmetherapie', 28: '9' });
+  assert.deepEqual(r.heilmittel_items.map(i => [i.code, i.einheiten]), [['X4105', 4], ['X4104', 3], ['X4102', 2]]);
+  assert.equal(r.anzahl_einheiten, 9);
+  assert.equal(r.ergaenzend_position, 'X4301');
+  assert.equal(r.icd10, 'M18.1');
+});
+
+test('Ergo-Barcode: Blanko nur, wenn der Barcode es trägt, sonst unbekannt', () => {
+  assert.equal(ergoBarcode().is_blanko, null, 'der Mensch entscheidet am Papier');
+  const blanko = ergoBarcode({ 18: 'PS3', 21: 'Blankoverordnung', 22: '', 29: '' });
+  assert.deepEqual([blanko.is_blanko, blanko.heilmittel, blanko.anzahl_einheiten, blanko.heilmittel_items, blanko.heilmittel_position],
+    [true, 'Blankoverordnung', null, null, null]);
+  // Widerspruch auf dem Papier: nichts raten.
+  const beides = parseMuster13Barcode(erstelleBarcode({ 15: '4', 18: 'PS3', 19: 'a', 21: 'Blankoverordnung', 22: '', 23: 'PFB', 24: '10' }));
+  assert.equal(beides.parsed.rezept.is_blanko, null);
+  assert.ok(beides.hinweise.some(h => /Blankoverordnung/.test(h)));
+  assert.throws(() => ergoBarcode({ 21: '', 22: '' }), /Heilmittel fehlt/);
+});
+
+test('Physio- und Podologie-Barcode bleiben beim alten Ergebnis', () => {
+  for (const abw of [{}, { 15: '1', 18: 'WS', 21: 'Krankengymnastik', 22: '6' }]) {
+    const r = parseMuster13Barcode(erstelleBarcode(abw)).parsed.rezept;
+    assert.equal(r.is_blanko, false);
+    assert.equal(Object.hasOwn(r, 'ergaenzend_position'), false);
+    assert.equal(r.heilmittel, abw[21] || 'Podologische Behandlung (groß)');
+  }
+  assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 15: '1', 18: 'WS', 21: 'Blankoverordnung', 22: '' })), /Anzahl/);
+});

@@ -30,7 +30,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { gleicheSitzungenAb, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
+import { altsystemSumme, gleicheSitzungenAb, ohneAltsystem, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
@@ -165,7 +165,7 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
     const istPodo = rx.therapie_bereich === 'podo';
     // Podologie: `sessions` ist strukturell leer (kein Hauptbuch) — der Platz
     // wird unten asynchron nachgefüllt, statt hier fälschlich 0 zu behaupten.
-    const done = istPodo ? 0 : sessions.filter(s => s.status === 'done' || s.status === 'completed').length;
+    const done = istPodo ? 0 : sessions.filter(s => s.status === 'done' || s.status === 'completed').length + altsystemSumme(rx);
     const planned = istPodo ? 0 : sessions.filter(s => !!s.booking_id && s.status !== 'done' && s.status !== 'completed' && s.status !== 'cancelled').length;
     const total = rx.anzahl_einheiten || sessions.length || 0;
     const zaehlerText = veroZaehlerText({ erbracht: done, geplant: planned, verordnet: total });
@@ -411,7 +411,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       pickerBlock.hidden = false;
       const { fehler } = await gleicheSitzungenAb({
         supabase: sb, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten,
-        status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items,
+        status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items, rx,
       });
       if (!fehler) {
         const { data } = await sb.from('prescription_sessions').select(TERMIN_SITZUNGSFELDER).eq('prescription_id', rx.id);
@@ -459,7 +459,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       const k = hmKuerzelFuerSitzung(s);
       const kZusatz = k ? ` (${k})` : '';
       if (infoEl) {
-        const nr = sitzungVonMenge(s.session_number, total, ' von ');
+        const nr = sitzungVonMenge(s.session_number, ohneAltsystem(rx).anzahl_einheiten || total, ' von ');
         if (istInit && !eigeneSession) {
           infoEl.textContent = `${fb('Nächste: Sitzung ')}${nr}${kZusatz}`;
         } else if (istInit && eigeneSession && s.id === eigeneSession.id) {

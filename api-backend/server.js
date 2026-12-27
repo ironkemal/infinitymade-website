@@ -66,6 +66,7 @@ import { createSupportRouter } from './routes/support.js';
 import { istKutu, appBaseUrl, praxisNurLesen } from './lib/dagitim.js';
 import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGegenangebot, entwurfNachricht } from './lib/mail-entwurf.js';
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
+import { hinweiseFuerPatch, pruefeAltsystemVermerk } from './lib/altsystem-vermerk.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet } from './lib/rezept-felder.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
@@ -2587,6 +2588,11 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     }
     const ergoGesperrt = await ergoSperreBeimSpeichern(supabase, { tenantId, rezept });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
+    // Übernommene Ergo-Verordnung: ein Vermerk, der nicht stimmen kann (30 von 10 Einheiten), kommt gar nicht erst hinein.
+    try {
+      pruefeAltsystemVermerk({ therapie_bereich: therapieBereich, hinweise: rezept.therapieziele, heilmittel_items: itemsPruefung.items,
+        anzahl_einheiten: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten, behandlungsbeginn: rezept.behandlungsbeginn });
+    } catch (e) { if (e.status !== 422) throw e; return res.status(422).json({ code: e.code, error: e.message, field: 'hinweise' }); }
 
     // --- Patient: erst die Wahl der Maske, dann erst raten ---
     let patientId = null;
@@ -2986,6 +2992,13 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       rezeptart: artFelder.rezeptart ?? bestehend.rezeptart,
     } });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
+    let hinweise;
+    try {
+      hinweise = hinweiseFuerPatch(rezept.therapieziele, bestehend);   // Ergo: der Vermerk über alte Einheiten bleibt
+      pruefeAltsystemVermerk({ therapie_bereich: bestehend.therapie_bereich || rezept.therapiebereich, hinweise, behandlungsbeginn: patchBeginn,
+        heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
+        anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? rezept.anzahl_einheiten });
+    } catch (e) { if (e.status !== 422) throw e; return res.status(422).json({ code: e.code, error: e.message, field: 'hinweise' }); }
 
     // --- Arzt ins Register übernehmen — derselbe Weg wie beim Anlegen. Erst hier, nach
     // allen Prüfungen: eine abgelehnte Änderung legt keinen Arzt mehr an (Neutest 10.12.2026). ---
@@ -3028,7 +3041,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       diagnosegruppe: rezept.diagnosegruppe || null,
       leitsymptomatik: rezept.leitsymptomatik || null,
       pat_leitsymptomatik: rezept.pat_leitsymptomatik || null,
-      hinweise: rezept.therapieziele || null,
+      hinweise,
       heilmittel: rezept.heilmittel || null,
       ...patchItemsFelder,
       ergaenzendes_heilmittel: rezept.ergaenzendes_heilmittel || null,

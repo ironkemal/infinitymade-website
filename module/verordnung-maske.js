@@ -42,23 +42,25 @@
 
 import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225m1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261226m2';
-import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261213p2a';
-import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226m2';
-import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261226m2';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261226m2';
+import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261226e11';
+import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261226e11';
+import { BLANKO_TEXT } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e11';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261226e11';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261226e11';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261226e6f';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261226e6f';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261226m2';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226m2';
+import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
+import { altsystemSumme } from './sitzung-abgleich.js?v=20261226e11';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261226m2';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261226m2';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261226e11';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261226e11';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
 
 /**
@@ -432,7 +434,7 @@ export function schreibRiegel(rx) {
 function erbrachteEinheiten(rx) {
   if (Array.isArray(rx?.podologie_behandlungen)) return rx.podologie_behandlungen.length;
   if (Array.isArray(rx?.prescription_sessions)) {
-    return rx.prescription_sessions.filter(s => s.status === 'done' || s.status === 'completed').length;
+    return rx.prescription_sessions.filter(s => s.status === 'done' || s.status === 'completed').length + altsystemSumme(rx);
   }
   return 0;
 }
@@ -820,7 +822,8 @@ export function nutzlastAusMaske(v) {
     leitsymptomatik: v.leitsymptomatik?.code ?? null,
     pat_leitsymptomatik: v.leitsymptomatik?.patText ?? null,
     diagnosegruppe: txt('rzDg') || null,
-    heilmittel: spiegel.heilmittel || txt('rzHm') || null,
+    // Blankoverordnung Ergotherapie ohne Heilmittel: überall derselbe Text, wie bei Barcode und Import.
+    heilmittel: spiegel.heilmittel || txt('rzHm') || (an('rzBlanko') && txt('rzTherapieBereich') === 'ergo' ? BLANKO_TEXT : null),
     heilmittel_position: spiegel.heilmittel_position || txt('rzHmPosition') || null,
     frequenz: txt('rzFreq') || null,
     hausbesuch: an('rzHausbesuch'),

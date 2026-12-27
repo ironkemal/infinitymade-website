@@ -5,15 +5,15 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261226m2';
+import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261226e11';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226m2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226m2';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261226m2';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e11';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261226e11';
 
-const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch';
+const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch, hinweise';
 
 /**
  * Wie viele Einheiten sind jetzt ohne Termin? Wirft bei Ladefehlern — „0" oder „alle" wäre geraten.
@@ -31,7 +31,7 @@ async function offeneEinheiten(supabase, ownerId, rx) {
     offen = podoBelegung(rx.anzahl_einheiten, vergeben, behandlungen, alsBerlinDatum).offen || 0;
   } else {
     // Fehlende Sitzungszeilen zuerst anlegen, sonst plant die Serie zu wenige (module/sitzung-abgleich.js).
-    const { fehler } = await gleicheSitzungenAb({ supabase, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten, status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items });
+    const { fehler } = await gleicheSitzungenAb({ supabase, prescriptionId: rx.id, anzahlEinheiten: rx.anzahl_einheiten, status: rx.status, doppelbehandlung: rx.doppelbehandlung, items: rx.heilmittel_items, rx });
     if (fehler) throw new Error(fehler);
     const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id, bookings(status)').eq('prescription_id', rx.id);
     if (error) throw error;

@@ -11,7 +11,7 @@
  */
 'use strict';
 
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261225bt2';
@@ -220,7 +220,7 @@ export async function ladeDoku(sb, { ownerId, leadId }) {
       alleSeiten((von, bis) => sb.from('behandlungsnotizen').select('*').eq('owner_id', ownerId).eq('lead_id', leadId)
         .order('created_at', { ascending: true }).order('id', { ascending: true }).range(von, bis)),
       alleSeiten((von, bis) => sb.from('prescription_sessions')
-        .select('id, prescription_id, booking_id, session_number, status, done_at, notes, heilmittel_index, prescriptions!inner(id, patient_id, owner_id, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, doppelbehandlung), bookings(id, start_time, status)')
+        .select('id, prescription_id, booking_id, session_number, status, done_at, notes, heilmittel_index, prescriptions!inner(id, patient_id, owner_id, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, doppelbehandlung, therapie_bereich, hinweise), bookings(id, start_time, status)')
         .eq('prescriptions.owner_id', ownerId).eq('prescriptions.patient_id', leadId).order('id', { ascending: true }).range(von, bis)),
       sb.from('bookings').select('id, start_time, status, services:service_id (title)').eq('owner_id', ownerId).eq('lead_id', leadId)
         .neq('status', 'cancelled').lte('start_time', new Date().toISOString()).order('start_time', { ascending: false }).limit(200),

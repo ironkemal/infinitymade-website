@@ -6,8 +6,9 @@
  * erbracht und die nirgends abgerechnet wurden (Fall D). Grund: eine
  * Verordnung rechnet genau ein System genau einmal ab, nach Abschluss
  * (Richtlinien §302 § 7 Abs. 1; Podologie Anlage 3 p; Physio Bundesvertrag § 125).
- * Für Physiotherapie/Ergotherapie gilt: "geleistet"/"bereits erbracht" > 0 wird
+ * Für Physiotherapie gilt: "geleistet"/"bereits erbracht" > 0 wird
  * rot abgelehnt („Bereits begonnene Verordnungen bitte von Hand anlegen.").
+ * Ergotherapie (26.12.2026): eigene Vorlage und begonnene Verordnungen, siehe verordnung-import-ergo.js.
  * Regel und Quellen: wissensbank/SPEC-RULES.md „Übernahme offener VOs aus Altsoftware".
  *
  * Schreibweg: ausschließlich POST /api/rezept/confirm über
@@ -20,9 +21,9 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261226e6f';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261226e11';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261226e6f';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261226e11';
 import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261226e6f';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
@@ -31,12 +32,14 @@ import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261226m2';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226m2';
-import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261213p2a';
-import { sendeAnServer } from './verordnung-maske.js?v=20261226m2';
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226m2';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226e11';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226e11';
+import { sendeAnServer } from './verordnung-maske.js?v=20261226e11';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226e11';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225m1';
+import { ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { csvZelle, echteZeilennummern, ergoFelder, ergoSpalten, leseErgoZeile, VORLAGE_DATEI_ERGO, VO_VORLAGE_CSV_ERGO } from './verordnung-import-ergo.js?v=20261226e11';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 
@@ -109,9 +112,14 @@ export const VO_FELDER = {
 
 const PFLICHT_PODO = ['Name', 'Geburtsdatum', 'Ausstellungsdatum', 'LANR', 'Diagnosegruppe', 'Heilmittel', 'Anzahl'];
 
-export function voFehlendePflicht(zu, bereich = 'podo') {
-  const normBereich = normalizeBereich(bereich);
+/** Fachbereich der Praxis oder '' — „default“ liefert getSector(), wenn die Praxis keinen gewählt hat. */
+const gewaehlterBereich = (bereich) => { const b = normalizeBereich(bereich); return b === 'default' ? '' : b; };
+const BEREICH_FEHLT = 'Fachbereich der Praxis fehlt, bitte zuerst in den Einstellungen wählen';
+
+export function voFehlendePflicht(zu, bereich) {
+  const normBereich = gewaehlterBereich(bereich);
   const fehlt = [];
+  if (!normBereich) fehlt.push('Fachbereich');
   if (zu.nachname == null && zu.vollname == null) fehlt.push('Name');
   if (zu.geburtsdatum == null) fehlt.push('Geburtsdatum');
   if (zu.ausstellungsdatum == null) fehlt.push('Ausstellungsdatum');
@@ -122,7 +130,7 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
   } else {
     if (zu.leitsymptomatik == null && zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
   }
-  if (zu.anzahl == null) fehlt.push('Anzahl');
+  if (zu.anzahl == null && !(normBereich === 'ergo' && zu.blanko != null)) fehlt.push('Anzahl');
   return fehlt;
 }
 
@@ -309,7 +317,8 @@ function gespeicherteSchluessel(r, normBereich) {
   return massnahmen.map(massnahme => voImportSchluessel({
     patientId: r.patient_id,
     ausstellungsdatum: r.ausstellungsdatum,
-    codes: codesAusVerordnung(r),
+    // Ergo: Position und Text desselben Heilmittels („54301“, „X4301 – Thermische …“) sind ein Schlüsselteil, nicht zwei.
+    codes: normalizeBereich(bereich) === 'ergo' ? codesAusVerordnung(r).map(c => ergoHeilmittelFinden(c)?.code || c) : codesAusVerordnung(r),
     lanr: r.doctor_lanr,
     dg: r.diagnosegruppe,
     massnahme,
@@ -390,9 +399,12 @@ export function loesePosition(roh, katalog = null) {
  * @param {{ patienten: object[], vorhandeneVo: Set<string>, heute: string, bereich?: string, katalog?: Array }} k
  */
 export function zeileZuVerordnung(werte, zu, k = {}) {
-  const normBereich = normalizeBereich(k.bereich || 'podo');
+  const normBereich = gewaehlterBereich(k.bereich);
   const w = (f) => (zu[f] != null ? String(werte[zu[f]] ?? '').trim() : '');
   const fehler = [], hinweise = [];
+  if (!normBereich) {
+    return { verordnung: { patient: null, csvName: [w('nachname'), w('vorname')].filter(Boolean).join(', '), therapieBereich: null }, fehler: [BEREICH_FEHLT], hinweise, schluessel: null, istDublette: false, istEntwurf: false, entwurfGrund: '' };
+  }
 
   // Patient — muss im Stamm sein
   let vor = w('vorname'), nach = w('nachname');
@@ -439,7 +451,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   const diagnoseText = w('diagnose_text') || null;
   if (!icd10 && !diagnoseText) hinweise.push('Ohne ICD und Diagnosetext — vor der Abrechnung ergänzen');
 
-  let nagel = null, wagner = null;
+  let nagel = null, wagner = null, ergo = null;
   const leitsymptomatik = normBereich === 'podo' ? null : leitMaske(w('leitsymptomatik'));
 
   if (normBereich === 'podo') {
@@ -461,8 +473,13 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     const wRoh = w('wagner_grad');
     wagner = /^[0-5]$/.test(wRoh) ? Number(wRoh) : null;
     if (wRoh && wagner == null) hinweise.push('Wagner-Grad nicht 0–5');
+  } else if (normBereich === 'ergo') {
+    ergo = leseErgoZeile({ w, janein, leseDatum, leitsymptomatik: ergoLeitsymptomatik, ausstellungsdatum, geburtsdatum, heute: k.heute });
+    fehler.push(...ergo.fehler);
+    hinweise.push(...ergo.hinweise);
+    ({ dg, ls: ergoLs, heilmittel, anzahl, items, ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, doppelbehandlung } = ergo);
   } else {
-    // Physio / Ergo
+    // Physio / Logo
     const dgRoh = w('diagnosegruppe');
     dg = normDgCode(dgRoh);
     if (!dg) fehler.push('Diagnosegruppe fehlt');
@@ -473,8 +490,6 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       { hm: w('heilmittel3'), anz: w('anzahl3') },
       { hm: w('heilmittel4'), anz: w('anzahl4') },
     ];
-    // Die Ergotherapie-Prüfung braucht die Leitsymptomatik — und sie soll mitgespeichert werden.
-    if (normBereich === 'ergo') ergoLs = ergoLeitsymptomatik(w('leitsymptomatik'));
 
     const vorrangigeZeilen = [];
     for (const rz of rawZeilen) {
@@ -530,21 +545,24 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   }
 
   // Frequenz: Pflichtangabe vor der Abrechnung. Fehlt sie, ist die Zeile gelb (Hinweis).
-  if (!w('frequenz')) {
+  // Bei Blanko bestimmt sie die Praxis (§ 125a SGB V).
+  if (!w('frequenz') && !ergo?.blanko) {
     hinweise.push('Frequenz fehlt — bitte vor der Abrechnung ergänzen');
   }
 
   // Erbracht / Abgerechnet
   const dringlich = janein(w('dringlich')) === true;
   const erbrachtRoh = Number.parseInt(w('erbracht'), 10);
-  const erbracht = Number.isInteger(erbrachtRoh) && erbrachtRoh > 0 ? erbrachtRoh : 0;
+  const erbracht = ergo ? ergo.erbracht : Number.isInteger(erbrachtRoh) && erbrachtRoh > 0 ? erbrachtRoh : 0;
   if (janein(w('abgerechnet')) === true) fehler.push('Im Altsystem schon abgerechnet — nicht übernehmen');
 
   const frist = ausstellungsdatum ? behandlungsbeginnFrist(ausstellungsdatum, dringlich) : null;
   const ersterTag = leseDatum(w('erster_tag'));
-  if (w('erster_tag') && !ersterTag) fehler.push('Erster Behandlungstag nicht lesbar');
+  if (w('erster_tag') && !ersterTag && !ergo) fehler.push('Erster Behandlungstag nicht lesbar');
 
-  if (normBereich === 'physio' || normBereich === 'ergo') {
+  if (ergo) {
+    // Beginnfrist und schon Erbrachtes hat leseErgoZeile() geprüft.
+  } else if (normBereich === 'physio') {
     // Kural (gkv-302, wissensbank/SPEC-RULES.md „Übernahme offener VOs"):
     // "geleistet"/"bereits erbracht" sütunu >0 ise satır KIRMIZI
     if (erbracht > 0) {
@@ -568,8 +586,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   }
 
   const zzRoh = w('zuzahlung_alt').replace(/[^\d,.-]/g, '').replace(',', '.');
-  const zuzahlungAlt = zzRoh ? Number(zzRoh) : null;
-  if (zzRoh && !(zuzahlungAlt >= 0)) fehler.push('Zuzahlung (Altsystem) ist kein Betrag');
+  const zuzahlungAlt = ergo ? ergo.zuzahlungAlt : zzRoh ? Number(zzRoh) : null;
+  if (!ergo && zzRoh && !(zuzahlungAlt >= 0)) fehler.push('Zuzahlung (Altsystem) ist kein Betrag');
   if (erbracht && zuzahlungAlt == null && !janein(w('zuzahlung_befreit')) && normBereich === 'podo') {
     hinweise.push('Im Altsystem kassierte Zuzahlung fehlt — sonst fordert Praxura sie erneut');
   }
@@ -592,7 +610,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   let istEntwurf = false;
   let entwurfGrund = '';
 
-  if (regelsatz && dg && Number.isFinite(anzahl) && anzahl > 0) {
+  // Ergo: Eine abgelehnte Zeile braucht keinen Entwurfsgrund, eine Blankoverordnung hat keine Menge.
+  if (regelsatz && dg && (ergo ? !fehler.length : Number.isFinite(anzahl) && anzahl > 0)) {
     const pruefVo = {
       bereich: normBereich === 'physio' ? 'physiotherapy' : normBereich,
       diagnosegruppe: dg,
@@ -609,13 +628,18 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       rezeptart: 'kassen',
       leitsymptomatik: buchstabe || leitsymptomatik,
       ...(normBereich === 'ergo' ? {
-        leitsymptomatik: ergoLs || '',
-        heilmittelItems: items,
+        leitsymptomatik: ergoLs || '', leitsymptomatikFreitext: ergo.freitext || '', diagnosetext: diagnoseText || '',
+        heilmittelItems: items, blanko: ergo.blanko, lhbKreuz: ergo.lhb, icdErst: icd10 || '',
+        dringend: ergo.dringlich, behandlungsbeginn: ergo.erbracht ? ersterTag : null,
+        entlassmanagement: ergo.entlassmanagement, entlassungsdatum: ergo.entlassungsdatum || '',
         ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, geburtsdatum,
       } : {}),
     };
     const res = pruefeVerordnung(pruefVo, regelsatz, { heute: k.heute });
-    const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung');
+    const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung' || (ergo && b.schwere === 'blocker'))
+      // Kasse und Versichertennummer sind oben gemeldet; bei Blanko fehlen Menge und Position zu Recht.
+      .filter(b => !ergo || !(['PFLICHT_KASSEIK', 'PFLICHT_VERSICHERTENNUMMER'].includes(b.code) || (ergo.blanko && ['PFLICHT_ANZAHL', 'PFLICHT_FREQUENZ', 'POSITION_FEHLT'].includes(b.code))))
+      .sort((a, b) => (ergo ? Number(b.schwere === 'blocker') - Number(a.schwere === 'blocker') : 0));
     for (const wBefund of warnungen) {
       if (wBefund.code === 'PRUEFZIFFER_LANR' && hinweise.some(h => h.includes('LANR'))) continue;
       if (wBefund.code === 'PRUEFZIFFER_KVNR' && hinweise.some(h => h.includes('Versichertennummer'))) continue;
@@ -625,7 +649,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       istEntwurf = true;
       let grund = wBefund.text;
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
-        const hMax = regelsatz?.gruppen?.[dg]?.hoechstmenge || (normBereich === 'podo' ? HOECHSTMENGE[dg] : 6);
+        const hMax = regelsatz?.gruppen?.[dg]?.hoechstmenge || (normBereich === 'podo' ? HOECHSTMENGE[dg] : normBereich === 'ergo' ? BEREICHE.ergotherapie.hoechstmengeRueckfall[dg] : 6);
         grund = `Höchstmenge überschritten (${dg}: ${anzahl} statt max. ${hMax} Einheiten)`;
         // LHB/BVB-Diagnose, deren Bedingung nicht belegt ist: sonst bleibt offen, warum die Ausnahme nicht greift.
         const bedingung = /Die Bedingung der Diagnoseliste .*$/.exec(wBefund.text)?.[0];
@@ -639,7 +663,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   // Schon vorhanden? (Dublettenprüfung)
   const rowCodes = normBereich !== 'podo'
     ? [
-        ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code) : [w('heilmittel_position') || w('heilmittel')]),
+        ...(Array.isArray(items) && items.length > 0 ? items.map(it => it.code) : [ergo?.blanko ? heilmittel : w('heilmittel_position') || w('heilmittel')]),
         ergaenzendPosition
       ].filter(Boolean)
     : [];
@@ -684,6 +708,12 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     ergaenzendes_heilmittel: ergaenzendesHeilmittel,
     ergaenzend_position: ergaenzendPosition,
     ergaenzend_einheiten: ergaenzendEinheiten,
+    ...(ergo ? {
+      // Wie die Maske: Die Liste gibt es erst ab dem zweiten Heilmittel.
+      heilmittel_items: items.length > 1 ? items : [], vorrangigEinheiten: items[0]?.einheiten || null, freitext: ergo.freitext,
+      hausbesuchOrt: ergo.hausbesuchOrt, blanko: ergo.blanko, lhb: ergo.lhb,
+      entlassmanagement: ergo.entlassmanagement, entlassungsdatum: ergo.entlassungsdatum, vermerk: ergo.vermerk,
+    } : {}),
   };
 
   return { verordnung, fehler, hinweise, schluessel, istDublette, istEntwurf, entwurfGrund };
@@ -691,11 +721,17 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
 
 /** Ganze Datei prüfen. */
 export function pruefeVerordnungen(text, zu, k = {}) {
-  const normBereich = normalizeBereich(k.bereich || 'podo');
-  const [, ...daten] = leseCsv(text);
+  const normBereich = gewaehlterBereich(k.bereich);
+  const [kopf = [], ...daten] = leseCsv(text);
+  const nummern = normBereich === 'ergo' ? echteZeilennummern(text).slice(1) : [];
+  const nr = (i) => (nummern.length === daten.length ? nummern[i] : i + 2);
   const gesehen = new Map();
   const zeilen = daten.map((werte, i) => {
-    const z = { nr: i + 2, ...zeileZuVerordnung(werte, zu, k) };
+    const z = { nr: nr(i), ...zeileZuVerordnung(werte, zu, k) };
+    // Ein Feld zu viel heißt: Ab irgendeiner Spalte stehen die Werte verschoben.
+    if (normBereich === 'ergo' && werte.length > kopf.length) {
+      z.fehler.unshift(`Zeile hat ${werte.length} Felder, die Kopfzeile nur ${kopf.length}. Ein Text mit Trennzeichen gehört in Anführungszeichen`);
+    }
     if (z.schluessel) {
       if (gesehen.has(z.schluessel)) {
         if (normBereich === 'physio' || normBereich === 'ergo') {
@@ -719,10 +755,21 @@ export function pruefeVerordnungen(text, zu, k = {}) {
   };
 }
 
+/**
+ * Der Vermerk am Anfang der Hinweise. Bei Ergo hängen Geld und Planung an genau diesem Format (sitzung-abgleich.js und
+ * api-backend/lib/altsystem-vermerk.js): Klammern und Umbrüche in der VO-Nr. würden es zerreißen.
+ */
+function altsystemHinweis(v, heute) {
+  const ergo = v.therapieBereich === 'ergo';
+  const altNr = ergo ? String(v.altNr || '').replace(/[\s()]+/g, ' ').trim() : v.altNr;
+  return `Aus Altsystem übernommen am ${heute.split('-').reverse().join('.')}${altNr ? ` (VO-Nr. ${altNr})` : ''}.`
+    + (ergo ? (v.vermerk ? ` ${v.vermerk}` : '') : v.erbracht ? ` Teilweise im Altsystem erbracht: ${v.erbracht} Einheit(en) — Tage nachtragen.` : '');
+}
+
 /** Rumpf für POST /api/rezept/confirm — über den gemeinsamen Baustein der Maske. */
 export function voRumpf(v, heute) {
   const p = v.patient || {};
-  const bereich = v.therapieBereich || 'podo';
+  const bereich = v.therapieBereich || null;   // fehlt er, wird nichts geraten
   return verordnungFuerBackend({
     nutzlast: {
       patient_id: p.id,
@@ -737,7 +784,7 @@ export function voRumpf(v, heute) {
       diagnose_freitext: v.diagnoseText,
       leitsymptomatik: v.buchstabe ? (LS_CODE[v.buchstabe] || null) : (v.leitsymptomatik || null),
       heilmittel: v.heilmittel,
-      heilmittel_feld_text: v.heilmittel,
+      heilmittel_feld_text: bereich === 'ergo' ? null : v.heilmittel,   // Ergo wie die Maske: Der Text steht in `heilmittel`
       heilmittel_position: v.heilmittel_position || null,
       heilmittel_items: v.heilmittel_items || [],
       anzahl_einheiten: v.anzahl,
@@ -751,10 +798,12 @@ export function voRumpf(v, heute) {
       zuzahlung_befreit: v.befreit,
       bericht_angefordert: v.bericht,
       unterschrift_vorhanden: true,   // ohne Unterschrift wird die Zeile vorher abgelehnt
-      nagel: v.nagel,
-      wagner_grad: v.wagner,
-      hinweise: `Aus Altsystem übernommen am ${heute.split('-').reverse().join('.')}${v.altNr ? ` (VO-Nr. ${v.altNr})` : ''}.`
-        + (v.erbracht ? ` Teilweise im Altsystem erbracht: ${v.erbracht} Einheit(en) — Tage nachtragen.` : ''),
+      ...(bereich === 'ergo' ? {} : { nagel: v.nagel, wagner_grad: v.wagner }),   // nur Podologie, die Ergo-Maske schickt sie nicht
+      hinweise: altsystemHinweis(v, heute),
+      ...(bereich === 'ergo' ? {
+        vorrangig_einheiten: v.vorrangigEinheiten, pat_leitsymptomatik: v.freitext, hausbesuch_ort: v.hausbesuchOrt,
+        is_blanko: v.blanko, is_lhb_bvb: v.lhb, entlassmanagement: v.entlassmanagement, entlassungsdatum: v.entlassungsdatum,
+      } : {}),
     },
     patientFelder: {
       rzPatVorname: p.first_name || '', rzPatName: p.last_name || '',
@@ -778,10 +827,12 @@ const berlinHeute = () => alsBerlinDatum(new Date());
  * @param {{ supabase, ownerId: string, apiBasis: string, bereich?: string, katalog?: Array, bestehende: () => object[], showToast: Function, nachImport: (anzahl:number) => Promise<void>|void }} d
  */
 export function oeffneVerordnungImport(d) {
-  const normBereich = normalizeBereich(d.bereich || 'podo');
-  const bereichLabel = normBereich === 'physio' ? 'Physiotherapie' : (normBereich === 'ergo' ? 'Ergotherapie' : 'Podologie');
-  const vorlageCsv = normBereich === 'physio' ? VO_VORLAGE_CSV_PHYSIO : VO_VORLAGE_CSV;
-  const vorlageDateiname = normBereich === 'physio' ? 'praxura-verordnungen-vorlage-physio.csv' : 'praxura-verordnungen-vorlage.csv';
+  const normBereich = gewaehlterBereich(d.bereich);
+  if (!normBereich) { d.showToast(BEREICH_FEHLT, 'error'); return; }
+  const istErgo = normBereich === 'ergo';
+  const bereichLabel = normBereich === 'physio' ? 'Physiotherapie' : (istErgo ? 'Ergotherapie' : 'Podologie');
+  const vorlageCsv = istErgo ? VO_VORLAGE_CSV_ERGO : normBereich === 'physio' ? VO_VORLAGE_CSV_PHYSIO : VO_VORLAGE_CSV;
+  const vorlageDateiname = istErgo ? VORLAGE_DATEI_ERGO : normBereich === 'physio' ? 'praxura-verordnungen-vorlage-physio.csv' : 'praxura-verordnungen-vorlage.csv';
 
   document.getElementById('verordnungImportModal')?.remove();
   const modal = document.createElement('div');
@@ -814,11 +865,12 @@ export function oeffneVerordnungImport(d) {
         Übernommen werden Verordnungen, die Ihre bisherige Software <b>nicht abrechnet</b>.
         ${normBereich === 'podo'
           ? 'Bei angefangenen tragen Sie danach jeden schon erbrachten Tag mit „Aus Altsystem übernommen" nach (Datum + Position).'
+          : istErgo ? 'Auch begonnene: Tragen Sie dazu ein, wie viele Einheiten schon erbracht sind, den ersten Behandlungstag und die schon kassierte Zuzahlung. Praxura plant und kassiert nur den Rest.'
           : 'Bitte beachten Sie: Es können nur Verordnungen übernommen werden, auf die noch keine Einheit erbracht wurde.'}
       </p>
       <p style="margin:0 0 12px;color:var(--text-muted);font-size:14px;line-height:1.5;">
         Die Patienten müssen schon in Praxura sein (zuerst <i>Patienten importieren</i>). Pro Verordnung nötig:
-        Ausstellungsdatum, LANR, Diagnosegruppe, Heilmittel bzw. Position, Anzahl.
+        ${istErgo ? 'Ausstellungsdatum, LANR, Diagnosegruppe, Heilmittel und Einheiten (bei Blankoverordnungen ohne Heilmittel und Einheiten).' : 'Ausstellungsdatum, LANR, Diagnosegruppe, Heilmittel bzw. Position, Anzahl.'}
       </p>
       <label style="display:block;border:1px dashed var(--border);border-radius:8px;padding:28px;text-align:center;cursor:pointer;">
         <input type="file" accept=".csv,.txt,text/csv" data-pi="datei" style="display:none;" />
@@ -839,11 +891,14 @@ export function oeffneVerordnungImport(d) {
       const f = e.target.files?.[0];
       if (!f) return;
       const text = await dekodiereDateiText(f);
-      const [kopf = [], ...daten] = leseCsv(text);
+      const lesen = { offeneZeile: null };
+      const [kopf = [], ...daten] = leseCsv(text, lesen);
+      // Ein offenes Anführungszeichen verschluckt alle folgenden Zeilen, ohne dass die Vorschau es zeigt.
+      if (istErgo && lesen.offeneZeile) { d.showToast(`Zeile ${lesen.offeneZeile}: Anführungszeichen (") nicht geschlossen. Bitte in der Datei berichtigen und neu auswählen.`, 'error'); return; }
       if (!kopf.length || !daten.length) { d.showToast('Die Datei enthält keine Zeilen.', 'error'); return; }
       zuordnungsSchritt({
         inhalt, fuss, kopf, daten,
-        felder: VO_FELDER, spalten: VO_SPALTEN,
+        felder: istErgo ? ergoFelder(VO_FELDER) : VO_FELDER, spalten: istErgo ? ergoSpalten(VO_SPALTEN) : VO_SPALTEN,
         fehlendePflicht: (zu) => voFehlendePflicht(zu, normBereich),
         pflichtNamen: PFLICHT_PODO,
         merkPraefix: `praxura.import.vo.${normBereich}.zuordnung.`,
@@ -911,11 +966,12 @@ export function oeffneVerordnungImport(d) {
       const hmDetails = v.heilmittel_items?.length > 1
         ? v.heilmittel_items.map(it => `${it.code || it.bezeichnung} (${it.einheiten})`).join(', ')
         : (v.heilmittel_position || v.heilmittel || '');
+      const menge = istErgo && v.erbracht && v.anzahl ? `noch ${v.anzahl - v.erbracht} von ${v.anzahl}` : v.anzahl && 'Σ ' + v.anzahl;
       return `<tr style="border-top:1px solid var(--border);border-left:3px solid ${farbe};">
         <td style="padding:6px 8px;color:var(--text-muted);">${z.nr}</td>
         <td style="padding:6px 8px;white-space:nowrap;">${esc(name)}</td>
         <td style="padding:6px 8px;white-space:nowrap;">${esc(v.ausstellungsdatum ? v.ausstellungsdatum.split('-').reverse().join('.') : '')}</td>
-        <td style="padding:6px 8px;white-space:nowrap;">${esc([v.dg, hmDetails, v.anzahl && 'Σ ' + v.anzahl].filter(Boolean).join(' · '))}</td>
+        <td style="padding:6px 8px;white-space:nowrap;">${esc([v.dg, hmDetails, menge].filter(Boolean).join(' · '))}</td>
         <td style="padding:6px 8px;">${status(z)}</td></tr>`;
     }).join('');
 
@@ -926,7 +982,7 @@ export function oeffneVerordnungImport(d) {
         <span style="color:var(--success,#027a48);white-space:nowrap;">${erg.ok} ok</span>
         <span style="color:var(--warning,#b54708);white-space:nowrap;">${erg.gelb} Hinweis</span>
         <span style="color:${erg.rot ? 'var(--danger,#b42318)' : 'var(--text-muted)'};white-space:nowrap;">${erg.rot} Fehler</span>
-        <span style="color:var(--text-muted);font-weight:400;white-space:nowrap;">(${uebernehmbar.length} werden übernommen)</span>
+        <span style="color:var(--text-muted);font-weight:400;white-space:nowrap;">(${uebernehmbar.length} ${uebernehmbar.length === 1 ? 'wird' : 'werden'} übernommen)</span>
       </div>
       <div style="margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--bg-card-solid);border:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--text-main);">
         <b>Hinweis:</b> Einwilligungen (E-Mail-Erinnerung, Arztberichte) werden nicht übernommen. Diese Funktionen sind für importierte Patienten erst nach neuer Einwilligung aktiv.
@@ -964,6 +1020,7 @@ export function oeffneVerordnungImport(d) {
       const csvText = '﻿Zeile;Name;Ausstellungsdatum;Fehler\n' + roteZeilen.map(z => {
         const v = z.verordnung;
         const name = v.patient ? `${v.patient.last_name}, ${v.patient.first_name}` : (v.csvName || '');
+        if (istErgo) return [z.nr, csvZelle(name), v.ausstellungsdatum || '', csvZelle(z.fehler.join(' · '))].join(';');
         return `${z.nr};"${name.replace(/"/g, '""')}";${v.ausstellungsdatum || ''};"${z.fehler.join(' · ').replace(/"/g, '""')}"`;
       }).join('\n');
       const a = document.createElement('a');
@@ -977,7 +1034,7 @@ export function oeffneVerordnungImport(d) {
   const senden = async (zeilen, heute) => {
     laeuft = true;
     let ok = 0;
-    const fehlgeschlagen = [];
+    const fehlgeschlagen = [], unvollstaendig = [];
     const uebersprungen = [];
     const bereitsGesendet = new Set();
     fuss.innerHTML = '';
@@ -1011,23 +1068,28 @@ export function oeffneVerordnungImport(d) {
         if (z.schluessel) bereitsGesendet.add(z.schluessel);
         const rxId = antwort?.prescription_id || antwort?.id;
         // Sitzungszeilen anlegen (wie in der Maske saveRezept) — Podologie führt kein Einheiten-Hauptbuch (dashboard.js:5226)
-        const istPodo = (z.verordnung.therapieBereich || 'podo') === 'podo';
-        if (!istPodo && d.supabase && rxId) {
-          await gleicheSitzungenAb({
+        const istPodo = z.verordnung.therapieBereich === 'podo';
+        // Blanko (Ergo): Die Menge steht nicht auf dem Papier, es gibt noch nichts zu planen.
+        if (!istPodo && !v.blanko && d.supabase && rxId) {
+          const abgleich = await gleicheSitzungenAb({
             supabase: d.supabase,
             prescriptionId: rxId,
-            anzahlEinheiten: z.verordnung.anzahl || 0,
+            anzahlEinheiten: istErgo ? v.anzahl : v.anzahl || 0,
             doppelbehandlung: !!z.verordnung.doppelbehandlung,
             items: antwort?.heilmittel_items || z.verordnung.heilmittel_items || [],
+            ...(istErgo ? { status: antwort?.status || null, rx: { therapie_bereich: 'ergo', hinweise: altsystemHinweis(v, heute), behandlungsbeginn: v.ersterTag || null } } : {}),
           });
+          if (istErgo && abgleich.fehler) unvollstaendig.push({ nr: z.nr, grund: 'Einheiten nicht angelegt. Beim ersten Öffnen der Verordnung werden sie ergänzt.' });
         }
         // Im Altsystem schon kassierte Zuzahlung als Vermerk (Migration 0086) — Praxura kassiert nur den Rest.
         if (z.verordnung.zuzahlungAlt != null && antwort?.prescription_id) {
-          await d.supabase.from('prescriptions').update({
+          const { error: zzFehler } = await d.supabase.from('prescriptions').update({
             zuzahlung_altsystem_eur: z.verordnung.zuzahlungAlt,
             zuzahlung_altsystem_am: z.verordnung.zuzahlungAltAm || null,
             zuzahlung_altsystem_beleg: z.verordnung.zuzahlungAltBeleg || null,
           }).eq('id', antwort.prescription_id).eq('owner_id', d.ownerId);
+          // Sonst verlangt Praxura den schon kassierten Betrag noch einmal.
+          if (istErgo && zzFehler) unvollstaendig.push({ nr: z.nr, grund: 'Die schon kassierte Zuzahlung wurde nicht gespeichert. Bitte vor dem Kassieren in der Verordnung prüfen.' });
         }
         // Leere Akten-Felder (KVNR, Kasse, IK, Status) aus der Zeile nachtragen
         await verordnungPatientenAbgleich({ supabase: d.supabase, showConfirmModal: async () => false }, {
@@ -1046,6 +1108,8 @@ export function oeffneVerordnungImport(d) {
       ${uebersprungen.length ? `<p style="margin:0 0 8px;font-size:14px;color:var(--warning,#b54708);">${uebersprungen.length} bereits vorhanden (übersprungen): ${uebersprungen.map(u => `Zeile ${u.nr}`).join(', ')}</p>` : ''}
       ${fehlgeschlagen.length ? `<p style="margin:0 0 8px;font-size:14px;color:var(--danger,#b42318);">${fehlgeschlagen.length} nicht übernommen:</p>
         <ul style="margin:0 0 12px;padding-left:18px;font-size:13px;">${fehlgeschlagen.map(f => `<li>Zeile ${f.nr}: ${esc(f.grund)}</li>`).join('')}</ul>` : ''}
+      ${unvollstaendig.length ? `<p style="margin:0 0 8px;font-size:14px;color:var(--warning,#b54708);">Übernommen, aber bitte prüfen:</p>
+        <ul style="margin:0 0 12px;padding-left:18px;font-size:13px;">${unvollstaendig.map(f => `<li>Zeile ${f.nr}: ${esc(f.grund)}</li>`).join('')}</ul>` : ''}
       <p style="margin:0 0 16px;font-size:13px;color:var(--text-muted);">Übernommene Verordnungen tragen den Hinweis „Aus Altsystem übernommen". Bitte vor dem ersten Termin kurz gegen das Papier prüfen.</p>`;
     fuss.innerHTML = `<button type="button" class="btn-primary" data-pi="fertig" style="${BTN}">Fertig</button>`;
     fuss.querySelector('[data-pi="fertig"]').addEventListener('click', schliessen);

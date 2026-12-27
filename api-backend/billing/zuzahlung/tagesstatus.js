@@ -12,6 +12,7 @@
 //     Dass der Ausstellungstag die Vergleichsbasis ist, ist Auslegung („nach Ausstellung der Verordnung“).
 // Ein Frontend-Spiegel (nur Befreiung, ohne Alter) steht in module/zuzahlung-rechnen.js — Paritätstest dort.
 
+import { leseAltsystemVermerk } from '../../lib/altsystem-vermerk.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { ersterBehandlungstagAus, isBefreit, isUnter18, kalendertag } from './calculator.js';
 
@@ -105,14 +106,14 @@ export function ersterBehandlungstagDerVerordnung(rx, tage, heute) {
  */
 function pruefeVollstaendigeTage(rx, erster, altsystemTage, wer) {
   const beginn = kalendertag(rx.behandlungsbeginn);
-  const altsystem = /Aus Altsystem übernommen/.test(String(rx.hinweise || ''));
+  const vermerk = leseAltsystemVermerk(rx.hinweise);
   if (beginn && beginn < erster) {
     throw fachfehler('BEHANDLUNGSTAGE_FEHLEN', `${wer}: Die Behandlung begann am ${deutsch(beginn)}, erfasst ist sie erst ab ${deutsch(erster)}. `
-      + (altsystem
+      + (vermerk.uebernommen
         ? 'Bitte die Tage aus dem Altsystem nachtragen („Aus Altsystem übernommen“). Vom ersten Tag hängt die Verordnungspauschale ab.'
         : 'Bitte die fehlenden Tage nachtragen. Stimmt der Behandlungsbeginn nicht, die Verordnung bearbeiten und speichern — dann wird er neu ermittelt.'));
   }
-  const erwartet = Number(/Teilweise im Altsystem erbracht: (\d+)/.exec(String(rx.hinweise || ''))?.[1]) || 0;
+  const erwartet = vermerk.einheiten;
   if (altsystemTage < erwartet) {
     throw fachfehler('BEHANDLUNGSTAGE_FEHLEN', `${wer}: Im Altsystem wurden ${erwartet} Einheit(en) erbracht, nachgetragen sind ${altsystemTage}. `
       + 'Bitte die fehlenden Tage nachtragen („Aus Altsystem übernommen“). Vom ersten Tag hängt die Verordnungspauschale ab.');

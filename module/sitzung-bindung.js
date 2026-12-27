@@ -36,7 +36,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
-import { istMehrfachItems, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
+import { istMehrfachItems, ohneAltsystem, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -126,10 +126,10 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
       let rx = null;
       try {
         const qRx = supabase.from('prescriptions')
-          .select('id, anzahl_einheiten, heilmittel_position, heilmittel, heilmittel_items, doppelbehandlung, ausstellungsdatum')
+          .select('id, anzahl_einheiten, heilmittel_position, heilmittel, heilmittel_items, doppelbehandlung, ausstellungsdatum, therapie_bereich, hinweise, behandlungsbeginn')
           .eq('id', rxId);
         const resRx = typeof qRx?.maybeSingle === 'function' ? await qRx.maybeSingle() : await qRx;
-        rx = resRx?.data || null;
+        rx = ohneAltsystem(resRx?.data || null);   // schon im alten System Erbrachtes ist nicht mehr zu vergeben
       } catch (_e) { /* mock / fallback */ }
 
       if (rx) {

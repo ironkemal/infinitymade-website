@@ -51,7 +51,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { emit } from './signal.js?v=20260813';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261226m2';
+import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261226e11';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261226e11';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 
@@ -160,16 +161,21 @@ export function pruefeNeueMenge(neu, erbracht) {
  * @param {number} opts.alt
  * @param {number} [opts.erbrachteTermine=0]
  * @param {boolean} [opts.doppelbehandlung=false]
+ * @param {number} [opts.altsystem=0]  Einheiten aus dem alten System (Ergotherapie), bleiben ebenfalls stehen
  * @returns {string|null} Fehlertext oder null
  */
-export function pruefePhysioMenge(neu, { alt, erbrachteTermine = 0, doppelbehandlung = false } = {}) {
+export function pruefePhysioMenge(neu, { alt, erbrachteTermine = 0, doppelbehandlung = false, altsystem = 0 } = {}) {
   if (!Number.isFinite(neu) || neu < 1) return 'Mindestens 1 Behandlungseinheit.';
   if (neu > 60) return 'Mehr als 60 Einheiten je Verordnung sind nicht vorgesehen.';
   if (Number.isFinite(alt) && neu >= alt) {
     return `Die neue Einheitenzahl muss kleiner als die bisherige (${alt}) sein.`;
   }
   const done = Number.isFinite(erbrachteTermine) ? erbrachteTermine : 0;
-  const zielTermine = doppelbehandlung ? Math.ceil(neu / 2) : neu;
+  const rest = neu - altsystem;
+  const zielTermine = doppelbehandlung ? Math.ceil(rest / 2) : rest;
+  if (altsystem > 0 && (rest < 0 || zielTermine < done)) {
+    return `${altsystem} Einheit${altsystem > 1 ? 'en' : ''} im alten System${done ? ` und ${done} Termin${done > 1 ? 'e' : ''} in Praxura` : ''} schon erbracht — weniger Einheiten sind nicht möglich.`;
+  }
   if (done > 0 && zielTermine < done) {
     return `${done} Termin${done > 1 ? 'e sind' : ' ist'} bereits erbracht — weniger Einheiten sind nicht möglich.`;
   }
@@ -607,6 +613,7 @@ export async function oeffnePhysioEinheitenDialog({
     const pruefFehler = pruefePhysioMenge(neuVal, {
       alt: info.alt,
       erbrachteTermine: info.erbracht,
+      altsystem: altsystemEinheiten(rx)[multi ? currentIndex : 0] || 0,
       doppelbehandlung: info.doppel,
     });
     if (pruefFehler) {

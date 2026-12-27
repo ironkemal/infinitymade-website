@@ -62,6 +62,9 @@
  *   heilmittel_items?: Array<HeilmittelItemInput | string> | null,
  *   anzahl_einheiten?: number | string | null,
  *   doppelbehandlung?: boolean | null,
+ *   therapie_bereich?: string | null,
+ *   hinweise?: string | null,
+ *   behandlungsbeginn?: string | null,
  * }} RxTerminZielInput
  * @typedef {{
  *   session_number: number,
@@ -149,6 +152,103 @@ export function zeilenMenge(it) {
   return Number.isInteger(max) && Number(max) >= 0 ? Math.min(Number(it?.einheiten) || 0, Number(max)) : it?.einheiten;
 }
 
+// Der Vermerk genau so, wie ihn der Import schreibt: beide Sätze hintereinander am Anfang der Hinweise. Ein einzelner Satz
+// irgendwo im Text plant nichts um. Gleich wie api-backend/lib/altsystem-vermerk.js (`leseImportVermerk`), Test dort.
+const IMPORT_VERMERK = new RegExp('^\\s*Aus Altsystem übernommen am \\d{2}\\.\\d{2}\\.\\d{4}(?: \\(VO-Nr\\. [^()]*\\))?\\.\\s+'
+  + 'Teilweise im Altsystem erbracht: (\\d+) Einheit\\(en\\)(?: \\((Zeile \\d+: \\d+(?:, Zeile \\d+: \\d+)*)\\))?(?:, zuletzt am (\\d{2})\\.(\\d{2})\\.(\\d{4}))?\\.');
+/** Höchstzahl der Einheiten einer Verordnung, falls die Menge fehlt. */
+const MAX_EINHEITEN = 60;
+const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+
+/** Nur Ergotherapie. @param {RxTerminZielInput | null | undefined} rx */
+function leseImportVermerk(rx) {
+  const m = rx?.therapie_bereich === 'ergo' ? IMPORT_VERMERK.exec(String(rx.hinweise || '')) : null;
+  if (!m) return null;
+  return {
+    einheiten: Number(m[1]), letzterTag: m[3] ? `${m[5]}-${m[4]}-${m[3]}` : null,
+    zeilen: [...(m[2] || '').matchAll(/Zeile (\d+): (\d+)/g)].map((z) => ({ nr: Number(z[1]), einheiten: Number(z[2]) })),
+  };
+}
+
+/**
+ * Einheiten, die schon das alte System erbracht hat, je Heilmittelzeile. Nur Ergotherapie: Dort übernimmt der Import
+ * begonnene Verordnungen und vermerkt die Zahl in `hinweise` (verordnung-import-ergo.js). Physio übernimmt keine
+ * begonnenen, die Podologie trägt die alten Tage einzeln nach.
+ * @param {RxTerminZielInput | null | undefined} rx
+ * @returns {number[]}  leer = nichts aus dem alten System
+ */
+export function altsystemEinheiten(rx) {
+  const v = leseImportVermerk(rx);
+  if (!v) return [];
+  return v.zeilen.length ? v.zeilen.map((z) => z.einheiten) : v.einheiten ? [v.einheiten] : [];
+}
+
+/** Gibt es diesen Kalendertag? @param {string} tag JJJJ-MM-TT */
+const gibtEs = (tag) => { const d = new Date(`${tag}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(tag); };
+/** @param {string} tag */
+const deutsch = (tag) => tag.split('-').reverse().join('.');
+
+/**
+ * Kann der Vermerk stimmen? Dieselbe Prüfung wie im Server (altsystem-vermerk.js, dort steht das Warum); hier entscheidet
+ * sie, dass nichts Zusätzliches geplant wird. Zuerst benutzt: `ohneAltsystem()`.
+ * @param {RxTerminZielInput | null | undefined} rx
+ * @param {string} [heute]  JJJJ-MM-TT (Berlin)
+ * @returns {string | null}  Grund als Satzteil; null = möglich oder kein Vermerk des Imports
+ */
+export function altsystemVermerkFehler(rx, heute = BERLIN_TAG.format(new Date())) {
+  const v = leseImportVermerk(rx);
+  if (!rx || !v) return null;
+  const { einheiten, zeilen, letzterTag } = v;
+  const items = Array.isArray(rx.heilmittel_items) ? /** @type {any[]} */ (rx.heilmittel_items) : null;
+  const summe = zeilen.reduce((a, z) => a + z.einheiten, 0), verordnet = Number(rx.anzahl_einheiten) || 0;
+  if (zeilen.length && summe !== einheiten) return `die Zeilen ergeben ${summe} Einheiten, angegeben sind ${einheiten}`;
+  if (zeilen.some((z, i) => z.nr !== i + 1)) return 'die Zeilen sind nicht der Reihe nach nummeriert (Zeile 1, Zeile 2 …)';
+  if (items && zeilen.length > Math.max(1, items.length)) return `${zeilen.length} Zeilen im alten System, verordnet ist nur ${Math.max(1, items.length)} Heilmittel`;
+  if (verordnet && einheiten > verordnet) return `${einheiten} Einheiten im alten System, verordnet sind ${verordnet}`;
+  if (einheiten > MAX_EINHEITEN) return `${einheiten} Einheiten im alten System, möglich sind höchstens ${MAX_EINHEITEN}`;
+  if (items && items.length > 1) {
+    const zuViel = (zeilen.length ? zeilen : [{ nr: 1, einheiten }]).find((z, i) => items[i]?.einheiten != null && z.einheiten > Number(items[i].einheiten));
+    if (zuViel) return `Zeile ${zuViel.nr}: ${zuViel.einheiten} Einheiten im alten System, verordnet sind ${items[zuViel.nr - 1].einheiten}`;
+  }
+  if (!einheiten || !letzterTag) return null;
+  if (!gibtEs(letzterTag)) return `den letzten Behandlungstag ${deutsch(letzterTag)} gibt es nicht`;
+  if (letzterTag > heute) return `der letzte Behandlungstag (${deutsch(letzterTag)}) liegt in der Zukunft`;
+  const beginn = String(rx.behandlungsbeginn || '').slice(0, 10);
+  if (beginn && letzterTag < beginn) return `der letzte Behandlungstag (${deutsch(letzterTag)}) liegt vor dem ersten (${deutsch(beginn)})`;
+  return null;
+}
+
+/**
+ * Summe der alten Einheiten (0 = keine). Warum: „erbracht“-Zähler zeigten sonst 2 von 10, obwohl 5 erbracht sind.
+ * Zuerst benutzt: Zuzahlungskorrektur (zuzahlung-korrektur.js) und die Zähler in Akte, Panel und Listen.
+ * @param {RxTerminZielInput | null | undefined} rx
+ */
+export const altsystemSumme = (rx) => altsystemEinheiten(rx).reduce((a, b) => a + b, 0);
+
+/** Letzter Behandlungstag im alten System (JJJJ-MM-TT) oder null. @param {RxTerminZielInput | null | undefined} rx */
+export const altsystemLetzterTag = (rx) => (altsystemSumme(rx) ? leseImportVermerk(rx)?.letzterTag ?? null : null);
+
+/**
+ * Dieselbe Verordnung nur mit den Einheiten, die in Praxura noch zu planen sind. Warum: Die Verordnung behält ihre
+ * volle Menge (danach richten sich Zuzahlung und Höchstmenge), Termine gibt es aber nur für den Rest — sonst würden
+ * die alten Einheiten ein zweites Mal behandelt. Zuerst benutzt: `terminZielToplam()` und `gleicheSitzungenAb()`.
+ * Kann der Vermerk nicht stimmen (30 von 10 Einheiten), bleibt nichts zu planen: lieber kein Termin als ein geratener.
+ * @template {RxTerminZielInput | null | undefined} T
+ * @param {T} rx @param {string} [heute] @returns {T}
+ */
+export function ohneAltsystem(rx, heute) {
+  const alt = altsystemEinheiten(rx), halt = altsystemVermerkFehler(rx, heute) !== null;
+  if (!rx || (!alt.length && !halt)) return rx;
+  const summe = alt.reduce((a, b) => a + b, 0);
+  const rest = (/** @type {unknown} */ menge, /** @type {number} */ weg) => (halt ? 0 : Math.max(0, (Number(menge) || 0) - weg));
+  return {
+    ...rx, anzahl_einheiten: rest(rx.anzahl_einheiten, summe),
+    ...(istMehrfachItems(rx.heilmittel_items) ? {
+      heilmittel_items: rx.heilmittel_items?.map((it, i) => (it && typeof it === 'object' ? { ...it, einheiten: rest(it.einheiten, alt[i] || 0) } : it)),
+    } : {}),
+  };
+}
+
 /** Hat der Server eine zulässige Menge gesetzt? @param {RxTerminZielInput | null | undefined} rx */
 export function istGedeckelt(rx) {
   return istMehrfachItems(rx?.heilmittel_items) && !!rx?.heilmittel_items?.some((it) => typeof it === 'object' && Number.isInteger(it?.einheiten_zulaessig));
@@ -198,11 +298,13 @@ export function planbareSitzungen(rx, aktive) {
 /**
  * Gesamt-Terminziel einer Verordnung (bei mehreren Heilmittel-Items: Summe
  * der Terminziele je Item; sonst: terminZiel(anzahl_einheiten, doppelbehandlung)).
+ * Ergotherapie: ohne die Einheiten, die schon das alte System erbracht hat (braucht `hinweise` und `therapie_bereich`).
  *
- * @param {RxTerminZielInput | null | undefined} rx
+ * @param {RxTerminZielInput | null | undefined} verordnung
  * @returns {number}
  */
-export function terminZielToplam(rx) {
+export function terminZielToplam(verordnung) {
+  const rx = ohneAltsystem(verordnung);
   if (!rx) return 0;
   if (istMehrfachItems(rx.heilmittel_items)) {
     let sum = 0;
@@ -228,18 +330,55 @@ export function terminZielToplam(rx) {
  *   heilmittelIndex?: number,
  *   doppelbehandlung?: boolean,
  *   items?: Array<HeilmittelItemInput | string> | null,
- * }} params
+ *   rx?: RxTerminZielInput | null,
+ * }} params  rx: die geladene Verordnung (therapie_bereich, hinweise, behandlungsbeginn), spart das Nachlesen
  * @returns {Promise<{ergaenzt:number, fehler:string|null}>}
  */
-export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinheiten, status = null, heilmittelIndex = 0, doppelbehandlung = false, items = null }) {
-  if (!supabase || !prescriptionId) return { ergaenzt: 0, fehler: null };
-  if (status === 'parsed' || (status && ABGESCHLOSSEN.includes(status))) return { ergaenzt: 0, fehler: null };
+export async function gleicheSitzungenAb(params) {
+  const { supabase, prescriptionId } = params;
+  const ergebnis = await fehlendeZeilen(params);
+  if (!supabase || !prescriptionId || !ergebnis.zeilen.length) return { ergaenzt: 0, fehler: ergebnis.fehler };
 
-  const { data: vorhandene, error: leseFehler } = await supabase
+  // Aus dem alten System übernommen? Dann fehlt nur der Rest. Kennt der Aufrufer den Vermerk nicht, wird er hier
+  // nachgelesen, aber nur wenn wirklich Zeilen fehlen: Zu viele Termine wären doppelt behandelte Einheiten.
+  let vermerk = params.rx;
+  if (!vermerk?.therapie_bereich || (vermerk.therapie_bereich === 'ergo' && (vermerk.hinweise === undefined || vermerk.behandlungsbeginn === undefined))) {
+    /** @type {{ data: any, error: { message: string } | null }} */
+    const { data, error } = await /** @type {any} */ (supabase).from('prescriptions').select('id, therapie_bereich, hinweise, behandlungsbeginn').eq('id', prescriptionId);
+    if (error) return { ergaenzt: 0, fehler: error.message };
+    vermerk = { ...vermerk, ...(Array.isArray(data) ? data.find((/** @type {any} */ r) => r?.id === prescriptionId) : data) };
+  }
+  let zeilen = ergebnis.zeilen;
+  const wirksam = vermerk ? { ...vermerk, anzahl_einheiten: params.anzahlEinheiten, heilmittel_items: params.items } : null;
+  const rest = ohneAltsystem(wirksam);
+  if (rest && rest !== wirksam) {
+    zeilen = (await fehlendeZeilen({ ...params, anzahlEinheiten: rest.anzahl_einheiten, items: rest.heilmittel_items }, ergebnis.vorhandene)).zeilen;
+  }
+  if (!zeilen.length) return { ergaenzt: 0, fehler: null };
+
+  const { error: schreibFehler } = await supabase
+    .from('prescription_sessions')
+    .upsert(zeilen, { onConflict: 'prescription_id,session_number', ignoreDuplicates: true });
+  if (schreibFehler) return { ergaenzt: 0, fehler: schreibFehler.message };
+
+  return { ergaenzt: zeilen.length, fehler: null };
+}
+
+/**
+ * Welche Sitzungszeilen fehlen bis zur verordneten Menge? Liest höchstens, schreibt nie.
+ * @param {Parameters<typeof gleicheSitzungenAb>[0]} params
+ * @param {VorhandeneSitzung[] | null} [bekannte]  schon gelesene Zeilen
+ * @returns {Promise<{ zeilen: NeueSitzungsZeile[], vorhandene: VorhandeneSitzung[] | null, fehler: string | null }>}
+ */
+async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, status = null, heilmittelIndex = 0, doppelbehandlung = false, items = null }, bekannte = null) {
+  if (!supabase || !prescriptionId) return { zeilen: [], vorhandene: null, fehler: null };
+  if (status === 'parsed' || (status && ABGESCHLOSSEN.includes(status))) return { zeilen: [], vorhandene: null, fehler: null };
+
+  const { data: vorhandene, error: leseFehler } = bekannte ? { data: bekannte, error: null } : await supabase
     .from('prescription_sessions')
     .select('session_number, status, heilmittel_index')
     .eq('prescription_id', prescriptionId);
-  if (leseFehler) return { ergaenzt: 0, fehler: leseFehler.message };
+  if (leseFehler) return { zeilen: [], vorhandene: null, fehler: leseFehler.message };
 
   const benutzte = new Set((vorhandene || []).map(s => Number(s.session_number)).filter(n => Number.isFinite(n) && n > 0));
   let naechsteNummer = 1;
@@ -326,12 +465,5 @@ export async function gleicheSitzungenAb({ supabase, prescriptionId, anzahlEinhe
     }
   }
 
-  if (!zeilen.length) return { ergaenzt: 0, fehler: null };
-
-  const { error: schreibFehler } = await supabase
-    .from('prescription_sessions')
-    .upsert(zeilen, { onConflict: 'prescription_id,session_number', ignoreDuplicates: true });
-  if (schreibFehler) return { ergaenzt: 0, fehler: schreibFehler.message };
-
-  return { ergaenzt: zeilen.length, fehler: null };
+  return { zeilen, vorhandene, fehler: null };
 }

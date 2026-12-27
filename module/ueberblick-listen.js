@@ -6,9 +6,9 @@ import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226m2';
+import { altsystemLetzterTag, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226m2';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -816,7 +816,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
     const gestartetDatum = rx.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : null;
 
     let vergangeneTermine = 0;
-    let letzterTag = gestartetDatum;
+    let letzterTag = altsystemLetzterTag(rx) || gestartetDatum;
     let naechsterTag = null;
 
     for (const b of rxTermine) {
@@ -835,7 +835,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       if (tag && (!letzterTag || tag > letzterTag)) letzterTag = tag;
     }
 
-    const absolviert = Math.max(rxSitzungen.length, vergangeneTermine);
+    const absolviert = Math.max(rxSitzungen.length, vergangeneTermine) + altsystemSumme(rx);
     const istGestartet = !!gestartetDatum || absolviert > 0;
     if (!istGestartet) continue;
 

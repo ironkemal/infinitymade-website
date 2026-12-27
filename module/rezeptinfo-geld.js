@@ -62,7 +62,7 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261226m2';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261226e11';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
@@ -354,8 +354,18 @@ export function euroZustand(rx, stand, lead) {
   }
 
   // ── GKV ──
+  // Ergotherapie, begonnen übernommen: Der im alten System kassierte Betrag kann über dem Soll liegen (Abbruch).
+  // `forderung` ist dann 0, die Zeile sagte „fällt keine Zuzahlung an“.
+  const gezahlt = Math.round(((stand.abzug || 0) + (stand.kassiert || 0)) * 100) / 100;
+  const zuVielAlt = rx.therapie_bereich === 'ergo' && !stand.unbekannt && !stand.vorlaeufig && stand.gesamtSoll != null
+    && (stand.abzug || 0) > stand.gesamtSoll + 0.005 ? Math.round((gezahlt - stand.gesamtSoll) * 100) / 100 : 0;
+  const befreit = stand.befreit ?? rx.zuzahlung_befreit;
+  if (zuVielAlt > 0 && (stand.guthaben || 0) + 0.005 < zuVielAlt && !zuzahlungExtern()) {
+    return { ton: 'offen', text: `${fmt(zuVielAlt)} zu viel`, label: 'Zuzahlung', aktion: rx.zuzahlung_kassiert_am || befreit ? 'beleg' : 'keine',
+             titel: `Gezahlt ${fmt(gezahlt)}, fällig ${fmt(stand.gesamtSoll)}: ${fmt(zuVielAlt)} erstatten oder über „Zuzahlung korrigieren“ als Guthaben führen.` };
+  }
   // `stand.befreit` gilt über alle Leistungstage; das Kennzeichen der Verordnung nur für den Ausstellungstag (H1).
-  if (stand.befreit ?? rx.zuzahlung_befreit) {
+  if (befreit) {
     return { ton: 'befreit', text: 'befreit', label: 'Zuzahlung', aktion: 'beleg',
              titel: 'Zuzahlungsbefreit — Beleg öffnen' };
   }
@@ -400,6 +410,10 @@ export function euroZustand(rx, stand, lead) {
   if (stand.unbekannt) {
     return { ton: 'unbekannt', text: '—', label: 'Zuzahlung', aktion: 'keine',
              titel: stand.ladefehler?.message || 'Für diese Position steht kein Preis im Katalog — Betrag lässt sich nicht berechnen' };
+  }
+  if (zuVielAlt > 0) {
+    return { ton: 'bezahlt', text: fmt(gezahlt), label: 'Zuzahlung', aktion: 'keine',
+             titel: `Gezahlt ${fmt(gezahlt)}, fällig ${fmt(stand.gesamtSoll)}. ${fmt(zuVielAlt)} sind als Guthaben gutgeschrieben.` };
   }
   if (!(stand.gesamt > 0)) {
     return { ton: 'unbekannt', text: fmt(0), label: 'Zuzahlung', aktion: 'keine',
@@ -615,7 +629,10 @@ export function warnzeileStand({ rx, stand, lead = null, heute = kalendertag(new
   const kennzeichen = !!rx?.zuzahlung_befreit, bezahlt = !!rx?.zuzahlung_kassiert_am;
   const heuteFrei = kennzeichen && befreitAm(rx)(heute);
   const befreit = bezahlt ? heuteFrei : !!(stand?.befreit ?? kennzeichen) && (heuteFrei || !kennzeichen);
-  return { befreit, bezahlt, nurAusstellungFrei: kennzeichen && !befreit, ohneZuzahlung: !bezahlt && zahlerTyp(lead, rx) === 'privat' };
+  // Ergotherapie, übernommen: Der alte Betrag deckt alles, „offen · Kassieren“ stünde neben „nichts fällig“ in der Geldzeile.
+  const nichtsOffen = rx?.therapie_bereich === 'ergo' && !bezahlt && !befreit && !stand?.unbekannt && !stand?.vorlaeufig
+    && stand?.gesamtSoll != null && stand.abzug > 0 && !(stand.gesamt > 0);
+  return { befreit, bezahlt, nurAusstellungFrei: kennzeichen && !befreit, ohneZuzahlung: !bezahlt && zahlerTyp(lead, rx) === 'privat', nichtsOffen };
 }
 
 /**

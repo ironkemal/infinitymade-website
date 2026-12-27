@@ -17,7 +17,7 @@
 import { normalizeIcd, normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 // @ts-ignore TS2307
-import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261226m2';
+import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261226e11';
 
 /**
  * @typedef {'gleich' | 'anders' | 'nachtrag' | 'ansehen' | 'unlesbar'} Stand
@@ -66,7 +66,9 @@ export function vergleicheVerordnung(barcode, text) {
   // Mehrere Heilmittelzeilen: Der Text wird nur bei genau einer Zeile gelesen, ein Vergleich wäre geraten.
   const mehrere = Array.isArray(b.heilmittel_items) && b.heilmittel_items.length > 1;
   const hmPapier = mehrere ? '' : t.heilmittel;
-  const posB = podologiePositionFuerText(b.heilmittel), posT = podologiePositionFuerText(hmPapier);
+  const ergo = b.therapiebereich === 'ergo';
+  const posB = ergo ? b.heilmittel_position : podologiePositionFuerText(b.heilmittel);
+  const posT = ergo ? hmPapier && t.heilmittel_position : podologiePositionFuerText(hmPapier);
   /** @type {Stand} Bezeichnungen sind frei geschrieben („KG", „Krankengymnastik"): ungleicher Wortlaut ist kein Beweis. */
   const hmStand = !wortlaut(hmPapier) ? 'unlesbar'
     : wortlaut(b.heilmittel) === wortlaut(hmPapier) ? 'gleich'
@@ -158,7 +160,7 @@ function ueberschrift() {
 /** Text auf dem Scan lesen. @param {Blob} blob @param {AbortSignal} signal @returns {Promise<any>} */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261225m1');
+  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261226e11');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

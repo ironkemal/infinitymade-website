@@ -76,7 +76,7 @@
  * auseinander.
  */
 
-import { istGedeckelt, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261226m2';
+import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
 
 // Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
 const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -142,7 +142,7 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
   const [offenRes, erbrachtRes, rxRes] = await Promise.all([
     zaehler().not('booking_id', 'is', null).eq('status', 'planned'),
     zaehler().eq('status', 'done'),
-    supabase.from('prescriptions').select('anzahl_einheiten, therapie_bereich, status, doppelbehandlung, heilmittel_items').eq('id', prescriptionId).maybeSingle(),
+    supabase.from('prescriptions').select('anzahl_einheiten, therapie_bereich, status, doppelbehandlung, heilmittel_items, hinweise, behandlungsbeginn').eq('id', prescriptionId).maybeSingle(),
   ]);
 
   const leseFehler = offenRes.error || erbrachtRes.error || rxRes.error;
@@ -150,12 +150,14 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
 
   // Podologie: der Status gehört der Abrechnungsmaske, siehe hauptbuchFuehrtStatus().
   if (!hauptbuchFuehrtStatus(rxRes.data?.therapie_bereich) || rxRes.error || rxRes.data?.status === 'parsed') return null;
+  // Ergo mit unmöglichem Vermerk über das alte System: Wie viel noch offen ist, weiß niemand. Kein Statuswechsel, bis er berichtigt ist.
+  if (altsystemVermerkFehler(rxRes.data)) return null;
 
   const offen     = offenRes.count || 0;
   const erbracht  = erbrachtRes.count || 0;
   // Doppelbehandlung: ein Termin = zwei Einheiten → fertig nach halb so vielen Sitzungen.
   // Mit zulässiger Menge (Logopädie) ist nach ihr Schluss, nicht erst nach der verordneten.
-  const einheiten = istGedeckelt(rxRes.data) ? terminZielToplam(rxRes.data) : terminZiel(rxRes.data?.anzahl_einheiten ?? null, rxRes.data?.doppelbehandlung);
+  const einheiten = istGedeckelt(rxRes.data) ? terminZielToplam(rxRes.data) : terminZiel(ohneAltsystem(rxRes.data)?.anzahl_einheiten ?? null, rxRes.data?.doppelbehandlung);
   const fertig    = istFertigBehandelt({ offen, erbracht, einheiten });
 
   // Befund A2 (01.12.2026): Auf dem Korrekturweg („nicht erschienen“ -> erledigt) steht der Termin

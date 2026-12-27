@@ -16,6 +16,7 @@
 import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
 import { findPodologiePosition } from '../billing/codes/podologie_positions.js';
+import { altsystemEinheiten } from './altsystem-vermerk.js';
 import { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo } from './physio-befund-bericht.js';
 
 export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
@@ -51,6 +52,7 @@ export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
  *   diagnose_freitext?: string | null,
  *   heilmittel?: string | null,
  *   anzahl_einheiten?: number | null,
+ *   hinweise?: string | null,
  * }} TherapieberichtRxInput
  *
  * @typedef {{
@@ -95,7 +97,7 @@ export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
  *   praxis: { name: string, inhaber: string, strasse: string, plzOrt: string, telefon: string, email: string, fax: string },
  *   patient: { name: string, geburtsdatum: string },
  *   arzt: { name: string, praxis: string, adresse: string, lanr: string, fax: string, email: string, telefon: string } | null,
- *   verordnung: { bereich: string, ausstellungsdatum: string, diagnosegruppe: string, icd: string[], diagnose: string, heilmittel: string, einheiten_verordnet: number | null },
+ *   verordnung: { bereich: string, ausstellungsdatum: string, diagnosegruppe: string, icd: string[], diagnose: string, heilmittel: string, einheiten_verordnet: number | null, einheiten_altsystem?: number },
  *   behandlungen: Array<{ datum: string, massnahmen: string[], lokalisation: string }>,
  *   befund: { erster: PodoBefundKurz | null, letzter: PodoBefundKurz | null } | PhysioBefundBlock | null,
  * }} TherapieberichtSnapshot
@@ -171,6 +173,7 @@ export function baueSnapshot({
 } = {}) {
   const plz = t(profil.plz) || t(profil.zip);
   const istPodo = rx.therapie_bereich === 'podo';
+  const altsystem = altsystemEinheiten(rx).reduce((a, b) => a + b, 0);
   const aktuell = befunde.filter(b => b && b.ist_aktuell !== false)
     .sort((a, b) => String(a.erstellt_am).localeCompare(String(b.erstellt_am)));
   /**
@@ -221,6 +224,7 @@ export function baueSnapshot({
       diagnose: t(rx.diagnose_freitext),
       heilmittel: t(rx.heilmittel),
       einheiten_verordnet: rx.anzahl_einheiten ?? null,
+      ...(altsystem ? { einheiten_altsystem: altsystem } : {}),
     },
     behandlungen: zeilen,
     befund: istPodo
@@ -237,7 +241,7 @@ export function baueSnapshot({
  */
 export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
   const { data: rx, error } = await supabase.from('prescriptions')
-    .select('id, owner_id, business_id, patient_id, arzt_id, patient_name, therapie_bereich, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, diagnose_freitext, heilmittel, anzahl_einheiten')
+    .select('id, owner_id, business_id, patient_id, arzt_id, patient_name, therapie_bereich, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, diagnose_freitext, heilmittel, anzahl_einheiten, hinweise')
     .eq('id', prescriptionId).maybeSingle();
   if (error) throw error;
   if (!rx || rx.owner_id !== tenantId) {
@@ -434,7 +438,10 @@ export function erzeugeBerichtPdf({ snapshot, art = 'zwischenbericht', verlauf =
   const beh = s.behandlungen || [];
   if (beh.length) {
     const zeitraum = beh.length > 1 ? `${datumDE(beh[0].datum)} – ${datumDE(beh[beh.length - 1].datum)}` : datumDE(beh[0].datum);
-    const menge = v.einheiten_verordnet ? `${beh.length} von ${v.einheiten_verordnet} verordneten Einheiten` : `${beh.length} Behandlung${beh.length === 1 ? '' : 'en'}`;
+    // Übernommene Ergo-Verordnung: Der Arzt liest sonst 2 von 10, obwohl 5 Einheiten erbracht sind.
+    const menge = v.einheiten_altsystem && v.einheiten_verordnet
+      ? `${beh.length} von ${v.einheiten_verordnet} verordneten Einheiten, davor ${v.einheiten_altsystem} erbracht`
+      : v.einheiten_verordnet ? `${beh.length} von ${v.einheiten_verordnet} verordneten Einheiten` : `${beh.length} Behandlung${beh.length === 1 ? '' : 'en'}`;
     zeile('Behandlungszeitraum', `${zeitraum} (${menge})`);
   }
 

@@ -1,5 +1,7 @@
-import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20260930c';
+import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261226e11';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
 
 const MAX_OCR_PIXELS = 3_200_000;
 const OCR_NICHT_VERFUEGBAR = 'Lokale Texterkennung nicht verfügbar. Bitte ein PDF mit Textschicht wählen oder von Hand erfassen.';
@@ -19,6 +21,20 @@ const BEREICHE = [
 function eindeutigerWert(text, muster, formatiere = wert => wert) {
   const treffer = new Set(Array.from(text.matchAll(muster), m => formatiere(m[1])).filter(Boolean));
   return treffer.size === 1 ? treffer.values().next().value : undefined;
+}
+
+/**
+ * Ergotherapie: Position und Schreibweise wie bei der Eingabe von Hand. Der Vordruck nennt den Fachbereich nur als
+ * Kästchen, das hier niemand liest; dann verrät ihn die Diagnosegruppe (SB, EN und PS gibt es nur in der Ergotherapie).
+ */
+function ergoErgaenzt(rezept, blankoZeile) {
+  const ergo = rezept.therapiebereich === 'ergo'
+    || (!rezept.therapiebereich && Object.hasOwn(ERGO_KATALOG, rezept.diagnosegruppe || ''));
+  if (!ergo) return rezept;
+  if (blankoZeile && !rezept.heilmittel) return { ...rezept, therapiebereich: 'ergo', heilmittel: BLANKO_TEXT, is_blanko: true };
+  const hm = ergoHeilmittelFinden(rezept.heilmittel);
+  // null: Ob es eine Blankoverordnung ist, steht nicht im gelesenen Text. Das entscheidet der Mensch.
+  return { ...rezept, therapiebereich: 'ergo', heilmittel: hm?.bezeichnung ?? rezept.heilmittel, heilmittel_position: hm?.code, is_blanko: null };
 }
 
 function leseDatum(wert) {
@@ -61,10 +77,12 @@ export function parseMuster13Text(rohtext) {
     // Mit Einheit bleibt der Wortlaut; die nackte Zahl sagt nicht, ob je Woche.
     wert => /[x×]|mal/i.test(wert) ? wert.trim() : wert.replace(/\s/g, '').replace('–', '-'));
 
+  const blankoZeile = /^[ "„]*Blankoverordnung["“ .]*$/im.test(text);
+
   if ([diagnosegruppe, icd10, ausstellungsdatum, heilmittel && anzahl_einheiten].filter(Boolean).length < 2) return null;
   return {
     arzt: { ausstellungsdatum },
-    rezept: { diagnosegruppe, icd10, heilmittel, heilmittel_position, anzahl_einheiten, therapiebereich, frequenz },
+    rezept: ergoErgaenzt({ diagnosegruppe, icd10, heilmittel, heilmittel_position, anzahl_einheiten, therapiebereich, frequenz }, blankoZeile),
   };
 }
 
@@ -120,7 +138,8 @@ function parseMuster13Vordruck({ text, woerter, width, height }) {
   const anzahl_einheiten = /\p{L}{2}/u.test(heilmittel) ? Number(anzahl) : undefined;
 
   if ([diagnosegruppe, icd10, ausstellungsdatum, anzahl_einheiten].filter(Boolean).length < 2) return null;
-  return { arzt: { ausstellungsdatum }, rezept: { diagnosegruppe, icd10, heilmittel: anzahl_einheiten ? heilmittel : undefined, anzahl_einheiten } };
+  return { arzt: { ausstellungsdatum }, rezept: ergoErgaenzt({ diagnosegruppe, icd10, heilmittel: anzahl_einheiten ? heilmittel : undefined, anzahl_einheiten },
+    s.some(wort => /^["„]?Blankoverordnung["“]?$/i.test(wort.text))) };
 }
 
 /** Keep same-height PDF fragments together so field labels keep their values. */

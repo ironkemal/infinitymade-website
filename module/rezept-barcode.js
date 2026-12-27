@@ -26,6 +26,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { istBlankoText } from './katalog-regeln.js?v=20261226m2';
 
 export const PARSER_VERSION = 'KBV-BFB-4.80-M13-10';
 export const BARCODE_FORMAT = 'PDF417';
@@ -139,7 +141,8 @@ function parseKalenderdatum(datumStr) {
  *       ergaenzendes_heilmittel: string|null,
  *       anzahl_ergaenzend: number|null,
  *       heilmittel_position: string|null,
- *       is_blanko: boolean,
+ *       ergaenzend_position?: string|null,
+ *       is_blanko: boolean|null,
  *       is_lhb_bvb: null,
  *       zuzahlung_befreit: null,
  *       diagnose_text: string|null,
@@ -397,6 +400,12 @@ export function parseMuster13Barcode(text) {
   let ergaenzendes_heilmittel = null;
   let anzahl_ergaenzend = null;
   let heilmittel_position = null;
+  /** @type {string|null} */
+  let ergaenzend_position = null;
+  // null = der Barcode sagt es nicht (nur Ergotherapie); dann entscheidet der Mensch am Papier.
+  /** @type {boolean|null} */
+  let is_blanko = sektor === '4' ? null : false;
+  const blankoZeile = sektor === '4' && istBlankoText(f22);
 
   if (sektor === '2') {
     // In Podologie gibt es keine Aufteilung auf mehrere vorrangige Heilmittel und kein ergänzendes Heilmittel (§ 12 Abs. 2 HeilM-RL).
@@ -412,7 +421,12 @@ export function parseMuster13Barcode(text) {
     if (!heilmittel_position) hinweise.push('Heilmittelposition nicht eindeutig. Bitte passende Position von Hand wählen.');
   } else {
     // Physio (1) oder Ergo (4): bis zu 3 vorrangige Heilmittel
-    if (f22) {
+    // Blankoverordnung: Im Feld Heilmittel steht nur das Wort, eine Menge gibt es nicht.
+    if (blankoZeile && !f23) {
+      if (f24 || f26 || f28) hinweise.push('Neben „Blankoverordnung“ steht ein weiteres Heilmittel. Bitte am Papier prüfen.');
+      else is_blanko = true;
+    } else if (f22) {
+      if (blankoZeile) hinweise.push('Bei „Blankoverordnung“ steht eine Anzahl. Bitte am Papier prüfen.');
       if (!f23 || !/^\d{1,3}$/.test(f23)) throw new Error('Ungültige Anzahl von Behandlungseinheiten');
       const e = parseInt(f23, 10);
       if (e <= 0) throw new Error('Behandlungseinheiten müssen größer als 0 sein');
@@ -430,7 +444,7 @@ export function parseMuster13Barcode(text) {
       if (e <= 0) throw new Error('Behandlungseinheiten müssen größer als 0 sein');
       vorrangig.push({ text: f26, einheiten: e });
     }
-    if (!vorrangig.length) throw new Error('Heilmittel fehlt');
+    if (!vorrangig.length && !blankoZeile) throw new Error('Heilmittel fehlt');
     if (vorrangig.length > 3) throw new Error(fb('Prüfen Sie das Rezept'));
 
     if (f28) {
@@ -442,13 +456,31 @@ export function parseMuster13Barcode(text) {
     }
   }
 
-  const heilmittel = vorrangig[0].text;
-  const heilmittel_feld_text = vorrangig[0].text;
-  const vorrangig_einheiten = vorrangig[0].einheiten;
-  const anzahl_einheiten = vorrangig.reduce((s, v) => s + v.einheiten, 0);
+  // Ergotherapie: dieselbe Schreibweise wie bei der Eingabe von Hand („X4102 – …“).
+  /** @type {(string|null)[]} */
+  const codes = vorrangig.map(() => null);
+  if (sektor === '4') {
+    vorrangig.forEach((v, i) => {
+      const hm = ergoHeilmittelFinden(v.text);
+      if (hm) { codes[i] = hm.code; v.text = hm.bezeichnung; }
+      else if (!istBlankoText(v.text)) hinweise.push(`Heilmittel ${i + 1} nicht eindeutig. Bitte passende Position von Hand wählen.`);
+    });
+    heilmittel_position = codes[0] || null;
+    const erg = ergaenzendes_heilmittel ? ergoHeilmittelFinden(ergaenzendes_heilmittel) : null;
+    if (erg) { ergaenzendes_heilmittel = erg.bezeichnung; ergaenzend_position = erg.code; }
+    else if (ergaenzendes_heilmittel) hinweise.push('Ergänzendes Heilmittel nicht eindeutig. Bitte passende Position von Hand wählen.');
+    // Ohne Zusatz für Diagnosesicherheit und Seite („M18.1 G R“), wie bei der Eingabe von Hand.
+    icd10 = icd10 && icd10.split(/\s+/)[0];
+    icd10_2 = icd10_2 && icd10_2.split(/\s+/)[0];
+  }
+
+  const heilmittel = vorrangig[0]?.text ?? BLANKO_TEXT;
+  const heilmittel_feld_text = heilmittel;
+  const vorrangig_einheiten = vorrangig[0]?.einheiten ?? null;
+  const anzahl_einheiten = vorrangig.length ? vorrangig.reduce((s, v) => s + v.einheiten, 0) : null;
   const heilmittelItems = vorrangig;
   const heilmittel_items = vorrangig.length > 1
-    ? vorrangig.map(v => ({ bezeichnung: v.text, einheiten: v.einheiten, code: null, doppelbehandlung: false }))
+    ? vorrangig.map((v, i) => ({ bezeichnung: v.text, einheiten: v.einheiten, code: codes[i], doppelbehandlung: false }))
     : null;
 
   // Feld 30: Therapiefrequenz (<= 15 a, optional)
@@ -525,7 +557,8 @@ export function parseMuster13Barcode(text) {
         ergaenzendes_heilmittel,
         anzahl_ergaenzend,
         heilmittel_position,
-        is_blanko: false,
+        ...(sektor === '4' ? { ergaenzend_position } : {}),
+        is_blanko,
         is_lhb_bvb: null,
         zuzahlung_befreit: null,
         diagnose_text: null,

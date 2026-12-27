@@ -371,6 +371,15 @@
   /* Dialoge am Telefon: Knöpfe unten teilen sich die Breite, der Hauptknopf ist mit dem Daumen sicher zu treffen. */
   [data-design="neu"][data-px-mobil="telefon"] .modal-footer > :is(.btn-primary, .btn-ghost, .btn-secondary):not([hidden]) { flex: 1 1 0; min-height: 48px; justify-content: center; }
 
+  /* Vorschau des Verordnungsimports: am Telefon je Zeile ein Block. Als Tabelle läge der Fehlertext rechts außerhalb. */
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal table { display: block; min-width: 0 !important; } /* gegen min-width:600px inline */
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal thead { display: none; }
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal tbody { display: block; }
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: 8px 0; }
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal tbody td { white-space: normal !important; overflow-wrap: anywhere; } /* gegen nowrap inline */
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal tbody td:first-child::before { content: "Zeile "; }
+  [data-design="neu"][data-px-mobil="telefon"] #verordnungImportModal tbody td:nth-child(n + 4) { grid-column: 1 / -1; }
+
   /* Neue Version (module/neue-version.js), auf jedem Gerät. */
   [data-design="neu"] .px-version { position: fixed; z-index: 390; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; max-width: min(520px, calc(100vw - 24px)); padding: 10px 10px 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-main); box-shadow: var(--shadow-e2); }
   [data-design="neu"] .px-version p { flex: 1; margin: 0; font-size: 14px; line-height: 20px; }

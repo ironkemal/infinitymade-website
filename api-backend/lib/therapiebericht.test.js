@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import PDFDocument from 'pdfkit';
 import { baueSnapshot, erzeugePasswort, erzeugeBerichtPdf, berichtDateiname, datumDE, istSchemaFehler, ladeSnapshot } from './therapiebericht.js';
 
 const rxPodo = {
@@ -273,4 +274,27 @@ test('ladeSnapshot: Fehlertoleranz bei Postgres 42703 und PostgREST PGRST204 (ke
   const res2 = await ladeSnapshot(erstelleMock('PGRST204'), 'tenant-1', 'rx-1');
   assert.ok(res2.snapshot);
   assert.equal(res2.snapshot.befund, null);
+});
+
+test('Ergo, 3 Einheiten im alten System erbracht: der Bericht nennt sie, Physio und Podologie bleiben gleich', async () => {
+  const hinweise = 'Aus Altsystem übernommen am 20.10.2026. Teilweise im Altsystem erbracht: 3 Einheit(en), zuletzt am 12.10.2026.';
+  /** @param {string} therapie_bereich */
+  const bild = (therapie_bereich) => baueSnapshot({
+    profil: { business_name: 'Praxis X' },
+    rx: { id: 'v', therapie_bereich, anzahl_einheiten: 10, heilmittel: 'MFB', hinweise },
+    behandlungen: ['2026-10-26', '2026-11-02'].map((done_at, i) => ({ id: String(i), status: 'done', done_at })),
+  });
+  assert.equal(bild('ergo').verordnung.einheiten_altsystem, 3);
+  assert.equal('einheiten_altsystem' in bild('physio').verordnung, false);
+  assert.equal('einheiten_altsystem' in bild('podo').verordnung, false);
+  /** @type {string[]} */
+  const texte = [];
+  const echt = PDFDocument.prototype.text;
+  PDFDocument.prototype.text = /** @type {typeof echt} */ (/** @this {any} @param {...any} a */ function (...a) { texte.push(String(a[0])); return echt.apply(this, /** @type {any} */ (a)); });
+  try {
+    await erzeugeBerichtPdf({ snapshot: bild('ergo') });
+    await erzeugeBerichtPdf({ snapshot: bild('physio') });
+  } finally { PDFDocument.prototype.text = echt; }
+  const mengen = texte.filter((t) => t.includes('verordneten Einheiten')).map((t) => /\((.*)\)/.exec(t)?.[1]);
+  assert.deepEqual(mengen, ['2 von 10 verordneten Einheiten, davor 3 erbracht', '2 von 10 verordneten Einheiten']);
 });

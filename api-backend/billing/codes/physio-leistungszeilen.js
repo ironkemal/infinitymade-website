@@ -76,6 +76,7 @@ function fehler(msg, code) {
  *   heilmittel_index?: number | null,
  *   bookings?: { hausbesuch?: boolean | null } | null,
  *   ohneTermin?: boolean,
+ *   altsystem?: boolean,
  * }} PhysioSessionInput
  */
 
@@ -197,7 +198,7 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
           'HEILMITTEL_UEBER_MENGE');
       }
 
-      const anzahlVorrangig = item.doppelbehandlung ? 2 : 1;
+      const anzahlVorrangig = item.doppelbehandlung && !s.altsystem ? 2 : 1;   // altsystem: eine Zeile je Einheit
       const anzahl = Math.max(1, Math.min(anzahlVorrangig, rest));
       verbrauchtJeItem[idx] += anzahl;
 
@@ -240,7 +241,7 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
       throw fehler(`Verordnung ${String(rx?.id || '').slice(0, 8)}: Heilmittel über verordnete Menge (${verordnet}) erbracht.`,
         'HEILMITTEL_UEBER_MENGE');
     }
-    const anzahl = Math.max(1, Math.min(anzahlVorrangig, verordnet - verbraucht));
+    const anzahl = Math.max(1, Math.min(s.altsystem ? 1 : anzahlVorrangig, verordnet - verbraucht));
     verbraucht += anzahl;
     zeilen.push({ ...basis, id: s.id, code: vorrangig, anzahl, art: 'vorrangig' });
 

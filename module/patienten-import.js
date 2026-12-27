@@ -21,7 +21,7 @@
 import { normalisiereGeschlecht } from './geschlecht.js?v=20260816';
 import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261226e6f';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { trennePlzOrt } from './verordnung-an-backend.js?v=20261213p2a';
+import { trennePlzOrt } from './verordnung-an-backend.js?v=20261226e11';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { pruefeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { findePatientDublette, nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
@@ -89,26 +89,34 @@ function trennzeichen(text) {
 /**
  * CSV nach RFC 4180 lesen: Anführungszeichen, "" als Escape, Zeilenumbrüche
  * im Feld, BOM, ; , oder Tab (Excel-DE speichert mit ;).
+ * @param {unknown} text
+ * @param {{ offeneZeile: number | null } | null} [hinweis]  bekommt die Zeile (in der Datei) des ersten Anführungszeichens,
+ *   das nicht geschlossen ist oder mitten im Feld endet; das Ergebnis bleibt davon unberührt
  * @returns {string[][]} Zeilen inkl. Kopfzeile, leere Zeilen entfernt
  */
-export function leseCsv(text) {
+export function leseCsv(text, hinweis = null) {
   const t = String(text ?? '').replace(/^﻿/, '');
   const sep = trennzeichen(t);
   const zeilen = [];
-  let zeile = [], feld = '', inQ = false;
+  let zeile = [], feld = '', inQ = false, auf = 0;
+  const melde = () => { if (hinweis && !hinweis.offeneZeile) hinweis.offeneZeile = t.slice(0, auf).split(/\r\n|\r|\n/).length; };
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (inQ) {
       if (c === '"' && t[i + 1] === '"') { feld += '"'; i++; }
-      else if (c === '"') inQ = false;
-      else feld += c;
-    } else if (c === '"') inQ = true;
+      else if (c === '"') {
+        inQ = false;
+        // Fehlt ein Schlusszeichen, schließt erst das nächste öffnende: danach geht der Text einfach weiter.
+        if (i + 1 < t.length && ![sep, '\n', '\r', ' ', '\t'].includes(t[i + 1])) melde();
+      } else feld += c;
+    } else if (c === '"') { inQ = true; auf = i; }
     else if (c === sep) { zeile.push(feld); feld = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && t[i + 1] === '\n') i++;
       zeile.push(feld); zeilen.push(zeile); zeile = []; feld = '';
     } else feld += c;
   }
+  if (inQ) melde();
   if (feld !== '' || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
   return zeilen.filter(z => z.some(f => f.trim() !== ''));
 }
