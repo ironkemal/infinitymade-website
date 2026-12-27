@@ -38,10 +38,12 @@ Vorgeschichte: [[2026-12-23_seiten-umbau-geteilt-phase-1-3]].
 
 - Lokal: Oberflächentests 4018 und Werkzeugtests 969 ohne Fehler, Typprüfung grün, acht Browser-Proben grün. Zwei davon liefen unter Last in die Zeitgrenze und waren im zweiten Lauf grün.
 - Live ohne Anmeldung: alle 32 geänderten Dateien auf app.praxura.de gleich dem Commit, alle 26 geänderten Module laden ohne Fehler.
+- Live angemeldet (Testkonto Physio, Inhaber, Orca-Browser, Schreibzugriffe gesperrt): alle 12 Seiten am Rechner und bei 390 px, vier davon auch dunkel. Nichts vorgewählt, kein Querscrollen, keine Fehler. Filter und „Alle zeigen“ geprüft. Eintrag öffnen und „Übersicht“ geprüft bei Patienten, Verordnungen, Notizen, Anamnese, Leistungen, Vorlagen.
+- „E-Mail schreiben“ live mit echter KI an erfundener Patientin: Anlass „Termin abstimmen“ startet nichts selbst, Vorschau ohne Namen, Entwurf nach rund 5 Sekunden, übernommen und verworfen. Keine E-Mail verschickt.
 
 ## Offen
 
-- Live-Klicktest mit angemeldetem Testkonto.
-- KI-Anlässe mit echter KI, echter Versand, echtes Handy.
+- Echter Versand, echtes Handy, Mitarbeiter-Konto live, Startansichten von Termin-Anfragen, Warteliste und Fahrtenbuch mit Einträgen (im Testkonto leer).
+- Kleinigkeit: Bei Leistungen füllt die Karte nach einem Filter mit wenigen Treffern die Höhe nicht.
 - VVT Nr. 9 um „organisatorische Einzelnachrichten“ ergänzen (`legal-de`).
 - `anamnese-ablauf-probe` ist bei 390 px rot, schon vor diesem Umbau. Sie gehört nicht zu `npm run probe`.
