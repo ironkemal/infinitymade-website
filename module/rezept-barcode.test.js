@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 
 import { parseMuster13Barcode, PARSER_VERSION, BARCODE_FORMAT } from './rezept-barcode.js';
 import { escapeEdifact, freitext, buildSegment } from '../api-backend/billing/dta/encoding.js';
+import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
+import { mitLogoZeiten } from '../api-backend/lib/logo-eingabe.js';
+import { pruefeHeilmittelItems } from '../api-backend/lib/heilmittel-items-pruefen.js';
+import { vergleicheVerordnung } from './rezept-abgleich.js?v=20261225m1';
 
 /**
  * Erzeugt einen gültigen 33-Felder-Barcode-Text.
@@ -145,8 +149,67 @@ test('parseMuster13Barcode: Pflichtfelder Patient werfen ohne PII', () => {
   });
 });
 
-test('parseMuster13Barcode: Nicht unterstützte Sektoren (z.B. Logo 3) werden abgewiesen', () => {
-  assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 15: '3' })), /werden unterstützt/);
+// ── S7: Logopädie (Feld 16 = 3) ────────────────────────────────────────────
+
+/** Barcode einer Logopädie-Verordnung; `extra` wie bei erstelleBarcode. */
+const logo = (extra = {}) => erstelleBarcode({
+  15: '3', 16: 'R47.0', 17: '', 18: 'SP1', 19: 'a', 21: 'Sprachtherapie 45 Min', 22: '10', 30: '', ...extra,
+});
+
+test('Fall 01 · Barcode: Heilmittelart 3 wird Logopädie mit dem Wert, den der Server speichert', () => {
+  const r = parseMuster13Barcode(logo()).parsed.rezept;
+  assert.equal(r.therapiebereich, FACHBEREICHE.logo.therapieBereich);
+  assert.deepEqual([r.heilmittel, r.anzahl_einheiten, r.heilmittel_items, r.heilmittel_position], ['Sprachtherapie 45 Min', 10, null, null]);
+  assert.deepEqual([r.ergaenzendes_heilmittel, r.anzahl_ergaenzend], [null, null]);
+});
+
+test('Fall 02, 03 · Barcode: zwei und drei Logopädie-Zeilen, Text ohne geratene Position', () => {
+  const zwei = parseMuster13Barcode(logo({ 21: 'Einzel 30', 22: '5', 23: 'Einzel 45', 24: '5' })).parsed.rezept;
+  assert.equal(zwei.anzahl_einheiten, 10);
+  assert.deepEqual(zwei.heilmittel_items.map((i) => [i.bezeichnung, i.einheiten, i.code]), [['Einzel 30', 5, null], ['Einzel 45', 5, null]]);
+  const drei = parseMuster13Barcode(logo({ 21: 'Einzel 30', 22: '4', 23: 'Einzel 45', 24: '4', 25: 'Gruppentherapie', 26: '2' })).parsed.rezept;
+  assert.deepEqual(drei.heilmittel_items.map((i) => i.einheiten), [4, 4, 2]);
+  assert.equal(drei.anzahl_einheiten, 10);
+  // Speicherbar: So macht der Server daraus Positionen und die Summe.
+  const server = pruefeHeilmittelItems(mitLogoZeiten({ ...zwei, rezeptart: 'kassen' }).heilmittel_items, { therapie_bereich: zwei.therapiebereich });
+  assert.deepEqual([server.ok, server.summeEinheiten, server.items.map((i) => i.code)], [true, 10, ['33102', '33103']]);
+});
+
+test('Fall 04 · Barcode: ergänzendes Heilmittel wird bei Logopädie klar abgelehnt', () => {
+  for (const extra of [{ 27: 'Eisbehandlung', 28: '10' }, { 27: 'Eisbehandlung' }, { 28: '10' }]) {
+    assert.throws(() => parseMuster13Barcode(logo(extra)), /kein ergänzendes Heilmittel/, JSON.stringify(extra));
+  }
+});
+
+test('Fall 05, 06 · Barcode: unbekannte Heilmittelart wird abgelehnt, nie als Podologie gelesen', () => {
+  for (const art of ['5', '9', '0', '', 'X']) {
+    assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 15: art })), /Logopädie \(3\).*werden unterstützt|unzulässige Zeichen/, art);
+  }
+});
+
+test('Fall 18 · Barcode: ICD ohne Punkt wird bei Logopädie wie mit Punkt gelesen, sonst bleibt er ungültig', () => {
+  const r = parseMuster13Barcode(logo({ 16: 'F801', 17: 'C700 G' })).parsed.rezept;
+  assert.deepEqual([r.icd10, r.icd10_2], ['F80.1', 'C70.0 G']);
+  for (const art of ['1', '2', '4']) {
+    assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 15: art, 16: 'M545' })), /ersten ICD-10-Code/, art);
+  }
+});
+
+test('Fall 07 · Barcode: der Abgleich mit dem gedruckten Text kommt mit Logopädie zurecht', () => {
+  const parsed = parseMuster13Barcode(logo({ 21: 'Einzel 30', 22: '5', 23: 'Einzel 45', 24: '5' })).parsed;
+  const befunde = vergleicheVerordnung(parsed, { rezept: { heilmittel: 'Einzel 45', diagnosegruppe: 'SP1' }, arzt: {} });
+  assert.deepEqual(befunde.filter((b) => ['heilmittel', 'einheiten'].includes(b.feld)).map((b) => b.stand), ['unlesbar', 'unlesbar']);
+  assert.equal(befunde.find((b) => b.feld === 'diagnosegruppe').stand, 'gleich');
+});
+
+test('Fall 30 bis 32 · Barcode: Physio, Ergo und Podologie wie bisher', () => {
+  for (const [art, bereich] of [['1', 'physio'], ['4', 'ergo']]) {
+    const r = parseMuster13Barcode(erstelleBarcode({ 15: art, 21: 'Behandlung A', 22: '6', 23: 'Behandlung B', 24: '6', 27: 'Wärme', 28: '6' })).parsed.rezept;
+    assert.deepEqual([r.therapiebereich, r.anzahl_einheiten, r.ergaenzendes_heilmittel, r.anzahl_ergaenzend], [bereich, 12, 'Wärme', 6]);
+    assert.equal(r.icd10, 'E11.74 G');
+  }
+  assert.equal(parseMuster13Barcode(erstelleBarcode()).parsed.rezept.therapiebereich, 'podo');
+  assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 23: 'Zweites', 24: '6' })), /Mehrere Heilmittelzeilen/);
 });
 
 test('parseMuster13Barcode: Physio mit mehreren Heilmitteln wird korrekt geparst', () => {

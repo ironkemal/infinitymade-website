@@ -41,6 +41,27 @@ export const nurEinzelText = (dg) => `Bei ${dg} ist nur Einzeltherapie möglich.
 const text = (/** @type {unknown} */ wert) => String(wert ?? '').trim();
 
 /**
+ * „F801“ wie „F80.1“ schreiben. Warum: Manche Praxissoftware druckt den Kode ohne Punkt, und so fände ihn weder die
+ * Diagnoseliste noch die Formprüfung. Nur für Logopädie aufrufen. Zuerst benutzt: icdFuerListe(),
+ * parseMuster13Barcode() und zeileZuVerordnung().
+ * @param {string} icd
+ */
+export const icdMitPunkt = (icd) => icd.trim().replace(/^([A-Z]\d{2})(\d{1,2})(?![\d.])/i, '$1.$2');
+
+/**
+ * Logopädie: ein Code ohne Punkt („F801“) wird für die Listensuche wie „F80.1“ gelesen.
+ * „C70.0 G“ (gesichert, auch mit Seite) zählt wie „C70.0“. Verdacht, Zustand nach und Ausschluss (V, Z, A) bleiben
+ * stehen: Sie belegen keinen besonderen Bedarf. Andere Bereiche bleiben unverändert.
+ * @param {unknown} icd
+ * @param {unknown} diagnosegruppe
+ * @returns {unknown}
+ */
+export function icdFuerListe(icd, diagnosegruppe) {
+  if (typeof icd !== 'string' || !/^\s*(?:ST[1-4]|SP[1-6]|RE[12]|SF|SC)\b/i.test(String(diagnosegruppe || ''))) return icd;
+  return icdMitPunkt(icd).replace(/^([A-Z]\d{2}(?:\.\d{1,2})?[†*!]?)\s+G(?:\s+[RLB])?(?=\s|$)/i, '$1');
+}
+
+/**
  * Einheitliche Schreibweise: „33103“ und „X3103“ meinen dasselbe.
  * @param {unknown} code
  * @returns {string | null}  „X3…“ oder null, wenn es keine Logopädie-Position ist

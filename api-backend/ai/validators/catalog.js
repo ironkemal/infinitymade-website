@@ -7,6 +7,9 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { lhbEintrag, lookupCatalogEntry } from './katalogRules.js';
+import { icdFuerListe } from './logoZeilenRegeln.js';
+
+export { icdFuerListe };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,18 +23,6 @@ function loadJson(name) {
 
 export const heilmittelCatalog = loadJson('heilmittel-catalog.json');
 export const diagnosegruppen = loadJson('diagnosegruppen.json');
-
-/**
- * Logopädie: ein Code ohne Punkt („F801“) wird für die Listensuche wie „F80.1“ gelesen.
- * Andere Bereiche bleiben unverändert.
- * @param {unknown} icd
- * @param {unknown} diagnosegruppe
- * @returns {unknown}
- */
-export function icdFuerListe(icd, diagnosegruppe) {
-  if (typeof icd !== 'string' || !/^\s*(?:ST[1-4]|SP[1-6]|RE[12]|SF|SC)\b/i.test(String(diagnosegruppe || ''))) return icd;
-  return icd.trim().replace(/^([A-Z]\d{2})(\d{1,2})(?![\d.])/i, '$1.$2');
-}
 
 /**
  * Lookup ICD-10 in LHB/BVB index. Returns entry or null.

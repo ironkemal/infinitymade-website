@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { validateRezept } from '../api-backend/ai/validators/validate.js';
+import { icdFuerListe } from '../api-backend/ai/validators/catalog.js';
 import { rezeptEingabe } from '../api-backend/ai/validators/rezept-eingabe.js';
 import { BLANKO_LOGO_MELDUNG } from '../api-backend/ai/validators/katalogRules.js';
 import { itemsMitDeckel, mengenDeckel } from '../api-backend/lib/mengendeckel.js';
@@ -373,4 +374,47 @@ test('Hinweise nach dem Öffnen: zweite Verordnung nur Logopädie, abgeschlossen
   assert.doesNotMatch(text, /05\.01\.2026/);
   assert.equal(await zeige(entwurf({ therapie_bereich: 'ergo' })), '');
   assert.equal(await zeige(entwurf(), true), '');
+});
+
+test('Fall 17 · ICD ohne Punkt: Maske und Server finden dieselbe Diagnoseliste', () => {
+  const ueber = { anzahl: 24, frequenz: '1x wöchentlich', lhbKreuz: true };
+  const ohne = beide(fall('SP1', { ...ueber, icd: 'C700' }));
+  const mit = beide(fall('SP1', { ...ueber, icd: 'C70.0' }));
+  assert.deepEqual(ohne.klaeren, mit.klaeren);
+  assert.equal(ohne.klaeren.includes('UEBER_HOECHSTMENGE'), false, 'C70.0 steht auf der Diagnoseliste');
+  assert.equal(beide(fall('SP1', { ...ueber, icd: 'Z99.9' })).klaeren.includes('UEBER_HOECHSTMENGE'), true);
+});
+
+test('Fall 17, 18 · „G“ für gesichert stört die Diagnoseliste nicht, Verdacht und Ausschluss belegen keinen Bedarf', () => {
+  const ueber = { anzahl: 24, frequenz: '1x wöchentlich', lhbKreuz: true };
+  const mengeOffen = (/** @type {string} */ icd, /** @type {any} */ mehr = {}) => beide(fall('SP1', { ...ueber, icd, ...mehr })).klaeren.includes('UEBER_HOECHSTMENGE');
+  for (const icd of ['C700 G', 'C70.0 G', 'C70.0 G R']) assert.equal(mengeOffen(icd), false, icd);
+  assert.equal(mengeOffen('F801 G', { geburtsdatum: '2018-05-05' }), false, 'Kind');
+  assert.equal(mengeOffen('F801 G'), true, 'Erwachsene: Altersgrenze der Diagnoseliste');
+  for (const zusatz of ['V', 'Z', 'A']) assert.equal(icdFuerListe(`C70.0 ${zusatz}`, 'SP1'), `C70.0 ${zusatz}`);
+  assert.equal(icdFuerListe('C70.0 G', 'WS'), 'C70.0 G', 'andere Bereiche unverändert');
+});
+
+test('Fall 17 · „F801“ und „C70.0 G“: Gültigkeit und bestätigte Menge rechnen wie mit „F80.1“ und „C70.0“', () => {
+  for (const [roh, sauber] of [['F801', 'F80.1'], ['C70.0 G R', 'C70.0']]) {
+    const rx = (/** @type {string} */ icd10) => ({ therapie_bereich: 'stimme', diagnosegruppe: 'SP1', icd10, frequenz: '1x wöchentlich', anzahl_einheiten: 10,
+      ausstellungsdatum: '2026-10-15', patient_geburtsdatum: '2018-05-01', leads: { geburtsdatum: '2018-05-01' } });
+    assert.equal(gueltigBis(rx(roh)), '2027-07-15', roh);
+    assert.equal(gueltigBis(rx(roh)), mengenDeckel(rx(roh), 'stimme')?.gueltigBis, roh);
+    assert.equal(mengenStand({ diagnosegruppe: 'SP1', icd: roh }), mengenStand({ diagnosegruppe: 'SP1', icd: sauber }), roh);
+    assert.notEqual(mengenStand({ diagnosegruppe: 'SP1', icd: roh }), mengenStand({ diagnosegruppe: 'SP1', icd: 'R47.0' }), roh);
+  }
+});
+
+test('Fall 20 · ICD ohne Punkt außerhalb der Logopädie bleibt, wie er ist', () => {
+  assert.equal(icdFuerListe('M545', 'WS'), 'M545');
+  assert.equal(icdFuerListe('F801', 'PS1'), 'F801');
+  assert.equal(icdFuerListe('F801 – Störung', 'SP1'), 'F80.1 – Störung');
+  const codes = (/** @type {string} */ icd) => pruefeVerordnung({ ...fall('SP1'), bereich: 'physio', diagnosegruppe: 'WS', heilmittel: 'KG', heilmittelPosition: '20501', icd }, regelnFuerBereich('physiotherapy', [{ code: 'WS', hoechstmenge: 6 }]), { heute: '2026-12-02' }).befunde.map((/** @type {any} */ b) => b.code);
+  assert.equal(codes('M545').includes('ICD_FEHLT'), true, 'Physio: ohne Punkt weiter nicht als Kode gelesen');
+  assert.equal(codes('M54.5').includes('ICD_FEHLT'), false);
+});
+
+test('Fall 21 · Anlegen und Ändern nehmen dieselbe Abbildung rezeptEingabe()', () => {
+  assert.equal(lies('api-backend/server.js').match(/rezeptEingabe\(rezept,/g)?.length, 2);
 });

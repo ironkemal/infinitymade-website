@@ -22,6 +22,7 @@
 
 'use strict';
 
+import { icdMitPunkt } from './logo-zeilen-regeln.js?v=20261227s7';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 
@@ -119,7 +120,7 @@ function parseKalenderdatum(datumStr) {
  *       ausstellungsdatum: string|null
  *     },
  *     rezept: {
- *       therapiebereich: 'podo'|'physio'|'ergo',
+ *       therapiebereich: 'podo'|'physio'|'ergo'|'stimme',
  *       heilmittel: string|null,
  *       heilmittel_feld_text: string|null,
  *       vorrangig_einheiten: number|null,
@@ -324,16 +325,19 @@ export function parseMuster13Barcode(text) {
     throw new Error('Ungültiges oder unvollständiges Ausstellungsdatum');
   }
 
-  // Feld 16: Heilmittelart (1 n, 1..5: 1=Physio, 2=Podo, 4=Ergo)
+  // Feld 16: Heilmittelart (1 n, 1..5: 1=Physio, 2=Podo, 3=Logopädie, 4=Ergo). Werte wie `therapie_bereich`.
   const sektor = fields[15].trim();
-  if (!['1', '2', '4'].includes(sektor)) {
-    throw new Error('Nur Physiotherapie (1), Podologie (2) und Ergotherapie (4) werden unterstützt');
+  const BEREICHE = /** @type {const} */ ({ 1: 'physio', 2: 'podo', 3: 'stimme', 4: 'ergo' });
+  const therapiebereich = /^[1-4]$/.test(sektor) ? BEREICHE[/** @type {'1'|'2'|'3'|'4'} */ (sektor)] : null;
+  if (!therapiebereich) {
+    throw new Error('Nur Physiotherapie (1), Podologie (2), Logopädie (3) und Ergotherapie (4) werden unterstützt');
   }
-  const therapiebereich = sektor === '1' ? 'physio' : (sektor === '4' ? 'ergo' : 'podo');
+  const istLogo = therapiebereich === 'stimme';
+  const icdWert = (/** @type {string} */ roh) => (istLogo ? icdMitPunkt(roh) : roh);
 
   // Feld 17: ICD-10-GM-Code (<= 10 a)
   let icd10 = null;
-  const icd1Roh = fields[16].trim();
+  const icd1Roh = icdWert(fields[16].trim());
   if (icd1Roh) {
     if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA](\s+[RLB])?)?$/.test(icd1Roh)) {
       throw new Error('Ungültiges Format für ersten ICD-10-Code');
@@ -343,7 +347,7 @@ export function parseMuster13Barcode(text) {
 
   // Feld 18: Zweiter ICD-10-GM-Code (<= 10 a)
   let icd10_2 = null;
-  const icd2Roh = fields[17].trim();
+  const icd2Roh = icdWert(fields[17].trim());
   if (icd2Roh) {
     if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA](\s+[RLB])?)?$/.test(icd2Roh)) {
       throw new Error('Ungültiges Format für zweiten ICD-10-Code');
@@ -409,7 +413,10 @@ export function parseMuster13Barcode(text) {
     heilmittel_position = podologiePositionFuerText(f22);
     if (!heilmittel_position) hinweise.push('Heilmittelposition nicht eindeutig. Bitte passende Position von Hand wählen.');
   } else {
-    // Physio (1) oder Ergo (4): bis zu 3 vorrangige Heilmittel
+    // Physio (1), Logopädie (3) oder Ergo (4): bis zu 3 vorrangige Heilmittel
+    if (istLogo && (f28 || f29)) {
+      throw new Error('In der Logopädie gibt es kein ergänzendes Heilmittel. Bitte mit der Verordnung vergleichen und von Hand erfassen.');
+    }
     if (f22) {
       if (!f23 || !/^\d{1,3}$/.test(f23)) throw new Error('Ungültige Anzahl von Behandlungseinheiten');
       const e = parseInt(f23, 10);

@@ -37,7 +37,7 @@ import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
 import { istMehrfachItems, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
-import { istLogoVerordnung } from './logo-zeilen-termin.js?v=20261226s3';
+import { istLogoVerordnung } from './logo-zeilen-termin.js?v=20261227s7';
 
 /**
  * Ist in der Heilmittelzeile dieser Einheiten noch Platz? Warum: Die Regel stand in `bindeSitzungenAnTermin()` und griff

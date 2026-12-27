@@ -30,6 +30,7 @@ import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { haltBeiLogo, haltBeiLogoZeilen } from '../dta/logo-pruefung.js';
+import { icdFuerListe } from '../../ai/validators/logoZeilenRegeln.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -771,13 +772,13 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     verordnung: {
       unterbrechungen:           rx.unterbrechungen ?? [],
       ausstellungsdatum:        rx.ausstellungsdatum,
-      icd10:                    icdOhneStrich(rx.icd10),
+      icd10:                    icdOhneStrich(icdFuerListe(rx.icd10, rx.diagnosegruppe)),
       // Je Diagnose ein eigenes DIA-Segment (Anlage 1 TP5 V21, Kap. 5.5.3.3
       // S. 72). `prescriptions` fuehrt zwei ICD-Spalten; auch der
       // physiotherapeutische Weg kann beide tragen (Muster 13 laesst zwei
       // Diagnosen zu), deshalb steht die Liste hier genauso wie im
       // podologischen Mapper. Bindestrich am Ende entfernen (gkv-302 30.09.2026).
-      icd10Liste:               [rx.icd10, rx.icd10_2].map(icdOhneStrich).filter(Boolean),
+      icd10Liste:               [rx.icd10, rx.icd10_2].map(k => icdOhneStrich(icdFuerListe(k, rx.diagnosegruppe))).filter(Boolean),
       // Schritt 1.8 — Anlage 1 TP5 V21, Kap. 5.5.3.3 S. 72: "Ist im Feld
       // 'ICD-10-Code' kein ICD-10-Code eingetragen, ist der Diagnosetext
       // anzugeben." Bis zum 20.09.2026 fuellte diesen Wert NIEMAND

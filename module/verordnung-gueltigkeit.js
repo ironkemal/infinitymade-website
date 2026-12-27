@@ -10,6 +10,7 @@
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261225s46';
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261225s46';
+import { icdFuerListe } from './logo-zeilen-regeln.js?v=20261227s7';
 import { datumDe } from './datum.js?v=20261001a';
 
 const DAY = 86400000;
@@ -64,7 +65,7 @@ export function gueltigBis(rx) {
   const profil = /** @type {any} */ (BEREICHE)[bereichSchluessel(rx.therapie_bereich)];
   const gruppe = profil?.katalog?.[String(rx.diagnosegruppe || '').trim().toUpperCase()];
   const angaben = { ...rx, patient_geburtsdatum: rx.leads?.geburtsdatum ?? null };
-  return letzterGueltigerTag(rx, zulaessigeMenge(angaben, gruppe, lhbEintrag(profil?.lhb, rx.icd10, rx.ausstellungsdatum)).lhb);
+  return letzterGueltigerTag(rx, zulaessigeMenge(angaben, gruppe, lhbEintrag(profil?.lhb, icdFuerListe(rx.icd10, rx.diagnosegruppe), rx.ausstellungsdatum)).lhb);
 }
 
 /**

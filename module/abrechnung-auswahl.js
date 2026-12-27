@@ -68,7 +68,7 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261226s3';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s7';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226s3';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
@@ -77,7 +77,7 @@ import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261
 import { datumDe } from './datum.js?v=20261001a';
 import { istTaeglich, mehrmalsTaeglichText, TAEGLICH_HINWEIS } from './taeglich-regel.js?v=20261226s3';
 import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261225s46';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261226s3';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261227s7';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';

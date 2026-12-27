@@ -1,12 +1,12 @@
 /**
- * verordnung-import.js — offene Verordnungen (Podologie, Physiotherapie, Ergotherapie) aus der Altsoftware.
+ * verordnung-import.js — offene Verordnungen (Podologie, Physiotherapie, Ergotherapie, Logopädie) aus der Altsoftware.
  *
  * Warum (20.10.2026 / 02.11.2026): Teil des Praxiswechsels (Datenübernahme-Paket, Kemal).
  * Schritt 1 nach gkv-302: NUR Verordnungen, auf die noch keine Einheit
  * erbracht und die nirgends abgerechnet wurden (Fall D). Grund: eine
  * Verordnung rechnet genau ein System genau einmal ab, nach Abschluss
  * (Richtlinien §302 § 7 Abs. 1; Podologie Anlage 3 p; Physio Bundesvertrag § 125).
- * Für Physiotherapie/Ergotherapie gilt: "geleistet"/"bereits erbracht" > 0 wird
+ * Für Physiotherapie/Ergotherapie/Logopädie gilt: "geleistet"/"bereits erbracht" > 0 wird
  * rot abgelehnt („Bereits begonnene Verordnungen bitte von Hand anlegen.").
  * Regel und Quellen: wissensbank/SPEC-RULES.md „Übernahme offener VOs aus Altsoftware".
  *
@@ -31,15 +31,15 @@ import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261226s3';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227s7';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { sendeAnServer } from './verordnung-maske.js?v=20261226s3';
+import { sendeAnServer } from './verordnung-maske.js?v=20261227s7';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261226s3';
+import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261226s3';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261226s3';
-import { logoZeile } from './logo-zeilen-regeln.js?v=20261226s3';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
+import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 
@@ -110,7 +110,7 @@ export const VO_FELDER = {
 
 const PFLICHT_PODO = ['Name', 'Geburtsdatum', 'Ausstellungsdatum', 'LANR', 'Diagnosegruppe', 'Heilmittel', 'Anzahl'];
 
-export function voFehlendePflicht(zu, bereich = 'podo') {
+export function voFehlendePflicht(zu, bereich = '') {
   const normBereich = normalizeBereich(bereich);
   const fehlt = [];
   if (zu.nachname == null && zu.vollname == null) fehlt.push('Name');
@@ -118,11 +118,9 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
   if (zu.ausstellungsdatum == null) fehlt.push('Ausstellungsdatum');
   if (zu.lanr == null) fehlt.push('LANR');
   if (zu.diagnosegruppe == null) fehlt.push('Diagnosegruppe');
-  if (normBereich === 'physio' || normBereich === 'ergo' || normBereich === 'logo') {
-    if (zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
-  } else {
-    if (zu.leitsymptomatik == null && zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
-  }
+  // Nur in der Podologie ersetzt die Leitsymptomatik das Heilmittel.
+  const ausLeitsymptomatik = normBereich === 'podo' && zu.leitsymptomatik != null;
+  if (!ausLeitsymptomatik && zu.heilmittel == null && zu.heilmittel_position == null) fehlt.push('Heilmittel');
   if (zu.anzahl == null) fehlt.push('Anzahl');
   return fehlt;
 }
@@ -131,8 +129,11 @@ export function voFehlendePflicht(zu, bereich = 'podo') {
 
 const DG_ERLAUBT = new Set(['DF', 'NF', 'QF', 'UI1', 'UI2']);
 /** Wo `prescriptions.therapie_bereich` anders heißt als normalizeBereich(): Spiegel von FACHBEREICHE in
- *  api-backend/billing/codes/fachbereich.js (geht nicht in den Browser, Paritätstest); `praxis` ist der Alt-Sektor. */
-const GESPEICHERT_ALS = { logo: 'stimme', praxis: 'physio' };
+ *  api-backend/billing/codes/fachbereich.js (geht nicht in den Browser, Paritätstest). */
+const GESPEICHERT_ALS = { logo: 'stimme' };
+/** Bereiche, die der Import kennt. Alles andere (Sektor `praxis`, leer) ist bereichsübergreifend: Dann wird gewählt. */
+const BEREICH_NAMEN = { physio: 'Physiotherapie', ergo: 'Ergotherapie', logo: 'Logopädie', podo: 'Podologie' };
+const BEREICH_WAEHLEN = 'Bitte zuerst den Bereich wählen (Physiotherapie, Ergotherapie, Logopädie oder Podologie).';
 /** Höchstmenge je Verordnung (verordnung-regeln.js, [Q1]: UI2 = 4). */
 const HOECHSTMENGE = { DF: 6, NF: 6, QF: 6, UI1: 8, UI2: 4 };
 const LS_CODE = { a: '1000', b: '0100', c: '0010' };
@@ -194,6 +195,7 @@ export function normalizeVoDatum(ausstellungsdatum) {
  * Eindeutiger Dubletten-Schlüssel für eine Verordnung beim Import.
  * Erkennt Dubletten konsistent über CSV-Zeilen und DB-Abfragen hinweg.
  * Berücksichtigt X0501 ↔ 20501 Äquivalenz und sortierte Codes.
+ * Außerhalb der Podologie gehört die Diagnosegruppe dazu: SP1 und ST1 mit derselben Position sind zwei Verordnungen.
  * Podologie: Diagnosegruppe + Maßnahme a/b/c statt Position, denn 78010 gilt für alle drei und bei c) steht die
  * Position erst am Behandlungstag fest.
  */
@@ -229,7 +231,8 @@ export function voImportSchluessel({
   if (b === 'podo') return `${pat}|${datum}|${l}|${normDgCode(dg)}|${massnahme || ''}`;
   if (b === 'physio' || b === 'ergo' || normCodes) {
     if (!normCodes) return null;
-    return `${pat}|${datum}|${normCodes}`;
+    const gruppe = normDgCode(dg);
+    return `${pat}|${datum}|${normCodes}${gruppe ? `|${gruppe}` : ''}`;
   }
 
   // Fallback wenn keine Codes: lanr + dg
@@ -400,15 +403,29 @@ function logoHeilmittel(roh, katalog) {
 }
 
 /**
+ * Logopädie ohne erkannte Therapiezeile: nur Nummer, Kürzel oder ganzer Titel zählen. Warum: Die Katalogsuche nimmt
+ * auch Wortteile, so würde aus einem unbekannten Eintrag still eine andere Leistung. Zuerst benutzt: zeileZuVerordnung().
+ */
+function genau(treffer, roh) {
+  const e = treffer?.treffer;
+  if (!e) return treffer;
+  const s = norm(roh);
+  const gleich = [e.code, e.x, e.kuerzel, e.title, e.label].some(w => w && norm(w) === s);
+  return gleich || `X${String(roh).slice(1)}` === treffer.code ? treffer : null;
+}
+
+/**
  * Eine Zeile → Verordnung + Fehler/Hinweise.
  * @param {string[]} werte
  * @param {object} zu  Feld → Spaltenindex
  * @param {{ patienten: object[], vorhandeneVo: Set<string>, heute: string, bereich?: string, katalog?: Array }} k
  */
 export function zeileZuVerordnung(werte, zu, k = {}) {
-  const normBereich = normalizeBereich(k.bereich || 'podo');
+  const normBereich = normalizeBereich(k.bereich);
+  const bekannt = Object.hasOwn(BEREICH_NAMEN, normBereich);
+  const istLogo = normBereich === 'logo';
   const w = (f) => (zu[f] != null ? String(werte[zu[f]] ?? '').trim() : '');
-  const fehler = [], hinweise = [];
+  const fehler = bekannt ? [] : [BEREICH_WAEHLEN], hinweise = [];
 
   // Patient — muss im Stamm sein
   let vor = w('vorname'), nach = w('nachname');
@@ -450,8 +467,9 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   let dg = null, buchstabe = null, ergoLs = null, heilmittel = null, anzahl = null;
   let items = [], ergaenzendesHeilmittel = null, ergaenzendEinheiten = null, ergaenzendPosition = null;
   let doppelbehandlung = janein(w('doppelbehandlung')) === true;
-  const icd10 = w('icd10').toUpperCase() || null;
-  const icd10_2 = w('icd10_2').toUpperCase() || null;
+  const icdWert = (f) => (istLogo ? icdMitPunkt(w(f).toUpperCase()) : w(f).toUpperCase()) || null;
+  const icd10 = icdWert('icd10');
+  const icd10_2 = icdWert('icd10_2');
   const diagnoseText = w('diagnose_text') || null;
   if (!icd10 && !diagnoseText) hinweise.push('Ohne ICD und Diagnosetext — vor der Abrechnung ergänzen');
 
@@ -492,10 +510,12 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     // Die Ergotherapie-Prüfung braucht die Leitsymptomatik — und sie soll mitgespeichert werden.
     if (normBereich === 'ergo') ergoLs = ergoLeitsymptomatik(w('leitsymptomatik'));
 
-    const vorrangigeZeilen = [], istLogo = normBereich === 'logo';
+    const vorrangigeZeilen = [];
     for (const rz of rawZeilen) {
       if (!rz.hm && !rz.anz) continue;
-      const geloest = (istLogo && rz.hm && logoHeilmittel(rz.hm, k.katalog)) || loesePosition(rz.hm, k.katalog);
+      const geloest = istLogo
+        ? (rz.hm && logoHeilmittel(rz.hm, k.katalog)) || genau(loesePosition(rz.hm, k.katalog), rz.hm)
+        : loesePosition(rz.hm, k.katalog);
       if (rz.hm && !geloest) fehler.push(`Heilmittel/Position „${rz.hm}" unbekannt`);
       const einh = Number.parseInt(rz.anz, 10);
       vorrangigeZeilen.push({
@@ -510,9 +530,11 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     const hmErg = w('ergaenzend_heilmittel');
     const anzErg = w('ergaenzend_anzahl');
     let ergZeile = null;
-    if (hmErg || anzErg) {
+    if (istLogo && (hmErg || anzErg)) {
+      fehler.push(LOGO_TEXT.ergaenzend);
+    } else if (hmErg || anzErg) {
       const geloestErg = loesePosition(hmErg, k.katalog);
-      if (hmErg && !geloestErg && !istLogo) fehler.push(`Heilmittel/Position „${hmErg}" unbekannt`);
+      if (hmErg && !geloestErg) fehler.push(`Heilmittel/Position „${hmErg}" unbekannt`);
       const einhErg = Number.parseInt(anzErg, 10);
       ergZeile = {
         code: geloestErg ? geloestErg.code : (hmErg || ''),
@@ -566,7 +588,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
   const ersterTag = leseDatum(w('erster_tag'));
   if (w('erster_tag') && !ersterTag) fehler.push('Erster Behandlungstag nicht lesbar');
 
-  if (normBereich === 'physio' || normBereich === 'ergo') {
+  if (normBereich !== 'podo') {
     // Kural (gkv-302, wissensbank/SPEC-RULES.md „Übernahme offener VOs"):
     // "geleistet"/"bereits erbracht" sütunu >0 ise satır KIRMIZI
     if (erbracht > 0) {
@@ -598,7 +620,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
 
   // Regelsatz-Validierung (Entwurf-Erkennung: Höchstmenge, Befunde aus pruefeVerordnung)
   let regelsatz = k.regelsatz || null;
-  if (!regelsatz) {
+  if (!regelsatz && bekannt) {
     const fallbackDb = (normBereich === 'physio')
       ? Object.entries(PHYSIO_FALLBACK_HOECHSTMENGE).map(([code, hoechstmenge]) => ({ code, hoechstmenge }))
       : (normBereich === 'podo')
@@ -635,7 +657,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
         heilmittelItems: items,
         ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, geburtsdatum,
       } : {}),
-      ...(normBereich === 'logo' ? { heilmittelItems: items, ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, ausImport: true } : {}),
+      ...(normBereich === 'logo' ? { heilmittelItems: items, ergaenzendesHeilmittel, ergaenzendPosition, ergaenzendEinheiten, geburtsdatum, ausImport: true } : {}),
     };
     const res = pruefeVerordnung(pruefVo, regelsatz, { heute: k.heute });
     const warnungen = (res?.befunde || []).filter(b => b.schwere === 'warnung');
@@ -650,7 +672,8 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
       istEntwurf = true;
       let grund = wBefund.text;
       if (wBefund.code === 'UEBER_HOECHSTMENGE') {
-        const hMax = regelsatz?.gruppen?.[dg]?.hoechstmenge || (normBereich === 'podo' ? HOECHSTMENGE[dg] : 6);
+        const hMax = regelsatz?.gruppen?.[dg]?.hoechstmenge
+          || (normBereich === 'podo' ? HOECHSTMENGE[dg] : istLogo ? BEREICHE.logopaedie.hoechstmengeRueckfall[dg] : 6);
         grund = `Höchstmenge überschritten (${dg}: ${anzahl} statt max. ${hMax} Einheiten)`;
         // LHB/BVB-Diagnose, deren Bedingung nicht belegt ist: sonst bleibt offen, warum die Ausnahme nicht greift.
         const bedingung = /Die Bedingung der Diagnoseliste .*$/.exec(wBefund.text)?.[0];
@@ -680,10 +703,17 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     bereich: normBereich,
   });
 
+  // Eine gespeicherte Verordnung ohne Diagnosegruppe gilt für jede: lieber übersprungen als doppelt abgerechnet.
+  const schluesselOhneDg = normBereich === 'podo' ? null : voImportSchluessel({
+    patientId: patient?.id, nameGeburt: sNeu, ausstellungsdatum, codes: rowCodes, lanr, bereich: normBereich,
+  });
+
   let istDublette = false;
-  if (schluessel && k.vorhandeneVo && k.vorhandeneVo.has(schluessel)) {
-    if (normBereich === 'physio' || normBereich === 'ergo') {
-      hinweise.push('Verordnung mit gleicher Position und gleichem Datum existiert bereits (bereits vorhanden) – wird übersprungen');
+  if (schluessel && (k.vorhandeneVo?.has(schluessel) || k.vorhandeneVo?.has(schluesselOhneDg))) {
+    if (normBereich !== 'podo') {
+      hinweise.push(istLogo
+        ? 'Verordnung ist schon in Praxura (bereits vorhanden) – wird übersprungen'
+        : 'Verordnung mit gleicher Position und gleichem Datum existiert bereits (bereits vorhanden) – wird übersprungen');
       istDublette = true;
       // Übersprungene Zeile wird nicht importiert → kein „wird als Entwurf übernommen“ daneben (canli-test 03.11. P3)
       for (let i = hinweise.length - 1; i >= 0; i--) if (hinweise[i].startsWith('wird als Entwurf übernommen')) hinweise.splice(i, 1);
@@ -702,7 +732,7 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     bericht: janein(w('bericht')) === true, befreit: janein(w('zuzahlung_befreit')) === true,
     nagel, wagner, ik, kasse, kvnr: kvnr.normalisiert || null, versichertenstatus: vsRoh || null,
     altNr: w('altsystem_vo_nr') || null,
-    therapieBereich: GESPEICHERT_ALS[normBereich] || normBereich,
+    therapieBereich: bekannt ? GESPEICHERT_ALS[normBereich] || normBereich : null,
     heilmittel_items: items,
     heilmittel_position: items[0]?.code || null,
     doppelbehandlung,
@@ -711,21 +741,24 @@ export function zeileZuVerordnung(werte, zu, k = {}) {
     ergaenzend_einheiten: ergaenzendEinheiten,
   };
 
-  return { verordnung, fehler, hinweise, schluessel, istDublette, istEntwurf, entwurfGrund };
+  return { verordnung, fehler, hinweise, schluessel, schluesselOhneDg, istDublette, istEntwurf, entwurfGrund };
 }
 
 /** Ganze Datei prüfen. */
 export function pruefeVerordnungen(text, zu, k = {}) {
-  const normBereich = normalizeBereich(k.bereich || 'podo');
+  const normBereich = normalizeBereich(k.bereich);
   const [, ...daten] = leseCsv(text);
   const gesehen = new Map();
   const zeilen = daten.map((werte, i) => {
     const z = { nr: i + 2, ...zeileZuVerordnung(werte, zu, k) };
     if (z.schluessel) {
       if (gesehen.has(z.schluessel)) {
-        if (normBereich === 'physio' || normBereich === 'ergo') {
+        if (normBereich !== 'podo') {
+          // Übersprungene Zeile wird nicht importiert: kein „wird als Entwurf übernommen“ daneben (wie bei „bereits vorhanden“).
+          z.hinweise = z.hinweise.filter(h => !h.startsWith('wird als Entwurf übernommen'));
           z.hinweise.push(`doppelt in Datei (Zeile ${gesehen.get(z.schluessel)}) – wird übersprungen`);
           z.istDublette = true;
+          z.istEntwurf = false; z.entwurfGrund = '';
         } else {
           if (!z.fehler.length) z.fehler.push(`doppelt in Datei (Zeile ${gesehen.get(z.schluessel)})`);
         }
@@ -747,7 +780,7 @@ export function pruefeVerordnungen(text, zu, k = {}) {
 /** Rumpf für POST /api/rezept/confirm — über den gemeinsamen Baustein der Maske. */
 export function voRumpf(v, heute) {
   const p = v.patient || {};
-  const bereich = v.therapieBereich || 'podo';
+  const bereich = v.therapieBereich || null;   // leer: der Server nimmt den Bereich der Praxis, nie Podologie
   return verordnungFuerBackend({
     nutzlast: {
       patient_id: p.id,
@@ -796,6 +829,9 @@ export const VO_VORLAGE_CSV = '﻿Nachname;Vorname;Geburtsdatum;Versichertennumm
 export const VO_VORLAGE_CSV_PHYSIO = '﻿Nachname;Vorname;Geburtsdatum;Versichertennummer;Versichertenstatus;Krankenkasse;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Arzt;Arztstempel/Unterschrift vorhanden;Diagnosegruppe;ICD-10;Diagnose;Heilmittel;Anzahl Einheiten;Heilmittel 2;Anzahl Einheiten 2;Ergänzendes Heilmittel;Ergänzende Einheiten;Frequenz;Hausbesuch;Doppelbehandlung;Dringlich;Therapiebericht angefordert;Zuzahlungsbefreit;Einheiten schon erbracht;Im Altsystem abgerechnet;VO-Nr\n'
   + 'Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;15.10.2026;123456601;123456700;Dr. Beispiel;ja;WS;M54.5;;X0501;6;;;;;1-2x wtl.;nein;nein;nein;nein;nein;0;nein;4711\n';
 
+export const VO_VORLAGE_CSV_LOGO = '\uFEFFNachname;Vorname;Geburtsdatum;Versichertennummer;Versichertenstatus;Krankenkasse;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Arzt;Arztstempel/Unterschrift vorhanden;Diagnosegruppe;ICD-10;Diagnose;Leitsymptomatik;Heilmittel;Anzahl Einheiten;Heilmittel 2;Anzahl Einheiten 2;Heilmittel 3;Anzahl Einheiten 3;Frequenz;Hausbesuch;Doppelbehandlung;Dringlich;Therapiebericht angefordert;Zuzahlungsbefreit;Einheiten schon erbracht;Im Altsystem abgerechnet;VO-Nr\n'
+  + 'Muster;Erika;01.02.1950;A123456780;10000;AOK Rheinland/Hamburg;104212505;15.10.2026;123456601;123456700;Dr. Beispiel;ja;ST1;R49.0;;a;33103;5;33102;5;;;1x wöchentlich;nein;nein;nein;nein;nein;0;nein;4711\n';
+
 // ── Oberfläche ──────────────────────────────────────────────────────────
 
 const berlinHeute = () => alsBerlinDatum(new Date());
@@ -804,20 +840,21 @@ const berlinHeute = () => alsBerlinDatum(new Date());
  * @param {{ supabase, ownerId: string, apiBasis: string, bereich?: string, katalog?: Array, bestehende: () => object[], showToast: Function, nachImport: (anzahl:number) => Promise<void>|void }} d
  */
 export function oeffneVerordnungImport(d) {
-  const normBereich = normalizeBereich(d.bereich || 'podo');
-  const bereichLabel = normBereich === 'physio' ? 'Physiotherapie' : (normBereich === 'ergo' ? 'Ergotherapie' : 'Podologie');
-  const vorlageCsv = normBereich === 'physio' ? VO_VORLAGE_CSV_PHYSIO : VO_VORLAGE_CSV;
-  const vorlageDateiname = normBereich === 'physio' ? 'praxura-verordnungen-vorlage-physio.csv' : 'praxura-verordnungen-vorlage.csv';
+  const praxisBereich = normalizeBereich(d.bereich);
+  const uebergreifend = !Object.hasOwn(BEREICH_NAMEN, praxisBereich);
+  let normBereich = uebergreifend ? '' : praxisBereich;
 
   document.getElementById('verordnungImportModal')?.remove();
   const modal = document.createElement('div');
   modal.id = 'verordnungImportModal';
   modal.className = 'modal-overlay';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  // Fingerziele, auch für die Knöpfe der Spaltenzuordnung (zuordnungsSchritt zeichnet sie in dieses Fenster).
   modal.innerHTML = `
+    <style>#verordnungImportModal button { min-height:44px; } #verordnungImportModal [data-pi="zu"] { min-width:44px; }</style>
     <div role="dialog" aria-modal="true" aria-labelledby="viTitel" style="background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:12px;max-width:820px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px 12px;">
-        <h3 id="viTitel" style="margin:0;font-size:18px;">Offene Verordnungen importieren <span style="font-weight:400;color:var(--text-muted);font-size:14px;">· ${esc(bereichLabel)}</span></h3>
+        <h3 id="viTitel" style="margin:0;font-size:18px;">Offene Verordnungen importieren <span data-pi="titelbereich" style="font-weight:400;color:var(--text-muted);font-size:14px;">${uebergreifend ? '' : `· ${esc(BEREICH_NAMEN[normBereich])}`}</span></h3>
         <button type="button" data-pi="zu" aria-label="Schließen" style="background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;">✕</button>
       </div>
       <div data-pi="inhalt" style="padding:0 24px;overflow:auto;flex:1;"></div>
@@ -835,7 +872,18 @@ export function oeffneVerordnungImport(d) {
   modal.addEventListener('click', (e) => { if (e.target === modal) schliessen(); });
 
   const schritt1 = () => {
-    inhalt.innerHTML = `
+    const bereichLabel = BEREICH_NAMEN[normBereich] || '';
+    const [vorlageCsv, vorlageDateiname] = normBereich === 'physio' ? [VO_VORLAGE_CSV_PHYSIO, 'praxura-verordnungen-vorlage-physio.csv']
+      : normBereich === 'logo' ? [VO_VORLAGE_CSV_LOGO, 'praxura-verordnungen-vorlage-logo.csv']
+        : [VO_VORLAGE_CSV, 'praxura-verordnungen-vorlage.csv'];
+    const wahl = !uebergreifend ? '' : `
+      <label style="display:block;margin:0 0 12px;font-size:14px;font-weight:600;">Bereich der Verordnungen in dieser Datei
+        <select data-pi="bereich" style="display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);color:var(--text-main);font-size:14px;">
+          <option value="">Bitte wählen</option>
+          ${Object.entries(BEREICH_NAMEN).map(([w, n]) => `<option value="${w}"${w === normBereich ? ' selected' : ''}>${n}</option>`).join('')}
+        </select>
+      </label>`;
+    inhalt.innerHTML = `${wahl}
       <p style="margin:0 0 10px;color:var(--text-muted);font-size:14px;line-height:1.5;">
         Übernommen werden Verordnungen, die Ihre bisherige Software <b>nicht abrechnet</b>.
         ${normBereich === 'podo'
@@ -846,14 +894,20 @@ export function oeffneVerordnungImport(d) {
         Die Patienten müssen schon in Praxura sein (zuerst <i>Patienten importieren</i>). Pro Verordnung nötig:
         Ausstellungsdatum, LANR, Diagnosegruppe, Heilmittel bzw. Position, Anzahl.
       </p>
-      <label style="display:block;border:1px dashed var(--border);border-radius:8px;padding:28px;text-align:center;cursor:pointer;">
-        <input type="file" accept=".csv,.txt,text/csv" data-pi="datei" style="display:none;" />
+      <label style="display:block;border:1px dashed var(--border);border-radius:8px;padding:28px;text-align:center;cursor:${normBereich ? 'pointer' : 'not-allowed'};${normBereich ? '' : 'opacity:.55;'}">
+        <input type="file" accept=".csv,.txt,text/csv" data-pi="datei" style="display:none;"${normBereich ? '' : ' disabled'} />
         <span style="font-weight:600;">CSV-Datei auswählen</span>
       </label>
-      <p style="margin:12px 0 16px;font-size:13px;"><a href="#" data-pi="vorlage">Vorlage herunterladen (${esc(bereichLabel)})</a></p>`;
+      ${normBereich ? `<p style="margin:4px 0 8px;font-size:13px;"><a href="#" data-pi="vorlage" style="display:inline-block;padding:12px 0;">Vorlage herunterladen (${esc(bereichLabel)})</a></p>` : ''}`;
     fuss.innerHTML = `<button type="button" class="btn-ghost" data-pi="abbr" style="${BTN}">Abbrechen</button>`;
     fuss.querySelector('[data-pi="abbr"]').addEventListener('click', schliessen);
-    inhalt.querySelector('[data-pi="vorlage"]').addEventListener('click', (e) => {
+    inhalt.querySelector('[data-pi="bereich"]')?.addEventListener('change', (e) => {
+      normBereich = Object.hasOwn(BEREICH_NAMEN, e.target.value) ? e.target.value : '';
+      modal.querySelector('[data-pi="titelbereich"]').textContent = normBereich ? `· ${BEREICH_NAMEN[normBereich]}` : '';
+      schritt1();
+      inhalt.querySelector('[data-pi="bereich"]')?.focus?.();
+    });
+    inhalt.querySelector('[data-pi="vorlage"]')?.addEventListener('click', (e) => {
       e.preventDefault();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([vorlageCsv], { type: 'text/csv;charset=utf-8' }));
@@ -886,9 +940,10 @@ export function oeffneVerordnungImport(d) {
       let q = d.supabase.from('prescriptions')
         .select('patient_id, ausstellungsdatum, doctor_lanr, diagnosegruppe, heilmittel_position, ergaenzend_position, heilmittel_items, heilmittel, leitsymptomatik, therapie_bereich')
         .eq('owner_id', d.ownerId);
-      // Bis 23.12.2026 speicherte der Import 'logo' statt 'stimme' (Alt-Sektor: 'praxis' statt 'physio'): beide Schreibweisen abgleichen.
+      // Bis 23.12.2026 speicherte der Import 'logo' statt 'stimme' (Sektor praxis: 'praxis' statt 'physio'): beide Schreibweisen abgleichen.
       if (GESPEICHERT_ALS[normBereich]) q = q.in('therapie_bereich', [GESPEICHERT_ALS[normBereich], normBereich]);
-      else if (normBereich) q = q.eq('therapie_bereich', normBereich);
+      else if (normBereich === 'physio' && praxisBereich === 'praxis') q = q.in('therapie_bereich', [normBereich, praxisBereich]);
+      else q = q.eq('therapie_bereich', normBereich);
       return q.order('id').range(von, bis);
     });
     if (error) { d.showToast('Vorhandene Verordnungen konnten nicht geladen werden.', 'error'); zurZuordnung(); return; }
@@ -910,7 +965,8 @@ export function oeffneVerordnungImport(d) {
       vorhandeneVo,
       heute,
       bereich: normBereich,
-      katalog: d.katalog || null,
+      // Bereichsübergreifend gehört der Katalog der Praxis zur Physiotherapie, Ergo und Logopädie bringen ihren eigenen mit.
+      katalog: (uebergreifend && { ergo: ERGO_GKV_KATALOG, logo: LOGO_GKV_KATALOG }[normBereich]) || d.katalog || null,
       regelsatz,
     });
 
@@ -982,7 +1038,11 @@ export function oeffneVerordnungImport(d) {
       los.style.cursor = an ? 'pointer' : 'not-allowed';
     });
     fuss.querySelector('[data-pi="zuordnung"]').addEventListener('click', zurZuordnung);
-    los.addEventListener('click', () => senden(uebernehmbar, heute));
+    los.addEventListener('click', () => {
+      if (laeuft) return;   // Doppelklick: der erste hat schon übernommen
+      los.disabled = true;
+      senden(uebernehmbar, heute);
+    });
 
     inhalt.querySelector('[data-pi="fehler-csv"]')?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1025,7 +1085,8 @@ export function oeffneVerordnungImport(d) {
             .eq('ausstellungsdatum', v.ausstellungsdatum);
           // Ungeprüft senden könnte doppelt anlegen: Zeile landet unter „nicht übernommen", die übrigen laufen weiter.
           if (leseFehler) throw new Error('Konnte nicht mit den vorhandenen Verordnungen abgeglichen werden. Bitte noch einmal importieren.');
-          const schonDa = (dbCheck || []).some(r => gespeicherteSchluessel(r, normBereich).includes(z.schluessel));
+          const schonDa = (dbCheck || []).some(r => gespeicherteSchluessel(r, normBereich)
+            .some(s => s === z.schluessel || s === z.schluesselOhneDg));
           if (schonDa) {
             uebersprungen.push({ nr: z.nr, grund: 'Bereits in Praxura vorhanden' });
             continue;
@@ -1037,7 +1098,7 @@ export function oeffneVerordnungImport(d) {
         if (z.schluessel) bereitsGesendet.add(z.schluessel);
         const rxId = antwort?.prescription_id || antwort?.id;
         // Sitzungszeilen anlegen (wie in der Maske saveRezept) — Podologie führt kein Einheiten-Hauptbuch (dashboard.js:5226)
-        const istPodo = (z.verordnung.therapieBereich || 'podo') === 'podo';
+        const istPodo = z.verordnung.therapieBereich === 'podo';
         if (!istPodo && d.supabase && rxId) {
           await gleicheSitzungenAb({
             supabase: d.supabase,

@@ -40,18 +40,19 @@
  *   (EU-MDR: keine klinische Bewertung).
  */
 
+import { icdFuerListe } from './logo-zeilen-regeln.js?v=20261227s7';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225s46';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261226s3';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
   bereichsRegeln, lhbAnspruch, ueberHoechstmengeText,
 } from './katalog-regeln.js?v=20261225s46';
-import { pruefeLogoZeilen } from './logo-zeilen-regeln.js?v=20261226s3';
+import { pruefeLogoZeilen } from './logo-zeilen-regeln.js?v=20261227s7';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -216,7 +217,8 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // während der Knopf „Verordnung prüfen" dieselbe Zeile für in Ordnung
   // erklärte. Stiller Zweitschaden: `icdCodes` war leer, also übersprang
   // Abschnitt 3 den ICD⇄Diagnosegruppe-Abgleich wortlos.
-  const icdCodes = parseIcdList(vo?.icd);
+  // Logopädie: „F801“ wie auf dem Server als „F80.1“ lesen (icdFuerListe), sonst bleibt alles, wie es steht.
+  const icdCodes = icdKodes(vo);
   if (!icdCodes.length) {
     if (profil?.pflichtIcd && istGkv) {   // ICD bestimmt die Diagnosegruppe — und die gibt es nur bei Kasse
       melde(SCHWERE.blocker, 'PFLICHT_ICD', 'ICD-10-Kode fehlt — in der Podologie bestimmt er die Diagnosegruppe.', 'icd', QUELLE_PFLICHT);
@@ -614,11 +616,21 @@ function heilmittelAusItems(items) {
  * @returns {object}  `vo` für `pruefeVerordnung()`
  */
 /**
+ * ICD-Kodes einer Verordnung, in der Logopädie „F801“ und „C70.0 G“ wie auf dem Server gelesen.
+ * Zuerst benutzt: pruefeVerordnung() und mengenStand().
+ * @param {any} vo
+ */
+function icdKodes(vo) {
+  const roh = Array.isArray(vo?.icd) ? vo.icd : String(vo?.icd ?? '').split(/[,;\n]/);
+  return parseIcdList(roh.map((/** @type {unknown} */ c) => icdFuerListe(c, vo?.diagnosegruppe)));
+}
+
+/**
  * Die Angaben, an denen eine bestätigte Menge hängt. Ändert sich eine davon, ist wieder zu klären; das letzte Wort
  * hat der Server (api-backend/lib/mengen-klaerung.js). Zuerst benutzt: verordnung-pruefen-knopf.js.
  */
 export function mengenStand(vo) {
-  return JSON.stringify([Number(vo?.anzahl) || 0, String(vo?.frequenz || '').trim(), String(vo?.diagnosegruppe || '').trim().toUpperCase(), parseIcdList(vo?.icd)]);
+  return JSON.stringify([Number(vo?.anzahl) || 0, String(vo?.frequenz || '').trim(), String(vo?.diagnosegruppe || '').trim().toUpperCase(), icdKodes(vo)]);
 }
 
 export function voAusGespeicherterVerordnung(row) {

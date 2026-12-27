@@ -558,16 +558,19 @@ test('Logo-Import: von der CSV-Zeile bis zum gespeicherten Datensatz', async () 
   }), zeile.schluessel);
 });
 
-test('CSV-Import einer Praxis mit Alt-Sektor „praxis“ wird als Physio gespeichert statt mit 422 abgelehnt', async () => {
+test('CSV-Import einer Praxis mit Sektor „praxis“: erst der gewählte Bereich wird gesendet, als Physio gespeichert statt mit 422 abgelehnt', async () => {
   const modul = (/** @type {string} */ name) => import(new URL(`../../module/${name}`, import.meta.url).href);
   const { pruefeVerordnungen, voRumpf, VO_SPALTEN } = await modul('verordnung-import.js');
   const { leseCsv, ordneSpaltenZu } = await modul('patienten-import.js');
   const csv = 'Nachname;Vorname;Geburtsdatum;Versichertennummer;IK Krankenkasse;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD-10;Heilmittel;Anzahl;Frequenz\n'
     + 'Muster;Erika;01.02.1950;A123456780;104212505;15.10.2026;123456601;123456700;WS;M54.5;X0501;6;1x wöchentlich\n';
-  const [zeile] = pruefeVerordnungen(csv, ordneSpaltenZu(leseCsv(csv)[0], VO_SPALTEN), {
+  const pruefe = (/** @type {string} */ bereich) => pruefeVerordnungen(csv, ordneSpaltenZu(leseCsv(csv)[0], VO_SPALTEN), {
     patienten: [{ id: 'synthetic-patient', first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1950-02-01' }],
-    heute: '2026-10-20', bereich: 'praxis',
-  }).zeilen;
+    heute: '2026-10-20', bereich,
+  }).zeilen[0];
+  // E52 (6): „praxis“ ist bereichsübergreifend, ohne Wahl bleibt die Zeile stehen.
+  assert.match(pruefe('praxis').fehler.join(), /Bereich wählen/);
+  const zeile = pruefe('physio');
   const rumpf = voRumpf(zeile.verordnung, '2026-10-20');
   assert.equal(rumpf.parsed.rezept.therapiebereich, 'physio', 'der Import schickt den Namen, der gespeichert wird');
   for (const therapiebereich of ['physio', 'praxis']) {   // 'praxis' schickt eine noch offene ältere Seite

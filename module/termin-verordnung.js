@@ -31,7 +31,7 @@ import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
 import { gleicheSitzungenAb, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
 import { aktiveSitzungszeilen, istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
-import { logoMehrzeilig, logoZeilen, zeileFuerTermin } from './logo-zeilen-termin.js?v=20261226s3';
+import { logoMehrzeilig, logoZeilen, zeileFuerTermin } from './logo-zeilen-termin.js?v=20261227s7';
 import { zeichneZeilenWahl } from './logo-zeilen-wahl.js?v=20261226s3';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 

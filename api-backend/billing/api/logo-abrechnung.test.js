@@ -171,6 +171,13 @@ test('Fall 07, 08: 8 × 45 und 4 × 30 Minuten bei SP1 → 7 und 3 in der Datei,
   assert.deepEqual(positionen(d), { 33103: 7, 33102: 3 });
 });
 
+test('S7 Fall 17: von Hand eingegebener ICD ohne Punkt steht mit Punkt in der Kassendatei, nur bei Logopädie', () => {
+  const d = datei({ icd10: 'F801', icd10_2: 'C700 G' });
+  assert.deepEqual([d.verordnung.icd10, d.verordnung.icd10Liste], ['F80.1', ['F80.1', 'C70.0']]);
+  const physio = mapPrescriptionToDtaShape(rx({ therapie_bereich: 'physio', diagnosegruppe: 'WS', heilmittel_position: 'X0501', icd10: 'M545' }), LEAD, null, null, 'physiotherapie');
+  assert.equal(physio.verordnung.icd10, 'M545');
+});
+
 test('Fall 34: nur die erbrachte Zeile kommt in die Datei', () => {
   const d = datei({ heilmittel_position: '33103', heilmittel_items: zeilen(['33103', 5], ['33102', 5]), prescription_sessions: jeZeile([['2026-08-10', 1], ['2026-08-12', 1]]) });
   assert.deepEqual(positionen(d), { 33102: 2 });

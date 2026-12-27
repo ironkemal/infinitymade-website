@@ -5,6 +5,7 @@ import {
   VO_SPALTEN,
   VO_VORLAGE_CSV,
   VO_VORLAGE_CSV_PHYSIO,
+  VO_VORLAGE_CSV_LOGO,
   voFehlendePflicht,
   pruefeVerordnungen,
   voRumpf,
@@ -20,6 +21,9 @@ import {
 import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.js';
 import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
 import { heilmittelPositionAufloesen, therapieBereichAusRezept } from '../api-backend/lib/rezept-felder.js';
+import { pruefeHeilmittelItems } from '../api-backend/lib/heilmittel-items-pruefen.js';
+import { haltBeiLogoZeilen } from '../api-backend/billing/dta/logo-pruefung.js';
+import { regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
 import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261226s3';
 
@@ -530,7 +534,7 @@ const vorschauHtml = async (o) => (await importLauf(o)).vorschau;
  * in `zeilen`. `vorDemSenden` läuft zwischen Vorschau und Klick. `leseFehler` entscheidet je Abfrage der
  * Verordnungen (nach ihren eq-Werten), ob das Lesen scheitert. Wie PostgREST kommen höchstens 1000 Zeilen je Abfrage.
  */
-async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, vorDemSenden = () => {}, leseFehler = () => false }) {
+async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, vorDemSenden = () => {}, leseFehler = () => false, wahl, sitzungen = [], antwort, klicks = 1 }) {
   let gesendet = 0;
   const supabase = {
     auth: { getSession: async () => ({ data: { session: { access_token: 'synthetisch' } } }) },
@@ -539,6 +543,7 @@ async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, 
       let von = 0, bis = 999;
       const q = {
         select: () => q, order: () => q, update: () => q, insert: () => q, delete: () => q,
+        upsert: (neu) => { if (tabelle === 'prescription_sessions') sitzungen.push(...[neu].flat()); return q; },
         eq(spalte, wert) { gleich[spalte] = wert; filter.push(z => z[spalte] === wert); return q; },
         in(spalte, werte) { filter.push(z => werte.includes(z[spalte])); return q; },
         range(a, b) { von = a; bis = Math.min(b, a + 999); return q; },
@@ -553,14 +558,16 @@ async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, 
   const modal = dialogElement(), vorher = globalThis.document, vorherFetch = globalThis.fetch;
   globalThis.fetch = async (url, { body }) => {
     assert.equal(String(url), '/api/rezept/confirm');
-    zeilen.push(gespeichert(JSON.parse(body)));
     gesendet++;
+    if (antwort) return antwort;
+    zeilen.push(gespeichert(JSON.parse(body)));
     return { ok: true, status: 200, json: async () => ({ success: true, prescription_id: `rx-${zeilen.length}` }) };
   };
   globalThis.document = { getElementById: () => null, createElement: () => modal, body: dialogElement(), addEventListener() {}, removeEventListener() {} };
   try {
     oeffneVerordnungImport({ supabase, ownerId: 'praxis', apiBasis: '/api', bereich, katalog, bestehende: () => patienten, showToast: assert.fail, nachImport() {} });
     const inhalt = modal.querySelector('[data-pi="inhalt"]');
+    if (wahl) inhalt.querySelector('[data-pi="bereich"]').loese('change', { target: { value: wahl } });
     await inhalt.querySelector('[data-pi="datei"]').loese('change', { target: { files: [new TextEncoder().encode(csv)] } });
     modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="weiter"]').loese('click');
     for (let i = 0; i < 50 && !inhalt.innerHTML.includes('<tbody>'); i++) await new Promise(r => setTimeout(r, 0));
@@ -568,14 +575,14 @@ async function importLauf({ csv, bereich, katalog, zeilen, uebernehmen = false, 
     const vorschau = inhalt.innerHTML;
     if (!uebernehmen) return { vorschau, gesendet, ende: '' };
     vorDemSenden();
-    modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="los"]').loese('click');
+    for (let i = 0; i < klicks; i++) modal.querySelector('[data-pi="fuss"]').querySelector('[data-pi="los"]').loese('click');
     for (let i = 0; i < 200 && !/übernommen\.<\/p>/.test(inhalt.innerHTML); i++) await new Promise(r => setTimeout(r, 0));
     assert.match(inhalt.innerHTML, /übernommen\.<\/p>/, 'Übernahme ist fertig');
     return { vorschau, gesendet, ende: inhalt.innerHTML };
   } finally { globalThis.document = vorher; globalThis.fetch = vorherFetch; }
 }
 
-test('Logo: die Vorschau findet die importierte Verordnung, auch eine früher als „logo" gespeicherte', async (t) => {
+test('Fall 14, 22 · Logo: die Vorschau findet die importierte Verordnung, auch eine früher als „logo" gespeicherte', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T10:00:00Z') });   // Beginnfrist läuft noch
   // So legt der Server die Zeile ab: Position mit erster Ziffer 3, Zeilen mit X-Code.
   const zeile = {
@@ -612,23 +619,24 @@ const altbestand = (extra) => ({
   leitsymptomatik: null, heilmittel: null, heilmittel_position: null, heilmittel_items: [], ergaenzend_position: null, therapie_bereich: 'podo', ...extra,
 });
 
-for (const [name, csv, bereich] of [
+for (const [name, csv, bereich, wahl] of [
   ['Podologie DF a)', csvPodo('DF', HM.a), 'podologie'], ['Podologie DF b)', csvPodo('DF', HM.b), 'podologie'],
   ['Podologie DF c)', csvPodo('DF', HM.c), 'podologie'], ['Podologie, eigene Vorlage', VO_VORLAGE_CSV, 'podologie'],
   ['Nagelspange UI1', csvPodo('UI1', 'Nagelspange'), 'podologie'], ['Nagelspange UI2', csvPodo('UI 2', 'Nagelspangenbehandlung'), 'podologie'],
-  ['Alt-Sektor praxis', CSV_PRAXIS, 'praxis'],
+  ['Sektor praxis, Physiotherapie gewählt', CSV_PRAXIS, 'praxis', 'physio'],
 ]) {
   test(`${name}: dieselbe Datei zweimal legt nur eine Verordnung an`, async (t) => {
     uhr(t);
-    const zeilen = [], lauf = (o) => importLauf({ csv, bereich, katalog: PHYSIO_POSITIONS, zeilen, uebernehmen: true, ...o });
+    const zeilen = [], lauf = (o) => importLauf({ csv, bereich, wahl, katalog: PHYSIO_POSITIONS, zeilen, uebernehmen: true, ...o });
+    const bekannt = wahl ? /bereits vorhanden/ : /schon in Praxura/;
     assert.equal((await lauf()).gesendet, 1);
     const zweiter = await lauf();
-    assert.match(zweiter.vorschau, /schon in Praxura/, 'Vorschau');
+    assert.match(zweiter.vorschau, bekannt, 'Vorschau');
     assert.equal(zweiter.gesendet, 0);
     // Kommt die Verordnung erst nach der Vorschau dazu, hält die Prüfung vor dem Senden sie auf.
     const [zeile] = zeilen.splice(0);
     const spaet = await lauf({ vorDemSenden: () => zeilen.push(zeile) });
-    assert.doesNotMatch(spaet.vorschau, /schon in Praxura/);
+    assert.doesNotMatch(spaet.vorschau, bekannt);
     assert.equal(spaet.gesendet, 0, 'vor dem Senden');
     assert.match(spaet.ende, /1 bereits vorhanden \(übersprungen\)/);
   });
@@ -692,17 +700,17 @@ test('Podologie: in der Maske erfasst, dann importiert', async (t) => {
   }
 });
 
-test('Alt-Sektor praxis: findet als „physio" und früher als „praxis" gespeicherte, trennt andere Heilmittel', async (t) => {
+test('Sektor praxis: findet als „physio" und früher als „praxis" gespeicherte, trennt andere Heilmittel', async (t) => {
   uhr(t);
-  const lauf = (extra) => importLauf({ csv: CSV_PRAXIS, bereich: 'praxis', katalog: PHYSIO_POSITIONS, zeilen: [altbestand({
+  const lauf = (extra) => importLauf({ csv: CSV_PRAXIS, bereich: 'praxis', wahl: 'physio', katalog: PHYSIO_POSITIONS, zeilen: [altbestand({
     diagnosegruppe: 'WS', heilmittel_position: '20501', heilmittel_items: [{ code: 'X0501', einheiten: 6 }], ...extra,
   })] });
-  assert.match((await lauf({ therapie_bereich: 'physio' })).vorschau, /schon in Praxura/);
-  assert.match((await lauf({ therapie_bereich: 'praxis' })).vorschau, /schon in Praxura/);
-  assert.doesNotMatch((await lauf({ therapie_bereich: 'physio', heilmittel_position: '21201', heilmittel_items: [{ code: 'X1201', einheiten: 6 }] })).vorschau, /schon in Praxura/);
+  assert.match((await lauf({ therapie_bereich: 'physio' })).vorschau, /bereits vorhanden/);
+  assert.match((await lauf({ therapie_bereich: 'praxis' })).vorschau, /bereits vorhanden/);
+  assert.doesNotMatch((await lauf({ therapie_bereich: 'physio', heilmittel_position: '21201', heilmittel_items: [{ code: 'X1201', einheiten: 6 }] })).vorschau, /bereits vorhanden/);
 });
 
-test('Prüfung vor dem Senden nicht lesbar: Zeile wird nicht gesendet, die übrigen laufen, der zweite Import holt sie nach', async (t) => {
+test('Fall 25 · Prüfung vor dem Senden nicht lesbar: Zeile wird nicht gesendet, die übrigen laufen, der zweite Import holt sie nach', async (t) => {
   uhr(t);
   const csv = csvPodo('DF', HM.c) + csvPodo('DF', HM.c, { datum: '14.10.2026' }).split('\n')[1] + '\n';
   const zeilen = [], lauf = (o) => importLauf({ csv, bereich: 'podologie', zeilen, uebernehmen: true, ...o });
@@ -720,17 +728,17 @@ test('Prüfung vor dem Senden nicht lesbar: Zeile wird nicht gesendet, die übri
   assert.deepEqual(zeilen.map(z => z.ausstellungsdatum), ['2026-10-14', '2026-10-15']);
 });
 
-test('Vorschau erkennt die Verordnung auch hinter der 1000. gespeicherten Zeile', async (t) => {
+test('Fall 28 · Vorschau erkennt die Verordnung auch hinter der 1000. gespeicherten Zeile', async (t) => {
   uhr(t);
   const zeilen = [...Array.from({ length: 1000 }, () => altbestand({ patient_id: 'p2', heilmittel: HM.c })), altbestand({ heilmittel: HM.c })];
   assert.match((await importLauf({ csv: csvPodo('DF', HM.c), bereich: 'podologie', zeilen })).vorschau, /schon in Praxura/);
 });
 
-test('voImportSchluessel: Physio, Ergo und Logo bilden den Schlüssel wie bisher', () => {
+test('Fall 14 · voImportSchluessel: Physio, Ergo und Logo tragen die Diagnosegruppe im Schlüssel', () => {
   const s = (bereich, codes) => voImportSchluessel({ patientId: 'p1', ausstellungsdatum: '2026-10-15', codes, lanr: '123456601', dg: 'WS', bereich });
-  assert.equal(s('physio', ['20501', 'X1201']), 'p1|2026-10-15|X0501+X1201');
-  assert.equal(s('ergo', ['54105']), 'p1|2026-10-15|X4105');
-  assert.equal(s('stimme', ['33103']), 'p1|2026-10-15|X3103');
+  assert.equal(s('physio', ['20501', 'X1201']), 'p1|2026-10-15|X0501+X1201|WS');
+  assert.equal(s('ergo', ['54105']), 'p1|2026-10-15|X4105|WS');
+  assert.equal(s('stimme', ['33103']), 'p1|2026-10-15|X3103|WS');
   assert.equal(s('physio', []), null);
   assert.equal(s('ergo', []), null);
   assert.equal(s('stimme', []), 'p1|2026-10-15|123456601|WS');
@@ -768,15 +776,13 @@ test('Fall 09 · Import: Zeit im Text gilt, Gruppe ohne Zeit und falsche Zeit we
   }
 });
 
-test('Fall 01, 05, 06 · Import: zwei Zeilen; doppelte Position bleibt rot; ergänzendes Heilmittel und fehlende Menge werden Entwurf', () => {
+test('Fall 01, 05, 06 · Import: zwei Zeilen; doppelte Position und ergänzendes Heilmittel bleiben rot; fehlende Menge wird Entwurf', () => {
   const zwei = logoZeilen('Einzel 30;5;Einzel 45;5;;');
   assert.deepEqual([zwei.fehler, zwei.istEntwurf, zwei.verordnung.anzahl], [[], false, 10]);
   assert.deepEqual(zwei.verordnung.heilmittel_items.map((i) => [i.code, i.einheiten]), [['X3102', 5], ['X3103', 5]]);
   assert.match(logoZeilen('Einzel 45;5;33103;5;;').fehler.join(), /nicht mehrfach/);
   const erg = logoZeilen('Einzel 45;10;;;Eis;10');
-  assert.deepEqual(erg.fehler, []);
-  assert.match(erg.entwurfGrund, /kein ergänzendes Heilmittel/);
-  assert.equal(erg.verordnung.ergaenzendes_heilmittel, 'Eis', 'nichts wird verworfen');
+  assert.match(erg.fehler.join(), /kein ergänzendes Heilmittel/);
   const ohne = logoZeilen('Einzel 30;5;Einzel 45;;;');
   assert.deepEqual(ohne.fehler, []);
   assert.match(ohne.entwurfGrund, /fehlt die Anzahl/);
@@ -785,7 +791,7 @@ test('Fall 01, 05, 06 · Import: zwei Zeilen; doppelte Position bleibt rot; erg�
 
 test('Import: Eine ungeklärte Logo-Zeile wird beim zweiten Einlesen wiedererkannt', () => {
   const z = logoZeilen('Gruppentherapie;10;;;;');
-  const key = voImportSchluessel({ patientId: 'p1', ausstellungsdatum: '2026-10-15', codes: codesAusVerordnung({ heilmittel: 'Gruppentherapie', heilmittel_position: null }), bereich: 'stimme' });
+  const key = voImportSchluessel({ patientId: 'p1', ausstellungsdatum: '2026-10-15', codes: codesAusVerordnung({ heilmittel: 'Gruppentherapie', heilmittel_position: null }), dg: 'SP5', bereich: 'stimme' });
   assert.equal(z.schluessel, key);
 });
 
@@ -796,8 +802,207 @@ test('Fall 29 bis 31 · Import: Physio, Ergo und Podologie senden kein aus_impor
   }
 });
 
-test('Import Logopädie: ohne Heilmittelspalte fehlt eine Pflichtspalte', () => {
+test('Fall 10 · Import Logopädie: ohne Heilmittelspalte fehlt eine Pflichtspalte', () => {
   const zu = { nachname: 0, geburtsdatum: 1, ausstellungsdatum: 2, lanr: 3, diagnosegruppe: 4, leitsymptomatik: 5, anzahl: 6 };
   assert.deepEqual(voFehlendePflicht(zu, 'logopaedie'), ['Heilmittel']);
   assert.deepEqual(voFehlendePflicht({ ...zu, heilmittel: 7 }, 'logopaedie'), []);
 });
+
+// ── S7: Tabellenimport Logopädie ───────────────────────────────────────────
+
+/** Eine Logopädie-Zeile; `f` überschreibt die Spalten der Grundzeile. */
+const LOGO_KOPF = ['Nachname', 'Vorname', 'Geburtsdatum', 'Ausstellungsdatum', 'LANR', 'BSNR', 'Diagnosegruppe', 'ICD-10', 'Heilmittel', 'Anzahl', 'Frequenz', 'Unterschrift', 'Einheiten schon erbracht'];
+const LOGO_GRUND = ['Muster', 'Erika', '01.02.1950', '15.10.2026', '123456601', '123456700', 'ST1', 'R49.0', '33103', '10', '1x wöchentlich', 'ja', '0'];
+const logoDatei = (...zeilen) => [LOGO_KOPF, ...zeilen.map((f) => LOGO_GRUND.map((w, i) => f[LOGO_KOPF[i]] ?? w))].map((z) => z.join(';')).join('\n') + '\n';
+const pruefe = (csv, extra = {}) => pruefeVerordnungen(csv, zuVon(csv), k({ bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, ...extra }));
+
+test('Fall 08 · Vorlage Logopädie: eigene Spalten, Titel und Dateiname, mehrere Zeilen, ohne Podologie', async () => {
+  const zu = zuVon(VO_VORLAGE_CSV_LOGO);
+  assert.deepEqual(voFehlendePflicht(zu, 'logopaedie'), []);
+  const e = pruefe(VO_VORLAGE_CSV_LOGO);
+  assert.deepEqual([e.ok, e.rot, e.zeilen[0].istEntwurf], [1, 0, false], JSON.stringify(e.zeilen[0]));
+  assert.equal(e.zeilen[0].verordnung.therapieBereich, 'stimme');
+  assert.equal(e.zeilen[0].verordnung.heilmittel_items.length, 2);
+  for (const spalte of ['nagel', 'wagner_grad', 'erster_tag', 'zuzahlung_alt']) assert.equal(zu[spalte], undefined, spalte);
+  assert.equal(zu.ergaenzend_heilmittel, undefined);
+  const { modal } = dialogOeffnen('logopaedie');
+  assert.match(modal.innerHTML, /· Logopädie</);
+  assert.doesNotMatch(modal.innerHTML + modal.querySelector('[data-pi="inhalt"]').innerHTML, /Podologie|Aus Altsystem übernommen/);
+  assert.match(modal.querySelector('[data-pi="inhalt"]').innerHTML, /Vorlage herunterladen \(Logopädie\)/);
+});
+
+test('Fall 09 · Import: eine doppelte Entwurfszeile sagt nur „übersprungen“, nicht zugleich „wird übernommen“', (t) => {
+  uhr(t);
+  const [erste, zweite] = pruefe(logoDatei({ BSNR: '' }, { BSNR: '' })).zeilen;
+  assert.equal(erste.istEntwurf, true);
+  assert.match(erste.hinweise.join(), /wird als Entwurf übernommen/);
+  assert.deepEqual([zweite.istDublette, zweite.istEntwurf], [true, false]);
+  assert.doesNotMatch(zweite.hinweise.join(), /wird als Entwurf übernommen/);
+});
+
+test('Fall 09 · Import: eine gültige, eine doppelte, eine falsche Zeile', async (t) => {
+  uhr(t);
+  const csv = logoDatei({}, {}, { LANR: '12' });
+  const e = pruefe(csv);
+  assert.deepEqual([e.ok, e.rot, e.zeilen[1].istDublette, e.zeilen[1].fehler.length], [1, 1, true, 0]);
+  assert.match(e.zeilen[1].hinweise.join(), /doppelt in Datei.*übersprungen/);
+  const zeilen = [];
+  const lauf = await importLauf({ csv, bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen, uebernehmen: true });
+  assert.equal(lauf.gesendet, 1);
+  assert.equal(zeilen[0].therapie_bereich, 'stimme');
+  assert.match(lauf.vorschau, /Fehlerhafte Zeilen als CSV/);
+  assert.match(lauf.ende, /<b>1<\/b> Verordnung übernommen/);
+});
+
+test('Fall 11 · Import: teilweise erbracht wird wie bei Physio und Ergo abgelehnt, bei Podologie nicht', () => {
+  const csv = logoDatei({ 'Einheiten schon erbracht': '2' });
+  for (const bereich of ['logopaedie', 'physio', 'ergo']) assert.match(pruefe(csv, { bereich }).zeilen[0].fehler.join(), /Bereits begonnene/, bereich);
+  assert.doesNotMatch(pruefe(csv, { bereich: 'podo' }).zeilen[0].fehler.join(), /Bereits begonnene/);
+});
+
+test('Fall 12 · Import: drei Zeilen gehen, eine vierte und ein ergänzendes Heilmittel sind rot', () => {
+  const kopf = 'Nachname;Vorname;Geburtsdatum;Ausstellungsdatum;LANR;Diagnosegruppe;ICD-10;Frequenz;Unterschrift;Heilmittel;Anzahl;Heilmittel 2;Anzahl 2;Heilmittel 3;Anzahl 3;Heilmittel 4;Anzahl 4;Ergänzendes Heilmittel;Ergänzende Einheiten\n';
+  const basis = 'Muster;Erika;01.02.1950;15.10.2026;123456601;ST1;R49.0;1x wöchentlich;ja;33102;3;33103;3;33104;4';
+  const drei = pruefe(kopf + basis + ';;;;\n').zeilen[0];
+  assert.deepEqual([drei.fehler, drei.verordnung.anzahl, drei.verordnung.heilmittel_items.length], [[], 10, 3]);
+  assert.match(pruefe(kopf + basis + ';Gruppe 45 Min;2;;\n').zeilen[0].fehler.join(), /höchstens drei/);
+  for (const erg of ['Eis;10', 'Eis;']) assert.match(pruefe(kopf + basis + `;;;${erg}\n`).zeilen[0].fehler.join(), /kein ergänzendes Heilmittel/, erg);
+});
+
+test('Fall 13 · Import: Höchstmenge aus dem Logopädie-Katalog, Diagnoseliste hebt sie auf', () => {
+  const sp5 = (icd) => pruefe(logoDatei({ Diagnosegruppe: 'SP5', 'ICD-10': icd, Anzahl: '24' })).zeilen[0];
+  assert.match(sp5('R47.0').entwurfGrund, /SP5: 24 statt max\. 20 Einheiten/);
+  const lhb = sp5('I69.3');
+  assert.equal(lhb.istEntwurf && /Höchstmenge/.test(lhb.entwurfGrund), false, lhb.entwurfGrund);
+  // Ohne Gruppen in der Datenbank gilt der Katalogwert, nie die 6 der Physiotherapie.
+  const ohne = pruefe(logoDatei({ Anzahl: '12' }), { regelsatz: regelnFuerBereich('logopaedie', []) }).zeilen[0];
+  assert.match(ohne.entwurfGrund, /ST1: 12 statt max\. 10 Einheiten/);
+});
+
+test('Fall 14 · Import: dieselbe Position in zwei Diagnosegruppen sind zwei Verordnungen', () => {
+  const e = pruefe(logoDatei({ Diagnosegruppe: 'SP1' }, { Diagnosegruppe: 'ST1' }));
+  assert.deepEqual(e.zeilen.map((z) => z.istDublette), [false, false]);
+});
+
+test('Fall 14 · Import: gespeicherte Verordnung mit anderer Diagnosegruppe ist keine Dublette, ohne Diagnosegruppe schon', async (t) => {
+  uhr(t);
+  const zeile = (diagnosegruppe) => ({ owner_id: 'praxis', patient_id: 'p1', ausstellungsdatum: '2026-10-15', diagnosegruppe, heilmittel_position: '33103', heilmittel_items: null, therapie_bereich: 'stimme' });
+  const lauf = (dg) => importLauf({ csv: logoDatei({}), bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen: [zeile(dg)], uebernehmen: true });
+  assert.equal((await lauf('SP1')).gesendet, 1);
+  for (const dg of ['ST1', null]) {
+    const e = await lauf(dg);
+    assert.equal(e.gesendet, 0, String(dg));
+    assert.match(e.vorschau, /schon in Praxura.*übersprungen/, String(dg));
+    assert.match(e.vorschau, />0 Fehler</, String(dg));
+  }
+});
+
+test('Fall 15 · Import: fehlt der Bereich, wird nie still Podologie daraus', () => {
+  const csv = logoDatei({});
+  for (const bereich of [undefined, '', 'praxis', 'default']) {
+    const z = pruefe(csv, { bereich }).zeilen[0];
+    assert.match(z.fehler.join(), /Bereich wählen/, String(bereich));
+    assert.notEqual(z.verordnung.therapieBereich, 'podo', String(bereich));
+  }
+  assert.deepEqual(voFehlendePflicht({ nachname: 0, geburtsdatum: 1, ausstellungsdatum: 2, lanr: 3, diagnosegruppe: 4, leitsymptomatik: 5, anzahl: 6 }), ['Heilmittel']);
+  assert.equal(voRumpf({ patient: patienten[0] }, '2026-10-20').parsed.rezept.therapiebereich, null);
+});
+
+test('Fall 15 · Dialog: bereichsübergreifende Praxis wählt zuerst den Bereich', async (t) => {
+  uhr(t);
+  for (const bereich of ['praxis', 'default', undefined]) {
+    const { modal } = dialogOeffnen(bereich);
+    const inhalt = modal.querySelector('[data-pi="inhalt"]').innerHTML;
+    assert.match(inhalt, /data-pi="bereich"/, String(bereich));
+    assert.match(inhalt, /data-pi="datei"[^>]*disabled/, String(bereich));
+    assert.doesNotMatch(modal.innerHTML + inhalt, /· Podologie|\(Podologie\)/, String(bereich));
+  }
+  assert.doesNotMatch(dialogOeffnen('logopaedie').modal.querySelector('[data-pi="inhalt"]').innerHTML, /data-pi="bereich"/);
+  const zeilen = [];
+  const lauf = await importLauf({ csv: logoDatei({}), bereich: 'praxis', wahl: 'logo', katalog: PHYSIO_POSITIONS, zeilen, uebernehmen: true });
+  assert.equal(lauf.gesendet, 1);
+  assert.deepEqual([zeilen[0].therapie_bereich, zeilen[0].heilmittel_position], ['stimme', '33103']);
+});
+
+test('Fall 16 · Import: zwei Zeilen bekommen nach dem Bestätigen ihre Einheiten und laufen ohne Halt bis zur Abrechnung', async (t) => {
+  uhr(t);
+  const zeilen = [], sitzungen = [];
+  const lauf = await importLauf({ csv: VO_VORLAGE_CSV_LOGO, bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen, sitzungen, uebernehmen: true });
+  assert.equal(lauf.gesendet, 1);
+  assert.equal(sitzungen.length, 10);
+  assert.deepEqual([0, 1].map((i) => sitzungen.filter((s) => s.heilmittel_index === i).length), [5, 5]);
+  const rx = { ...zeilen[0], status: 'confirmed', anzahl_einheiten: 10 };
+  assert.equal(pruefeHeilmittelItems(rx.heilmittel_items, { therapie_bereich: 'stimme' }).summeEinheiten, 10);
+  assert.doesNotThrow(() => haltBeiLogoZeilen(rx));
+});
+
+test('Fall 19 · Import: ICD ohne Punkt wird bei Logopädie mit Punkt gespeichert und wie mit Punkt geprüft', () => {
+  const z = (icd) => pruefe(logoDatei({ Diagnosegruppe: 'SP1', 'ICD-10': icd, Anzahl: '24' })).zeilen[0];
+  assert.equal(z('c700').verordnung.icd10, 'C70.0');
+  assert.deepEqual([z('C700').istEntwurf, z('C700').entwurfGrund], [z('C70.0').istEntwurf, z('C70.0').entwurfGrund]);
+  assert.equal(pruefe(logoDatei({ 'ICD-10': 'M545' }), { bereich: 'physio' }).zeilen[0].verordnung.icd10, 'M545');
+});
+
+test('Fall 13, 19 · Import: Altersgrenze der Diagnoseliste zählt mit dem Geburtsdatum aus der Datei', () => {
+  const z = (geb, icd) => pruefe(logoDatei({ Geburtsdatum: geb, Diagnosegruppe: 'SP1', 'ICD-10': icd, Anzahl: '24', Frequenz: '1x wöchentlich' })).zeilen[0];
+  for (const icd of ['F801', 'F80.1', 'F801 G']) {
+    assert.doesNotMatch(z('05.05.2018', icd).entwurfGrund, /Höchstmenge|statt max/, `Kind ${icd}`);
+    assert.match(z('05.05.1980', icd).entwurfGrund, /Altersbedingung|Höchstmenge|statt max/, `Erwachsene ${icd}`);
+  }
+});
+
+test('Fall 24 · Import: „Nur Lesen" wird je Zeile gemeldet, nichts gilt als übernommen', async (t) => {
+  uhr(t);
+  const antwort = { ok: false, status: 403, json: async () => ({ error: 'Ihr Zugang ist auf Nur-Lesen gestellt.', code: 'PRAXIS_NUR_LESEN' }) };
+  const e = await importLauf({ csv: logoDatei({}), bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen: [], uebernehmen: true, antwort });
+  assert.match(e.ende, /<b>0<\/b> Verordnungen übernommen/);
+  assert.match(e.ende, /1 nicht übernommen:/);
+  assert.match(e.ende, /Nur-Lesen/);
+});
+
+test('Fall 27 · Import: Doppelklick auf „übernehmen" sendet jede Verordnung nur einmal', async (t) => {
+  uhr(t);
+  const e = await importLauf({ csv: logoDatei({}), bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen: [], uebernehmen: true, klicks: 2 });
+  assert.equal(e.gesendet, 1);
+});
+
+test('Fall 09 · Import (E52 4): unbekannte Position hält mit klarer Meldung und wird nie ersetzt', () => {
+  for (const hm of ['33999', 'Sprach', '20501', 'xyz']) {
+    const z = pruefe(logoDatei({ Heilmittel: hm })).zeilen[0];
+    if (hm === 'Sprach') { assert.equal(z.verordnung.heilmittel_position, 'X3102'); continue; }
+    assert.match(z.fehler.join(), /unbekannt/, hm);
+  }
+  assert.match(pruefe(logoDatei({ Heilmittel: 'e' })).zeilen[0].fehler.join(), /unbekannt/);
+});
+
+test('Fall 31, 32 · Import: Ergotherapie und Podologie behalten Titel und Vorlage', () => {
+  for (const [bereich, titel] of [['ergotherapie', 'Ergotherapie'], ['podologie', 'Podologie'], ['physiotherapy', 'Physiotherapie']]) {
+    const { modal } = dialogOeffnen(bereich);
+    assert.ok(modal.innerHTML.includes(`· ${titel}<`), bereich);
+    assert.doesNotMatch(modal.querySelector('[data-pi="inhalt"]').innerHTML, /data-pi="bereich"/);
+  }
+});
+
+test('Fall 29 · Import: leere Datei, kaputtes Datum, falsche Versichertennummer und LANR senden nichts', async (t) => {
+  uhr(t);
+  const leer = dialogOeffnen('logopaedie', { meldungen: [] });
+  await leer.modal.querySelector('[data-pi="inhalt"]').querySelector('[data-pi="datei"]').loese('change', { target: { files: [new TextEncoder().encode(LOGO_KOPF.join(';'))] } });
+  assert.match(leer.meldungen.join(), /keine Zeilen/);
+  const z = pruefe(logoDatei({ Ausstellungsdatum: '32.13.2026', LANR: 'x' })).zeilen[0];
+  assert.match(z.fehler.join(), /Ausstellungsdatum nicht lesbar.*LANR/);
+  const kvnrZu = { ...zuVon(LOGO_KOPF.join(';') + ';Versichertennummer\n') };
+  const mitKvnr = LOGO_KOPF.join(';') + ';Versichertennummer\n' + LOGO_GRUND.join(';') + ';INVALID\n';
+  assert.match(pruefeVerordnungen(mitKvnr, kvnrZu, k({ bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG })).zeilen[0].hinweise.join(), /Versichertennummer/, 'falsche Versichertennummer wird gemeldet');
+  const e = await importLauf({ csv: logoDatei({ Ausstellungsdatum: 'gestern' }), bereich: 'logopaedie', katalog: LOGO_GKV_KATALOG, zeilen: [], uebernehmen: true });
+  assert.equal(e.gesendet, 0);
+});
+
+/** Nur den ersten Schritt öffnen. */
+function dialogOeffnen(bereich, { meldungen } = {}) {
+  const modal = dialogElement(), vorher = globalThis.document;
+  globalThis.document = { getElementById: () => null, createElement: () => modal, body: dialogElement(), addEventListener() {}, removeEventListener() {} };
+  try {
+    oeffneVerordnungImport({ supabase: null, ownerId: 'praxis', apiBasis: '/api', bereich, bestehende: () => [], showToast: meldungen ? (m) => meldungen.push(m) : assert.fail, nachImport() {} });
+  } finally { globalThis.document = vorher; }
+  return { modal, meldungen };
+}

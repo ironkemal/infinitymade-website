@@ -5,10 +5,10 @@
  * war dort aber nicht prüfbar. Zuerst benutzt: Ablegen auf der Zeitachse in dashboard.js.
  */
 
-import { ergoDauer, heilmittelDerVerordnung } from './termin-dauer.js?v=20261226s3';
-import { bindeSitzungenAnTermin } from './sitzung-bindung.js?v=20261226s3';
-import { logoVorTermin } from './logo-termin.js?v=20261226s3';
-import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261226s3';
+import { ergoDauer, heilmittelDerVerordnung } from './termin-dauer.js?v=20261227s7';
+import { bindeSitzungenAnTermin } from './sitzung-bindung.js?v=20261227s7';
+import { logoVorTermin } from './logo-termin.js?v=20261227s7';
+import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
 
 /**
  * @param {string} sessionId
