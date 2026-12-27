@@ -11,6 +11,8 @@ tags: [sitzung, uebersicht]
 
 Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): [[2026-12-27_ki-vorschau-mail-entwuerfe-lesbar]] — Dialog lesbar statt Rohtext, Live-Test im Testkonto; Sperre bei Patient „Kasse“ behoben (`5a042069`); offen: KI-Antwort wird manchmal verworfen (`502`).
 
+**⏳ Antwort erwartet (seit 27.12.):** [[2026-12-27_anfrage-annahmestelle-therapiefrequenz]] — Anfrage an die Datenannahmestelle zur Therapiefrequenz; Melih gibt die Antwort weiter, dort steht, was dann zu tun ist.
+
 Aktuelle Ergänzung (27.12., Fehler auf main, Gruppe „Empfang“, `dd9411ce`): [[2026-12-27_main-fixes-frequenz-zahlungen-empfang-0195]] — Therapiefrequenz in der Physio-Kassendatei mit Tabelle und offenen Annahmen, BG/Privat-Riegel, Zahlungs-Fixes, Migration `0195` live (nächste: `0196`), Lehren zu Tests.
 
 Aktuelle Ergänzung (27.12., §302 Eingangsdatum + vollständige Liste, `3cc948f1`): [[2026-12-27_abrechnung-eingangsdatum-und-alle-dateien]] — Fristregel mit Fundstellen, Entscheidung zu den Statusknöpfen, sechs offene Punkte und Lehren.
