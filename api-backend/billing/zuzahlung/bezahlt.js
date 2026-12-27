@@ -63,3 +63,46 @@ export function saldoJeRezept(belege) {
   }
   return saldo;
 }
+
+/** @param {number} v */
+const r2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+
+/** Summe der Guthaben, die auf diese Verordnung angerechnet wurden. @param {any[]} korrekturen  Zeilen aus `zuzahlung_korrekturen` */
+export const verrechnetesGuthaben = (korrekturen) => r2(korrekturen.filter((k) => k.grund_code === 'guthaben_verrechnung')
+  .reduce((s, k) => s + Math.max(0, Number(k.alt_betrag_eur || 0) - Number(k.neu_betrag_eur || 0)), 0));
+
+/**
+ * Was schon gezahlt ist, ohne im Kassenbuch zu stehen: Zuzahlung aus dem alten System und verrechnetes Guthaben.
+ * Zuerst benutzt: verordnung-soll.js und `offeneZuzahlung()`.
+ * @param {{ zuzahlung_altsystem_eur?: number | string | null }} rx @param {number} verrechnet
+ */
+export const zuzahlungAbzug = (rx, verrechnet) => r2((Number(rx.zuzahlung_altsystem_eur) || 0) + verrechnet);
+
+/**
+ * Was ist von der gespeicherten Zuzahlung (`prescriptions.zuzahlung_eur`) noch offen?
+ * Warum: Die Mahnung forderte, was im alten System oder mit Guthaben schon bezahlt war. Zuerst benutzt: mahnwesen.routes.js.
+ *
+ * Eine Verrechnung senkt `zuzahlung_eur` sofort. Steht dieser gesenkte Betrag noch da, ist sie schon abgezogen. Eine spätere
+ * Korrektur und die Podologie-Abrechnung schreiben wieder den vollen Betrag, dann fehlt der Abzug.
+ * @param {{ rx: { therapie_bereich?: string | null, zuzahlung_eur?: number | string | null, zuzahlung_altsystem_eur?: number | string | null, zuzahlung_kassiert_am?: string | null },
+ *   saldo: number, korrekturen: any[] }} p  saldo: Kassenbuch; korrekturen: alle Zeilen dieser Verordnung
+ * @returns {{ gesamt: number, gezahlt: number, rest: number, bezahlt: boolean }}
+ */
+export function offeneZuzahlung({ rx, saldo, korrekturen }) {
+  const gesamt = Number(rx.zuzahlung_eur) || 0;
+  const alle = [...korrekturen].sort((a, b) => String(b.erfasst_am || '').localeCompare(String(a.erfasst_am || '')));
+  // Abgebrochene Verrechnung: Das Protokoll entsteht vor dem Betrag. Gilt danach noch der alte, wurde nichts angerechnet.
+  // Podologie: Dort schreibt die Abrechnung den vollen Betrag neu, der Abbruch ist nicht zu erkennen.
+  const neueste = alle.filter((k, i) => rx.therapie_bereich === 'podo' || k.grund_code !== 'guthaben_verrechnung'
+    || r2(Number(k.alt_betrag_eur) || 0) !== r2(i ? Number(alle[i - 1].alt_betrag_eur) || 0 : gesamt));
+  const gesenkt = rx.therapie_bereich !== 'podo' && neueste.length > 0 && r2(Number(neueste[0].neu_betrag_eur) || 0) === r2(gesamt);
+  const grenze = neueste.findIndex((k) => k.grund_code !== 'guthaben_verrechnung');
+  const fehlend = gesenkt ? (grenze < 0 ? [] : neueste.slice(grenze)) : neueste;
+  const abzug = zuzahlungAbzug(rx, verrechnetesGuthaben(fehlend));
+  // Nicht bei 0 abschneiden: Wurde zu viel Gezahltes erstattet, gleicht der negative Saldo genau das wieder aus.
+  const rest = gesamt - abzug - saldo;
+  return {
+    gesamt, gezahlt: r2(saldo + abzug), rest: Math.round(rest * 100) / 100,
+    bezahlt: rest <= 0.005 || istZuzahlungBezahlt({ zuzahlungEur: gesamt - abzug, kassiertAm: rx.zuzahlung_kassiert_am ?? null, saldo }),
+  };
+}

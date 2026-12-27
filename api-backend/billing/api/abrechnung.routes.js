@@ -29,6 +29,8 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
+import { hoechstmengePodo } from '../codes/podo-hoechstmenge.js';
 import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
 import { haltBeiLogo } from '../dta/logo-pruefung.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
@@ -691,6 +693,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   const { zeilen: leistungszeilen, nicht: nichtAbrechenbar } = teileLeistungen(mitLead, doneSessions, bereich);
   haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum: lead?.geburtsdatum });
   if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(mitLead, doneSessions, bereich), geburtsdatum: lead?.geburtsdatum });
+  const mengenHinweise = bereich === 'physio' ? haltBeiHoechstmengePhysio({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum }) : [];
   const sessions = leistungszeilen.map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};
@@ -748,6 +751,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   if (bereich === 'logo') haltBeiLogo({ rx, lead, tage: doneSessions.map(s => s.done_at) });
 
   return {
+    // Nur für die Vorprüfung, geht nicht in die Datei.
+    ...(mengenHinweise.length ? { mengenHinweise } : {}),
     patient: {
       kvnr:               lead?.versichertennummer || '',
       // Ersatzwert ist der 5-stellige '10000', nicht '1'. Das Feld ist n5
@@ -4565,7 +4570,9 @@ router.post('/abrechnung/preflight', async (req, res) => {
       try {
         const konflikt = hbDoppelt.get(r.id);
         if (konflikt) throw Object.assign(new Error(konflikt.message), konflikt);
-        prescriptions.push(mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor));
+        const abgebildet = mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor);
+        prescriptions.push(abgebildet);
+        for (const text of abgebildet.mengenHinweise || []) mapFehler.push({ prescriptionId: r.id, severity: 'warn', code: 'HOECHSTMENGE_UNGEKLAERT', text });
       } catch (e) {
         if (!e.status) throw e;
         mapFehler.push({ prescriptionId: r.id, severity: 'stop', code: e.code || 'MAPPING', text: e.message });
@@ -4668,6 +4675,9 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
     tage: behandlungen.map(b => b.behandlungsdatum),
     altsystemTage: new Set(behandlungen.filter(b => b.herkunft === 'altsystem').map(b => b.behandlungsdatum)).size,
   });
+
+  const { satz: mengenSatz } = hoechstmengePodo({ rx: vord, behandlungen });
+  if (mengenSatz) throw Object.assign(new Error(mengenSatz), { status: 422, code: 'PODO_UEBER_HOECHSTMENGE' });
 
   // Flatten: each behandlung × each hpnr_code = one session entry
   const sessions = [];
@@ -5033,6 +5043,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
     // die konkret umgangene(n) Regel(n), fürs GoBD-Protokoll unten — gleiche
     // Ablage wie die Therapiebericht-Übersteuerung im Physio/Ergo/Logo-Zweig.
     const uebersteuerteSperren = [];
+    /** @type {Array<{ prescriptionId: string, code: string, text: string }>} */
+    const mengenWarnungen = [];
     for (const v of (vords || [])) {
       const dgRoot = String(v.diagnosegruppe || '')
         .replace(/\s+/g, '').toUpperCase().replace(/-[ABC]$/, '');
@@ -5114,6 +5126,11 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       for (const grund of hbGruende) {
         sperren.push(`Verordnung ${beleg} (${v.patient_name || '—'}): ${grund}`);
       }
+
+      // Höchstmenge der Verordnung: nie übersteuerbar. Offene Punkte kommen als Warnung in die Antwort.
+      const menge = hoechstmengePodo({ rx: v, behandlungen: behByVord[v.id] || [] });
+      if (menge.satz) sperren.push(`Verordnung ${beleg} (${v.patient_name || '—'}): ${menge.satz}`);
+      for (const text of menge.hinweise) mengenWarnungen.push({ prescriptionId: v.id, code: 'HOECHSTMENGE_UNGEKLAERT', text: `Verordnung ${beleg}: ${text}` });
 
       if (ueberst && uebersteuerteRegeln.length) {
         uebersteuerteSperren.push({ id: v.id, regeln: uebersteuerteRegeln });
@@ -5535,6 +5552,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
       zeilenGespeichert,
       warnungen: [
         ...(dta.preflightWarnings || []).filter(w => w.code === 'V:01016'),
+        ...mengenWarnungen,
         ...ktWarnungen,
         ...belegnummerWarnung(belegnummerOffen, (vords || []).length, zeilenGespeichert > 0),
         ...altWarnungen,

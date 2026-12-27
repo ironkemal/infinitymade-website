@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { renderMahnung } from '../pdf/mahnung.template.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
-import { SALDO_BELEGARTEN, istZuzahlungBezahlt, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { SALDO_BELEGARTEN, offeneZuzahlung, saldoJeRezept } from '../zuzahlung/bezahlt.js';
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
@@ -73,6 +73,14 @@ function ohneZuzahlung(rx) {
   return !(Number(rx.zuzahlung_eur) > 0) || (!!rx.zuzahlung_befreit && rx.therapie_bereich !== 'podo');
 }
 
+/**
+ * Alle Zuzahlungskorrekturen zu diesen Verordnungen, für den Abzug in `offeneZuzahlung()`. Ein Lesefehler wirft:
+ * Ohne sie könnte die Mahnung verrechnetes Guthaben noch einmal fordern.
+ * @param {string} tenantId @param {string[]} ids
+ */
+const ladeKorrekturen = (tenantId, ids) => inBloecken(ids, (teil, a, z) => supabase.from('zuzahlung_korrekturen')
+  .select('id, prescription_id, grund_code, alt_betrag_eur, neu_betrag_eur, erfasst_am').eq('owner_id', tenantId).in('prescription_id', teil)
+  .order('id', { ascending: true }).range(a, z));
 
 /**
  * Adresse aus der Akte. Fehlt der Patient dort (gelöscht oder nie verknüpft), gilt der Empfänger der Rechnung.
@@ -135,7 +143,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     const rxAlle = await alleSeiten((a, z) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
+        id, owner_id, patient_id, therapie_bereich, zuzahlung_eur, zuzahlung_altsystem_eur, zuzahlung_befreit,
         abrechnung_id, ausstellungsdatum, zuzahlung_kassiert_am,
         leads:patient_id (first_name, last_name, versichertennummer, street, plz, city)
       `)
@@ -169,15 +177,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       .order('id', { ascending: true }).range(a, z));
 
     const saldoByRx = saldoJeRezept(paidEntries);
-    const paidRxIds = new Set(
-      (rxRows || [])
-        .filter(rx => istZuzahlungBezahlt({
-          zuzahlungEur: rx.zuzahlung_eur,
-          kassiertAm: rx.zuzahlung_kassiert_am,
-          saldo: saldoByRx.get(rx.id) || 0,
-        }))
-        .map(rx => rx.id)
-    );
+    const korrekturen = await ladeKorrekturen(tenantId, rxIds);
+    const standByRx = new Map(rxRows.map(rx => [rx.id, offeneZuzahlung({
+      rx, saldo: saldoByRx.get(rx.id) || 0, korrekturen: korrekturen.filter((/** @type {any} */ k) => k.prescription_id === rx.id) })]));
 
     // 3. Offene Ausfallrechnungen, deren Zahlungsziel überschritten ist.
     //    Ausfallhonorar ist eine Privatforderung — sie darf genauso gemahnt
@@ -236,8 +238,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     // 5. Build response — exclude paid prescriptions
     /** @type {any[]} */
     const result = (/** @type {any[]} */ (rxRows || []))
-      .filter(rx => !paidRxIds.has(rx.id))
-      .map(rx => ({
+      .map(rx => ({ rx, stand: /** @type {ReturnType<typeof offeneZuzahlung>} */ (standByRx.get(rx.id)) }))
+      .filter(({ stand }) => !stand.bezahlt)
+      .map(({ rx, stand }) => ({
         art: 'zuzahlung',
         id: rx.id,
         patient: {
@@ -247,9 +250,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         // Nur der Restbetrag wird gemahnt. Seit die Bezahlt-Pruefung den vollen
         // Betrag verlangt, tauchen Teilzahler wieder in dieser Liste auf — mit
         // rx.zuzahlung_eur wuerde die Mahnung Geld fordern, das schon da ist.
-        zuzahlung_eur:    Math.round((rx.zuzahlung_eur - (saldoByRx.get(rx.id) || 0)) * 100) / 100,
+        zuzahlung_eur:    stand.rest,
         zuzahlung_gesamt: rx.zuzahlung_eur,
-        bereits_gezahlt:  Math.round((saldoByRx.get(rx.id) || 0) * 100) / 100,
+        bereits_gezahlt:  stand.gezahlt,
         abrechnung_id:    rx.abrechnung_id,
         ausstellungsdatum: rx.ausstellungsdatum,
         latest_mahnung:   latestMahnung.get(rx.id) || null,
@@ -449,7 +452,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       // eine parallele Zahlung nach dieser Prüfung weiterhin möglich.
       const { data: aktuell, error: aktuellErr } = await supabase
         .from('prescriptions')
-        .select('id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit, abrechnung_id, zuzahlung_kassiert_am')
+        .select('id, therapie_bereich, zuzahlung_eur, zuzahlung_altsystem_eur, zuzahlung_befreit, abrechnung_id, zuzahlung_kassiert_am')
         .eq('owner_id', tenantId)
         .eq('id', rx.id)
         .maybeSingle();
@@ -466,14 +469,11 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         .in('prescription_id', [rx.id]);
       if (belegErr) return res.status(500).json({ error: 'belegliste: ' + belegErr.message });
       const saldo = saldoJeRezept(belege || []).get(rx.id) || 0;
-      if (istZuzahlungBezahlt({
-        zuzahlungEur: aktuell.zuzahlung_eur,
-        kassiertAm: aktuell.zuzahlung_kassiert_am,
-        saldo,
-      })) {
+      const stand = offeneZuzahlung({ rx: aktuell, saldo, korrekturen: await ladeKorrekturen(tenantId, [rx.id]) });
+      if (stand.bezahlt) {
         return res.status(400).json({ error: 'Diese Zuzahlung ist bereits bezahlt.' });
       }
-      betrag = Math.round((Number(aktuell.zuzahlung_eur) - saldo) * 100) / 100;
+      betrag = stand.rest;
     }
 
     // 4. Insert into mahnungen (mahnung_nr auto-assigned via DB trigger → insert null/0)

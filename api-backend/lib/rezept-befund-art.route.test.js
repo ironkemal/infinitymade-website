@@ -31,7 +31,7 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     let operation = 'select';
     /** @type {any} */
     const chain = {
-      select() { return chain; }, eq() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; }, order() { return chain; },
+      select() { return chain; }, eq() { return chain; }, is() { return chain; }, or() { return chain; }, in() { return chain; }, limit() { return chain; }, order() { return chain; },
       ilike() { return chain; }, single() { return chain; }, maybeSingle() { return chain; },
       insert(/** @type {any} */ v) { operation = 'insert'; if (table === 'prescriptions') geschrieben.push(v); if (table === 'prescription_validations') protokoll = v; return chain; },
       update(/** @type {any} */ v) { operation = 'update'; if (table === 'prescriptions') geschrieben.push(v); return chain; },

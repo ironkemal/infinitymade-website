@@ -391,15 +391,13 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       altBetrag: rx.zuzahlung_eur, neuBetrag, saldo,
     });
 
-    // Ergo: Eine frühere Korrektur hat vielleicht schon Guthaben angelegt. Neu entsteht nur der Unterschied, sonst bekäme der
+    // Eine frühere Korrektur hat vielleicht schon Guthaben angelegt. Neu entsteht nur der Unterschied, sonst bekäme der
     // Patient denselben Betrag bei jeder Wiederholung noch einmal. Gelöscht wird nie, zu viel Guthaben wird genannt.
-    if (rx.therapie_bereich === 'ergo') {
-      const { data: schonDa, error: schonFehler } = await supabase.from('zuzahlung_guthaben').select('betrag_eur')
-        .eq('owner_id', auth.tenantId).eq('quelle_prescription_id', rx.id);
-      if (schonFehler) return res.status(500).json({ error: 'Das vorhandene Guthaben konnte nicht gelesen werden. Es wurde nichts geändert, bitte noch einmal versuchen.' });
-      const vorhanden = r2((schonDa || []).reduce((/** @type {number} */ a, /** @type {any} */ g) => a + (Number(g.betrag_eur) || 0), 0));
-      if (vorhanden > 0) Object.assign(folgen, guthabenNurDifferenz(folgen.guthaben, vorhanden));
-    }
+    const { data: schonDa, error: schonFehler } = await supabase.from('zuzahlung_guthaben').select('betrag_eur')
+      .eq('owner_id', auth.tenantId).eq('quelle_prescription_id', rx.id);
+    if (schonFehler) return res.status(500).json({ error: 'Das vorhandene Guthaben konnte nicht gelesen werden. Es wurde nichts geändert, bitte noch einmal versuchen.' });
+    const vorhanden = r2((schonDa || []).reduce((/** @type {number} */ a, /** @type {any} */ g) => a + (Number(g.betrag_eur) || 0), 0));
+    if (vorhanden > 0) Object.assign(folgen, guthabenNurDifferenz(folgen.guthaben, vorhanden));
 
     if (vorschau) {
       return res.status(200).json({

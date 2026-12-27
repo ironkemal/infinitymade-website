@@ -22,11 +22,13 @@ import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { PHYSIO_MENGENSPERREN, haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
 import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
 import { abrechenbareTage, physioLeistungszeilen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
+import { verrechnetesGuthaben, zuzahlungAbzug } from './bezahlt.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
 import { mitAltsystemSitzungen, pruefeAltsystemStand } from './altsystem-sitzungen.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
@@ -243,12 +245,10 @@ async function ladeVorrangquellen(supabase, rxId, tenantId) {
 function ordneVorrangquellen(zeilen, korr, guthaben) {
   const zeile = zeilen.find((/** @type {any} */ z) => verordnungFestschreiben(z.abrechnung?.betriebsart)
     && z.abrechnung.verarbeitungskennzeichen !== '03' && !['verworfen', 'rejected'].includes(z.abrechnung.status));
-  const verrechnet = korr.filter((/** @type {any} */ k) => k.grund_code === 'guthaben_verrechnung')
-    .reduce((/** @type {number} */ s, /** @type {any} */ k) => s + Math.max(0, Number(k.alt_betrag_eur || 0) - Number(k.neu_betrag_eur || 0)), 0);
   return {
     zeile: zeile || null,
     korrektur: korr.find((/** @type {any} */ k) => k.grund_code !== 'guthaben_verrechnung') || null,
-    verrechnet: r2(verrechnet),
+    verrechnet: verrechnetesGuthaben(korr),
     guthaben: r2(guthaben.reduce((/** @type {number} */ s, /** @type {any} */ g) => s + Number(g.betrag_eur || 0), 0)),
   };
 }
@@ -375,8 +375,9 @@ export function rechneLeistungszeilen({ rx, erbracht, sector, heute }) {
  * Hält die Kassendatei bei Zuzahlung, LHB/BVB-Kreuz oder Höchstmenge mit 422 an, gibt es keinen Betrag: `dateiGrund` trägt ihren Satz
  * (E6d, Korrektur 1). Andere Sperren der Datei (z. B. offenes Entlassmerkmal) ändern keinen Betrag und stehen in der Vorprüfung.
  * @param {{ rx: any, sector: string | null, heute?: string }} p
- * @returns {{ datei: { brutto: number, zuzahlung: number } | null, dateiGrund: string | null }}
- *   beide null: nichts erbracht oder eine Position ohne Preis
+ * @returns {{ datei: { brutto: number, zuzahlung: number } | null, dateiGrund: string | null, dateiCode?: string, dateiHinweise?: string[] }}
+ *   beide null: nichts erbracht oder eine Position ohne Preis. Nur Physio über der Höchstmenge: `dateiCode` der Sperre, `dateiHinweise`
+ *   mit offenen Punkten, die nicht sperren
  */
 export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   const erbracht = erbrachteAusSitzungen(rx, sector);
@@ -384,19 +385,23 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   const geburtsdatum = rx.leads?.geburtsdatum ?? null;
   const fertig = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => new Date(a.done_at).getTime() - new Date(b.done_at).getTime());
+  /** @type {string[]} */
+  let hinweise = [];
   try {
     // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
     const bereich = fachbereichDerVerordnung(rx, sector);
     zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum });
     if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(rx, fertig, bereich), geburtsdatum });
+    if (bereich === 'physio') hinweise = haltBeiHoechstmengePhysio({ rx, zeilen: verordneteLeistungszeilen(rx, fertig, bereich), geburtsdatum });
   } catch (e) {
     const fehler = /** @type {any} */ (e);
     if (fehler?.status !== 422) throw e;
-    return { datei: null, dateiGrund: fehler.message };
+    return { datei: null, dateiGrund: fehler.message, ...(PHYSIO_MENGENSPERREN.has(fehler.code) ? { dateiCode: fehler.code } : {}) };
   }
   const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht, sector, heute });
-  return { datei: zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung }, dateiGrund: null };
+  return { datei: zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung }, dateiGrund: null,
+    ...(hinweise.length ? { dateiHinweise: hinweise } : {}) };
 }
 
 /**
@@ -425,7 +430,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   // Privat-, Selbstzahler- und BG-Verordnungen tragen keine gesetzliche Zuzahlung — sie werden per Rechnung
   // abgerechnet (gkv-302 16.12.2026). Vor den Vorrangquellen, sonst gewänne eine ältere Korrektur.
   if (!hatGesetzlicheZuzahlung(rx)) {
-    const abzug = r2((Number(rx.zuzahlung_altsystem_eur) || 0) + vorrang.verrechnet);
+    const abzug = zuzahlungAbzug(rx, vorrang.verrechnet);
     return {
       quelle: 'keine_gesetzliche', volleMenge: false, soll: 0, abzug, forderung: 0, guthaben: vorrang.guthaben, einheiten: 0,
       unbekannt: false, erbracht, zeilen: [],
@@ -468,7 +473,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   const gilt = fest != null && (vorrang.zeile || !live.befreiungsgrund);
   if (!gilt && !live.befreiungsgrund) pruefeAltsystemStand(rx, staendeDerAltenZeilen(rx, erbracht, sector));
   const soll = r2(gilt ? fest : live.gesZuzahlung);
-  const abzug = r2((Number(rx.zuzahlung_altsystem_eur) || 0) + vorrang.verrechnet);
+  const abzug = zuzahlungAbzug(rx, vorrang.verrechnet);
   return {
     quelle: gilt ? (vorrang.zeile ? 'abrechnung' : 'korrektur') : voll ? 'verordnet' : 'erbracht',
     volleMenge, soll, abzug, forderung: Math.max(0, r2(soll - abzug)), guthaben: vorrang.guthaben, einheiten,

@@ -170,12 +170,13 @@ export async function bestaetigeMenge(supabase, { tenantId, userId, id, arztInfo
     heilmittel_items: heilmittelItems,
     updated_at: jetzt,
     ...(status !== rx.status ? { status, confirmed_by: userId, confirmed_at: jetzt } : {}),
-  }).eq('id', id).eq('owner_id', tenantId).eq('updated_at', rx.updated_at).select('id');
+  }).eq('id', id).eq('owner_id', tenantId).eq('updated_at', rx.updated_at).select('id, updated_at');
   if (updErr) return { status: 500, body: { error: 'Die Verordnung konnte nicht aktualisiert werden.' } };
   if (!upd?.length) {
     return { status: 409, body: KONFLIKT };
   }
-  return { status: 200, body: { success: true, prescription_id: id, status, hoechstens, heilmittel_items: heilmittelItems, updated_at: jetzt, entwurf_gruende: gruende } };
+  // Den Stand vergibt die Datenbank (Trigger). Die Uhr des Servers ergäbe beim nächsten Speichern einen falschen Konflikt.
+  return { status: 200, body: { success: true, prescription_id: id, status, hoechstens, heilmittel_items: heilmittelItems, updated_at: upd[0].updated_at, entwurf_gruende: gruende } };
 }
 
 /**
@@ -236,8 +237,8 @@ export async function rechneMengeNeu(supabase, { tenantId, id }) {
   // Die Datenbankfunktion setzt `updated_at` nicht, deshalb zählt auch die Menge als Stand.
   const { data: upd, error: updErr } = await supabase.from('prescriptions')
     .update({ heilmittel_items: items, warnings: [...alt.filter((w) => !istMengenBefund(w)), ...neu], updated_at: jetzt })
-    .eq('id', id).eq('owner_id', tenantId).eq('updated_at', rx.updated_at).eq('anzahl_einheiten', rx.anzahl_einheiten).select('id');
+    .eq('id', id).eq('owner_id', tenantId).eq('updated_at', rx.updated_at).eq('anzahl_einheiten', rx.anzahl_einheiten).select('id, updated_at');
   if (updErr) return { status: 500, body: { error: 'Die zulässige Menge konnte nicht gespeichert werden.' } };
   if (!upd?.length) return { status: 409, body: KONFLIKT };
-  return { status: 200, body: { success: true, prescription_id: id, anzahl_einheiten: rx.anzahl_einheiten, heilmittel_items: items, updated_at: jetzt, hinweis } };
+  return { status: 200, body: { success: true, prescription_id: id, anzahl_einheiten: rx.anzahl_einheiten, heilmittel_items: items, updated_at: upd[0].updated_at, hinweis } };
 }

@@ -132,7 +132,7 @@ export function abrechenbareTage(rx, sessions, bereich) {
 }
 
 /**
- * Alles Erbrachte, ohne den Mengendeckel. Außerhalb dieser Datei nur für `haltBeiHoechstmengeErgo`, die wissen muss, ob zu viel erbracht wurde.
+ * Alles Erbrachte, ohne den Mengendeckel. Außerhalb dieser Datei nur für `haltBeiHoechstmengeErgo` und `haltBeiHoechstmengePhysio`, die wissen müssen, ob zu viel erbracht wurde.
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)

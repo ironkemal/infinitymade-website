@@ -2774,7 +2774,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
         proceed_anyway: !!proceed_anyway,
         total_bonuses_eur: validation.computed?.total_bonuses_eur ?? null,
       })
-      .select('id')
+      .select('id, updated_at')
       .single();
     if (rxErr?.code === '23514' && /prescriptions_entlass/.test(rxErr.message || '')) return res.status(422).json({ code: 'ENTLASSDATEN_UNGUELTIG', error: 'Entlassdaten widersprechen dem gespeicherten Verordnungstyp.', field: 'entlassmanagement' });
     if (rxErr) throw rxErr;
@@ -2804,6 +2804,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
       arzt_id: arztId,
       rezept_typ: rezeptTyp,
       status: entwurf ? 'parsed' : 'confirmed',
+      updated_at: rx.updated_at,
       heilmittel_items: finalItems,
       entwurf_gruende: entwurfGruende,
       validation
@@ -2873,13 +2874,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     if (!bestehend) return res.status(404).json({ error: 'Verordnung nicht gefunden' });
     if (bestehend.owner_id !== tenantId) return res.status(403).json({ error: 'Kein Zugriff' });
     // K-4 (#419): Optimistic Locking gegen stille Überschreibung aus parallelen Tabs.
-    if (standVeraltet(expected_updated_at, bestehend.updated_at)) {
-      return res.status(409).json({
-        code: 'KONFLIKT_VERALTET',
-        error: 'Diese Verordnung wurde zwischenzeitlich in einem anderen Tab geändert. Bitte neu laden und erneut prüfen.',
-        updated_at: bestehend.updated_at,
-      });
-    }
+    const konflikt = { code: 'KONFLIKT_VERALTET', error: 'Diese Verordnung wurde inzwischen an anderer Stelle geändert. Ihre Änderungen sind noch nicht gespeichert, Ihre Eingaben bleiben in der Maske. Bitte die Verordnung neu öffnen und die Änderungen dort noch einmal eintragen.' };
+    if (standVeraltet(expected_updated_at, bestehend.updated_at)) return res.status(409).json({ ...konflikt, updated_at: bestehend.updated_at });
     let computed;
     try { computed = computedMitErfassung(null, req.body?.erfassung, bestehend.computed); }
     catch (e) { return res.status(400).json({ error: e.message }); }
@@ -3087,14 +3083,17 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
 
     // `.select('id')` ist der Fehlernachweis (Requirement 2): ein UPDATE ohne
     // Treffer meldet sonst keinen Fehler, nur eine leere Zeilenliste.
-    const { data: upd, error: upErr } = await supabase
-      .from('prescriptions')
-      .update(patch)
-      .eq('id', id).eq('owner_id', tenantId)
-      .select('id');
+    // Der gelesene Stand steht noch einmal in der Bedingung: Zwischen Lesen und Schreiben kann jemand anders gespeichert haben.
+    const schreiben = supabase.from('prescriptions').update(patch).eq('id', id).eq('owner_id', tenantId);
+    const { data: upd, error: upErr } = await (bestehend.updated_at ? schreiben.eq('updated_at', bestehend.updated_at) : schreiben.is('updated_at', null))
+      .select('id, updated_at');
     if (upErr?.code === '23514' && /prescriptions_entlass/.test(upErr.message || '')) return res.status(422).json({ code: 'ENTLASSDATEN_UNGUELTIG', error: 'Entlassdaten widersprechen dem gespeicherten Verordnungstyp.', field: 'entlassmanagement' });
     if (upErr) return res.status(500).json({ error: upErr.message });
-    if (!upd || !upd.length) return res.status(404).json({ error: 'Verordnung nicht gefunden' });
+    if (!upd || !upd.length) {
+      const { data: noch, error: nochErr } = await supabase.from('prescriptions').select('id').eq('id', id).eq('owner_id', tenantId).maybeSingle();
+      if (nochErr) return res.status(500).json({ error: nochErr.message });
+      return noch ? res.status(409).json(konflikt) : res.status(404).json({ error: 'Verordnung nicht gefunden' });
+    }
 
     // --- Validation snapshot (audit trail) — derselbe Weg wie beim Anlegen ---
     const overriddenRules = proceed_anyway
@@ -3120,7 +3119,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       patient_id: patientId,
       arzt_id: arztId,
       status,
-      updated_at: patch.updated_at,
+      updated_at: upd[0].updated_at,   // Stand aus der Datenbank (Trigger), sonst meldet das nächste Speichern einen falschen Konflikt
       ...('heilmittel_items' in patchItemsFelder ? { heilmittel_items: patchItemsFelder.heilmittel_items } : {}),
       entwurf_gruende: entwurfGruende,
       hinweis: angepasst.hinweis,

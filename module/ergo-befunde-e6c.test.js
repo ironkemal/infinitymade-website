@@ -42,6 +42,19 @@ test('B2 Ergo und Logo: ohne Antwort des Servers „Betrag nicht verfügbar“, 
   }
 });
 
+test('P2 Physio: über der Höchstmenge steht der Satz der Kassendatei statt eines Betrags; ein offener Punkt ist nur ein Hinweis', async () => {
+  const zeilen = [zeile('a', 'physio'), zeile('b', 'physio'), zeile('c', 'physio')];
+  await serverBetraegeUebernehmen(zeilen, async id => ({
+    a: { brutto: 237.04, soll: 33.68, datei: null, dateiGrund: 'Für WS sind höchstens 6 Einheiten abrechenbar.', dateiCode: 'PHYSIO_UEBER_HOECHSTMENGE' },
+    b: { brutto: 177.78, soll: 27.76, datei: null, dateiGrund: 'Anderer Grund, wie bisher nur in der Vorprüfung.' },
+    c: { brutto: 177.78, soll: 27.76, datei: { brutto: 177.78, zuzahlung: 27.76 }, dateiHinweise: ['Bitte klären.'] } })[id]);
+  assert.deepEqual([zeilen[0].betragFehlt, zeilen[0].brutto, zeilen[0].zuzahlung, zeilen[0].soll], [true, 0, 0, 0]);
+  assert.match(betragFehltHtml(zeilen[0]), /höchstens 6 Einheiten/);
+  assert.equal(baueGruppen(zeilen)[0].betragFehlt, true, 'nirgends eine Teilsumme');
+  for (const z of zeilen.slice(1)) assert.deepEqual([z.betragFehlt, z.betragGrund, z.brutto, z.zuzahlung, z.soll], [undefined, undefined, 177.78, 27.76, 150.02]);
+  assert.deepEqual([zeilen[1].hinweise, zeilen[2].hinweise], [undefined, [{ art: 'warn', text: 'Bitte klären.' }]]);
+});
+
 test('E6d Ergo und Logo: hält die Kassendatei an, steht der Grund an der Zeile; sonst keiner', async () => {
   const grund = 'Volljährigkeit zwischen den Leistungen. <Bitte> klären.';
   for (const bereich of ['ergo', 'logo']) {

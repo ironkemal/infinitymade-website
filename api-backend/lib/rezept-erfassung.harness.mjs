@@ -47,15 +47,19 @@ export function productionHandler(method, route, dependencies) {
   return /** @type {(req: any, res: any) => Promise<void>} */ (captured);
 }
 
+/** Den neuen Stand vergibt die Datenbank (Trigger `prescriptions_updated_at`), nicht der Server. */
+export const NEUER_STAND = '2026-12-27T10:00:00.654321+00:00';
+
 /**
  * @param {{
  *   existing?: Record<string, any> | null,
  *   foreignPatient?: boolean,
  *   validationOk?: boolean,
  *   prescriptionError?: { code?: string, message?: string } | null,
- * }} [opts]
+ *   standBeimSchreiben?: string | null,
+ * }} [opts] standBeimSchreiben: `updated_at`, wenn seit dem Lesen jemand anders gespeichert hat; 'weg' = Zeile gibt es nicht mehr
  */
-export function fixture({ existing, foreignPatient=false, validationOk=true, prescriptionError=null } = {}) {
+export function fixture({ existing, foreignPatient=false, validationOk=true, prescriptionError=null, standBeimSchreiben=existing?.updated_at } = {}) {
   /** @type {Array<{ table: string, operation: string, filters: unknown[], value?: Record<string, any> }>} */
   const writes = [];
   /** @type {Array<{ table: string, operation: string, filters: unknown[], value?: Record<string, any> }>} */
@@ -79,6 +83,8 @@ export function fixture({ existing, foreignPatient=false, validationOk=true, pre
       update(value) { query.operation='update';query.value=value;writes.push(query);return this; },
       /** @param {string} key @param {unknown} value */
       eq(key, value) { query.filters.push([key,value]);return this; },
+      /** @param {string} key @param {unknown} value */
+      is(key, value) { query.filters.push([key,value]);return this; },
       ilike() { return this; }, limit() { return this; }, or() { return this; }, in() { return this; },
       single() { return this; }, maybeSingle() { return this; },
       /** @param {(v: any) => any} resolve @param {(e: any) => any} reject */
@@ -87,13 +93,19 @@ export function fixture({ existing, foreignPatient=false, validationOk=true, pre
           let data;
           if(query.operation==='select') {
             reads.push(query);
-            if(table==='prescriptions') data=existing ?? null;
+            // Gelesen wird vor dem ersten Schreiben der alte Stand, danach der inzwischen gespeicherte.
+            if(table==='prescriptions') data=!existing || (writes.some(w=>w.table==='prescriptions') && standBeimSchreiben==='weg') ? null
+              : writes.some(w=>w.table==='prescriptions') ? {...existing,updated_at:standBeimSchreiben} : existing;
             else if(table==='leads') data=foreignPatient ? null : {id:'synthetic-patient'};
             // Erbrachte Sitzungen liest nur Ergo/Logo; bei Physio und Podologie bleibt es ein unerwarteter Zugriff.
             else if(table==='prescription_sessions' && leitetBeginnAb(existing?.therapie_bereich)) data=[];
             else throw new Error(`Unexpected read: ${table}`);
           } else if(table==='leads') data={id:'synthetic-patient'};
-          else if(table==='prescriptions') data=query.operation==='insert' ? {id:'synthetic-rx'} : [{id:'synthetic-rx'}];
+          else if(table==='prescriptions' && query.operation==='insert') data={id:'synthetic-rx',updated_at:NEUER_STAND};
+          else if(table==='prescriptions') {
+            const stand=/** @type {any[]} */ (query.filters).find(([k])=>k==='updated_at');
+            data=standBeimSchreiben==='weg' || (stand && (stand[1] ?? null)!==(standBeimSchreiben ?? null)) ? [] : [{id:'synthetic-rx',updated_at:NEUER_STAND}];
+          }
           else if(table==='prescription_validations') data=null;
           else throw new Error(`Unexpected write: ${table}`);
           return Promise.resolve({data,error:table==='prescriptions' && query.operation!=='select' ? prescriptionError : null}).then(resolve,reject);

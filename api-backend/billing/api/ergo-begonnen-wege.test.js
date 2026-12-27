@@ -118,7 +118,24 @@ test('Korrektur zweimal: das Guthaben entsteht nur einmal; bei 3 → 5 Einheiten
   assert.deepEqual([(await korrigiere(5)).angelegt, (await korrigiere(3)).angelegt], [[29.65], [11.86]]);
 });
 
-test('Korrektur: vorhandenes Guthaben nicht lesbar → Abbruch, nichts gespeichert; Physio liest es nicht', async () => {
+// Handrechnung: 100 € im Kassenbuch, Zuzahlung von Hand auf 30 €, dann noch einmal 30 €, 20 € und 45 € korrigiert.
+//   100 − 30 = 70 € Guthaben, beim zweiten Mal 0 €. Auf 20 €: 80 − 70 = 10 € kommen dazu. Auf 45 €: 55 € stehen zu, 25 € zu viel.
+for (const [bereich, position] of [['physio', 'X0501'], ['podo', '78010'], ['stimme', 'X3103'], ['ergo', 'X4102']]) {
+  test(`${bereich}: dieselbe Korrektur zweimal legt nur ein Guthaben an`, async () => {
+    setze(verordnung(ZWEI, { therapie_bereich: bereich, heilmittel_position: position, hinweise: null, zuzahlung_altsystem_eur: null, zuzahlung_eur: 50 }), 100);
+    const auf = async (/** @type {number} */ neuer_betrag_eur) => {
+      const angabe = { prescription_id: ID, neuer_betrag_eur, grund: 'Betrag berichtigt', grund_code: 'sonstiges' };
+      const vorschau = await ruf('POST', '/zuzahlung/korrektur', { ...angabe, vorschau: true }), vorher = lage.guthaben.length;
+      const r = await ruf('POST', '/zuzahlung/korrektur', angabe);
+      assert.equal(r.status, 201, r.text);
+      assert.equal(vorschau.daten.guthaben, r.daten.guthaben, 'Vorschau und Speichern zeigen dasselbe');
+      return [r.daten.guthaben, r.daten.guthaben_zuviel_eur ?? 0, lage.guthaben.slice(vorher).map(g => g.betrag_eur)];
+    };
+    assert.deepEqual([await auf(30), await auf(30), await auf(20), await auf(45)], [[70, 0, [70]], [0, 0, []], [10, 0, [10]], [0, 25, []]]);
+  });
+}
+
+test('Korrektur: vorhandenes Guthaben nicht lesbar → Abbruch, nichts gespeichert, auch in der Physiotherapie', async () => {
   for (const vorschau of [true, false]) {
     setze(verordnung([], { zuzahlung_altsystem_eur: 69.3 }));
     lage.guthabenFehler = true;
@@ -127,11 +144,13 @@ test('Korrektur: vorhandenes Guthaben nicht lesbar → Abbruch, nichts gespeiche
     assert.match(r.daten.error, /Guthaben/);
     assert.deepEqual(lage.geschrieben, []);
   }
-  setze(verordnung(ZWEI, { therapie_bereich: 'physio', heilmittel_position: 'X0501' }), 100);
-  lage.guthabenFehler = true;
-  const physio = await ruf('POST', '/zuzahlung/korrektur', { prescription_id: ID, neue_einheiten: 2, vorschau: true });
-  assert.equal(physio.status, 200, physio.text);
-  assert.ok(physio.daten.guthaben > 0 && !('hinweis' in physio.daten) && !('guthaben_vorhanden_eur' in physio.daten));
+  for (const vorschau of [true, false]) {
+    setze(verordnung(ZWEI, { therapie_bereich: 'physio', heilmittel_position: 'X0501' }), 100);
+    lage.guthabenFehler = true;
+    const physio = await ruf('POST', '/zuzahlung/korrektur', { prescription_id: ID, neue_einheiten: 2, grund: 'Behandlung abgebrochen', vorschau });
+    assert.deepEqual([physio.status, lage.geschrieben], [500, []], physio.text);
+    assert.match(physio.daten.error, /Guthaben/);
+  }
 });
 
 test('Gespeicherter unmöglicher Vermerk (30 von 10): anhalten statt rechnen, eigener Betrag geht', async () => {

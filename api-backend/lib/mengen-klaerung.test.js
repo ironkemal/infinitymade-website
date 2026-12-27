@@ -8,6 +8,8 @@ import { physioLeistungszeilen } from '../billing/codes/physio-leistungszeilen.j
 import { betraegeDerKassendatei } from '../billing/zuzahlung/verordnung-soll.js';
 import { ergoGeldsperre, ergoSperreBeimSpeichern } from './rezept-felder.js';
 
+/** `updated_at` nach dem Schreiben: vergibt der Trigger der Datenbank, nicht der Server. */
+const DB_STAND = '2026-05-06T07:00:00.654321+00:00';
 const RX = { id: 'rx', owner_id: 't', status: 'parsed', updated_at: '2026-05-05T08:00:00.123456+00:00', therapie_bereich: 'stimme', rezeptart: 'kassen',
   diagnosegruppe: 'SP1', icd10: 'R47.8', icd10_2: null, leitsymptomatik: 'a', frequenz: '1x wöchentlich', heilmittel: 'Sprachtherapie 45 Min.',
   heilmittel_position: '33103', anzahl_einheiten: 14, ausstellungsdatum: '2026-05-04', is_lhb_bvb: true, entlassmanagement: false,
@@ -31,7 +33,7 @@ function db(rx, bestaetigung = null, vorSchreiben = () => {}, sitzungen = []) {
     const q = { select: (/** @type {string} */ f) => { spalten = f; return q; }, eq: (/** @type {string} */ k, /** @type {unknown} */ v) => { filter.push([k, v]); return q; }, order: () => q, limit: () => q, maybeSingle: () => q,
       insert: (/** @type {any} */ v) => { op = 'insert'; spur.inserts.push({ table, ...v }); return q; },
       update: (/** @type {any} */ v) => { op = 'update'; vorSchreiben(); spur.updates.push(v); return q; },
-      then: (/** @type {any} */ ok) => Promise.resolve({ error: null, data: op === 'update' ? (passt() ? [{ id: 'rx' }] : []) : table === 'prescriptions' ? (passt() ? rx && gelesen(rx) : null) : table === 'prescription_sessions' ? sitzungen : bestaetigung }).then(ok) };
+      then: (/** @type {any} */ ok) => Promise.resolve({ error: null, data: op === 'update' ? (passt() ? [gelesen({ id: 'rx', updated_at: DB_STAND })] : []) : table === 'prescriptions' ? (passt() ? rx && gelesen(rx) : null) : table === 'prescription_sessions' ? sitzungen : bestaetigung }).then(ok) };
     return q;
   };
   return { supabase: { from }, spur };
@@ -46,6 +48,7 @@ test('Bestätigung: Status wird bestätigt, Nachweis mit Menge, Frequenz, Code, 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.status, 'confirmed');
   assert.equal(r.body.hoechstens, 24);
+  assert.equal(r.body.updated_at, DB_STAND, 'sonst meldet das nächste Speichern einen falschen Konflikt');
   const n = r.inserts[0];
   assert.equal(n.table, 'prescription_validations');
   assert.equal(n.engine, 'klaerung-bestaetigt');
@@ -216,7 +219,7 @@ test('Neurechnen: 4 + 6 wird voll zulässig, der Mengenbefund fällt weg, andere
   assert.deepEqual(u.heilmittel_items, [{ code: MFB, einheiten: 4, doppelbehandlung: false }, { code: SPB, einheiten: 6, doppelbehandlung: false }]);
   assert.deepEqual(u.warnings, [{ code: 'ANDERES', msg: 'bleibt', art: 'klaerung' }]);
   assert.deepEqual(Object.keys(u).sort(), ['heilmittel_items', 'updated_at', 'warnings'], 'weder Status noch Mengen');
-  assert.deepEqual([r.body.success, r.body.heilmittel_items, r.body.updated_at, r.inserts.length], [true, u.heilmittel_items, u.updated_at, 0]);
+  assert.deepEqual([r.body.success, r.body.heilmittel_items, r.body.updated_at, r.inserts.length], [true, u.heilmittel_items, DB_STAND, 0]);
 });
 
 test('Neurechnen: weiter zu viel verordnet, neue Aufteilung und bestätigter Hinweis mit neuer Zahl', async () => {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 // Die Import-Tests laden Browsermodule; deren Kette liest /api/config.
 import '../../tools/test-browser-config.mjs';
 import { istPraxisPfad } from './storage-pfad.js';
-import { fixture, freshComputed, productionHandler, source } from './rezept-erfassung.harness.mjs';
+import { fixture, freshComputed, NEUER_STAND, productionHandler, source } from './rezept-erfassung.harness.mjs';
 
 const provenance = { quelle:'barcode', format:'PDF417', parser_version:'KBV-BFB-4.80-M13-10', bestaetigt:true };
 
@@ -84,7 +84,7 @@ test('Production PATCH retains corrected provenance and replaces stale calculati
   const write=f.writes.find(q=>q.table==='prescriptions');
   assert.ok(write?.value);
   assert.deepEqual(write.value.computed,{...freshComputed,erfassung:{...provenance,quelle:'barcode+korrigiert'}});
-  assert.deepEqual(write.filters,[['id','synthetic-rx'],['owner_id','synthetic-tenant']]);
+  assert.deepEqual(write.filters,[['id','synthetic-rx'],['owner_id','synthetic-tenant'],['updated_at',null]]);
   assert.equal(f.doctors[0].options.quelle,'import');
   assert.equal(old.computed.erfassung.quelle,'barcode');
   assert.equal(f.writes.filter(q=>q.table==='prescription_validations').length,1);
@@ -449,4 +449,39 @@ test('CSV-Import einer Praxis mit Alt-Sektor „praxis“ wird als Physio gespei
     assert.equal(row?.therapie_bereich, 'physio', therapiebereich);
     assert.equal(row?.anzahl_einheiten, 6);
   }
+});
+
+// Zwei Personen speichern dieselbe Verordnung: Beide lasen 08:00, die andere hat inzwischen um 08:05 gespeichert.
+const GELESEN = '2026-12-27T08:00:00.123456+00:00', FREMD = '2026-12-27T08:05:00.123456+00:00';
+for (const therapie_bereich of ['physio', 'podo', 'stimme', 'ergo']) {
+  const existing = { id:'synthetic-rx', owner_id:'synthetic-tenant', status:'confirmed', therapie_bereich, updated_at:GELESEN };
+  const angabe = (/** @type {string | null} */ expected_updated_at) => ({ ...body(), expected_updated_at });
+
+  test(`PATCH ${therapie_bereich}: fremde Änderung zwischen Lesen und Schreiben → 409, nichts überschrieben, kein Prüfprotokoll`, async () => {
+    for (const erwartet of [GELESEN, null]) {
+      const f = fixture({ existing, standBeimSchreiben: FREMD });
+      const res = await f.invoke('patch', angabe(erwartet));
+      assert.deepEqual([res.statusCode, res.body.code], [409, 'KONFLIKT_VERALTET'], JSON.stringify(res.body));
+      assert.match(res.body.error, /inzwischen.*geändert.*nicht gespeichert.*Eingaben/);
+      assert.equal(f.writes.filter(w => w.table === 'prescription_validations').length, 0);
+    }
+  });
+
+  test(`PATCH ${therapie_bereich}: ohne fremde Änderung speichern, zweimal hintereinander aus derselben Maske`, async () => {
+    const erste = await fixture({ existing }).invoke('patch', angabe(GELESEN));
+    assert.deepEqual([erste.statusCode, erste.body.updated_at], [200, NEUER_STAND], 'die Antwort nennt den Stand aus der Datenbank');
+    const zweite = await fixture({ existing: { ...existing, updated_at: NEUER_STAND } }).invoke('patch', angabe(erste.body.updated_at));
+    assert.equal(zweite.statusCode, 200, JSON.stringify(zweite.body));
+  });
+}
+
+test('PATCH: Verordnung beim Schreiben nicht mehr da → 404; ohne gespeicherten Stand wird weiter gespeichert', async () => {
+  const existing = { id:'synthetic-rx', owner_id:'synthetic-tenant', status:'confirmed', therapie_bereich:'physio', updated_at:GELESEN };
+  assert.equal((await fixture({ existing, standBeimSchreiben: 'weg' }).invoke('patch', body())).statusCode, 404);
+  assert.equal((await fixture({ existing: { ...existing, updated_at: null } }).invoke('patch', body())).statusCode, 200);
+});
+
+test('POST: Die Antwort nennt den gespeicherten Stand, damit schon das nächste Speichern geprüft wird', async () => {
+  const res = await fixture().invoke('post', body());
+  assert.deepEqual([res.statusCode, res.body.updated_at], [200, NEUER_STAND]);
 });

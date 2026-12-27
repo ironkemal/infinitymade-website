@@ -99,6 +99,9 @@ import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261227e6e';
  * (`betragFehlt`) — eine Rechnung ohne Hausbesuch sähe richtig aus und wäre falsch (E6c, B2). Hält die Kassendatei an,
  * steht ihr Satz in `betragGrund` (E6d).
  *
+ * Physio über der Höchstmenge (`dateiCode`): auch dort kein Betrag, sondern der Satz der Kassendatei. Offene Punkte (`dateiHinweise`)
+ * stehen als Hinweis an der Zeile und sperren nichts.
+ *
  * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean, betragGrund?:string}>} zeilen  wird geändert
  * @param {(rxId:string) => Promise<any>} lade
  */
@@ -120,6 +123,11 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) (z.hinweise ||= []).push({ art: 'warn', text });
         continue;
       }
+      if (s?.dateiCode) {
+        Object.assign(z, { betragFehlt: true, betragGrund: s.dateiGrund, brutto: 0, zuzahlung: 0, soll: 0 });
+        continue;
+      }
+      for (const text of s?.dateiHinweise || []) (z.hinweise ||= []).push({ art: 'warn', text });
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
       z.brutto = s.brutto; z.zuzahlung = s.soll; z.soll = kassenanteil(s.brutto, s.soll);
     }
