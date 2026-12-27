@@ -49,7 +49,7 @@
  *   vertagt). Diese Datei soll das NICHT heimlich zu reparieren versuchen.
  */
 
-import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261225bt4';
+import { oeffneFormularAuswahl } from './formular-unterschreiben.js?v=20261227m1';
 
 // Vom Aufrufer (dashboard.js) injizierte Abhängigkeiten.
 let supabase = null;

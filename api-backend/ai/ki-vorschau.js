@@ -38,6 +38,11 @@ export const VORSCHAU_PFLICHTHINWEIS =
   'Erkannte Angaben wurden durch Platzhalter ersetzt — keine Anonymitätsgarantie. ' +
   'Bitte prüfen Sie den Text und schwärzen oder entfernen Sie weitere persönliche oder gesundheitsbezogene Angaben vor dem Absenden.';
 
+/** Behandlungsnotiz: Diagnosen bleiben absichtlich stehen, nur die Person soll nicht erkennbar sein (legal-de 27.12.2026). */
+export const VORSCHAU_NOTIZ_HINWEIS =
+  'Dieser Text wird übermittelt. Die automatische Maskierung kann Angaben übersehen. Bitte schwärzen Sie alles, ' +
+  'woran die Person erkennbar sein könnte, z. B. Namen, Orte, Beruf oder besondere Umstände.';
+
 export const VORSCHAU_ABBRUCH_HINWEIS =
   'Bei Abbruch werden keine Daten an den KI-Dienst übertragen.';
 
@@ -328,7 +333,7 @@ export function createVorschauService({
       nachrichten: messages.map(m => ({ role: m.role, content: m.content })),
       schwaerzungen,
       anbieter,
-      hinweis: VORSCHAU_PFLICHTHINWEIS,
+      hinweis: task === 'notiz-korrektur' ? VORSCHAU_NOTIZ_HINWEIS : VORSCHAU_PFLICHTHINWEIS,
       abbruchHinweis: VORSCHAU_ABBRUCH_HINWEIS
     };
   }

@@ -18,7 +18,7 @@ import {
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
-import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261225bt4';
+import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261227m1';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 

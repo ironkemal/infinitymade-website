@@ -1,0 +1,134 @@
+/**
+ * notiz-ki.js — „Text sprachlich überarbeiten (KI)“ an Behandlungsnotizen (27.12.2026).
+ *
+ * Warum: diktierte Notizen sind ungeordnet. Ablauf: Pflichtvorschau (ki-client.js) → Vorschlag neben dem Original,
+ * jede Änderung markiert → ausdrückliches Übernehmen. Gespeichert wird nie automatisch.
+ * Wird nur geladen, wenn der Server `capabilities.notizKorrektur` meldet (Testkonten, ki-notiz-freigabe.js).
+ */
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261227m1';
+
+export const NOTIZ_KI_HINWEIS = 'Korrigiert Rechtschreibung, Grammatik und Satzbau. Der Text wird dafür maskiert an Microsoft Azure (EU) übermittelt. Diagnosen und Beschwerden bleiben lesbar.';
+export const NOTIZ_KI_PRUEFEN = 'KI-Vorschlag. Bitte mit dem Original vergleichen, besonders Diagnosen, Seitenangaben, Zahlen und Verneinungen. Gespeichert wird erst, wenn Sie übernehmen und speichern.';
+const MAX_ZEICHEN = 4000;
+
+/**
+ * Wortweiser Vergleich (längste gemeinsame Folge). Leerraum zählt nicht als Änderung.
+ * @param {string} alt @param {string} neu
+ * @returns {{ alt: Array<{ t: string, x: boolean }>, neu: Array<{ t: string, x: boolean }> }}
+ */
+export function wortVergleich(alt, neu) {
+  const a = alt.split(/(\s+)/).filter(Boolean), b = neu.split(/(\s+)/).filter(Boolean);
+  const wa = a.filter((t) => t.trim()), wb = b.filter((t) => t.trim());
+  const l = Array.from({ length: wa.length + 1 }, () => new Uint16Array(wb.length + 1));
+  for (let i = wa.length - 1; i >= 0; i--) for (let j = wb.length - 1; j >= 0; j--) l[i][j] = wa[i] === wb[j] ? l[i + 1][j + 1] + 1 : Math.max(l[i + 1][j], l[i][j + 1]);
+  const ga = new Set(), gb = new Set();
+  for (let i = 0, j = 0; i < wa.length && j < wb.length;) {
+    if (wa[i] === wb[j]) { ga.add(i++); gb.add(j++); } else if (l[i + 1][j] >= l[i][j + 1]) i++; else j++;
+  }
+  const mit = (/** @type {string[]} */ liste, /** @type {Set<any>} */ gleich) => { let n = 0; return liste.map((t) => ({ t, x: Boolean(t.trim()) && !gleich.has(n++) })); };
+  return { alt: mit(a, ga), neu: mit(b, gb) };
+}
+
+/**
+ * @param {any} feld Textarea
+ * @param {{ getToken: () => Promise<string | null | undefined>, apiBase?: string, zielSchluessel?: () => string, document?: Document, requestKiTask?: typeof requestKiTask, [k: string]: any }} deps
+ */
+export function haengeNotizKiAn(feld, deps) {
+  if (!feld || feld.tagName !== 'TEXTAREA') return;
+  feld._notizKi?.dispose();
+  const doc = deps.document || feld.ownerDocument;
+  const ziel = () => String(deps.zielSchluessel?.() ?? '');
+  const neu = (/** @type {string} */ tag, text = '', css = '') => { const e = doc.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; return /** @type {any} */ (e); };
+  const knopf = (/** @type {string} */ text, /** @type {string} */ klasse, /** @type {() => void} */ tun) => {
+    const b = neu('button', text, 'min-height:40px;'); b.type = 'button'; b.className = klasse; b.addEventListener('click', tun); return b;
+  };
+
+  const wurzel = neu('div', '', 'margin-top:8px;display:flex;flex-direction:column;gap:8px;color:var(--text-main);');
+  wurzel.className = 'notiz-ki';
+  const start = knopf('Text sprachlich überarbeiten (KI)', 'btn-ghost btn-sm', () => { starte(); });
+  start.style.alignSelf = 'flex-start';
+  const hinweis = neu('p', NOTIZ_KI_HINWEIS, 'margin:0;font-size:12.5px;line-height:1.45;color:var(--text-muted);');
+  const status = neu('p', '', 'margin:0;font-size:13px;line-height:1.45;');
+  status.setAttribute('role', 'status');
+  const ergebnis = neu('div');
+  wurzel.append(start, hinweis, status, ergebnis);
+  feld.insertAdjacentElement('afterend', wurzel);
+
+  let lauf = 0;
+  const melde = (text = '', fehler = false) => { status.textContent = text; status.style.color = fehler ? 'var(--danger,#b91c1c)' : 'var(--text-muted)'; };
+  const setze = (/** @type {string} */ text) => { feld.value = text; feld.dispatchEvent(new Event('input', { bubbles: true })); };
+
+  async function starte() {
+    const original = String(feld.value || ''), schluessel = ziel();
+    ergebnis.replaceChildren();
+    if (feld.disabled) return;
+    if (!original.trim()) { melde('Bitte zuerst eine Notiz eingeben.', true); return; }
+    if (original.length > MAX_ZEICHEN) { melde(`Die Notiz ist zu lang. Möglich sind ${MAX_ZEICHEN} Zeichen.`, true); return; }
+    const meiner = ++lauf;
+    const guard = createKiSourceGuard([feld], () => [feld.value, ziel()]);
+    const veraltet = () => meiner !== lauf || !wurzel.isConnected || guard.isSourceEdited();
+    start.disabled = true;
+    melde('Vorschau wird vorbereitet …');
+    try {
+      const res = await (deps.requestKiTask || requestKiTask)('notiz-korrektur', { text: original }, {
+        ...deps, fokusZurueck: start, isSourceEdited: veraltet, onKiGesendet: () => { if (meiner === lauf) melde('Die KI überarbeitet den Text …'); }
+      });
+      if (meiner !== lauf) return;
+      if (veraltet()) { melde('Notiz oder Patient wurde inzwischen gewechselt. Der Vorschlag wurde verworfen.'); return; }
+      const text = String(res.text || '');
+      if (text.trim() === original.trim()) { melde('Keine sprachlichen Änderungen nötig.'); return; }
+      melde();
+      zeige(original, text, schluessel);
+    } catch (/** @type {any} */ err) {
+      if (meiner !== lauf) return;
+      if (err?.canceled) melde('Abgebrochen. Es wurden keine Daten an den KI-Dienst übertragen.');
+      else if (err?.status === 502) melde('Kein brauchbarer Vorschlag: Er blieb aus oder hätte den Inhalt verändern können. Ihre Notiz ist unverändert.', true);
+      else melde(err?.message || 'Die Überarbeitung ist gerade nicht möglich. Ihre Notiz ist unverändert.', true);
+    } finally {
+      guard.dispose();
+      if (meiner === lauf) start.disabled = false;
+    }
+  }
+
+  /** @param {string} original @param {string} text @param {string} schluessel */
+  function zeige(original, text, schluessel) {
+    const v = wortVergleich(original, text);
+    const spalte = (/** @type {string} */ titel, /** @type {Array<{ t: string, x: boolean }>} */ teile, /** @type {string} */ tag) => {
+      const s = neu('div', '', 'min-width:0;');
+      const p = neu('div', '', 'white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;');
+      for (const { t, x } of teile) p.append(x ? neu(tag, t, 'background:var(--primary-dim,rgba(37,99,235,.14));color:var(--text-main);border-radius:3px;padding:0 2px;') : doc.createTextNode(t));
+      s.append(neu('strong', titel, 'display:block;font-size:12.5px;margin-bottom:4px;'), p);
+      return s;
+    };
+    const karte = neu('div', '', 'border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg-card-solid);display:flex;flex-direction:column;gap:12px;');
+    const raster = neu('div', '', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;');
+    raster.append(spalte('Original', v.alt, 'del'), spalte('Vorschlag', v.neu, 'ins'));
+    const leiste = neu('div', '', 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;');
+    leiste.append(
+      knopf('Verwerfen', 'btn-ghost btn-sm', () => { ergebnis.replaceChildren(); start.focus(); }),
+      knopf('Übernehmen', 'btn-primary btn-sm', () => {
+        ergebnis.replaceChildren();
+        if (feld.disabled || feld.value !== original || ziel() !== schluessel) { melde('Notiz oder Patient wurde inzwischen gewechselt. Der Vorschlag wurde verworfen.'); return; }
+        setze(text);
+        melde('Übernommen, aber noch nicht gespeichert.');
+        const zurueck = knopf('Rückgängig', 'btn-ghost btn-sm', () => {
+          ergebnis.replaceChildren();
+          if (feld.value !== text || ziel() !== schluessel) { melde('Der Text wurde danach geändert und bleibt deshalb stehen.'); return; }
+          setze(original); melde('Ihr ursprünglicher Text ist wieder da.');
+        });
+        ergebnis.append(zurueck); zurueck.focus();
+      })
+    );
+    karte.append(neu('p', NOTIZ_KI_PRUEFEN, 'margin:0;font-size:13px;line-height:1.45;'), raster, leiste);
+    ergebnis.replaceChildren(karte);
+  }
+
+  // Patientenwechsel leert das Feld ohne input-Ereignis: ein alter Vorschlag darf dann nicht stehen bleiben.
+  const uhr = setInterval(() => {
+    if (!wurzel.isConnected) { dispose(); return; }
+    if (ziel() !== stand) { stand = ziel(); lauf++; start.disabled = false; ergebnis.replaceChildren(); melde(); }
+  }, 400);
+  let stand = ziel();
+  function dispose() { clearInterval(uhr); lauf++; wurzel.remove(); if (feld._notizKi?.dispose === dispose) feld._notizKi = null; }
+  feld._notizKi = { dispose, starte };
+}

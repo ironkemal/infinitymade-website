@@ -53,12 +53,12 @@ import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261010zd';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';
-import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227s11';
+import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261227s7';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261227s11';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261227m1';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261227s7';
 
 /**

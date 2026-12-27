@@ -18,7 +18,8 @@ export const TASK_LABELS = Object.freeze({
   'appointment-confirm-draft': 'Terminbestätigungen',
   'series-scheduler': 'Serientermine',
   'transkribieren': 'Sprachdiktat',
-  'mail-assist': 'E-Mail-Assistent'
+  'mail-assist': 'E-Mail-Assistent',
+  'notiz-korrektur': 'Behandlungsnotiz überarbeiten'
 });
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

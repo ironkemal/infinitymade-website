@@ -77,6 +77,7 @@ export function formatiereVorschauTextLesbar(text, gesamt = text) {
 }
 
 const MAIL_ASSIST_VORSPANN = 'Bearbeite die folgenden Praxis-E-Mail-Daten gemäß der Systemanweisung:';
+const NOTIZ_VORSPANN = 'Korrigiere die folgende Notiz gemäß der Systemanweisung:';
 const MAIL_ASSIST_AKTIONEN = ['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'];
 
 /**
@@ -88,10 +89,13 @@ const MAIL_ASSIST_AKTIONEN = ['schreiben', 'verbessern', 'kuerzen', 'zusammenfas
 export function leseVorschauFelder(content) {
   let roh = String(content ?? '').trim();
   if (roh.startsWith(MAIL_ASSIST_VORSPANN)) roh = roh.slice(MAIL_ASSIST_VORSPANN.length).trim();
+  else if (roh.startsWith(NOTIZ_VORSPANN)) roh = roh.slice(NOTIZ_VORSPANN.length).trim();
   /** @type {any} */
   let d;
   try { d = JSON.parse(roh); } catch { return null; }
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  // Behandlungsnotiz (notiz-korrektur): genau ein Feld
+  if (typeof d.notiz === 'string' && d.notiz && Object.keys(d).length === 1) return { aktion: 'notiz', betreff: '', text: d.notiz, anweisung: '', termine: [] };
   const { aktion, betreff = '', text = '', anweisung = '', gepruefte_freie_termine: termine = [], ...rest } = d;
   if (Object.keys(rest).length || !MAIL_ASSIST_AKTIONEN.includes(aktion)) return null;
   if ([betreff, text, anweisung].some((v) => typeof v !== 'string')) return null;
@@ -335,7 +339,7 @@ export function zeigeKiVorschauDialog(vorschau, deps = {}) {
         <div class="ki-vd-kopf">
           <div>
             <h3 id="kiVorschauTitle" class="ki-vd-titel">Text für die KI prüfen</h3>
-            <p class="ki-vd-unter">So geht Ihr Text an die KI. Eine E-Mail wird dabei nicht verschickt.</p>
+            <p class="ki-vd-unter">So geht Ihr Text an die KI. ${aktion === 'notiz' ? 'Ihre Notiz wird dabei nicht gespeichert.' : 'Eine E-Mail wird dabei nicht verschickt.'}</p>
           </div>
           <button type="button" id="kiVorschauCloseBtn" class="ki-vd-zu" data-modal="kiVorschauModal" aria-label="Vorschau abbrechen">${ICON_ZU}</button>
         </div>

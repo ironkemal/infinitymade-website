@@ -26,7 +26,8 @@ export const KI_TASKS = Object.freeze([
   'b2b-draft',
   'rezept-normalize',
   'transkribieren',
-  'mail-assist'
+  'mail-assist',
+  'notiz-korrektur'
 ]);
 
 /** @type {Set<string>} */
