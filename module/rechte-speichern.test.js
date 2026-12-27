@@ -14,7 +14,7 @@ for (const [name, fehlerIn, gesperrt] of /** @type {[string, string, boolean][]}
     let gezeigt = 0;
     const from = (/** @type {string} */ t) => { const p = /** @type {any} */ (Promise.resolve(t === fehlerIn ? { data: null, error: { message: 'x' } } : { data: [], error: null })); p.select = () => p; p.eq = () => p; return p; };
     const c = vm.createContext({ document: { getElementById: (/** @type {string} */ id) => el[id] }, supabase: { from }, currentBusiness: { id: 'b' },
-      zeigeRechteFormular: () => { gezeigt++; }, istAusfallFreigeschaltet: () => false });
+      zeigeRechteFormular: () => { gezeigt++; }, istAusfallFreigeschaltet: () => false, getSector: () => 'physiotherapy' });
     vm.runInContext(quelle, c);
     await c.renderEmpPermGrid('e', 'g');
     assert.equal(el.empPermSaveBtn.disabled, gesperrt);

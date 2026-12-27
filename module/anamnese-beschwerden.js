@@ -351,6 +351,8 @@ export async function ladeFuerTerminkarte(sb, patientId, fachbereich, { ownerId:
   if (mandant) q = q.eq('owner_id', mandant);
   const antwort = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (ergo) return ergoKarte(antwort, behandler);
+  // Logopädie kennt keine Schmerzskala, auch wenn ein alter Bogen den Wert noch trägt (S11).
+  if (fachbereich === 'logo') return antwort.data ? { ...antwort, data: { ...antwort.data, schmerz_skala: null, schmerz_art: null } } : antwort;
   if (fachbereich !== 'physio' || antwort.error) return antwort;
   const nichtLesbar = { ...antwort, data: { ...(antwort.data || {}), diagnose: null, schmerz_skala: null, schmerz_art: null, arzt_name: null,
     hauptbeschwerde: 'Beschwerden konnten nicht geladen werden.' } };

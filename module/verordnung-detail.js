@@ -75,9 +75,9 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227s7';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227s11';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227s7';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227s11';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
@@ -93,10 +93,10 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s7';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s7';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s7';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s7';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s11';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s11';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s11';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s11';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
 import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';

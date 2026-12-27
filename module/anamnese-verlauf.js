@@ -21,7 +21,7 @@
 
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { anzeigeWert, anzeigeZeilen, istSichtbar, defFuerRow, hebeAn } from './anamnese-formulare.js?v=20261225m1';
-import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261225m1';
+import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261227s11';
 
 export const NICHT_ERFASST = 'nicht erfasst';
 export const VERLAUF_MAX = 200;

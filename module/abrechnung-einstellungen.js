@@ -1,4 +1,4 @@
-import { mountItsgZertifikatAssistent } from './itsg-zertifikat-assistent.js?v=20261126f4';
+import { mountItsgZertifikatAssistent } from './itsg-zertifikat-assistent.js?v=20261227s11';
 import { ladeUndZeigeAbrechnungStand } from './abrechnung-stand.js?v=20261225nd2';
 
 /**

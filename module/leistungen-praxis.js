@@ -13,7 +13,7 @@
  * - Im Alt-Design ([data-design="alt"]) bleibt das Panel vollständig unberührt.
  */
 // @ts-ignore TS2307: tsc löst ?v=-Query nicht auf (Cache-Busting)
-import { kostentraegerTyp } from './leistungen-liste.js?v=20261225bt2';
+import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261227s11';
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {string} */ (({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -559,7 +559,7 @@ function baueSteckbriefHtml(l, { kat, teamMembers, formatEur, istInhaber }) {
   /** @type {string[]} */
   const meta = [gruppe.full];
   if (l.code) meta.push(`Kürzel ${l.code}`);
-  if (l.gkv_position_nr) meta.push(`Position ${l.gkv_position_nr}`);
+  if (l.gkv_position_nr && !istOhneKasse(typ)) meta.push(`Position ${l.gkv_position_nr}`);
 
   let tarifHtml = '';
   if (typ === 'intern') {

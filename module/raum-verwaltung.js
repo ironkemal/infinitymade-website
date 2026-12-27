@@ -87,7 +87,7 @@ export function formularHtml({ detailsVerfuegbar = true } = {}) {
       </div>
       ${detailsHtml({}, detailsVerfuegbar)}
         <button type="button" id="raumNeuBtn" class="btn-primary" style="height:36px;white-space:nowrap;">Raum anlegen</button>
-      <div class="form-hint" style="margin-top:6px;font-size:12px;color:var(--text-muted);">Mehrere Plätze zum Beispiel für Wärme oder Fango</div>
+      <div class="form-hint" style="margin-top:6px;font-size:12px;color:var(--text-muted);">${globalThis.document?.documentElement?.dataset?.fachbereich === 'logo' ? 'Mehrere Plätze zum Beispiel für eine Gruppe' : 'Mehrere Plätze zum Beispiel für Wärme oder Fango'}</div>
     </div>
   `.trim();
 }

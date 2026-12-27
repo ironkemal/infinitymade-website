@@ -95,7 +95,7 @@ import { podAbrechnetZaehler } from './podo-abrechnet-zaehler.js?v=20260920u';
 // Vorbelegung im Tagesbehandlungs-Formular. Zweite Kopie der rohen Positions-
 // Ermittlung wird NICHT geschrieben — die von `verordnung-pruefung.js`
 // wiederverwendet, dort für `heilmittelPosition` bereits export-fähig gemacht.
-import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261227s7';
+import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261227s11';
 import { tagesVorbelegungGrund, verordnetZeile } from './podo-vorbelegung-grund.js?v=20261001i';
 import { bestehenderBehandlungstag, zweiterBehandlungstagFrage, abrechenbareBehandlungstage } from './podo-behandlungstag-regel.js?v=20261003a';
 import { dokumentationsLage } from './podo-dokumentations-sperre.js?v=20261010a';
@@ -121,7 +121,7 @@ import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261225m1';
 import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261225bt4';
-import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261225m1';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261227s11';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261227s7';

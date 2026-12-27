@@ -20,11 +20,11 @@ import assert from 'node:assert/strict';
 import { NAV_REGISTRY, SECTOR_ALIASES, resolveSector } from '../nav-registry.js';
 import * as registry from '../nav-registry.js';
 
-const PROFILE = ['default', 'physiotherapy', 'podologie', 'praxis'];
+const PROFILE = ['default', 'physiotherapy', 'podologie', 'praxis', 'logopaedie'];
 
 const eintrag = (profil, id) => NAV_REGISTRY[profil].find(e => e.id === id);
 
-test('es gibt genau vier Profile', () => {
+test('es gibt genau fünf Profile', () => {
   assert.deepEqual(Object.keys(NAV_REGISTRY).sort(), [...PROFILE].sort());
 });
 
@@ -75,11 +75,10 @@ test('Team und Verfuegbarkeit bleiben unter team', () => {
   }
 });
 
-test('Logopaedie und Ergotherapie erben von physiotherapy', () => {
-  // Vier Profile decken sechs Fachbereiche ab — deshalb reichen vier.
-  assert.equal(SECTOR_ALIASES.logopaedie, 'physiotherapy');
+test('Ergotherapie erbt von physiotherapy, Logopaedie hat ein eigenes Profil', () => {
+  assert.equal(SECTOR_ALIASES.logopaedie, undefined);
   assert.equal(SECTOR_ALIASES.ergotherapie, 'physiotherapy');
-  assert.equal(resolveSector('logopaedie'), 'physiotherapy');
+  assert.equal(resolveSector('logopaedie'), 'logopaedie');
   assert.equal(resolveSector('ergotherapie'), 'physiotherapy');
   assert.equal(resolveSector('irgendwas'), 'default');
 });
@@ -148,8 +147,9 @@ test('Demo-Modus: Rollen konsistent ueber alle Sektoren und Aliase hinweg', () =
       assert.deepEqual(item.roles, ['owner', 'employee'], `${sector}: beispielmodus roles`);
     }
   }
-  // Aliases erben ebenfalls physiotherapy mit beispielmodus
-  for (const alias of ['logopaedie', 'ergotherapie']) {
+  // Der Alias erbt ebenfalls physiotherapy mit beispielmodus; Logopädie hat keine Anatomiekarten
+  assert.equal(eintrag('logopaedie', 'beispielmodus'), undefined);
+  for (const alias of ['ergotherapie']) {
     const targetSector = resolveSector(alias);
     const item = eintrag(targetSector, 'beispielmodus');
     assert.deepEqual(item.roles, ['owner', 'employee'], `${alias} -> ${targetSector}: beispielmodus roles`);

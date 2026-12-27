@@ -35,7 +35,7 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261227s7';
+} from './ueberblick-listen.js?v=20261227s11';
 import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261225s46';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
@@ -563,7 +563,7 @@ function renderDeadlines() {
   }
 
   if (state.fristenFehler) {
-    listEl.innerHTML = leerHtml('Rezept-Fristen konnten gerade nicht geladen werden.');
+    listEl.innerHTML = leerHtml('Rezept-Fristen konnten gerade nicht geladen werden.') + '<div style="text-align:center;"><button type="button" class="btn-ghost" data-ubl-neu style="min-height:44px;">Erneut versuchen</button></div>';
     if (footEl) footEl.hidden = true;
     return;
   }
@@ -1288,6 +1288,8 @@ function verdrahteEinmal() {
   panel.addEventListener('click', (ev) => {
     const target = /** @type {HTMLElement|null} */ (ev.target instanceof Element ? ev.target : null);
     if (!target) return;
+
+    if (target.closest('[data-ubl-neu]')) { if (aktiverKontext) ladeUeberblickAnsicht(aktiverKontext); return; }
 
     const segBtn = target.closest('button[data-ubl-seg]');
     if (segBtn) {

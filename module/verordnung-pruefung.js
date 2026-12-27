@@ -86,6 +86,8 @@ const PFLICHTFELDER = [
 const QUELLE_PFLICHT = 'Anlage 3 §125 SGB V, Abschnitt 3';
 const QUELLE_FRIST   = 'HeilM-RL § 15 Abs. 1 und 2';
 const QUELLE_DG_KORREKTUR = 'HeilM-RL 15.05.2025 (iK 05.08.2025), § 13 Abs. 1 Satz 3 i. V. m. Anlage 3 Zeile j; Anlage 3a § 125 Abs. 1 SGB V Physiotherapie (01.12.2024), Ziff. 4 Abs. 5, 7–8 u. Ziff. 5 lit. j';
+// Logopädie: nur der gemeinsame Teil, der Physio-Vertrag gilt dort nicht (E57.6).
+const QUELLE_DG_KORREKTUR_LOGO = 'HeilM-RL § 13 Abs. 1 Satz 3 i. V. m. Anlage 3 Zeile j';
 
 /** ISO-Datum von heute, ohne Zeitzonenrutsch. */
 function heuteIso() {
@@ -255,6 +257,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
 
   // ── 2. Diagnosegruppe bekannt / noch gültig ──────────────────────────────
   const regel = dg ? gruppen[dg] : null;
+  const dgQuelle = ['stimme', 'logo', 'logopaedie'].includes(bereich) ? QUELLE_DG_KORREKTUR_LOGO : QUELLE_DG_KORREKTUR;
   const veraltet = regelsatz?.veraltet instanceof Set ? regelsatz.veraltet : null;
   if (Object.keys(gruppen).length || veraltet?.size) {
     geprueft.push('Diagnosegruppe');
@@ -265,12 +268,12 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
           `„${eingabe}“ ist eine alte Diagnosegruppe und gilt seit 2021 nicht mehr. `
           + 'Die Krankenkasse lehnt das Rezept sonst ab. Die Praxis darf die Diagnosegruppe nicht selbst ändern — '
           + 'bitte in der Arztpraxis mit Arztunterschrift und Datum ändern lassen oder ein neues Rezept anfordern.',
-          'diagnosegruppe', QUELLE_DG_KORREKTUR);
+          'diagnosegruppe', dgQuelle);
       } else {
         melde(SCHWERE.blocker, 'DG_UNBEKANNT',
           `„${eingabe}“ passt nicht zu ${profil?.label || bereich}. `
           + 'Bitte die Diagnosegruppe auf dem Rezept prüfen — steht sie dort falsch, muss die Arztpraxis sie mit Arztunterschrift und Datum ändern.',
-          'diagnosegruppe', profil?.quelle || QUELLE_DG_KORREKTUR);
+          'diagnosegruppe', profil?.quelle || dgQuelle);
       }
     }
   }

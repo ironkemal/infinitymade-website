@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#F4F6F9" />
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <link rel="stylesheet" href="design/oeffentlich.css?v=20261126p6" />
-  <link rel="stylesheet" href="booking-request.css?v=20261211gr1" />
+  <link rel="stylesheet" href="booking-request.css?v=20261227s11" />
 </head>
 <body class="br-page">
 
@@ -389,7 +389,7 @@
               <div class="br-field" style="position:relative;">
                 <label for="gkvDiagnosegruppe">Diagnosegruppe <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
                 <input type="text" id="gkvDiagnosegruppe" placeholder="z.B. WS2" autocomplete="off" />
-                <span class="br-field-hint">Steht auf dem Rezept, meist als Kürzel wie WS2 oder EX3.</span>
+                <span class="br-field-hint" id="gkvDiagnosegruppeHinweis">Steht auf dem Rezept, meist als Kürzel wie WS2 oder EX3.</span>
               </div>
             </div>
             <div class="br-form-row">
@@ -594,6 +594,7 @@
                 </div>
               </div>
               <span class="br-field-hint">Freiwillig · PDF, JPG, PNG oder WebP (max. 5 MB) — hilft der Praxis bei der Terminvorbereitung.</span>
+              <span class="br-field-hint br-field-hint--warnung">Bitte keine Zugangscodes oder QR-Codes elektronischer Verordnungen hochladen.</span>
               <span class="br-field-error" id="brDokError"></span>
             </div>
             <div class="br-field">
@@ -717,13 +718,13 @@
 
 </div><!-- /#app -->
 
-<script type="module" src="booking-request.js?v=20261225bt2"></script>
+<script type="module" src="booking-request.js?v=20261227s11"></script>
 <script type="module">
   import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
   import { attachDiagnoseSearch, searchHeilmittel, heilmittelOptionsHtml } from './katalog-suche.js?v=20261226s3';
   import { ladeOwnerId } from './module/public-owner.js?v=20261102w7';
-  import { anliegenFuerBereich } from './module/anfrage-anliegen.js?v=20261225bt2';
-  import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
+  import { anliegenFuerBereich } from './module/anfrage-anliegen.js?v=20261227s11';
+  import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261227s11';
   // Ein gemeinsamer Client mit booking-request.js (sonst „Multiple GoTrueClient instances").
   const _sb = await getPublicClient();
   // Top-Level-await in supabase-config.js: DOMContentLoaded kann schon vorbei sein.

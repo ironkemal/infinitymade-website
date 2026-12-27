@@ -1,6 +1,6 @@
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
-import { NAV_REGISTRY } from './nav-registry.js?v=20261201nav2';
+import { NAV_REGISTRY } from './nav-registry.js?v=20261227s11';
 
 // Isolated storage key — admin session lives ONLY on admin.infinitymade.de,
 // never shared with tenant app. Must match admin-login.js.
@@ -285,7 +285,8 @@ window.updateFbNote = async function(id, notes) {
 // Kaynaklar: nav-registry.js (kodda ne VAR) + module_visibility (toggle'lar)
 // (visibility_reports-Lesen entfernt 01.10.2026 — Tabelle wird gedroppt, Status-Spalten entfallen.)
 const VIS_SECTORS = [
-  { id: 'physiotherapy', label: 'Physiotherapie (inkl. Logo/Ergo)' },
+  { id: 'physiotherapy', label: 'Physiotherapie (inkl. Ergo)' },
+  { id: 'logopaedie',    label: 'Logopädie' },
   { id: 'podologie',     label: 'Podologie' },
   { id: 'praxis',        label: 'Praxis' },
   { id: 'default',       label: 'Standard' },

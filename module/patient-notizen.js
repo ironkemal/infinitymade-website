@@ -5,13 +5,14 @@
  * @property {() => string | null | undefined} getOwnerId
  * @property {(msg: string, typ?: string) => void} showToast
  * @property {() => void} [onSaved]
+ * @property {() => string} [getSector]
  */
 
 /**
  * Patient-bound loading and mutations: stale responses never become editable.
  * @param {NotizenControllerOptionen} param0
  */
-export function erstelleNotizenController({ document, supabase, getOwnerId, showToast, onSaved = () => {} }) {
+export function erstelleNotizenController({ document, supabase, getOwnerId, showToast, onSaved = () => {}, getSector = () => '' }) {
   /** @param {string} id */
   const el = id => /** @type {any} */ (document.getElementById(id));
   let generation = 0;
@@ -68,6 +69,8 @@ export function erstelleNotizenController({ document, supabase, getOwnerId, show
     }
   }
   async function save(summaryOnly = false) {
+    // § 630f BGB: In der Logopädie gehört Neues in die Zeitleiste „Dokumentation“, nie in den Sammeltext (S11).
+    if (getSector() === 'logopaedie') { showToast('Bitte in der Patientenakte unter „Dokumentation“ eintragen.', 'error'); return false; }
     if (!ready() || !loaded) { showToast('Bitte Patient auswählen und Notizen vollständig laden.', 'error'); return false; }
     const { leadId, ownerId } = loaded, token = generation;
     const notes = el('notesTherapist').value.trim();

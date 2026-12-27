@@ -45,6 +45,7 @@ import {
   istPodologiePositionZulaessigFuerVerordnung,
 } from '../codes/podologie_positions.js';
 import { renderBegleitzettelBundle } from '../pdf/begleitzettel.template.js';
+import { praxisZusatzFuer } from '../../lib/vorlagen-logo.js';
 import { ladeAnnahmestelle, annahmestelleFehlt, ladePapierannahmestelle } from '../kostentraeger/annahmestelle.js';
 import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
@@ -3874,7 +3875,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
         patient: patientData,
         verordnung: verordnungData,
         logoUrl,
-        praxisZusatz: cj.praxis_zusatz || null,
+        praxisZusatz: praxisZusatzFuer(cj.praxis_zusatz, tenantSector),
         stempelHinweis: cj.stempel_hinweis || null,
         // Der Ausdruck ist kein Original-Vordruck Muster 13. Ohne diesen
         // Hinweis entsteht der Eindruck, das Blatt sei abrechnungsfähig.

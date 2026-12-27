@@ -9,6 +9,7 @@
 
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
+import { logoContent } from './vorlagen-logo.js?v=20261227s11';
 
 /** @typedef {{ id: string, name: string, vorlage_type: string, is_default: boolean, content_json?: any }} Vorlage */
 
@@ -38,7 +39,7 @@ export function satzVon(v, namen) {
  * Seite öffnen bzw. nach einer Änderung auffrischen; die Auswahl bleibt.
  * @param {{ supabase: any, ownerId: string, typen: string[], namen: Record<string, string>, ergaenze: (typen: string[]) => Promise<unknown>,
  *   dokumentHtml: (v: Vorlage) => string, neu: () => void, bearbeite: (id: string) => void, ansicht: (id: string, liste: Vorlage[]) => void,
- *   loesche: (id: string) => void, showToast: (t: string, art?: string) => void }} c
+ *   loesche: (id: string) => void, showToast: (t: string, art?: string) => void, sektor?: string }} c
  */
 export async function oeffneVorlagen(c) {
   ctx = c;
@@ -51,7 +52,7 @@ export async function oeffneVorlagen(c) {
   if (fehlend.length && meiner === lauf) { await c.ergaenze(fehlend); ({ data, error } = await lade()); }
   if (meiner !== lauf) return;
   if (error) { vorlagen = []; el('vorlagenPanelGrid').innerHTML = fehlerHtml('Die Vorlagen konnten nicht geladen werden. Bitte Verbindung prüfen.'); el('vorlagenDetail').innerHTML = ''; return; }
-  vorlagen = sortiere(data || [], c.typen);
+  vorlagen = sortiere(data || [], c.typen).map((v) => ({ ...v, content_json: logoContent(v.vorlage_type, v.content_json, c.sektor) }));
   if (!vorlagen.some((v) => v.id === gewaehlt)) { gewaehlt = vorlagen[0]?.id || ''; zeigePerson(el('vorlagenGeteilt'), false); }
   el('vorlagenPanelGrid').innerHTML = vorlagen.map((v) => eintragHtml({ id: v.id, name: v.name, unten: satzVon(v, c.namen), aktiv: v.id === gewaehlt })).join('')
     || '<p class="ga-leer">Noch keine Vorlagen.</p>';

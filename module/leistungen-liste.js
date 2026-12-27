@@ -42,6 +42,9 @@ export const TYP_GRUPPEN = [
   { typ: 'intern', label: 'Intern', hinweis: 'Blocker und Zuschläge — erscheinen nicht in der Patientenauswahl' },
 ];
 
+/** Privat und Selbstzahler zeigen keine Kassenbegriffe, auch nicht die Positionsnummer (S11). @param {string} art */
+export const istOhneKasse = (art) => art === 'privat' || art === 'selbstzahler';
+
 /**
  * Welcher Kostenträgertyp gilt für diese Leistung?
  *

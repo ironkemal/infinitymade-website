@@ -102,9 +102,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
  * freigeschaltet meldet (ein bereits vergebenes Recht bleibt zum Entziehen sichtbar).
  * @param {Record<string, boolean>} [overrideMap]
  * @param {Record<string, boolean>} [groupAccess]
- * @param {{ ausfallFrei?: boolean }} [o]
+ * @param {{ ausfallFrei?: boolean, sektor?: string }} [o]
  */
-export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}, { ausfallFrei = false } = {}) {
+export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}, { ausfallFrei = false, sektor = '' } = {}) {
+  // Logopädie hat weder Fußbefund noch Anatomiekarten. Was nicht gezeichnet ist, speichert berechneScopeOverrides nicht.
+  const nichtHier = sektor === 'logopaedie' ? ['fussbefund', 'anatomiekarten'] : [];
   /** @param {Recht} m */
   const zeile = (m) => {
     const standard = gruppenStandard(m, groupAccess);
@@ -117,7 +119,7 @@ export function renderRbacModulZeilen(overrideMap = {}, groupAccess = {}, { ausf
     </label>`;
   };
   const gruppen = RECHTE_GRUPPEN.map((g) => {
-    const zeilen = g.rechte.filter((m) => m.id !== 'ausfall_melden' || ausfallFrei || overrideMap[m.id] === true);
+    const zeilen = g.rechte.filter((m) => !nichtHier.includes(m.id) && (m.id !== 'ausfall_melden' || ausfallFrei || overrideMap[m.id] === true));
     return `<fieldset class="perm-gruppe"><legend>${esc(g.titel)}</legend>${zeilen.map(zeile).join('')}</fieldset>`;
   }).join('');
   return `<div class="perm-werkzeuge">
@@ -149,7 +151,7 @@ const verdrahtet = new WeakSet();
  * @param {HTMLElement} grid
  * @param {Record<string, boolean>} overrideMap
  * @param {Record<string, boolean>} groupAccess
- * @param {{ ausfallFrei?: boolean }} [o]
+ * @param {{ ausfallFrei?: boolean, sektor?: string }} [o]
  */
 export function zeigeRechteFormular(grid, overrideMap, groupAccess, o = {}) {
   grid.innerHTML = renderRbacModulZeilen(overrideMap, groupAccess, o);

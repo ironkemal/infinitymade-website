@@ -83,6 +83,14 @@ const REGELN = [
   { r: /hausbesuch/, kurz: 'Die Behandlung findet bei Ihnen zu Hause oder in Ihrer Einrichtung statt.', details: ['Ob ein Hausbesuch möglich ist, klärt die Praxis mit Ihnen. Bei einer Behandlung über die Krankenkasse muss der Hausbesuch auf der Verordnung stehen.'], such: 'zuhause heim pflegeheim' },
 ];
 
+/** Logopädie: Die Texte und Gruppen unten sind Physio und Podologie. Nur die fachneutralen gelten, erfunden wird nichts. */
+const NEUTRAL = /erstberatung|hausbesuch|zuschlag/;
+let logopaedie = false;
+/** Fachbereich der Praxis (Anfrageseite und Leistungsformular). @param {string | null | undefined} bereich */
+export function setzeLeistungsFachbereich(bereich) {
+  logopaedie = /^logo|^stimme/i.test(String(bereich || ''));
+}
+
 /**
  * Wie `normalisiere` aus textbausteine.js (Umlaute/ß ausgeschrieben, ohne Akzente),
  * zusätzlich Leerraum zusammengefasst.
@@ -117,7 +125,7 @@ export function leistungInfo(leistung) {
   }
   const name = normalisiere(leistung?.name);
   if (!name) return null;
-  const regel = REGELN.find((x) => x.r.test(name));
+  const regel = REGELN.find((x) => x.r.test(name) && (!logopaedie || NEUTRAL.test(x.r.source)));
   if (!regel || !regel.kurz) return null;
   return { kurz: regel.kurz, details: regel.details ?? [], hinweis: ALLGEMEIN_HINWEIS, such: regel.such ?? '' };
 }
@@ -165,6 +173,7 @@ const WEITERE = 'Weitere Leistungen';
  * @param {{ name?: string|null }} leistung
  */
 export function leistungGruppe(leistung) {
+  if (logopaedie) return WEITERE;
   const n = normalisiere(leistung?.name);
   // Massage zuerst prüfen, sonst landet „Fußreflexzonenmassage“ bei der Fußbehandlung.
   const massage = GRUPPEN.find((g) => g.titel === 'Massage und Lymphdrainage');

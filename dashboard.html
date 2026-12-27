@@ -672,7 +672,7 @@
                   </optgroup>
                 </select>
                 </div>
-                <div class="ga-feld" id="srvPhysioFields" hidden><span class="ga-feld-titel">Dauern und Privatpreise (GKV-Preise kommen aus dem Bundestarif)</span>
+                <div class="ga-feld" id="srvPhysioFields" hidden><span class="ga-feld-titel" id="srvPhysioTitel">Dauern und Privatpreise (GKV-Preise kommen aus dem Bundestarif)</span>
                   <div class="srv-duration-grid" id="srvPhysioCards"></div>
                 </div>
                 <div class="ga-feld" id="srvStandardColorRow"><span class="ga-feld-titel">Farbe im Kalender</span>
@@ -2796,7 +2796,7 @@
 <div class="settings-section" id="settingsQuellenSection">
                 <div class="settings-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> Datenquellen</div>
                 <div class="settings-section-body">
-                  <p style="font-size:12px;color:var(--text-muted);margin:0;line-height:1.6;">
+                  <p id="settingsQuellenText" style="font-size:12px;color:var(--text-muted);margin:0;line-height:1.6;">
                     Diese Software enthält Referenzdaten aus amtlichen und vertraglichen Quellen:
                     ICD-10-GM (Bundesinstitut für Arzneimittel und Medizinprodukte, BfArM) ·
                     Kostenträgerdatei (GKV-Spitzenverband) · Vergütungssätze Physiotherapie
@@ -5839,7 +5839,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261227s7"></script>
+  <script type="module" src="dashboard.js?v=20261227s11"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

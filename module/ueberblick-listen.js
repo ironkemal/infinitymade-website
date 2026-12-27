@@ -899,6 +899,20 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       };
     }
 
+    // Logopädie: schon ab 3 offenen Einheiten an die Folgeverordnung erinnern, bei angekreuztem Bericht auch an diesen
+    // (Praxisannahme, S11). Steht schon ein anderer Hinweis da, wird sie angehängt statt verschluckt.
+    const logoFolge = rx.therapie_bereich === 'stimme' && sollEinheiten >= 2 && offeneEinheiten !== null && offeneEinheiten <= 3;
+    const bericht = rx.bericht_angefordert && rx.bericht_status !== 'erledigt' ? ', Therapiebericht ist angekreuzt' : '';
+    if (logoFolge && treffer) treffer.hinweis += `. Folgeverordnung anfordern${bericht}`;
+    else if (logoFolge) {
+      treffer = {
+        art: 'folgeverordnung',
+        schwere: 'neutral',
+        etikett: offeneEinheiten === 0 ? 'Verordnung voll' : 'Folgeverordnung',
+        hinweis: `${absolviert}/${sollEinheiten} erledigt: Folgeverordnung anfordern${bericht}`,
+      };
+    }
+
     // 3) Vorletzte / letzte Sitzung erreicht → rechtzeitig Folgeverordnung anfordern
     if (!treffer && sollEinheiten >= 2 && offeneEinheiten !== null && offeneEinheiten <= 1) {
       treffer = {

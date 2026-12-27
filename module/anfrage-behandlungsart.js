@@ -115,7 +115,8 @@ export function behandlungsartOptionsHtml(bereich, ausgewaehlt = '', platzhalter
   let html = `<option value="">${esc(platzhalter)}</option>`;
   if (key) {
     html += BEHANDLUNGSARTEN[key].optionen.map(opt).join('');
-    html += opt(UNSICHER_OPTION);
+    // Logopädie sagt „Verordnung“; der gesendete Wert bleibt derselbe (S11).
+    html += key === 'logo' ? opt(UNSICHER_OPTION).replace('dem Rezept</option>', 'der Verordnung</option>') : opt(UNSICHER_OPTION);
     return html;
   }
   html += opt(ERSTGESPRAECH_OPTION);

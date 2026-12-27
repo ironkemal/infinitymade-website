@@ -43,10 +43,10 @@ const ALLE_REITER = ['verlauf', 'notes', 'anamnese', 'einwilligung', 'ueberweisu
  * Welche Reiter sind sichtbar, wie heisst „rezepte"?
  * Rein, ohne DOM — die Tabelle, die der Test festnagelt.
  *
- * @param {{isPhysio:boolean, isPodo:boolean}} f  Fachbereich (`isPhysio` = Praxis-Sektor wie bisher)
+ * @param {{isPhysio:boolean, isPodo:boolean, isLogo?:boolean}} f  Fachbereich (`isPhysio` = Praxis-Sektor wie bisher)
  * @returns {{sichtbar: Record<string,boolean>, rezepteText: string}}
  */
-export function akteReiterPlan({ isPhysio, isPodo }) {
+export function akteReiterPlan({ isPhysio, isPodo, isLogo }) {
   const sichtbar = /** @type {Record<string, boolean>} */ ({});
   for (const t of ALLE_REITER) sichtbar[t] = true;
   if (isPodo) {
@@ -56,12 +56,33 @@ export function akteReiterPlan({ isPhysio, isPodo }) {
     // Bisheriges Verhalten (dashboard.js vor S4 P3): Rezepte/Messreihen nur Physio, Fußbefund nur Podo.
     // Dokumente-Reiter auch für Physio/Ergo/Logo sichtbar (K7 Uploads).
     sichtbar.rezepte = !!isPhysio;
-    sichtbar.befund = !!isPhysio;
-    sichtbar.messreihen = !!isPhysio;
+    // Logopädie: Körperbefund und Messreihen sind Physio-Werkzeuge; Alteinträge holt zeigeLogoAltReiter zurück.
+    sichtbar.befund = !!isPhysio && !isLogo;
+    sichtbar.messreihen = !!isPhysio && !isLogo;
     sichtbar.fussbefund = false;
     sichtbar.dokumente = true;
   }
   return { sichtbar, rezepteText: 'Verordnungen' };
+}
+
+/**
+ * Logopädie: Befund und Messreihen nur zeigen, wenn zu diesem Patienten schon etwas erfasst ist. Lässt sich das
+ * nicht laden, bleibt der Reiter sichtbar (lieber ein leerer Reiter als verschwundene Einträge).
+ * Erste Verwendung: Patientenakte (dashboard.js openPatientDetailModal).
+ *
+ * @param {{supabase:any, ownerId:string, leadId:string, nochOffen:() => boolean}} d
+ * @param {Document} [doc]
+ */
+export async function zeigeLogoAltReiter({ supabase, ownerId, leadId, nochOffen }, doc = document) {
+  await Promise.all([['befund', 'physio_befunde'], ['messreihen', 'messreihen']].map(async ([tab, tabelle]) => {
+    let da = true;
+    try {
+      const { data, error } = await supabase.from(tabelle).select('id').eq('owner_id', ownerId).eq('patient_id', leadId).limit(1);
+      da = !!error || !!data?.length;
+    } catch { /* bleibt sichtbar */ }
+    const knopf = /** @type {HTMLElement|null} */ (doc.querySelector(`.pd-tab[data-tab="${tab}"]`));
+    if (da && knopf && nochOffen()) knopf.style.display = '';
+  }));
 }
 
 /**
@@ -82,7 +103,7 @@ const PODO_ABSCHNITTE = ['pdVerlaufNotizenBox', 'pdVerlaufTermineBox', 'pdDokEin
  * Reiter, Beschriftung und Panel-Standorte für den Fachbereich setzen.
  * Idempotent — wird bei jedem Öffnen der Akte gerufen.
  *
- * @param {{isPhysio:boolean, isPodo:boolean, gesperrt?:string[]}} f  gesperrt: Reiter ohne Recht (mitarbeiter-rechte.js)
+ * @param {{isPhysio:boolean, isPodo:boolean, isLogo?:boolean, gesperrt?:string[]}} f  gesperrt: Reiter ohne Recht (mitarbeiter-rechte.js)
  * @param {Document} [doc]
  */
 export function setzeAkteReiter(f, doc = document) {

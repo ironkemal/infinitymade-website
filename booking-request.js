@@ -16,9 +16,10 @@ import { ladeKennung } from './module/public-owner.js?v=20261102w7';
 import { apiFehlertext, fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
 import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261210b04';
-import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261225bt2';
-import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261130an1';
-import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261211gr1';
+import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261227s11';
+import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261227s11';
+import { passeAnfrageTexteAn } from './module/anfrage-logo-texte.js?v=20261227s11';
+import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB, setzeLeistungsFachbereich } from './module/leistung-info.js?v=20261227s11';
 import { macheDreiteilig, datumHinweis } from './module/datum-dreiteilig.js?v=20261210pd2';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -1943,6 +1944,8 @@ async function init() {
     if (ownerId) {
       const { data: bereich } = await sb.rpc('public_praxis_sector', { p_owner_id: ownerId });
       state.bereich = bereich || null;
+      setzeLeistungsFachbereich(state.bereich);
+      passeAnfrageTexteAn(document, state.bereich);
       // K2b.15: Impressum/Datenschutz der Praxis (legal-de 09.10.2026).
       recht = await praxisRechtstexteAnbringen({ sb, ownerId, businessId: kn.businessId, employeeId: kn.employeeId || null, istKutu: IST_KUTU });
     }

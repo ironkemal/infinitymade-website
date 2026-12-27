@@ -10,7 +10,7 @@
 
 'use strict';
 
-import { kostentraegerTyp } from './leistungen-liste.js?v=20261225bt2';
+import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261227s11';
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const ART = /** @type {Record<string, string>} */ ({ gkv: 'GKV', privat: 'Privat', selbstzahler: 'Selbstzahler', bg: 'BG', intern: 'Intern' });
@@ -103,7 +103,7 @@ function zeichneAngaben() {
   const zeit = k ? (k.duration == null ? null : `${k.duration_label || k.duration} Min${k.therapiezeit ? `, davon ${k.therapiezeit} Min am Patienten` : ''}`) : null;
   const preis = k && z.art === 'gkv' ? `${ctx.formatEur(l ? parseFloat(l.price || k.price) : k.price)}${k.price_min === k.price_max ? ', bundesweit gleich' : ''}` : null;
   const eigen = z.art === 'gkv' && k ? null : z.dauern.map((d) => `${d.min || '–'} Min${d.preis != null && d.preis !== '' ? `, ${ctx.formatEur(d.preis)}` : ''}`).join('\n') || 'Keine Dauer aktiv';
-  ziel.innerHTML = `${zurueckHtml('Leistungen')}<h2>${esc(z.name)}</h2><p class="ga-unter">${esc([ART[z.art], code && `Position ${code}`, l?.code || k?.kuerzel].filter(Boolean).join(', '))}</p>`
+  ziel.innerHTML = `${zurueckHtml('Leistungen')}<h2>${esc(z.name)}</h2><p class="ga-unter">${esc([ART[z.art], code && !istOhneKasse(z.art) && `Position ${code}`, l?.code || k?.kuerzel].filter(Boolean).join(', '))}</p>`
     + paareHtml([
       ['Dauer', zeit], ['Vergütung', preis], ['Dauer und Preis', eigen, eigen === 'Keine Dauer aktiv'],
       ['Mitarbeiter', l ? namen.join(', ') || 'Alle' : null],

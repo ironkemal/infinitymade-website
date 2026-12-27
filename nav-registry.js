@@ -18,7 +18,7 @@
 // jeder Aenderung brav hochgezaehlt — und von niemandem gelesen. Sie KONNTE
 // auch nichts bewirken: der Cache-Buster steht im Import-Pfad
 //
-//     import { NAV_REGISTRY } from './nav-registry.js?v=20260903';
+//     import { NAV_REGISTRY } from './nav-registry.js?v=20261227s11';
 //
 // und ein Import-Pfad ist ein statischer String. Er kann unmoeglich eine
 // Konstante aus genau der Datei benutzen, die er erst laedt.
@@ -143,8 +143,12 @@ export const NAV_REGISTRY = {
   ]
 };
 
-// Logopädie/Ergotherapie physiotherapy setini kullanır (dashboard.js getSidebarItems ile aynı mantık)
-export const SECTOR_ALIASES = { logopaedie: 'physiotherapy', ergotherapie: 'physiotherapy' };
+// Logopädie: Menü wie Physio, aber ohne Anatomiekarten (S11). Eigenes Profil, damit die Sichtbarkeits-Schalter
+// im Admin es getrennt führen.
+;/** @type {Record<string, any[]>} */ (NAV_REGISTRY).logopaedie = NAV_REGISTRY.physiotherapy.filter((e) => e.id !== 'beispielmodus').map((e) => ({ ...e }));
+
+// Ergotherapie kullanır physiotherapy setini (dashboard.js getSidebarItems ile aynı mantık)
+export const SECTOR_ALIASES = { ergotherapie: 'physiotherapy' };
 
 /**
  * @param {string | null | undefined} sector

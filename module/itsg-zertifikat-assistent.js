@@ -451,7 +451,7 @@ export function mountItsgZertifikatAssistent(container, {
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle, #e2e8f0);">
         <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Schritt 1: Zertifikatsantrag (.p10) &amp; privaten Schlüssel erzeugen</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
-          <label style="font-size:12px;">Praxisname (OU)<input id="itsgPraxisName" class="form-input" value="${esc(defaultPraxisName)}" placeholder="z. B. Podologie Muster" style="margin-top:4px;width:100%;"></label>
+          <label style="font-size:12px;">Praxisname (OU)<input id="itsgPraxisName" class="form-input" value="${esc(defaultPraxisName)}" placeholder="${globalThis.document?.documentElement?.dataset?.fachbereich === 'logo' ? 'z. B. Praxis Muster' : 'z. B. Podologie Muster'}" style="margin-top:4px;width:100%;"></label>
           <label style="font-size:12px;">IK-Nummer (9-stellig)<input id="itsgIk" class="form-input" value="${esc(defaultIk)}" maxlength="9" placeholder="z. B. 590537440" style="margin-top:4px;width:100%;"></label>
           <label style="font-size:12px;">Ansprechpartner / Inhaber (CN)<input id="itsgCn" class="form-input" value="${esc(defaultAnsprechpartner)}" placeholder="Vorname Nachname" style="margin-top:4px;width:100%;"></label>
           <label style="font-size:12px;">Passwort für Schlüsseldatei (min. 8 Zeichen)<input id="itsgKeyPw" type="password" class="form-input" placeholder="Sicheres Passwort" style="margin-top:4px;width:100%;"></label>

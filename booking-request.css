@@ -334,6 +334,11 @@ html, body {
   line-height: 1.4;
 }
 
+.br-field-hint--warnung {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
 .br-label-row {
   position: relative;
   display: flex;

@@ -41,7 +41,7 @@ export function satzVon(id, wann) {
 /**
  * Seite öffnen: Liste laden, ggf. die übergebene Person zeigen.
  * @param {{ supabase: any, ownerId: string, bereich: (q: any) => any, name: (l: any) => string, geburtsdatum: (l: any) => string,
- *   passt: (l: any, q: string) => boolean, notizen: any, frage: (o: any) => Promise<boolean>, vorwahl?: string | null }} c
+ *   passt: (l: any, q: string) => boolean, notizen: any, frage: (o: any) => Promise<boolean>, vorwahl?: string | null, zurDoku?: ((id: string) => unknown) | null }} c
  */
 export async function oeffneNotizen(c) {
   ctx = c;
@@ -62,7 +62,8 @@ export async function oeffneNotizen(c) {
   personen = data || [];
   zeichneListe();
   const vor = c.vorwahl && personen.find((l) => l.id === c.vorwahl);
-  if (vor) {
+  if (vor && ctx.zurDoku) waehle(vor.id);
+  else if (vor) {
     waehle(vor.id);
     zeigePerson(el('notesPatientWrap'), true);
     el('notesPatientList').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -115,6 +116,8 @@ function zeigeDokumentation(auf) {
 function waehle(id) {
   const l = personen.find((p) => p.id === id);
   if (!l) return;
+  // Logopädie: keine Sammelnotiz mehr, die Auswahl führt in die Zeitleiste „Dokumentation“ der Akte (S11).
+  if (ctx.zurDoku) { ctx.zurDoku(id); return false; }
   zeigeDokumentation(false);
   el('notesPatient').value = id;
   markiere(el('notesPatientList'), id);
@@ -139,8 +142,7 @@ function verdrahten() {
       if (tastatur) return false;
       if (id === gewaehlt() && ctx.notizen.ready(id)) { zeigeDokumentation(false); return true; }
       if (ctx.notizen.geaendert() && !await ctx.frage({ title: 'Notiz nicht gespeichert', message: 'Der geänderte Text geht verloren, wenn Sie die Person wechseln.', confirmText: 'Verwerfen', cancelText: 'Zurück zur Notiz', variant: 'danger' })) return false;
-      waehle(id);
-      return true;
+      return waehle(id) !== false;
     },
   });
   mehr = mehrMenue('notizenMehr', () => (el('notizenDokumentation').hidden ? [] : [{ text: 'Formulare und Legende', tun: () => zeigeDokumentation(true) }]));
