@@ -203,8 +203,15 @@ test('Fall 18: dashboard.js setzt die Position nur noch über den Baustein', () 
 test('Fall 30/32: Nur-Lesen wird benannt, Vorlagen speichern nur einmal', () => {
   const d = lies('dashboard.js');
   assert.match(d, /update error:', error\); showToast\(nurLesenMeldung\(error\) \|\| t\('err_generic'\), 'error'\)/);
+  assert.match(d, /\[srvSave\] insert error:', error\); showToast\(nurLesenMeldung\(error\) \|\| t\('err_generic'\), 'error'\)/);
   assert.match(d, /vorlagenSaveBtn'\)\?\.addEventListener\('click', einKlick\(saveVorlage\)\)/);
   assert.match(d, /vorlagenAnsichtSaveBtn'\)\.onclick = einKlick\(async/);
+});
+
+test('Fall 29: ohne Recht „notes“ werden alte Sammelnotizen gar nicht erst geladen', () => {
+  const d = lies('dashboard.js');
+  assert.match(d, /if \(hasModuleAccess\('notes'\)\) loadPatientDetailNotes\(leadId\); else \{/);
+  assert.equal(d.match(/loadPatientDetailNotes\(/g)?.length, 3, 'Aufruf, Funktion, Wiederholen — kein weiterer Weg an der Prüfung vorbei');
 });
 
 // ── Vorlagen ─────────────────────────────────────────────────────────────────

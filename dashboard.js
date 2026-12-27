@@ -6416,7 +6416,7 @@ async function openPatientDetailModal(lead) {
     document.getElementById('messLoading').hidden = true;
   }
 
-  loadPatientDetailNotes(leadId);
+  if (hasModuleAccess('notes')) loadPatientDetailNotes(leadId); else { document.getElementById('pdNotesLoading').hidden = true; document.getElementById('pdNotesContent').innerHTML = '<div class="pd-empty">Für Notizen fehlt Ihnen die Berechtigung.</div>'; } // Altnotizen nie ohne Recht laden
   ladePatientenAnamnese(leadId);
   loadPatientDetailUeberweisung(leadId);
   if (isPhysio) {
@@ -7959,7 +7959,7 @@ document.getElementById('srvSaveBtn').addEventListener('click', () => srvSaveGua
     const insertPayload = { owner_id: ownerId, user_id: userId, ...payload };
     if (currentBusiness?.id) insertPayload.business_id = currentBusiness.id;
     const { data: srv, error } = await supabase.from('services').insert(insertPayload).select().single();
-    if (error) { console.error('[srvSave] insert error:', error); showToast(t('err_generic'), 'error'); return; }
+    if (error) { console.error('[srvSave] insert error:', error); showToast(nurLesenMeldung(error) || t('err_generic'), 'error'); return; }
     if (!(await zuordnungSpeichern(supabase, { serviceId: srv.id, empIds, istInhaber: currentProfile.role === 'owner', neu: true })).ok) { showToast(ZUORDNUNG_FEHLER, 'error'); return; }
     showToast(t('saved'));
   }
