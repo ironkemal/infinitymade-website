@@ -13,7 +13,7 @@
 import { lookupLhbBvb, getDiagnosegruppe, icdFuerListe, istPhysioOderErgo, sektorDerGruppe } from './catalog.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
-import { bereichsRegeln, lhbAnspruch, lhbGrenze, lhbIcd, ueberHoechstmengeText, LHB_ICD_FEHLT, LHB_NICHT_AUF_LISTE } from './katalogRules.js';
+import { bereichsRegeln, lhbAnspruch, lhbGrenze, lhbIcd, mengeFuerHoechstmenge, ueberHoechstmengeText, LHB_ICD_FEHLT, LHB_NICHT_AUF_LISTE } from './katalogRules.js';
 
 const MAX_WEEKS_PER_VERORDNUNG = 12;
 
@@ -50,7 +50,7 @@ export function validateLhbBvb(rezept) {
   }
 
   const dgMeta = getDiagnosegruppe(rezept.diagnosegruppe || entry.diagnosegruppen[0]);
-  const anzahl = Number(rezept.anzahl_einheiten) || 0;
+  const anzahl = mengeFuerHoechstmenge(rezept.anzahl_einheiten, rezept.heilmittel_items);
   const { dgPasst, alterErfuellt, zweitFehlt, ueberRegelmenge, besteht } = lhbAnspruch(entry, rezept, dgMeta?.hoechstmenge, anzahl);
   const hasDgMismatch = !dgPasst;
   const ohneAnspruch = !besteht;

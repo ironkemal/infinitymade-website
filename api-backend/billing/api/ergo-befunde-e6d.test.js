@@ -172,13 +172,13 @@ test('Geldfall b) Doppelbehandlung laut Verordnung: zwei Einheiten am selben Tag
   centgleich(await dreiWege(verordnung('X4102', MFB, { doppelbehandlung: true, anzahl_einheiten: 9, prescription_sessions: sitzungen(5) })), 53343, 6837, 'ungerade Menge');
 });
 
-test('Geldfall c) mehr verordnet als Höchstmenge: bleibt Entwurf, nach der Korrektur zählt nur die erlaubte Menge', async () => {
-  // SB1: höchstens 10 Einheiten. Die Sperre sitzt im Speichern: Die Verordnung bleibt Entwurf, und Entwürfe nimmt keine
-  // Abrechnung an (409 VERORDNUNG_ENTWURF, verordnung-entwurf-routes.test.js). Gekürzt wird in der Abrechnung nichts.
+test('Geldfall c) mehr verordnet als Höchstmenge: ohne Bestätigung Entwurf, gerechnet wird nur die zulässige Menge', async () => {
+  // SB1: höchstens 10 Einheiten. Bis zur Bestätigung „Höchstens 10 abrechnen“ bleibt die Verordnung Entwurf, und Entwürfe nimmt keine
+  // Abrechnung an (409 VERORDNUNG_ENTWURF, verordnung-entwurf-routes.test.js). Mehr Erbrachtes hält die Kassendatei an (E6e, lib/ergo-mengendeckel.test.js).
   const stand = (/** @type {number} */ anzahl) => entwurfStand({ validation: validateRezept({ icd10: 'M54.5', diagnosegruppe: 'SB1', therapie_bereich: 'ergo',
     heilmittel_position: '54102', heilmittel: MFB, anzahl_einheiten: anzahl, frequenz: '1x wöchentlich', ausstellungsdatum: '2027-01-04', leitsymptomatik: '1000' }) });
   assert.equal(stand(12).entwurf, true);
-  assert.match(stand(12).gruende.join(' '), /Regelhöchstmenge bei 10 Behandlungseinheiten/);
+  assert.match(stand(12).gruende.join(' '), /Von 12 verordneten Einheiten sind höchstens 10 abrechenbar/);
   assert.deepEqual(stand(10), { entwurf: false, gruende: [] });
   // Auf 10 korrigiert und bestätigt: 592,70 / 74,30 / 518,40. Eine elfte Behandlung nimmt weder Vorschau noch Kassendatei an.
   centgleich(await dreiWege(verordnung('X4102', MFB)), 59270, 7430, 'zehn Einheiten');

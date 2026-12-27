@@ -42,25 +42,25 @@
 
 import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261225m1';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261226e11';
+import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261227e6e';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261226e11';
-import { BLANKO_TEXT } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { BLANKO_TEXT } from './ergo-heilmittel-finden.js?v=20261227e6e';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e11';
-import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261226e11';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261226e11';
+import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261227e6e';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261227e6e';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261226e6f';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261226e6f';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';
 import { rezeptartFuerSpeichern, vorauswahlAusPatient, istKasse } from './rezeptart.js?v=20261006a';
 import { setzeArt, setzeSperre, verdrahteLeiste } from './rezeptart-umschalter.js?v=20261226m2';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
-import { altsystemSumme } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemSumme } from './sitzung-abgleich.js?v=20261227e6e';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261226e11';
-import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261226e11';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261227e6e';
+import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261227e6e';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261225m1';
 
 /**
@@ -229,7 +229,8 @@ export async function maskeEinbetten({ host, rx }) {
   _bearbeitung = {
     id: rx.id,
     therapieBereich: rx.therapie_bereich || '',
-    hatItems: Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 0,
+    // Ergotherapie: dort sind die Zeilen (mit der zulässigen Menge) die Abrechnungsgrundlage, kein Altbestand (E6e).
+    hatItems: rx.therapie_bereich !== 'ergo' && Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 0,
     belegnummer: rx.belegnummer || null,
     abrechnungStatus: rx.abrechnung_status || null,
     updatedAt: rx.updated_at || null,
@@ -942,7 +943,7 @@ export async function schreibeVerordnung(supabase, v) {
     _bearbeitung = {
       id: json.prescription_id,
       therapieBereich: nutzlast.therapie_bereich || '',
-      hatItems: Array.isArray(nutzlast.heilmittel_items) && nutzlast.heilmittel_items.length > 0,
+      hatItems: nutzlast.therapie_bereich !== 'ergo' && Array.isArray(nutzlast.heilmittel_items) && nutzlast.heilmittel_items.length > 0,
       belegnummer: null,
       abrechnungStatus: json.status || 'parsed',
       updatedAt: json.updated_at || null,
@@ -992,7 +993,7 @@ export async function schreibeVerordnung(supabase, v) {
     }
   }
 
-  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), items: gespeicherteItems(json, nutzlast) };
+  return { id: editId, aktualisiert: true, patientId: json.patient_id || null, status: json.status, entwurfGruende: json.entwurf_gruende || [], hinweis: hinweisAnhang(json.validation?.warnings), mengenHinweis: json.hinweis || '', items: gespeicherteItems(json, nutzlast) };
 }
 
 /**

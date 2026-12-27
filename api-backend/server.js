@@ -79,8 +79,8 @@ import { startWarnungen } from './lib/start-pruefungen.js';
 import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
-import { itemsMitDeckel, itemsNachAenderung } from './lib/mengendeckel.js';
-import { bestaetigeMenge, mitGespeicherterBestaetigung } from './lib/mengen-klaerung.js';
+import { itemsMitDeckel, itemsNachAenderung, mengenDeckel } from './lib/mengendeckel.js';
+import { bestaetigeMenge, mitGespeicherterBestaetigung, passeAnTermineAn, rechneMengeNeu } from './lib/mengen-klaerung.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
 import { erzeugeLizenzDienst, starteLizenzJob } from './merkez-istemci/lizenz.js';
 import { createLizenzRouter, lizenzAnzeige } from './routes/lizenz.js';
@@ -2588,10 +2588,11 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     }
     const ergoGesperrt = await ergoSperreBeimSpeichern(supabase, { tenantId, rezept });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
-    // Übernommene Ergo-Verordnung: ein Vermerk, der nicht stimmen kann (30 von 10 Einheiten), kommt gar nicht erst hinein.
+    // Übernommene Ergo-Verordnung: ein Vermerk, der nicht stimmen kann (30 von 10 Einheiten) oder über der zulässigen Menge liegt, kommt gar nicht erst hinein.
     try {
-      pruefeAltsystemVermerk({ therapie_bereich: therapieBereich, hinweise: rezept.therapieziele, heilmittel_items: itemsPruefung.items,
-        anzahl_einheiten: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten, behandlungsbeginn: rezept.behandlungsbeginn });
+      const mengen = { heilmittel_items: itemsPruefung.items, anzahl_einheiten: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten };
+      pruefeAltsystemVermerk({ therapie_bereich: therapieBereich, hinweise: rezept.therapieziele, behandlungsbeginn: rezept.behandlungsbeginn, ...mengen }, undefined,
+        mengenDeckel({ ...rezept, ...artFelder, ...mengen, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: patient.geburtsdatum || null }, therapieBereich));
     } catch (e) { if (e.status !== 422) throw e; return res.status(422).json({ code: e.code, error: e.message, field: 'hinweise' }); }
 
     // --- Patient: erst die Wahl der Maske, dann erst raten ---
@@ -2704,7 +2705,7 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     // Auflösung braucht — siehe dortigen Dateikopf. ---
     const kostentraegerIk = await kostentraegerIkAufloesen(supabase, patient);
     const heilmittelPosition = heilmittelPositionAufloesen(rezept, await ersatzBereichLaden(supabase, { tenantId, rezept }));
-    // Gespeichert wird wie verordnet; in der Logopädie kommt die zulässige Menge je Zeile dazu.
+    // Gespeichert wird wie verordnet; in Logopädie und Ergotherapie kommt die zulässige Menge je Zeile dazu.
     const finalItems = itemsMitDeckel({
       ...rezept, ...artFelder, ...entlassFelder, heilmittel_items: itemsPruefung.items, heilmittel_position: heilmittelPosition,
       anzahl_einheiten: itemsPruefung.summeEinheiten ?? rezept.anzahl_einheiten, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: dob,
@@ -2992,12 +2993,20 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       rezeptart: artFelder.rezeptart ?? bestehend.rezeptart,
     } });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
+    const neuerStand = {
+      ...rezept, rezeptart: artFelder.rezeptart ?? bestehend.rezeptart, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: patient.geburtsdatum,
+      entlassmanagement: rezeptForValidator.entlassmanagement, heilmittel_position: heilmittelPosition,
+      anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? rezept.anzahl_einheiten,
+    };
     let hinweise;
     try {
       hinweise = hinweiseFuerPatch(rezept.therapieziele, bestehend);   // Ergo: der Vermerk über alte Einheiten bleibt
-      pruefeAltsystemVermerk({ therapie_bereich: bestehend.therapie_bereich || rezept.therapiebereich, hinweise, behandlungsbeginn: patchBeginn,
-        heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
-        anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? rezept.anzahl_einheiten });
+      const bereich = bestehend.therapie_bereich || rezept.therapiebereich;
+      const zeilen = 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items;
+      // Eine einzelne gespeicherte Zeile trägt noch die alte Menge, sie folgt erst unten der neuen.
+      const heilmittel_items = zeilen?.length > 1 || 'heilmittel_items' in patchItemsFelder ? zeilen : null;
+      pruefeAltsystemVermerk({ therapie_bereich: bereich, hinweise, behandlungsbeginn: patchBeginn, heilmittel_items: zeilen, anzahl_einheiten: neuerStand.anzahl_einheiten },
+        undefined, mengenDeckel({ ...neuerStand, heilmittel_items }, bereich));
     } catch (e) { if (e.status !== 422) throw e; return res.status(422).json({ code: e.code, error: e.message, field: 'hinweise' }); }
 
     // --- Arzt ins Register übernehmen — derselbe Weg wie beim Anlegen. Erst hier, nach
@@ -3012,13 +3021,11 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
     const arztId = arztResult.id;
 
-    const neuerStand = {
-      ...rezept, rezeptart: artFelder.rezeptart ?? bestehend.rezeptart, ausstellungsdatum: arzt.ausstellungsdatum, patient_geburtsdatum: patient.geburtsdatum,
-      entlassmanagement: rezeptForValidator.entlassmanagement, heilmittel_position: heilmittelPosition,
-      anzahl_einheiten: patchItemsFelder.anzahl_einheiten ?? rezept.anzahl_einheiten,
-    };
     Object.assign(patchItemsFelder, itemsNachAenderung({ rx: neuerStand, bereich: bestehend.therapie_bereich || rezept.therapiebereich,
       gesendet: patchItemsFelder.heilmittel_items, gespeichert: bestehend.heilmittel_items, wunsch: rezept.aufteilung }));
+    // Ergo: schon Erbrachtes muss in die neue Aufteilung passen, sonst steht es in der Antwort. Eine gewählte bleibt, wenn sie passt.
+    const angepasst = await passeAnTermineAn(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, hinweise, heilmittel: rezept.heilmittel, items: patchItemsFelder.heilmittel_items });
+    if (angepasst.items) patchItemsFelder.heilmittel_items = angepasst.items;
     validation = await mitGespeicherterBestaetigung(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, validation,
       rx: { ...neuerStand, heilmittel_items: patchItemsFelder.heilmittel_items } });
 
@@ -3116,6 +3123,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       updated_at: patch.updated_at,
       ...('heilmittel_items' in patchItemsFelder ? { heilmittel_items: patchItemsFelder.heilmittel_items } : {}),
       entwurf_gruende: entwurfGruende,
+      hinweis: angepasst.hinweis,
       validation
     });
   } catch (err) {
@@ -3135,6 +3143,17 @@ app.post('/api/rezept/:id/menge-bestaetigen', requireAuthAI, async (req, res) =>
   } catch (err) {
     console.error('[rezept/menge-bestaetigen]', err instanceof Error ? err.name : 'Fehler');
     return res.status(500).json({ error: 'Die Bestätigung konnte nicht gespeichert werden.' });
+  }
+});
+
+// Ergotherapie: zulässige Menge nach „Einheiten korrigieren“ neu rechnen. Regeln und Ablage: lib/mengen-klaerung.js.
+app.post('/api/rezept/:id/menge-neu-rechnen', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await rechneMengeNeu(supabase, { tenantId: req.auth.tenantId, id: req.params.id });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/menge-neu-rechnen]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Die zulässige Menge konnte nicht neu berechnet werden.' });
   }
 });
 

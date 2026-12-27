@@ -1,6 +1,6 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261226e11';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261226e11';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261227e6e';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
 
 const MAX_OCR_PIXELS = 3_200_000;

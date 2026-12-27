@@ -7,7 +7,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { altsystemSumme, ohneAltsystem } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e6e';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TZ = 'Europe/Berlin';
@@ -242,11 +242,11 @@ function verordnungFortschritt(b) {
   const sess = Array.isArray(b?.prescription_sessions) ? b.prescription_sessions[0] : null;
   const rx = b?.prescriptions || b?.prescription || sess?.prescriptions || null;
   if (!rx || typeof rx !== 'object') return '';
-  const gesamt = Number(rx.anzahl_einheiten || rx.verordnete_menge || rx.menge || 0);
+  const gesamt = Number(gesamtMenge(rx) || rx.verordnete_menge || rx.menge || 0);
   if (!Number.isFinite(gesamt) || gesamt <= 0) return rx.diagnosegruppe ? String(rx.diagnosegruppe) : '';
   const dg = rx.diagnosegruppe ? `${rx.diagnosegruppe} · ` : '';
   const nummer = Number(sess?.session_number);
-  if (nummer > 0) return `${dg}VO ${sitzungVonMenge(nummer, ohneAltsystem(rx).anzahl_einheiten || gesamt)}`;
+  if (nummer > 0) return `${dg}VO ${sitzungVonMenge(nummer, zaehlerMenge(rx) ?? gesamt)}`;
   const erledigt = Array.isArray(rx.prescription_sessions)
     ? rx.prescription_sessions.filter((s) => s?.status === 'done').length + altsystemSumme(rx)
     : Number(rx.erledigte_einheiten || 0);

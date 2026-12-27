@@ -76,7 +76,7 @@
  * auseinander.
  */
 
-import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261227e6e';
 
 // Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
 const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -156,7 +156,7 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
   const offen     = offenRes.count || 0;
   const erbracht  = erbrachtRes.count || 0;
   // Doppelbehandlung: ein Termin = zwei Einheiten → fertig nach halb so vielen Sitzungen.
-  // Mit zulässiger Menge (Logopädie) ist nach ihr Schluss, nicht erst nach der verordneten.
+  // Mit zulässiger Menge (Logopädie, Ergotherapie) ist nach ihr Schluss, nicht erst nach der verordneten.
   const einheiten = istGedeckelt(rxRes.data) ? terminZielToplam(rxRes.data) : terminZiel(ohneAltsystem(rxRes.data)?.anzahl_einheiten ?? null, rxRes.data?.doppelbehandlung);
   const fertig    = istFertigBehandelt({ offen, erbracht, einheiten });
 

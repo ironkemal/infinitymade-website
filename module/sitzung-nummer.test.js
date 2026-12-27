@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sitzungVonMenge } from './sitzung-nummer.js';
-import { ohneAltsystem } from './sitzung-abgleich.js';
+import { zaehlerMenge } from './sitzung-abgleich.js';
 import { heilmittelText } from './heilmittel-anzeige.js';
 
 test('sitzungVonMenge: bis zur verordneten Menge wie bisher, darüber nur die Nummer', () => {
@@ -24,8 +24,8 @@ test('Titel der Terminmaske (dashboard.js): Ersatz Nr. 6 von 5 steht dort nur al
     const el = { textContent: 'Termin' };
     /** @type {any} */
     const kette = { select: () => kette, eq: () => kette, maybeSingle: async () => ({ data: { session_number, prescriptions: { anzahl_einheiten, heilmittel: 'KG', ...extra } } }) };
-    await new Function('supabase', 'document', 'sitzungVonMenge', 'heilmittelText', 'fb', 'ohneAltsystem', `${funktion}; return decorateBookingTitleWithSession('b1');`)(
-      { from: () => kette }, { getElementById: () => el }, sitzungVonMenge, heilmittelText, (/** @type {string} */ t) => t, ohneAltsystem);   // fb: Physio-Wortlaut unverändert (E3)
+    await new Function('supabase', 'document', 'sitzungVonMenge', 'heilmittelText', 'fb', 'zaehlerMenge', `${funktion}; return decorateBookingTitleWithSession('b1');`)(
+      { from: () => kette }, { getElementById: () => el }, sitzungVonMenge, heilmittelText, (/** @type {string} */ t) => t, zaehlerMenge);   // fb: Physio-Wortlaut unverändert (E3)
     return el.textContent;
   };
   assert.equal(await titel(4, 6), 'Termin — Sitzung 4/6 · KG');

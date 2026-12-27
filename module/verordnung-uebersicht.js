@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e11';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,17 +86,17 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261226m2';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { altsystemSumme, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemSumme, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261227e6e';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];
@@ -144,7 +144,7 @@ function esc(s) {
 export function physioZaehler(rx) {
   const sessions = Array.isArray(rx?.prescription_sessions) ? rx.prescription_sessions : [];
   const erbracht = sessions.filter(s => PHYSIO_ERBRACHT.includes(s.status)).length + altsystemSumme(rx);
-  const verordnet = Number(rx?.anzahl_einheiten) || sessions.length || 0;
+  const verordnet = Number(gesamtMenge(rx)) || sessions.length || 0;
   return { erbracht, verordnet };
 }
 
@@ -444,6 +444,7 @@ export async function ladeAktiveVerordnungen(
         : (heilmittelText(rx.heilmittel) || rx.diagnosegruppe || 'Verordnung'),
       diagnose: [rx.icd10, rx.diagnosegruppe].filter(Boolean).join(' · '),
       frequenz: rx.frequenz || '',
+      mengenAngabe: mengenAngabe(rx),
       nummer: belegnummerRosette(rx, { patientennummer: pnr, escapeHtml: esc, titel: BELEG_TITEL }),
       nummerText: belegnummerText(rx, { patientennummer: pnr }),
       nachname: p.last_name || '',
@@ -667,6 +668,7 @@ function karteHtml(v, mitMenue = false) {
   const marker = [
     v.entwurf ? '<span>Entwurf · noch zu prüfen</span>' : '',
     bittePruefen ? `<span style="color:${BITTE_PRUEFEN_FARBE};font-weight:600;">Bitte prüfen</span>` : '',
+    v.mengenAngabe ? `<span>${esc(v.mengenAngabe)}</span>` : '',
     v.dringend ? '<span style="color:#ef4444;font-weight:600;">Dringend</span>' : '',
     v.hausbesuch ? '<span>Hausbesuch</span>' : '',
     v.frequenz ? `<span>${esc(v.frequenz)}</span>` : '',

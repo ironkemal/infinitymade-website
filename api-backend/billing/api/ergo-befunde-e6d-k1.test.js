@@ -182,8 +182,34 @@ test('Höchstmenge Ergo: LHB/BVB nach Liste mit und ohne Kreuz, 24 bei zweimal p
   assert.match(datei(30, { ...LISTE, frequenz: 'nach Bedarf' }).message, /^Die Therapiefrequenz „nach Bedarf“ ist für die Abrechnung nicht lesbar\./);
   // „Täglich“: 60 sind sicher zulässig. Diagnosegruppe unbekannt: keine Sperre.
   assert.equal(datei(60, { ...LISTE, frequenz: 'täglich' }), 60);
+  // Darüber ließ der Deckel bis zur Korrektur 1 still 10 weg.
+  const taeglich = /** @type {any} */ (datei(70, { ...LISTE, frequenz: 'täglich', anzahl_einheiten: 84 }));
+  assert.deepEqual([taeglich.status, taeglich.code], [422, 'ERGO_ANTEIL_UEBERSCHRITTEN'], String(taeglich));
   assert.equal(datei(30, { diagnosegruppe: 'XX9' }), 30);
   assert.equal(datei(30, { diagnosegruppe: null }), 30);
+});
+
+const ZWEI_HEILMITTEL = [{ code: '54102', bezeichnung: MFB, einheiten: 6 }, { code: '54103', bezeichnung: 'Sensomotorisch-perzeptive Behandlung', einheiten: 6 }];
+/** 6 + 6 verordnet, zulässig 5 + 5; erbracht a + b. @param {number} a @param {number} b */
+const jeHeilmittel = (a, b) => ({ anzahl_einheiten: 12, heilmittel_items: ZWEI_HEILMITTEL, prescription_sessions: termine(a + b).map((s, i) => ({ ...s, heilmittel_index: i < a ? 0 : 1 })) });
+
+test('Zwei Heilmittel: 6 + 4 und 4 + 6 halten an, 5 + 5 geht mit allen 10', () => {
+  assert.equal(datei(10, jeHeilmittel(5, 5)), 10);
+  for (const [a, b, name] of /** @type {[number, number, string][]} */ ([[6, 4, 'Motorisch-funktionelle'], [4, 6, 'Sensomotorisch-perzeptive']])) {
+    const e = /** @type {any} */ (datei(10, jeHeilmittel(a, b)));
+    assert.deepEqual([e.status, e.code], [422, 'ERGO_ANTEIL_UEBERSCHRITTEN'], String(e));
+    assert.match(e.message, new RegExp(`${name}.*6 Einheiten erbracht, abrechenbar sind höchstens 5`));
+  }
+});
+
+test('Zwei Heilmittel 6 + 4: Vorprüfung und Erstellen halten mit demselben Satz an', async () => {
+  baue(drei('ergo', [{}, jeHeilmittel(6, 4), {}]));
+  const v = await rufe('POST', '/abrechnung/preflight', { prescriptionIds: lage.db.prescriptions.map(r => r.id) });
+  const stop = v.body.mapFehler.filter((/** @type {any} */ m) => m.severity === 'stop');
+  assert.deepEqual(stop.map((/** @type {any} */ m) => [m.prescriptionId, m.code]), [[uuid(2), 'ERGO_ANTEIL_UEBERSCHRITTEN']]);
+  const r = await create();
+  assert.deepEqual([r.status, r.body.code, r.body.error], [422, 'ERGO_ANTEIL_UEBERSCHRITTEN', `Brandt, Erika (Verordnung vom 24.08.2026): ${stop[0].text}`]);
+  nichtsPassiert();
 });
 
 test('Höchstmenge: Logopädie bekommt keine Ergo-Sperre', () => {

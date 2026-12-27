@@ -21,6 +21,9 @@ const STANDARDREGELN = Object.freeze({ mengendeckel: false, mengeBestaetigen: fa
 const ABWEICHENDE_REGELN = Object.freeze({
   // Vertrag nach § 125 SGB V Logopädie: § 7 (5), Anlage 3a f) und o).
   logopaedie: Object.freeze({ mengendeckel: true, mengeBestaetigen: true, pauseNurWarnung: true, gueltigkeitAbAusstellung: true, vertragsHinweise: true }),
+  // Vertrag nach § 125 SGB V Ergotherapie, Anlage 3 f): Über der Höchstmenge ist nur die zulässige Zahl abrechenbar, die
+  // Verordnung bleibt unverändert, die Arztpraxis wird informiert. Für die drei übrigen Schalter gibt es dort keinen Beleg.
+  ergotherapie: Object.freeze({ mengendeckel: true, mengeBestaetigen: true, pauseNurWarnung: false, gueltigkeitAbAusstellung: false, vertragsHinweise: false }),
 });
 
 /**
@@ -231,12 +234,12 @@ function leseFrequenz(roh) {
 /**
  * Warum das Kreuz „LHB / BVB“ bei Physio und Ergo keinen Anspruch gibt (gkv-302, 25.4), `null` = kein Hindernis.
  * Prüfung (Server und Browser) und Kassendatei fragen hier: Was die Datei anhält, darf die Prüfung nicht bestätigen.
- * Fehlt nur das Geburtsdatum oder der zweite ICD-10-Code, ist das kein Hindernis, sondern eine Rückfrage der Prüfung.
+ * Auch ein fehlendes Geburtsdatum oder ein fehlender zweiter ICD-10-Code hält an: Die Liste verlangt beides als Beleg (E6e).
  * @param {Parameters<typeof lhbEintrag>[0]} katalog
- * @param {{ icd10?: unknown, diagnosegruppe?: string | null, ausstellungsdatum?: string | null, geburtsdatum?: string | null }} rx
- * @returns {{ code: string, msg: string, field: string, allowed?: string[], alter_erfuellt?: false } | null}
+ * @param {{ icd10?: unknown, icd10_2?: unknown, diagnosegruppe?: string | null, ausstellungsdatum?: string | null, geburtsdatum?: string | null }} rx
+ * @returns {{ code: string, msg: string, field: string, allowed?: string[], alter_erfuellt?: boolean | null, beleg_fehlt?: true } | null}
  */
-export function lhbKreuzHindernis(katalog, { icd10, diagnosegruppe, ausstellungsdatum, geburtsdatum }) {
+export function lhbKreuzHindernis(katalog, { icd10, icd10_2, diagnosegruppe, ausstellungsdatum, geburtsdatum }) {
   const icd = lhbIcd(icd10);
   if (!icd) return { code: 'LHB_ICD_FEHLT', msg: LHB_ICD_FEHLT, field: 'icd10' };
   const eintrag = lhbEintrag(katalog, icd, ausstellungsdatum);
@@ -247,9 +250,19 @@ export function lhbKreuzHindernis(katalog, { icd10, diagnosegruppe, ausstellungs
       msg: `Die Diagnosegruppe ${diagnosegruppe} passt nicht zum Eintrag der Diagnose auf der Liste für LHB/BVB (dort: ${gruppen.join(', ')}). `
         + 'Bitte mit der Verordnung vergleichen. Stimmt sie, bitte die Kennzeichnung entfernen.' };
   }
-  if (altersKriteriumErfuellt(eintrag.hinweis, geburtsdatum, ausstellungsdatum) === false) {
+  const alter = altersgrenze(eintrag.hinweis) ? altersKriteriumErfuellt(eintrag.hinweis, geburtsdatum, ausstellungsdatum) : true;
+  if (alter === false) {
     return { code: 'LHB_BVB_HINWEIS', field: 'icd10', alter_erfuellt: false,
       msg: 'Die Altersbedingung der Liste für LHB/BVB war am Ausstellungstag nicht erfüllt. Bitte das Geburtsdatum prüfen. Stimmt es, bitte die Kennzeichnung entfernen.' };
+  }
+  if (alter === null) {
+    return { code: 'LHB_BVB_HINWEIS', field: 'icd10', alter_erfuellt: null, beleg_fehlt: true,
+      msg: 'Die Diagnose zählt nur unter einer Altersbedingung als LHB/BVB. Dafür fehlt das Geburtsdatum oder das Ausstellungsdatum. Bitte nachtragen.' };
+  }
+  if (zweiterIcdFehlt(eintrag, { icd10, icd10_2 })) {
+    return { code: 'LHB_BVB_HINWEIS', field: 'icd10', alter_erfuellt: alter, beleg_fehlt: true,
+      msg: 'Die Liste für LHB/BVB verlangt bei dieser Diagnose einen zweiten ICD-10-Code. Der zweite ICD-10-Code fehlt oder passt nicht. '
+        + 'Bitte mit der Verordnung vergleichen und nachtragen. Steht dort keiner, bitte die Kennzeichnung entfernen.' };
   }
   return null;
 }
@@ -403,6 +416,31 @@ export function verordneteZeilen(rezept) {
     : [Number(rezept.anzahl_einheiten) || 0];
 }
 
+/** Schienen und Bedarfsanalyse der Ergotherapie, erkannt an der Positionsnummer (Endungen wie in ART_ENDUNGEN). */
+const OHNE_HOECHSTMENGE = /^(?:54|X4|64|84)(?:405|406|002)$/;
+
+/**
+ * Zählt diese Zeile zur Höchstmenge? Warum: Sonst nähme eine Bedarfsanalyse einer Behandlung den Platz weg.
+ * Zuerst benutzt: `zulaessigeMenge` und lib/mengendeckel.js.
+ * @param {any} zeile  aus `heilmittel_items`
+ * @returns {boolean}
+ */
+export function zaehltZurHoechstmenge(zeile) {
+  return !OHNE_HOECHSTMENGE.test(text(zeile?.code ?? zeile?.position).toUpperCase());
+}
+
+/**
+ * Verordnete Einheiten, die zur Höchstmenge zählen. Prüfung (Server und Browser) vergleicht damit statt mit der Gesamtzahl.
+ * @param {unknown} anzahl  Gesamtzahl der Verordnung
+ * @param {unknown} items  `heilmittel_items`
+ * @returns {number}
+ */
+export function mengeFuerHoechstmenge(anzahl, items) {
+  const ohne = (Array.isArray(items) ? items : []).filter(it => !zaehltZurHoechstmenge(it)).reduce((a, it) => a + (Number(it?.einheiten) || 0), 0);
+  const n = Number(anzahl) || 0;
+  return n > ohne ? n - ohne : n;
+}
+
 /**
  * Welche Grenze gilt für so viele Einheiten? Einzige Stelle, an der sich entscheidet, ob die Höchstmenge der
  * Diagnosegruppe oder die Menge für 12 Wochen zählt. Das Kreuz allein gibt keinen Anspruch (gkv-302, 25.4). Zuerst benutzt: `zulaessigeMenge` und billing/codes/ergo-hoechstmenge.js.
@@ -434,9 +472,13 @@ export function mengenGrenze(rezept, gruppe, eintrag, anzahl) {
 export function zulaessigeMenge(rezept, gruppe, eintrag) {
   const jeZeile = verordneteZeilen(rezept);
   const verordnet = jeZeile.reduce((a, b) => a + b, 0);
-  const { lhb, grenze } = mengenGrenze(rezept, gruppe, eintrag, verordnet);
-  const zulaessig = grenze === null ? verordnet : Math.min(verordnet, grenze);
-  return { verordnet, zulaessig, grenze, ueber: verordnet > zulaessig, lhb, zeilen: verteileMenge(jeZeile, zulaessig) };
+  // Was nicht zur Höchstmenge zählt, bleibt je Zeile wie verordnet; verteilt wird nur der Rest.
+  const zaehlt = jeZeile.map((_, i) => jeZeile.length < 2 || zaehltZurHoechstmenge(rezept.heilmittel_items[i]));
+  const menge = jeZeile.reduce((a, n, i) => a + (zaehlt[i] ? n : 0), 0);
+  const { lhb, grenze } = mengenGrenze(rezept, gruppe, eintrag, menge);
+  const max = grenze === null ? menge : Math.min(menge, grenze);
+  const verteilt = verteileMenge(jeZeile.map((n, i) => (zaehlt[i] ? n : 0)), max);
+  return { verordnet, zulaessig: max + verordnet - menge, grenze, ueber: menge > max, lhb, zeilen: jeZeile.map((n, i) => (zaehlt[i] ? verteilt[i] : n)) };
 }
 
 /**
@@ -478,6 +520,23 @@ export function aufteilungErlaubt(jeZeile, max, wunsch) {
   const ziel = Math.min(summe, max);
   return wunsch.reduce((a, b) => a + b, 0) === ziel
     && wunsch.every((w, i) => w >= Math.floor((jeZeile[i] * ziel) / summe) && w <= Math.ceil((jeZeile[i] * ziel) / summe));
+}
+
+/**
+ * Gilt eine gewählte oder gespeicherte Aufteilung für diese Heilmittelzeilen? Was nicht zur Höchstmenge zählt (Bedarfsanalyse,
+ * Schiene), behält seine Menge und bleibt beim Anteil außen vor. Warum: Mitgerechnet passten 5 + 5 + 3 Schienen nie zu 10 + 10 + 3
+ * und die Planung blieb gesperrt (E6e Korrektur 3). Zuerst benutzt: `wunschGilt` (lib/mengendeckel.js) und `mengeVeraltet` im Browser.
+ * @param {any} items  `heilmittel_items` @param {number[]} jeZeile  verordnete Einheiten je Zeile
+ * @param {number} max  zulässig über alle Zeilen @param {unknown} wunsch
+ * @returns {wunsch is number[]}
+ */
+export function aufteilungGilt(items, jeZeile, max, wunsch) {
+  if (jeZeile.length < 2) return aufteilungErlaubt(jeZeile, max, wunsch);
+  if (!Array.isArray(wunsch) || wunsch.length !== jeZeile.length) return false;
+  const zaehlt = jeZeile.map((_, i) => zaehltZurHoechstmenge(items[i]));
+  const fest = jeZeile.reduce((a, n, i) => a + (zaehlt[i] ? 0 : n), 0);
+  return jeZeile.every((n, i) => zaehlt[i] || wunsch[i] === n)
+    && aufteilungErlaubt(jeZeile.filter((_, i) => zaehlt[i]), max - fest, wunsch.filter((_, i) => zaehlt[i]));
 }
 
 /**

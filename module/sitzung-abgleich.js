@@ -55,6 +55,7 @@
  * Verordnung gleichzeitig, gewinnt der erste und der zweite läuft ins Leere,
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
+import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261227e6e';
 
 /**
  * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput
@@ -143,13 +144,31 @@ export function istMehrfachItems(items) {
 
 /**
  * Wie viele Einheiten einer Zeile geplant werden dürfen: die verordneten, höchstens die zulässigen.
- * `einheiten_zulaessig` setzt nur der Server (api-backend/lib/mengendeckel.js), heute nur in der Logopädie; die
+ * `einheiten_zulaessig` setzt nur der Server (api-backend/lib/mengendeckel.js), in der Logopädie und der Ergotherapie; die
  * Kassenabrechnung rechnet den Deckel selbst neu und verlässt sich nicht auf dieses Feld.
  * @param {HeilmittelItemInput | null | undefined} it
  */
 export function zeilenMenge(it) {
   const max = it?.einheiten_zulaessig;
   return Number.isInteger(max) && Number(max) >= 0 ? Math.min(Number(it?.einheiten) || 0, Number(max)) : it?.einheiten;
+}
+
+/** Doppelbehandlung mit einer zulässigen Menge unter der verordneten, nur Ergotherapie. @param {HeilmittelItemInput | null | undefined} it @param {string | null | undefined} bereich */
+const gekuerztDoppelt = (it, bereich) => bereich === 'ergo' && !!it?.doppelbehandlung && Number.isInteger(it.einheiten_zulaessig) && Number(it.einheiten_zulaessig) < Number(it.einheiten);
+
+/**
+ * Termine für eine Heilmittelzeile. Kürzt die Höchstmenge eine Doppelbehandlung in der Ergotherapie auf eine ungerade Zahl,
+ * wird abgerundet: Der Server rechnet jeden Doppeltermin mit zwei Einheiten, solange die verordnete Menge reicht, der letzte
+ * wäre also eine Einheit zu viel und die Kassendatei hielte an (5 zulässig von 6: zwei Termine, nicht drei). Ohne Kürzung ist
+ * der letzte Termin wie bisher einfach. Zuerst benutzt: `terminZielToplam()` und `gleicheSitzungenAb()`.
+ * @param {HeilmittelItemInput | null | undefined} it  ohne die Einheiten aus dem alten System
+ * @param {string | null | undefined} bereich  `therapie_bereich` der Verordnung
+ * @returns {number}
+ */
+export function zeilenTermine(it, bereich) {
+  if (gekuerztDoppelt(it, bereich)) return Math.floor(Number(zeilenMenge(it)) / 2);
+  const n = Number.parseInt(String(terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung)) ?? ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 // Der Vermerk genau so, wie ihn der Import schreibt: beide Sätze hintereinander am Anfang der Hinweise. Ein einzelner Satz
@@ -188,6 +207,25 @@ const gibtEs = (tag) => { const d = new Date(`${tag}T12:00:00Z`); return !Number
 /** @param {string} tag */
 const deutsch = (tag) => tag.split('-').reverse().join('.');
 
+/** Zulässige Einheiten je Zeile, wie der Server sie gespeichert hat; null = kein Deckel. @param {any} items @returns {number[] | null} */
+const gespeicherteGrenze = (items) => (Array.isArray(items) && items.length && items.every((/** @type {any} */ it) => Number.isInteger(it?.einheiten_zulaessig))
+  ? items.map((/** @type {any} */ it) => Math.min(Number(it.einheiten) || 0, it.einheiten_zulaessig)) : null);
+
+/**
+ * Mehr alte Einheiten, als die Kasse bezahlt (E6e)? Warum: 11 von 12 im alten System bei zulässig 10 heißt, hier ist nichts mehr zu
+ * planen und die Verordnung gehört ins alte System. Zuerst benutzt: `altsystemVermerkFehler()`.
+ * @param {{ einheiten: number, zeilen: { nr: number, einheiten: number }[] }} vermerk
+ * @param {number[] | null} zulaessig  je Heilmittelzeile; null = keine Grenze überschritten
+ * @returns {string | null}
+ */
+function ueberZulaessig({ einheiten, zeilen }, zulaessig) {
+  if (!zulaessig) return null;
+  const max = zulaessig.reduce((a, b) => a + b, 0);
+  if (einheiten > max) return `im alten System sind ${einheiten} Einheiten erbracht, abrechenbar sind höchstens ${max}`;
+  const zuViel = zulaessig.length > 1 ? (zeilen.length ? zeilen : [{ nr: 1, einheiten }]).find((z, i) => z.einheiten > zulaessig[i]) : null;
+  return zuViel ? `Zeile ${zuViel.nr}: im alten System sind ${zuViel.einheiten} Einheiten erbracht, abrechenbar sind dort höchstens ${zulaessig[zuViel.nr - 1]}` : null;
+}
+
 /**
  * Kann der Vermerk stimmen? Dieselbe Prüfung wie im Server (altsystem-vermerk.js, dort steht das Warum); hier entscheidet
  * sie, dass nichts Zusätzliches geplant wird. Zuerst benutzt: `ohneAltsystem()`.
@@ -210,6 +248,8 @@ export function altsystemVermerkFehler(rx, heute = BERLIN_TAG.format(new Date())
     const zuViel = (zeilen.length ? zeilen : [{ nr: 1, einheiten }]).find((z, i) => items[i]?.einheiten != null && z.einheiten > Number(items[i].einheiten));
     if (zuViel) return `Zeile ${zuViel.nr}: ${zuViel.einheiten} Einheiten im alten System, verordnet sind ${items[zuViel.nr - 1].einheiten}`;
   }
+  const zuViele = ueberZulaessig(v, gespeicherteGrenze(items));
+  if (zuViele) return zuViele;
   if (!einheiten || !letzterTag) return null;
   if (!gibtEs(letzterTag)) return `den letzten Behandlungstag ${deutsch(letzterTag)} gibt es nicht`;
   if (letzterTag > heute) return `der letzte Behandlungstag (${deutsch(letzterTag)}) liegt in der Zukunft`;
@@ -232,6 +272,7 @@ export const altsystemLetzterTag = (rx) => (altsystemSumme(rx) ? leseImportVerme
  * Dieselbe Verordnung nur mit den Einheiten, die in Praxura noch zu planen sind. Warum: Die Verordnung behält ihre
  * volle Menge (danach richten sich Zuzahlung und Höchstmenge), Termine gibt es aber nur für den Rest — sonst würden
  * die alten Einheiten ein zweites Mal behandelt. Zuerst benutzt: `terminZielToplam()` und `gleicheSitzungenAb()`.
+ * Die alten Einheiten gehen von der verordneten und von der zulässigen Menge ab: 12 verordnet, 10 zulässig, 3 erbracht heißt 7 geplant.
  * Kann der Vermerk nicht stimmen (30 von 10 Einheiten), bleibt nichts zu planen: lieber kein Termin als ein geratener.
  * @template {RxTerminZielInput | null | undefined} T
  * @param {T} rx @param {string} [heute] @returns {T}
@@ -244,7 +285,10 @@ export function ohneAltsystem(rx, heute) {
   return {
     ...rx, anzahl_einheiten: rest(rx.anzahl_einheiten, summe),
     ...(istMehrfachItems(rx.heilmittel_items) ? {
-      heilmittel_items: rx.heilmittel_items?.map((it, i) => (it && typeof it === 'object' ? { ...it, einheiten: rest(it.einheiten, alt[i] || 0) } : it)),
+      heilmittel_items: rx.heilmittel_items?.map((it, i) => (it && typeof it === 'object' ? {
+        ...it, einheiten: rest(it.einheiten, alt[i] || 0),
+        ...(Number.isInteger(it.einheiten_zulaessig) ? { einheiten_zulaessig: rest(it.einheiten_zulaessig, alt[i] || 0) } : {}),
+      } : it)),
     } : {}),
   };
 }
@@ -254,17 +298,119 @@ export function istGedeckelt(rx) {
   return istMehrfachItems(rx?.heilmittel_items) && !!rx?.heilmittel_items?.some((it) => typeof it === 'object' && Number.isInteger(it?.einheiten_zulaessig));
 }
 
+/** Sichtbar, solange die zulässige Menge nach einer Korrektur der Einheiten nicht neu berechnet ist. */
+export const MENGE_VERALTET_TEXT = 'Die abrechenbare Menge ist nach der Änderung der Einheiten noch nicht neu berechnet. Bitte die Verordnung öffnen und „Neu berechnen“ wählen.';
+
+/**
+ * Passt die gespeicherte zulässige Menge nicht mehr zu den verordneten Einheiten? Warum: „Einheiten korrigieren“ senkt in der
+ * Datenbank nur die Einheiten. Aus 6 + 6 (zulässig 5 + 5) wird 4 + 6 und der Browser plante 9 statt 10. Bis der Server neu
+ * gerechnet hat, wird deshalb nicht geplant. Dieselbe Regel wie auf dem Server: `aufteilungGilt`, dort über `wunschGilt`.
+ * Ein Heilmittel allein plant auch mit der alten Zahl richtig. Zuerst benutzt: `gleicheSitzungenAb()`.
+ * @param {RxTerminZielInput | null | undefined} rx
+ * @returns {boolean}
+ */
+export function mengeVeraltet(rx) {
+  const items = /** @type {any[]} */ (rx?.heilmittel_items);
+  if (rx?.therapie_bereich !== 'ergo' || !istGedeckelt(rx) || items.length < 2) return false;
+  const zulaessig = items.map((it) => it?.einheiten_zulaessig);
+  return !aufteilungGilt(items, items.map((it) => Number(it?.einheiten) || 0), zulaessig.reduce((a, b) => a + (Number(b) || 0), 0), zulaessig);
+}
+
+/**
+ * Satz zu Einheiten, die keinen ganzen Doppeltermin mehr ergeben, sonst leer. Warum: Von 10 zulässigen werden dann nur 9
+ * geplant, und das soll niemand suchen müssen. Zuerst benutzt: verordnung-detail.js.
+ * @param {(RxTerminZielInput & { prescription_sessions?: any[] | null }) | null | undefined} rx
+ * @returns {string}
+ */
+export function restEinheitSatz(rx) {
+  if (!istGedeckelt(rx) || mengeVeraltet(rx)) return '';
+  const items = /** @type {any[]} */ (ohneAltsystem(rx)?.heilmittel_items);
+  const erbracht = (/** @type {number} */ i) => (rx?.prescription_sessions || []).filter((s) => ['done', 'completed'].includes(s?.status) && (items.length < 2 || (s.heilmittel_index ?? 0) === i)).length;
+  const n = items.filter((it, i) => gekuerztDoppelt(it, rx?.therapie_bereich) && Number(zeilenMenge(it)) % 2 === 1 && erbracht(i) <= zeilenTermine(it, 'ergo')).length;
+  if (!n) return '';
+  return n === 1 ? '1 Einheit bleibt übrig, sie ergibt keinen ganzen Doppeltermin.'
+    : `${n} Einheiten bleiben übrig, je Heilmittel eine. Sie ergeben keinen ganzen Doppeltermin.`;
+}
+
+/** Zählt der Zähler hier Termine statt Einheiten? Ergotherapie mit Deckel und Doppelbehandlung. @param {RxTerminZielInput | null | undefined} rx */
+const zaehltTermine = (rx) => rx?.therapie_bereich === 'ergo' && istGedeckelt(rx) && !!rx.heilmittel_items?.some((it) => typeof it === 'object' && it?.doppelbehandlung);
+
+/**
+ * Verordnete und abrechenbare Einheiten, die zur Höchstmenge zählen: 12 Behandlungen und 1 Bedarfsanalyse sind 12, nicht 13.
+ * Warum: Knopf, Angabe und Befundtext nennen so dieselbe Zahl. Zuerst benutzt: verordnung-klaerung.js `mengenKnopfHtml()`.
+ * @param {RxTerminZielInput | null | undefined} rx
+ * @returns {{ verordnet: number, abrechenbar: number } | null}  null, solange der Server keine zulässige Menge gesetzt hat
+ */
+export function vorrangigeMengen(rx) {
+  if (!istGedeckelt(rx)) return null;
+  const items = /** @type {any[]} */ (rx?.heilmittel_items);
+  const zaehlt = items.filter((it) => items.length < 2 || zaehltZurHoechstmenge(it));
+  const summe = (/** @type {(it: any) => unknown} */ von) => zaehlt.reduce((n, it) => n + (Number(von(it)) || 0), 0);
+  return { verordnet: summe((it) => it?.einheiten), abrechenbar: summe(zeilenMenge) };
+}
+
+/** Dieselben Codes wie MENGEN_CODES in api-backend/lib/mengen-klaerung.js. */
+export const MENGEN_CODES = ['OVER_HOECHSTMENGE', 'OVER_12_WEEKS_HEURISTIC', 'LHB_BVB_ALTER'];
+
+/**
+ * Hat die Praxis „Höchstens X abrechnen“ bestätigt und gilt das noch? Nach einer Änderung meldet der Server die Menge
+ * wieder als offene Klärung, dann zählt eine ältere Bestätigung nicht. Zuerst benutzt: verordnung-pruefung.js.
+ * @param {{ warnings?: unknown } | null | undefined} rx
+ */
+export function mengeBestaetigt(rx) {
+  const mengen = (Array.isArray(rx?.warnings) ? rx.warnings : []).filter((/** @type {any} */ w) => MENGEN_CODES.includes(w?.code));
+  return mengen.some((/** @type {any} */ w) => w.bestaetigt === true) && !mengen.some((/** @type {any} */ w) => w.art === 'klaerung');
+}
+
+/**
+ * „12 verordnet, 10 abrechenbar“ nach der Bestätigung, sonst leer. Zuerst benutzt: verordnung-detail.js `_merkmale()`.
+ * @param {any} rx
+ */
+export function mengenAngabe(rx) {
+  const m = mengeBestaetigt(rx) ? vorrangigeMengen(rx) : null;
+  return m && m.abrechenbar < m.verordnet ? `${m.verordnet} verordnet, ${m.abrechenbar} abrechenbar` : '';
+}
+
+/**
+ * Einheiten der ganzen Verordnung für „9 von … erbracht“: bei Ergo höchstens die zulässige Menge, alte Einheiten eingeschlossen.
+ * Warum: Bei 12 verordneten und 10 zulässigen stand nach der letzten Behandlung „noch 2 offen“ (E6e). Logopädie zeigt
+ * weiter die verordnete Zahl. Mit Doppelbehandlung ist es die Zahl der planbaren Termine, denn gezählt werden Sitzungen: Sonst
+ * wartete der Zähler nach 2 + 5 Terminen auf eine zehnte Einheit, die es nicht geben kann. Zuerst benutzt: termin-aktionen.js.
+ * @param {RxTerminZielInput | null | undefined} rx
+ * @returns {number | string | null | undefined}
+ */
+export function gesamtMenge(rx) {
+  if (rx?.therapie_bereich !== 'ergo' || !istGedeckelt(rx)) return rx?.anzahl_einheiten;
+  if (zaehltTermine(rx)) return terminZielToplam(rx) + altsystemSumme(rx);
+  return rx.heilmittel_items?.reduce((n, it) => n + (typeof it === 'object' ? Number(zeilenMenge(it)) || 0 : 0), 0);
+}
+
+/**
+ * Zahl hinter „Sitzung 3 von …“: Sitzungen zählen in Praxura ab 1, also ohne die Einheiten aus dem alten System.
+ * Zuerst benutzt: kalender-block.js.
+ * @param {RxTerminZielInput | null | undefined} rx
+ */
+export const zaehlerMenge = (rx) => (zaehltTermine(rx) ? terminZielToplam(rx) : gesamtMenge(ohneAltsystem(rx)));
+
 /**
  * Verordnung so, wie die Kasse sie bezahlt: Menge je Zeile höchstens die zulässige, dazu nur so viele erbrachte
  * Sitzungen, die frühesten zuerst. Warum: Die Zuzahlung im Browser rechnete sonst 14 statt 10 Einheiten.
+ * Eine Einheit, die keinen ganzen Doppeltermin ergibt, zählt nicht (Ergotherapie), außer sie ist schon erbracht.
  * Ohne Deckel kommt dieselbe Verordnung zurück. Zuerst benutzt: zuzahlung-rechnen.js `zuzahlungFuerRezept()`.
  * @param {any} rx
  * @returns {any}
  */
 export function aufZulaessigeMenge(rx) {
   if (!istGedeckelt(rx)) return rx;
-  const items = rx.heilmittel_items.map((/** @type {any} */ it) => ({ ...it, einheiten: Number(zeilenMenge(it)) || 0 }));
-  const frei = items.map((/** @type {any} */ it) => (it.doppelbehandlung ? Math.ceil(it.einheiten / 2) : it.einheiten));
+  const alt = altsystemEinheiten(rx);
+  const fertig = (/** @type {number} */ i) => (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s?.status === 'done' && (rx.heilmittel_items.length < 2 || (s.heilmittel_index ?? 0) === i)).length;
+  const items = rx.heilmittel_items.map((/** @type {any} */ it, /** @type {number} */ i) => {
+    const max = Number(zeilenMenge(it)) || 0, weg = alt[i] || 0;
+    if (!gekuerztDoppelt(it, rx.therapie_bereich)) return { ...it, einheiten: max };
+    return { ...it, einheiten: Math.min(max, weg + 2 * Math.max(Math.floor(Math.max(0, max - weg) / 2), fertig(i))) };
+  });
+  const frei = items.map((/** @type {any} */ zeile, /** @type {number} */ i) => ({ ...zeile, einheiten: Math.max(0, zeile.einheiten - (alt[i] || 0)) }))
+    .map((/** @type {any} */ it) => (it.doppelbehandlung ? Math.ceil(it.einheiten / 2) : it.einheiten));
   const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s?.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.done_at || '').localeCompare(String(b.done_at || '')))
     .filter((/** @type {any} */ s) => frei[s.heilmittel_index ?? 0]-- > 0);
@@ -284,15 +430,32 @@ export function aufZulaessigeMenge(rx) {
  */
 export function planbareSitzungen(rx, aktive) {
   if (!istGedeckelt(rx)) return aktive;
-  const zeilen = rx?.heilmittel_items || [];
+  const zeilen = ohneAltsystem(rx)?.heilmittel_items || [];
   const zeile = (/** @type {S} */ s) => (zeilen.length > 1 ? s.heilmittel_index ?? 0 : 0);
   const belegt = (/** @type {S} */ s) => !!s.booking_id || ['done', 'completed'].includes(s.status || '');
   const frei = zeilen.map((roh, i) => {
     const it = typeof roh === 'object' ? roh : null;
-    return Math.max(0, (Number(terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung))) || 0) - aktive.filter((s) => zeile(s) === i && belegt(s)).length);
+    return Math.max(0, zeilenTermine(it, rx?.therapie_bereich) - aktive.filter((s) => zeile(s) === i && belegt(s)).length);
   });
   const behalten = new Set([...aktive].sort((a, b) => (a.session_number || 0) - (b.session_number || 0)).filter((s) => belegt(s) || frei[zeile(s)]-- > 0));
   return aktive.filter((s) => behalten.has(s));
+}
+
+/**
+ * Freie Sitzungen, die an Termine gebunden werden dürfen, nach Nummer.
+ * Warum: Die Terminserie füllte auch Zeilen über der zulässigen Menge eines Heilmittels, 7 + 3 statt 6 + 4 (E6e Korrektur 3).
+ * Zuerst benutzt: dashboard.js `linkBookingsToPrescriptionSessions()`.
+ * @param {any} supabase @param {string} prescriptionId @param {RxTerminZielInput | null | undefined} rx
+ * @returns {Promise<{ id: string, session_number: number }[]>}
+ * @throws wenn die Sitzungen nicht lesbar sind
+ */
+export async function ladeFreieSitzungen(supabase, prescriptionId, rx) {
+  const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id')
+    .eq('prescription_id', prescriptionId).order('session_number', { ascending: true });
+  if (error) throw error;
+  const aktive = /** @type {any[]} */ (data || []).filter((s) => s.status !== 'cancelled');
+  return planbareSitzungen(rx, aktive)
+    .filter((s) => !s.booking_id && s.status === 'planned');
 }
 
 /**
@@ -310,9 +473,7 @@ export function terminZielToplam(verordnung) {
     let sum = 0;
     for (const rawIt of rx.heilmittel_items || []) {
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const z = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
-      const n = Number.parseInt(String(z ?? ''), 10);
-      if (Number.isFinite(n) && n > 0) sum += n;
+      sum += zeilenTermine(it, rx.therapie_bereich);
     }
     return sum;
   }
@@ -336,7 +497,8 @@ export function terminZielToplam(verordnung) {
  */
 export async function gleicheSitzungenAb(params) {
   const { supabase, prescriptionId } = params;
-  const ergebnis = await fehlendeZeilen(params);
+  if (mengeVeraltet(params.rx ? { ...params.rx, heilmittel_items: params.items } : null)) return { ergaenzt: 0, fehler: MENGE_VERALTET_TEXT };
+  const ergebnis = await fehlendeZeilen({ ...params, bereich: params.rx?.therapie_bereich });
   if (!supabase || !prescriptionId || !ergebnis.zeilen.length) return { ergaenzt: 0, fehler: ergebnis.fehler };
 
   // Aus dem alten System übernommen? Dann fehlt nur der Rest. Kennt der Aufrufer den Vermerk nicht, wird er hier
@@ -350,9 +512,11 @@ export async function gleicheSitzungenAb(params) {
   }
   let zeilen = ergebnis.zeilen;
   const wirksam = vermerk ? { ...vermerk, anzahl_einheiten: params.anzahlEinheiten, heilmittel_items: params.items } : null;
+  if (mengeVeraltet(wirksam)) return { ergaenzt: 0, fehler: MENGE_VERALTET_TEXT };
   const rest = ohneAltsystem(wirksam);
-  if (rest && rest !== wirksam) {
-    zeilen = (await fehlendeZeilen({ ...params, anzahlEinheiten: rest.anzahl_einheiten, items: rest.heilmittel_items }, ergebnis.vorhandene)).zeilen;
+  // Den Fachbereich kennt erst die nachgelesene Verordnung: Der erste Durchlauf plant ohne ihn höchstens zu viel.
+  if (rest && (rest !== wirksam || zaehltTermine(rest))) {
+    zeilen = (await fehlendeZeilen({ ...params, anzahlEinheiten: rest.anzahl_einheiten, items: rest.heilmittel_items, bereich: rest.therapie_bereich }, ergebnis.vorhandene)).zeilen;
   }
   if (!zeilen.length) return { ergaenzt: 0, fehler: null };
 
@@ -366,11 +530,11 @@ export async function gleicheSitzungenAb(params) {
 
 /**
  * Welche Sitzungszeilen fehlen bis zur verordneten Menge? Liest höchstens, schreibt nie.
- * @param {Parameters<typeof gleicheSitzungenAb>[0]} params
+ * @param {Parameters<typeof gleicheSitzungenAb>[0] & { bereich?: string | null }} params
  * @param {VorhandeneSitzung[] | null} [bekannte]  schon gelesene Zeilen
  * @returns {Promise<{ zeilen: NeueSitzungsZeile[], vorhandene: VorhandeneSitzung[] | null, fehler: string | null }>}
  */
-async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, status = null, heilmittelIndex = 0, doppelbehandlung = false, items = null }, bekannte = null) {
+async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, status = null, heilmittelIndex = 0, doppelbehandlung = false, items = null, bereich = null }, bekannte = null) {
   if (!supabase || !prescriptionId) return { zeilen: [], vorhandene: null, fehler: null };
   if (status === 'parsed' || (status && ABGESCHLOSSEN.includes(status))) return { zeilen: [], vorhandene: null, fehler: null };
 
@@ -400,10 +564,8 @@ async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, statu
     for (let i = 0; i < itemsListe.length; i++) {
       const rawIt = itemsListe[i];
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const count = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
-      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
-        itemSlots.push({ index: i, count });
-      }
+      const count = zeilenTermine(it, bereich);
+      if (count > 0) itemSlots.push({ index: i, count });
     }
 
     /** @param {VorhandeneSitzung} s @returns {number} */
@@ -423,8 +585,8 @@ async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, statu
     for (let i = 0; i < itemsListe.length; i++) {
       const rawIt = itemsListe[i];
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      const ziel = terminZiel(zeilenMenge(it), Boolean(it?.doppelbehandlung));
-      if (typeof ziel !== 'number' || !Number.isFinite(ziel) || ziel <= 0) continue;
+      const ziel = zeilenTermine(it, bereich);
+      if (ziel <= 0) continue;
 
       const vorhandenFuerItem = (vorhandene || []).filter(s =>
         s.status !== 'cancelled' && getSessionIndex(s) === i

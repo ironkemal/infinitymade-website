@@ -5,10 +5,10 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { altsystemLetzterTag, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { altsystemLetzterTag, altsystemSumme, gesamtMenge, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e6e';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -844,7 +844,8 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       : 0;
     const sollEinheiten = rx.is_blanko
       ? 0
-      : istGedeckelt(rx) ? rx.heilmittel_items.reduce((/** @type {number} */ n, /** @type {any} */ it) => n + (Number(zeilenMenge(it)) || 0), 0)
+      : rx.therapie_bereich === 'ergo' && istGedeckelt(rx) ? Number(gesamtMenge(rx)) || 0
+        : istGedeckelt(rx) ? rx.heilmittel_items.reduce((/** @type {number} */ n, /** @type {any} */ it) => n + (Number(zeilenMenge(it)) || 0), 0)
         : (Number(rx.anzahl_einheiten) || Number(rx.vorrangig_einheiten) || itemEinheiten || 0);
     const offeneEinheiten = sollEinheiten > 0 ? Math.max(0, sollEinheiten - absolviert) : null;
     const istPodo = rx.therapie_bereich === 'podo';

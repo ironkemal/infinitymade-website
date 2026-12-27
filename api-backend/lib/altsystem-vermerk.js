@@ -72,14 +72,34 @@ const gibtEs = (tag) => { const d = new Date(`${tag}T12:00:00Z`); return !Number
 /** @param {string} tag */
 const deutsch = (tag) => tag.split('-').reverse().join('.');
 
+/** Zulässige Einheiten je Zeile, wie der Server sie gespeichert hat; null = kein Deckel. @param {any} items @returns {number[] | null} */
+const gespeicherteGrenze = (items) => (Array.isArray(items) && items.length && items.every((/** @type {any} */ it) => Number.isInteger(it?.einheiten_zulaessig))
+  ? items.map((/** @type {any} */ it) => Math.min(Number(it.einheiten) || 0, it.einheiten_zulaessig)) : null);
+
+/**
+ * Mehr alte Einheiten, als die Kasse bezahlt (E6e)? Warum: 11 von 12 im alten System bei zulässig 10 heißt, hier ist nichts mehr zu
+ * planen und die Verordnung gehört ins alte System. Zuerst benutzt: `altsystemVermerkFehler()`.
+ * @param {{ einheiten: number, zeilen: { nr: number, einheiten: number }[] }} vermerk
+ * @param {number[] | null} zulaessig  je Heilmittelzeile; null = keine Grenze überschritten
+ * @returns {string | null}
+ */
+function ueberZulaessig({ einheiten, zeilen }, zulaessig) {
+  if (!zulaessig) return null;
+  const max = zulaessig.reduce((a, b) => a + b, 0);
+  if (einheiten > max) return `im alten System sind ${einheiten} Einheiten erbracht, abrechenbar sind höchstens ${max}`;
+  const zuViel = zulaessig.length > 1 ? (zeilen.length ? zeilen : [{ nr: 1, einheiten }]).find((z, i) => z.einheiten > zulaessig[i]) : null;
+  return zuViel ? `Zeile ${zuViel.nr}: im alten System sind ${zuViel.einheiten} Einheiten erbracht, abrechenbar sind dort höchstens ${zulaessig[zuViel.nr - 1]}` : null;
+}
+
 /**
  * Kann der Vermerk stimmen? Warum: „30 von 10 Einheiten“ rechnete eine falsche Zuzahlung und plante falsch weiter. Zuerst
  * benutzt: Speichern der Verordnung (server.js). Gleiche Prüfung im Browser: module/sitzung-abgleich.js.
  * @param {{ therapie_bereich?: string | null, hinweise?: string | null, anzahl_einheiten?: number | string | null, heilmittel_items?: any, behandlungsbeginn?: string | null } | null | undefined} rx
  * @param {string} [heute]  JJJJ-MM-TT (Berlin)
+ * @param {number[] | null} [zulaessig]  zulässige Einheiten je Zeile; ohne Angabe die gespeicherten
  * @returns {string | null}  Grund als Satzteil; null = möglich oder kein Vermerk des Imports
  */
-export function altsystemVermerkFehler(rx, heute = berlinHeute()) {
+export function altsystemVermerkFehler(rx, heute = berlinHeute(), zulaessig = gespeicherteGrenze(rx?.heilmittel_items)) {
   const v = rx?.therapie_bereich === 'ergo' ? leseImportVermerk(rx.hinweise) : null;
   if (!rx || !v) return null;
   const { einheiten, zeilen, letzterTag } = v;
@@ -94,6 +114,8 @@ export function altsystemVermerkFehler(rx, heute = berlinHeute()) {
     const zuViel = (zeilen.length ? zeilen : [{ nr: 1, einheiten }]).find((z, i) => items[i]?.einheiten != null && z.einheiten > Number(items[i].einheiten));
     if (zuViel) return `Zeile ${zuViel.nr}: ${zuViel.einheiten} Einheiten im alten System, verordnet sind ${items[zuViel.nr - 1].einheiten}`;
   }
+  const zuViele = ueberZulaessig(v, zulaessig);
+  if (zuViele) return zuViele;
   if (!einheiten || !letzterTag) return null;
   if (!gibtEs(letzterTag)) return `den letzten Behandlungstag ${deutsch(letzterTag)} gibt es nicht`;
   if (letzterTag > heute) return `der letzte Behandlungstag (${deutsch(letzterTag)}) liegt in der Zukunft`;
@@ -107,11 +129,18 @@ const abgelehnt = (code, message) => Object.assign(new Error(message), { status:
 
 /**
  * Hält bei einem unmöglichen Vermerk an: beim Speichern und beim Rechnen, damit niemand auf geratenen Einheiten aufbaut.
- * @param {Parameters<typeof altsystemVermerkFehler>[0]} rx @param {string} [heute]
+ * @param {Parameters<typeof altsystemVermerkFehler>[0]} rx @param {string | undefined} heute
+ * @param {{ ueber: boolean, zeilen: number[] } | null} deckel  `mengenDeckel(rx, bereich)`, frisch gerechnet (lib/mengendeckel.js)
  */
-export function pruefeAltsystemVermerk(rx, heute) {
-  const fehler = altsystemVermerkFehler(rx, heute);
-  if (fehler) throw abgelehnt('ALTSYSTEM_VERMERK_UNMOEGLICH', `Der Vermerk über das alte System passt nicht zur Verordnung: ${fehler}. Bitte in den Hinweisen berichtigen (0 Einheiten, wenn dort nichts erbracht wurde).`);
+export function pruefeAltsystemVermerk(rx, heute, deckel) {
+  const grenze = deckel?.ueber ? deckel.zeilen : null;
+  const fehler = altsystemVermerkFehler(rx, heute, grenze);
+  if (!fehler) return;
+  if (!altsystemVermerkFehler(rx, heute, null)) {
+    throw abgelehnt('ALTSYSTEM_UEBER_ZULAESSIG', `Hier lässt sich nichts weiter planen: ${fehler}. Bitte die Verordnung im alten System abschließen und die Arztpraxis `
+      + 'über die Überschreitung informieren. Stimmt die Zahl nicht, bitte in den Hinweisen berichtigen.');
+  }
+  throw abgelehnt('ALTSYSTEM_VERMERK_UNMOEGLICH', `Der Vermerk über das alte System passt nicht zur Verordnung: ${fehler}. Bitte in den Hinweisen berichtigen (0 Einheiten, wenn dort nichts erbracht wurde).`);
 }
 
 /** Leerzeichen und Umbrüche in den Sätzen gleichwertig, damit ein Umbruch aus dem Textfeld sie nicht zerreißt. @param {string} satz @param {string} flags */

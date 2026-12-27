@@ -7,8 +7,8 @@ import { validiereBarcodeErfassung, computedMitErfassung } from './rezept-erfass
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
-import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
-import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
+import { itemsMitDeckel, itemsNachAenderung, mengenDeckel } from './mengendeckel.js';
+import { mitGespeicherterBestaetigung, passeAnTermineAn } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
@@ -103,11 +103,11 @@ export function fixture({ existing, foreignPatient=false, validationOk=true, pre
     return chain;
   } };
   const dependencies = {
-    supabase, istPraxisPfad, hinweiseFuerPatch, pruefeAltsystemVermerk, validiereBarcodeErfassung, computedMitErfassung,
+    supabase, mengenDeckel, istPraxisPfad, hinweiseFuerPatch, pruefeAltsystemVermerk, validiereBarcodeErfassung, computedMitErfassung,
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
     ermittleGueltigBis, therapieBereichAusRezept,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, passeAnTermineAn,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{

@@ -107,8 +107,8 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
 }
 
 /**
- * Leistungszeilen und daneben das Erbrachte, das die Kasse nicht bezahlt (Logopädie: über der zulässigen Menge oder
- * nach Ablauf der Verordnung). Warum: Es darf weder in Datei und Zuzahlung landen noch still verschwinden.
+ * Leistungszeilen und daneben das Erbrachte, das die Kasse nicht bezahlt (Logopädie und Ergotherapie: über der zulässigen
+ * Menge, Logopädie auch nach Ablauf der Verordnung). Warum: Es darf weder in Datei und Zuzahlung landen noch still verschwinden.
  * Zuerst benutzt: GET /zuzahlung/soll/:id (Anzeige „nicht mit der Kasse abrechenbar“) und der §302-Mapper.
  * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions @param {string} [bereich]
  * @returns {{ zeilen: ReturnType<typeof verordneteLeistungszeilen>, nicht: import('../../lib/mengendeckel.js').NichtAbrechenbar[] }}
@@ -132,13 +132,14 @@ export function abrechenbareTage(rx, sessions, bereich) {
 }
 
 /**
+ * Alles Erbrachte, ohne den Mengendeckel. Außerhalb dieser Datei nur für `haltBeiHoechstmengeErgo`, die wissen muss, ob zu viel erbracht wurde.
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
  * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
  *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
  */
-function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
+export function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
   /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;

@@ -34,13 +34,13 @@
 // Beide Werte gehören zusammen; wird einer geändert, muss der andere mit.
 export const BK_PANEL_OFFSET = '456px';
 
-import { altsystemSumme } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemSumme, gesamtMenge } from './sitzung-abgleich.js?v=20261227e6e';
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261226e11';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261227e6e';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
-import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261226m2';
+import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261227e6e';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -344,6 +344,7 @@ export function zeichneRezeptFortschritt({ rx, total, current }) {
     return;
   }
   if (wrap) wrap.hidden = false;
+  total = Number(gesamtMenge(rx)) || total;
   current += altsystemSumme(rx);   // Einheiten aus dem alten System sind erbracht (Ergotherapie)
   const remaining = Math.max(0, total - current);
   const pct = Math.round((current / total) * 100);

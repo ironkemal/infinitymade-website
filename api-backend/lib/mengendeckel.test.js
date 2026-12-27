@@ -21,10 +21,11 @@ test('Logo: 14 verordnet bei Höchstmenge 10 → zehn abrechenbar, der Rest blei
     [['s11', 1, 'menge'], ['s12', 1, 'menge'], ['s13', 1, 'menge'], ['s14', 1, 'menge']]);
 });
 
-test('Physio, Ergo, Podologie, Privat und BG haben keinen Deckel', () => {
-  for (const b of ['physio', 'ergo', 'podo', null]) assert.equal(mengenDeckel({ ...LOGO, therapie_bereich: b }, b), null, String(b));
+test('Physio, Podologie, Privat, BG und Gruppen eines anderen Bereichs haben keinen Deckel', () => {
+  for (const b of ['physio', 'podo', null]) assert.equal(mengenDeckel({ ...LOGO, therapie_bereich: b }, b), null, String(b));
   for (const art of ['privat', 'selbstzahler', 'bg']) assert.equal(mengenDeckel({ ...LOGO, rezeptart: art }, 'logo'), null, art);
   assert.equal(mengenDeckel({ ...LOGO, diagnosegruppe: 'SPZ' }, 'logo'), null, 'zahnärztliche Gruppe steht nicht im Katalog');
+  assert.equal(mengenDeckel(LOGO, 'ergo'), null, 'Logopädiegruppe in der Ergotherapie');
   assert.equal(mengenDeckel({ ...LOGO, diagnosegruppe: 'WS' }, 'logo'), null, 'Gruppe eines anderen Bereichs');
 });
 

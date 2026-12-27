@@ -14,8 +14,8 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
 import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/verordnung-soll.js';
-import { mitAltsystemSitzungen } from '../zuzahlung/altsystem-sitzungen.js';
-import { altsystemVermerkFehler, leseImportVermerk } from '../../lib/altsystem-vermerk.js';
+import { altsystemHindernis, mitAltsystemSitzungen } from '../zuzahlung/altsystem-sitzungen.js';
+import { leseImportVermerk } from '../../lib/altsystem-vermerk.js';
 import { logAccess } from '../../_lib/access-log.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
@@ -41,13 +41,13 @@ export function leistungsstand(rx, behandlungen, heute) {
   }
   // Übernommene Ergo-Verordnung: die Einheiten aus dem alten System sind erbracht, ihr letzter Tag steht im Vermerk.
   // Kann der Vermerk nicht stimmen, zählen hier nur die Sitzungen aus Praxura: Die Liste bleibt lesbar, markieren verhindert `hindernis`.
-  const mitAlten = altsystemVermerkFehler(rx, heute) ? rx : mitAltsystemSitzungen(rx, heute);
+  const mitAlten = altsystemHindernis(rx, heute) ? rx : mitAltsystemSitzungen(rx, heute);
   const plan = mitAusstehendenSitzungen(mitAlten, heute);
-  // Logopädie: Sind alle zulässigen Einheiten erbracht, ist die Behandlung fertig und kein Abbruch.
-  const zuErbringen = mengenDeckel(rx, rx.therapie_bereich)?.max ?? plan.verordneteEinheiten;
+  // Logopädie und Ergotherapie: Sind alle zulässigen Einheiten erbracht, ist die Behandlung fertig und kein Abbruch.
+  const zuErbringen = rx.therapie_bereich === 'ergo' ? plan.erreichbareEinheiten : mengenDeckel(rx, rx.therapie_bereich)?.max ?? plan.verordneteEinheiten;
   const tage = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
     .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))).sort();
-  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || (mitAlten !== rx && (leseImportVermerk(rx.hinweise)?.letzterTag || rx.behandlungsbeginn)) || null, offen: plan.erbrachteEinheiten < zuErbringen };
+  return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || (mitAlten !== rx && (leseImportVermerk(rx.hinweise)?.letzterTag || rx.behandlungsbeginn)) || null, offen: plan.abrechenbareEinheiten < zuErbringen };
 }
 
 /**
@@ -60,7 +60,7 @@ export function hindernis(rx, heute) {
   if (rx.status === 'parsed') return 'noch ein Entwurf';
   if (rx.status === 'cancelled') return 'storniert';
   if (rx.abrechnung_id || rx.belegnummer || (rx.abrechnung_status && rx.abrechnung_status !== 'bereit')) return 'schon in einer Praxura-Abrechnung';
-  const vermerk = heute ? altsystemVermerkFehler(rx, heute) : null;
+  const vermerk = heute ? altsystemHindernis(rx, heute) : null;
   if (vermerk) return `Vermerk über das alte System stimmt nicht (${vermerk})`;
   return null;
 }

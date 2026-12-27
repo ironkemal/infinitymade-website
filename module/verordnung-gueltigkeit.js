@@ -8,8 +8,8 @@
  * abweicht, steht allein in `bereichsRegeln()`; die übrigen Bereiche rechnen wie bisher.
  */
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
-import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261226m2';
-import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261226m2';
+import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261227e6e';
+import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261227e6e';
 import { datumDe } from './datum.js?v=20261001a';
 
 const DAY = 86400000;

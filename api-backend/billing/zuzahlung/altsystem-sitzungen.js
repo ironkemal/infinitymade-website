@@ -6,11 +6,22 @@
 //
 // Nicht für die Kassendatei: Sie hält begonnene Verordnungen an, bis die alten Tage nachgetragen sind (tagesstatus.js).
 
-import { altsystemEinheiten, leseImportVermerk, pruefeAltsystemVermerk } from '../../lib/altsystem-vermerk.js';
+import { altsystemEinheiten, altsystemVermerkFehler, leseImportVermerk, pruefeAltsystemVermerk } from '../../lib/altsystem-vermerk.js';
+import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { kalendertag } from './calculator.js';
 
 /** @param {string} iso */
 const deutsch = (iso) => iso.split('-').reverse().join('.');
+
+/**
+ * Warum sich mit den alten Einheiten nicht rechnen lässt, als Satzteil; null = kein Hindernis. Die zulässige Menge wird frisch gerechnet,
+ * Altbestand trägt sie nicht. Zuerst benutzt: Liste „extern abgerechnet“, die auch dann lesbar bleiben muss, wenn `mitAltsystemSitzungen` anhält.
+ * @param {any} rx @param {string} [heute]
+ */
+export function altsystemHindernis(rx, heute) {
+  const deckel = rx?.therapie_bereich === 'ergo' ? mengenDeckel(rx, 'ergo') : null;
+  return altsystemVermerkFehler(rx, heute, deckel?.ueber ? deckel.zeilen : null);
+}
 
 /**
  * Dieselbe Verordnung mit einer erbrachten Zeile je alter Einheit, datiert auf den ersten Behandlungstag (danach richten
@@ -20,12 +31,12 @@ const deutsch = (iso) => iso.split('-').reverse().join('.');
  * @param {T} rx  mit `hinweise`, `behandlungsbeginn` und `prescription_sessions`
  * @param {string} [heute]  JJJJ-MM-TT (Berlin)
  * @returns {T}  dasselbe Objekt, wenn es keine alten Einheiten gibt
- * @throws 422, wenn der Vermerk nicht stimmen kann (30 von 10 Einheiten): anhalten statt raten
+ * @throws 422, wenn der Vermerk nicht stimmen kann (30 von 10 Einheiten) oder mehr alte Einheiten nennt als zulässig: anhalten statt raten
  */
 export function mitAltsystemSitzungen(rx, heute) {
   const v = /** @type {any} */ (rx);
   if ((v.prescription_sessions || []).some((/** @type {any} */ s) => s.altsystem)) return rx;
-  pruefeAltsystemVermerk(v, heute);
+  pruefeAltsystemVermerk(v, heute, v.therapie_bereich === 'ergo' ? mengenDeckel(v, 'ergo') : null);
   const alt = altsystemEinheiten(v);
   if (!alt.some((n) => n > 0)) return rx;
   const beginn = kalendertag(v.behandlungsbeginn);

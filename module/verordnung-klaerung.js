@@ -6,15 +6,12 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e11';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261226e11';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261227e6e';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e6e';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261227e6e';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
 import { emit } from './signal.js?v=20260813';
-
-/** Dieselben Codes wie MENGEN_CODES in api-backend/lib/mengen-klaerung.js. */
-const MENGEN_CODES = ['OVER_HOECHSTMENGE', 'OVER_12_WEEKS_HEURISTIC', 'LHB_BVB_ALTER'];
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -37,15 +34,53 @@ export function mengeOffen(rx) {
  */
 export function mengenKnopfHtml(rx, esc) {
   if (!mengeOffen(rx)) return '';
-  const max = istGedeckelt(rx) ? rx.heilmittel_items.reduce((/** @type {number} */ a, /** @type {any} */ it) => a + (Number(zeilenMenge(it)) || 0), 0) : null;
+  const max = vorrangigeMengen(rx)?.abrechenbar;
   return `<form data-menge-bestaetigen style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px;">
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-muted);">Arztpraxis informiert am (freiwillig)
       <input type="date" class="form-input" name="arzt_informiert_am" min="${esc(rx.ausstellungsdatum || '')}" max="${esc(heuteIso())}"
         style="min-height:44px;box-sizing:border-box;">
     </label>
-    <button type="submit" class="btn-primary" style="min-height:44px;">${max ? `Höchstens ${esc(max)} abrechnen` : 'Nur die zulässige Menge abrechnen'}</button>
+    <button type="submit" class="btn-primary" style="min-height:44px;">${max ? `Höchstens ${esc(String(max))} abrechnen` : 'Nur die zulässige Menge abrechnen'}</button>
     <div data-menge-fehler role="alert" style="flex-basis:100%;font-size:12px;color:var(--danger);" hidden></div>
   </form>`;
+}
+
+/**
+ * Zulässige Menge vom Server neu rechnen lassen und die Sitzungen nachziehen. Darf beliebig oft laufen.
+ * Warum: „Einheiten korrigieren“ ändert in der Datenbank nur die Einheiten, nicht die zulässige Menge (E6e Korrektur 2).
+ * Zuerst benutzt: verordnung-detail.js, Dialog „Einheiten korrigieren“.
+ * @param {{ supabase: any, apiBase: string, rx: Record<string, any>, beiHinweis?: (text: string) => void }} p
+ *   beiHinweis: gerechnet, aber mehr erbracht oder gebucht als abrechenbar
+ * @returns {Promise<string>}  '' oder die Ursache
+ */
+export async function berechneMengeNeu({ supabase, apiBase, rx, beiHinweis }) {
+  try {
+    const json = await sendeAnServer(supabase, { methode: 'POST', pfad: `/rezept/${rx.id}/menge-neu-rechnen`, rumpf: {}, apiBasis: apiBase });
+    const { fehler } = await gleicheSitzungenAb({
+      supabase, prescriptionId: rx.id, anzahlEinheiten: json.anzahl_einheiten, status: rx.bearbeitung_status ?? rx.status,
+      doppelbehandlung: !!rx.doppelbehandlung, items: json.heilmittel_items, rx,
+    });
+    // Die Menge stimmt jetzt; fehlende Sitzungen ergänzt jeder Weg, der Termine plant.
+    if (fehler) console.warn('[menge-neu-rechnen] Abgleich:', fehler);
+    if (json.hinweis) beiHinweis?.(json.hinweis);
+    return '';
+  } catch (err) {
+    return err instanceof Error ? err.message : 'Die zulässige Menge konnte nicht neu berechnet werden.';
+  }
+}
+
+/**
+ * Hinweis mit Knopf, solange nach „Einheiten korrigieren“ noch die alte zulässige Menge gespeichert ist.
+ * Warum: Ist das Neurechnen gescheitert, muss es sich auch nach dem Neuladen wiederholen lassen. Zuerst benutzt: verordnung-detail.js `_klaerungBlock()`.
+ * @param {Record<string, any>} rx
+ */
+export function mengeVeraltetHtml(rx) {
+  if (!mengeVeraltet(rx) || rx.belegnummer) return '';
+  return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--bg-card);margin-top:12px;color:var(--text-main);">
+    <div>Die Einheiten wurden korrigiert, die abrechenbare Menge ist aber noch die alte. Bis zum Neuberechnen lassen sich keine Termine planen.</div>
+    <button type="button" class="btn-primary" data-menge-neu style="min-height:44px;margin-top:12px;">Neu berechnen</button>
+    <div data-menge-neu-fehler role="alert" style="margin-top:8px;font-size:12px;color:var(--danger);" hidden></div>
+  </div>`;
 }
 
 /**
@@ -130,6 +165,24 @@ export async function mountKlaerung(wurzel, { supabase, apiBase, rx, toast, neuL
       melde(err instanceof Error ? err.message : 'Die Bestätigung konnte nicht gespeichert werden.');
       knopf.disabled = false;
     }
+  });
+
+  const neuKnopf = /** @type {HTMLButtonElement | null} */ (wurzel.querySelector('[data-menge-neu]'));
+  neuKnopf?.addEventListener('click', async () => {
+    const zeile = /** @type {HTMLElement} */ (wurzel.querySelector('[data-menge-neu-fehler]'));
+    const melde = (/** @type {string} */ text) => { zeile.textContent = text; zeile.hidden = !text; };
+    if (istVeraendert()) return melde('Bitte zuerst die Änderungen an der Verordnung speichern.');
+    if (neuKnopf.disabled) return;
+    melde('');
+    neuKnopf.disabled = true;
+    let hinweis = '';
+    const fehler = await berechneMengeNeu({ supabase, apiBase, rx, beiHinweis: (text) => { hinweis = text; } });
+    neuKnopf.disabled = false;
+    if (fehler) return melde(fehler);
+    if (hinweis) toast(`Abrechenbare Menge neu berechnet. ${hinweis}`, 'warning', 15000);
+    else toast('Abrechenbare Menge neu berechnet.', 'success');
+    emit('verordnungen:changed');
+    await neuLaden();
   });
 
   const ziel = wurzel.querySelector('[data-klaerung-hinweise]');

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { istGedeckelt, terminZielToplam } from './sitzung-abgleich.js';
+import { istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, terminZielToplam } from './sitzung-abgleich.js';
 import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText } from './serien-termine.js';
 
 // 2026-09-16 ist ein Mittwoch (Wochentag 3).
@@ -111,7 +111,7 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
       },
       not: () => ({ count: 0 }),
       maybeSingle: () => ({ data: { status: 'confirmed' } }),
-      order: () => ({ data: [{ id: 's1' }, { id: 's2' }] }),
+      order: () => ({ data: [{ id: 's1', status: 'planned' }, { id: 's2', status: 'planned' }] }),
       update(/** @type {{booking_id: string}} */ daten) { bookingId = daten.booking_id; return abfrage; },
       then: (/** @type {(r: {data: {id: string}[]}) => void} */ fertig) => {
         assert.equal(tabelle, 'prescription_sessions');
@@ -129,7 +129,7 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
     meldePodoSerienBindung: async () => false,
     getOwnerId: () => 'praxis',
     gleicheSitzungenAb: async () => ({}),
-    terminZielToplam: () => 6, istGedeckelt: () => false,
+    terminZielToplam: () => 6, istGedeckelt: () => false, ladeFreieSitzungen, MENGE_VERALTET_TEXT,
     emit: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     showToast: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     console,
@@ -155,14 +155,15 @@ test('Logopädie: Serie bindet nur bis zur zulässigen Menge, der elfte Termin b
       /** @type {any} */
       const q = { select: (/** @type {string} */ _s, /** @type {any} */ o) => { kopf ||= !!o?.head; return q; }, eq: () => q, is: () => q,
         not: async () => ({ count: 9 }), maybeSingle: async () => ({ data: { anzahl_einheiten: 14, status: 'confirmed', heilmittel_items: [zeile] } }),
-        order: async () => ({ data: [10, 11, 12, 13, 14].map((n) => ({ id: `s${n}`, session_number: n })) }),
+        // Die ganze Verordnung: neun vergebene und fünf freie Sitzungen.
+        order: async () => ({ data: Array.from({ length: 14 }, (_, i) => ({ id: `s${i + 1}`, session_number: i + 1, heilmittel_index: 0, status: 'planned', booking_id: i < 9 ? `b${i}` : null })) }),
         update: (/** @type {any} */ d) => { daten = d; return q; },
         then: (/** @type {any} */ ok) => { gebunden.push(daten.booking_id); return Promise.resolve({ data: [{ id: 'x' }] }).then(ok); } };
       return q;
     };
     const binde = runInNewContext(`${dashboard.slice(start, ende)}\nlinkBookingsToPrescriptionSessions`, {
       supabase: { from }, meldePodoSerienBindung: async () => false, getOwnerId: () => 'praxis', gleicheSitzungenAb: async () => ({}),
-      terminZielToplam, istGedeckelt, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
+      terminZielToplam, istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
     });
     await binde('rx', [{ id: 't10' }, { id: 't11' }, { id: 't12' }]);
     return { gebunden, meldungen };

@@ -37,7 +37,7 @@
  * Anmerkung zur Pauschale unten. Zwei Antworten auf dieselbe Frage wären
  * schlimmer als eine ungeklärte.
  */
-import { aufZulaessigeMenge } from './sitzung-abgleich.js?v=20261226e11';
+import { aufZulaessigeMenge } from './sitzung-abgleich.js?v=20261227e6e';
 
 /** Kaufmännische Rundung auf zwei Stellen — identisch zu calculator.js `r2`. */
 const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
@@ -289,7 +289,7 @@ export function zuzahlungFuerRezept(verordnung, position, opt = {}) {
   const rx = aufZulaessigeMenge(verordnung);
   const sitzungen = (rx?.prescription_sessions || []).filter(s => s?.status === 'done');
   const gemeldet = Number.isFinite(opt.erbracht) ? opt.erbracht : (Number.isFinite(rx?.erbracht) ? rx.erbracht : sitzungen.length);
-  const erbracht = rx === verordnung ? gemeldet : Math.min(gemeldet, rx.anzahl_einheiten);   // Mengendeckel (Logopädie)
+  const erbracht = rx === verordnung ? gemeldet : Math.min(gemeldet, rx.anzahl_einheiten);   // Mengendeckel (Logopädie, Ergotherapie)
   // Physio/Ergo: voller Betrag ab dem ersten Termin (Verträge § 8; Ops #419) — die Menge bleibt die verordnete,
   // nur der Stichtag der Blattgebühr kommt weiter aus den erbrachten Sitzungen. Verbindlich rechnet der Server
   // (billing/zuzahlung/verordnung-soll.js); hier entsteht die Anzeige, bis seine Antwort da ist.

@@ -30,7 +30,7 @@
  *   Laden/Speichern hier fehl. Siehe anamnese-daten.js.
  */
 
-import { altsystemSumme } from './sitzung-abgleich.js?v=20261226e11';
+import { altsystemSumme, gesamtMenge } from './sitzung-abgleich.js?v=20261227e6e';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
@@ -1299,7 +1299,7 @@ async function ladeRxKontext(patientId, nr) {
   const box = $('anamRxContext'); if (!box) return;
   if (!patientId || !d.isPraxisSector(d.getSector())) { box.style.display = 'none'; return; }
   const { data: rx } = await d.supabase.from('prescriptions')
-    .select('id, rezept_typ, status, heilmittel, icd10, diagnosegruppe, anzahl_einheiten, frequenz, ausstellungsdatum, gueltig_bis, hausbesuch, is_dringend, therapie_bereich, hinweise, prescription_sessions(status)')
+    .select('id, rezept_typ, status, heilmittel, icd10, diagnosegruppe, anzahl_einheiten, heilmittel_items, frequenz, ausstellungsdatum, gueltig_bis, hausbesuch, is_dringend, therapie_bereich, hinweise, prescription_sessions(status)')
     .eq('patient_id', patientId).in('status', ['confirmed', 'in_therapy'])
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (nr !== ladeNr) return;
@@ -1308,7 +1308,7 @@ async function ladeRxKontext(patientId, nr) {
   const typLabel = { standard: 'Standard', blanko: 'Blanko', lhb_bvb: 'LHB/BVB' }[rx.rezept_typ] || rx.rezept_typ;
   const statusLabel = verordnungStatusInfo('physio', rx.status)?.label || rx.status;   // zentral statt Kopie „Erfasst/In Therapie" (17.11.2026)
   // Bei Standard/LHB ist `gueltig_bis` der späteste Behandlungsbeginn (HeilM-RL § 15): nach der ersten Sitzung läuft nichts mehr ab.
-  const total = rx.anzahl_einheiten || (rx.prescription_sessions || []).length || 0;
+  const total = gesamtMenge(rx) || (rx.prescription_sessions || []).length || 0;
   const done = (rx.prescription_sessions || []).filter((s) => s.status === 'done').length + altsystemSumme(rx);
   const begonnen = done > 0 && rx.rezept_typ !== 'blanko';
   let farbe = '#15803d', notiz = '';

@@ -92,10 +92,11 @@ test('jede Aufteilung: Summe gleich Deckel, je Zeile nie über der Verordnung', 
   }
 });
 
-test('Schalter je Fachbereich: nur Logopädie weicht ab', () => {
+test('Schalter je Fachbereich: Logopädie ganz, Ergotherapie nur Mengendeckel und Bestätigung', () => {
   assert.deepEqual(
     Object.values(bereichsRegeln('logopaedie')), [true, true, true, true, true]);
-  for (const sektor of ['physiotherapy', 'ergotherapie', 'podologie', 'praxis', '', null]) {
+  assert.deepEqual(Object.values(bereichsRegeln('ergotherapie')), [true, true, false, false, false]);
+  for (const sektor of ['physiotherapy', 'podologie', 'praxis', '', null]) {
     const r = bereichsRegeln(sektor);
     assert.deepEqual(Object.values(r), [false, false, false, false, false], String(sektor));
   }

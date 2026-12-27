@@ -42,18 +42,19 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261226m2';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261226m2';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261227e6e';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261226e11';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261227e6e';
 import { befundArt } from './befund-art.js?v=20261226m2';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261227e6e';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
-  bereichsRegeln, lhbAnspruch, ueberHoechstmengeText, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO,
-} from './katalog-regeln.js?v=20261226m2';
+  bereichsRegeln, lhbAnspruch, mengeFuerHoechstmenge, ueberHoechstmengeText, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO,
+} from './katalog-regeln.js?v=20261227e6e';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -180,7 +181,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const katalogGruppe = blankoGesperrt ? null : profil?.katalog?.[dg] || null;
   // Kreuz „LHB / BVB“ ohne Anspruch: derselbe Grund wie auf dem Server und in der Kassendatei (gkv-302 25.4).
   const kreuzHindernis = istGkv && vo?.lhbKreuz && profil?.lhbNachweis && vo.blanko !== true && !istBlankoText(vo.heilmittel) && !hatGueltigeLhbGenehmigung(vo)
-    ? lhbKreuzHindernis(profil.lhbNachweis, { icd10: vo.icdErst ?? vo.icd, diagnosegruppe: katalogGruppe ? dg : vo.diagnosegruppe, ausstellungsdatum: vo.ausstellungsdatum, geburtsdatum: vo.geburtsdatum })
+    ? lhbKreuzHindernis(profil.lhbNachweis, { icd10: vo.icdErst ?? vo.icd, icd10_2: [vo.icd, ...parseIcdList(vo.icd)].join(','), diagnosegruppe: katalogGruppe ? dg : vo.diagnosegruppe, ausstellungsdatum: vo.ausstellungsdatum, geburtsdatum: vo.geburtsdatum })
     : null;
 
   // ── 1. Pflichtangaben ────────────────────────────────────────────────────
@@ -363,11 +364,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt && kreuzHindernis?.code !== 'LHB_ICD_FEHLT'
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
   const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
-  const ueberHoechstmenge = hoechstmenge != null && anzahl > hoechstmenge;
+  // Schiene und Bedarfsanalyse der Ergotherapie zählen nicht zur Höchstmenge.
+  const menge = mengeFuerHoechstmenge(anzahl, vo?.heilmittelItems);
+  const ueberHoechstmenge = hoechstmenge != null && menge > hoechstmenge;
   const anspruch = lhb ? lhbAnspruch(lhb, {
     diagnosegruppe: String(vo.diagnosegruppe), icd10: [vo?.icd, ...icdCodes].join(','),
     patient_geburtsdatum: vo?.geburtsdatum, ausstellungsdatum: vo?.ausstellungsdatum,
-  }, hoechstmenge, anzahl) : null;
+  }, hoechstmenge, menge) : null;
   const lhbGruppe = !!anspruch?.dgPasst;
   const alterErfuellt = anspruch ? anspruch.alterErfuellt : true;
   const zweitIcdFehlt = !!anspruch?.zweitFehlt;
@@ -386,7 +389,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
           ? 'Die Altersbedingung ist am Ausstellungstag nicht erfüllt, es gilt die normale Höchstmenge.' : bitte}`,
         'icd', profil.quelle, { alter_erfuellt: alterErfuellt, beleg_fehlt: belegFehlt });
     }
-    const grenze = lhbGrenze(vo.diagnosegruppe, katalogGruppe, vo.frequenz, anzahl);
+    const grenze = lhbGrenze(vo.diagnosegruppe, katalogGruppe, vo.frequenz, menge);
     if (!lhbGruppe) {
       melde(SCHWERE.warnung, 'DG_MISMATCH_LHB',
         `${vo.diagnosegruppe} steht für ${icdCodes[0]} nicht auf der LHB/BVB-Liste (dort: ${lhb.diagnosegruppen.join(', ')}). Es gilt die normale Höchstmenge.`,
@@ -407,12 +410,12 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
 
   // Auch unter der Höchstmenge. Gruppe und Alter nennt bei Ergo schon der Block darüber.
   if (kreuzHindernis && !befunde.some(b => b.code === kreuzHindernis.code)) {
-    const { code, msg, field, alter_erfuellt } = kreuzHindernis;
-    melde(SCHWERE.warnung, code, msg, field === 'icd10' ? 'icd' : field, profil.quelle, { alter_erfuellt });
+    const { code, msg, field, alter_erfuellt, beleg_fehlt } = kreuzHindernis;
+    melde(SCHWERE.warnung, code, msg, field === 'icd10' ? 'icd' : field, profil.quelle, { alter_erfuellt, beleg_fehlt });
   }
 
-  // Logopädie: Der Server hält die Verordnung dafür im Entwurf (validate.js), also muss die Maske es auch sagen.
-  if (mitDeckel && istGkv && vo?.lhbKreuz && katalogGruppe && !lhb && !blankoGesperrt) {
+  // Logopädie: Der Server hält die Verordnung dafür im Entwurf (validate.js), also muss die Maske es auch sagen. Ergo meldet der Block darüber.
+  if (mitDeckel && !profil?.lhbNachweis && istGkv && vo?.lhbKreuz && katalogGruppe && !lhb && !blankoGesperrt) {
     melde(SCHWERE.warnung, 'NOT_ON_LHB_BVB_LIST', LHB_NICHT_AUF_LISTE_LOGO, 'icd', profil.quelle);
   }
 
@@ -420,7 +423,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     geprueft.push('Höchstmenge');
     if (ueberHoechstmenge && lhbGruppe && alterErfuellt === false) {
       melde(mengeSchwere, 'LHB_BVB_ALTER', mitDeckel
-        ? ueberHoechstmengeText(dg, hoechstmenge, anzahl, `Langfristiger oder besonderer Bedarf gilt bei ${icdCodes[0]} nur „${lhb.hinweis}“, das war am Ausstellungstag nicht erfüllt.`)
+        ? ueberHoechstmengeText(dg, hoechstmenge, menge, `Langfristiger oder besonderer Bedarf gilt bei ${icdCodes[0]} nur „${lhb.hinweis}“, das war am Ausstellungstag nicht erfüllt.`)
         : `${icdCodes[0]} gilt nur unter der Altersbedingung „${lhb.hinweis}“ als langfristiger oder besonderer Bedarf. Am Ausstellungstag ist sie nicht erfüllt, deshalb gilt die Regelhöchstmenge von ${hoechstmenge} Einheiten (angegeben: ${anzahl}).`,
         'anzahl', 'HeilM-RL § 7 Abs. 7 S. 2–3');
     } else if (ueberHoechstmenge) {
@@ -432,7 +435,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
               + 'dafür ist eine Wiedervorstellung beim verordnenden Arzt nötig.';
       }
       const unbelegt = 'Die Bedingung der Diagnoseliste (Alter oder zweiter ICD-10-Code) ist nicht belegt, deshalb greift die LHB/BVB-Ausnahme nicht.';
-      if (mitDeckel) text = ueberHoechstmengeText(dg, hoechstmenge, anzahl, lhbGruppe ? unbelegt : '');
+      if (mitDeckel) text = ueberHoechstmengeText(dg, hoechstmenge, menge, lhbGruppe ? unbelegt : '');
       else if (lhbGruppe) text += ` ${unbelegt}`;
       melde(mengeSchwere, 'UEBER_HOECHSTMENGE', text, 'anzahl', regel?.hoechstmengeQuelle || profil?.quelle);
     }
@@ -689,6 +692,6 @@ export function voAusGespeicherterVerordnung(row) {
     arztBsnr:           row?.doctor_bsnr || row?.aerzte?.bsnr || '',
     rezeptart:          row?.rezeptart || '',
     kasse:              row?.krankenkasse || row?.leads?.krankenkasse || '',
-    mengeBestaetigt:    Array.isArray(row?.warnings) && row.warnings.some(w => w?.bestaetigt === true),
+    mengeBestaetigt:    mengeBestaetigt(row),
   };
 }

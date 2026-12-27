@@ -33,7 +33,7 @@
  * eine Abrechnung, die nie kommt.
  */
 
-import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261226m2';
+import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261227e6e';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { verdrahteAuswahl } from './kalender-auswahl.js?v=20261224m1';
 

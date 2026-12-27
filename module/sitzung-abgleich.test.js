@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fehlendeSitzungsnummern, gleicheSitzungenAb, terminZiel, terminZielToplam } from './sitzung-abgleich.js';
+import { aufZulaessigeMenge, fehlendeSitzungsnummern, gesamtMenge, gleicheSitzungenAb, ohneAltsystem, planbareSitzungen, terminZiel, terminZielToplam, zaehlerMenge } from './sitzung-abgleich.js';
 
 // Der Fund vom 16.08.2026: Verordnung über 18 Einheiten, 13 Sitzungszeilen.
 test('der Echtfall — 18 verordnet, 13 vorhanden', () => {
@@ -277,4 +277,59 @@ test('ein Heilmittel ohne items: für eine abgesagte Sitzung kommt genau ein Ers
   assert.deepEqual(await fall([p, p, p, p, c, p], { anzahlEinheiten: 5 }), []);
   assert.deepEqual(await fall([p, p, p, p, c], { anzahlEinheiten: 4 }), []);
   assert.deepEqual(await fall([c, c, p, p, p, p, p, p], { anzahlEinheiten: 5 }), [], 'mehr als verordnet: nichts anlegen');
+});
+
+// ── Ergo: mehr verordnet als zulässig, zusammen mit alten Einheiten (E6e) ──
+const alt = (/** @type {string} */ einheiten) => `Aus Altsystem übernommen am 20.10.2026. Teilweise im Altsystem erbracht: ${einheiten}, zuletzt am 12.10.2026.`;
+const ergoRx = (/** @type {any[]} */ heilmittel_items, /** @type {string | null} */ hinweise = null) => (/** @type {any} */ ({ therapie_bereich: 'ergo', behandlungsbeginn: '2026-10-05',
+  anzahl_einheiten: heilmittel_items.reduce((a, it) => a + it.einheiten, 0), heilmittel_items, hinweise }));
+const planen = (/** @type {any} */ rx) => {
+  const plan = Array.from({ length: rx.anzahl_einheiten }, (_, i) => ({ id: `s${i}`, session_number: i + 1, status: 'planned', heilmittel_index: rx.heilmittel_items.length > 1 && i >= rx.heilmittel_items[0].einheiten ? 1 : 0 }));
+  return planbareSitzungen(rx, /** @type {any} */ (plan)).length;
+};
+
+test('Ergo: 12 verordnet, zulässig 10, 3 im alten System → 7 Termine, einmal abgezogen', () => {
+  const zeile = [{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10 }];
+  assert.deepEqual([terminZielToplam(ergoRx(zeile)), planen(ergoRx(zeile))], [10, 10]);
+  const rx = ergoRx(zeile, alt('3 Einheit(en)'));
+  assert.deepEqual([terminZielToplam(rx), planen(rx)], [7, 7]);
+  assert.deepEqual(ohneAltsystem(rx, '2026-10-30').heilmittel_items, [{ code: 'X4102', einheiten: 9, einheiten_zulaessig: 7 }]);
+});
+
+test('Ergo: zwei Heilmittel 6 + 6, zulässig 5 + 5, alt 2 + 1 → 3 + 4 Termine', () => {
+  const rx = ergoRx([{ code: 'X4102', einheiten: 6, einheiten_zulaessig: 5 }, { code: 'X4103', einheiten: 6, einheiten_zulaessig: 5 }], alt('3 Einheit(en) (Zeile 1: 2, Zeile 2: 1)'));
+  assert.deepEqual([terminZielToplam(rx), planen(rx)], [7, 7]);
+  assert.deepEqual(ohneAltsystem(rx, '2026-10-30').heilmittel_items.map((/** @type {any} */ it) => it.einheiten_zulaessig), [3, 4]);
+});
+
+// Bis E6e Korrektur 2 stand hier 4: Vier Doppeltermine sind 8 Einheiten, abrechenbar sind nur noch 7.
+test('Ergo: Doppelbehandlung, 7 übrige Einheiten sind 3 Termine', () => {
+  const rx = ergoRx([{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10, doppelbehandlung: true }], alt('3 Einheit(en)'));
+  assert.deepEqual([terminZielToplam(rx), planen(rx)], [3, 3]);
+});
+
+test('Ergo: mehr alte Einheiten als zulässig → nichts weiter planen', () => {
+  const rx = ergoRx([{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10 }], alt('11 Einheit(en)'));
+  assert.deepEqual([terminZielToplam(rx), planen(rx)], [0, 0]);
+});
+
+test('Ergo: erbracht zählen höchstens die übrigen zulässigen; ohne Deckelfeld bleibt ein Altfall wie er ist', () => {
+  const done = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => ({ status: 'done', done_at: `2026-10-${14 + i}T09:00:00Z`, heilmittel_index: 0 }));
+  const rx = { ...ergoRx([{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10 }], alt('3 Einheit(en)')), prescription_sessions: done(9) };
+  const rechnung = aufZulaessigeMenge(rx);
+  assert.deepEqual([rechnung.anzahl_einheiten, rechnung.prescription_sessions.length], [10, 7]);
+  // Entwurf von früher: 12 ohne Deckelfeld. Früher bestätigt: 10. Beides wird gelesen wie gespeichert.
+  for (const n of [12, 10]) {
+    const altfall = /** @type {any} */ ({ therapie_bereich: 'ergo', anzahl_einheiten: n, heilmittel_items: null, hinweise: null, prescription_sessions: done(2) });
+    assert.equal(terminZielToplam(altfall), n);
+    assert.equal(aufZulaessigeMenge(altfall), altfall);
+  }
+});
+
+test('Zähler „Sitzung 3 von …“: Ergo nennt die zulässige Zahl ohne alte Einheiten, sonst bleibt die verordnete', () => {
+  const zeile = [{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10 }];
+  assert.deepEqual([zaehlerMenge(ergoRx(zeile)), zaehlerMenge(ergoRx(zeile, alt('3 Einheit(en)')))], [10, 7]);
+  assert.equal(zaehlerMenge(ergoRx([{ code: 'X4102', einheiten: 10 }], alt('3 Einheit(en)'))), 7);
+  for (const therapie_bereich of ['logo', 'physio', 'podo']) assert.equal(zaehlerMenge({ ...ergoRx(zeile), therapie_bereich }), 12, therapie_bereich);
+  assert.deepEqual([gesamtMenge(ergoRx(zeile, alt('3 Einheit(en)'))), gesamtMenge({ ...ergoRx(zeile), therapie_bereich: 'logo' }), zaehlerMenge(null)], [10, 12, undefined]);
 });

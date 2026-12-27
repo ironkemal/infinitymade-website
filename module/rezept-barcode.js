@@ -26,8 +26,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261226e11';
-import { istBlankoText } from './katalog-regeln.js?v=20261226m2';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261227e6e';
+import { istBlankoText } from './katalog-regeln.js?v=20261227e6e';
 
 export const PARSER_VERSION = 'KBV-BFB-4.80-M13-10';
 export const BARCODE_FORMAT = 'PDF417';

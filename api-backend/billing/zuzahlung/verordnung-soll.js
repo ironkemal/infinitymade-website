@@ -18,11 +18,12 @@
 // sie mindern die Forderung, nicht das Soll.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
-import { abrechenbareTage, physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, physioLeistungszeilen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
@@ -142,10 +143,14 @@ function verordnetePosten(rx) {
  * solange einer bekannt ist (gkv-302: sonst wanderte der Betrag über den Jahreswechsel mit dem Kalender).
  * Hausbesuch: wie der Termin sagt; ohne Termin wie die Verordnung.
  *
- * @param {any} rx @param {string} heute JJJJ-MM-TT
- * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number }}
+ * @param {any} rx @param {string} heute JJJJ-MM-TT @param {unknown} [bereich] Fachbereich, wenn die Verordnung selbst keinen trägt
+ * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number, abrechenbareEinheiten: number, erreichbareEinheiten: number }}
+ *   abrechenbareEinheiten: Erbrachtes, das die Kasse bezahlt; nur Ergotherapie zieht je Heilmittel ab, was darüber liegt
+ *   erreichbareEinheiten: abrechenbares Erbrachtes und was noch geplant werden kann. In der Ergotherapie eine weniger als
+ *   zulässig, wenn die letzte Einheit keinen ganzen Doppeltermin ergibt (5 zulässig von 6: zwei Termine, vier Einheiten);
+ *   sonst wartete die Verordnung ewig darauf und die Praxis kassierte sie mit (E6e, Korrektur 2)
  */
-export function mitAusstehendenSitzungen(rx, heute) {
+export function mitAusstehendenSitzungen(rx, heute, bereich = rx?.therapie_bereich) {
   const alle = rx?.prescription_sessions || [];
   const erbracht = alle.filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
@@ -157,12 +162,20 @@ export function mitAusstehendenSitzungen(rx, heute) {
   const rest = posten.map(p => p.einheiten);
   /** @param {number} i @param {number} [je] */
   const verbrauche = (i, je = posten[i].jeSitzung) => { const n = Math.min(je, rest[i]); rest[i] -= n; return n; };
-  let erbrachteEinheiten = 0;
+  let erbrachteEinheiten = 0, abrechenbareEinheiten = 0;
+  // 6 + 4 erbracht bei zulässig 5 + 5 sind 9 abrechenbare Einheiten, nicht 10 (Ergotherapie, E6e Korrektur 1).
+  const frei = bereich === 'ergo' ? [...(mengenDeckel(rx, 'ergo')?.zeilen || [])] : [];
   for (const s of erbracht) {
     const i = posten.length > 1 ? Number(s.heilmittel_index ?? 0) : 0;
-    if (rest[i] > 0) erbrachteEinheiten += verbrauche(i, s.altsystem ? 1 : undefined);   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
+    if (!(rest[i] > 0)) continue;   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
+    const n = verbrauche(i, s.altsystem ? 1 : undefined), zahlt = Math.min(n, frei[i] ?? n);
+    erbrachteEinheiten += n; abrechenbareEinheiten += zahlt;
+    if (i in frei) frei[i] -= zahlt;
   }
   const verordneteEinheiten = posten.reduce((sum, p) => sum + p.einheiten, 0);
+  // Gekürzte Doppelbehandlung: nur noch ganze Doppeltermine, gleich wie `zeilenTermine` in module/sitzung-abgleich.js.
+  rest.forEach((n, i) => { if (i in frei && posten[i].jeSitzung === 2 && frei[i] < n) rest[i] = Math.floor(frei[i] / 2) * 2; });
+  const erreichbareEinheiten = abrechenbareEinheiten + rest.reduce((sum, n, i) => sum + Math.min(n, frei[i] ?? n), 0);
 
   const ersterTag = ersterBehandlungstagAus(erbracht.map((/** @type {any} */ s) => s.done_at))
     || ersterBehandlungstagAus(termine.map((/** @type {any} */ s) => s.bookings.start_time)) || heute;
@@ -186,7 +199,7 @@ export function mitAusstehendenSitzungen(rx, heute) {
   }
   for (let i = 0; i < posten.length; i++) while (rest[i] > 0) ergaenze(i, ersterTag, !!rx?.hausbesuch, true);
 
-  return { sitzungen: [...erbracht, ...ausstehend], erbrachteEinheiten, verordneteEinheiten };
+  return { sitzungen: [...erbracht, ...ausstehend], erbrachteEinheiten, verordneteEinheiten, abrechenbareEinheiten, erreichbareEinheiten };
 }
 
 /**
@@ -376,7 +389,7 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
     const bereich = fachbereichDerVerordnung(rx, sector);
     zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum });
-    if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: physioLeistungszeilen(rx, fertig, bereich), geburtsdatum });
+    if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(rx, fertig, bereich), geburtsdatum });
   } catch (e) {
     const fehler = /** @type {any} */ (e);
     if (fehler?.status !== 422) throw e;
@@ -428,14 +441,17 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   let einheiten = erbracht.sitzungen.length;
   let voll = false;
   if (volleMenge) {
-    const plan = mitAusstehendenSitzungen(rx, heute);
-    const unvollstaendig = plan.erbrachteEinheiten < plan.verordneteEinheiten;
+    const bereich = fachbereichDerVerordnung(rx, sector);
+    const plan = mitAusstehendenSitzungen(rx, heute, bereich);
+    // Über der Höchstmenge ist nach den zulässigen Einheiten Schluss: 10 von 12 bei SB1 sind vollständig (Ergotherapie, E6e).
+    const alle = bereich === 'ergo' ? plan.erreichbareEinheiten : mengenDeckel(rx, bereich)?.max ?? plan.verordneteEinheiten;
+    const unvollstaendig = plan.abrechenbareEinheiten < alle;
     voll = !vorrang.zeile && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
-    einheiten = voll ? plan.verordneteEinheiten : plan.erbrachteEinheiten;
+    einheiten = voll ? alle : Math.min(alle, plan.abrechenbareEinheiten);
     if (voll && unvollstaendig) {
       /** @type {any[]} */
       const sitzungen = [];
-      for (const z of physioLeistungszeilen(rx, plan.sitzungen, fachbereichDerVerordnung(rx, sector))) {
+      for (const z of physioLeistungszeilen(rx, plan.sitzungen, bereich)) {
         for (let i = 0; i < z.anzahl; i++) {
           sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art,
             ...(/** @type {any} */ (z.session).geplant ? { geplant: true } : {}), ...(z.session.altsystem ? { altsystem: true } : {}) });

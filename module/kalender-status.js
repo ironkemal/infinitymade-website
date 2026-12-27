@@ -13,7 +13,7 @@
 import { STATUS_KANTE, STATUS_NAME } from './kalender-farben.js?v=20261226m2';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { anzeigeName } from './kalender-block.js?v=20261226e11';
+import { anzeigeName } from './kalender-block.js?v=20261227e6e';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226m2';
 
 /** @typedef {{ id: string, user_id: string, start_time: string, end_time: string, customer_name?: string, cancelled_at?: string | null, cancellation_reason?: string | null, services?: { title?: string } | null }} Absage */

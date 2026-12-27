@@ -59,7 +59,7 @@ function fall(dg, ueber = {}) {
     ergaenzendesHeilmittel: '', ergaenzendEinheiten: null, anzahl: 10, frequenz: '1-2x wöchentlich',
     icd: 'M54.5', ausstellungsdatum: '2026-12-01', behandlungsbeginn: '', geburtsdatum: '1980-05-05',
     versichertennummer: 'A123456780', kasseIk: '101575519', arztLanr: '123456601', arztBsnr: '987654321',
-    rezeptart: 'gkv', blanko: false, ...ueber,
+    rezeptart: 'gkv', blanko: false, lhbKreuz: false, ...ueber,
   };
 }
 
@@ -95,7 +95,8 @@ function beide(vo) {
     ? [] : ['HEILMITTEL_FEHLER'];
   const server = validateRezept(serverEingabe(vo));
   const browser = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' });
-  const vomServer = liste => liste.map(b => GLEICH[b.code] || b.code).filter(c => VERGLICHEN.test(c));
+  // Über 12 Wochen ohne Kreuz: Der Server sagt beides in einer Meldung (`kreuz_fehlt`), die Maske in zweien.
+  const vomServer = liste => liste.flatMap(b => [GLEICH[b.code] || b.code, ...(b.code === 'OVER_12_WEEKS_HEURISTIC' && b.kreuz_fehlt ? ['LHB_KREUZ_FEHLT'] : [])]).filter(c => VERGLICHEN.test(c));
   const s = [...vomServer([...server.blockers, ...server.warnings]), ...vomServer(server.hinweise || []), ...sperre].sort();
   const b = browser.befunde.map(x => x.code).filter(c => VERGLICHEN.test(c)).sort();
   assert.deepEqual(b, s, `Browser ≠ Server bei ${JSON.stringify(vo)}`);
@@ -245,17 +246,19 @@ test('Eingangsdiagnostik: Hinweis bei PS1 bis PS4, keine Sperre, kein Entwurf', 
 });
 
 test('LHB/BVB: Höchstmenge nicht bindend, Grenze 12 Wochen, nur mit passender Gruppe', () => {
-  const lhb = { icd: 'G20.2', anzahl: 36, frequenz: '3x wöchentlich' };
+  const lhb = { icd: 'G20.2', anzahl: 36, frequenz: '3x wöchentlich', lhbKreuz: true };
   assert.deepEqual(beide(fall('EN1', lhb)).befunde, []);
+  // Ohne Kreuz ginge sie mit Verordnungsart 03 statt 04 in die Kassendatei.
+  assert.deepEqual(beide(fall('EN1', { ...lhb, lhbKreuz: false })).befunde, ['LHB_KREUZ_FEHLT']);
   assert.deepEqual(beide(fall('EN1', { ...lhb, anzahl: 37 })).befunde, ['LHB_UEBER_12_WOCHEN']);
   assert.deepEqual(beide(fall('SB1', lhb)).befunde, ['DG_MISMATCH_LHB', 'UEBER_HOECHSTMENGE']);
   // G23.2 gilt erst ab Ausstellung 01.01.2027.
   assert.deepEqual(beide(fall('EN1', { icd: 'G23.2', anzahl: 20 })).befunde, ['UEBER_HOECHSTMENGE']);
-  assert.deepEqual(beide(fall('EN1', { icd: 'G23.2', anzahl: 20, ausstellungsdatum: '2027-01-04' })).befunde, []);
+  assert.deepEqual(beide(fall('EN1', { icd: 'G23.2', anzahl: 20, ausstellungsdatum: '2027-01-04', lhbKreuz: true })).befunde, []);
 });
 
 test('LHB/BVB: es zählt die verordnete Frequenz, nicht die Empfehlung des Katalogs (HeilM-RL § 7 Abs. 6)', () => {
-  const mit = (frequenz, anzahl) => beide(fall('EN1', { icd: 'G20.2', frequenz, anzahl })).befunde;
+  const mit = (frequenz, anzahl) => beide(fall('EN1', { icd: 'G20.2', frequenz, anzahl, lhbKreuz: true })).befunde;
   assert.deepEqual(mit('1-2x wöchentlich', 24), []);
   assert.deepEqual(mit('1-2x wöchentlich', 25), ['LHB_UEBER_12_WOCHEN']);
   // Nie unter der Regelhöchstmenge (EN1: 10), die auch ohne LHB/BVB gilt.
@@ -270,7 +273,7 @@ test('LHB/BVB: es zählt die verordnete Frequenz, nicht die Empfehlung des Katal
   // Nicht lesbar oder widersprüchlich: über der Regelhöchstmenge nachfragen, keine errechnete Zahl nennen.
   for (const frequenz of ['nach Bedarf', 'täglich 2x pro Woche']) {
     assert.deepEqual(mit(frequenz, 10), [], frequenz);
-    const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl: 11 });
+    const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl: 11, lhbKreuz: true });
     assert.deepEqual(beide(vo).befunde, ['LHB_UEBER_12_WOCHEN'], frequenz);
     const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
     const maske = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' }).befunde.find(b => b.code === 'LHB_UEBER_12_WOCHEN');
@@ -300,7 +303,7 @@ test('LHB/BVB mit Altersgrenze: Tag vor, am und nach dem Geburtstag, Geburtsdatu
       const unter = beide(fall(dg, { icd, geburtsdatum, anzahl: max }));
       assert.deepEqual(unter.befunde, ['LHB_BVB_HINWEIS'], wo);
       const ueber = beide(fall(dg, { icd, geburtsdatum, anzahl: max + 1 }));
-      assert.deepEqual(ueber.befunde, { true: ['LHB_BVB_HINWEIS'], false: ['LHB_BVB_ALTER', 'LHB_BVB_HINWEIS'], null: ['LHB_BVB_HINWEIS', 'UEBER_HOECHSTMENGE'] }[String(ja)], wo);
+      assert.deepEqual(ueber.befunde, { true: ['LHB_BVB_HINWEIS', 'LHB_KREUZ_FEHLT'], false: ['LHB_BVB_ALTER', 'LHB_BVB_HINWEIS'], null: ['LHB_BVB_HINWEIS', 'UEBER_HOECHSTMENGE'] }[String(ja)], wo);
       for (const e of [unter, ueber]) {
         assert.equal(/Altersbedingung ist am Ausstellungstag nicht erfüllt/.test(aussage(e, 'LHB_BVB_HINWEIS').maske.text), ja === false, wo);
         assert.equal(aussage(e, 'LHB_BVB_HINWEIS').server.alter_erfuellt, ja, wo);
@@ -308,9 +311,9 @@ test('LHB/BVB mit Altersgrenze: Tag vor, am und nach dem Geburtstag, Geburtsdatu
       if (ja === false) {
         const { maske, server } = aussage(ueber, 'LHB_BVB_ALTER');
         assert.equal(maske.text, server.msg, wo);
-        assert.ok(maske.text.includes(`Regelhöchstmenge von ${max} Einheiten`), wo);
+        assert.ok(maske.text.startsWith(`Von ${max + 1} verordneten Einheiten sind höchstens ${max} abrechenbar.`), wo);
       }
-      if (ja === null) for (const text of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE')).map(b => b.text || b.msg)) assert.ok(text.endsWith(NICHT_BELEGT), `${wo}: ${text}`);
+      if (ja === null) for (const text of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE')).map(b => b.text || b.msg)) assert.ok(text.includes(NICHT_BELEGT), `${wo}: ${text}`);
     }
   }
 });
@@ -328,14 +331,14 @@ test('LHB/BVB mit zweitem ICD-10-Code: fehlt, falsch oder vorhanden, unter und �
       const angabe = { icd: [icd, zweit].filter(Boolean).join(', ') };
       assert.deepEqual(beide(fall(dg, { ...angabe, anzahl: 10 })).befunde, immer, angabe.icd);
       const ueber = beide(fall(dg, { ...angabe, anzahl: 11 }));
-      assert.deepEqual(ueber.befunde, belegt ? immer : [...immer, 'UEBER_HOECHSTMENGE'], angabe.icd);
-      if (!belegt) for (const b of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE'))) assert.ok((b.text || b.msg).endsWith(NICHT_BELEGT), angabe.icd);
+      assert.deepEqual(ueber.befunde, belegt ? [...immer, 'LHB_KREUZ_FEHLT'] : [...immer, 'UEBER_HOECHSTMENGE'], angabe.icd);
+      if (!belegt) for (const b of Object.values(aussage(ueber, 'OVER_HOECHSTMENGE'))) assert.ok((b.text || b.msg).includes(NICHT_BELEGT), angabe.icd);
       // Ohne Anspruch zählt die Regelhöchstmenge, nicht die 12-Wochen-Grenze (2x wöchentlich = 24).
-      assert.deepEqual(beide(fall(dg, { ...angabe, anzahl: 25 })).befunde, [...immer, belegt ? 'LHB_UEBER_12_WOCHEN' : 'UEBER_HOECHSTMENGE'].sort(), angabe.icd);
+      assert.deepEqual(beide(fall(dg, { ...angabe, anzahl: 25 })).befunde, [...immer, ...(belegt ? ['LHB_UEBER_12_WOCHEN', 'LHB_KREUZ_FEHLT'] : ['UEBER_HOECHSTMENGE'])].sort(), angabe.icd);
     }
   }
   // Die Maske schreibt Kode und Titel ins Feld, der Server bekommt nur den Kode.
-  const mitTitel = pruefeVerordnung(fall('SB2', { icd: 'M24.41 – Habituelle Luxation, Schulter, Z98.88 – Zustände nach Eingriffen, sonstige', anzahl: 11 }), ERGO_REGELN, { heute: '2026-12-02' });
+  const mitTitel = pruefeVerordnung(fall('SB2', { icd: 'M24.41 – Habituelle Luxation, Schulter, Z98.88 – Zustände nach Eingriffen, sonstige', anzahl: 11, lhbKreuz: true }), ERGO_REGELN, { heute: '2026-12-02' });
   assert.deepEqual(mitTitel.befunde.filter(b => VERGLICHEN.test(b.code)), []);
 });
 
@@ -503,7 +506,7 @@ test('Schiene und Analyse zählen nicht zu den vorrangigen Einheiten', () => {
 
 test('Orientierende Menge: kein Hinweis bei LHB/BVB, sonst schon', () => {
   const hat = vo => beide(vo).hinweise.some(t => /Orientierende/.test(t));
-  assert.equal(hat(fall('EN1', { icd: 'G20.2', anzahl: 36 })), false);
+  assert.equal(hat(fall('EN1', { icd: 'G20.2', anzahl: 36, lhbKreuz: true })), false);
   assert.equal(hat(fall('EN1', { icd: 'G23.2', ausstellungsdatum: '2027-01-04' })), false);
   assert.equal(hat(fall('EN1', { icd: 'G23.2' })), true);   // vor dem 01.01.2027 noch kein LHB
   assert.equal(hat(fall('SB1', { icd: 'G20.2' })), true);   // Gruppe passt nicht zur Liste
@@ -618,7 +621,7 @@ test('Server und Maske lesen jeden Frequenztext gleich und kommen zur selben Gre
   for (const frequenz of texte) {
     assert.equal(hoechsteFrequenzProWoche(frequenz), serverFrequenz(frequenz), frequenz);
     for (const anzahl of [6, 10, 11, 12, 13, 24, 25, 36, 37, 60, 61, 121]) {
-      const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl });
+      const vo = fall('EN1', { icd: 'G20.2', frequenz, anzahl, lhbKreuz: true });
       const server = validateRezept(serverEingabe(vo)).warnings.find(w => w.code === 'OVER_12_WEEKS_HEURISTIC');
       const maske = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' }).befunde.find(b => b.code === 'LHB_UEBER_12_WOCHEN');
       assert.equal(maske?.text, server && `LHB/BVB: ${server.msg}`, `${frequenz} ${anzahl}`);

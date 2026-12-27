@@ -24,7 +24,7 @@
 // }
 
 import { getDiagnosegruppe, getIcdDgRules, sektorDerGruppe } from './catalog.js';
-import { bereichsRegeln, ueberHoechstmengeText } from './katalogRules.js';
+import { bereichsRegeln, mengeFuerHoechstmenge, ueberHoechstmengeText } from './katalogRules.js';
 import { checkIcdDg } from './icdDgRules.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
@@ -70,7 +70,7 @@ export function validateStandard(rezept) {
   }
 
   const maxSessions = dgMeta?.hoechstmenge ?? 6;
-  const anzahl = Number(rezept.anzahl_einheiten) || 0;
+  const anzahl = mengeFuerHoechstmenge(rezept.anzahl_einheiten, rezept.heilmittel_items);
   if (anzahl <= 0) {
     blockers.push({
       code: 'ANZAHL_REQUIRED',

@@ -68,7 +68,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
-import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261226m2';
+import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
 
 export const TOLERANZ_WERKTAGE = 2;
 export const UNTERBRECHUNG_TAGE = 12 * 7;          // Podologie-Vertrag § 7 Abs. 7

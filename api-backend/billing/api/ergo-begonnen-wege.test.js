@@ -228,3 +228,68 @@ test('Offene Posten: die begonnene Verordnung zählt ab dem ersten alten Behandl
   const offen = await lade();
   assert.deepEqual([offen.posten, offen.ungeklaert.map(u => u.id)], [[], [ID]]);
 });
+
+// E6e: 12 verordnet bei SB1 (zulässig 10), 3 im alten System. Handrechnung mit 5,93 € je Einheit und 10,00 € je Verordnung:
+//   Ablauf  = 10 × 5,93 + 10 = 69,30 €, davon 27,79 € schon kassiert, Rest 41,51 €
+//   Abbruch =  5 × 5,93 + 10 = 39,65 €, Rest 11,86 €
+const ZWOELF = { anzahl_einheiten: 12, icd10: 'M54.5', diagnosegruppe: 'SB1' };
+const tageAb = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 9, 14 + i)).toISOString().slice(0, 10));
+const soll = async (/** @type {any} */ rx) => { setze(rx); const r = await ruf('GET', `/zuzahlung/soll/${ID}`); assert.equal(r.status, 200, r.text); return r.daten; };
+
+test('Mehr verordnet als zulässig und begonnen: Ablauf 69,30 €, Abbruch 39,65 €', async () => {
+  const laufend = await soll(verordnung(ZWEI, { ...ZWOELF, status: 'in_therapy' }));
+  assert.deepEqual([laufend.einheiten, laufend.soll, laufend.abzug, laufend.forderung], [10, 69.3, 27.79, 41.51], 'laufend: volle zulässige Menge');
+  const fertig = await soll(verordnung(tageAb(7), { ...ZWOELF, status: 'completed' }));
+  assert.deepEqual([fertig.einheiten, fertig.soll, fertig.forderung, fertig.nicht_abrechenbar], [10, 69.3, 41.51, []], '3 + 7 sind alle zulässigen');
+  const abbruch = await soll(verordnung(ZWEI, ZWOELF));
+  assert.deepEqual([abbruch.einheiten, abbruch.soll, abbruch.forderung], [5, 39.65, 11.86]);
+  // Extern abgerechnet nach 3 + 7: alle zulässigen erbracht, also kein Abbruch und nichts offen.
+  assert.equal(leistungsstand(verordnung(tageAb(7), ZWOELF), [], '2026-10-30').offen, false);
+  assert.equal(leistungsstand(verordnung(tageAb(6), ZWOELF), [], '2026-10-30').offen, true);
+});
+
+test('Mehr verordnet als zulässig: trotzdem 3 + 9 erbracht → 10 kassiert, 2 als nicht abrechenbar genannt', async () => {
+  const r = await soll(verordnung(tageAb(9), { ...ZWOELF, status: 'completed' }));
+  assert.deepEqual([r.einheiten, r.soll, r.nicht_abrechenbar.map((/** @type {any} */ n) => [n.done_at.slice(0, 10), n.einheiten, n.grund])],
+    [10, 69.3, [['2026-10-21', 1, 'menge'], ['2026-10-22', 1, 'menge']]]);
+  assert.equal(r.datei, null, 'die Kassendatei hält an');
+});
+
+// Zwei Heilmittel, 6 + 6 verordnet, zulässig 5 + 5 (SB1). Motorisch-funktionell 5,93 €, sensomotorisch-perzeptiv 7,90 € je Einheit.
+//   5 + 5 = 29,65 + 39,50 + 10 = 79,15 €   5 + 4 = 29,65 + 31,60 + 10 = 71,25 €   4 + 5 = 23,72 + 39,50 + 10 = 73,22 €
+const zweiHeilmittel = (/** @type {number} */ a, /** @type {number} */ b, extra = {}) => {
+  const rx = verordnung(tageAb(a + b), { ...ZWOELF, hinweise: null, zuzahlung_altsystem_eur: null, status: 'in_therapy', behandlungsbeginn: '2026-10-14',
+    heilmittel_items: [{ code: '54102', bezeichnung: 'Motorisch-funktionelle Behandlung', einheiten: 6 }, { code: '54103', bezeichnung: 'Sensomotorisch-perzeptive Behandlung', einheiten: 6 }], ...extra });
+  rx.prescription_sessions.forEach((/** @type {any} */ s, /** @type {number} */ i) => { s.heilmittel_index = i < a ? 0 : 1; });
+  return rx;
+};
+test('Zwei Heilmittel über der zulässigen Menge: Soll, Korrektur und Kassendatei sagen dasselbe', async () => {
+  const kurz = (/** @type {any} */ r) => [r.einheiten, r.soll, r.nicht_abrechenbar.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + x.einheiten, 0), r.datei?.zuzahlung ?? null];
+  assert.deepEqual(kurz(await soll(zweiHeilmittel(5, 5))), [10, 79.15, 0, 79.15]);
+  for (const [a, b, abbruchBetrag] of [[6, 4, 71.25], [4, 6, 73.22]]) {
+    // Läuft noch: Eine Einheit des anderen Heilmittels steht aus, geschuldet ist die volle zulässige Menge.
+    assert.deepEqual(kurz(await soll(zweiHeilmittel(a, b))), [10, 79.15, 1, null], `${a}+${b} laufend`);
+    const ende = await soll(zweiHeilmittel(a, b, { status: 'cancelled' }));
+    assert.deepEqual(kurz(ende), [9, abbruchBetrag, 1, null], `${a}+${b} abgebrochen`);
+    assert.match(ende.dateiGrund, /6 Einheiten erbracht, abrechenbar sind höchstens 5/);
+    const rx = zweiHeilmittel(a, b);
+    assert.deepEqual([betrag(rx, 9), betrag(rx, 10)], [abbruchBetrag, 79.15], `${a}+${b} Korrektur`);
+    assert.equal(leistungsstand(rx, [], '2026-10-30').offen, true);
+    assert.equal(leistungsstand(rx, [], '2026-10-30').erbracht, 10, 'die Liste zeigt weiter alles Erbrachte');
+  }
+  assert.equal(leistungsstand(zweiHeilmittel(5, 5), [], '2026-10-30').offen, false);
+  // Eine ältere Verordnung ohne eigenen Fachbereich rechnet mit dem der Praxis.
+  assert.deepEqual(kurz(await soll(zweiHeilmittel(6, 4, { status: 'cancelled', therapie_bereich: null }))), [9, 71.25, 1, null]);
+});
+
+test('Mehr verordnet als zulässig: 11 im alten System → überall Halt mit Klartext, nichts gespeichert', async () => {
+  const rx = verordnung([], { ...ZWOELF, hinweise: VERMERK.replace('3 Einheit(en)', '11 Einheit(en)') });
+  setze(rx);
+  for (const r of [await ruf('POST', '/zuzahlung/korrektur', { prescription_id: ID, neue_einheiten: 5, vorschau: true }), await ruf('GET', `/prescription/${ID}/zuzahlungsrechnung`)]) {
+    assert.equal(r.status, 422, r.text);
+    assert.match(r.text, /11 Einheiten erbracht, abrechenbar sind höchstens 10/);
+  }
+  assert.deepEqual(lage.geschrieben, []);
+  assert.equal(leistungsstand(rx, [], '2026-10-30').erbracht, 0, 'die Liste bleibt lesbar');
+  assert.match(String(hindernis({ ...rx, status: 'completed' }, '2026-10-30')), /höchstens 10/);
+});

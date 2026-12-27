@@ -165,3 +165,31 @@ test('Nur der zweite ICD-10-Code ausgefüllt: gespeicherte Zeile meldet wie Serv
     assert.throws(() => haltBeiKreuzOhneAnspruch({ rx, bereich }), /lesbarer ICD-10-Code/);
   }
 });
+
+test('Kreuz mit fehlendem Beleg: Geburtsdatum oder Pflicht-Zweitcode fehlt → Rückfrage, Kassendatei hält an', () => {
+  /** @type {Array<[any, string, any, RegExp | null]>} Verordnung, ICD, Änderung, erwarteter Text */
+  const faelle = [];
+  for (const vo of [PHYSIO, ERGO]) {
+    const wirbel = vo === ERGO ? { ...ERGO, diagnosegruppe: 'EN2' } : PHYSIO; // M47.0- gilt bei Ergo für EN2, nicht für SB1
+    faelle.push([wirbel, 'M47.00', {}, /zweite/], [wirbel, 'M47.00, G99.2', {}, null], [wirbel, 'M47.00, M54.5', {}, /zweite/],
+      [vo, 'M41.05', { geburtsdatum: '' }, /Geburtsdatum/], [vo, 'M41.05', { geburtsdatum: '2015-05-05' }, null]);
+  }
+  for (const [vo, icd, mehr, text] of faelle) {
+    const voll = { ...vo, icd, ...mehr }, wo = `${vo.bereich} ${icd}`;
+    const browser = pruefeVerordnung(voll, REGELN[vo.bereich], { heute: '2026-12-15' }).befunde.filter((/** @type {any} */ b) => b.code === 'LHB_BVB_HINWEIS');
+    const [icd10, icd10_2] = icd.split(', ');
+    const roh = validateRezept({ icd10, icd10_2, diagnosegruppe: vo.diagnosegruppe, therapie_bereich: vo.bereich, heilmittel: vo.heilmittel, heilmittel_position: vo.heilmittelPosition, leitsymptomatik: vo.leitsymptomatik,
+      anzahl_einheiten: vo.anzahl, frequenz: vo.frequenz, ausstellungsdatum: vo.ausstellungsdatum, patient_geburtsdatum: voll.geburtsdatum, is_blanko: false, is_lhb_bvb: true });
+    const v = pruefungNachArt(roh, { rezeptart: 'kassen', anzahl: vo.anzahl });
+    const server = [...v.blockers, ...v.warnings].filter((/** @type {any} */ b) => b.code === 'LHB_BVB_HINWEIS');
+    const datei = () => haltBeiKreuzOhneAnspruch({ rx: { rezept_typ: 'standard', is_lhb_bvb: true, icd10, icd10_2: icd10_2 || null, diagnosegruppe: vo.diagnosegruppe, ausstellungsdatum: vo.ausstellungsdatum },
+      bereich: vo.bereich === 'ergotherapie' ? 'ergo' : 'physio', geburtsdatum: voll.geburtsdatum || null });
+    // Der Hinweis zur Liste steht auch bei belegtem Anspruch da; nur ohne Beleg ist er eine Rückfrage.
+    const offen = (/** @type {any[]} */ liste) => liste.filter(b => b.art === 'klaerung').length;
+    assert.equal(offen(browser), text ? 1 : 0, wo);
+    assert.equal(offen(server), text ? 1 : 0, wo);
+    if (!text) { assert.doesNotThrow(datei, wo); continue; }
+    for (const satz of [browser.find((/** @type {any} */ b) => b.art === 'klaerung')?.text, server.find((/** @type {any} */ b) => b.art === 'klaerung')?.msg]) assert.match(satz, text, wo);
+    assert.throws(datei, (/** @type {any} */ e) => e.status === 422 && text.test(e.message), wo);
+  }
+});

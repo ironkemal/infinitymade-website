@@ -107,3 +107,17 @@ test('Geldzeile: genau gezahlt, noch unbekannt oder Physio bleibt wie bisher', (
   assert.equal(euroZustand(rx(), stand({ unbekannt: true }), null).text, '—');
   assert.equal(euroZustand(rx(PHYSIO), stand(), null).titel, 'Für diese Verordnung fällt keine Zuzahlung an');
 });
+
+test('Mehr verordnet als zulässig: Anzeigen zählen gegen 10, der Kalender gegen 7; Logopädie zeigt weiter 12 (E6e)', () => {
+  const zwoelf = { anzahl_einheiten: 12, heilmittel_items: [{ code: 'X4102', einheiten: 12, einheiten_zulaessig: 10 }] };
+  for (const id of ['bkRxRemainingWrap', 'bkRxLetzterTermin', 'bkRxRemainingFill', 'bkRxRemainingText']) elemente.set(id, element());
+  const zeichne = (/** @type {any} */ r, /** @type {number} */ current) => { zeichneRezeptFortschritt({ rx: r, total: 12, current }); return [elemente.get('bkRxRemainingText').textContent, elemente.get('bkRxLetzterTermin').hidden]; };
+  assert.deepEqual(zeichne(rx(zwoelf), 6), ['9 von 10 Behandlungen erbracht — noch 1 offen', false], 'die letzte Behandlung wird angesagt');
+  assert.match(zeichne(rx(zwoelf), 7)[0], /^10 von 10 .*aufgebraucht/);
+  assert.match(zeichne(rx({ ...zwoelf, therapie_bereich: 'logo' }), 7)[0], /^7 von 12 /);
+  assert.deepEqual(physioZaehler(rx(zwoelf)), { erbracht: 5, verordnet: 10 });
+  assert.deepEqual(physioZaehler(rx({ ...zwoelf, therapie_bereich: 'logo' })), { erbracht: 2, verordnet: 12 });
+  const block = blockInhalt({ start_time: '2026-10-26T09:00:00Z', end_time: '2026-10-26T09:45:00Z', customer_name: 'Mia Test',
+    prescription_sessions: [{ session_number: 3, prescriptions: rx(zwoelf) }] }, [], { ICON: {}, escapeHtml: String });
+  assert.match(block, /\b3\/7\b/);
+});

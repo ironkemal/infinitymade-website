@@ -1,10 +1,12 @@
 // Ergotherapie: Die Kasse bekommt nie mehr Einheiten der vorrangigen Heilmittel als zulässig (gkv-302, E6d Korrektur 1).
 //
-// Das Speichern hält eine zu große Menge schon als Entwurf fest. Diese Sperre greift für Zeilen, die trotzdem bestätigt in
-// der Datenbank stehen, z. B. Altbestand. Gerechnet wird mit den Funktionen der Rezeptprüfung (ai/validators), hier steht
+// Geplant, kassiert und gerechnet wird höchstens die zulässige Menge (lib/mengendeckel.js). Diese Sperre greift, wenn trotzdem mehr
+// erbracht wurde: Dann hält die Kassendatei an, statt still zu kürzen (E6e). Gerechnet wird mit den Funktionen der Rezeptprüfung (ai/validators), hier steht
 // keine eigene Tabelle. Ergänzende Heilmittel, Hausbesuche, Schienen und die Bedarfsanalyse zählen nicht mit.
 import { getKatalogGruppe, icdFuerListe, lookupLhbBvb } from '../../ai/validators/catalog.js';
 import { heilmittelArt, mengenGrenze } from '../../ai/validators/katalogRules.js';
+import { mengenDeckel, vorrangigZulaessig } from '../../lib/mengendeckel.js';
+import { therapiefrequenzErgoLogo } from '../dta/zhe-kennzeichen.js';
 
 /**
  * Zulässige Einheiten je Verordnung. `null` = keine Grenze bestimmbar: Gruppe unbekannt, Frequenz nicht lesbar oder mehr als „täglich“ sicher hergibt.
@@ -23,15 +25,38 @@ function zulaessig(rx, geburtsdatum, erbracht) {
 }
 
 /**
- * Wirft 422, wenn mehr vorrangige Einheiten erbracht sind als zulässig.
- * @param {{ rx: any, zeilen: Array<{ code: string, anzahl: number, art: string }>, geburtsdatum?: string | null }} p
- *   zeilen: Leistungszeilen aus physioLeistungszeilen()
+ * Hält an, wenn der Mengendeckel bei einem Heilmittel Erbrachtes wegließe, obwohl die Summe passt: 6 + 4 erbracht, zulässig 5 + 5.
+ * Der Vertrag kürzt jedes Heilmittel anteilig (V-49). Warum: `kuerzeAufDeckel` nähme sonst still eine Behandlung aus der Kassendatei.
+ * Zuerst benutzt: `haltBeiHoechstmengeErgo()`.
+ * @param {any} rx @param {Array<{ anzahl: number, art: string, session?: { heilmittel_index?: number | null } }>} zeilen @param {string | null} geburtsdatum
+ * @param {boolean} geschaetzt  die Grenze war nicht bestimmbar, der Deckel rechnet dann vorsichtig
+ */
+function haltJeHeilmittel(rx, zeilen, geburtsdatum, geschaetzt) {
+  const deckel = mengenDeckel({ ...rx, patient_geburtsdatum: geburtsdatum }, 'ergo');
+  if (!deckel) return;
+  const mehrere = deckel.zeilen.length > 1;
+  const erbracht = deckel.zeilen.map(() => 0);
+  for (const z of zeilen) if (z.art === 'vorrangig') erbracht[mehrere ? Number(z.session?.heilmittel_index ?? 0) : 0] += z.anzahl;
+  const zuViel = deckel.zeilen.flatMap((max, i) => (erbracht[i] > max ? [{ max, i }] : []));
+  if (!zuViel.length) return;
+  // Ist die Frequenz nicht lesbar, ist sie die Ursache: derselbe Satz wie beim Bau der Datei.
+  if (geschaetzt) therapiefrequenzErgoLogo(rx.frequenz);
+  const items = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : [];
+  const saetze = zuViel.map(({ max, i }) => `Von „${items[i]?.bezeichnung || items[i]?.code || rx.heilmittel || 'Heilmittel'}“ sind ${erbracht[i]} Einheiten erbracht, abrechenbar sind höchstens ${max}.`);
+  throw Object.assign(new Error(`${saetze.join(' ')} ${mehrere ? `Für ${rx.diagnosegruppe} sind zusammen ${vorrangigZulaessig(deckel, items)} Einheiten zulässig, der Vertrag kürzt jedes Heilmittel anteilig. ` : ''}`
+    + 'Was darüber liegt, zahlt die Kasse nicht. Bitte mit der Arztpraxis oder der Krankenkasse klären.'), { status: 422, code: 'ERGO_ANTEIL_UEBERSCHRITTEN' });
+}
+
+/**
+ * Wirft 422, wenn mehr vorrangige Einheiten erbracht sind als zulässig, insgesamt oder bei einem einzelnen Heilmittel.
+ * @param {{ rx: any, zeilen: Array<{ code: string, anzahl: number, art: string, session?: { heilmittel_index?: number | null } }>, geburtsdatum?: string | null }} p
+ *   zeilen: ungekürzte Leistungszeilen aus verordneteLeistungszeilen(); gekürzte sähen nie zu viel
  */
 export function haltBeiHoechstmengeErgo({ rx, zeilen, geburtsdatum = null }) {
   const erbracht = zeilen.filter((z) => z.art === 'vorrangig' && !['SCHIENE', 'ANALYSE'].includes(String(heilmittelArt(z.code, ''))))
     .reduce((summe, z) => summe + z.anzahl, 0);
   const grenze = zulaessig(rx, geburtsdatum, erbracht);
-  if (!grenze || erbracht <= grenze.max) return;
+  if (!grenze || erbracht <= grenze.max) return haltJeHeilmittel(rx, zeilen, geburtsdatum, !grenze);
   // Erbrachtes bleibt dokumentiert: Der Ausweg ist nie, einen Termin wieder auf „nicht erbracht“ zu setzen.
   const klaeren = 'Sonst bitte mit der Arztpraxis oder der Krankenkasse klären.';
   const ausweg = !grenze.lhb

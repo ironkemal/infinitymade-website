@@ -5,13 +5,13 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb, planbareSitzungen } from './sitzung-abgleich.js?v=20261226e11';
+import { gleicheSitzungenAb, MENGE_VERALTET_TEXT, planbareSitzungen } from './sitzung-abgleich.js?v=20261227e6e';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261226e11';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226e11';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261226e11';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261227e6e';
 
 const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch, hinweise';
 
@@ -66,7 +66,7 @@ export async function planeOffeneTermine({ supabase, ownerId, v, starteSerienpla
     return true;
   } catch (e) {
     console.error('[verordnung-serie]', e);
-    toast('Offene Einheiten konnten nicht geladen werden. Bitte erneut versuchen.', 'error');
+    toast(e instanceof Error && e.message === MENGE_VERALTET_TEXT ? MENGE_VERALTET_TEXT : 'Offene Einheiten konnten nicht geladen werden. Bitte erneut versuchen.', 'error');
     return false;
   }
 }

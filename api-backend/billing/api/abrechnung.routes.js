@@ -68,7 +68,7 @@ import { wortFuer } from '../../lib/fachbereich-wort.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
-import { abrechenbareTage, physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, physioLeistungszeilen, teileLeistungen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import {
@@ -687,10 +687,10 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Je Sitzung: vorrangig (+ Doppelbehandlung als Anzahl 2), ggf. ergänzendes
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
-  // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei.
+  // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei. Ergotherapie hält unten an.
   const { zeilen: leistungszeilen, nicht: nichtAbrechenbar } = teileLeistungen(mitLead, doneSessions, bereich);
   haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum: lead?.geburtsdatum });
-  if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum });
+  if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(mitLead, doneSessions, bereich), geburtsdatum: lead?.geburtsdatum });
   const sessions = leistungszeilen.map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};

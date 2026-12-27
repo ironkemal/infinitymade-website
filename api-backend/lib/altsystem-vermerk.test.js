@@ -149,3 +149,29 @@ test('Speichern: 3 → 30 wird abgelehnt, ohne etwas zu schreiben; 3 → 2 und 3
   assert.equal((await speichereErgo('patch', 'Teilweise im Altsystem erbracht: 2')).res.body.code, 'ALTSYSTEM_VERMERK_UNLESBAR');
   assert.equal((await speichereErgo('post', 'Teilweise im Altsystem erbracht: 30 Einheit(en).')).res.statusCode, 200, 'einzelner Satz ohne Import: nur Text');
 });
+
+test('Mehr alte Einheiten als zulässig: Browser und Server halten gleich an, auch je Zeile', () => {
+  const N = (/** @type {string} */ text) => EINE.replace('3 Einheit(en)', text), eine = [{ einheiten: 12, einheiten_zulaessig: 10 }], zwei = [{ einheiten: 6, einheiten_zulaessig: 5 }, { einheiten: 6, einheiten_zulaessig: 5 }];
+  const tabelle = /** @type {Array<[string, any[], boolean]>} */ ([[N('10 Einheit(en)'), eine, false], [N('11 Einheit(en)'), eine, true], [N('10 Einheit(en) (Zeile 1: 5, Zeile 2: 5)'), zwei, false],
+    [N('7 Einheit(en) (Zeile 1: 6, Zeile 2: 1)'), zwei, true]]);
+  for (const [hinweise, heilmittel_items, haelt] of tabelle) {
+    const rx = ergo(hinweise, { anzahl_einheiten: 12, heilmittel_items }), server = altsystemVermerkFehler(rx, HEUTE);
+    assert.equal(server !== null, haelt, hinweise);
+    assert.deepEqual(fehlerImBrowser(rx, HEUTE), server, hinweise);
+    if (haelt) assert.match(JSON.stringify(server), /höchstens/);
+    for (const therapie_bereich of ['physio', 'podo', 'logo']) assert.equal(altsystemVermerkFehler({ ...rx, therapie_bereich }, HEUTE), null);
+  }
+});
+
+test('Speichern über der Höchstmenge mit alten Einheiten: 3 geht, 11 von zulässig 10 wird ohne Schreiben abgelehnt', async () => {
+  const SB1 = { anzahl_einheiten: 12, icd10: 'M18.1', diagnosegruppe: 'SB1', frequenz: '1x wöchentlich' };
+  for (const weg of /** @type {const} */ (['patch', 'post'])) {
+    const gut = await speichereErgo(weg, EINE, SB1), zeile = gut.f.writes.find((/** @type {any} */ q) => q.table === 'prescriptions')?.value;
+    assert.equal(gut.res.statusCode, 200, `${weg}: ${JSON.stringify(gut.res.body)}`);
+    assert.deepEqual([zeile.anzahl_einheiten, zeile.heilmittel_items[0].einheiten, zeile.heilmittel_items[0].einheiten_zulaessig, terminZielToplam({ ...zeile, therapie_bereich: 'ergo', behandlungsbeginn: '2026-10-05' })], [12, 12, 10, 7], weg);
+    const zuViel = await speichereErgo(weg, EINE.replace('3 Einheit(en)', '11 Einheit(en)'), SB1);
+    assert.deepEqual([zuViel.res.statusCode, zuViel.res.body.code], [422, 'ALTSYSTEM_UEBER_ZULAESSIG'], weg);
+    assert.match(zuViel.res.body.error, /11 Einheiten.*höchstens 10/);
+    assert.deepEqual([zuViel.f.writes, zuViel.f.doctors], [[], []], `${weg}: nichts geschrieben`);
+  }
+});

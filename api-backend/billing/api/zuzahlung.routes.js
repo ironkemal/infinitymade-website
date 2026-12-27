@@ -243,13 +243,14 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
 }
 
 /**
- * Erbrachtes, das die Kasse nicht bezahlt (Logopädie: über der zulässigen Menge oder nach Ablauf).
+ * Erbrachtes, das die Kasse nicht bezahlt (Logopädie und Ergotherapie: über der zulässigen Menge, Logopädie auch nach Ablauf).
  * Zuerst benutzt: GET /zuzahlung/soll/:id, angezeigt in der Verordnungsansicht.
  * @param {any} rx @param {string | null} sector
  */
 function nichtAbrechenbareSitzungen(rx, sector) {
   const bereich = fachbereichDerVerordnung(rx, sector);
   if (!mengenDeckel(rx, bereich)) return [];
+  rx = mitAltsystemSitzungen(rx);   // Einheiten aus dem alten System verbrauchen die zulässige Menge zuerst
   const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
   return teileLeistungen(rx, erbracht, bereich).nicht;

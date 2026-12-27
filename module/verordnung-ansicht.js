@@ -136,6 +136,7 @@ export function kurzHtml(v, lage, { darf = () => true } = {}) {
     ['Ergänzend', v.ergaenzend || ''],
     ['Diagnose', v.diagnose],
     ['Einheiten', v.verordnet ? `${v.erbracht} von ${v.verordnet} erbracht${v.offen > 0 ? `, ${zuBuchen(v.offen)}` : ''}` : ''],
+    ['Menge', v.mengenAngabe || ''],
     frist ? ['Beginn bis', datumDe(frist), !!lage.rot] : ['Nächster Termin', v.naechsterTermin ? terminText(v.naechsterTermin) : ''],
     ['Verordnet von', v.arztName],
     ['Therapiebericht', v.berichtOffen ? 'Angefordert, noch nicht geschrieben' : '', !!v.berichtOffen && !v.offen],

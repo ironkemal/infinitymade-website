@@ -160,7 +160,7 @@ function ueberschrift() {
 /** Text auf dem Scan lesen. @param {Blob} blob @param {AbortSignal} signal @returns {Promise<any>} */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261226e11');
+  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261227e6e');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

@@ -480,3 +480,12 @@ test('C2 Listenabfrage lädt alle Prüffelder des Mappers (beide Töpfe)', async
     if (/is_blanko/.test(s)) assert.match(s, /[ ,]is_lhb_bvb[ ,]/);
   }
 });
+
+test('Nach „Höchstens 10 abrechnen“ trägt die Zeile die Angabe, davor nicht (Ergotherapie, Logopädie)', async () => {
+  const klaerung = { code: 'OVER_HOECHSTMENGE', msg: 'Von 12 …', art: 'klaerung' };
+  const rx = (id, therapie_bereich, warnings) => ({ id, therapie_bereich, status: 'confirmed', ausstellungsdatum: '2026-12-01', anzahl_einheiten: 12, warnings,
+    heilmittel_items: [{ code: therapie_bereich === 'ergo' ? '54102' : '33103', einheiten: 12, einheiten_zulaessig: 10 }], prescription_sessions: [], leads: {} });
+  const bestaetigt = [{ ...klaerung, art: 'hinweis', bestaetigt: true }];
+  const liste = await ladeAktiveVerordnungen(fakeSb({ prescriptions: [rx('e1', 'ergo', bestaetigt), rx('e2', 'ergo', [klaerung]), rx('l1', 'stimme', bestaetigt)] }), { ownerId: 'o1' });
+  assert.deepEqual(Object.fromEntries(liste.map((v) => [v.id, v.mengenAngabe])), { e1: '12 verordnet, 10 abrechenbar', e2: '', l1: '12 verordnet, 10 abrechenbar' });
+});

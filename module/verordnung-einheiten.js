@@ -51,8 +51,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { emit } from './signal.js?v=20260813';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
-import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261226e11';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261226e11';
+import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261227e6e';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261227e6e';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 
@@ -449,9 +449,10 @@ export async function oeffnePhysioEinheitenDialog({
   rolle,
   onFertig,
   apiBase,
-  toast = (msg, typ) => {
+  mengeNeu = null,
+  toast = (msg, typ, dauerMs) => {
     if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
-      window.showToast(msg, typ);
+      window.showToast(msg, typ, dauerMs);
     }
   },
 }) {
@@ -643,8 +644,15 @@ export async function oeffnePhysioEinheitenDialog({
       return;
     }
 
+    // Die Datenbankfunktion lässt die zulässige Menge stehen (Ergotherapie), der Server rechnet sie neu. Scheitert das,
+    // ist die Korrektur trotzdem gespeichert: nicht noch einmal korrigieren, sondern an der Verordnung neu berechnen.
+    let hinweis = '';
+    const mengenFehler = (rx.therapie_bereich || '').toLowerCase() === 'ergo' && mengeNeu ? await mengeNeu((text) => { hinweis = text; }) : '';
+
     schliessen(true);
-    toast('Einheiten erfolgreich korrigiert.', 'success');
+    if (mengenFehler) toast(`Einheiten korrigiert, aber die abrechenbare Menge ist noch die alte: ${mengenFehler} Bitte an der Verordnung „Neu berechnen“ wählen oder sie einmal speichern.`, 'warning');
+    else if (hinweis) toast(`Einheiten korrigiert. ${hinweis}`, 'warning', 15000);
+    else toast('Einheiten erfolgreich korrigiert.', 'success');
 
     let gesamtEinheiten = res.data?.neu;
     if (multi && supabase && typeof supabase.from === 'function') {

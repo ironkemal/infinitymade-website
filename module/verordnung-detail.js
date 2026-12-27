@@ -76,13 +76,13 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261226e11';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261226m2';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261226e11';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227e6e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226e11';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226e11';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e6e';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261227e6e';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
@@ -94,15 +94,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261226e11';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261226e11';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261226e11';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261226e11';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227e6e';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227e6e';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227e6e';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227e6e';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { istGedeckelt, ohneAltsystem, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
+import { istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, zeilenTermine } from './sitzung-abgleich.js?v=20261227e6e';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261226e11';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261227e6e';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -259,6 +259,8 @@ function _merkmale(rx, esc, quelle, pruefung) {
   // Ops-Kart #269 — zuerst, damit der auffälligste Befund nicht zwischen
   // Blanko/LHB-Chips untergeht.
   if (pruefung?.bittePruefen) an.push(['Bitte prüfen', BITTE_PRUEFEN_FARBE]);
+  const menge = mengenAngabe(rx);
+  if (menge) an.push([menge, 'var(--text-muted)']);
   const dringend = quelle === 'podologie' ? rx.dringend : rx.is_dringend;
   if (dringend) an.push(['Dringlicher Behandlungsbedarf', '#ef4444']);
   if (rx.hausbesuch) an.push(['Hausbesuch', '#38bdf8']);
@@ -522,6 +524,8 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
     .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
   if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? fb('Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.') : fb('Keine Sitzungszeilen angelegt.'), esc), esc);
 
+  const rest = restEinheitSatz(verordnung);
+
   // F3 (14.12.2026): Liste und Nummer folgen dem Termindatum, nicht der Anlegereihenfolge.
   const { vergeben, unvergeben, nr: nummer } = _nummernNachDatum(sitzungen);
 
@@ -537,12 +541,11 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
     let istUeberzaehlig = false;
     if (s.booking_id && !istErledigt) {
       if (multiItems && it) {
-        const itemMenge = Number(zeilenMenge(it)) || 0;
-        const itemZiel = it.doppelbehandlung ? Math.ceil(itemMenge / 2) : itemMenge;
+        const itemZiel = zeilenTermine(it, rx.therapie_bereich);
         const bisherigeItemSitzungen = sitzungen.filter(prev => (prev.heilmittel_index ?? 0) === itIdx && (prev.session_number || 0) <= (s.session_number || 0));
         if (bisherigeItemSitzungen.length > itemZiel) istUeberzaehlig = true;
       } else {
-        const gesamtZiel = istGedeckelt(rx) ? terminZielToplam(rx) : rx.doppelbehandlung ? Math.ceil((Number(rx.anzahl_einheiten) || 0) / 2) : (Number(rx.anzahl_einheiten) || 0);
+        const gesamtZiel = istGedeckelt(rx) ? terminZielToplam(verordnung) : rx.doppelbehandlung ? Math.ceil((Number(rx.anzahl_einheiten) || 0) / 2) : (Number(rx.anzahl_einheiten) || 0);
         // Vergebene zählen, nicht die Nummer: der Ersatz für eine abgesagte Sitzung trägt die 6 von 5.
         const vergebenBisHier = vergeben.filter(prev => (prev.session_number || 0) <= (s.session_number || 0));
         if (vergebenBisHier.length > gesamtZiel) istUeberzaehlig = true;
@@ -583,6 +586,7 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
       <div><span style="font-size:18px;font-weight:700;color:${unvergeben.length ? 'var(--warning,#f59e0b)' : 'var(--text-main)'};">${unvergeben.length}</span>
            <span style="font-size:11px;color:var(--text-muted);"> unvergeben</span></div>
     </div>
+    ${rest ? `<div data-rest-einheit style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rest)}</div>` : ''}
     ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map(s => zeile(s, true, nummer.get(s))).join('')}</div>` : ''}
     ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map(s => zeile(s, false, nummer.get(s))).join('')}</div>` : ''}`;
 
@@ -930,7 +934,7 @@ export function verordnungDetailHtml(rx, opt = {}) {
       ${_manuellHinweis(rx, esc)}
     </div>
     ${_merkmale(rx, esc, quelle, opt.pruefung)}
-    ${_klaerungBlock(rx, esc)}
+    ${mengeVeraltetHtml(rx)}${_klaerungBlock(rx, esc)}
     ${_freitextBlock('Zur Information', serverHinweise(rx.warnings).join('\n'), esc)}
     <div data-klaerung-hinweise></div>
 
@@ -975,6 +979,7 @@ function _verdrahteEinheiten(wurzel, { supabase, vord, ctx, quelle }) {
         rx: vord,
         rolle: ctx.rolle,
         apiBase: ctx.apiBase,
+        mengeNeu: (/** @type {(text: string) => void} */ beiHinweis) => berechneMengeNeu({ supabase, apiBase: ctx.apiBase, rx: vord, beiHinweis }),
         onFertig: async () => {
           await zeigeVerordnungDetail(ctx);
         },
@@ -1179,9 +1184,12 @@ function _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx }) {
         return;
       }
 
-      // Finde eine offene Sitzung mit dem Ziel-Index
+      // Finde eine offene Sitzung mit dem Ziel-Index. Hat nur eine der beiden einen Termin, muss die freie planbar sein:
+      // Sonst wanderte der Termin auf eine Einheit über der zulässigen Menge.
+      const planbar = new Set(planbareSitzungen(rx, aktiveSitzungszeilen(sitzungen)));
       const sessionB = sitzungen.find(s =>
         s.id !== sessId &&
+        (!s.booking_id === !sessionA.booking_id || planbar.has(s.booking_id ? sessionA : s)) &&
         (s.heilmittel_index ?? 0) === targetIdx &&
         s.status === 'planned' &&
         // Zwei Einheiten desselben Termins: der Tausch verletzte

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestaetigeMenge, mitGespeicherterBestaetigung } from './mengen-klaerung.js';
+import { bestaetigeMenge, mitGespeicherterBestaetigung, rechneMengeNeu } from './mengen-klaerung.js';
 import { itemsNachAenderung, mengenDeckel } from './mengendeckel.js';
 import { validateRezept } from '../ai/validators/validate.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
@@ -106,7 +106,7 @@ test('Nur die Menge ist bestätigbar: verspäteter Beginn, fehlendes Kreuz und a
   const kreuz = await klaere({ ...LISTE, is_lhb_bvb: false });
   assert.equal(kreuz.status, 409);
   assert.match(kreuz.body.error, /ankreuzen/);
-  for (const b of ['physio', 'ergo', 'podo']) assert.equal((await klaere({ ...LISTE, therapie_bereich: b })).status, 422, b);
+  for (const b of ['physio', 'podo']) assert.equal((await klaere({ ...LISTE, therapie_bereich: b })).status, 422, b);
   assert.equal((await klaere({ ...LISTE, belegnummer: 'B1' })).status, 409);
   assert.equal((await klaere(null)).status, 404);
 });
@@ -121,6 +121,18 @@ test('Erste Behandlung nach der Frist: bleibt Entwurf wie beim Speichern, der ab
   assert.ok(spaet.updates[0].warnings.some((/** @type {any} */ w) => w.code === 'START_AFTER_DEADLINE'));
   assert.doesNotMatch(JSON.stringify([spaet.inserts, spaet.updates]), /2026-06-02|02\.06\.2026/);
   assert.equal((await mitSitzung('2026-06-01T09:00:00Z')).body.status, 'confirmed', 'Tag 28 ist frei');
+});
+
+test('Ergotherapie: 12 bei SB1 ist bestätigbar, gespeichert bleiben 12, zulässig sind 10; ein Kreuz ohne Beleg nicht', async () => {
+  const ERGO = { ...RX, therapie_bereich: 'ergo', diagnosegruppe: 'SB1', icd10: 'M54.5', leitsymptomatik: '1000', heilmittel: 'Motorisch-funktionelle Behandlung',
+    heilmittel_position: '54102', anzahl_einheiten: 12, is_lhb_bvb: false };
+  const r = await klaere(ERGO);
+  assert.deepEqual([r.status, r.body.status, r.updates[0].heilmittel_items[0].einheiten, r.updates[0].heilmittel_items[0].einheiten_zulaessig], [200, 'confirmed', 12, 10]);
+  assert.equal(r.inserts[0].input_snapshot.zulaessig, 10);
+  // M47.02 gilt nur mit zweitem ICD-10-Code: Die Menge ist bestätigt, das Kreuz bleibt offen.
+  const kreuz = await klaere({ ...ERGO, diagnosegruppe: 'EN2', icd10: 'M47.02', anzahl_einheiten: 12, is_lhb_bvb: true });
+  assert.equal(kreuz.body.status, 'parsed');
+  assert.ok(kreuz.body.entwurf_gruende.some((/** @type {string} */ g) => /zweite ICD-10-Code/.test(g)));
 });
 
 test('Kreuz ohne gelistete Diagnose bleibt Entwurf, auch wenn die Menge bestätigt ist', async () => {
@@ -159,7 +171,7 @@ test('Ändern ohne Zeilen: der Deckel folgt der neuen Menge, andere Bereiche ble
   assert.deepEqual(nach({ anzahl_einheiten: 12 }).heilmittel_items?.map((i) => [i.einheiten, i.einheiten_zulaessig]), [[12, 10]]);
   assert.deepEqual(nach({ anzahl_einheiten: 10 }), { heilmittel_items: null });
   assert.deepEqual(itemsNachAenderung({ rx: RX, bereich: 'physio', gespeichert }), {});
-  assert.deepEqual(itemsNachAenderung({ rx: RX, bereich: 'ergo', gesendet: gespeichert, gespeichert: null }), { heilmittel_items: [{ code: '33103', einheiten: 14 }] });
+  assert.deepEqual(itemsNachAenderung({ rx: RX, bereich: 'physio', gesendet: gespeichert, gespeichert: null }), { heilmittel_items: [{ code: '33103', einheiten: 14 }] });
 });
 
 test('Blankoverordnung Logopädie: weder speichern noch Geld fordern, Physio und Ergo wie bisher', async () => {
@@ -173,4 +185,70 @@ test('Blankoverordnung Logopädie: weder speichern noch Geld fordern, Physio und
   for (const b of ['physio', 'podo']) assert.equal(await s({ is_blanko: true, therapiebereich: b }), null, b);
   assert.equal(ergoGeldsperre({ is_blanko: true, therapie_bereich: 'stimme' })?.code, 'LOGO_BLANKO');
   assert.equal(ergoGeldsperre({ is_blanko: true, therapie_bereich: 'physio' }), null);
+});
+
+test('12 plus 1 ergänzendes Heilmittel oder Bedarfsanalyse: Bestätigung und Nachweis nennen dieselben 10 wie der Befund', async () => {
+  for (const code of ['54405', '54002']) {
+    const items = [{ code: '54102', bezeichnung: 'Motorisch-funktionelle Behandlung', einheiten: 12 }, { code, bezeichnung: 'Zusatz', einheiten: 1 }];
+    const r = await klaere({ ...RX, therapie_bereich: 'ergo', diagnosegruppe: 'SB1', icd10: 'M19.9', is_lhb_bvb: false, heilmittel: 'Motorisch-funktionelle Behandlung',
+      heilmittel_position: '54102', anzahl_einheiten: 13, heilmittel_items: items });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([r.body.hoechstens, r.inserts[0].result.hoechstens], [10, 10], code);
+    assert.deepEqual(r.body.heilmittel_items.map((/** @type {any} */ i) => i.einheiten_zulaessig), [10, 1], code);
+    // Der Vergleich beim nächsten Speichern rechnet weiter mit allen Zeilen.
+    assert.equal(r.inserts[0].input_snapshot.zulaessig, 11, code);
+  }
+});
+
+// ── Neurechnen nach „Einheiten korrigieren“ (Ergotherapie) ─────────────────────
+const MFB = '54102', SPB = '54103';
+/** 6 + 6 bei SB1 (zulässig 5 + 5), danach in der Datenbank auf 4 + 6 korrigiert. */
+const KORRIGIERT = { ...RX, status: 'confirmed', therapie_bereich: 'ergo', diagnosegruppe: 'SB1', icd10: 'M75.4', is_lhb_bvb: false, heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: MFB,
+  anzahl_einheiten: 10, belegnummer: null, abrechnung_status: 'offen', warnings: [{ code: 'OVER_HOECHSTMENGE', msg: 'alt', art: 'hinweis', bestaetigt: true }, { code: 'ANDERES', msg: 'bleibt', art: 'klaerung' }],
+  heilmittel_items: [{ code: MFB, einheiten: 4, einheiten_zulaessig: 5, doppelbehandlung: false }, { code: SPB, einheiten: 6, einheiten_zulaessig: 5, doppelbehandlung: false }] };
+/** @param {any} rx @param {any} [mehr] @param {(() => void)} [vorSchreiben] */
+const rechneNeu = async (rx, mehr = {}, vorSchreiben) => { const d = db(rx, null, vorSchreiben); return { ...await rechneMengeNeu(d.supabase, { tenantId: 't', id: 'rx', ...mehr }), ...d.spur }; };
+
+test('Neurechnen: 4 + 6 wird voll zulässig, der Mengenbefund fällt weg, anderes und der Status bleiben', async () => {
+  const r = await rechneNeu(KORRIGIERT);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [u] = r.updates;
+  assert.deepEqual(u.heilmittel_items, [{ code: MFB, einheiten: 4, doppelbehandlung: false }, { code: SPB, einheiten: 6, doppelbehandlung: false }]);
+  assert.deepEqual(u.warnings, [{ code: 'ANDERES', msg: 'bleibt', art: 'klaerung' }]);
+  assert.deepEqual(Object.keys(u).sort(), ['heilmittel_items', 'updated_at', 'warnings'], 'weder Status noch Mengen');
+  assert.deepEqual([r.body.success, r.body.heilmittel_items, r.body.updated_at, r.inserts.length], [true, u.heilmittel_items, u.updated_at, 0]);
+});
+
+test('Neurechnen: weiter zu viel verordnet, neue Aufteilung und bestätigter Hinweis mit neuer Zahl', async () => {
+  const items = [{ ...KORRIGIERT.heilmittel_items[0], einheiten: 3 }, { ...KORRIGIERT.heilmittel_items[1], einheiten: 9 }];
+  const [u] = (await rechneNeu({ ...KORRIGIERT, anzahl_einheiten: 12, heilmittel_items: items })).updates;
+  assert.deepEqual(u.heilmittel_items.map((/** @type {any} */ it) => it.einheiten_zulaessig), [3, 7]);
+  const w = u.warnings.filter((/** @type {any} */ x) => x.code === 'OVER_HOECHSTMENGE');
+  assert.deepEqual([w.length, w[0].bestaetigt, w[0].art, w[0].msg === 'alt'], [1, true, 'hinweis', false]);
+  // Nie bestätigt: bleibt eine offene Klärung.
+  const [offen] = (await rechneNeu({ ...KORRIGIERT, warnings: [], anzahl_einheiten: 12, heilmittel_items: items })).updates;
+  assert.deepEqual(offen.warnings.map((/** @type {any} */ x) => [x.code, x.art, x.bestaetigt]), [['OVER_HOECHSTMENGE', 'klaerung', undefined]]);
+});
+
+test('Neurechnen: fremde Praxis, abgerechnet, abgeschlossen und zwischenzeitlich geändert schreiben nichts', async () => {
+  const fremd = await rechneNeu(KORRIGIERT, { tenantId: 'andere' });
+  assert.deepEqual([fremd.status, fremd.updates.length], [404, 0]);
+  const beleg = await rechneNeu({ ...KORRIGIERT, belegnummer: '4711' });
+  assert.deepEqual([beleg.status, beleg.updates.length], [409, 0]);
+  const zu = await rechneNeu({ ...KORRIGIERT, abrechnung_status: 'storniert' });
+  assert.deepEqual([zu.status, zu.updates.length], [409, 0]);
+  // Die Datenbankfunktion lässt `updated_at` stehen, eine zweite Korrektur dazwischen fällt nur an der Summe auf.
+  const rx = { ...KORRIGIERT };
+  const zweite = await rechneNeu(rx, {}, () => { rx.anzahl_einheiten = 9; });
+  assert.deepEqual([zweite.status, zweite.body.code], [409, 'KONFLIKT_VERALTET']);
+  const rx2 = { ...KORRIGIERT };
+  const andere = await rechneNeu(rx2, {}, () => { rx2.updated_at = 'neu'; });
+  assert.equal(andere.status, 409);
+});
+
+test('Neurechnen: Physiotherapie und Podologie haben keinen Mengendeckel, dort wird nichts geschrieben', async () => {
+  for (const therapie_bereich of ['physio', 'podo']) {
+    const r = await rechneNeu({ ...KORRIGIERT, therapie_bereich });
+    assert.deepEqual([r.status, r.updates.length], [200, 0]);
+  }
 });

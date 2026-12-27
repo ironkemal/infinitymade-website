@@ -67,16 +67,16 @@ import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226e6f';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261226m2';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261227e6e';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261226e11';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261226e11';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226e11';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227e6e';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e6e';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e6e';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261226m2';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261227e6e';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
@@ -86,8 +86,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226e11';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226e11';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227e6e';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261227e6e';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.

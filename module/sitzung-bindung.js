@@ -36,7 +36,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
-import { istMehrfachItems, ohneAltsystem, zeilenMenge } from './sitzung-abgleich.js?v=20261226e11';
+import { istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261227e6e';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -123,15 +123,18 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
 
     const rxId = gefundeneSess[0].prescription_id;
     if (rxId) {
-      let rx = null;
+      let rx = null, voll = null;
       try {
         const qRx = supabase.from('prescriptions')
           .select('id, anzahl_einheiten, heilmittel_position, heilmittel, heilmittel_items, doppelbehandlung, ausstellungsdatum, therapie_bereich, hinweise, behandlungsbeginn')
           .eq('id', rxId);
         const resRx = typeof qRx?.maybeSingle === 'function' ? await qRx.maybeSingle() : await qRx;
-        rx = ohneAltsystem(resRx?.data || null);   // schon im alten System Erbrachtes ist nicht mehr zu vergeben
+        voll = resRx?.data || null;
+        rx = ohneAltsystem(voll);   // schon im alten System Erbrachtes ist nicht mehr zu vergeben
       } catch (_e) { /* mock / fallback */ }
 
+      // Nach „Einheiten korrigieren“ steht vielleicht noch die alte zulässige Menge da: lieber nicht binden als falsch zählen.
+      if (mengeVeraltet(voll)) return { ok: false, gebunden: 0, erwartet, fehlend: ids, meldung: MENGE_VERALTET_TEXT };
       if (rx) {
         let alleSess = [];
         try {
@@ -158,11 +161,13 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
               meldung: `Einheit Nr. ${s.session_number} passt zu keinem Heilmittel der Verordnung und wurde nicht zugeordnet. Bitte die Heilmittel in der Verordnung prüfen.`,
             };
           }
+          // Für den Text die Zeile der ganzen Verordnung: `item` ist schon um die Einheiten aus dem alten System gekürzt.
+          const ganz = voll?.heilmittel_items?.[mehrereZeilen ? itIdx : 0] ?? item;
           const einhRaw = item ? (zeilenMenge(item) ?? item.anzahl_einheiten) : rx.anzahl_einheiten;
           const doppel = item ? !!item.doppelbehandlung : !!rx.doppelbehandlung;
           const nEinheiten = parseInt(einhRaw, 10);
           const maxTermine = Number.isFinite(nEinheiten)
-            ? (doppel ? Math.ceil(nEinheiten / 2) : nEinheiten)
+            ? (item ? zeilenTermine({ ...item, einheiten: item.einheiten ?? nEinheiten, doppelbehandlung: doppel }, rx.therapie_bereich) : doppel ? Math.ceil(nEinheiten / 2) : nEinheiten)
             : null;
           const kuerzel = item ? kuerzelAusKatalog(item) : (kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel) || 'Heilmittel');
 
@@ -185,7 +190,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
                   erwartet,
                   fehlend: ids,
                   meldung: Number.isInteger(item?.einheiten_zulaessig)
-                    ? `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} zulässigen Termine vergeben. Verordnet sind ${item.einheiten} Einheiten, mit der Kasse abrechenbar höchstens ${zeilenMenge(item)}.`
+                    ? `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} zulässigen Termine vergeben. Verordnet sind ${ganz.einheiten} Einheiten, mit der Kasse abrechenbar höchstens ${zeilenMenge(ganz)}. ${restEinheitSatz({ therapie_bereich: rx.therapie_bereich, heilmittel_items: [item] })}`.trimEnd()
                     : `Für dieses Heilmittel (${kuerzel}) sind alle ${maxTermine} Einheiten vergeben. Keine offene Einheit mehr verfügbar.`,
                 };
               }

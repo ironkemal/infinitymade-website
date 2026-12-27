@@ -2,7 +2,8 @@
 //
 // Das Speichern hält solche Verordnungen schon als Entwurf fest. Diese Sperre greift für Zeilen, die trotzdem bestätigt in der
 // Datenbank stehen (Altbestand), und für die Korrektur eingereichter Belege. Den Grund nennt lhbKreuzHindernis (katalogRules.js),
-// dieselbe Stelle wie in der Prüfung. Ein fehlendes Geburtsdatum oder ein fehlender zweiter ICD-Code hält hier nicht an.
+// dieselbe Stelle wie in der Prüfung. Fehlt das Geburtsdatum für die Altersbedingung
+// oder der zweite ICD-10-Code, den die Liste verlangt, hält sie ebenfalls an.
 import { getKatalogGruppe, heilmittelCatalog } from '../../ai/validators/catalog.js';
 import { hatGueltigeLhbGenehmigung, lhbKreuzHindernis } from '../../ai/validators/katalogRules.js';
 
@@ -13,6 +14,10 @@ const EINGEREICHT = {
   DG_MISMATCH_LHB: 'die Diagnosegruppe passt aber nicht zum Eintrag der Liste',
   LHB_BVB_HINWEIS: 'die Altersbedingung der Liste war am Ausstellungstag aber nicht erfüllt',
 };
+
+/** @param {NonNullable<ReturnType<typeof lhbKreuzHindernis>>} grund */
+const eingereicht = (grund) => (!grund.beleg_fehlt ? EINGEREICHT[grund.code]
+  : grund.alter_erfuellt === null ? 'das Geburtsdatum für die Altersbedingung der Liste fehlt aber' : 'der zweite ICD-10-Code fehlt aber oder passt nicht');
 
 /**
  * Wirft 422, wenn eine Physio- oder Ergo-Verordnung das Kreuz trägt, die Liste aber keinen Anspruch gibt.
@@ -25,7 +30,7 @@ export function haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum = null }) {
   if (!grund) return;
   // Mit Belegnummer ist die Verordnung festgeschrieben: Ein Hinweis, das Kreuz zu entfernen, liefe ins Leere.
   const satz = rx.belegnummer
-    ? `Diese Verordnung wurde mit LHB/BVB abgerechnet, ${EINGEREICHT[grund.code]}. Sie kann so nicht erneut eingereicht werden. `
+    ? `Diese Verordnung wurde mit LHB/BVB abgerechnet, ${eingereicht(grund)}. Sie kann so nicht erneut eingereicht werden. `
       + 'Bitte mit der Krankenkasse klären, ob eine Genehmigung vorliegt, und den Praxura-Support informieren.'
     : grund.msg;
   throw Object.assign(new Error(satz), { status: 422, code: 'LHB_KREUZ_OHNE_ANSPRUCH' });

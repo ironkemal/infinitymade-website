@@ -221,7 +221,8 @@ test('Überblick: Entlassfrist und Ende der Gültigkeit statt 274 Tage', () => {
 
 // ── Klärung „Höchstens X abrechnen“ ─────────────────────────────────────────────────────────────────────────────
 
-const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+/** Wie escapeHtml() in dashboard.js: verträgt nur Text. Eine Zahl ließ dort die ganze Verordnungsansicht abstürzen (E6e). */
+const esc = (/** @type {any} */ s) => (s ? s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '');
 const mengenklaerung = { code: 'OVER_HOECHSTMENGE', msg: 'Von 14 …', art: 'klaerung' };
 /** Gespeicherter Logo-Entwurf mit offener Mengenklärung. @param {any} [ueber] */
 const entwurf = (ueber = {}) => ({
@@ -230,7 +231,7 @@ const entwurf = (ueber = {}) => ({
   heilmittel_items: [{ code: '33103', einheiten: 14, einheiten_zulaessig: 10 }], prescription_sessions: [], ...ueber,
 });
 
-test('Knopf nennt die zulässige Menge und erscheint nur bei offener Mengenklärung der Logopädie', () => {
+test('Knopf nennt die zulässige Menge und erscheint nur bei offener Mengenklärung (Logopädie, Ergotherapie)', () => {
   assert.match(mengenKnopfHtml(entwurf(), esc), /<button type="submit"[^>]*>Höchstens 10 abrechnen<\/button>/);
   assert.match(mengenKnopfHtml(entwurf(), esc), /Arztpraxis informiert am \(freiwillig\)/);
   assert.match(mengenKnopfHtml(entwurf({ heilmittel_items: null }), esc), />Nur die zulässige Menge abrechnen</, 'alter Entwurf ohne Deckelfeld');
@@ -238,8 +239,11 @@ test('Knopf nennt die zulässige Menge und erscheint nur bei offener Mengenklär
     ['bestätigt', { warnings: [{ ...mengenklaerung, art: 'hinweis', bestaetigt: true }] }], ['kein Entwurf', { status: 'confirmed' }],
     ['abgerechnet', { belegnummer: 'B1' }], ['Kreuz fehlt', { warnings: [{ ...mengenklaerung, kreuz_fehlt: true }] }],
     ['verspäteter Beginn', { warnings: [{ code: 'START_AFTER_DEADLINE', art: 'klaerung' }] }],
-    ['Physio', { therapie_bereich: 'physio' }], ['Ergo', { therapie_bereich: 'ergo' }], ['Podologie', { therapie_bereich: 'podo' }],
+    ['Physio', { therapie_bereich: 'physio' }], ['Podologie', { therapie_bereich: 'podo' }],
   ])) assert.equal(mengenKnopfHtml(entwurf(ueber), esc), '', name);
+  // Ergotherapie geht seit E6e denselben Weg.
+  assert.match(mengenKnopfHtml(entwurf({ therapie_bereich: 'ergo', diagnosegruppe: 'SB1', anzahl_einheiten: 12,
+    heilmittel_items: [{ code: '54102', einheiten: 12, einheiten_zulaessig: 10 }] }), esc), />Höchstens 10 abrechnen</);
 });
 
 test('Nicht abrechenbares wird mit Zahl, Grund und Tagen genannt', () => {
@@ -309,7 +313,7 @@ function formular(datum = '') {
   /** @type {any} */ let klick;
   const form = { addEventListener: (/** @type {string} */ _e, /** @type {any} */ f) => { klick = f; }, querySelector: (/** @type {string} */ s) => teile[s] };
   const hinweise = { innerHTML: '' };
-  const wurzel = /** @type {any} */ ({ querySelector: (/** @type {string} */ s) => (s === '[data-menge-bestaetigen]' ? form : hinweise) });
+  const wurzel = /** @type {any} */ ({ querySelector: (/** @type {string} */ s) => (s === '[data-menge-bestaetigen]' ? form : s === '[data-menge-neu]' ? null : hinweise) });
   return { wurzel, teile, hinweise, sende: () => klick({ preventDefault() {} }) };
 }
 

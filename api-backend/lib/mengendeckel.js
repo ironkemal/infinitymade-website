@@ -6,7 +6,7 @@
  * Gerechnet wird jedes Mal aus den Angaben der Verordnung. Eine Bestätigung in `prescription_validations` spielt
  * keine Rolle: Die Tabelle ist für angemeldete Clients beschreibbar.
  */
-import { aufteilungErlaubt, bereichsRegeln, letzterGueltigerTag, verordneteZeilen, zulaessigeMenge } from '../ai/validators/katalogRules.js';
+import { aufteilungGilt, bereichsRegeln, letzterGueltigerTag, verordneteZeilen, zaehltZurHoechstmenge, zulaessigeMenge } from '../ai/validators/katalogRules.js';
 import { getDiagnosegruppe, icdFuerListe, lookupLhbBvb, sektorDerGruppe } from '../ai/validators/catalog.js';
 import { FACHBEREICHE, fachbereichKanon } from '../billing/codes/fachbereich.js';
 import { hatGesetzlicheZuzahlung } from './rezept-felder.js';
@@ -17,8 +17,41 @@ import { hatGesetzlicheZuzahlung } from './rezept-felder.js';
  * @property {number} max        zulässige Einheiten, nie mehr als verordnet
  * @property {boolean} ueber     mehr verordnet als zulässig
  * @property {number[]} zeilen   zulässige Einheiten je Heilmittelzeile
- * @property {string | null} gueltigBis  letzter Leistungstag, JJJJ-MM-TT
+ * @property {string | null} gueltigBis  letzter Leistungstag, JJJJ-MM-TT; null auch, wo `gueltigkeitAbAusstellung` nicht gilt
  */
+
+/**
+ * Darf die Praxis so aufteilen? Dieselbe Regel wie `mengeVeraltet` im Browser.
+ * @param {any} rx @param {number} max @param {unknown} wunsch
+ * @returns {wunsch is number[]}
+ */
+const wunschGilt = (rx, max, wunsch) => aufteilungGilt(rx.heilmittel_items, verordneteZeilen(rx), max, wunsch);
+
+/**
+ * Unter den erlaubten Aufteilungen die nächste, in die schon Belegtes passt. Warum: Bei 2 + 12 sind 1 + 9 und 2 + 8 erlaubt; sind vom
+ * ersten Heilmittel schon zwei Einheiten erbracht, hielte die Kassendatei nur mit 1 + 9 an (E6e Korrektur 3).
+ * Jede Zeile steht auf dem ab- oder aufgerundeten Anteil, es wandert also höchstens eine Einheit je Zeile.
+ * Zuerst benutzt: lib/mengen-klaerung.js `passeAnTermineAn()`.
+ * @param {any[]} items  Zeilen mit `einheiten` und `einheiten_zulaessig` @param {number[]} belegt  Einheiten je Zeile
+ * @returns {number[] | null}  null: keine erlaubte Aufteilung passt
+ */
+export function passendeAufteilung(items, belegt) {
+  const neu = items.map((it) => it.einheiten_zulaessig);
+  const zaehlt = items.map((it) => items.length > 1 && zaehltZurHoechstmenge(it));
+  const summe = items.reduce((a, it, i) => a + (zaehlt[i] ? it.einheiten : 0), 0);
+  const max = neu.reduce((a, n, i) => a + (zaehlt[i] ? n : 0), 0);
+  const bruch = items.map((it, i) => (zaehlt[i] ? (it.einheiten * max) % summe : 0));
+  const ab = items.map((it, i) => (zaehlt[i] ? Math.floor((it.einheiten * max) / summe) : neu[i]));
+  // Zuerst gibt ab, wer am weitesten aufgerundet wurde.
+  const geber = items.map((_, i) => i).filter((i) => neu[i] > ab[i] && belegt[i] <= ab[i]).sort((a, b) => bruch[a] - bruch[b] || b - a);
+  for (const i of items.keys()) {
+    if (belegt[i] <= neu[i]) continue;
+    const g = bruch[i] && belegt[i] <= ab[i] + 1 ? geber.shift() : undefined;
+    if (g === undefined) return null;
+    neu[i]++; neu[g]--;
+  }
+  return neu;
+}
 
 /**
  * Warum: Planung, Zuzahlung und Kassendatei müssen dieselbe Zahl benutzen. Zuerst benutzt:
@@ -41,9 +74,20 @@ export function mengenDeckel(rx, bereich) {
     max: m.zulaessig,
     ueber: m.ueber,
     // Eine gespeicherte Aufteilung gilt nur, wenn sie zum heute gerechneten Deckel passt.
-    zeilen: m.ueber && aufteilungErlaubt(verordneteZeilen(rx), m.zulaessig, gewaehlt) ? gewaehlt : m.zeilen,
-    gueltigBis: letzterGueltigerTag(angaben, m.lhb),
+    zeilen: m.ueber && wunschGilt(rx, m.zulaessig, gewaehlt) ? gewaehlt : m.zeilen,
+    gueltigBis: bereichsRegeln(sektor).gueltigkeitAbAusstellung ? letzterGueltigerTag(angaben, m.lhb) : null,
   };
+}
+
+/**
+ * Zulässige Einheiten ohne ergänzende Heilmittel und Bedarfsanalyse, also die Zahl aus der Diagnosegruppe.
+ * Zuerst benutzt: lib/mengen-klaerung.js `bestaetigeMenge()` und billing/codes/ergo-hoechstmenge.js.
+ * @param {{ zeilen: number[] } | null} deckel @param {unknown} items  `heilmittel_items`
+ * @returns {number}
+ */
+export function vorrangigZulaessig(deckel, items) {
+  const zeilen = deckel?.zeilen || [];
+  return zeilen.reduce((n, max, i) => n + (zeilen.length < 2 || zaehltZurHoechstmenge(Array.isArray(items) ? items[i] : null) ? max : 0), 0);
 }
 
 /**
@@ -75,7 +119,7 @@ export function itemsMitDeckel(rx, bereich, wunsch) {
     einheiten: deckel.verordnet,
     doppelbehandlung: !!rx.doppelbehandlung,
   }];
-  const je = aufteilungErlaubt(verordneteZeilen(rx), deckel.max, wunsch) ? wunsch : deckel.zeilen;
+  const je = wunschGilt({ ...rx, heilmittel_items: sauber }, deckel.max, wunsch) ? wunsch : deckel.zeilen;
   return /** @type {any[]} */ (zeilen).map((it, i) => ({ ...it, einheiten_zulaessig: je[i] }));
 }
 
@@ -93,7 +137,9 @@ export function itemsNachAenderung({ rx, bereich, gesendet, gespeichert, wunsch 
     return gesendet === undefined ? {} : { heilmittel_items: itemsMitDeckel({ ...rx, heilmittel_items: gesendet }, bereich) };
   }
   const alt = Array.isArray(gespeichert) ? gespeichert : [];
-  const basis = gesendet !== undefined ? gesendet : (alt.length > 1 ? alt : null);
+  // Ergotherapie: Eine einzelne Zeile ohne Deckel stammt aus der Zeit davor und ist eine eigene Angabe, sie bleibt.
+  const eigeneZeile = kanon === 'ergo' && alt.length === 1 && alt[0]?.einheiten != null && !('einheiten_zulaessig' in alt[0]);
+  const basis = gesendet !== undefined ? gesendet : (alt.length > 1 || eigeneZeile ? alt : null);
   return { heilmittel_items: itemsMitDeckel({ ...rx, heilmittel_items: basis }, bereich, wunsch ?? alt.map((it) => it?.einheiten_zulaessig)) };
 }
 

@@ -8,8 +8,8 @@ import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeicher
   rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
   ermittleGueltigBis, therapieBereichAusRezept } from './rezept-felder.js';
 import { hinweiseFuerPatch, pruefeAltsystemVermerk } from './altsystem-vermerk.js';
-import { itemsMitDeckel, itemsNachAenderung } from './mengendeckel.js';
-import { mitGespeicherterBestaetigung } from './mengen-klaerung.js';
+import { itemsMitDeckel, itemsNachAenderung, mengenDeckel } from './mengendeckel.js';
+import { mitGespeicherterBestaetigung, passeAnTermineAn } from './mengen-klaerung.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
@@ -49,10 +49,10 @@ async function speichere(method, rezept, { geburtsdatum = '2016-03-08', proceed 
     return chain;
   } };
   const bindings = {
-    supabase, istPraxisPfad, hinweiseFuerPatch, pruefeAltsystemVermerk, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
+    supabase, mengenDeckel, istPraxisPfad, hinweiseFuerPatch, pruefeAltsystemVermerk, validiereBarcodeErfassung, computedMitErfassung, heilmittelPositionAufloesen, ersatzBereichLaden,
     kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt,
     entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, ermittleGueltigBis, therapieBereichAusRezept, statusAusAbrechnungStatus,
-    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
+    normalisiereGeschlecht, pruefeHeilmittelItems, entwurfStand, pruefungNachArt, standVeraltet, rezeptEingabe, ergoSperreBeimSpeichern, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, passeAnTermineAn, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, validateRezept: validator,
     kostentraegerIkAufloesen: async () => null,
     resolveOrCreateArzt: async () => ({ id: 'synthetic-doctor' }),
     console: { error: (/** @type {unknown[]} */ ...a) => { if (erwartet === 200) assert.fail(String(a[1] ?? a[0])); } },
@@ -348,4 +348,26 @@ test('PATCH Physio, Maskenfeld leer: gespeicherte Zuzahlungswerte vor und nach d
     assert.deepEqual([res.status, c.zuzahlung_required, c.zuzahlung_percent, c.zuzahlung_eur_per_blatt, zeile.zuzahlung_befreit, zeile.behandlungsbeginn],
       ['confirmed', true, 10, pauschale, false, null], JSON.stringify([heute, beginn]));
   }
+});
+
+// ── E6e Korrektur 3: Speichern an der Verordnung wählt dieselbe Aufteilung wie „Neu berechnen“ ─────
+const erbrachtZeile1 = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => ({ status: 'done', booking_id: `b${i}`, heilmittel_index: 0, done_at: '2026-11-05T09:00:00Z', bookings: { start_time: '2026-11-05T09:00:00Z' } }));
+const zweiHeilmittel = (/** @type {number} */ a, /** @type {number} */ b) => [{ code: '54102', bezeichnung: 'Motorisch-funktionelle Behandlung', einheiten: a, doppelbehandlung: false }, { code: '54103', bezeichnung: 'Sensomotorisch-perzeptive Behandlung', einheiten: b, doppelbehandlung: false }];
+const speichereZwei = (/** @type {number} */ a, /** @type {number} */ b, /** @type {any[]} */ sitzungen, mehr = {}) => speichere('patch', { therapiebereich: 'ergotherapy', heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: '54102',
+  anzahl_einheiten: a + b, heilmittel_items: zweiHeilmittel(a, b), diagnosegruppe: 'SB1', icd10: 'M19.9', behandlungsbeginn: null, ...mehr },
+{ geburtsdatum: '1970-01-01', proceed: true, bestehend: { therapie_bereich: 'ergo', heilmittel_items: zweiHeilmittel(4, 12).map((it, i) => ({ ...it, einheiten_zulaessig: [3, 7][i] })) }, sitzungen });
+const zulaessigeZeilen = (/** @type {any} */ r) => r.zeile.heilmittel_items.map((/** @type {any} */ it) => it.einheiten_zulaessig);
+
+test('Speichern, Ergo: 4 + 12 auf 2 + 12 bei zwei erbrachten speichert 2 + 8, ohne Erbrachtes 1 + 9, eine passende eigene Wahl bleibt', async () => {
+  const r = await speichereZwei(2, 12, erbrachtZeile1(2));
+  assert.deepEqual([zulaessigeZeilen(r), r.res.hinweis, r.res.heilmittel_items.map((/** @type {any} */ it) => it.einheiten_zulaessig)], [[2, 8], '', [2, 8]]);
+  assert.deepEqual(zulaessigeZeilen(await speichereZwei(2, 12, [])), [1, 9]);
+  assert.deepEqual(zulaessigeZeilen(await speichereZwei(2, 12, erbrachtZeile1(1), { aufteilung: [2, 8] })), [2, 8], 'eigene Wahl bleibt');
+  assert.deepEqual(zulaessigeZeilen(await speichereZwei(2, 12, erbrachtZeile1(2), { aufteilung: [1, 9] })), [2, 8], 'eigene Wahl passt nicht zum Erbrachten');
+});
+
+test('Speichern, Ergo: Passt keine Aufteilung zum Erbrachten, nennt die Antwort den Halt der Kassendatei', async () => {
+  const r = await speichereZwei(3, 12, erbrachtZeile1(3));
+  assert.deepEqual(zulaessigeZeilen(r), [2, 8]);
+  assert.match(r.res.hinweis, /sind 3 Einheiten erbracht und höchstens 2 abrechenbar: Die Kassendatei wird anhalten/);
 });
