@@ -11,6 +11,7 @@ import { executeKiTask } from '../ki-gateway.js';
 
 const SYSTEM = `Du bist ein professioneller Assistent für eine deutsche Praxis.
 Du verfasst formelle, sachliche und präzise geschäftliche E-Mail-Entwürfe auf Deutsch (Sie-Form) für Ärzte, Partnerpraxen, Labore, Lieferanten oder Abrechnungsstellen.
+Übernimm Platzhalter im Format ⟦...⟧ exakt und vollständig, auch in Anrede und Gruß. Erfinde keine eigenen Platzhalter, auch nicht [Name]. Fehlt eine Angabe, formuliere den Satz ohne sie.
 Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 {
   "to_name": string|null,

@@ -856,7 +856,7 @@ export function createAiRouter({
 
       res.json({ success: true, ...result });
     } catch (err) {
-      const errObj = /** @type {{ code?: string, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
+      const errObj = /** @type {{ code?: string, grund?: unknown, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
         err && typeof err === 'object' ? err : {}
       );
       if (errObj.code === 'KI_VORSCHAU_ERFORDERLICH' && validVorschau(err)) {
@@ -909,7 +909,9 @@ export function createAiRouter({
 
       status = 'error';
       const safe = safeAiError(err);
-      errorMsg = safe.code;
+      // Ins Protokoll der genaue Grund, falls bekannt; der Browser bekommt nur den allgemeinen Code.
+      const grund = safe.code === 'KI_ANTWORT_UNGUELTIG' && typeof errObj.grund === 'string' ? safeAiError(errObj.grund).code : '';
+      errorMsg = grund.startsWith('KI_ANTWORT_') ? grund : safe.code;
       res.status(safe.status || 500).json({
         success: false,
         code: safe.code,

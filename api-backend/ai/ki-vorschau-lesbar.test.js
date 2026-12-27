@@ -136,3 +136,12 @@ test('Hohes Alter allein sperrt nicht, zusammen mit einem Ort weiterhin', async 
     await assert.rejects(() => maskierterText(task, { intent: 'Schreib der 95-jährigen Patientin aus Siegburg wegen des Termins', contacts: [] }), /gesperrt|blockiert/);
   }
 });
+
+test('Vorlagen verbieten erfundene Platzhalter, und die 20er-Grenze des Gateways reicht auch mit 9 Terminen', () => {
+  for (const datei of ['b2c-draft.js', 'b2b-draft.js']) {
+    const quelle = fs.readFileSync(new URL(`./tasks/${datei}`, import.meta.url), 'utf8');
+    assert.match(quelle, /Übernimm Platzhalter im Format ⟦\.\.\.⟧ exakt.*Erfinde keine eigenen Platzhalter/);
+    const saetze = /const SYSTEM = `([\s\S]*?)`;/.exec(quelle)?.[1].split('\n').filter((z) => /^[A-ZÄÖÜ]/.test(z)) || [];
+    assert.ok(saetze.length > 0 && saetze.length + 4 + 2 + 9 <= 20, `${datei}: ${saetze.length} Sätze`);
+  }
+});

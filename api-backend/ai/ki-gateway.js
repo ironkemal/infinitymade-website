@@ -107,6 +107,7 @@ export const VORSCHAU_PFLICHT_TASKS = new Set([
  * @typedef {Error & {
  *   status?: number,
  *   code?: string,
+ *   grund?: string,
  *   challengeId?: string,
  *   expiresAt?: number,
  *   candidates?: unknown[],
@@ -250,14 +251,26 @@ export function getOwnerDecisionStore() {
  * @param {string} message
  * @param {number} [status=500]
  * @param {string} [code='KI_GATEWAY_ERROR']
+ * @param {string} [grund] genauerer fester Code, nur für ai_audit_log
  * @returns {GatewayError}
  */
-function createGatewayError(message, status = 500, code = 'KI_GATEWAY_ERROR') {
+function createGatewayError(message, status = 500, code = 'KI_GATEWAY_ERROR', grund) {
   /** @type {GatewayError} */
   const err = new Error(message);
   err.status = status;
   err.code = code;
+  if (grund) err.grund = grund;
   return err;
+}
+
+/**
+ * Warum scanOutputPII eine Antwort ablehnt, als fester Code. Gibt nie Text aus der Antwort zurück.
+ * @param {string} antwort @param {string[]} violations
+ */
+function grundDerAblehnung(antwort, violations) {
+  if (!violations.some(v => v === 'Unbekannter Platzhalter' || v === 'MALFORMED_PLACEHOLDER')) return 'KI_ANTWORT_KLARTEXT';
+  // Unsere Platzhalter enden auf "_<Nummer>⟧". Etwas wie ⟦Telefonnummer⟧ hat das Modell selbst erfunden.
+  return /⟦[^⟧\r\n]*[^\d⟧]⟧/.test(antwort) ? 'KI_ANTWORT_PLATZHALTER_ERFUNDEN' : 'KI_ANTWORT_PLATZHALTER_VERAENDERT';
 }
 
 /**
@@ -911,7 +924,7 @@ export async function executeKiTask({
     try {
       parsedOutput = JSON.parse(rawContent);
     } catch {
-      throw createGatewayError('KI-Antwort konnte nicht als JSON verarbeitet werden', 502, 'KI_ANTWORT_UNGUELTIG');
+      throw createGatewayError('KI-Antwort konnte nicht als JSON verarbeitet werden', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_KEIN_JSON');
     }
 
     // validateOutput callback on parsed pseudonymized object
@@ -920,7 +933,7 @@ export async function executeKiTask({
       nonce
     });
     if (validationResult !== true) {
-      throw createGatewayError('Validierung der Modellantwort fehlgeschlagen', 502, 'KI_ANTWORT_UNGUELTIG');
+      throw createGatewayError('Validierung der Modellantwort fehlgeschlagen', 502, 'KI_ANTWORT_UNGUELTIG', 'KI_ANTWORT_SCHEMA');
     }
 
     // Output PII scan before restore
@@ -929,7 +942,7 @@ export async function executeKiTask({
       nameIndex: maskingContext.getNameIndex ? maskingContext.getNameIndex() : null
     });
     if (!outputScan.safe) {
-      throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG');
+      throw createGatewayError('KI-Antwort enthält unzulässige Daten', 502, 'KI_ANTWORT_UNGUELTIG', grundDerAblehnung(rawContent, outputScan.violations));
     }
 
     // Unmask parsed values only (never object keys)

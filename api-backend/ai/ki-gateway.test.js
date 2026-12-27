@@ -855,3 +855,25 @@ test('explicit direct normalize freetext joins same confirmation gate before tra
   await assert.rejects(executeKiTask(/** @type {any} */ (params)), (/** @type {unknown} */ e) => { const err = asGatewayErr(e); return err.code === 'KI_RUECKFRAGE' && err.status === 409 && err.candidates?.length === 1; });
   assert.equal(calls, 0);
 });
+
+test('verworfene Antwort nennt den Grund als festen Code, nie den Text', async () => {
+  const tok = `⟦NAME_${'f'.repeat(32)}_7⟧`;
+  for (const [content, grund] of [
+    ['kein json', 'KI_ANTWORT_KEIN_JSON'],
+    [JSON.stringify({ ok: 'Telefon: ⟦Telefonnummer⟧' }), 'KI_ANTWORT_PLATZHALTER_ERFUNDEN'],
+    [JSON.stringify({ ok: `Frau ${tok}` }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
+    [JSON.stringify({ ok: 'Frau ⟦NAME_1⟧' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
+    [JSON.stringify({ ok: '⟦NAME_ohne Ende' }), 'KI_ANTWORT_PLATZHALTER_VERAENDERT'],
+    [JSON.stringify({ ok: 'private@example.test' }), 'KI_ANTWORT_KLARTEXT']
+  ]) {
+    const params = syntheticAppointment(); params.validateOutput = () => true;
+    params.dependencies.transport = async () => ({ content });
+    await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {any} */ e) => {
+      assert.deepEqual([e.status, e.code, e.grund], [502, 'KI_ANTWORT_UNGUELTIG', grund], content);
+      return true;
+    });
+  }
+  const params = syntheticAppointment(); params.validateOutput = () => false;
+  params.dependencies.transport = async () => ({ content: '{}' });
+  await assert.rejects(executeMitVorschau(/** @type {any} */ (params)), (/** @type {any} */ e) => e.grund === 'KI_ANTWORT_SCHEMA');
+});

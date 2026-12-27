@@ -25,9 +25,9 @@ Regel für später: Wer den Auftragstext in `api-backend/ai/tasks/b2c-draft.js` 
 | Animation dabei | Schritte „gesendet“, „verbessert“, „Fertig“ gemessen, kein Bild davon |
 | **Mail-Assistent im Chat (Patientenpost)** | **gesperrt, siehe Fund** |
 
-Nicht geprüft: Entwurf aus dem Chat und Nachrücker-Fenster mit echter KI.
+Die Tabelle zeigt den Stand vor der Korrektur `5a042069`. Nach der Korrektur: siehe Fund 3. Nicht geprüft: Nachrücker-Fenster mit echter KI.
 
-## Fund 1: Mail-Assistent im Chat gesperrt (Korrektur im Code, Live-Prüfung offen)
+## Fund 1: Mail-Assistent im Chat gesperrt (behoben mit `5a042069`, live geprüft)
 
 - **Anzeige:** „KI-Entwurf derzeit nicht verfügbar. Bitte manuell schreiben.“ Der Server antwortet `403 KI_REST_BLOCKIERT`, auch ohne Kontakte und bei neutralem Auftrag.
 - **Ursache:** Die letzte Prüfung vor dem Senden sucht Wörter, die einem Patientennamen ähneln. Der feste Vorlagentext enthält „sonst lasse to_name/to_email leer“. Drei Testpatienten heißen „… Kasse“, und „lasse“ gilt als Vertipper davon. Lokal nachgestellt mit denselben erfundenen Namen.
@@ -38,7 +38,25 @@ Nicht geprüft: Entwurf aus dem Chat und Nachrücker-Fenster mit echter KI.
 - **Prüfung `guvenlik`:** kein Veto. Freitext wird vorher unabhängig geprüft und maskiert. Nebenwirkung: Ein hohes Alter ohne Ort sperrt nicht mehr, mit Ort weiterhin; ein Test hält das fest.
 - **Lehre:** Neue KI-Aufgaben mit festem Vorlagentext immer mit ähnlich klingenden Patientennamen testen, nicht nur mit leerem Namensverzeichnis.
 
-## Fund 2: Rohtext bei einem Patienten „Max“ (Korrektur im Code, Live-Prüfung offen)
+## Fund 2: Rohtext bei einem Patienten „Max“ (behoben mit `5a042069`, live geprüft)
 
 - **Ursache:** Die Maskierung ersetzt den Namen auch in „Verfügbare Kunden (max. 30)“. `leseEntwurfFelder` erkannte den Aufbau dann nicht und zeigte wieder den Rohtext. Der Fehler kam mit `22cc75ee`.
 - **Korrektur:** In festen Texten darf jedes Wort auch ein Platzhalter sein (`festMuster`). Klartext wird dadurch nie ausgeblendet.
+
+## Fund 3: KI-Antwort wird manchmal verworfen (offen)
+
+Live nach `5a042069`, echte KI, Testkonto, erfundene Aufträge. Die Vorschau kam jedes Mal und war lesbar. Danach:
+
+| Auftrag | Entwurf | verworfen (`502 KI_ANTWORT_UNGUELTIG`) |
+|---|---|---|
+| Patienten, normaler Auftrag | 5 | 2 |
+| Patienten, mit Zusatz „Platzhalter unverändert übernehmen“ im Auftrag | 0 | 6 |
+| Geschäftspartner | 1 | 1 |
+
+- Zwei der fünf Patienten-Entwürfe kamen ohne Namen: „Sehr geehrte Frau,“ und „Sehr geehrte Frau [Name]“.
+- **Nicht durch die Commits von heute:** Vorlagentext und Antwortprüfung sind unverändert. In diesem Konto war vorher alles schon in Schritt 1 gesperrt.
+- **Lokal belegt:** Exakt kopierte Platzhalter gehen durch. Verworfen werden gekürzte Platzhalter und Alltagswörter, die ein Patientenname sind (Kasse, Test).
+- **Ursache live nicht belegt:** Der Server nennt den Grund nicht. Verdacht: Die KI verändert Platzhalter. `b2c-draft.js` und `b2b-draft.js` sind die einzigen Mail-Aufgaben ohne Regel dazu, `mail-assist.js` hat sie im Systemprompt. Der Zusatz im Auftrag half aber nicht.
+- **Neuer Verdacht:** Die KI erfindet für fehlende Angaben eigene Platzhalter wie `⟦Telefonnummer⟧`. `[Name]` geht durch, `⟦Name⟧` wird verworfen. Das würde auch die 6 von 6 erklären.
+- **Maßnahme (GO Melih):** Beide Systemprompts verlangen jetzt, Platzhalter genau zu übernehmen und keine zu erfinden. `ai_audit_log.error` nennt den Grund als festen Code, nie den Text: `KI_ANTWORT_KEIN_JSON`, `_SCHEMA`, `_PLATZHALTER_ERFUNDEN`, `_PLATZHALTER_VERAENDERT`, `_KLARTEXT` (Name oder Kontaktdaten). Der Browser bekommt weiter nur `KI_ANTWORT_UNGUELTIG`.
+- **Lehre:** Nach einem Backend-Push rund eine Minute nach dem Image-Build warten. Der erste Versuch traf noch den alten Server. `n8n.infinitymade.de/health` beantwortet n8n, nicht unser Backend.
