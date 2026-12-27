@@ -197,6 +197,17 @@ test('catches invalid Verordnungsart', () => {
   assert.ok(hasErr(r, 'V:01004'));
 });
 
+test('Therapiefrequenz „0“ ist zulässig, warnt aber außerhalb der Podologie (V:01020)', () => {
+  const lauf = (/** @type {string} */ therapiefrequenz, /** @type {string} */ heilmittelBereich) => {
+    const i = clone(validInput);
+    Object.assign(i.prescriptions[0].verordnung, { therapiefrequenz, heilmittelBereich });
+    const r = preflight(i);
+    assert.ok(!hasErr(r, 'V:01007'));
+    return r.warnings.some(w => w.code === 'V:01020');
+  };
+  assert.deepEqual([lauf('0', '1'), lauf('0', '2'), lauf('3', '1')], [true, false, false]);
+});
+
 test('Diagnosegruppe außerhalb 44er-HeilM-RL-Katalog: V:01019 Warnung statt V:01003 Hartblock', () => {
   // Alt-DG (WS2) und ZÄ-Schlüssel (CD2a) sowie TP5-Ersatzwert (9999) bleiben versandfähig (kein V:01003),
   // lösen aber eine V:01019-Warnung zur Prüfung gegen den Urbeleg aus.

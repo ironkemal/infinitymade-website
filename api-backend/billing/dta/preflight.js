@@ -788,6 +788,10 @@ export function preflight(input) {
 
     if (!v.therapiefrequenz)
       E(errors, 'V:01007', `${at}.verordnung.therapiefrequenz`, 'Therapiefrequenz fehlt');
+    // „0“ = Verordnung ohne Frequenzangabe (Anlage 1 TP5, Kap. 5.5.3.3): zulässig, aber oft nur nicht erfasst.
+    if (String(v.therapiefrequenz) === '0' && String(v.heilmittelBereich) !== '2')
+      W(warnings, 'V:01020', `${at}.verordnung.therapiefrequenz`,
+        'Keine Therapiefrequenz erfasst — bitte gegen den Urbeleg prüfen');
 
     if (!isValidIkChecksum(v.kostentraegerIk))
       E(errors, 'V:01008', `${at}.verordnung.kostentraegerIk`, 'Kostenträger-IK Prüfziffer ungültig');

@@ -124,6 +124,79 @@ export function therapiefrequenzFuer(sector, frequenz) {
   return frequenz;
 }
 
+const JE_TAG = '(?:t[äa]gl(?:ich|\\.)?|tgl\\.?|(?:(?:am|pro|je)\\s+|/\\s*)Tag)';
+const MEHRMALS = '(?:(?:[1-9]\\s*(?:x|×|mal)?\\s*(?:[-–]|bis)\\s*)?[2-9]\\s*(?:x|×|mal)|(?:zwei|drei|vier|mehr)mals?|mehrfach)';
+/** Ganzer Text wie „2x täglich“, „täglich 2x“, „mehrmals am Tag“ oder „täglich, bis zu mehreren Einheiten pro Tag“ (Katalog, ST3). */
+const MEHRMALS_TAEGLICH = new RegExp(`^(?:${MEHRMALS}\\s*${JE_TAG}|t[äa]glich,?\\s*${MEHRMALS}|(?:t[äa]glich,?\\s*)?(?:bis zu\\s+)?mehreren?\\s+Einheiten\\s+${JE_TAG})$`, 'i');
+
+/**
+ * Hält an, wenn die Verordnung mehrere Behandlungen am Tag nennt (Physio, Ergo und Logo).
+ *
+ * Warum: „2x täglich“ ging bis 26.12.2026 als „9“ in die Kassendatei. Das Feld hat eine Stelle, gemeint sind 10 bis 14 je
+ * Woche, und ein Schlüssel dafür ist nicht belegt (gkv-302, E53). Der Text sagt der Praxis, wen sie fragt. Er fordert
+ * nicht zum Umschreiben der Frequenz auf, anders als THERAPIEFREQUENZ_UNLESBAR.
+ * Zuerst benutzt: therapiefrequenzAusText().
+ *
+ * @param {string | null | undefined} freq
+ */
+export function haltBeiMehrmalsTaeglich(freq) {
+  const text = String(freq ?? '').trim();
+  if (!MEHRMALS_TAEGLICH.test(text)) return;
+  throw Object.assign(
+    new Error(`Für ‚${text}‘ ist in der Kassendatei kein Wert festgelegt. Die Behandlung kann weitergehen, die Abrechnung wartet. Bitte den Wert bei der Datenannahmestelle der Krankenkasse erfragen.`),
+    { status: 422, code: 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH' },
+  );
+}
+
+/**
+ * Therapiefrequenz (ZHE Feld 17, n1) für Physio, Ergo und Logo aus dem Freitext der Verordnung.
+ *
+ * Anlage 1 TP5 V21 und V22, Kap. 5.5.3.3: bei einer Spanne der höchste Wert („1-3x“ = 3), ohne
+ * Frequenzangabe „0“. Für „1x alle N Wochen“, „Flex (1–8 Wochen)“ und „monatlich“ nennt die Anlage keinen Wert; dort bleibt
+ * es bei „1“ (Annahme). Was sich nicht lesen lässt, hält an: eine geratene Zahl nimmt
+ * die Kasse an, und niemand merkt den Fehler. „Täglich“ als „7“ ist eine Annahme, bis der GKV-Spitzenverband antwortet (E53).
+ *
+ * Bis 27.12.2026 las die Physio lockerer: „1x alle 4–6 Wochen“ ging als „6“ hinaus, Unlesbares still als „1“ (gkv-302).
+ * Podologie braucht sie nicht, dort steht immer „0“ (therapiefrequenzFuer).
+ *
+ * @param {string | null | undefined} freq
+ * @returns {string} '0' bis '9'
+ */
+export function therapiefrequenzAusText(freq) {
+  const text = String(freq ?? '').trim();
+  if (!text) return '0';
+  if (/^\d$/.test(text)) return text;
+  const mal = '(?:x|mal\\b)';
+  const bis = '\\s*(?:[-–]|bis)\\s*';
+  const einmal = `(?:1\\s*${mal}\\s*)?`;
+
+  // Jedes Muster muss den ganzen Text erklären (^…$): „14-tägig oder 2x pro Woche“ oder „nicht 2x täglich“ hält an.
+  haltBeiMehrmalsTaeglich(text);
+  if (new RegExp(`^${einmal}t[äa]gl(?:ich|\\.)?$`, 'i').test(text)) return '7';
+
+  // Abstand zwischen den Behandlungen, keine Anzahl je Woche. „Flex (1–8 Wochen)“ ist auch ein Abstand (Entscheidung
+  // E13, wie module/frequenz-pruefung.js). Unter 7 Tagen wären es mehrere Behandlungen je Woche: nicht raten.
+  const abstand = text.match(new RegExp(`^${einmal}(?:alle|in)\\s*(\\d+)(?:${bis}(\\d+))?\\s*(Wochen?|Tagen?)$`, 'i'))
+    || text.match(new RegExp(`^Flex\\s*\\(\\s*(\\d+)${bis}(\\d+)\\s*(Wochen)\\s*\\)$`, 'i'))
+    || text.match(new RegExp(`^${einmal}(\\d+)()\\s*-?\\s*(t[äa]g(?:ig|\\.))$`, 'i'));
+  if (abstand) {
+    const [, von, nach, einheit] = abstand;
+    const tage = Number(von) * (/^Woche/i.test(einheit) ? 7 : 1);
+    if (tage >= 7 && Number(nach || von) >= Number(von)) return '1';
+  }
+  if (new RegExp(`^${einmal}(?:pro Monat|im Monat|monatlich)$`, 'i').test(text)) return '1';
+  if (/^(?:einmal\s+)?(?:w[öo]chentlich|pro Woche)$/i.test(text)) return '1';
+
+  // „3x“, „1-3“, „1-3x pro Woche“, „2x/Wo.“. Ohne „x“ nur allein oder mit „pro“ bzw. „/“: „2-wöchentlich“ heisst alle zwei Wochen.
+  const jeWoche = '(?:Woche|Wo\\.?|w[öo]chentlich|wtl\\.?)';
+  const anzahl = text.match(new RegExp(`^(?:([1-9])\\s*${mal}?${bis})?([1-9])\\s*(?:${mal}\\s*(?:(?:pro|je|in der|die|/)?\\s*${jeWoche})?|(?:(?:pro|je|/)\\s*${jeWoche})?)$`, 'i'));
+  if (anzahl && Number(anzahl[1] || 0) <= Number(anzahl[2])) return anzahl[2];
+  throw Object.assign(
+    new Error(`Die Therapiefrequenz „${text}“ ist für die Abrechnung nicht lesbar. Bitte in der Verordnung als Anzahl je Woche eintragen, zum Beispiel „1-3x pro Woche“.`),
+    { status: 422, code: 'THERAPIEFREQUENZ_UNLESBAR' },
+  );
+}
+
 /**
  * Nur fuer Tests und Aufrufer, die den Klartext anzeigen wollen.
  * @param {string} schluessel

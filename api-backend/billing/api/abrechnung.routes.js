@@ -23,7 +23,7 @@ import { aktualisiereAuftragsdateiFuerVerschluesselung } from '../dta/auftragsda
 import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
-import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
+import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzAusText, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -248,24 +248,6 @@ function nameParts(lead) {
 // nur diese beiden lokalen Wrapper fielen mit ihrem einzigen Aufrufer.
 
 // Map a DB prescription row → buildDtaFile prescription shape.
-// DTA ZHE-Feld 17 Therapiefrequenz ist n1 (einstellig, Behandlungen pro Woche).
-// UI liefert Freitext wie "2x pro Woche", "1–3x pro Woche", "1x alle 4 Wochen".
-function frequenzToDigit(freq) {
-  const f = (freq || '').trim();
-  if (!f) return '';
-  if (/^\d$/.test(f)) return f;
-  if (/2\s*x\s*t[äa]gl/i.test(f)) return '9';
-  if (/t[äa]gl/i.test(f)) return '7';
-  // "1x alle N Wochen" / "monatlich" → weniger als 1x pro Woche → 1
-  if (/alle\s*\d+\s*Wochen|pro\s*Monat|monatlich/i.test(f)) return '1';
-  // Frequenzspanne "1–3x" → obere Grenze
-  const range = f.match(/(\d+)\s*[-–]\s*(\d+)\s*x?/);
-  if (range) return String(Math.min(9, parseInt(range[2], 10)));
-  const single = f.match(/(\d+)\s*x/i) || f.match(/^(\d+)/);
-  if (single) return String(Math.min(9, parseInt(single[1], 10)));
-  return '1';
-}
-
 // ---------------------------------------------------------------------------
 // Praxis-Stammdaten für gedruckte Belege — Konsey 2026-08-12
 //
@@ -556,6 +538,10 @@ function buildBelegnummer(row, patientennummer) {
 // entfernt. `tariffs` (heilmittel_tarif-Override) ebenso entfernt (13.09.2026,
 // O-96) — resolvePreis() liest nur noch den Katalog, siehe dessen Kopfkommentar.
 function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sector = 'physiotherapy') {
+  // Riegel für ALLE Wege (Erstrechnung, Vorprüfung, Korrektur VKZ 04): Privat/Selbstzahler/BG nie in die Kassendatei
+  // (gkv-302, 27.12.2026). Vorher prüfte ihn nur /abrechnung/create.
+  const artMeldung = nichtGkvAbrechenbarMeldung(rx);
+  if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
   if (!rx.kostentraeger_ik) {
     const err = new Error('Privat-Patienten können nicht über §302 DTA abgerechnet werden.');
     err.status = 422;
@@ -740,7 +726,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, sect
       patLeitsymptomatik:       rx.pat_leitsymptomatik || '',
       dringend:                 !!rx.is_dringend,
       heilmittelBereich:        heilmittelBereichFuer(sector),
-      therapiefrequenz:         therapiefrequenzFuer(sector, frequenzToDigit(rx.frequenz)),
+      therapiefrequenz:         therapiefrequenzFuer(sector, therapiefrequenzAusText(rx.frequenz)),
       // O-101 (onprem/REGISTER.md, gkv-302-Review 14.09.2026): '0' bedeutete hier
       // "zuzahlungspflichtig" — Anlage 3 TP5 §8.1.3 sagt '0' = "keine gesetzliche
       // Zuzahlung" (ein eigener Rechtsbegriff), der Wert für den Normalfall ist '3'
@@ -4197,7 +4183,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
-        abrechnung_status, therapie_bereich,
+        abrechnung_status, therapie_bereich, rezeptart,
         bericht_angefordert,
         bericht_status,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
@@ -4478,7 +4464,7 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
       // Immer '0' — Anlage 1 TP5 V21, Kap. 5.5.3.3 S. 72. Die echte Frequenz
       // aus dem Freitext stand hier bis zum 19.09.2026 und war eine Angabe,
       // die es in der Podologie fachlich nicht gibt.
-      therapiefrequenz:      therapiefrequenzFuer('podologie', frequenzToDigit(vord.frequenz)),
+      therapiefrequenz:      therapiefrequenzFuer('podologie', ''),
       // O-101 / H1 — Werte wie im physio-Mapper oben begründet.
       zuzahlungskennzeichen: zuz.kennzeichen,
       pauschaleFrei:         zuz.pauschaleFrei,
