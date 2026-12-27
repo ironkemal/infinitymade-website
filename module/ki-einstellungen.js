@@ -1,6 +1,6 @@
-import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261225bt4';
-import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261224dl1';
-import { mountKiNutzung } from './ki-nutzung.js?v=20261213b3';
+import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261227nk1';
+import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261227nk1';
+import { mountKiNutzung } from './ki-nutzung.js?v=20261227nk1';
 
 /**
  * URL für POST /api/lizenz/aktualisieren aus der KI-Basis (`API + '/ai'`) ableiten.

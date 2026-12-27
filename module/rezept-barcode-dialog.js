@@ -1,5 +1,5 @@
 import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261226ks1';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261226ss1';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261227nk1';
 import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261226rx1';
 import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261226ks1';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';

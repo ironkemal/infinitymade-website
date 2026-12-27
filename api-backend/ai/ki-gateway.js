@@ -26,6 +26,7 @@
 
 import crypto from 'node:crypto';
 import { chat, transcribe } from './azureClient.js';
+import { NOTIZ_TASK, notizKorrekturFreigegeben } from './ki-notiz-freigabe.js';
 import { createAiConfig } from './ki-config.js';
 import { validateTaskPayload } from './ki-schema.js';
 import { createOwnerDecisionStore } from './ki-einwilligung.js';
@@ -97,7 +98,8 @@ export const VORSCHAU_PFLICHT_TASKS = new Set([
   'mail-assist',
   'b2c-draft',
   'b2b-draft',
-  'appointment-confirm-draft'
+  'appointment-confirm-draft',
+  'notiz-korrektur'
 ]);
 
 /**
@@ -230,6 +232,9 @@ async function getConfirmationService() {
  * @param {string} task @param {{ tenantId: string }} auth @param {any} dependencies
  */
 async function pruefeAufgabeFrei(task, auth, dependencies) {
+  if (task === NOTIZ_TASK && !notizKorrekturFreigegeben(auth.tenantId, dependencies.env || process.env)) {
+    throw createGatewayError('Diese KI-Aufgabe ist für diese Praxis nicht freigeschaltet', 503, 'AI_NICHT_FREIGESCHALTET');
+  }
   const sperre = dependencies.aufgabenSperre || await (dependencies.aufgabenSperreStore || getAufgabenSperreStore()).read(auth.tenantId);
   if (!aufgabeErlaubt(task, sperre)) throw createGatewayError('Diese KI-Aufgabe hat der Praxisinhaber ausgeschaltet', 503, 'AI_TASK_GESPERRT');
 }

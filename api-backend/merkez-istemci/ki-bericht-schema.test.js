@@ -44,7 +44,7 @@ test('Konstanten und Regex-Exporte vorhanden und korrekt', () => {
   assert.ok(Array.isArray(KI_TASKS));
   assert.ok(Object.isFrozen(KI_TASKS));
   assert.ok(KI_TASKS.includes('mail-assist'));
-  assert.equal(KI_TASKS.length, 9);
+  assert.equal(KI_TASKS.length, 10);
 });
 
 test('Gueltiger Bericht ok und Rueckgabe ist frisches isoliertes Objekt', () => {
