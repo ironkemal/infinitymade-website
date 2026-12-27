@@ -36,7 +36,7 @@ EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE || CASE WHEN SQLERRM ~ '^[A-Z_]+$' TH
 -- Welche Dateien sieht das Konto?
 CREATE FUNCTION pg_temp.sicht(kurz text) RETURNS text LANGUAGE plpgsql VOLATILE AS $$
 DECLARE t text; BEGIN PERFORM pg_temp.als(kurz);
-  SELECT coalesce(string_agg(split_part(name,'/',2), ',' ORDER BY name), '') INTO t FROM storage.objects WHERE bucket_id = 'patient-documents'; RETURN t; END $$;
+  SELECT coalesce(string_agg(split_part(name,'/',2), ',' ORDER BY name COLLATE "C"), '') INTO t FROM storage.objects WHERE bucket_id = 'patient-documents'; RETURN t; END $$;
 
 SELECT pg_temp.fall('01 Client ohne UPDATE/DELETE/TRUNCATE', (SELECT string_agg(has_table_privilege(r, 'public.prescription_documents', p)::text, ',') FROM unnest(ARRAY['anon','authenticated']) r, unnest(ARRAY['UPDATE','DELETE','TRUNCATE']) p), 'false,false,false,false,false,false');
 SELECT pg_temp.fall('02 authenticated liest und legt an', concat_ws('/', has_table_privilege('authenticated','public.prescription_documents','SELECT'), has_table_privilege('authenticated','public.prescription_documents','INSERT')), 't/t');

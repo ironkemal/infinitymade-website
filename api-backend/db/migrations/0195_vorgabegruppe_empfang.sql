@@ -1,11 +1,10 @@
--- ENTWURF (unnummeriert, NICHT in der Migrationskette): Vorgabegruppe „Sekreter“ heißt „Empfang“.
--- Nur der Name; IDs, Rechte und Zuordnungen bleiben. Kein Code hängt an „Sekreter“ (db-ustasi, 27.12.2026).
--- Live am 27.12.2026: 18 Zeilen betroffen, 0 Namenskonflikte (UNIQUE business_id, name).
--- Erst nach Live-GO von Melih: auf SaaS anwenden, dann als nächste freie Nummer (heute 0195; die Entwürfe von Ergo/Logo
--- planen dieselbe Nummer, vorher abstimmen) nach api-backend/db/migrations/ übernehmen. Im selben Commit:
--- Kopfzeile „-- SaaS: angewandt TT.MM.JJJJ“, api-backend/db/tests/ + tools/db-vollkette/vollkette-pg17.sh, db/SCHEMA-RLS.sql,
--- db/SCHEMA.sql (Kopf), erwartete-zaehler.json (bis_version, Zähler unverändert), db/SECURITY-DEFINER-EXECUTE.json,
--- compliance/RECHTEKONZEPT.md (tools/rechtekonzept.mjs), db/README.md, db/REGISTER.md.
+-- 0195_vorgabegruppe_empfang.sql — Vorgabegruppe „Sekreter“ heißt „Empfang“ (27.12.2026)
+-- SaaS: angewandt 27.12.2026 (MCP, Ledger 20261227201929; Funktion live prüfsummengleich, 18 Gruppen umbenannt)
+-- WAS: seed_default_groups_for_business() legt „Empfang“ statt „Sekreter“ an; bestehende Vorgabegruppen werden umbenannt.
+-- WARUM: „Sekreter“ ist kein deutsches Wort und stand in jeder Praxis in der Team-Verwaltung (GO Melih 27.12.2026).
+-- Nur der Name: IDs, Rechte (group_scopes) und Zuordnungen bleiben. Kein Code hängt an „Sekreter“ (db-ustasi).
+-- Praxen mit eigener Gruppe „Empfang“ werden ausgelassen (UNIQUE business_id, name). Selbst angelegte Gruppen bleiben.
+-- Test: db/tests/0195_vorgabegruppe_empfang.test.sql
 
 CREATE OR REPLACE FUNCTION public.seed_default_groups_for_business()
  RETURNS trigger
