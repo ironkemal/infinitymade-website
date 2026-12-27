@@ -9,7 +9,7 @@ tags: [sitzung, uebersicht]
 
 **Bei „Was ist noch offen?“:** [[2026-12-14_ops-419_physio-gesamtstand-chats-tests-journal]] (Physio, Stand 14.12.2026 abends), [[2026-12-13_ops419-abschluss-und-offene-aufgaben]] (Gesamtstand vom 13.12.2026) und [[2026-11-11_offene-punkte-wiederaufnahme]] zuerst lesen, dann neuere Belege und führende Restmatrix abgleichen. Enthält Restpunkte, Zuständigkeiten, externe Mitwirkung und Rückstellungen.
 
-Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): [[2026-12-27_ki-vorschau-mail-entwuerfe-lesbar]] — Dialog lesbar statt Rohtext, Live-Test im Testkonto; Sperre bei Patient „Kasse“ behoben (`5a042069`); offen: KI-Antwort wird manchmal verworfen (`502`).
+Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): [[2026-12-27_ki-vorschau-mail-entwuerfe-lesbar]] — Dialog lesbar statt Rohtext, Live-Test im Testkonto; Sperre bei Patient „Kasse“ behoben (`5a042069`); verworfene KI-Antworten behoben (`0f04b6e2`, 28.12., live 20 von 20); offen: Patienten mit Alltagswort als Name (Kurz, Montag).
 
 **⏳ Antwort erwartet (seit 27.12.):** [[2026-12-27_anfrage-annahmestelle-therapiefrequenz]] — Anfrage an die Datenannahmestelle zur Therapiefrequenz; Melih gibt die Antwort weiter, dort steht, was dann zu tun ist.
 

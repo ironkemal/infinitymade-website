@@ -43,7 +43,7 @@ Die Tabelle zeigt den Stand vor der Korrektur `5a042069`. Nach der Korrektur: si
 - **Ursache:** Die Maskierung ersetzt den Namen auch in „Verfügbare Kunden (max. 30)“. `leseEntwurfFelder` erkannte den Aufbau dann nicht und zeigte wieder den Rohtext. Der Fehler kam mit `22cc75ee`.
 - **Korrektur:** In festen Texten darf jedes Wort auch ein Platzhalter sein (`festMuster`). Klartext wird dadurch nie ausgeblendet.
 
-## Fund 3: KI-Antwort wird manchmal verworfen (offen)
+## Fund 3: KI-Antwort wird manchmal verworfen (behoben mit `0f04b6e2`, live geprüft 28.12.)
 
 Live nach `5a042069`, echte KI, Testkonto, erfundene Aufträge. Die Vorschau kam jedes Mal und war lesbar. Danach:
 
@@ -68,6 +68,8 @@ Live nach `5a042069`, echte KI, Testkonto, erfundene Aufträge. Die Vorschau kam
 - **Gemessen nach `c7abf7cb` (28.12., 16 Entwürfe):** 15 gut, 1 verworfen, keine abgeschriebenen Vorlagenreste mehr. Alle 7 Ablehnungen heißen `_KLARTEXT_ADRESSE`. Der E-Mail-Verdacht war falsch.
 - **Ursache (lokal nachgestellt):** Die Ortsregel in `pii-mask.js` las „in Kürze“ als „in <Ort>“, sobald in den 100 Zeichen davor „Frau“ oder „Herr“ steht. Das trifft jede kurze Mail in jeder Praxis.
 - **Behoben:** Zehn feste Wendungen (Kürze, Absprache, Rücksprache, Behandlung, Ordnung, Zukunft, Verbindung, Kontakt, Anspruch, Bearbeitung) gelten nach „in“ nicht als Ort. „aus X“, „wohnhaft in X“, echte Orte und Patientennamen bleiben gesperrt. `guvenlik`: erlaubt, Auflagen umgesetzt; Liste nur nach neuem Befund und Rückfrage erweitern.
+- **Gemessen nach `0f04b6e2` (28.12., 20 Entwürfe mit echter KI):** 20 gut, 0 Ablehnungen, kein zweiter Versuch nötig, alle mit richtigem Namen. „in Kürze“ stand in 8 Entwürfen.
+- **Bleibt offen:** Heißt ein Patient wie ein Alltagswort (Kurz, Montag, Frei), wird ein Entwurf mit diesem Wort weiter verworfen; der zweite Versuch hilft nur, wenn die KI anders formuliert. „in Ruhe“ gilt weiter als Ort. Vor einer Lockerung `ai_audit_log.error` auswerten (`_KLARTEXT_NAME`, `_AEHNLICH`, `_ADRESSE`).
 - **Lehre:** Auch die Vorlage wird maskiert. Neue Sätze dort kurz halten und keine Wörter nehmen, die ein Patient heißen kann.
 - **Grenze:** Der zweite Versuch hilft nicht, wenn das Wort immer vorkommt (Patient „Montag“, Auftrag für Montag).
 - **Lehre:** Nach einem Backend-Push rund eine Minute nach dem Image-Build warten. Der erste Versuch traf noch den alten Server. `n8n.infinitymade.de/health` beantwortet n8n, nicht unser Backend.
