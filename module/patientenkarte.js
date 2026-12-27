@@ -39,6 +39,7 @@ import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226s3';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
+import { merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 const DE = (iso) => {
   if (!iso) return '—';
@@ -351,6 +352,7 @@ export function renderVerlauf(el, zeilen, onSprung, neuLaden = null) {
 
 /** Kopf + Verlauf in einem Aufruf — das ist die Schnittstelle für dashboard.js. */
 export async function renderPatientenkarte(lead, deps = {}) {
+  if (deps.ownerId && lead?.id) merkeZuletztPatient(deps.ownerId, lead.id);
   renderStammdaten(document.getElementById('pdInfoGrid'), lead, deps);
 
   const verlaufEl = document.getElementById('pdVerlaufContent');

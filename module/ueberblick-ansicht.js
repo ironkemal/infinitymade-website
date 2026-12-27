@@ -42,7 +42,7 @@ import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226l1';
 import { on } from './signal.js?v=20260813';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s3';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
 import { dokuOffenKarteHtml } from './doku-offen.js?v=20261226s3';
 
 const escStandard = (s) =>

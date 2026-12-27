@@ -28,7 +28,8 @@ import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261226s3';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261226s3';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261227m1';
+import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
@@ -140,12 +141,14 @@ export function renderPatientenliste(c) {
   if (!liste) return;
   ctx = c;
   verdrahten();
+  bindeAbmeldeLoeschung(c.helfer?.supabase, c.helfer?.ownerId);
   const meiner = ++lauf;
   zeiten.stoppe(true);
   verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null;
   zeilen = c.daten().rows;
   liste.removeAttribute('aria-busy');
   if (!aktueller()) { gewaehlt = null; zeigePerson(el('patGeteilt'), false); }
+  zeichneZuletzt();
   zeichneListe();
   zeichneDetail();
   // Nur die Inhaberin sieht alle Termine sicher; bei Mitarbeitenden hieße „kein Termin" nur „keiner sichtbar".
@@ -157,6 +160,48 @@ export function renderPatientenliste(c) {
       zeichneDetail();
     }).catch((/** @type {any} */ e) => console.warn('[patienten] Termine', e?.message));
   }
+}
+
+function markiereZuletzt(huelle, id) {
+  huelle?.querySelectorAll('.ga-zuletzt-chip').forEach((c) => {
+    c.setAttribute('aria-current', /** @type {HTMLElement} */ (c).dataset.zuletztId === id ? 'true' : 'false');
+  });
+}
+
+function zeichneZuletzt() {
+  const liste = el('leadTableBody');
+  const spalte = liste?.parentElement;
+  if (!liste || !spalte) return;
+  let box = el('patZuletzt');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'patZuletzt';
+    box.className = 'ga-zuletzt';
+    box.setAttribute('aria-label', 'Zuletzt geöffnete Patienten');
+    spalte.insertBefore(box, liste);
+  }
+  const ownerId = ctx?.helfer?.ownerId;
+  if (!ownerId || suche.trim() !== '' || ctx?.daten?.()?.fehler) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  const eintraege = loeseZuletztAuf(ladeZuletztPatienten(ownerId), zeilen);
+  if (!eintraege.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  const { displayName, geburtsdatum } = ctx.helfer;
+  /** @type {Map<string, number>} */
+  const wieOft = new Map();
+  for (const r of zeilen) wieOft.set(displayName(r), (wieOft.get(displayName(r)) || 0) + 1);
+  box.hidden = false;
+  box.innerHTML = `<p class="ga-zuletzt-titel">Zuletzt geöffnet</p><div class="ga-zuletzt-liste">${eintraege.map((r) => {
+    const name = displayName(r);
+    const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? ` (${datumDe(geburtsdatum(r))})` : '';
+    return `<button type="button" class="ga-zuletzt-chip" data-zuletzt-id="${esc(r.id)}" aria-current="${r.id === gewaehlt ? 'true' : 'false'}">${esc(name + geboren)}</button>`;
+  }).join('')}</div>`;
 }
 
 function zeichneListe() {
@@ -315,7 +360,14 @@ async function buche(r, z) {
 function verdrahten() {
   const huelle = el('patGeteilt');
   if (!huelle || huelle.dataset.gaVerdrahtet) return;
-  verdrahteListe(huelle, { waehle: (/** @type {HTMLElement} */ z) => { gewaehlt = z.dataset.gaId || null; notiz = null; markiere(huelle, gewaehlt); zeichneDetail(); } });
+  verdrahteListe(huelle, { waehle: (/** @type {HTMLElement} */ z) => {
+    gewaehlt = z.dataset.gaId || null;
+    notiz = null;
+    if (gewaehlt) merkeZuletztPatient(ctx.helfer?.ownerId, gewaehlt);
+    markiere(huelle, gewaehlt);
+    markiereZuletzt(huelle, gewaehlt);
+    zeichneDetail();
+  } });
   mehrMenue('patListeMehr', () => ctx.aktionen.menue).einsetzen(huelle.querySelector('.ga-kopf'));
   mehr = mehrMenue('patMehr', () => {
     const r = aktueller();
@@ -324,16 +376,27 @@ function verdrahten() {
       ...(ctx.rechte.notiz && ctx.rechte.termin && !terminVon(r) && naechste ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
   });
   const feld = /** @type {HTMLInputElement | null} */ (el('leadSearch'));
-  feld?.addEventListener('input', () => { suche = feld.value; zeichneListe(); });
+  feld?.addEventListener('input', () => { suche = feld.value; zeichneZuletzt(); zeichneListe(); });
   huelle.addEventListener('click', (e) => {
     const ziel = /** @type {HTMLElement} */ (e.target);
     if (ziel.closest('[data-hw-aktion="neu-laden"]')) { ctx.aktionen.neuLaden(); return; }
-    if (ziel.closest('#leadFilterReset') && feld) { feld.value = ''; suche = ''; zeichneListe(); feld.focus(); return; }
+    if (ziel.closest('#leadFilterReset') && feld) { feld.value = ''; suche = ''; zeichneZuletzt(); zeichneListe(); feld.focus(); return; }
+    const chip = /** @type {HTMLButtonElement | null} */ (ziel.closest('.ga-zuletzt-chip'));
+    if (chip?.dataset.zuletztId) {
+      gewaehlt = chip.dataset.zuletztId;
+      notiz = null;
+      merkeZuletztPatient(ctx.helfer?.ownerId, gewaehlt);
+      markiere(huelle, gewaehlt);
+      markiereZuletzt(huelle, gewaehlt);
+      zeichneDetail();
+      zeigePerson(huelle, true);
+      return;
+    }
     const b = /** @type {HTMLButtonElement | null} */ (ziel.closest('#patDetail :is([data-ga-akt],[data-ga-kachel])')), r = aktueller();
     if (!b || !r) return;
     if (b.dataset.gaKachel !== undefined) { zeiten.waehle(Number(b.dataset.gaKachel)); return; }
     const akt = b.dataset.gaAkt;
-    if (akt === 'akte') ctx.aktionen.oeffneKarte(r.id);
+    if (akt === 'akte') { merkeZuletztPatient(ctx.helfer?.ownerId, r.id); ctx.aktionen.oeffneKarte(r.id); }
     else if (akt === 'notiz-zeigen') { b.disabled = true; zeigeNotiz(r); }
     else if (akt === 'notiz-schreiben') ctx.aktionen.schreibeNotiz(r.id);
     else if (akt === 'status') ctx.aktionen.aendereStatus(ctx.daten().statusJePatient.get(r.id)?.verordnungId);

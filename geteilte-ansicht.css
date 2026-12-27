@@ -377,3 +377,23 @@
   .ga-btn, .ga-rund, .ga-alles summary::before { transition: none; }
   .ga-btn:active, .ga-rund:active { transform: none; }
 }
+
+/* Zuletzt geöffnete Patienten (module/patient-zuletzt.js, 26.12.2026) */
+@media screen {
+  .ga-zuletzt { padding: 4px 16px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+  .ga-zuletzt-titel { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--ga-leise); }
+  .ga-zuletzt-liste { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ga-zuletzt-chip {
+    min-height: 36px; max-width: 100%; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--bg-card-solid); color: var(--text-main);
+    font: inherit; font-size: 13px; font-weight: 400;
+    cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: background-color .14s ease, border-color .14s ease;
+  }
+  .ga-zuletzt-chip:hover { background: var(--bg-hover); }
+  .ga-zuletzt-chip[aria-current="true"] { background: var(--bg-hover); border-color: var(--primary); font-weight: 500; }
+}
+@media screen and (max-width: 768px), screen and (pointer: coarse) {
+  .ga-zuletzt-chip { min-height: 44px; padding: 0 12px; }
+}

@@ -86,7 +86,7 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261226s3';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
 import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s3';
 
 /**
