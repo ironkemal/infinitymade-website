@@ -44,3 +44,15 @@ test('Chrome1911 · KG trifft eindeutige Katalogleistung, keine Geräteleistung'
   assert.equal(passendeLeistungId({ heilmittel: 'KG' }, [geraet]), null);
   assert.equal(passendeLeistungId({ heilmittel: 'KG' }, [kg, { ...kg, id: 'zweite' }]), null);
 });
+
+test('Logopädie: eine gesperrte Position (Telemedizin, 33303) wird nie vorgeschlagen', () => {
+  const tele = { id: 'tele', title: 'Sprachtherapie Einzeltherapie 30 Min. (Telemedizin)', code: 'X3122' };
+  const einzel = { id: 'einzel', title: 'Einzeltherapie 30', code: 'X3102' };
+  for (const rx of [{ heilmittel: 'Sprachtherapie Einzeltherapie 30 Min.', heilmittel_position: '33102' }, { heilmittel: 'Sprachtherapie Einzeltherapie 30 Min.' },
+    { heilmittel: 'x', heilmittel_position: '33122' }, { heilmittel: 'X3122 – Telemedizin', heilmittel_position: 'X3122' }]) {
+    assert.notEqual(passendeLeistungId(rx, [tele]), 'tele', JSON.stringify(rx));
+    assert.notEqual(passendeLeistungId(rx, [{ ...tele, code: '', gkv_position_nr: '33122' }]), 'tele', JSON.stringify(rx));
+  }
+  assert.equal(passendeLeistungId({ heilmittel: 'Einzeltherapie 30', heilmittel_position: '33102' }, [tele, einzel]), 'einzel');
+  assert.equal(passendeLeistungId({ heilmittel: 'Bericht', heilmittel_position: '33303' }, [{ id: 'b', title: 'Bericht', code: 'X3303' }]), null);
+});

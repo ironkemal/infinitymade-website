@@ -231,7 +231,16 @@ async function angehalten(rx, { befreiungen = [], belege = [], sektor = 'ergothe
 const LOGO = { therapie_bereich: 'logo', heilmittel: 'Stimm-, Sprech- und Sprachtherapie', heilmittel_position: '33102', diagnosegruppe: 'ST1', icd10: 'R49.0' };
 const leads18 = { ...verordnung('X4102', MFB).leads, geburtsdatum: '2009-02-01' };
 
-for (const [bereich, extra] of /** @type {Array<[string, any]>} */ ([['Ergo', {}], ['Logo', LOGO]])) {
+// S2b, Fall 23, 25: Logopädie rechnet ohne Kreuz durch; mit Kreuz ohne Ausweis hält schon das Soll an.
+test('Alterswechsel Logo: ohne Kreuz Betrag, mit Kreuz hält die Zuzahlung mit dem Wortlaut an', async () => {
+  const rx = verordnung('X4102', MFB, { leads: leads18, ...LOGO });
+  const a = await angehalten(rx);
+  assert.equal(a.grund, null);
+  assert.ok(a.datei && a.datei.zuzahlung === a.soll);
+  await assert.rejects(angehalten({ ...rx, zuzahlung_befreit: true }), /als zuzahlungsfrei vermerkt/);
+});
+
+for (const [bereich, extra] of /** @type {Array<[string, any]>} */ ([['Ergo', {}]])) {
   test(`Alterswechsel ${bereich}: kein Betrag in der Vorschau, keine errechnete Quittung, Kassieren bleibt möglich`, async () => {
     const rx = verordnung('X4102', MFB, { leads: leads18, ...extra });
     const a = await angehalten(rx);

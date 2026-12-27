@@ -10,6 +10,9 @@ import { sektorDerGruppe } from '../../ai/validators/catalog.js';
 import { LOGO_POSITIONS } from '../codes/logo_positions.js';
 import { LOGO_TEXT, logoPosition, logoZeit, mehrereAmTag, pruefeLogoZeilen } from '../../ai/validators/logoZeilenRegeln.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { teileLeistungen } from '../codes/physio-leistungszeilen.js';
+import { volljaehrigHinweis } from '../zuzahlung/tagesstatus.js';
+import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
 const DAY = 86400000;
 const tagMonatJahr = (/** @type {string} */ iso) => iso.split('-').reverse().join('.');
@@ -39,6 +42,59 @@ function halte(errors) {
 }
 
 /**
+ * Sonst stünde z. B. die Diagnostik mit vollem Preis an jedem Termin in der Kassendatei (gkv-302, 27.12.2026).
+ * @param {Record<string, any>} rx
+ */
+function haltBeiFremdemHeilmittel(rx) {
+  const items = (Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : []).filter((/** @type {any} */ it) => it && typeof it === 'object');
+  const fremd = (items.some((/** @type {any} */ it) => it.einheiten != null) ? items.map((/** @type {any} */ it) => it.code || it.position) : [rx.heilmittel_position])
+    .map((c) => KEIN_HEILMITTEL.get(String(c ?? '').trim().toUpperCase())).find(Boolean);
+  if (fremd) {
+    halte([{ code: 'LOGO_KEIN_HEILMITTEL', field: 'heilmittel', message: `„${fremd}“ steht in der Verordnung als Heilmittel und würde bei jeder Behandlung abgerechnet. `
+      + 'Bitte dort die verordnete Einzel- oder Gruppentherapie wählen.' }]);
+  }
+}
+
+/** @param {{ done_at?: string | null, heilmittel_index?: number | null }[]} sitzungen  erbrachte @returns chronologisch */
+const behandlungsTage = (sitzungen) => sitzungen.filter((s) => !!s.done_at && !Number.isNaN(Date.parse(s.done_at)))
+  .map((s) => ({ tag: berlinHeute(new Date(String(s.done_at))), zeile: Number(s.heilmittel_index ?? 0) }))
+  .sort((a, b) => a.tag.localeCompare(b.tag));
+
+/** Doppelbehandlung dieser Zeile, sonst der Verordnung. @param {Record<string, any>} rx @param {number} zeile */
+const zeileDoppelt = (rx, zeile) => {
+  const item = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items[zeile] : null;
+  return item?.einheiten != null ? item.doppelbehandlung : rx.doppelbehandlung;
+};
+
+/**
+ * Zwei Termine derselben Zeile an einem Tag, ohne dass Gruppe oder Verordnung das erlauben.
+ * @param {Record<string, any>} rx @param {{ tag: string, zeile: number }[]} erbracht
+ * @returns {Halt | null}
+ */
+function zweiAmTag(rx, erbracht) {
+  const dg = String(rx.diagnosegruppe || '').trim().toUpperCase();
+  const doppelt = erbracht.find((s, i) => erbracht.some((v, j) => j < i && v.tag === s.tag && v.zeile === s.zeile)
+    && !mehrereAmTag({ diagnosegruppe: dg, doppelbehandlung: zeileDoppelt(rx, s.zeile) }));
+  return doppelt ? { code: 'LOGO_ZWEI_AM_TAG', field: 'prescription_sessions', message: `Am ${tagMonatJahr(doppelt.tag)} sind zwei Einheiten desselben Heilmittels erbracht. `
+    + 'Zwei Einheiten am selben Tag gehen nur, wenn eine Doppelbehandlung verordnet ist. Bitte Termine und Verordnung prüfen.' } : null;
+}
+
+/**
+ * Die Halte der Kassendatei, die auch den Betrag ändern (E67.2): Was so nicht abgerechnet wird, fordert Praxura auch
+ * nicht vom Patienten. Nur Erbrachtes, geplante Termine halten nie an. Zuerst benutzt: Soll, Vorschau, Zuzahlungskorrektur.
+ * @param {Record<string, any>} rx  mit `prescription_sessions`
+ */
+export function haltBeiLogoBetrag(rx) {
+  haltBeiFremdemHeilmittel(rx);
+  const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.done_at || '').localeCompare(String(b.done_at || '')));
+  const doppelt = zweiAmTag(rx, behandlungsTage(erbracht));
+  if (doppelt) halte([doppelt]);
+  fasseGleicheZusammen(teileLeistungen(/** @type {any} */ (rx), erbracht, 'logo').zeilen.map((z) => ({ positionsnummer: z.code, anzahl: z.anzahl,
+    datumLeistung: z.done_at ? berlinHeute(new Date(z.done_at)) : null, einzelbetrag: 0, zuzahlungProPos: 0 })), rx.diagnosegruppe);
+}
+
+/**
  * Heilmittelzeilen, die so nicht in die Kassendatei dürfen: Entwurf, ergänzendes Heilmittel, Gruppe ohne Zeit, Gruppe bei
  * einer reinen Einzeldiagnose, vierte Zeile, Zeile ohne Menge oder Position, erbrachte Sitzung ohne bekannte Zeile. Warum
  * eigene Funktion: Sie läuft, bevor eine Position aufgelöst wird, und sieht auch Zeilen ohne erbrachte Sitzung. Zuerst
@@ -65,13 +121,7 @@ export function haltBeiLogoZeilen(rx) {
   if (jeZeile && !items.every((it) => logoPosition(it.code || it.position))) {
     halte([{ code: 'HEILMITTEL_POSITION_FEHLT', field: 'heilmittel', message: 'Bei einem Heilmittel fehlt die Positionsnummer. Bitte in der Verordnung die Leistung aus der Liste wählen.' }]);
   }
-  // Sonst stünde z. B. die Diagnostik mit vollem Preis an jedem Termin in der Kassendatei (gkv-302, 27.12.2026).
-  const fremd = (jeZeile ? items.map((it) => it.code || it.position) : [rx.heilmittel_position])
-    .map((c) => KEIN_HEILMITTEL.get(String(c ?? '').trim().toUpperCase())).find(Boolean);
-  if (fremd) {
-    halte([{ code: 'LOGO_KEIN_HEILMITTEL', field: 'heilmittel', message: `„${fremd}“ steht in der Verordnung als Heilmittel und würde bei jeder Behandlung abgerechnet. `
-      + 'Bitte dort die verordnete Einzel- oder Gruppentherapie wählen.' }]);
-  }
+  haltBeiFremdemHeilmittel(rx);
   // Bei mehreren Zeilen wird eine Sitzung ohne Zeile nicht der ersten zugerechnet.
   const offen = items.length > 1 && (rx.prescription_sessions || []).find((/** @type {any} */ s) => s.status === 'done' && s.heilmittel_index == null);
   if (offen) {
@@ -108,22 +158,15 @@ export function haltBeiLogo({ rx, lead, sitzungen }) {
   if (rx.unterschrift_vorhanden === false) {
     melde('LOGO_ARZTUNTERSCHRIFT_FEHLT', 'unterschrift_vorhanden', `Stempel oder Unterschrift der Arztpraxis fehlt. Bitte dort nachholen lassen. ${nachEinreichung}`);
   }
-  const erbracht = sitzungen.filter((s) => !!s.done_at && !Number.isNaN(Date.parse(s.done_at)))
-    .map((s) => ({ tag: berlinHeute(new Date(String(s.done_at))), zeile: Number(s.heilmittel_index ?? 0) }))
-    .sort((a, b) => a.tag.localeCompare(b.tag));
+  const erbracht = behandlungsTage(sitzungen);
   const erster = erbracht[0]?.tag;
   const frist = spaetesterBeginn(rx);
   if (erster && frist && erster > frist) {
     melde('LOGO_BEGINN_FRIST', 'behandlungsbeginn', `Die erste Behandlung (${tagMonatJahr(erster)}) liegt nach der Frist (${tagMonatJahr(frist)}). `
       + 'Falsches Datum oder falsches „dringlich“ berichtigen, sonst braucht es eine neue Verordnung.');
   }
-  const items = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : [];
-  const doppelt = erbracht.find((s, i) => erbracht.some((v, j) => j < i && v.tag === s.tag && v.zeile === s.zeile)
-    && !mehrereAmTag({ diagnosegruppe: dg, doppelbehandlung: items[s.zeile]?.einheiten != null ? items[s.zeile].doppelbehandlung : rx.doppelbehandlung }));
-  if (doppelt) {
-    melde('LOGO_ZWEI_AM_TAG', 'prescription_sessions', `Am ${tagMonatJahr(doppelt.tag)} sind zwei Einheiten desselben Heilmittels erbracht. `
-      + 'Zwei Einheiten am selben Tag gehen nur, wenn eine Doppelbehandlung verordnet ist. Bitte Termine und Verordnung prüfen.');
-  }
+  const doppelt = zweiAmTag(rx, erbracht);
+  if (doppelt) errors.push(doppelt);
   halte(errors);
 }
 
@@ -138,6 +181,16 @@ export function logoHinweise(rx) {
   if (rx.bericht_angefordert) {
     texte.push('Therapiebericht angekreuzt, bitte gesondert klären: Den Bericht (33302) setzt Praxura noch nicht in die Kassendatei.');
   }
+  // ST3 erlaubt mehrere Einheiten am Tag ohne Höchstzahl (E67.3).
+  if (String(rx.diagnosegruppe || '').trim().toUpperCase() === 'ST3') {
+    const jeTag = new Map();
+    for (const s of behandlungsTage((rx.prescription_sessions || []).filter((/** @type {any} */ x) => x.status === 'done'))) {
+      if (!zeileDoppelt(rx, s.zeile)) jeTag.set(s.tag, (jeTag.get(s.tag) || 0) + 1);
+    }
+    for (const [tag, n] of jeTag) {
+      if (n >= 3) texte.push(`Am ${tagMonatJahr(tag)} sind ${n} Einheiten eingetragen. Bitte vergleichen Sie das mit der Therapiefrequenz auf der Verordnung.`);
+    }
+  }
   const zuhause = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.bookings?.hausbesuch);
   if (!zuhause.length) return texte;
   if (!rx.hausbesuch) {
@@ -151,4 +204,43 @@ export function logoHinweise(rx) {
   });
   if (gruppe) texte.push('Gruppentherapie als Hausbesuch: Dafür setzt Praxura keine Hausbesuchspauschale (39901) an. Bitte prüfen.');
   return texte;
+}
+
+/**
+ * Hinweise zur Zuzahlungsanfrage: alle für „Neue Abrechnung“, der Satz zum 18. Geburtstag zusätzlich einzeln für die
+ * Geldzeile, weil dort kassiert wird. Zuerst benutzt: GET /zuzahlung/soll/:id.
+ * @param {Record<string, any>} rx  wie logoHinweise, dazu `leads.geburtsdatum` und `befreiungen`
+ * @returns {{ hinweise: string[], zuzahlungHinweis?: string }}
+ */
+export function logoSollHinweise(rx) {
+  const alter = hatGesetzlicheZuzahlung(rx) ? volljaehrigHinweis(rx, rx.leads?.geburtsdatum,
+    (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done').map((/** @type {any} */ s) => s.done_at), 'logo') : null;
+  return { hinweise: [...logoHinweise(rx), ...(alter ? [alter] : [])], ...(alter ? { zuzahlungHinweis: alter } : {}) };
+}
+
+/**
+ * Leistungen derselben Position am selben Tag zum selben Preis stehen in EINEM EHE mit Anzahl (TA1 § 5.5.3.3).
+ * Kommt dabei eine Doppelbehandlung auf mehr als zwei Einheiten, wird angehalten: nie still vier.
+ * Zuerst benutzt: mapPrescriptionToDtaShape() (nur Logopädie).
+ * @template {{ positionsnummer: string, datumLeistung: string | null, anzahl: number, einzelbetrag: number, zuzahlungProPos: number, requiredCert?: unknown, hasCert?: boolean }} Z
+ * @param {Z[]} zeilen
+ * @param {string | null} [diagnosegruppe]  ST3 hat keine Höchstzahl je Tag, dort ohne den Satz dazu
+ * @returns {Z[]}
+ */
+export function fasseGleicheZusammen(zeilen, diagnosegruppe = null) {
+  /** @type {Map<string, Z & { doppelt: boolean }>} */
+  const je = new Map();
+  for (const z of zeilen) {
+    const k = JSON.stringify([z.positionsnummer, z.datumLeistung, z.einzelbetrag, z.zuzahlungProPos, z.requiredCert, z.hasCert]);
+    const da = je.get(k);
+    if (!da) { je.set(k, { ...z, doppelt: z.anzahl > 1 }); continue; }
+    da.anzahl += z.anzahl;
+    da.doppelt ||= z.anzahl > 1;
+    if (da.doppelt && da.anzahl > 2) {
+      halte([{ code: 'LOGO_ZWEI_AM_TAG', field: 'prescription_sessions', message: `Am ${tagMonatJahr(String(z.datumLeistung))} sind ${da.anzahl} Einheiten desselben Heilmittels erbracht. `
+        + (String(diagnosegruppe || '').trim().toUpperCase() === 'ST3' ? '' : 'Eine Doppelbehandlung ist ein Termin mit zwei Einheiten, mehr als zwei am Tag gibt es nicht. ')
+        + 'Bitte Termine und Verordnung prüfen.' }]);
+    }
+  }
+  return [...je.values()].map(({ doppelt, ...z }) => /** @type {Z} */ (/** @type {unknown} */ (z)));
 }

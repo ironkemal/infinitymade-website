@@ -52,10 +52,13 @@ test('Zuzahlung nur nach Tagen in der Datei: 18. Geburtstag erst nach Ablauf än
   const v = betraegeDerKassendatei({ rx: { ...rx(kind), leads: lead }, sector: 'logopaedie', heute: '2027-03-10' });
   assert.equal(v.dateiGrund, null);
   assert.equal(v.datei.zuzahlung, 0);
-  // Gegenprobe: Liegt der Geburtstag vor dem letzten gültigen Tag, halten beide an.
+  // Gegenprobe (S2b, Fall 23, 25): Geburtstag vor dem letzten gültigen Tag — ohne Kreuz rechnet der Tag danach, mit Kreuz halten beide an.
   const vorher = { ...LEAD, geburtsdatum: '2009-03-03' };
-  assert.throws(() => datei(kind, vorher), { code: 'ZUZAHLUNG_ALTERSWECHSEL_OFFEN' });
-  assert.ok(betraegeDerKassendatei({ rx: { ...rx(kind), leads: vorher }, sector: 'logopaedie', heute: '2027-03-10' }).dateiGrund);
+  assert.equal(datei(kind, vorher).verordnung.zuzahlungskennzeichen, '5');
+  const kreuz = { ...kind, zuzahlung_befreit: true };
+  // Ausstellung 2026, Termine 2027, Kreuz ohne Ausweis: schon der Jahreswechsel hält an (plan-gkv302 17.1).
+  assert.throws(() => datei(kreuz, vorher), { code: 'BEFREIUNGSNACHWEIS_FEHLT' });
+  assert.ok(betraegeDerKassendatei({ rx: { ...rx(kreuz), leads: vorher }, sector: 'logopaedie', heute: '2027-03-10' }).dateiGrund);
 });
 
 test('Beginn: Tag 28 frei, 29 hält an; dringlich 14 und 15; beide Wege stehen im Text', () => {
@@ -83,7 +86,8 @@ test('Heilbare Angaben halten die Logo-Prüfung nicht an, andere Bereiche prüft
 
 test('ST3 mit zwei Terminen am selben Tag: beide in der Datei, keine Beanstandung', () => {
   const d = datei({ diagnosegruppe: 'ST3', icd10: 'R49.1', prescription_sessions: [...termine(['2026-08-10']), { ...termine(['2026-08-10'])[0], id: 's9', session_number: 2 }] });
-  assert.equal(d.sessions.length, 2);
+  // S2b, Fall 18: gleiche Position am selben Tag steht in einem EHE mit Anzahl 2.
+  assert.deepEqual(d.sessions.map((/** @type {any} */ s) => s.anzahl), [2]);
   const i = structuredClone(validInput);
   i.prescriptions[0].tarif.abrechnungscode = '23';
   i.prescriptions[0].sessions[1].datumLeistung = i.prescriptions[0].sessions[0].datumLeistung;
@@ -212,7 +216,8 @@ test('Fall 17, 18: zwei Einheiten derselben Zeile am selben Berliner Tag nur mit
   assert.throws(() => datei({ ...zwei, prescription_sessions: abends(0) }), { status: 422, code: 'LOGO_ZWEI_AM_TAG', message: /10\.08\.2026/ });
   assert.doesNotThrow(() => datei({ ...zwei, prescription_sessions: abends(1) }), 'zwei verschiedene Zeilen hat die Praxis beim Termin bestätigt');
   assert.doesNotThrow(() => datei({ ...zwei, diagnosegruppe: 'ST3', icd10: 'R49.1', prescription_sessions: abends(0) }));
-  assert.doesNotThrow(() => datei({ ...zwei, heilmittel_items: zeilen(['33103', 6, { doppelbehandlung: true }], ['33102', 5]), prescription_sessions: abends(0) }));
+  // S2b, Fall 18 (plan-gkv302 25.3): zwei Termine mit Doppelbehandlung wären vier Einheiten am Tag.
+  assert.throws(() => datei({ ...zwei, heilmittel_items: zeilen(['33103', 6, { doppelbehandlung: true }], ['33102', 5]), prescription_sessions: abends(0) }), { code: 'LOGO_ZWEI_AM_TAG', message: /4 Einheiten/ });
   // Eine Zeile, die allein keine Doppelbehandlung trägt, erbt sie nicht von der anderen.
   assert.throws(() => datei({ ...zwei, doppelbehandlung: true, heilmittel_items: zeilen(['33103', 5], ['33102', 6, { doppelbehandlung: true }]), prescription_sessions: abends(0) }), { code: 'LOGO_ZWEI_AM_TAG' });
   // Kurz nach Mitternacht in Berlin ist schon der nächste Tag.
@@ -234,13 +239,13 @@ test('Fall 17: mehr erbracht als die Zeile hergibt, hält der Server je Zeile an
     { code: 'HEILMITTEL_UEBER_MENGE' });
 });
 
-test('Zwei am Tag: verordnete Doppelbehandlung und ST3 frei, auch mit einer Zeile; ohne beides angehalten', () => {
+test('Zwei am Tag: ST3 frei, Doppelbehandlung höchstens zwei Einheiten; ohne beides angehalten', () => {
   const amSelbenTag = [{ ...jeZeile([['2026-08-10', 0]])[0] }, { ...jeZeile([['2026-08-10', 0]])[0], id: 's9', session_number: 9, done_at: '2026-08-10T15:00:00Z' }];
   const einzeilig = { heilmittel_position: '33103', prescription_sessions: amSelbenTag };
   assert.throws(() => datei(einzeilig), { code: 'LOGO_ZWEI_AM_TAG' });
   assert.throws(() => datei({ ...einzeilig, heilmittel_items: zeilen(['33103', 10]) }), { code: 'LOGO_ZWEI_AM_TAG' });
-  assert.doesNotThrow(() => datei({ ...einzeilig, doppelbehandlung: true }));
-  assert.doesNotThrow(() => datei({ ...einzeilig, heilmittel_items: zeilen(['33103', 10, { doppelbehandlung: true }]) }));
+  assert.throws(() => datei({ ...einzeilig, doppelbehandlung: true }), { code: 'LOGO_ZWEI_AM_TAG' });
+  assert.throws(() => datei({ ...einzeilig, heilmittel_items: zeilen(['33103', 10, { doppelbehandlung: true }]) }), { code: 'LOGO_ZWEI_AM_TAG' });
   assert.doesNotThrow(() => datei({ ...einzeilig, diagnosegruppe: 'ST3', icd10: 'R49.1' }));
 });
 

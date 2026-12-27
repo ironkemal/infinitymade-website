@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ladeNachweis, nachweisDaten, nachweisHtml, druckeLeistungsnachweis, kuerzelImTeam } from './logo-leistungsnachweis.js?v=20261227e64';
 import { druckenMenueHtml } from './rechnung-zur-verordnung.js?v=20261227s10';
-import { verordnungDetailHtml } from './verordnung-detail.js?v=20261227s2';
+import { verordnungDetailHtml } from './verordnung-detail.js?v=20261227s2c';
 
 const OWNER = '10000000-0000-4000-8000-000000000001';
 const RXID = '50000000-0000-4000-8000-000000000001';

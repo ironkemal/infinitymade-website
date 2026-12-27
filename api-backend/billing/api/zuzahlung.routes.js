@@ -39,7 +39,7 @@ import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
-import { logoHinweise } from '../dta/logo-pruefung.js';
+import { logoSollHinweise } from '../dta/logo-pruefung.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 
@@ -131,6 +131,10 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
     if (!gehoertDazu) continue;
     const geplant = !!(/** @type {any} */ (z.session).geplant);
     for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant });
+  }
+  if (rest > 0 && bereich === 'logo' && rest === einheiten && gueltigBis) {
+    throw Object.assign(new Error(`Keine Einheit ist mit der Kasse abrechenbar: Die Verordnung galt bis ${gueltigBis.split('-').reverse().join('.')} und bis dahin ist keine Behandlung erbracht oder geplant.`),
+      { status: 422, code: 'MEHR_ALS_ZULAESSIG' });
   }
   if (rest > 0) {
     throw Object.assign(new Error(`Mit der Kasse abrechenbar sind höchstens ${einheiten - rest} Einheiten. Mehr kann nicht berechnet werden.`),
@@ -273,7 +277,7 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
       nicht_abrechenbar: nichtAbrechenbareSitzungen(rx, sector),
-      ...(fachbereichDerVerordnung(rx, sector) === 'logo' ? { hinweise: logoHinweise(rx) } : {}),
+      ...(fachbereichDerVerordnung(rx, sector) === 'logo' ? logoSollHinweise(rx) : {}),
       // Vorschau „Neue Abrechnung“: `datei` = was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand),
       // `dateiGrund` = warum es keinen Betrag gibt.
       ...(s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? { datei: null, dateiGrund: null } : betraegeDerKassendatei({ rx, sector })),

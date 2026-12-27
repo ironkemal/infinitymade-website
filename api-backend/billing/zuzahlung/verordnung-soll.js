@@ -18,14 +18,16 @@
 // sie mindern die Forderung, nicht das Soll.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
+import { haltBeiLogoBetrag } from '../dta/logo-pruefung.js';
 import { abrechenbareTage, physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
-import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
+import { ALTERSREGEL, alterswechselFehler, befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 
@@ -147,8 +149,11 @@ export function mitAusstehendenSitzungen(rx, heute) {
   const alle = rx?.prescription_sessions || [];
   const erbracht = alle.filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
+  // Logopädie: Termine nach Ablauf der Verordnung zählen nicht, weder als Einheit noch als Behandlungsbeginn.
+  const ablauf = fachbereichDerVerordnung(rx, null) === 'logo' ? mengenDeckel(rx, 'logo')?.gueltigBis : null;
   const termine = alle.filter((/** @type {any} */ s) => s.status === 'planned' && s.bookings?.start_time
-      && !['cancelled', 'no_show'].includes(s.bookings.status))
+      && !['cancelled', 'no_show'].includes(s.bookings.status)
+      && !(ablauf && berlinHeute(new Date(s.bookings.start_time)) > ablauf))
     .sort((/** @type {any} */ a, /** @type {any} */ b) => a.bookings.start_time.localeCompare(b.bookings.start_time));
 
   const posten = verordnetePosten(rx);
@@ -334,6 +339,12 @@ export function rechneLeistungszeilen({ rx, erbracht, sector, heute }) {
   // heute: ob der Patient im nächsten Jahr befreit ist, steht erst dann fest (Verträge § 8: erneut prüfen).
   const grundAm = befreiungsgrundJeTag(rx, rx.leads?.geburtsdatum);
   const grundDer = (/** @type {any} */ s) => grundAm((!s.geplant && kalendertag(s.done_at)) || heute);
+  // Logopädie: Kreuz und 18. Geburtstag ohne Ausweis — keine Forderung, sonst stünde still „befreit“ da.
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  const offen = ALTERSREGEL[bereich]?.haltNurMitKreuz
+    ? alterswechselFehler(rx, rx.leads?.geburtsdatum, erbracht.sitzungen.filter((s) => !(/** @type {any} */ (s)).geplant).map((s) => s.done_at), bereich) : null;
+  if (offen) throw offen;
+  if (bereich === 'logo') haltBeiLogoBetrag(rx);
   const zeilen = loeseSitzungenAuf(rx, erbracht, sector)
     .map((z) => ({ ...z, tag_frei: grundDer(z.session) !== null }));
   const geleistet = ersterBehandlungstagDerVerordnung(rx, erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant).map(s => s.done_at), heute);
@@ -372,7 +383,8 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   try {
     // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
     const bereich = fachbereichDerVerordnung(rx, sector);
-    zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
+    zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich), bereich });
+    if (bereich === 'logo') haltBeiLogoBetrag(rx);
     if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: physioLeistungszeilen(rx, fertig, bereich), geburtsdatum });
   } catch (e) {
     const fehler = /** @type {any} */ (e);

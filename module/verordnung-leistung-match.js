@@ -13,9 +13,12 @@
  * prüfbar, ohne einen Browser zu simulieren.
  */
 
-import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261227e66';
+import { LOGO_GKV_KATALOG, ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261227e66';
 import { logoPosition } from './logo-zeilen-regeln.js?v=20261227s7';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
+
+// Was Praxura nicht abrechnet (Telemedizin, Bericht auf Anforderung), wird auch nicht vorgeschlagen.
+const GESPERRT = new Set(LOGO_GKV_KATALOG.filter((/** @type {any} */ e) => e.gesperrt).map((/** @type {any} */ e) => logoPosition(e.code)));
 
 /**
  * @param {{heilmittel?:?string, heilmittel_position?:?string}} rx  Verordnungszeile
@@ -23,7 +26,9 @@ import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
  * @returns {?string} Leistungs-ID oder `null` — nie geraten.
  */
 export function passendeLeistungId(rx, dienste) {
-  if (!Array.isArray(dienste) || !dienste.length) return null;
+  if (!Array.isArray(dienste)) return null;
+  dienste = dienste.filter(s => ![s.gkv_position_nr, s.code].some(c => GESPERRT.has(logoPosition(c))));
+  if (!dienste.length) return null;
 
   // 1) HPNR/Positionsnummer — eindeutig und textunabhängig, deshalb zuerst.
   const hpnr = String(rx?.heilmittel_position || '').trim().toLowerCase();

@@ -3626,7 +3626,7 @@
                 <label class="m13-th" id="rzDoppelWrap" title="Nur wenn der Arzt Doppelbehandlung ausdrücklich verordnet hat: ein Termin zählt zwei Einheiten."><input type="checkbox" id="rzDoppel" class="m13-cbx"><span class="m13-chk"></span> Doppelbehandlung</label>
               </div>
               <div style="display:flex;flex-direction:column;gap:12px;">
-                <div class="m13-optline">
+                <div class="m13-optline m13-hbline">
                   Hausbesuch
                   <label class="m13-th"><span class="m13-chk" data-hb="ja"></span> ja</label>
                   <label class="m13-th"><span class="m13-chk" data-hb="nein"></span> nein</label>
@@ -3868,6 +3868,11 @@
     .m13-freq{ display:flex; align-items:center; gap:8px; }
     .m13-freq select, .m13-inline-sel{ font-size:14px; padding:4px 8px; }
     .m13-inline-sel{ max-width:130px; }
+    /* Ort des Hausbesuchs: eigene Zeile, sonst bleibt neben „ja / nein“ nur der Pfeil. */
+    .m13-hbline{ flex-wrap:wrap; }
+    #rzHbOrt{ flex:1 1 100%; max-width:none; }
+    /* 390 px: ohne schmalen Innenabstand fehlt dem längsten Ort das Ende. */
+    @media (max-width:480px){ #rezeptModal .m13-sheet #rzHbOrt{ padding-left:2px; padding-right:0; } }
     .m13-ta{ width:100%; min-height:48px; border:none; border-bottom:1px solid #9aa8bd; resize:vertical;
       font-family:"Courier New",monospace; font-size:15px; font-weight:700; color:#0f1f38; background:transparent; outline:none; padding:3px; }
     .m13-ta:focus{ background:#eef4ff; }
@@ -5839,7 +5844,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261227s2"></script>
+  <script type="module" src="dashboard.js?v=20261227s2c"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

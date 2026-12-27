@@ -80,8 +80,8 @@ import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227s10';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261226s3';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227s2b';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261227s2b';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
@@ -95,9 +95,9 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
 import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s2';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s2';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s2';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s2';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227s2c';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227s2b';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227s2b';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
 import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';

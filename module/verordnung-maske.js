@@ -46,7 +46,7 @@ import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } f
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261226s3';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226l1';
 import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261227s2';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261226s3';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261227s2b';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261227s2';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261227s2';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';

@@ -62,7 +62,7 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261226s3';
+import { berechneZuzahlung, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261227s2b';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
@@ -156,11 +156,11 @@ export function istVolleMenge(rx, sector = null) {
 }
 
 /**
- * Logopädie mit Hausbesuch: die Pauschale (39901) samt ihren Regeln kennt nur der Server. Die Rechnung im Browser wäre
- * zu niedrig, darum gilt hier allein sein Soll.
+ * Logopädie: Hausbesuchspauschale (39901), Alter am Leistungstag und der Halt beim 18. Geburtstag stehen nur im Server
+ * sicher fest (der Browser kennt hier kein Geburtsdatum). Darum gilt allein sein Soll; ohne ihn steht kein Betrag da.
  */
 function nurServerKennt(rx, sector = null) {
-  return !!rx?.hausbesuch && normalizeBereich(rx.therapie_bereich || sector) === 'logo';
+  return normalizeBereich(rx?.therapie_bereich || sector) === 'logo';
 }
 
 /**
@@ -173,10 +173,10 @@ export async function ladeZuzahlungSoll({ sb, apiBase, rxId }) {
     const res = await fetch(`${apiBase}/billing/zuzahlung/soll/${encodeURIComponent(rxId)}`, {
       headers: { Authorization: `Bearer ${session?.access_token || ''}` } });
     const body = await res.json().catch(() => null);
-    if (!res.ok || !Number.isFinite(body?.forderung)) throw new Error(body?.error || 'Die Zuzahlung konnte nicht geladen werden.');
+    if (!res.ok || !Number.isFinite(body?.forderung)) throw Object.assign(new Error(body?.error || 'Die Zuzahlung konnte nicht geladen werden.'), { code: body?.code });
     return body;
   } catch (e) {
-    return { ladefehler: { message: e?.message || 'Die Zuzahlung konnte nicht geladen werden.' } };
+    return { ladefehler: { message: e?.message || 'Die Zuzahlung konnte nicht geladen werden.', ...(e?.code ? { code: e.code } : {}) } };
   }
 }
 
@@ -236,7 +236,7 @@ export async function ladePodoPrivatSumme({ sb, ownerId, rx, services = [], kata
  * @param {'gkv'|'privat'|'unbekannt'} args.zahler
  * @param {object|null} [args.position] GKV-Katalogposition (findePosition)
  * @param {object|null} [args.privat]   Privatsumme (ladePrivatSumme)
- * @param {object|null} [args.soll]     Serverwert (ladeZuzahlungSoll): Physio, Ergo, Logo mit Hausbesuch
+ * @param {object|null} [args.soll]     Serverwert (ladeZuzahlungSoll): Physio, Ergo, Logo
  * @param {string|null} [args.sector]   Fachbereich der Praxis, falls die Verordnung keinen trägt
  * @returns {{zahler:string, brutto:number, gesamt:number, befreit:boolean,
  *           einheiten:number, unbekannt:boolean, offenePreise:number}}
@@ -266,7 +266,8 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
   if (soll && !soll.ladefehler) {
     return { zahler, einheiten: soll.einheiten, brutto: soll.brutto, prozent: soll.prozent, pauschale: soll.pauschale,
              befreit: soll.befreit, gesamtSoll: soll.soll, gesamt: soll.forderung, abzug: soll.abzug, guthaben: soll.guthaben,
-             quelle: soll.quelle, unbekannt: soll.unbekannt, offenePreise: 0 };
+             quelle: soll.quelle, unbekannt: soll.unbekannt, offenePreise: 0,
+             ...(soll.zuzahlungHinweis ? { hinweisZuzahlung: soll.zuzahlungHinweis } : {}) };
   }
 
   const resolvePos = (code) => {
@@ -364,7 +365,8 @@ export function euroZustand(rx, stand, lead) {
 
   // ── GKV ──
   // `stand.befreit` gilt über alle Leistungstage; das Kennzeichen der Verordnung nur für den Ausstellungstag (H1).
-  if (stand.befreit ?? rx.zuzahlung_befreit) {
+  // Logopädie ohne Serverwert: auch ein Kreuz macht noch nicht „befreit“, der Server kann anhalten.
+  if (!(stand.nurServer && stand.unbekannt) && (stand.befreit ?? rx.zuzahlung_befreit)) {
     return { ton: 'befreit', text: 'befreit', label: 'Zuzahlung', aktion: 'beleg',
              titel: 'Zuzahlungsbefreit — Beleg öffnen' };
   }
@@ -492,7 +494,8 @@ export function rendereGeldzeile(el, { rx, stand, lead, aufEuro }) {
     + (stand?.quelle === 'verordnet' && stand.gesamt > 0 && !rx?.zuzahlung_kassiert_am
         ? '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(grundlageText(stand)) + '</div>' : '')
     + (stand?.ladefehler ? '<div role="status" style="font-size:14px;color:var(--text-muted);margin-top:6px;">' + escapeHtml(stand.ladefehler.message) + '</div>' : '')
-    + (stand?.hinweisBlattgebuehr ? '<div role="status" style="font-size:13px;color:var(--warning-text);margin-top:6px;">' + escapeHtml(stand.hinweisBlattgebuehr) + '</div>' : '');
+    + (stand?.hinweisBlattgebuehr ? '<div role="status" style="font-size:13px;color:var(--warning-text);margin-top:6px;">' + escapeHtml(stand.hinweisBlattgebuehr) + '</div>' : '')
+    + (stand?.hinweisZuzahlung ? '<div role="status" style="font-size:13px;color:var(--warning-text);margin-top:6px;">' + escapeHtml(stand.hinweisZuzahlung) + '</div>' : '');
 
   const knopf = el.querySelector('#bkRxEuroBtn');
   if (knopf) {

@@ -269,6 +269,27 @@ export function berechneZuzahlungAusPosten({ posten, befreit = false, ersterBeha
 }
 
 /**
+ * Einheiten je erbrachter Sitzung wie im Server (physio-leistungszeilen.js): Doppelbehandlung zählt zwei, nie über die
+ * verordnete Menge, mindestens eine. Warum: Die Anzeige zählte Termine und war bei Doppelbehandlung zu niedrig.
+ * Zuerst benutzt: zuzahlungFuerRezept().
+ * @param {any} rx @param {any[]} sitzungen erbracht @returns {number[]}  in der Reihenfolge von `sitzungen`
+ */
+function einheitenJeSitzung(rx, sitzungen) {
+  const items = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.some(it => it?.einheiten != null) ? rx.heilmittel_items : null;
+  const verbraucht = [];
+  const einheiten = new Map();
+  for (const s of [...sitzungen].sort((a, b) => String(a.done_at || '').localeCompare(String(b.done_at || '')))) {
+    const i = items ? Number(s.heilmittel_index ?? 0) : 0;
+    const it = items ? items[i] : rx;
+    const rest = (Number(items ? it?.einheiten : rx?.vorrangig_einheiten || rx?.anzahl_einheiten) || Infinity) - (verbraucht[i] || 0);
+    const n = Math.max(1, Math.min(it?.doppelbehandlung ? 2 : 1, rest));
+    verbraucht[i] = (verbraucht[i] || 0) + n;
+    einheiten.set(s, n);
+  }
+  return sitzungen.map(s => einheiten.get(s));
+}
+
+/**
  * Adapter für die Oberfläche: eine `prescriptions`-Zeile plus die aufgelöste
  * Katalogposition ergeben den anzuzeigenden Betrag.
  *
@@ -294,17 +315,20 @@ export function zuzahlungFuerRezept(verordnung, position, opt = {}) {
   // nur der Stichtag der Blattgebühr kommt weiter aus den erbrachten Sitzungen. Verbindlich rechnet der Server
   // (billing/zuzahlung/verordnung-soll.js); hier entsteht die Anzeige, bis seine Antwort da ist.
   const gezaehlt = opt.volleMenge ? 0 : erbracht;
-  const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht: gezaehlt });
+  // Gerechnet wird in Einheiten, nicht in Terminen. Ohne eingebettete Sitzungen gilt die Doppelbehandlung der Verordnung.
+  const je = einheitenJeSitzung(rx, sitzungen);
+  const gezaehlteEinheiten = gezaehlt <= sitzungen.length ? je.slice(0, gezaehlt).reduce((a, n) => a + n, 0) : gezaehlt * (rx?.doppelbehandlung ? 2 : 1);
+  const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht: gezaehlteEinheiten });
   const hasItems = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.length > 1;
   const ersterTag = ersterBehandlungstagDerVerordnung(rx, sitzungen.map(x => x?.done_at));
 
   // Mit geladenen Befreiungsnachweisen: jede erbrachte Sitzung nach dem Status an ihrem Tag (H1).
   if (Array.isArray(rx?.befreiungen) && gezaehlt > 0 && gezaehlt === sitzungen.length) {
     const freiAm = befreitAm(rx);
-    const posten = sitzungen.map(s => {
+    const posten = sitzungen.flatMap((s, n) => {
       const it = hasItems ? (rx.heilmittel_items[s.heilmittel_index ?? 0] || rx.heilmittel_items[0]) : null;
       const p = it && typeof opt.findePosition === 'function' ? opt.findePosition(it.code || rx.heilmittel_position) : position;
-      return { preis: p?.preis || 0, zuzahlung: p?.zuzahlung ?? null, frei: !!(p?.zuzahlung_frei || p?.frei), tagFrei: freiAm(kalendertag(s.done_at)) };
+      return Array(je[n]).fill({ preis: p?.preis || 0, zuzahlung: p?.zuzahlung ?? null, frei: !!(p?.zuzahlung_frei || p?.frei), tagFrei: freiAm(kalendertag(s.done_at)) });
     });
     const betrag = berechneZuzahlungAusPosten({
       posten: posten.map(p => ({ ...p, frei: p.frei || p.tagFrei })), befreit: posten.every(p => p.tagFrei),
@@ -316,18 +340,18 @@ export function zuzahlungFuerRezept(verordnung, position, opt = {}) {
   if (hasItems && typeof opt.findePosition === 'function') {
     const posten = [];
     if (gezaehlt > 0 && sitzungen.length > 0) {
-      for (const s of sitzungen) {
+      for (const [n, s] of sitzungen.entries()) {
         const idx = s.heilmittel_index ?? 0;
         const it = rx.heilmittel_items[idx] || rx.heilmittel_items[0];
         const p = opt.findePosition(it?.code || rx.heilmittel_position);
-        posten.push({
+        for (let i = 0; i < je[n]; i++) posten.push({
           preis: p?.preis || 0,
           zuzahlung: p?.zuzahlung ?? null,
           frei: !!(p?.zuzahlung_frei || p?.frei),
         });
       }
     } else if (gezaehlt > 0) {
-      let remaining = gezaehlt;
+      let remaining = gezaehlteEinheiten;
       for (const it of rx.heilmittel_items) {
         const count = Math.min(remaining, it.einheiten || 0);
         const p = opt.findePosition(it?.code || rx.heilmittel_position);

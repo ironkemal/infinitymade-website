@@ -29,7 +29,7 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
-import { haltBeiLogo, haltBeiLogoZeilen } from '../dta/logo-pruefung.js';
+import { haltBeiLogo, haltBeiLogoZeilen, fasseGleicheZusammen } from '../dta/logo-pruefung.js';
 import { icdFuerListe } from '../../ai/validators/logoZeilenRegeln.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
@@ -668,7 +668,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
 
   // Befreiung und Alter je Leistungstag, Kennzeichen und Pauschale (zuzahlung/tagesstatus.js).
   const mitLead = { ...rx, leads: lead };
-  const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: abrechenbareTage(mitLead, doneSessions, bereich) });
+  const zuz = zuzahlungFuerKassendatei({ rx, geburtsdatum: lead?.geburtsdatum, tage: abrechenbareTage(mitLead, doneSessions, bereich), bereich });
 
   // Kombi-Termin-Zeilen mit heilmittel_index > 0 meinen ein ANDERES Heilmittel
   // der Verordnung. Wenn heilmittel_items mit Einheiten vorliegt, wird jede Zeile
@@ -746,6 +746,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   }
 
   if (bereich === 'logo') haltBeiLogo({ rx, lead, sitzungen: doneSessions });
+  // Gleiche Position, gleicher Tag, gleicher Preis in ein EHE (TA1 § 5.5.3.3). Nur Logopädie: Physio und Ergo unverändert.
+  const ehe = bereich === 'logo' ? fasseGleicheZusammen(sessions, rx.diagnosegruppe) : sessions;
 
   return {
     patient: {
@@ -831,7 +833,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       berichtStatus:            rx.bericht_status,
     },
     tarif,
-    sessions,
+    sessions: ehe,
   };
 }
 
@@ -3896,7 +3898,8 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       catch (e) { console.error('[rechnung/print/kassenbuch]', e?.name || 'Fehler'); return res.status(500).type('text/plain').send(e.message); }
       // Ergo und Logo: Ohne Buchung stünde hier ein errechneter Betrag, den die Kassendatei selbst nicht kennt. Gebuchtes Geld wird quittiert.
       const offen = zahlung.ohneBuchung && ['ergo', 'logo'].includes(fachbereichAusSektor(sektorDerVerordnung(rx, tenantSector)))
-        ? alterswechselFehler(rx, rx.leads?.geburtsdatum, (rx.prescription_sessions || []).filter(s => s.status === 'done').map(s => s.done_at)) : null;
+        ? alterswechselFehler(rx, rx.leads?.geburtsdatum, (rx.prescription_sessions || []).filter(s => s.status === 'done').map(s => s.done_at),
+          fachbereichAusSektor(sektorDerVerordnung(rx, tenantSector))) : null;
       if (offen) return res.status(422).type('text/plain').send(offen.message);
       if (!(zahlung.erhalten > 0)) return res.status(422).type('text/plain').send(KEINE_QUITTUNG);
       const printSessions = sitzungenFuerDruck(rx, tenantSector, resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({

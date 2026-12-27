@@ -53,13 +53,14 @@ export const HAUSBESUCH_POSITION_LOGO = Object.freeze({
  * Hausbesuch-Regeln je Fachbereich. `ortPflicht`: ohne Ort anhalten statt „häuslich“ anzunehmen.
  * `jeTag`: 'einmal' = zweiter Termin am Tag ohne Pauschale, 'anhalten' = Praxis muss entscheiden.
  * `ohnePauschale`: Leistungen, bei denen nie eine Pauschale entsteht.
- * @type {Record<string, { positionen: Record<string, string>, ortPflicht?: boolean, jeTag?: 'einmal' | 'anhalten', ohnePauschale?: Set<string> }>}
+ * `nurAbrechenbare`: Termine, die die Kasse nicht bezahlt, zählen für „einer je Tag“ nicht.
+ * @type {Record<string, { positionen: Record<string, string>, ortPflicht?: boolean, jeTag?: 'einmal' | 'anhalten', ohnePauschale?: Set<string>, nurAbrechenbare?: boolean }>}
  */
 const HAUSBESUCH_REGEL = {
   physio: { positionen: HAUSBESUCH_POSITION },
   ergo: { positionen: HAUSBESUCH_POSITION_ERGO, ortPflicht: true, jeTag: 'einmal' },
   logo: {
-    positionen: HAUSBESUCH_POSITION_LOGO, jeTag: 'anhalten',
+    positionen: HAUSBESUCH_POSITION_LOGO, jeTag: 'anhalten', nurAbrechenbare: true,
     ohnePauschale: new Set(LOGO_POSITIONS.filter((p) => ('gruppe' in p && p.gruppe) || ('telemed' in p && p.telemed)).flatMap((p) => [p.x, p.hpnr])),
   },
 };
@@ -131,9 +132,23 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
  * @returns {{ zeilen: ReturnType<typeof verordneteLeistungszeilen>, nicht: import('../../lib/mengendeckel.js').NichtAbrechenbar[] }}
  */
 export function teileLeistungen(rx, sessions, bereich = 'physio') {
-  const zeilen = verordneteLeistungszeilen(rx, sessions, bereich);
   const deckel = mengenDeckel(rx, bereich);
+  const nurIds = HAUSBESUCH_REGEL[bereich]?.nurAbrechenbare ? abrechenbareSitzungsIds(rx, sessions, bereich) : null;
+  const zeilen = verordneteLeistungszeilen(rx, sessions, bereich, nurIds);
   return deckel ? kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))) : { zeilen, nicht: [] };
+}
+
+/**
+ * Sitzungen, von denen die Kasse etwas bezahlt. Ohne Hausbesuche gerechnet: Ein Termin über der Menge oder nach Ablauf
+ * darf keinen Hausbesuch-Halt auslösen (E67.4). Zuerst benutzt: teileLeistungen() und hausbesuchKonflikteErgo().
+ * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions chronologisch @param {string} bereich
+ * @returns {Set<string> | null}  null: kein Mengendeckel, alle zählen
+ */
+export function abrechenbareSitzungsIds(rx, sessions, bereich) {
+  const deckel = mengenDeckel(rx, bereich);
+  if (!deckel) return null;
+  const zeilen = verordneteLeistungszeilen({ ...rx, hausbesuch: false }, sessions, bereich);
+  return new Set(kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))).zeilen.map((z) => z.sessionId));
 }
 
 /**
@@ -152,10 +167,11 @@ export function abrechenbareTage(rx, sessions, bereich) {
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
+ * @param {Set<string> | null} [nurIds]  nur diese Sitzungen können eine Hausbesuchspauschale tragen
  * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
  *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
  */
-function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
+function verordneteLeistungszeilen(rx, sessions, bereich = 'physio', nurIds = null) {
   /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;
@@ -173,6 +189,7 @@ function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
    */
   const hausbesuchCode = (s, leistung) => {
     if (!rx?.hausbesuch || !s.bookings?.hausbesuch || hbRegel.ohnePauschale?.has(leistung)) return null;
+    if (nurIds && !nurIds.has(String(s.id))) return null;
     if (!hbOrt) {
       throw fehler('Ort des Hausbesuchs fehlt. Bitte in der Verordnung beim Hausbesuch „Wohnung“ oder „Heim / soziale Einrichtung“ wählen und speichern.',
         'HAUSBESUCH_ORT_FEHLT');

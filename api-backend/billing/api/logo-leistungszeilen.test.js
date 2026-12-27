@@ -65,7 +65,9 @@ test('Fall 07, 20 (T04): Datei, Zuzahlungsroute, offene Posten, Korrektur und An
   // Terminfenster: die zweite Zuzahlungszeile bietet keinen Browser-Betrag zum Kassieren an, der Storno bleibt nach dem Kassieren.
   assert.equal(ermittleGeldstand({ rx: rx(), erbracht: 10, zahler: 'gkv', position }).nurServer, true);
   assert.match((await import('node:fs')).readFileSync(new URL('../../../dashboard.js', import.meta.url), 'utf8'), /const betrag = podoRx \|\| nurAusstellungFrei \|\| gerechnet\.nurServer /);
-  assert.equal(ermittleGeldstand({ rx: rx({ hausbesuch: false }), erbracht: 10, zahler: 'gkv', position }).unbekannt, false);
+  // S2b: auch ohne Hausbesuch gilt bei Logo nur der Serverwert (Alter, 18. Geburtstag); andere Bereiche rechnen weiter selbst.
+  assert.equal(ermittleGeldstand({ rx: rx({ hausbesuch: false }), erbracht: 10, zahler: 'gkv', position }).unbekannt, true);
+  assert.equal(ermittleGeldstand({ rx: rx({ therapie_bereich: 'ergo' }), erbracht: 10, zahler: 'gkv', position }).unbekannt, false);
   const mitSoll = ermittleGeldstand({ rx: rx(), erbracht: 10, zahler: 'gkv', position, soll: { soll: 95.2, forderung: 95.2, brutto: 801.2 } });
   assert.deepEqual([mitSoll.gesamt, mitSoll.brutto], [95.2, 801.2]);
 
@@ -194,4 +196,47 @@ test('E66: Diagnostik, Bericht und Hausbesuch als verordnetes Heilmittel halten 
   const zeile = (/** @type {string} */ code) => ({ hausbesuch: false, anzahl_einheiten: 10, prescription_sessions: termine(['2027-01-11']), heilmittel_items: [{ code: '33102', einheiten: 9 }, { code, einheiten: 1 }] });
   assert.throws(() => datei(zeile('33010')), { status: 422, code: 'LOGO_KEIN_HEILMITTEL' });
   assert.doesNotThrow(() => datei(zeile('33103')));
+});
+
+// E67.4 (Gemini B1/B2): Was die Kasse nicht bezahlt oder storniert ist, löst keinen Hausbesuch-Halt aus. Nur Logopädie.
+const doppelterTag = (/** @type {string} */ tag) => [...termine([tag]), { ...termine([tag])[0], id: 's9', session_number: 2, done_at: `${tag}T15:00:00Z` }];
+const st3 = { diagnosegruppe: 'ST3', icd10: 'R49.1' };
+
+// Verordnet 12, zulässig 10: der elfte Termin ist Übermenge.
+const elfTermine = (/** @type {string} */ tag) => [...termine(T04_TAGE), { ...termine([tag])[0], id: 's10', session_number: 11, done_at: `${tag}T15:00:00Z` }];
+
+test('E67.4: zweiter Termin am Tag über der zulässigen Menge oder nach Ablauf hält nicht an', () => {
+  const ueber = datei({ ...st3, anzahl_einheiten: 12, prescription_sessions: elfTermine('2027-02-11') });
+  assert.deepEqual([ueber.sessions.length, hb(ueber).length], [20, 10]);
+  // Beide nach Ablauf, ein früherer Termin gilt.
+  const spaet = datei({ ...st3, prescription_sessions: [...termine(['2027-01-11']), ...doppelterTag('2028-06-05').map((s, i) => ({ ...s, id: `n${i}` }))] });
+  assert.deepEqual(positionen(spaet), ['33102', '39901']);
+  // Zählen beide, hält es weiter an.
+  assert.throws(() => datei({ ...st3, prescription_sessions: doppelterTag('2027-01-11') }), { code: 'HAUSBESUCH_DOPPELT_AM_TAG' });
+});
+
+test('E67.4: über zwei Verordnungen zählen nur abrechenbare Termine nicht stornierter Verordnungen', async () => {
+  const andere = (/** @type {any} */ extra) => ({ ...rx({ id: 'bbbbbbbb-0000-0000-0000-000000000000', prescription_sessions: termine(['2027-01-11']) }), ...extra });
+  const db = (/** @type {any[]} */ zeilen) => ({ from: () => { let ab = 0; const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => ok({ data: zeilen.slice(ab), error: null }), range: (/** @type {number} */ von) => { ab = von; return q; } }); for (const m of ['select', 'eq', 'in', 'order']) q[m] = () => q; return q; } });
+  const anzahl = async (/** @type {any} */ eigene, /** @type {any} */ extra) => (await hausbesuchKonflikteErgo(db([eigene, andere(extra)]), { rxRows: [eigene], tenantId: 't', sektor: 'logopaedie' })).size;
+  assert.equal(await anzahl(rx(), {}), 1);
+  assert.equal(await anzahl(rx(), { status: 'cancelled' }), 0, 'storniert');
+  assert.equal(await anzahl(rx(), { status: 'parsed' }), 1, 'Entwurf zählt');
+  // Nach Ablauf der anderen Verordnung (ausgestellt 2025).
+  assert.equal(await anzahl(rx(), { ausstellungsdatum: '2025-01-06' }), 0, 'abgelaufen');
+  // Die eigene Übermenge zählt ebenso wenig: der Konflikttag liegt nur am elften Termin.
+  const eigene = rx({ ...st3, anzahl_einheiten: 12, prescription_sessions: elfTermine('2027-02-15') });
+  assert.equal(await anzahl(eigene, { prescription_sessions: termine(['2027-02-15']) }), 0, 'eigene Übermenge');
+  // Ein Datenfehler der anderen Verordnung sperrt nicht die ganze Abrechnung mit fremder Meldung: dann zählen alle Termine.
+  assert.equal(await anzahl(rx(), { ...st3, anzahl_einheiten: 1, prescription_sessions: termine(['2027-01-11', '2027-01-14']) }), 1, 'mehr erbracht als verordnet');
+});
+
+test('E67.4: Ergo bleibt unverändert, auch mit stornierter Verordnung', async () => {
+  const ergo = { therapie_bereich: 'ergo', diagnosegruppe: 'SB1', heilmittel_position: '54102', heilmittel: 'Ergotherapie' };
+  const a = rx({ ...ergo, prescription_sessions: termine(['2027-01-11']) });
+  const b = { ...a, id: 'bbbbbbbb-0000-0000-0000-000000000000', status: 'cancelled' };
+  let auswahl = '';
+  const db = { from: () => { const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => ok({ data: [a, b], error: null }), select: (/** @type {string} */ s) => { auswahl = s; return q; }, range: (/** @type {number} */ von) => (von ? { then: (/** @type {any} */ ok) => ok({ data: [], error: null }) } : q) }); for (const m of ['eq', 'in', 'order']) q[m] = () => q; return q; } };
+  assert.equal((await hausbesuchKonflikteErgo(db, { rxRows: [a], tenantId: 't', sektor: 'ergotherapie' })).size, 1);
+  assert.equal(auswahl, 'id, patient_id, therapie_bereich, rezeptart, hausbesuch, prescription_sessions (status, done_at, bookings:booking_id (hausbesuch))');
 });

@@ -68,9 +68,9 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s2';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227s2';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261226s3';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s2c';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227s2c';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227s2b';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
@@ -88,6 +88,9 @@ import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
 import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
 import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s3';
+
+/** Fachliche Halte des Solls, deren Satz die Praxis statt eines Betrags lesen muss. */
+const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL']);
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -115,7 +118,8 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.betragFehlt = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
         z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
-        z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
+        // Beim 18. Geburtstag hält schon das Soll an; sein Satz steht dann an der Zeile.
+        z.betragGrund = (z.betragFehlt && (s?.ladefehler ? GRUND_VOM_SERVER.has(s.ladefehler.code) && s.ladefehler.message : s?.dateiGrund)) || undefined;
         // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
         for (const text of [...nichtAbrechenbarSaetze(s?.nicht_abrechenbar), ...(s?.hinweise || [])]) (z.hinweise ||= []).push({ art: 'warn', text });
         continue;
