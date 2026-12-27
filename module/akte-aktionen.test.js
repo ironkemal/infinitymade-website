@@ -36,7 +36,10 @@ test('Notiz nur für Inhaber, auch wenn das Recht da ist', () => {
 });
 test('Panel-Ziele wie switchPanel: Fußbefund über fussstatus, nie über abrechnung', () => {
   const f = fixture(); const gefragt = []; f.deps.darfPanel = (id) => { gefragt.push(id); return true; }; f.arten();
-  assert.deepEqual([...new Set(gefragt)].sort(), ['anamnese', 'calendar', 'fussstatus', 'notizen', 'rechnungen', 'verordnungen']);
+  assert.deepEqual([...new Set(gefragt)].sort(), ['anamnese', 'b2c', 'calendar', 'fussstatus', 'notizen', 'rechnungen', 'verordnungen']);
+});
+test('E-Mail nur mit Recht Patientenpost', () => {
+  const f = fixture({ role: 'employee' }); assert.ok(!f.arten().includes('mail')); f.rechte.add('b2c'); assert.ok(f.arten().includes('mail'));
 });
 for (const feld of ['role', 'uid', 'ownerId', 'leadId', 'businessId', 'sharing', 'sector']) test(`Klick nach ${feld}-Wechsel öffnet nichts`, async () => {
   const f = fixture(); const gesehen = f.schluessel(); f.kontext[feld] = feld === 'sharing' ? true : 'ANDERS';

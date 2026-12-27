@@ -116,6 +116,7 @@ p('jede Karte kann den Platz bekommen', wl.vergebenKnoepfe === 2, String(wl.verg
 p('der frei gewordene Platz steht im Dialog', /10\.09/.test(wl.slotZeile || ''), wl.slotZeile ?? '— nicht sichtbar');
 
 await page.click('#wlMatchList [data-nachruecker="0"]');
+await page.evaluate(() => /** @type {any} */ (document.querySelector('#wlTableBody .ga-e'))?.click());   // niemand ist vorgewählt
 await page.click('#wlDetail [data-ga-akt="zurueck"]');
 await page.waitForTimeout(200);
 const ev2 = await page.evaluate(() => window.__ereignisse);

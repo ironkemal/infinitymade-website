@@ -14,7 +14,7 @@
 
 import {
   KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261227ef2';
+} from './behandlungsdoku-daten.js?v=20261227st5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';

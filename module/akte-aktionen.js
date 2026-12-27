@@ -14,7 +14,7 @@
 import { kopfMenue } from './kopf-menue.js?v=20261110p01shell3';
 
 /**
- * @typedef {'termin' | 'verordnung' | 'doku' | 'fussbefund' | 'anamnese' | 'notizen' | 'dokument' | 'ueberweisung' | 'einwilligung' | 'rechnung'} AkteAktionsart
+ * @typedef {'termin' | 'verordnung' | 'doku' | 'fussbefund' | 'anamnese' | 'notizen' | 'dokument' | 'ueberweisung' | 'einwilligung' | 'rechnung' | 'mail'} AkteAktionsart
  * @typedef {object} AkteAktionskontext
  * @property {string | null | undefined} role
  * @property {string | null | undefined} uid
@@ -51,6 +51,7 @@ export const AKTE_AKTIONEN = Object.freeze([
   { art: 'ueberweisung', text: 'Überweisung fotografieren', gruppe: 'Unterlagen', reiter: ['ueberweisung', 'dokumente'] },
   { art: 'einwilligung', text: 'Einwilligung einholen', gruppe: 'Unterlagen', reiter: ['einwilligung', 'dokumente'] },
   { art: 'rechnung', text: 'Rechnung schreiben', gruppe: 'Geld', ziel: 'rechnungen' },
+  { art: 'mail', text: 'E-Mail schreiben', gruppe: 'Kontakt', ziel: 'b2c' },
 ]);
 
 /** @param {AkteAktionskontext | null | undefined} k */

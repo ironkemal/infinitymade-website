@@ -9,9 +9,11 @@
 
 'use strict';
 
+import { startZeileHtml, verdrahteStart, zeigeFilter } from './start-ansicht.js?v=20261227st5';
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const assistent = (/** @type {string} */ art) => `${art}-assistent`;   // Zeile „Mail-Assistent" (dashboard.html)
+const OHNE_MAIL = 'Ohne E-Mail-Adresse';
 const STATUS = /** @type {Record<string, string>} */ ({ prospect: 'Interessent', contacted: 'Kontaktiert', partner: 'Partner', inactive: 'Inaktiv' });
 
 /** @typedef {{ zurueck: string, name: (r: any) => string, satz: (r: any) => [string, boolean], unter: (r: any) => string, paare: (r: any) => any[],
@@ -41,7 +43,7 @@ export const ARTEN = {
   },
 };
 
-/** @type {Record<string, { zeilen: any[], gewaehlt: string, tun: any, mehr: ReturnType<typeof mehrMenue> | null }>} */
+/** @type {Record<string, { zeilen: any[], gewaehlt: string, tun: any, ohneMail: boolean, mehr: ReturnType<typeof mehrMenue> | null }>} */
 const stand = {};
 const el = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 
@@ -51,12 +53,16 @@ const el = (/** @type {string} */ id) => /** @type {any} */ (document.getElement
  * @param {{ schreiben: (r: any) => void, bearbeiten?: (r: any) => void, loeschen?: (r: any) => void }} tun
  */
 export function zeichnePost(art, zeilen, tun) {
-  const s = stand[art] ||= { zeilen, gewaehlt: assistent(art), tun, mehr: null };
+  const s = stand[art] ||= { zeilen, gewaehlt: assistent(art), tun, ohneMail: false, mehr: null };
   Object.assign(s, { zeilen, tun });
   verdrahten(art);
   const a = ARTEN[art], q = String(el(`${art}Search`).value || '').trim().toLowerCase();
   if (s.gewaehlt !== assistent(art) && !zeilen.some((r) => r.id === s.gewaehlt)) { s.gewaehlt = assistent(art); zeigePerson(el(`${art}MainContent`), false); }
-  const treffer = q ? zeilen.filter((r) => a.suchtext(r).toLowerCase().includes(q)) : zeilen;
+  const fehlt = zeilen.filter((r) => !r.email);
+  if (!fehlt.length || q) s.ohneMail = false;
+  const treffer = q ? zeilen.filter((r) => a.suchtext(r).toLowerCase().includes(q)) : s.ohneMail ? fehlt : zeilen;
+  zeigeFilter(el(`${art}MainContent`), s.ohneMail ? OHNE_MAIL : '', fehlt.length);
+  el(`${art}OhneMail`).innerHTML = fehlt.length && !q && !s.ohneMail ? startZeileHtml({ schluessel: 'mail', zahl: fehlt.length, titel: OHNE_MAIL }) : '';
   el(`${art}TableBody`).innerHTML = treffer.map((r) => { const [unten, rot] = a.satz(r); return eintragHtml({ id: r.id, name: a.name(r), unten, rot }); }).join('');
   el(`${art}Empty`).hidden = treffer.length > 0;
   el(`${art}Empty`).textContent = zeilen.length ? 'Niemand passt zur Suche.' : a.leer;
@@ -78,6 +84,10 @@ function zeichneDetail(art) {
 function verdrahten(art) {
   const huelle = el(`${art}MainContent`), s = stand[art];
   if (huelle.dataset.gaVerdrahtet) return;
+  const platz = document.createElement('div');
+  platz.id = `${art}OhneMail`; platz.className = 'ga-start-kurz';
+  el(`${art}TableBody`).before(platz);
+  verdrahteStart(huelle, { filtere: (k) => { s.ohneMail = !!k; zeichnePost(/** @type {'b2b' | 'b2c'} */ (art), s.zeilen, s.tun); }, zurStart: () => { s.gewaehlt = assistent(art); zeichneDetail(art); } });
   verdrahteListe(huelle, { waehle: (zeile) => { s.gewaehlt = zeile.dataset.gaId || assistent(art); zeichneDetail(art); } });
   // Vor der Einrichtung ist die Liste verdeckt; Anlegen und Schreiben bleiben über die Einrichtungskarte erreichbar.
   el(`${art}SetupCard`)?.addEventListener('click', (/** @type {Event} */ e) => {

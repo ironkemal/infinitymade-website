@@ -159,6 +159,7 @@ const WARTEND = [
 ];
 
 rendereWarteliste({ rows: WARTEND, status: 'waiting' });
+document.querySelector('#wlTableBody .ga-e')?.click();   // seit 27.12.2026 ist beim Öffnen niemand gewählt
 window.__wlWartend = {
   zeilen: document.querySelectorAll('#wlTableBody .ga-e').length,
   zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,
@@ -172,6 +173,7 @@ rendereWarteliste({
   rows: [WARTEND[1]], status: 'matched',
   aufZurueck: (id) => ereignisse.push({ was: 'wl-zurueck', id }),
 });
+document.querySelector('#wlTableBody .ga-e')?.click();   // seit 27.12.2026 ist beim Öffnen niemand gewählt
 window.__wlVermittelt = {
   status: wartelisteStatus(),
   zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,

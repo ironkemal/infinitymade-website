@@ -52,6 +52,7 @@ import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
 } from './anamnese-beschwerden-ansicht.js?v=20261223kd1';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
+import { verdrahteStart, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261130aqua2';
@@ -800,8 +801,18 @@ function schliesseBogen() {
 
 function zeige(id, an) { const el = $(id); if (el) el.hidden = !an; }
 
+/** Solange kein Patient gewählt ist: der Ablauf in drei Schritten. Am Tablet des Patienten nie. @param {boolean} an */
+function zeichneStart(an) {
+  zeigeStart($('anamGeteilt'), an ? {
+    titel: 'Anamnese', unter: 'Aufnahmebogen und früherer Stand je Patient',
+    schritte: ['Links den Patienten wählen', 'Letzten Stand prüfen oder neu erheben', 'Selbst ausfüllen oder das Tablet an den Patienten übergeben'],
+  } : null);
+}
+
 function aktualisiereAnsicht() {
   const kiosk = istKiosk();
+  zeichneStart(ansicht === 'leer' && !kiosk);
+  zeige('anamZurStart', ansicht === 'uebersicht' && !kiosk);
   const gesamt = ansicht === 'uebersicht' && !kiosk; const formularAn = ansicht === 'formular';
   const liste = einzeln();
   const sitzungen = $('anamRezeptSitzungen');
@@ -1478,6 +1489,13 @@ async function druckeInline() {
 }
 
 export function bindAnamneseEvents() {
+  $('anamDetail')?.insertAdjacentHTML?.('afterbegin', zurStartHtml().replace('<button', '<button id="anamZurStart" hidden'));
+  verdrahteStart($('anamGeteilt'), { zurStart: async () => {
+    if (istKiosk() || speicherLauf || !(await darfVerwerfen())) return false;
+    ++panelNr;
+    leereAuswahl();
+    return true;
+  } });
   const sel = $('anamPatientSelect'); if (sel) sel.onchange = (e) => patientGewaehlt(e.target.value);
   const feld = $('anamPatientSuche');
   if (feld) {

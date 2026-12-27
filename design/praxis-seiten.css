@@ -12,10 +12,10 @@
 @media screen {
   [data-design="neu"] #panel-settings .einst-layout {
     display: grid;
-    grid-template-columns: 248px minmax(0, 780px);
+    grid-template-columns: clamp(280px, 30%, 360px) minmax(0, 820px);
     gap: 28px;
     align-items: start;
-    max-width: 1080px;
+    max-width: 1240px;
   }
 
   [data-design="neu"] #panel-settings .einst-nav {

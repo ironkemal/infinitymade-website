@@ -17,6 +17,17 @@ test('navEintraege: Gruppenköpfe nur vor sichtbaren Abschnitten, unsichtbare un
   assert.deepEqual(navEintraege(null), []);
 });
 
+import { startseiteHtml } from './einstellungen-nav.js';
+test('Startseite: Bereiche je Obergruppe, offene Aufgaben zuerst, Text ist maskiert', () => {
+  const html = startseiteHtml([{ slug: 'praxis', titel: 'Praxis', ober: 'PRAXIS', satz: 'Name & <b>Ort</b>' }, { slug: 'ki', titel: 'KI', ober: 'SYSTEM & DATENSCHUTZ' }],
+    [{ label: 'IBAN', zielAnsicht: 'settingsBillingSection', feld: 'setIban', stufe: 'pflicht' }]);
+  assert.ok(html.indexOf('Was noch fehlt') < html.indexOf('data-einst-ziel="praxis"'));
+  assert.match(html, /Für Rechnungen nötig/);
+  assert.match(html, /System &amp; Datenschutz/);
+  assert.match(html, /Name &amp; &lt;b&gt;Ort/);
+  assert.doesNotMatch(startseiteHtml([], []), /Was noch fehlt/);
+});
+
 // ── Kategorie-Modus (main, Pflichtpunkt 8, 23.11.2026) ──
 import { readFileSync } from 'node:fs';
 import { bereicheAus, bereichWaehlen, trifftSuche, bereichAusHash, NACHGELADEN } from './einstellungen-nav.js';

@@ -5,7 +5,7 @@
  * und Status; diese Angaben stehen jetzt rechts unter „Alle Angaben".
  *
  * Auflagen (guvenlik, 22.12.2026) — der Bildschirm am Empfang ist einsehbar:
- *   · Beim Öffnen ist niemand ausgewählt; Verordnung und Beträge lädt erst eine bewusste Auswahl.
+ *   · Beim Öffnen ist niemand ausgewählt, rechts stehen nur Anzahlen (module/start-ansicht.js); Verordnung und Beträge lädt erst eine bewusste Auswahl.
  *   · Die Notiz wird erst auf „Notiz anzeigen" abgefragt.
  *   · Antworten zu einer inzwischen verlassenen Person werden verworfen.
  * Die Rechte hier steuern nur die Anzeige; Zugriffsschutz sind RLS und Server.
@@ -21,14 +21,15 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { eintragHtml, esc, hinweisHtml, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
+import { eintragHtml, esc, istSchmal, kachelnLadenHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
 import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227ef2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261225sa4';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261227ef2';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261227st5';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
@@ -37,6 +38,8 @@ import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZule
 const TITEL = 'Patienten';
 const NICHT_GELADEN = 'Konnte nicht geladen werden';
 const NOTIZ_ZEICHEN = 300;
+/** So viele Zeilen liefert die Datenbank höchstens auf einmal; ab hier wäre jede Anzahl geraten. */
+const LISTE_VOLL = 1000;
 
 // ── Rechnung ─────────────────────────────────────────────────────────────
 
@@ -86,6 +89,33 @@ export function trifft(r, suche, passt, status = '') {
   return q.length >= 4 && !!status && statusInfo(status).label.toLowerCase().includes(q);
 }
 
+/**
+ * Was in der Kartei fehlt, je Zeile der Startansicht. `naechste === null` heißt unbekannt.
+ * @type {Record<string, { titel: string, text: string, trifft: (r: Patient, termin: string) => boolean }>}
+ */
+export const LUECKEN = {
+  termin: { titel: 'Ohne nächsten Termin', text: 'Folgetermin vereinbaren', trifft: (_r, termin) => !termin },
+  telefon: { titel: 'Ohne Telefonnummer', text: 'Bei Absagen nicht erreichbar', trifft: (r) => ![r.phone, r.handy].some((t) => String(t || '').trim()) },
+  email: { titel: 'Ohne E-Mail-Adresse', text: 'Beim nächsten Besuch nachfragen', trifft: (r) => !String(r.email || '').trim() },
+};
+
+/**
+ * Zahlen zur Kartei als Ganzes, ohne Namen. Unbekanntes fällt weg.
+ * @param {Patient[]} rows @param {((r: Patient) => string) | null} termin  null: Termine nicht sicher bekannt
+ * @param {Date} [jetzt]
+ * @returns {Array<[string, string | number]>}
+ */
+export function karteiZahlen(rows, termin, jetzt = new Date()) {
+  const tag = 86400000, heute = jetzt.getTime(), n = (/** @type {(r: Patient) => boolean} */ f) => rows.filter(f).length;
+  const neu = n((r) => Date.parse(r.created_at) > heute - 30 * tag);
+  const gesetzlich = n((r) => r.insurance_type === 'gkv'), privat = n((r) => ['pkv', 'privat'].includes(r.insurance_type));
+  return [
+    ...(termin ? /** @type {Array<[string, string | number]>} */ ([['Termin in 7 Tagen', n((r) => { const t = Date.parse(termin(r)); return t < heute + 7 * tag; })]]) : []),
+    ['Neu in 30 Tagen', neu],
+    ...(gesetzlich + privat ? /** @type {Array<[string, string]>} */ ([['Versicherung', `${gesetzlich} gesetzlich, ${privat} privat`]]) : []),
+  ];
+}
+
 // ── Zustand ──────────────────────────────────────────────────────────────
 
 /** @type {any} */
@@ -94,9 +124,12 @@ let ctx = null;
 let zeilen = [];
 /** @type {Map<string, string> | null} null = unbekannt: dann steht nirgends „Kein Termin" */
 let naechste = null;
+let termineFehlen = false;
 /** @type {string | null} */
 let gewaehlt = null;
 let suche = '', lauf = 0;
+/** Schlüssel aus LUECKEN oder leer: alle zeigen. */
+let filter = '';
 /** @type {Map<string, Verordnungen>} */
 const verordnungen = new Map();
 /** @type {ReturnType<typeof ladeOffenePosten> | null} */
@@ -133,8 +166,8 @@ const zeiten = zeitenWahl({
  * @param {object} c
  * @param {() => { rows: any[], meta: Record<string, any>, statusJePatient: Map<string, any>, businesses: any[], fehler?: boolean }} c.daten
  * @param {any} c.helfer    { supabase, apiBase, ownerId, displayName, geburtsdatum, passtZurSuche, naechsteTermine }
- * @param {{ inhaber: boolean, notiz: boolean, verordnung: boolean, termin: boolean }} c.rechte
- * @param {any} c.aktionen  { oeffneKarte, bearbeite, aendereStatus, schreibeNotiz, bucheTermin, leistungFuer, freieZeiten, neuLaden, menue }
+ * @param {{ inhaber: boolean, notiz: boolean, verordnung: boolean, termin: boolean, mail?: boolean }} c.rechte
+ * @param {any} c.aktionen  { oeffneKarte, bearbeite, aendereStatus, schreibeNotiz, schreibeMail, bucheTermin, leistungFuer, freieZeiten, neuLaden, menue }
  */
 export function renderPatientenliste(c) {
   const liste = el('leadTableBody');
@@ -144,21 +177,26 @@ export function renderPatientenliste(c) {
   bindeAbmeldeLoeschung(c.helfer?.supabase, c.helfer?.ownerId);
   const meiner = ++lauf;
   zeiten.stoppe(true);
-  verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null;
+  verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null; termineFehlen = false;
   zeilen = c.daten().rows;
   liste.removeAttribute('aria-busy');
   if (!aktueller()) { gewaehlt = null; zeigePerson(el('patGeteilt'), false); }
+  if (filter === 'termin' && typeof c.helfer.naechsteTermine !== 'function') filter = '';
   zeichneZuletzt();
   zeichneListe();
   zeichneDetail();
   // Nur die Inhaberin sieht alle Termine sicher; bei Mitarbeitenden hieße „kein Termin" nur „keiner sichtbar".
   if (typeof c.helfer.naechsteTermine === 'function' && zeilen.length) {
     c.helfer.naechsteTermine(zeilen.map((r) => r.id)).then((/** @type {any} */ r) => {
-      if (meiner !== lauf || r.error) return;
+      if (meiner !== lauf) return;
+      if (r.error) throw r.error;
       naechste = r.naechste;
       zeichneListe();
       zeichneDetail();
-    }).catch((/** @type {any} */ e) => console.warn('[patienten] Termine', e?.message));
+    }).catch((/** @type {any} */ e) => {
+      console.warn('[patienten] Termine', e?.message);
+      if (meiner === lauf) { termineFehlen = true; zeichneStart(); }
+    });
   }
 }
 
@@ -181,7 +219,7 @@ function zeichneZuletzt() {
     spalte.insertBefore(box, liste);
   }
   const ownerId = ctx?.helfer?.ownerId;
-  if (!ownerId || suche.trim() !== '' || ctx?.daten?.()?.fehler) {
+  if (!ownerId || filter || suche.trim() !== '' || ctx?.daten?.()?.fehler) {
     box.hidden = true;
     box.innerHTML = '';
     return;
@@ -208,7 +246,8 @@ function zeichneListe() {
   const liste = el('leadTableBody'), leer = el('leadEmpty');
   if (!liste || !leer) return;
   const { statusJePatient, fehler } = ctx.daten(), { displayName, geburtsdatum, passtZurSuche } = ctx.helfer;
-  const treffer = zeilen.filter((r) => trifft(r, suche, passtZurSuche, statusJePatient.get(r.id)?.status));
+  const luecke = filter === 'termin' && !naechste ? undefined : LUECKEN[filter];   // Termine noch nicht da: alle zeigen statt falsch filtern
+  const treffer = zeilen.filter((r) => (!luecke || luecke.trifft(r, terminVon(r))) && trifft(r, suche, passtZurSuche, statusJePatient.get(r.id)?.status));
   /** @type {Map<string, number>} */
   const wieOft = new Map();
   for (const r of zeilen) wieOft.set(displayName(r), (wieOft.get(displayName(r)) || 0) + 1);
@@ -216,12 +255,14 @@ function zeichneListe() {
     const name = displayName(r), start = terminVon(r), tag = start && tagUndZeit(start).datum;
     // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
     const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
-    const termin = tag ? `Nächster Termin ${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : naechste ? 'Kein Termin' : '';
-    return eintragHtml({ id: r.id, name, unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
+    const termin = tag ? `Nächster Termin um ${tagUndZeit(start).zeit} Uhr` : naechste ? 'Kein Termin' : '';
+    return eintragHtml({ id: r.id, name, rechts: tag ? `${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : '', unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
   }).join('');
+  zeigeFilter(el('patGeteilt'), luecke?.titel || '', treffer.length);
   // „Keine Patienten" und „die Suche passt nicht" sind zwei Dinge; das zweite sah am 15.08. wie Datenverlust aus.
   leer.hidden = fehler || !!treffer.length;
-  leer.innerHTML = leer.hidden ? '' : !zeilen.length ? 'Noch keine Patienten.'
+  leer.innerHTML = leer.hidden ? '' : !zeilen.length ? `Noch keine Patienten.${darfAnlegen() ? '<br><button type="button" class="ga-btn" data-ga-akt="anlegen">Neuer Patient</button>' : ''}`
+    : luecke && !suche.trim() ? 'Hier fehlt bei niemandem mehr etwas.'
     : 'Niemand passt zur Suche. <button type="button" id="leadFilterReset" class="ga-link">Suche leeren</button>';
 }
 
@@ -262,13 +303,47 @@ function eckdaten(angaben) {
   return `<div class="pk-bloecke">${angaben.map(([k, w, art]) => wertBlock(art, k === 'Offen' ? 'Offener Betrag' : k, w?.html ?? esc(w || '').replace(/\n/g, '<br>'))).join('')}</div>`;
 }
 
+const darfAnlegen = () => { const k = el('leadAddBtn'); return !!k && !k.hidden && k.style.display !== 'none'; };
+
+/** Filter setzen oder aufheben ('') und die Zeile darüber zeichnen. @param {string} neu */
+function setzeFilter(neu) {
+  filter = neu;
+  zeichneZuletzt();
+  zeichneListe();
+}
+
+/** Anzahlen statt Namen, solange niemand gewählt ist. */
+function zeichneStart() {
+  const huelle = el('patGeteilt');
+  if (aktueller() || ctx.daten().fehler) { zeigeStart(huelle, null); return; }
+  const voll = zeilen.length >= LISTE_VOLL, n = zeilen.length;
+  const anlegen = darfAnlegen() ? { akt: 'anlegen', text: 'Neuer Patient' } : null;
+  if (!n) {
+    zeigeStart(huelle, { titel: 'Ihre Patientenkartei', unter: 'Hier stehen später Termin, Verordnung und Notiz auf einen Blick.',
+      schritte: ['Patienten anlegen oder eine Liste importieren', 'Verordnung erfassen', 'Termin buchen'] });
+    return;
+  }
+  const zahl = (/** @type {string} */ k) => (voll ? null : zeilen.filter((r) => LUECKEN[k].trifft(r, terminVon(r))).length);
+  // Wer nicht alle Termine sieht, bekommt die Zeile gar nicht: „ohne Termin" wäre dort eine falsche Aussage.
+  const schluessel = Object.keys(LUECKEN).filter((k) => k !== 'termin' || typeof ctx.helfer.naechsteTermine === 'function');
+  zeigeStart(huelle, {
+    titel: 'Ihre Patientenkartei', unter: voll ? 'Mehr als 1.000 Patienten' : n === 1 ? '1 Patient' : `${n} Patienten`,
+    zeilen: voll ? [] : schluessel.map((k) => ({ schluessel: k, titel: LUECKEN[k].titel, text: LUECKEN[k].text, zahl: k === 'termin' && !naechste ? (termineFehlen ? null : undefined) : zahl(k) })),
+    fakten: voll ? [] : karteiZahlen(zeilen, naechste ? terminVon : null),
+    aktiv: filter, ruhig: 'Alle haben einen Termin und sind erreichbar.', aktion: anlegen,
+    hinweis: 'Die Suche findet auch Ort, Patientennummer und Stand der Abrechnung, zum Beispiel „Bereit“.',
+  });
+}
+
 function zeichneDetail() {
   const box = el('patDetail');
   if (!box) return;
+  zeichneStart();
   clearTimeout(warten);
   zeiten.stoppe();
   const r = aktueller();
-  if (!r) { box.innerHTML = zeilen.length ? hinweisHtml('Links eine Person auswählen.').replace('>', () => `>${personenBild(null, 'gross')}`) : ''; return; }
+  box.hidden = !r;
+  if (!r) { box.innerHTML = ''; return; }
   const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
   const planen = ohneTermin && rechte.termin;   // ohne Kalenderrecht weder Zeiten noch „Termin buchen"
   const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
@@ -277,19 +352,20 @@ function zeichneDetail() {
   const vo = verordnungen.get(r.id), l = vo ? laufende(vo.liste) : [];
   const offen = (postenStand?.daten?.posten || []).filter((/** @type {any} */ p) => p.patient_id === r.id).reduce((/** @type {number} */ s, /** @type {any} */ p) => s + Math.round(Number(p.betrag) * 100), 0) / 100;
   const buchen = { akt: 'festlegen', text: 'Termin buchen' }, akte = { akt: 'akte', text: 'Akte öffnen' };
+  const mail = !rechte.mail ? [] : [r.email ? { akt: 'mail', text: 'E-Mail schreiben' } : { akt: 'mail-nachtragen', text: 'E-Mail nachtragen' }];
   // Beim Nachladen wird neu gezeichnet: Fokus auf demselben Bedienelement halten (Tastatur, Vorleser).
   const fokus = box.dataset.person === r.id && box.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
   const fokusZiel = !fokus ? '' : fokus.dataset.gaAkt ? `[data-ga-akt="${fokus.dataset.gaAkt}"]` : fokus.matches('[data-ga-zurueck]') ? '[data-ga-zurueck]' : fokus.matches('summary') ? 'summary' : '';
   const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
   box.dataset.person = r.id;
-  box.innerHTML = `${zurueckHtml(TITEL)}${personenBild(r, 'gross')}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${eckdaten([
+  box.innerHTML = `${zurStartHtml()}${zurueckHtml(TITEL)}${personenBild(r, 'gross')}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${eckdaten([
     ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : '', 'termin'],
     ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende', 'verordnung'],
     ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : '', 'betrag'],
     ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }, 'notiz'],
   ])}<div id="patZeiten"></div>${knoepfeHtml(planen
-    ? { haupt: buchen, neben: [akte] }
-    : { haupt: akte, neben: [...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : []), ...(rechte.termin ? [buchen] : [])] })}
+    ? { haupt: buchen, neben: [akte, ...mail] }
+    : { haupt: akte, neben: [...(rechte.termin ? [buchen] : []), ...mail, ...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : [])] })}
     <details class="ga-alles"${warAuf ? ' open' : ''}><summary>Alle Angaben</summary>${alleAngaben(r)}</details>`;
   mehr?.einsetzen(box);
   if (fokusZiel) /** @type {HTMLElement | null} */ (box.querySelector(fokusZiel))?.focus({ preventScroll: true });
@@ -373,14 +449,18 @@ function verdrahten() {
     const r = aktueller();
     if (!r) return [];
     return [{ text: 'Angaben bearbeiten', tun: () => ctx.aktionen.bearbeite(r.id) },
-      ...(ctx.rechte.notiz && ctx.rechte.termin && !terminVon(r) && naechste ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
+      ...(ctx.rechte.notiz && (ctx.rechte.termin && !terminVon(r) && naechste || ctx.rechte.termin && ctx.rechte.mail) ? [{ text: 'Notiz schreiben', tun: () => ctx.aktionen.schreibeNotiz(r.id) }] : [])];
   });
   const feld = /** @type {HTMLInputElement | null} */ (el('leadSearch'));
-  feld?.addEventListener('input', () => { suche = feld.value; zeichneZuletzt(); zeichneListe(); });
+  feld?.addEventListener('input', () => { suche = feld.value; if (suche.trim()) filter = ''; zeichneZuletzt(); zeichneListe(); });   // gesucht wird immer in allen
+  verdrahteStart(huelle, { panel: 'kunden', tun: { anlegen: () => el('leadAddBtn')?.click() },
+    filtere: (k) => { if (feld) feld.value = ''; suche = ''; setzeFilter(k); },
+    zurStart: () => { gewaehlt = null; notiz = null; markiere(huelle, null); markiereZuletzt(huelle, null); if (ctx) zeichneDetail(); } });
   huelle.addEventListener('click', (e) => {
     const ziel = /** @type {HTMLElement} */ (e.target);
     if (ziel.closest('[data-hw-aktion="neu-laden"]')) { ctx.aktionen.neuLaden(); return; }
     if (ziel.closest('#leadFilterReset') && feld) { feld.value = ''; suche = ''; zeichneZuletzt(); zeichneListe(); feld.focus(); return; }
+    if (ziel.closest('#leadEmpty [data-ga-akt="anlegen"]')) { el('leadAddBtn')?.click(); return; }
     const chip = /** @type {HTMLButtonElement | null} */ (ziel.closest('.ga-zuletzt-chip'));
     if (chip?.dataset.zuletztId) {
       gewaehlt = chip.dataset.zuletztId;
@@ -399,6 +479,8 @@ function verdrahten() {
     if (akt === 'akte') { merkeZuletztPatient(ctx.helfer?.ownerId, r.id); ctx.aktionen.oeffneKarte(r.id); }
     else if (akt === 'notiz-zeigen') { b.disabled = true; zeigeNotiz(r); }
     else if (akt === 'notiz-schreiben') ctx.aktionen.schreibeNotiz(r.id);
+    else if (akt === 'mail') ctx.aktionen.schreibeMail(r.id);
+    else if (akt === 'mail-nachtragen') ctx.aktionen.bearbeite(r.id);
     else if (akt === 'status') ctx.aktionen.aendereStatus(ctx.daten().statusJePatient.get(r.id)?.verordnungId);
     else if (akt === 'zeiten-neu') zeiten.erneut();
     else if (akt === 'festlegen') buche(r, null);

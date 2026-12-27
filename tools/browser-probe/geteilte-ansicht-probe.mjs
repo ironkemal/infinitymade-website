@@ -23,7 +23,20 @@ async function anfragenDesktop(page) {
   const zeilen = page.locator('#anfragenList .ga-e'), titel = page.locator('#anfragenDetail h2');
   await zeilen.first().waitFor();
   assert.equal(await zeilen.count(), 3);
+  const start = page.locator('#anfragenGeteilt .ga-start');
+  assert.equal(await start.locator('h2').innerText(), 'Termin-Anfragen');
+  assert.equal(await page.locator('#anfragenList [aria-current="true"]').count(), 0, 'niemand vorgeschlagen');
+  assert.equal(await start.getByText(/Beispielmann|Vorlage/).count(), 0, 'keine Namen in der Startansicht');
+  await start.locator('[data-ga-filter]').first().click();
+  assert.match(await page.locator('#anfragenGeteilt .ga-filter').innerText(), /Alle zeigen/);
+  await page.locator('#anfragenGeteilt [data-ga-filter-aus]').click();
+  assert.equal(await zeilen.count(), 3);
+  await zeilen.first().click();
   assert.equal(await titel.innerText(), 'Jonas Beispielmann');
+  await page.locator('#anfragenDetail [data-ga-start]').click();
+  await start.waitFor();
+  assert.equal(await start.locator('h2').evaluate((/** @type {any} */ e) => e === document.activeElement), true, 'Fokus auf der Startansicht');
+  await zeilen.first().click();
   await zeilen.first().focus();
   await page.keyboard.press('ArrowDown');
   assert.equal(await titel.innerText(), 'Lena Vorlage');
@@ -50,17 +63,22 @@ async function anfragenReiter(page) {
   await wechsle(page, 'anfragen');
   await page.locator('#anfragenList .ga-e').first().waitFor();
   await page.locator('.anfragen-tabs [data-status="approved"]').click();
+  await page.locator('#anfragenGeteilt .ga-start h2', { hasText: 'Bestätigte Anfragen' }).waitFor();
+  await page.locator('#anfragenList .ga-e').first().click();
   await page.locator('#anfragenDetail h2', { hasText: 'Greta Fiktiv' }).waitFor();
   assert.equal(await page.locator('#anfragenDetail .ga-btn-haupt').count(), 0, 'Bestätigtes hat keinen Einbuchen-Knopf');
   await page.locator('.anfragen-tabs [data-status="declined"]').click();
   await page.locator('#anfragenList .ga-leer').waitFor();
   await wechsle(page, 'kunden'); await wechsle(page, 'anfragen');
+  await page.locator('#anfragenGeteilt .ga-start h2', { hasText: 'Termin-Anfragen' }).waitFor();
+  await page.locator('#anfragenList .ga-e').first().click();
   await page.locator('#anfragenDetail h2', { hasText: 'Jonas Beispielmann' }).waitFor();
   assert.equal(await page.locator('.anfragen-tabs [data-status="pending"]').getAttribute('aria-pressed'), 'true');
   ok('Reiter wechseln; nach Verlassen der Seite steht wieder „Offen"');
 
   await page.locator('#anfragenEinstBtn').click();
   assert.equal(await page.locator('#anfragenDetail').isVisible(), false);
+  assert.equal(await page.locator('#anfragenGeteilt .ga-start').count(), 0);
   assert.match(await page.locator('#bookingRequestLinkInput').inputValue(), /booking-request\.html\?business=/);
   assert.equal(await page.locator('#autoAcceptToggle').count(), 1);
   await page.locator('#anfragenEinstZu').click();
@@ -89,6 +107,11 @@ async function wartelisteDesktop(page) {
   assert.equal(await zeilen.first().locator('.ga-e-unten').innerText(), 'Dringend, Mo oder Mi, vormittags, Podologische Komplexbehandlung');
   assert.equal(await zeilen.first().locator('.ga-e-rechts').innerText(), '5 Wochen');
   assert.match(await zeilen.nth(2).locator('.ga-e-unten').innerText() + await zeilen.nth(3).locator('.ga-e-unten').innerText(), /Wunsch abgelaufen am 18\.10\.2026/);
+  assert.equal(await page.locator('#wlTableBody [aria-current="true"]').count(), 0, 'niemand vorgeschlagen');
+  await page.locator('#wlGeteilt .ga-start [data-ga-filter="abgelaufen"]').click();
+  assert.match(await page.locator('#wlGeteilt .ga-filter').innerText(), /Wunschzeitraum vorbei/);
+  await page.locator('#wlGeteilt [data-ga-filter-aus]').click();
+  await zeilen.first().click();
   assert.equal(await titel.innerText(), 'Jonas Beispielmann');
   await page.locator('#wlDetail [data-ga-kachel]').first().waitFor();
   assert.match(await page.locator('#wlDetail .ga-frage').innerText(), /die zum Wunsch passen$/);
@@ -113,6 +136,8 @@ async function wartelisteDesktop(page) {
   await page.locator('.modal:visible', { hasText: 'Diesen Wartelisten-Eintrag wirklich löschen?' }).waitFor();
   await page.locator('.modal:visible button', { hasText: 'Abbrechen' }).click();
   await page.locator('#wlStatusTabs [data-wl-status="matched"]').click();
+  await page.locator('#wlGeteilt .ga-start h2', { hasText: 'Vermittelt' }).waitFor();
+  await zeilen.first().click();
   await page.locator('#wlDetail h2', { hasText: 'Hans Beispiel' }).waitFor();
   assert.equal(await haupt.innerText(), 'Zurück auf die Warteliste');
   assert.equal(await page.locator('#wlDetail [data-ga-kachel]').count(), 0);
@@ -123,7 +148,8 @@ async function wartelisteLeer(page) {
   await wechsle(page, 'warteliste');
   await page.locator('#wlEmpty').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#wlEmptyText').innerText(), 'Niemand wartet auf einen Termin.');
-  assert.equal(await page.locator('#wlDetail').innerText(), '');
+  assert.equal(await page.locator('#wlDetail').isVisible(), false);
+  assert.match(await page.locator('#wlGeteilt .ga-start').innerText(), /Wer früher kommen möchte/);
   ok('Warteliste: leere Praxis');
 }
 
@@ -226,7 +252,7 @@ async function patientenInhaber(page) {
   await wechsle(page, 'kunden');
   const box = page.locator('#patDetail'), haupt = box.locator('.ga-btn-haupt'), zeilen = page.locator('#leadTableBody .ga-e');
   await page.locator('#leadTableBody .ga-e-unten', { hasText: 'Nächster Termin' }).first().waitFor();
-  assert.equal(await box.innerText(), 'Links eine Person auswählen.');
+  assert.equal(await box.isVisible(), false, 'niemand vorgewählt');
   const reads = async (t) => (await page.evaluate(() => /** @type {any} */ (window).__rsFixture.reads)).filter((/** @type {any} */ r) => r === t).length;
   const notizenVorher = await reads('patient_notes');
   await zeilen.filter({ hasText: 'Kein Termin' }).first().waitFor();
@@ -267,6 +293,82 @@ async function patientenInhaber(page) {
   ok('Patienten: Suche, Verordnungstabelle, Status und Akte erreichbar');
 }
 
+async function patientenStart(page) {
+  await wechsle(page, 'kunden');
+  const start = page.locator('#patGeteilt .ga-start'), zeilen = page.locator('#leadTableBody .ga-e');
+  await start.locator('[data-ga-filter="termin"]').waitFor();
+  const text = await start.innerText(), namen = await page.locator('#leadTableBody .ga-e-name').allInnerTexts();
+  assert.ok(namen.length > 2 && namen.every((n) => !text.includes(n)), 'Startansicht nennt keine Namen');
+  const lese = () => page.evaluate(() => /** @type {any} */ (window).__rsFixture.reads.filter((/** @type {any} */ r) => ['patient_notes', 'prescriptions'].includes(r)).length);
+  const vorher = await lese(), alle = await zeilen.count(), zahl = Number(await start.locator('[data-ga-filter="termin"] .ga-start-zahl').innerText());
+  await start.locator('[data-ga-filter="termin"]').click();
+  assert.equal(await zeilen.count(), zahl, 'Filter zeigt genau die gezählten Personen');
+  assert.equal(await page.locator('#leadTableBody .ga-e[aria-current="true"]').count(), 0, 'Filtern wählt niemanden');
+  await page.waitForTimeout(400);
+  assert.equal(await lese(), vorher, 'Filtern lädt weder Verordnung noch Notiz');
+  await page.locator('[data-ga-filter-aus]').click();
+  assert.equal(await zeilen.count(), alle);
+  await zeilen.first().click();
+  assert.equal(await start.count(), 0);
+  await page.locator('#patDetail [data-ga-start]').click();
+  await start.waitFor();
+  assert.equal(await page.locator('#leadTableBody .ga-e[aria-current="true"]').count(), 0);
+  ok('Patienten: Startansicht ohne Namen, Filter und Rückweg');
+}
+
+async function patientenStart390(page) {
+  await wechsle(page, 'kunden');
+  const start = page.locator('#patGeteilt .ga-links > .ga-start'), zeilen = page.locator('#leadTableBody .ga-e');
+  await start.locator('[data-ga-filter="termin"]').click();
+  assert.equal(await zeilen.count(), 2);
+  assert.equal(await start.locator('.ga-knoepfe').isVisible(), false);
+  assert.ok((await start.boundingBox()).height < 170, 'Startansicht bleibt am Handy kurz');
+  await zeilen.first().click();
+  await page.locator('#patDetail h2').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  ok('Patienten Handy: kurze Startansicht über der Liste');
+}
+
+async function patientenMail(page) {
+  await page.route('**/api/ai/_config', (/** @type {any} */ r) => r.fulfill({ json: { success: true, mode: 'direkt', active: true, operatorReady: true, ownerActive: true, mailReady: true, capabilities: { freeText: true, mailDraft: true, mailAssist: true } } }));
+  /** @type {any[]} */
+  const gesendet = [];
+  await page.route('**/api/ai/mail-assist', (/** @type {any} */ r) => { gesendet.push(r.request().postDataJSON()); return r.fulfill({ json: { success: true, betreff: 'Bitte um Rückmeldung', text: 'Entwurf' } }); });
+  await wechsle(page, 'kunden');
+  const zeilen = page.locator('#leadTableBody .ga-e');
+  await zeilen.first().click();
+  const name = await page.locator('#patDetail h2').innerText();
+  await page.locator('#patDetail [data-ga-akt="mail"]').click();
+  await page.locator('#emailComposeModal:not([hidden]) [data-mk-anlass="1"]').waitFor();
+  assert.equal(await page.locator('#composeToName').inputValue(), name);
+  assert.match(await page.locator('#composeToEmail').inputValue(), /@/);
+  assert.equal(await page.locator('#composePatientHinweis').isVisible(), true);
+  await page.locator('[data-mk-anlass="1"]').click();
+  await page.waitForTimeout(200);
+  assert.equal(gesendet.length, 0, 'Anlass startet die KI nicht');
+  if (process.env.PROBE_BILD) await page.screenshot({ path: process.env.PROBE_BILD });
+  await page.locator('[data-mk-prompt-go]').click();
+  await page.waitForFunction(() => document.querySelector('[data-mk-result]')?.textContent?.includes('Entwurf'));
+  assert.match(gesendet[0].anweisung, /Unterlagen fehlen.*nicht um Zusendung per E-Mail/);
+  assert.ok(!JSON.stringify(gesendet[0]).includes(name.split(' ')[1]) && !/@/.test(JSON.stringify(gesendet[0])), 'weder Name noch Adresse an die KI');
+  await page.locator('#emailComposeModal .modal-close').click();
+  await zeilen.nth(1).click();
+  const zweiter = await page.locator('#patDetail h2').innerText();
+  await page.locator('#patDetail [data-ga-akt="mail"]').click();
+  assert.equal(await page.locator('#composeToName').inputValue(), zweiter);
+  assert.equal(await page.locator('#composeBody').inputValue(), '', 'nichts vom vorigen Patienten');
+  assert.equal(await page.locator('[data-mk-anlass][aria-pressed="true"]').count(), 0);
+  await page.locator('#emailComposeModal .modal-close').click();
+  await page.locator('#patDetail [data-ga-akt="akte"]').click();
+  await page.locator('#pdKopfAktionen button').first().click();
+  await page.locator('[data-art="mail"]').click();
+  assert.equal(await page.locator('#composeToName').inputValue(), zweiter);
+  await page.locator('#composeSubject').click({ timeout: 3000 });   // liegt wirklich über der Akte
+  await page.locator('#emailComposeModal .modal-close').click();
+  assert.equal(await page.locator('#patientDetailModal').isVisible(), true, 'Akte bleibt offen');
+  ok('Patienten: E-Mail mit KI-Anlass, Personenwechsel leert alles, auch aus der Akte');
+}
+
 async function patientenTeam(page) {
   await wechsle(page, 'kunden');
   await page.locator('#leadTableBody .ga-e').first().click();
@@ -304,6 +406,7 @@ async function patientenLeer(page) {
   await wechsle(page, 'kunden');
   await page.locator('#leadEmpty', { hasText: 'Noch keine Patienten.' }).waitFor();
   assert.equal(await page.locator('#patDetail').innerText(), '');
+  assert.equal(await page.locator('#leadEmpty [data-ga-akt="anlegen"]').isVisible(), true, 'leere Liste hat einen nächsten Schritt');
   ok('Patienten: leere Praxis');
 }
 
@@ -327,6 +430,14 @@ async function verordnungenDesktop(page) {
   assert.equal(await zeile(page, 'Greta Fiktiv').count(), 0, 'ganz geplant = nichts zu tun');
   await page.locator('#vordFilter [data-filter="alle"]').click();
   assert.match(await satz('Greta Fiktiv'), /^Nächster Termin \w\w \d\d\.\d\d\., 09:20 Uhr$/);
+  await page.locator('#vordFilter [data-filter="zutun"]').click();
+  assert.equal(await page.locator('#vordTbody [aria-current="true"]').count(), 0, 'keine Verordnung vorgeschlagen');
+  await page.locator('#vordGeteilt .ga-start [data-ga-filter="frist"]').click();
+  assert.match(await page.locator('#vordGeteilt .ga-filter').innerText(), /Beginnfrist kritisch/);
+  assert.equal(await zeile(page, 'Karl Testmann').count(), 1);
+  assert.equal(await zeile(page, 'Maria Muster').count(), 0);
+  await page.locator('#vordGeteilt [data-ga-filter-aus]').click();
+  assert.equal(await page.locator('#vordFilter [data-filter="alle"]').getAttribute('aria-pressed'), 'true');
   ok('Verordnungen: je Lage ein Satz, „Zu tun" lässt fertig Geplantes weg');
 
   await page.locator('#vordFilter [data-filter="zutun"]').click();
@@ -397,6 +508,7 @@ async function anfragenWettlauf(page) {
 async function mehrMenue(page) {
   for (const [panel, ort] of [['anfragen', '#anfragenDetail'], ['verordnungen', '#vordKurz']]) {
     await wechsle(page, panel);
+    await page.locator(`#panel-${panel} .ga-liste .ga-e`).first().click();
     await page.locator(`${ort} .ga-mehr`).waitFor();
     if (panel === 'anfragen') await page.locator(`${ort} [data-ga-kachel]`).first().waitFor();
     for (const breite of [769, 820, 1000, 1024, 1279, 1440]) {
@@ -429,6 +541,10 @@ try {
     () => lauf({ breite: 1440 }, mahnwesenRechnung),
     () => lauf({ breite: 390, design: 'neu' }, mahnwesenRechnung),
     () => lauf({ breite: 1440, design: 'neu' }, patientenInhaber),
+    () => lauf({ breite: 1440, design: 'neu' }, patientenStart),
+    () => lauf({ breite: 1440 }, patientenStart),
+    () => lauf({ breite: 390, design: 'neu' }, patientenStart390),
+    () => lauf({ breite: 1440, design: 'neu' }, patientenMail),
     () => lauf({ breite: 1440, rolle: 'employee' }, patientenTeam),
     () => lauf({ breite: 1440, rolle: 'employee', fixtureAnpassen: (/** @type {string} */ f) => f.replace("module !== 'abrechnung'", "!['abrechnung', 'calendar'].includes(module)") }, patientenOhneKalender),
     () => lauf({ breite: 390, szenario: 'leer' }, patientenLeer),

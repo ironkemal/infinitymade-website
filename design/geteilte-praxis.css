@@ -27,7 +27,8 @@
 
   /* Einheitliche weiße Hauptkarte wie bei Leistungen, Einstellungen und Team. */
   [data-design="neu"] .ga:not(#leistungenGeteilt) {
-    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+    /* Melih 27.12.2026: Die Liste soll die Seite mittragen, nicht wie ein Balken am Rand stehen. */
+    grid-template-columns: clamp(320px, 40%, 560px) minmax(0, 1fr);
     background: var(--bg-card-solid);
     border: 1px solid var(--border);
     border-radius: var(--radius);

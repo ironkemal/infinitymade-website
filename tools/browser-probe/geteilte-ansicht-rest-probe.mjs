@@ -33,6 +33,8 @@ async function notizenInhaber(page) {
   const zeilen = page.locator('#notesPatientList .ga-e'), titel = page.locator('#notizenPatientenTitel');
   await zeilen.first().waitFor();
   assert.equal(await titel.isVisible(), false, 'beim Öffnen ist niemand gewählt');
+  assert.equal(await page.locator('#notesPatientWrap .ga-start h2').innerText(), 'Notizen');
+  assert.equal(await page.locator('#notesDetail').isVisible(), false);
   await page.locator('#notesPatientList .ga-e-unten', { hasText: 'Keine Notiz' }).first().waitFor();
   const vorher = (await log(page)).reads.filter((/** @type {string} */ t) => t === 'patient_notes').length;
   await zeilen.first().focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
@@ -55,6 +57,10 @@ async function notizenInhaber(page) {
   assert.equal(await page.locator('#notesTherapist').inputValue(), '');
   ok('Notizen: ungespeicherter Text wird erst nach Rückfrage verworfen');
 
+  await page.locator('#notesDetail [data-ga-start]').click();
+  await page.locator('#notesPatientWrap .ga-start').waitFor();
+  assert.equal(await page.locator('#notesPatientList [aria-current="true"]').count(), 0);
+  await ohne.click(); await page.locator('#notesDetail').waitFor();
   await page.locator('#notizenMehr, .ga-kopf .ga-mehr').locator('visible=true').first().click();
   await page.getByText('Formulare und Legende').click();
   assert.ok(await page.locator('#notizenDokumentation #settingsFormulareSection').isVisible());
@@ -141,6 +147,8 @@ async function vorlagen(page) {
   await wechsle(page, 'vorlagen');
   const zeilen = page.locator('#vorlagenPanelGrid .ga-e');
   await zeilen.nth(9).waitFor();
+  assert.equal(await page.locator('#vorlagenPanelGrid [aria-current="true"]').count(), 0, 'keine Vorlage vorgeschlagen');
+  assert.match(await page.locator('#vorlagenGeteilt .ga-start').innerText(), /Jede Dokumentart hat eine Standardvorlage/);
   await zeilen.filter({ hasText: 'Rechnung BG lang' }).click();
   assert.equal(await page.locator('#vorlagenDetail h2').innerText(), 'Rechnung BG lang');
   await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.va-vorschau iframe'))?.contentDocument?.body?.innerText.length > 50);
@@ -206,6 +214,8 @@ async function leistungen(page) {
   await zeilen.first().waitFor();
   const alle = await zeilen.count();
   assert.ok(alle >= 13, `Katalog vollständig in der Liste (${alle})`);
+  assert.equal(await page.locator('#panel-services [aria-current="true"]').count(), 0, 'keine Leistung vorgeschlagen');
+  assert.equal(await page.locator('#leistungenGeteilt .ga-start h2').innerText(), 'Leistungen');
   await page.locator('#leistungenSuche').fill('78010');
   assert.equal(await zeilen.count(), 1);
   await zeilen.first().click();
@@ -261,6 +271,10 @@ async function fahrtenbuch(page) {
   assert.equal(await zeilen.count(), 3);
   assert.doesNotMatch(await page.locator('#panel-fahrtenbuch').innerText(), /Geheim/, 'kein Patientenname, keine Anschrift');
   assert.match(await zeilen.nth(1).innerText(), /Fahrt nicht beendet/);
+  assert.equal(await page.locator('#panel-fahrtenbuch [aria-current="true"]:visible').count(), 0, 'keine Fahrt vorgeschlagen');
+  await page.locator('#fahrtenbuchGeteilt .ga-start [data-ga-filter="offen"]').click();
+  assert.equal(await zeilen.count(), 1);
+  await page.locator('#fahrtenbuchGeteilt [data-ga-filter-aus]').click();
   await zeilen.nth(2).click();
   await page.locator('#fbDetail [data-ga-akt="fahrt"]').click();
   assert.equal(await page.locator('#fbEditFahrtId').inputValue(), 'f3');
@@ -277,8 +291,12 @@ async function fahrtenbuch(page) {
   await page.locator('[data-fb-tab="vehicles"]').click();
   await zeilen.nth(1).waitFor();
   assert.ok(await page.locator('#fbVehicleAddBtn').isVisible());
+  assert.match(await page.locator('#fahrtenbuchGeteilt .ga-start').innerText(), /1 von 2/);
+  await zeilen.first().click();
   assert.match(await page.locator('#fbDetail').innerText(), /Praxiswagen/);
   await page.locator('[data-fb-tab="reports"]').click();
+  await page.locator('#fahrtenbuchGeteilt .ga-start h2', { hasText: 'Zwölf Monate' }).waitFor();
+  await zeilen.first().click();
   await page.locator('#fbMonat').waitFor();
   assert.match(await page.locator('#fbMonat').innerText(), /Oktober 2026[\s\S]*24 km, 2 Fahrten, 70 Min[\s\S]*M-PX 12/);
   ok('Fahrtenbuch: Fahrzeuge und Monate');
@@ -290,6 +308,7 @@ const alsPhysio = (f) => (typeof f === 'string' ? f.replace("sector: 'podologie'
 /** Der Ablauf selbst steht in anamnese-ablauf-probe.mjs; hier nur, was der geteilte Aufbau neu mitbringt. */
 async function anamnese(page) {
   await wechsle(page, 'anamnese');
+  assert.equal(await page.locator('#anamGeteilt .ga-start h2').innerText(), 'Anamnese');
   const feld = page.locator('#anamPatientSuche');
   await feld.fill('e');
   await page.locator('.patient-search-list li[data-id]:visible').first().click();

@@ -20,7 +20,7 @@ async function einstellungen(rolle, breite, hoehe, theme) {
   await wechsle(p, 'settings'); await ruhe(p, 600);
   const zeilen = p.locator('.em-liste .px-blatt-zeile'), zeile = (t) => zeilen.filter({ hasText: t }).first();
   assert.ok(await sichtbar(p, '.em-liste'), `${name}: Liste`); assert.equal(await p.locator('#panel-settings .settings-section').filter({ visible: true }).count(), 0, `${name}: kein Bereich offen`);
-  assert.equal(await zeilen.count(), await p.locator('.einst-nav-eintrag').count(), `${name}: gleiche Bereiche wie am Rechner`);
+  assert.equal(await zeilen.count(), await p.locator('.einst-nav-eintrag:not([data-bereich=""])').count(), `${name}: gleiche Bereiche wie am Rechner`);
   await zeile('Mein Konto').click(); await ruhe(p, 300);
   assert.equal(await titel(p), 'Mein Konto'); assert.equal(await sichtbar(p, '.em-liste'), false); assert.equal(await sichtbar(p, '.em-hinweis'), false, `${name}: Konto immer bearbeitbar`);
   await passt(p, name); await zurueck(p); assert.ok(await sichtbar(p, '.em-liste'), `${name}: Pfeil führt zur Liste`); assert.equal(await titel(p), 'Einstellungen');

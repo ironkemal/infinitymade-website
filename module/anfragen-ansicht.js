@@ -12,11 +12,12 @@
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
 import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261223kd1';
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anfrageLeistungText } from './ueberblick-listen.js?v=20261214c1';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261227cv2';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261227st5';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
@@ -100,6 +101,13 @@ export function weitereAngaben(req) {
   return p.filter(([, w]) => w !== null && w !== undefined && w !== '' && w !== false);
 }
 
+/** Zeilen der Startansicht. Beim offenen Gegenangebot ist der Patient am Zug, darum zählt es nicht als unbeantwortet (physio, 27.12.2026). */
+export const ANFRAGEN_LAGEN = /** @type {Record<string, { titel: string, text: string, trifft: (r: Anfrage, alle: Anfrage[], heute: string) => boolean }>} */ ({
+  alt: { titel: 'Seit gestern oder länger unbeantwortet', text: 'Bestätigen, ablehnen oder andere Zeiten vorschlagen', trifft: (r, _, heute) => !angebotOffen(r) && !!r.created_at && String(alsBerlinDatum(r.created_at)) < heute },
+  angebot: { titel: 'Ihr Vorschlag: Antwort fehlt', text: 'Vorschläge verschickt, der Patient ist am Zug', trifft: (r) => angebotOffen(r) },
+  doppelt: { titel: 'Mehrfach angefragt', text: 'Weitere offene Anfrage derselben Person', trifft: (r, alle) => istDoppelteAnfrage(/** @type {any} */ (r), /** @type {any} */ (alle)) },
+});
+
 // ── Zustand der einen Seite ────────────────────────────────────────────────
 /** @type {{ API: string, tl: Record<string, string>, bestaetigen: (id: string, vorgabe?: FreieZeit | null) => void, ablehnen: (id: string) => void, nachricht: (id: string) => void, neuLaden: () => void } | null} */
 let ctx = null;
@@ -107,7 +115,7 @@ let ctx = null;
 let anfragen = [];
 /** @type {string | null} */
 let gewaehlt = null;
-let laedt = false;
+let laedt = false, ladefehler = false, filter = '';
 /** Sprung vom Überblick, bevor die Liste da war. */
 let oeffnenNachLaden = false;
 /** @type {ReturnType<typeof mehrMenue> | null} */
@@ -121,6 +129,7 @@ const zeiten = zeitenWahl({
 
 const el = (/** @type {string} */ id) => document.getElementById(id);
 const aktuelle = () => anfragen.find((r) => r.id === gewaehlt) || null;
+const reiter = () => /** @type {HTMLElement | null} */ (document.querySelector('#anfragenGeteilt .anfragen-tabs [aria-pressed="true"]'))?.dataset.status || 'pending';
 
 /** Einmal je Sitzung verdrahten; `c` wird bei jedem Panelwechsel aufgefrischt. @param {NonNullable<typeof ctx>} c */
 export function montiereAnfragenAnsicht(c) {
@@ -128,6 +137,9 @@ export function montiereAnfragenAnsicht(c) {
   const huelle = el('anfragenGeteilt');
   if (!huelle || huelle.dataset.gaVerdrahtet) { einstellungenZeigen(false); return; }
   verdrahteListe(huelle, { waehle: (z) => { waehle(z.dataset.gaId || null); } });
+  verdrahteStart(huelle, { panel: 'anfragen', tun: { link: () => el('copyBookingLinkBtn')?.click() },
+    filtere: (k) => { filter = k; zeichneListe(); zeichneDetail(); },
+    zurStart: () => { gewaehlt = null; filter = ''; einstellungenZeigen(false); if (!laedt) { zeichneListe(); zeichneDetail(); } } });
   mehr = mehrMenue('anfragenMehr', () => (aktuelle()?.patients?.email ? [{ text: 'Nachricht schreiben', tun: () => ctx?.nachricht(String(gewaehlt)) }] : []));
   el('anfragenDetail')?.addEventListener('click', (e) => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-ga-akt],[data-ga-kachel]'));
@@ -151,7 +163,7 @@ function einstellungenZeigen(an) {
   const box = el('anfragenEinst'), detail = el('anfragenDetail');
   if (!box || !detail || box.hidden === !an) return;
   box.hidden = !an;
-  detail.hidden = an;
+  if (an) { detail.hidden = true; zeigeStart(el('anfragenGeteilt'), null); } else zeichneDetail();
   zeigePerson(el('anfragenGeteilt'), an);
   if (an) el('anfragenEinstZu')?.focus({ preventScroll: true });
 }
@@ -166,10 +178,13 @@ export function zeichneAnfragen(requests, fehler = '') {
   if (!liste) return;
   zeiten.stoppe(true);
   laedt = !requests && !fehler;
+  ladefehler = !!fehler;
   if (!requests) {
     anfragen = [];
     const detail = el('anfragenDetail');
     if (detail) detail.innerHTML = '';
+    zeigeFilter(el('anfragenGeteilt'), '');
+    zeichneStart();
     if (!fehler) return;   // Lade-Anzeige setzt loadAnfragen selbst
     liste.innerHTML = fehlerHtml(fehler);
     liste.querySelector('[data-hw-aktion="neu-laden"]')?.addEventListener('click', () => ctx?.neuLaden());
@@ -179,18 +194,47 @@ export function zeichneAnfragen(requests, fehler = '') {
   anfragen = requests;
   const nochDa = anfragen.some((r) => r.id === gewaehlt);
   if (!nochDa) {
-    gewaehlt = anfragen[0]?.id || null;
+    gewaehlt = null;   // niemand wird vorgeschlagen, auch nicht der Nächste nach dem Erledigen
     // Handy: Die gezeigte Anfrage ist erledigt oder gehört zum anderen Reiter — zurück zur Liste.
     if (el('anfragenEinst')?.hidden !== false) zeigePerson(el('anfragenGeteilt'), false);
   }
-  liste.innerHTML = anfragen.map((r) => eintragHtml({
+  zeichneListe();
+  zeichneDetail();
+  if (oeffnenNachLaden && nochDa) zeigePerson(el('anfragenGeteilt'), true);
+  oeffnenNachLaden = false;
+}
+
+function zeichneListe() {
+  const liste = el('anfragenList');
+  if (!liste) return;
+  const heute = heuteBerlin(), lage = reiter() === 'pending' ? ANFRAGEN_LAGEN[filter] : undefined;
+  let treffer = lage ? anfragen.filter((r) => lage.trifft(r, anfragen, heute)) : anfragen;
+  if (lage && !treffer.length) { filter = ''; treffer = anfragen; }   // die letzte ist erledigt
+  zeigeFilter(el('anfragenGeteilt'), lage && filter ? lage.titel : '', treffer.length);
+  liste.innerHTML = treffer.map((r) => eintragHtml({
     id: r.id, name: anfrageName(r), rechts: eingangText(r.created_at),
     unten: angebotOffen(r) ? (ctx?.tl.anfragen_alt_offen || '') : istDoppelteAnfrage(/** @type {any} */ (r), /** @type {any} */ (anfragen)) ? (ctx?.tl.anfragen_doppelt || '') : [String(r.services?.title || r.behandlungsart || '').trim(), wunschText(r)].filter(Boolean).join(', '),
     aktiv: r.id === gewaehlt,
   })).join('') || hinweisHtml(ctx?.tl.anfragen_empty || 'Keine Anfragen.');
-  zeichneDetail();
-  if (oeffnenNachLaden && nochDa) zeigePerson(el('anfragenGeteilt'), true);
-  oeffnenNachLaden = false;
+}
+
+/** Anzahlen statt Namen, solange keine Anfrage gewählt ist. */
+function zeichneStart() {
+  const fehler = ladefehler, huelle = el('anfragenGeteilt'), status = reiter(), n = anfragen.length;
+  if (el('anfragenEinst')?.hidden === false) { zeigeStart(huelle, null); return; }
+  if (status !== 'pending') {
+    zeigeStart(huelle, { titel: status === 'approved' ? 'Bestätigte Anfragen' : 'Abgelehnte Anfragen', unter: laedt ? 'Wird geladen …' : fehler ? 'Nicht geladen' : n === 1 ? '1 Anfrage' : `${n} Anfragen`,
+      hinweis: 'Neue Anfragen stehen unter „Offen“.' });
+    return;
+  }
+  const heute = heuteBerlin(), aelteste = anfragen.map((r) => String(r.created_at || '')).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  zeigeStart(huelle, {
+    titel: 'Termin-Anfragen', unter: laedt ? 'Wird geladen …' : fehler ? '' : n ? (n === 1 ? '1 offene Anfrage' : `${n} offene Anfragen`) : 'Wenn jemand online anfragt, erscheint die Anfrage hier.',
+    zeilen: !n && !fehler ? [] : Object.entries(ANFRAGEN_LAGEN).map(([k, l]) => ({ schluessel: k, titel: l.titel, text: l.text, rot: k === 'alt', zahl: fehler ? null : anfragen.filter((r) => l.trifft(r, anfragen, heute)).length })),
+    fakten: n ? [['Älteste Anfrage', eingangText(aelteste)]] : [],
+    aktiv: filter, ruhig: 'Alle Anfragen sind von heute.', aktion: { akt: 'link', text: 'Buchungslink kopieren' },
+    hinweis: 'Über den Buchungslink fragen Patienten selbst einen Termin an.',
+  });
 }
 
 /** @param {string | null} id */
@@ -214,8 +258,10 @@ function zeichneDetail() {
   const box = el('anfragenDetail');
   if (!box) return;
   zeiten.stoppe();
-  const req = aktuelle();
-  if (!req) { box.innerHTML = zurueckHtml(TITEL) + (anfragen.length ? '' : hinweisHtml('Wenn jemand online anfragt, erscheint die Anfrage hier.')); return; }
+  const req = aktuelle(), einstellen = el('anfragenEinst')?.hidden === false;
+  box.hidden = einstellen || !req;
+  if (!req) { box.innerHTML = ''; zeichneStart(); return; }
+  zeigeStart(el('anfragenGeteilt'), null);
   const p = req.patients || {};
   const offen = req.status === 'pending';
   const tel = String(p.telefon || '').trim();
@@ -223,7 +269,7 @@ function zeichneDetail() {
     tel ? `Telefon <a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : ''].filter(Boolean).join(', ');
   const kasse = KASSE[/** @type {keyof typeof KASSE} */ (req.payment_type)] || req.payment_type;
   const hinweise = [istDoppelteAnfrage(/** @type {any} */ (req), /** @type {any} */ (anfragen)) ? ctx?.tl.anfragen_doppelt : '', angebotOffen(req) ? ctx?.tl.anfragen_alt_offen : ''].filter(Boolean).join('\n');
-  box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(anfrageName(req))}</h2>${unter ? `<p class="ga-unter">${unter}</p>` : ''}${paareHtml([
+  box.innerHTML = `${zurStartHtml()}${zurueckHtml(TITEL)}<h2>${esc(anfrageName(req))}</h2>${unter ? `<p class="ga-unter">${unter}</p>` : ''}${paareHtml([
     ['Leistung', anfrageLeistungText(/** @type {any} */ (req))],
     ['Abrechnung', [kasse, req.krankenkasse || req.pkv_versicherung || req.bg_name].filter(Boolean).join(', ')],
     ['Wunschzeit', [wunschText(req), formularZeile(req, 'Wie bald')].filter(Boolean).join('\n') || 'keine Angabe'],

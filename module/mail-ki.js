@@ -14,6 +14,17 @@ import { kiArbeitetText } from './sende-animation.js?v=20261222ki1';
 
 export const MAIL_KI_ENTWURF_HINWEIS = 'KI-Entwurf — bitte vor dem Versand prüfen.';
 
+/**
+ * Anlässe für Mails an Patienten (Melih, 27.12.2026): wählen nur die Anweisung, starten nichts.
+ * Wortlaut und Zusatz sind Auflagen von legal-de: kein Tag, keine Uhrzeit, kein Grund, keine Unterlagen per E-Mail.
+ */
+const ANLASS_ZUSATZ = 'Neutraler Betreff, keine Angaben zu Gesundheit, Behandlung, Verordnung oder Krankenkasse, keine Werbung.';
+export const PATIENTEN_ANLAESSE = Object.freeze([
+  { text: 'Termin abstimmen', anweisung: `Bitte um Rückmeldung zu passenden Zeiten für einen Termin. Keinen Tag, keine Uhrzeit, keinen Behandlungsgrund nennen. ${ANLASS_ZUSATZ}` },
+  { text: 'Unterlagen fehlen', anweisung: `Teile mit, dass uns noch Unterlagen fehlen. Bitte um Anruf oder Abgabe in der Praxis. Art der Unterlagen nicht nennen und nicht um Zusendung per E-Mail bitten. ${ANLASS_ZUSATZ}` },
+  { text: 'Um Rückruf bitten', anweisung: `Bitte freundlich um Rückruf in der Praxis. Keinen Grund nennen. ${ANLASS_ZUSATZ}` },
+]);
+
 /** @type {Record<string, { label: string, brauchtText: boolean }>} */
 const AKTION_META = {
   schreiben: { label: 'Entwurf schreiben', brauchtText: false },
@@ -45,6 +56,7 @@ function esc(v) {
  *   getRole?: () => string,
  *   aktionen?: Array<'schreiben' | 'verbessern' | 'kuerzen' | 'zusammenfassen'>,
  *   contextId?: string,
+ *   getAnlaesse?: () => readonly { text: string, anweisung: string }[],
  *   onApply?: (info: { aktion: string, text: string, betreff: string | null }) => void,
  *   onOpenSettings?: () => void,
  *   transformText?: (text: string) => string,
@@ -65,6 +77,7 @@ export function mountMailKi(opts) {
     isOwner,
     getRole,
     aktionen = ['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'],
+    getAnlaesse = () => [],
     onApply = null,
     onOpenSettings = null,
     transformText = (s) => s,
@@ -102,6 +115,7 @@ export function mountMailKi(opts) {
     <div data-mk-actions style="display:flex;gap:6px;flex-wrap:wrap;">
       ${erlaubteAktionen.map((a) => `<button type="button" class="btn-secondary btn-sm" data-mk-action="${a}" disabled style="min-height:36px;font-size:12.5px;padding:6px 10px;">${esc(AKTION_META[a].label)}</button>`).join('')}
     </div>
+    <div data-mk-anlaesse role="group" aria-label="Anlass der E-Mail" hidden style="display:none;gap:6px;flex-wrap:wrap;"></div>
     <div data-mk-prompt-wrap hidden style="display:none;gap:6px;flex-wrap:wrap;align-items:center;">
       <input type="text" data-mk-prompt class="form-input" maxlength="500" placeholder="Kurz beschreiben, was die E-Mail enthalten soll…" aria-label="Anweisung für den KI-Entwurf" style="flex:1 1 190px;min-height:38px;font-size:13px;">
       <button type="button" data-mk-prompt-go class="btn-primary btn-sm" style="min-height:38px;white-space:nowrap;">Vorschau laden</button>
@@ -124,6 +138,10 @@ export function mountMailKi(opts) {
   const undoBar = /** @type {HTMLElement | null} */ (root.querySelector('[data-mk-undo-bar]'));
   const undoBtn = /** @type {HTMLButtonElement | null} */ (root.querySelector('[data-mk-undo-btn]'));
 
+  const anlassEl = /** @type {HTMLElement | null} */ (root.querySelector('[data-mk-anlaesse]'));
+
+  /** @type {{ text: string, anweisung: string } | null} */
+  let anlass = null;
   let disposed = false;
   let activeContextId = String(opts.contextId || '');
   let runSeq = 0;
@@ -190,7 +208,46 @@ export function mountMailKi(opts) {
       btn.disabled = !mailKiAktiv || busy;
     }
     if (promptGoBtn) promptGoBtn.disabled = !mailKiAktiv || busy;
+    zeichneAnlaesse();
   };
+
+  /** @param {{ text: string, anweisung: string } | null} neu */
+  const setzeAnlass = (neu) => {
+    anlass = neu;
+    if (promptInput) {
+      // Der Server nimmt höchstens 500 Zeichen Anweisung: Platz für den festen Teil abziehen, nichts still abschneiden.
+      promptInput.maxLength = neu ? 499 - neu.anweisung.length : 500;
+      promptInput.value = promptInput.value.slice(0, promptInput.maxLength);
+      promptInput.placeholder = neu ? 'Ergänzen, wenn nötig …' : 'Kurz beschreiben, was die E-Mail enthalten soll…';
+    }
+    zeichneAnlaesse();
+  };
+
+  /** Nur bei bereiter KI und nur, wo der Aufrufer Anlässe nennt. Ein Klick wählt die Anweisung, gestartet wird von Hand. */
+  const zeichneAnlaesse = () => {
+    if (!anlassEl) return;
+    const liste = mailKiAktiv ? getAnlaesse() : [];
+    if (anlassEl.childElementCount !== liste.length) {
+      anlassEl.innerHTML = liste.map((a, i) => `<button type="button" class="btn-ghost btn-sm" data-mk-anlass="${i}" style="min-height:36px;font-size:12.5px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;">${esc(a.text)}</button>`).join('');
+    }
+    anlassEl.querySelectorAll('button').forEach((b, i) => {
+      const an = liste[i] === anlass;
+      b.disabled = busy;
+      b.setAttribute('aria-pressed', String(an));
+      b.style.borderColor = an ? 'var(--primary)' : 'var(--border)';
+    });
+    setVis(anlassEl, liste.length > 0, 'flex');
+  };
+
+  anlassEl?.addEventListener('click', (e) => {
+    const knopf = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-mk-anlass]'));
+    const neu = knopf && getAnlaesse()[Number(knopf.dataset.mkAnlass)];
+    if (!neu || busy || !mailKiAktiv || !promptInput) return;
+    setzeAnlass(anlass === neu ? null : neu);
+    setVis(promptWrap, true, 'flex');
+    setStatus('');
+    promptInput.focus();
+  });
 
   const invalidateState = () => {
     runSeq++;
@@ -200,6 +257,7 @@ export function mountMailKi(opts) {
     clearUndo();
     setVis(promptWrap, false, 'flex');
     if (promptInput) promptInput.value = '';
+    setzeAnlass(null);
     updateButtonStates();
   };
 
@@ -221,7 +279,8 @@ export function mountMailKi(opts) {
     if (disposed || !mailKiAktiv || busy) return;
     const aktText = String(textEl.value || '').trim();
     const aktBetreff = betreffEl ? String(betreffEl.value || '').trim() : '';
-    const anweisung = String(anweisungOverride || promptInput?.value || '').trim();
+    const eigene = String(anweisungOverride || promptInput?.value || '').trim();
+    const anweisung = aktion === 'schreiben' && anlass ? [anlass.anweisung, eigene].filter(Boolean).join(' ') : eigene;
 
     if (AKTION_META[aktion].brauchtText && !aktText) {
       setStatus(`Bitte zuerst einen Text eingeben, um „${AKTION_META[aktion].label}“ zu nutzen.`, { fehler: true });
@@ -464,7 +523,8 @@ export function mountMailKi(opts) {
  *   apiBase?: string,
  *   isOwner?: () => boolean,
  *   getRole?: () => string,
- *   onOpenSettings?: () => void
+ *   onOpenSettings?: () => void,
+ *   getAnlaesse?: () => readonly { text: string, anweisung: string }[]
  * }} opts
  */
 export function mountComposeMailKi(opts) {

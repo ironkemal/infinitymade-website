@@ -328,6 +328,7 @@ try {
   await karten.getByText(name, { exact: true }).waitFor();
   assert.equal(await karten.count(), 1);
   assert.equal(await karten.locator('.ga-e-unten').innerText(), `${leistung.title}, Mo, Mi · Vormittag`);
+  await karten.first().click();   // beim Öffnen ist niemand gewählt
   const rechts = praxis.locator('#anfragenDetail');
   await rechts.getByRole('heading', { name, exact: true }).waitFor();
   assert.deepEqual(await rechts.locator('.ga-paare').first().locator('dd').allInnerTexts(), [

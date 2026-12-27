@@ -11,6 +11,7 @@
      #gkvServiceForm und #addServiceForm bleiben als Seitenpanel rechts voll funktionsfähig. */
   [data-design="neu"] #panel-services.px-srv-neu-aktiv > #leistungenGeteilt {
     display: block;
+    flex: 0 0 auto;
     height: auto;
     min-height: 0;
     margin: 0;
@@ -20,6 +21,7 @@
   }
 
   [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungenGeteilt > .ga-links,
+  [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungenGeteilt > .ga-rechts > .ga-start,
   [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungDetail {
     display: none;
   }
@@ -32,6 +34,7 @@
 
   /* geteilte-ansicht.css entfernt das Panel-Padding für .ga; im Neu-Design braucht die Praxisansicht Luft. */
   [data-design="neu"] #panel-services .px-srv-root {
+    flex: 1 1 auto;   /* sonst schrumpft die Karte auf ihren Inhalt, solange nichts gewählt ist */
     min-width: 0;
     padding: 28px 32px 40px;
   }
