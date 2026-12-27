@@ -55,6 +55,7 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
+import { hoehererPreisHtml, korrekturHinweiseHtml, leseAuswahl, terminWahlHtml, verdrahteAuswahl } from './korrektur-auswahl.js?v=20261227sk1';
 
 let ctx = null;
 let _hoertZu = false;
@@ -420,8 +421,9 @@ function betragKnopfHtml(z) {
 function korrekturHtml(zeilen) {
   const kandidaten = korrigierbareZeilen(zeilen);
   // `korrektur_sperre` kommt vom Server, mit derselben Prüfung wie beim Einreichen (absetzung-sperre.js).
-  const frei = kandidaten.filter(z => !z.korrektur_sperre);
-  const gesperrt = kandidaten.filter(z => z.korrektur_sperre);
+  // `positionsweise: 'auswahl'` = teilabgesetzt: korrigierbar, sobald die gekürzten Termine gewählt sind (SK1).
+  const frei = kandidaten.filter(z => !z.korrektur_sperre || z.positionsweise === 'auswahl');
+  const gesperrt = kandidaten.filter(z => !frei.includes(z));
   const abgesetztOhneUri = (zeilen || []).filter(z =>
     (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && !kandidaten.includes(z));
   if (!kandidaten.length && !abgesetztOhneUri.length) return '';
@@ -435,6 +437,7 @@ function korrekturHtml(zeilen) {
       (Anlage 1 TP5 V21 Kap. 7.4.3, Korrekturverfahren Nr. 3). Korrigieren Sie zuerst die Verordnung, dann hier
       auswählen und erstellen.
     </p>
+    ${frei.length ? korrekturHinweiseHtml(frei) : ''}
     ${gesperrt.length ? `
       <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
         ${gesperrt.map(z => `
@@ -448,12 +451,17 @@ function korrekturHtml(zeilen) {
     ${frei.length ? `
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
         ${frei.map(z => `
-          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-main);cursor:pointer;">
-            <input type="checkbox" class="ab-kor-check" data-id="${esc(z.id)}" style="margin-top:2px;">
-            <span><code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')} · ${esc(fmtEur(z.netto_eur))}
+          <div>
+          <label class="ab-kor-zeile">
+            <input type="checkbox" class="ab-kor-check" data-id="${esc(z.id)}">
+            <span><code>${esc(z.belegnummer)}</code> · ${esc(z.patient_name || '—')} · Kassenanteil ${esc(fmtEur(z.netto_eur))}${
+              Number(z.absetzung_eur) > 0 ? ` · abgesetzt ${esc(fmtEur(z.absetzung_eur))}` : ''}
               ${z.absetzung_grund ? `<span style="color:var(--text-muted);"> — ${esc(z.absetzung_grund.split('\n')[0])}</span>` : ''}
             </span>
-          </label>`).join('')}
+          </label>
+          ${z.positionsweise === 'auswahl' ? terminWahlHtml(z) : ''}
+          </div>`).join('')}
+        ${frei.some(z => z.positionsweise === 'auswahl') ? hoehererPreisHtml() : ''}
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <input type="text" id="abKorGrund" placeholder="Was wurde korrigiert? (wird protokolliert)"
@@ -490,7 +498,7 @@ function korrekturHtml(zeilen) {
  */
 function vkz01AusnahmeHtml(zeilen) {
   const kandidaten = (zeilen || []).filter(z =>
-    (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && z.prescription_id);
+    (z.status === 'abgesetzt' || z.status === 'teilabgesetzt') && z.prescription_id && !z.positionsweise);
   if (!kandidaten.length) return '';
 
   return `
@@ -603,6 +611,10 @@ function _verdrahteAktionen(ab, gruppen = []) {
   const inhalt = document.getElementById('abDetailContent');
   if (!inhalt) return;
   _gezeigt = { ab, gruppen };
+  if (!inhalt.dataset.korAuswahl) {
+    inhalt.dataset.korAuswahl = '1';   // der Behälter bleibt, nur sein Inhalt wechselt
+    verdrahteAuswahl(inhalt, _holePositionen);
+  }
   for (const btn of inhalt.querySelectorAll('[data-ab-akt]')) {
     btn.addEventListener('click', () => _tue(btn.dataset.abAkt, btn, ab, gruppen));
   }
@@ -668,6 +680,16 @@ async function _trageBelegnummernNach(btn, ab) {
   }
 }
 
+/** Die Termine eines teilabgesetzten Belegs, wie sie eingereicht wurden. @param {string} zeilenId */
+async function _holePositionen(zeilenId) {
+  const { data: { session } } = await ctx.supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Nicht angemeldet');
+  const res = await fetch(`${ctx.apiBase}/billing/abrechnung/zeile/${zeilenId}/positionen`, { headers: { 'Authorization': 'Bearer ' + session.access_token } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+  return json;
+}
+
 /**
  * Eine eigene Datei mit VKZ 04 für die angehakten abgesetzten Belege.
  * Der Knopf wird VOR dem ersten `await` gesperrt — ein Doppelklick erzeugte
@@ -686,7 +708,7 @@ async function _begleitzettelNeu(btn, ab) {
   }
 }
 
-async function _erstelleKorrektur(btn, ab, betragBestaetigt = false) {
+async function _erstelleKorrektur(btn, ab, bestaetigt = {}) {
   if (btn.disabled) return;
   const fehlerEl = document.getElementById('abKorFehler');
   const zeigeFehler = (t) => { if (fehlerEl) { fehlerEl.textContent = t; fehlerEl.style.display = t ? 'block' : 'none'; } };
@@ -697,6 +719,8 @@ async function _erstelleKorrektur(btn, ab, betragBestaetigt = false) {
   if (!zeilenIds.length) { zeigeFehler('Bitte mindestens einen Beleg auswählen.'); return; }
 
   const grund = document.getElementById('abKorGrund')?.value.trim() || '';
+  const { auswahl, hoehererPreis, fehlt } = leseAuswahl(document.getElementById('abDetailContent'), zeilenIds);
+  if (fehlt) { zeigeFehler(fehlt); return; }
   const altText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Wird erstellt…';
@@ -706,7 +730,7 @@ async function _erstelleKorrektur(btn, ab, betragBestaetigt = false) {
     const res = await fetch(`${ctx.apiBase}/billing/abrechnung/korrektur`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
-      body: JSON.stringify({ zeilenIds, grund, betragBestaetigt }),
+      body: JSON.stringify({ zeilenIds, grund, auswahl, hoehererPreis, ...bestaetigt }),
     });
     const json = await res.json().catch(() => ({}));
     if (json.code === 'ABSETZUNG_BETRAG_BESTAETIGEN') {
@@ -714,7 +738,14 @@ async function _erstelleKorrektur(btn, ab, betragBestaetigt = false) {
       ctx.showHtmlModal({
         ...betragRueckfrage(json.error),
         html: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(json.error)}</p>`,
-        onConfirm: () => { _erstelleKorrektur(btn, ab, true); },
+        onConfirm: () => { _erstelleKorrektur(btn, ab, { ...bestaetigt, betragBestaetigt: true }); },
+      });
+    }
+    if (json.code === 'AUSWAHL_UNTER_ABSETZUNG') {
+      ctx.showHtmlModal({
+        title: 'Rest nicht fordern?', confirmText: 'Trotzdem erstellen',
+        html: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(json.error)}</p>`,
+        onConfirm: () => { _erstelleKorrektur(btn, ab, { ...bestaetigt, restBestaetigt: true }); },
       });
     }
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);

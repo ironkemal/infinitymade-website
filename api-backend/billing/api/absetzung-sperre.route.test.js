@@ -35,7 +35,8 @@ for (const [name, betrag, code] of BETRAEGE) {
   test(`Korrektur Physio, ${name}: 422, keine Nummer, kein Schreiben`, async () => {
     stelleFaelle(physio('v1', { absetzung_eur: betrag }));
     const r = await korrektur(['v1']);
-    abgelehnt(r, 422, code);
+    // SK1: Teilabsetzung geht mit Auswahl; ohne Auswahl hält die Korrektur weiter an.
+    abgelehnt(r, 422, code === 'TEILABSETZUNG_NICHT_UNTERSTUETZT' ? 'AUSWAHL_FEHLT' : code);
     assert.match(r.body.error, /B-v1/);
     assert.doesNotMatch(r.body.error, /Papier|VKZ 01/);
   });
@@ -52,7 +53,7 @@ for (const [name, betrag, code] of BETRAEGE) {
 }
 
 test('Korrektur Podologie: Teilbetrag, 0 und null gesperrt', async () => {
-  for (const [betrag, code] of /** @type {Array<[number | null, string]>} */ ([[29.16, 'TEILABSETZUNG_NICHT_UNTERSTUETZT'], [0, 'ABSETZUNG_BETRAG_FEHLT'], [null, 'ABSETZUNG_BETRAG_FEHLT']])) {
+  for (const [betrag, code] of /** @type {Array<[number | null, string]>} */ ([[29.16, 'AUSWAHL_FEHLT'], [0, 'ABSETZUNG_BETRAG_FEHLT'], [null, 'ABSETZUNG_BETRAG_FEHLT']])) {
     stelleFaelle(podo('v1', betrag));
     abgelehnt(await korrektur(['v1']), 422, code);
   }
@@ -61,8 +62,7 @@ test('Korrektur Podologie: Teilbetrag, 0 und null gesperrt', async () => {
 test('Mehrere Belege, einer teilabgesetzt: alles gesperrt, der Beleg wird genannt', async () => {
   stelleFaelle(physio('v1', { absetzung_eur: 70.01 }), physio('v2', { absetzung_eur: 26.67 }), physio('v3', { absetzung_eur: 70.01 }));
   const r = await korrektur(['v1', 'v2', 'v3']);
-  abgelehnt(r, 422, 'TEILABSETZUNG_NICHT_UNTERSTUETZT');
-  assert.equal(r.body.zeilenId, 'z-v2');
+  abgelehnt(r, 422, 'AUSWAHL_FEHLT');
   assert.match(r.body.error, /B-v2/);
 });
 
@@ -91,7 +91,7 @@ test('Podologie, alter geratener Betrag: einmal bestätigen, sonst 428 ohne Numm
   assert.equal((await korrektur(['v1'], { betragBestaetigt: true })).status, 200);
   const teil = podo('v1', 29.16);
   stelleFaelle(teil);
-  abgelehnt(await korrektur(['v1'], { betragBestaetigt: true }), 422, 'TEILABSETZUNG_NICHT_UNTERSTUETZT');
+  abgelehnt(await korrektur(['v1'], { betragBestaetigt: true }), 422, 'AUSWAHL_FEHLT');
 });
 
 test('Verordnung steht schon in einer neueren Abrechnung: keine zweite volle Forderung', async () => {

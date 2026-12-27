@@ -61,6 +61,7 @@ export function betraegeFuerVerordnung(p) {
  * @property {number} einzelbetrag
  * @property {number} [zuzahlungProPos]
  * @property {boolean} [position_frei]
+ * @property {string} [statt]
  */
 
 /**
@@ -93,6 +94,8 @@ export function leistungenAusSessions(sessions) {
     positionsnummer: s.positionsnummer || null,
     anzahl:          Number(s.anzahl) || 1,
     einzelbetrag:    r2(s.einzelbetrag),
+    // Nur Korrektur mit höherem Preis (SK1): welche Position sie ersetzt. Die Nachforderung (SN) braucht die gekürzte.
+    ...(s.statt ? { statt: s.statt } : {}),
   }));
 }
 

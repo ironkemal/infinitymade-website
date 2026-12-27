@@ -9298,3 +9298,18 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .emp-urlaub-formular label { display: grid; flex: 1 1 140px; gap: 4px; font-size: 13px; color: var(--text-muted); }
   .emp-urlaub-formular :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
 }
+
+/* Korrekturrechnung (VKZ 04): Auswahl der gekürzten Termine (SK1). Ganze Zeile antippbar, mindestens 44 px. */
+.ab-kor-zeile { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; line-height: 1.45; color: var(--text-main); cursor: pointer; overflow-wrap: anywhere; }
+.ab-kor-zeile input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; }
+.ab-kor-termine { margin: 0 0 8px; padding: 4px 0 0 28px; }
+.ab-kor-position { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.ab-kor-eingabe { min-height: 44px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card-solid); color: var(--text-main); font-size: 13px; }
+.ab-kor-feld { display: flex; flex-direction: column; gap: 4px; max-width: 460px; margin: 0 0 6px; font-size: 12px; color: var(--text-muted); }
+.ab-kor-text { margin: 0 0 10px; max-width: 72ch; font-size: 13px; line-height: 1.5; color: var(--text-main); }
+.ab-kor-leise, .ab-kor-summe, .ab-kor-hinweis { margin: 4px 0; font-size: 12px; color: var(--text-muted); }
+.ab-kor-hinweis:empty { display: none; }
+.ab-kor-hinweis { color: var(--text-main); }
+.ab-kor-summe { font-variant-numeric: tabular-nums; }
+.ab-kor-fehler { margin: 4px 0; font-size: 12px; color: var(--danger); }
+#abKorGrund, [data-ab-akt="korrektur"] { min-height: 44px; }

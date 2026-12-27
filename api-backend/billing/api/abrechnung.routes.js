@@ -78,7 +78,9 @@ import {
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { belegnummerWarnung, offeneBelegnummern, schreibeBelegnummernFest } from '../utils/belegnummer-festschreiben.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
-import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, vkz01Grund } from '../utils/absetzung-sperre.js';
+import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, teilBezahlteVerordnungen, vkz01Grund } from '../utils/absetzung-sperre.js';
+import { leseUrsprungBeleg } from '../dta/ursprung-beleg.js';
+import { setzeUrsprungsPositionen } from '../utils/korrektur-positionen.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { ladeErhaltenenBetrag, KEINE_QUITTUNG } from '../zuzahlung/quittung-betrag.js';
 import { BEGLEITZETTEL_FEHLER, mountBegleitzettelNeuRoutes } from './begleitzettel-neu.routes.js';
@@ -3064,8 +3066,15 @@ router.get('/abrechnung/:id/zeilen', async (req, res) => {
     if (zeilenRes.error) return res.status(500).json({ error: zeilenRes.error.message });
 
     // `korrektur_sperre`: dieselbe Prüfung wie beim Einreichen, damit die Oberfläche nicht selbst rechnet (SK0).
-    const zeilen = (zeilenRes.data || []).map(z =>
-      ABGESETZTE_ZEILEN.includes(z.status) ? { ...z, korrektur_sperre: pruefeVolleAbsetzung(z) } : z);
+    // `positionsweise`: Die Korrektur braucht die Positionen aus der Originaldatei (`teil`: mit Auswahl, SK1).
+    const teilBezahlte = await teilBezahlteVerordnungen(supabase, ctx.tenantId, [...new Set((zeilenRes.data || [])
+      .filter(z => ABGESETZTE_ZEILEN.includes(z.status) && z.prescription_id).map(z => z.prescription_id))]);
+    const zeilen = (zeilenRes.data || []).map(z => {
+      if (!ABGESETZTE_ZEILEN.includes(z.status)) return z;
+      const sperre = pruefeVolleAbsetzung(z);
+      const teil = sperre?.code === 'TEILABSETZUNG_NICHT_UNTERSTUETZT';
+      return { ...z, korrektur_sperre: sperre, ...(teil || (!sperre && teilBezahlte.has(z.prescription_id)) ? { positionsweise: teil ? 'auswahl' : 'ganz' } : {}) };
+    });
     // Je Karten-IK eine Gesamtrechnung — die Einheit, die die Kasse bezahlt
     // und für die ein eigener Begleitzettel gedruckt wird (Anlage 4 V2.0).
     // Schlüssel ist Nummer UND Karten-IK: Dateien von vor dem 24.12.2026 führen mehrere Gesamtrechnungen unter derselben „0".
@@ -5590,6 +5599,62 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
 // Absender-IK, wird abgeleitet statt gelesen: ändert eine Praxis ihr IK,
 // trägt eine spätere Korrektur das NEUE. Das ist ein seltener, meldepflichtiger
 // Vorgang — eine eigene Spalte dafür ist Härtung, kein Blocker.
+/** Recht „Abrechnung" (S-65): Antwort 403, wenn es fehlt. @returns {Promise<boolean>} */
+async function ohneAbrechnungsRecht(res, { userId, role, tenantId, token }) {
+  const praxen = role === 'employee' ? await praxenFuerPruefung(supabase, { userId, ownerId: tenantId, businessId: null }) : [];
+  if (await hatAbrechnungsRecht({ auth: { userId, role }, ownerId: tenantId, businessIds: praxen, token })) return false;
+  res.status(403).json({ code: 'KEINE_BERECHTIGUNG', error: 'Für die Abrechnung fehlt die Berechtigung „Abrechnung“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.' });
+  return true;
+}
+
+/** Liest den Beleg aus der gespeicherten Originaldatei. Fehlt sie oder stimmt die Prüfsumme nicht: Halt, kein Ersatz. */
+async function ursprungDesBelegs(zeile, dateien) {
+  const name = `Beleg ${zeile.belegnummer || zeile.id.slice(0, 8)}`;
+  if (!dateien.has(zeile.abrechnung.id)) {
+    dateien.set(zeile.abrechnung.id, ladeDtaOriginalbytes({ db: supabase, abrechnung: zeile.abrechnung }));
+  }
+  let bytes;
+  try { bytes = await dateien.get(zeile.abrechnung.id); }
+  catch (e) {
+    throw Object.assign(new Error(`${name}: Die eingereichte Originaldatei lässt sich nicht prüfen (${e.message}). `
+      + 'Ohne sie erstellt Praxura keine Korrekturrechnung.'), { status: e.status === 500 ? 500 : 422, code: 'URSPRUNG_NICHT_LESBAR' });
+  }
+  return leseUrsprungBeleg({ dtaText: bytes.toString('latin1'), sammel: zeile.abrechnung.rechnungsnummer,
+    einzel: zeile.einzel_rechnungsnummer, belegnummer: zeile.belegnummer });
+}
+
+const URSPRUNG_KOPF = 'abrechnung:abrechnung_id (id, owner_id, rechnungsnummer, created_at, kostentraeger_ik, storage_path, dta_sha256, signed_storage_path, signed_sha256)';
+
+// Die Positionen eines abgesetzten Belegs, wie sie hinausgegangen sind: Grundlage der Auswahl bei Teilabsetzung.
+router.get('/abrechnung/zeile/:id/positionen', async (req, res) => {
+  try {
+    const hdr = req.headers.authorization || '';
+    const token = hdr.startsWith('Bearer ') ? hdr.slice(7) : null;
+    if (!token) return res.status(401).json({ error: 'Missing bearer token' });
+    const { data: u, error: uErr } = await supabase.auth.getUser(token);
+    if (uErr || !u?.user) return authFehlerAntwort(res, uErr);
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles').select(KONTO_ZUGANG_FELDER).eq('id', u.user.id).single();
+    if (pErr || !profile) return res.status(403).json({ error: 'Profile not found' });
+    const zugang = pruefeKontoZugang(profile, u.user.id);
+    if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
+    if (await ohneAbrechnungsRecht(res, { userId: u.user.id, role: profile.role, tenantId: zugang.tenantId, token })) return;
+
+    const { data: zeile, error } = await supabase.from('abrechnung_zeile')
+      .select(`*, ${URSPRUNG_KOPF}`).eq('owner_id', zugang.tenantId).eq('id', req.params.id).maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    if (!zeile) return res.status(404).json({ error: 'Beleg nicht gefunden.' });
+    if (!ABGESETZTE_ZEILEN.includes(zeile.status)) return res.status(422).json({ error: 'Nur bei einem abgesetzten Beleg.' });
+    const ursprung = await ursprungDesBelegs(zeile, new Map());
+    return res.json({ ok: true, absetzung_eur: Number(zeile.absetzung_eur), netto_eur: Number(zeile.netto_eur),
+      positionen: ursprung.positionen.map(({ i, datum, positionsnummer, anzahl, einzelbetrag, zuzahlung }) =>
+        ({ i, datum, positionsnummer, anzahl, einzelbetrag, zuzahlung })) });
+  } catch (e) {
+    console.error('[abrechnung/zeile/positionen]', fehlerFuersLog(e));
+    return res.status(e.status || 500).json({ error: e.message, ...(e.code ? { code: e.code } : {}) });
+  }
+});
+
 router.post('/abrechnung/korrektur', async (req, res) => {
   try {
     // ---- auth ----
@@ -5617,8 +5682,11 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     }
     const tenantSector = praxisProfil.sector || 'physiotherapy';
 
+    if (await ohneAbrechnungsRecht(res, { userId: u.user.id, role: profile.role, tenantId, token })) return;
+
     // ---- input ----
-    const { zeilenIds, grund } = req.body || {};
+    // `auswahl[zeilenId] = [{ i, anzahl }]` nur bei Teilabsetzung: Zeilennummern der Originaldatei, keine Beträge.
+    const { zeilenIds, grund, auswahl = {}, hoehererPreis = false, restBestaetigt = false } = req.body || {};
     if (!Array.isArray(zeilenIds) || !zeilenIds.length) {
       return res.status(400).json({ error: 'zeilenIds required' });
     }
@@ -5626,7 +5694,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     // ---- die abgesetzten Zeilen samt ihrer Ursprungsdatei ----
     const { data: zeilen, error: zErr } = await supabase
       .from('abrechnung_zeile')
-      .select('*, abrechnung:abrechnung_id (id, rechnungsnummer, created_at, kostentraeger_ik)')
+      .select(`*, ${URSPRUNG_KOPF}`)
       .eq('owner_id', tenantId)
       .in('id', zeilenIds);
     if (zErr) return res.status(500).json({ error: zErr.message });
@@ -5635,6 +5703,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     }
 
     // ---- Regeln, die diese Datei überhaupt erst zulässig machen ----
+    /** Zeilen, deren Positionen aus der Originaldatei kommen → true bei Teilabsetzung. */
+    const teil = new Map();
     for (const z of zeilen) {
       if (z.status !== 'abgesetzt' && z.status !== 'teilabgesetzt') {
         return res.status(422).json({
@@ -5646,12 +5716,13 @@ router.post('/abrechnung/korrektur', async (req, res) => {
           error: `Beleg ${z.belegnummer || z.id.slice(0, 8)}: die Verordnung dazu existiert nicht mehr — eine Korrektur ist ohne sie nicht erzeugbar.`,
         });
       }
-      // SK0: vor jeder Nummernvergabe. Nur was die Kasse ganz abgesetzt hat, geht als Ganzes zurück.
+      // SK0: vor jeder Nummernvergabe. Ganz abgesetzt geht als Ganzes zurück, teilweise nur mit Auswahl (SK1).
       const sperre = pruefeVolleAbsetzung(z);
-      if (sperre) return res.status(sperre.status).json(sperre);
-      // Ohne diese vier gibt es kein URI-Segment, und ohne URI ist die
+      if (sperre && sperre.code !== 'TEILABSETZUNG_NICHT_UNTERSTUETZT') return res.status(sperre.status).json(sperre);
+      if (sperre) teil.set(z.id, true);
+      // Ohne diese Angaben lässt sich der Beleg in der Originaldatei nicht finden, und ohne URI ist die
       // Korrekturrechnung nicht zuordenbar (Kap. 7.3).
-      if (!z.belegnummer || !z.abrechnung?.rechnungsnummer || !z.abrechnung?.created_at || !z.einzel_rechnungsnummer) {
+      if (!z.belegnummer || !z.abrechnung?.rechnungsnummer || !z.einzel_rechnungsnummer) {
         return res.status(422).json({
           error: `Beleg ${z.belegnummer || z.id.slice(0, 8)}: die Ursprungsangaben für das URI-Segment sind unvollständig. `
                + `Für vor dem 09.09.2026 eingereichte Dateien ist das erwartbar (herkunft „${z.herkunft}") — `
@@ -5734,9 +5805,18 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
     // SK0: Schon mit einer anderen Datei neu eingereicht? Dann wäre die Korrektur dieselbe Forderung ein zweites Mal.
     const paare = zeilen.map(z => ({ rx: rxById.get(z.prescription_id), zeile: z }));
-    const sperre = await sperreSchonNeuEingereicht(supabase, { ownerId: tenantId, paare })
+    const sperre = await sperreSchonNeuEingereicht(supabase, { ownerId: tenantId, paare, korrektur: true })
       || rueckfrageGeratenerBetrag(paare, req.body?.betragBestaetigt);
     if (sperre) return res.status(sperre.status).json(sperre);
+
+    // ---- die Ursprungsangaben: nur aus der gespeicherten, geprüften Originaldatei ----
+    const schonTeilBezahlt = await teilBezahlteVerordnungen(supabase, tenantId, rxIds);
+    const dateien = new Map();
+    const urspruenge = [];
+    for (const z of zeilen) {
+      urspruenge.push(await ursprungDesBelegs(z, dateien));
+      if (!teil.has(z.id) && schonTeilBezahlt.has(z.prescription_id)) teil.set(z.id, false);
+    }
 
     let behByVord = {};
     if (istPodo) {
@@ -5799,13 +5879,18 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       // Die Belegnummer ist eingefroren und MUSS die alte bleiben: die Kasse
       // ordnet die Korrektur nur darüber zu (Kap. 7.3).
       p.patient.belegnummer = z.belegnummer;
+      // IK und Rechnungsdatum aus der Originaldatei: Beides kann heute anders sein (Anlage 1 TP5 V21 §7.3).
       p.urspruenglich = {
-        ikLeistungserbringer:  cert.ik_nummer,
+        ikLeistungserbringer:  urspruenge[i].ik,
         sammelRechnungsnummer: z.abrechnung.rechnungsnummer,
         einzelRechnungsnummer: z.einzel_rechnungsnummer,
-        rechnungsdatum:        z.abrechnung.created_at,
+        rechnungsdatum:        urspruenge[i].datum,
         belegnummer:           z.belegnummer,
       };
+      if (teil.has(z.id)) {
+        setzeUrsprungsPositionen(p, { zeile: z, ursprung: urspruenge[i], wahl: auswahl?.[z.id], teil: teil.get(z.id),
+          hoehererPreis: hoehererPreis === true, restBestaetigt });
+      }
       return p;
     }, hbDoppelt);
 
@@ -5881,6 +5966,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       transfernummer:         dta.transfernummer,
       empfaenger_ik:          das.ik,
       betriebsart,
+      verarbeitungskennzeichen: '04',          // die Nachforderung (SN) findet darüber, was schon korrigiert wurde
     }).select('id, business_id').single();
     if (abErr) return res.status(500).json({ error: 'abrechnung insert: ' + abErr.message });
 
@@ -6001,7 +6087,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     });
   } catch (e) {
     console.error('[abrechnung/korrektur]', fehlerFuersLog(e));
-    return res.status(e.status || 500).json({ error: e.message, ...(e.status === 422 && e.code ? { code: e.code } : {}), ...(e.prescriptionId ? { prescriptionId: e.prescriptionId } : {}) });
+    return res.status(e.status || 500).json({ error: e.message, ...([422, 428].includes(e.status) && e.code ? { code: e.code } : {}),
+      ...(e.bestaetigungErforderlich ? { bestaetigungErforderlich: true } : {}), ...(e.prescriptionId ? { prescriptionId: e.prescriptionId } : {}) });
   }
 });
 

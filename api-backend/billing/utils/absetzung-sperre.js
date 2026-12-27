@@ -154,17 +154,36 @@ function schonNeuEingereicht(rx, zeile, belege) {
 /** Die übrigen Belege der Verordnung, die noch „abgesetzt" zeigen. @param {any[]} belege @param {any} zeile */
 const andereAbgesetzte = (belege, zeile) => belege.filter(z => z.id !== zeile.id && !ausTestdatei(z) && ABGESETZTE_ZEILEN.includes(z.status));
 
+/** Ein erledigter Beleg, von dem die Kasse nur einen Teil abgesetzt hatte: Der Rest ist bezahlt (SK1). @param {any[]} belege */
+export const teilBezahlt = (belege) => belege.find(z => z.status === 'nachgereicht' && !ausTestdatei(z)
+  && (centAus(z.absetzung_eur) || 0) > 0 && (centAus(z.absetzung_eur) || 0) < (centAus(z.netto_eur) || 0));
+
+/** Nach einer Teilkorrektur fordert jede ganze Einreichung bezahlte Termine doppelt. @param {any[]} belege @param {any} zeile @returns {Sperre | null} */
+function teilWegSperre(belege, zeile) {
+  if (!teilBezahlt(belege)) return null;
+  const text = 'Die Kasse hat einen Teil dieser Verordnung schon bezahlt. Eine neue Erstrechnung würde diese Termine doppelt fordern. '
+    + 'Offene Beträge gehen nur als Korrekturrechnung an der Abrechnung mit dem abgesetzten Beleg zurück.';
+  return { status: 409, code: 'TEILWEISE_BEZAHLT', error: `${belegName(zeile)}: ${text}`, hinweis: text, zeilenId: zeile.id };
+}
+
+/** Verordnungen, bei denen die Korrektur die Positionen aus der Originaldatei nehmen muss. Lesefehler werfen.
+ * @param {any} db @param {string} ownerId @param {string[]} rxIds @returns {Promise<Set<string>>} */
+export async function teilBezahlteVerordnungen(db, ownerId, rxIds) {
+  const je = await ladeBelege(db, ownerId, rxIds);
+  return new Set(rxIds.filter(id => teilBezahlt(je.get(id) || [])));
+}
+
 /**
  * Dieselbe Prüfung für die Wege, die von einem bestimmten Beleg ausgehen (Korrektur, VKZ 01, „in Behandlung"). Hat die Kasse auf
  * einen anderen abgesetzten Beleg schon einen Teil bezahlt, sperrt das genauso.
- * @param {any} db @param {{ ownerId: string, paare: Array<{ rx: any, zeile: any }> }} p @returns {Promise<Sperre | null>}
+ * @param {any} db @param {{ ownerId: string, paare: Array<{ rx: any, zeile: any }>, korrektur?: boolean }} p @returns {Promise<Sperre | null>}
  */
-export async function sperreSchonNeuEingereicht(db, { ownerId, paare }) {
+export async function sperreSchonNeuEingereicht(db, { ownerId, paare, korrektur = false }) {
   try {
     const belege = await ladeBelege(db, ownerId, paare.map(p => p.rx.id));
     for (const { rx, zeile } of paare) {
       const alle = belege.get(rx.id) || [];
-      const sperre = schonNeuEingereicht(rx, zeile, alle) || andereAbgesetzte(alle, zeile).map(pruefeVolleAbsetzung).find(Boolean);
+      const sperre = schonNeuEingereicht(rx, zeile, alle) || (!korrektur && teilWegSperre(alle, zeile)) || andereAbgesetzte(alle, zeile).map(pruefeVolleAbsetzung).find(Boolean);
       if (sperre) return sperre;
     }
     return null;
@@ -255,7 +274,7 @@ export async function pruefeErneuteEinreichung(db, { ownerId, verordnungen }) {
       if (offen) sperren[rx.id] = { ...nochOffen(rx, offen), abrechnungId: offen.abrechnung_id, belegnummer: offen.belegnummer };
       continue;
     }
-    const sperre = schonNeuEingereicht(rx, zeile, belege) || abgesetzt.map(pruefeVolleAbsetzung).find(Boolean) || vkz01OhneGrund(rx, zeile);
+    const sperre = schonNeuEingereicht(rx, zeile, belege) || teilWegSperre(belege, zeile) || abgesetzt.map(pruefeVolleAbsetzung).find(Boolean) || vkz01OhneGrund(rx, zeile);
     if (sperre) {
       const beleg = belege.find(z => z.id === sperre.zeilenId) || zeile;
       sperren[rx.id] = { ...sperre, abrechnungId: beleg.abrechnung_id, belegnummer: beleg.belegnummer };

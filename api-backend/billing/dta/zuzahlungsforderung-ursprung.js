@@ -257,7 +257,7 @@ export function toIsoDate(d) {
  * @param {RawMessage} msg
  * @returns {RawMessage[]}
  */
-function jeVerordnung(msg) {
+export function jeVerordnung(msg) {
   const anfang = msg.segments.flatMap((s, i) => (s.tag === 'INV' ? [i] : []));
   return anfang.map((von, n) => ({ ...msg, segments: [...msg.segments.slice(0, anfang[0]), ...msg.segments.slice(von, anfang[n + 1])] }));
 }

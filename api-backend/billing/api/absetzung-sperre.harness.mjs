@@ -2,6 +2,7 @@
 // Supabase-SDK gegen ein zustandsbehaftetes PostgREST im Speicher. Alle Daten sind erfunden.
 import express from 'express';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 
 process.env.SUPABASE_URL = 'http://localhost:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-service-key';
@@ -13,12 +14,37 @@ const originalFetch = globalThis.fetch;
  * @type {{ db: Record<string, any[]>, nummern: number, dateien: Record<string, Buffer>, geschrieben: string[], n: number, maxZeilen: number, ohneMandant: string[],
  *   abfragen: string[], nutzer: string, rpc: Record<string, (args: any) => any>,
  *   stoerung: null | ((methode: string, tabelle: string, daten: any) => any) }} (`stoerung` darf warten: ein Promise hält den Aufruf auf) */
-export const lage = { db: {}, nummern: 0, dateien: {}, geschrieben: [], n: 0, maxZeilen: 1000, ohneMandant: [], abfragen: [], nutzer: 'inhaber', rpc: {}, stoerung: null };
+export const lage = { db: {}, nummern: 0, dateien: {}, geschrieben: [], n: 0, maxZeilen: 1000, ohneMandant: [], abfragen: [], nutzer: 'inhaber', rpc: {}, stoerung: null,
+  /** Vorher eingereichte Originaldateien; getrennt von `dateien`, damit „nichts hochgeladen" prüfbar bleibt. */
+  originale: /** @type {Record<string, Buffer>} */ ({}) };
 const KOPF_FELDER = ['storage_path', 'dta_sha256', 'signed_storage_path', 'signed_sha256', 'signed_at', 'signed_by_cert_thumbprint', 'encrypted_storage_path',
   'encrypted_sha256', 'verschluesselt_am', 'verschluesselt_fuer_fingerprint', 'verschluesselung_hinweis', 'zaa_uploaded_at', 'paid_at', 'auftragsdatei_path', 'begleitzettel_path'];
 
 /** @param {any} body @param {number} [status] */
 const json = (body, status = 200) => new Response(body === null ? 'null' : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+/**
+ * Seit SK1 liest die Korrektur die Ursprungsangaben aus der gespeicherten Datei. Belege, die ein Test ohne Datei anlegt,
+ * bekommen beim Lesen eine knappe Originaldatei (nur die Segmente, die gelesen werden). Die Kopffelder dafür hängen nur am
+ * gelesenen Abbild, der gespeicherte Stand bleibt, wie der Test ihn angelegt hat.
+ * @param {any} a @returns {any}
+ */
+function mitOriginal(a) {
+  if (!a || a.storage_path || !a.rechnungsnummer) return a;
+  const abId = a.id;
+  const komma = (/** @type {number} */ n) => Number(n).toFixed(2).replace('.', ',');
+  const datum = String(a.created_at || '2026-10-01').slice(0, 10).replaceAll('-', '');
+  const text = lage.db.abrechnung_zeile.filter(z => z.abrechnung_id === abId).map((z, n) => [
+    `UNH+${n + 1}+SLLA:21:0:0`, 'FKT+01++441234561+108310400+108310400+441234561', `REC+${a.rechnungsnummer}:${z.einzel_rechnungsnummer}+${datum}+1`,
+    `INV+A123456780+10000++${z.belegnummer}`, 'ZHE+123456700+123456601+20260825+3',
+    `EHE+22:0000000+20501+1,00+${komma(z.brutto_eur)}+20260901+0,00`, `BES+${komma(z.brutto_eur)}`, `UNT+8+${n + 1}`,
+  ].map(x => `${x}'`).join('')).join('');
+  const bytes = Buffer.from(text, 'latin1');
+  const owner_id = a.owner_id || 'inhaber';
+  const storage_path = `${owner_id}/original/${abId}.dta`;
+  lage.originale[`abrechnungen/${storage_path}`] = bytes;
+  return { ...a, owner_id, storage_path, dta_sha256: createHash('sha256').update(bytes).digest('hex') };
+}
 
 /** PostgREST-Filter: eq, neq, in, is — mehr brauchen diese Wege nicht. Unbekanntes fällt laut auf.
  * @param {any} z @param {string} feld @param {string} ausdruck */
@@ -77,7 +103,8 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
       if (roh instanceof FormData) roh = [...roh.values()].find(v => typeof v !== 'string');
       lage.dateien[pfad] = roh instanceof Blob ? Buffer.from(await roh.arrayBuffer()) : Buffer.from(roh);
     }
-    if (methode === 'GET') return lage.dateien[pfad] ? new Response(new Uint8Array(lage.dateien[pfad])) : json({ message: 'fehlt' }, 404);
+    const vorhanden = lage.dateien[pfad] || lage.originale[pfad];
+    if (methode === 'GET') return vorhanden ? new Response(new Uint8Array(vorhanden)) : json({ message: 'fehlt' }, 404);
     if (methode === 'DELETE') for (const p of JSON.parse(options.body).prefixes) delete lage.dateien[`${pfad}/${p}`];
     return methode === 'DELETE' ? json([]) : json({ Key: pfad, path: pfad });
   }
@@ -113,7 +140,7 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
   if (methode === 'DELETE') { lage.geschrieben.push(`DELETE ${t}`); lage.db[t] = zeilen.filter(z => !treffer.includes(z)); return antwort(treffer); }
   const ab = Number(url.searchParams.get('offset') || 0);
   const aus = structuredClone(treffer.slice(ab, ab + Math.min(Number(url.searchParams.get('limit') || Infinity), lage.maxZeilen)));
-  if (t === 'abrechnung_zeile') for (const z of aus) z.abrechnung = structuredClone(lage.db.abrechnung.find(a => a.id === z.abrechnung_id) ?? null);
+  if (t === 'abrechnung_zeile') for (const z of aus) z.abrechnung = structuredClone(mitOriginal(lage.db.abrechnung.find(a => a.id === z.abrechnung_id)) ?? null);
   return antwort(aus);
 });
 
@@ -160,7 +187,7 @@ export const zeileZu = (rx, extra = {}) => ({ id: `z-${rx.id}`, owner_id: 'inhab
 
 /** @param {any[]} verordnungen @param {any[]} zeilen */
 export function stelle(verordnungen, zeilen) {
-  Object.assign(lage, { nummern: 0, dateien: {}, geschrieben: [], n: 0, maxZeilen: 1000, ohneMandant: [], abfragen: [], nutzer: 'inhaber', rpc: {}, stoerung: null });
+  Object.assign(lage, { nummern: 0, dateien: {}, originale: {}, geschrieben: [], n: 0, maxZeilen: 1000, ohneMandant: [], abfragen: [], nutzer: 'inhaber', rpc: {}, stoerung: null });
   lage.db = {
     profiles: [structuredClone(PROFIL)],
     terapeut_zertifikat: [{ owner_id: 'inhaber', ik_nummer: '441234561', betriebsart: 'test' }],
