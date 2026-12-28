@@ -36,7 +36,7 @@ const VOLLE_MENGE = new Set(['physio', 'ergo']);
 
 /** Spalten für `ladeVerordnungFuerSoll`; die Druckwege lesen dieselben Sitzungsfelder mit `*`. */
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
-  + 'bookings:booking_id (hausbesuch, start_time, status)';
+  + 'bookings:booking_id (hausbesuch, start_time, status, is_group, group_parent_id)';
 
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, '
   + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, '

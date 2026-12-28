@@ -17,9 +17,9 @@ const source = fs.readFileSync(routeUrl, 'utf8')
     '{ auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: globalThis.__wartelisteSyntheticFetch } }');
 
 /**
- * @param {{ employee?: boolean, dbError?: string | null, largeList?: boolean, extra?: Record<string, any[]> }} [opts]
+ * @param {{ employee?: boolean, dbError?: string | null, largeList?: boolean, extra?: Record<string, any[]>, sector?: string }} [opts]
  */
-async function setup({ employee = false, dbError = null, largeList = false, extra = {} } = {}) {
+async function setup({ employee = false, dbError = null, largeList = false, extra = {}, sector = 'physiotherapy' } = {}) {
   /** @type {any[]} */
   const writes = [];
   /** @type {any[]} */
@@ -27,7 +27,7 @@ async function setup({ employee = false, dbError = null, largeList = false, extr
   /** @type {Record<string, any[]>} */
   const tables = {
     profiles: [
-      {id: 'owner-a', role: 'owner', owner_id: null, is_active: true, plan_status: 'active'},
+      {id: 'owner-a', role: 'owner', owner_id: null, is_active: true, plan_status: 'active', sector},
       {id: 'team-a', role: 'employee', owner_id: 'owner-a', is_active: true, plan_status: 'active'},
     ],
     leads: [{id:'lead-a', owner_id:'owner-a', first_name:'Own', phone:'own-phone'}, {id:'lead-b', owner_id:'owner-b', first_name:'SECRET', phone:'SECRET'}],
@@ -388,4 +388,27 @@ test('Lücke: ungültige Eingaben → 400 ohne Datenbankzugriff auf die Wartelis
   assert.ok(!reads.some(x => x.table === 'warteliste'));
   // Ohne beides bleibt die alte Meldung.
   assert.equal((await call('post', '/match', {})).statusCode, 400);
+});
+
+const GRUPPE = {
+  bookings: [{ id: 'kind', owner_id: 'owner-a', group_parent_id: 'kopf', service_id: 'service-a', start_time: '2026-10-19T08:00:00Z', end_time: '2026-10-19T09:00:00Z' },
+    { id: 'kopf', owner_id: 'owner-a', is_group: true, start_time: '2026-10-19T08:00:00Z', end_time: '2026-10-19T09:00:00Z' }],
+};
+for (const sector of ['logopaedie', 'physiotherapy', 'ergotherapie', 'podologie']) test(`SG.1: freier Gruppenplatz in ${sector}`, async () => {
+  for (const booking_id of ['kind', 'kopf']) {
+    const { call } = await setup({ sector, extra: GRUPPE });
+    const r = await call('post', '/match', { booking_id });
+    assert.equal(r.statusCode, 200);
+    if (sector === 'logopaedie') assert.deepEqual([r.body.total, r.body.candidates], [0, []]);
+    else assert.ok(r.body.total > 0, booking_id);
+  }
+});
+
+for (const sector of ['logopaedie', 'physiotherapy']) test(`SG.1: freie Stelle und Wunsch nach Gruppenleistung in ${sector}`, async () => {
+  const extra = { ...planung, services: [{ id: 'gruppe', owner_id: 'owner-a', title: 'G', duration_minutes: 30, is_group: true }],
+    warteliste: [...planung.warteliste, { id: 'w-gruppe', owner_id: 'owner-a', status: 'waiting', service_id: 'gruppe' }] };
+  const { call } = await setup({ sector, extra });
+  const r = await call('post', '/match', { luecke: LUECKE });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.candidates.some((/** @type {any} */ c) => c.id === 'w-gruppe'), sector !== 'logopaedie');
 });

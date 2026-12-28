@@ -11,7 +11,7 @@
 'use strict';
 
 import { DOKU_OFFEN_TAGE } from './behandlungsdoku-daten.js?v=20261227m1';
-import { escapeHtml } from './sondertag.js?v=20261119physio';   // leicht: die Startseite soll keine Akte-Module nachladen
+import { escapeHtml } from './sondertag.js?v=20261228sg';   // leicht: die Startseite soll keine Akte-Module nachladen
 
 /** @param {number} [tage] */
 export const dokuOffenZeitraumText = (tage = DOKU_OFFEN_TAGE) => `letzte ${tage} Tage`;

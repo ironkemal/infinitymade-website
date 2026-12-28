@@ -7,6 +7,7 @@
 //   G-2 Einwilligung            – dieselbe Pruefung wie Sondertag-Absage: einteilen()/mailErlaubt() (Datenschutz ab v6).
 //   G-3 richtiger Berliner Tag  – morgenBerlin()/fensterOffen() ueber Intl, nie ueber UTC-Rechnung oder Containerzeit.
 //   G-4 keine Personendaten     – Text: Praxis, Datum, Uhrzeit, ggf. Standort; kein Name, kein Grund, keine Behandlung.
+import { empfaengerTermine } from './gruppen-empfaenger.js';
 import { berlinHeute } from './berlin-tag.js';
 import { datumUhrDe, clean } from './sondertag-mitteilung.js';
 
@@ -56,12 +57,14 @@ export function morgenBerlin(jetzt = new Date()) {
  * @property {string} [start_time]
  * @property {string} [status]
  * @property {string|null} [group_parent_id]
+ * @property {boolean|null} [is_group]
+ * @property {string|null} [lead_id]
  * @property {string} [created_at]
  */
 
 /**
  * Termine, die erinnert werden sollen: am morgigen Berliner Tag, noch in der Zukunft, nicht abgesagt/ausgeblieben,
- * kein Gruppen-Kind (die Gruppe hat einen Elterntermin), nicht erst kurz vorher gebucht.
+ * bei Gruppen die Teilnehmer statt des Kopfes (gruppen-empfaenger.js), nicht erst kurz vorher gebucht.
  * @param {Array<ErinnerungsTermin>} termine
  * @param {{ jetzt?: Date, morgen?: string }} [opts]
  * @returns {Array<{ termin: ErinnerungsTermin, tag: null }>} im Format von einteilen()
@@ -70,12 +73,10 @@ export function zuErinnern(termine, { jetzt = new Date(), morgen = morgenBerlin(
   const grenze = jetzt.getTime() - MIN_VORLAUF_STUNDEN * 3600 * 1000;
   /** @type {Array<{ termin: ErinnerungsTermin, tag: null }>} */
   const aus = [];
-  for (const b of Array.isArray(termine) ? termine : []) {
+  for (const b of empfaengerTermine(termine)) {
     if (!b?.start_time) continue;
     const beginn = new Date(b.start_time);
     if (Number.isNaN(beginn.getTime()) || beginn <= jetzt) continue;
-    if (['cancelled', 'no_show'].includes(String(b.status || '').toLowerCase())) continue;
-    if (b.group_parent_id) continue;
     if (berlinHeute(beginn) !== morgen) continue;
     const gebucht = b.created_at ? new Date(b.created_at).getTime() : NaN;
     if (!Number.isNaN(gebucht) && gebucht > grenze) continue;

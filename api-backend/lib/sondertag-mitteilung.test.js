@@ -59,7 +59,7 @@ test('Zeitraum und geschlossene Tage', () => {
   assert.deepEqual(tage.map(t => t.date), ['2026-12-24', '2026-12-25']);
 });
 
-test('Betroffene: Zukunft, nicht abgesagt, kein Gruppenkind, Berliner Tag, Standort passt', () => {
+test('Betroffene: Zukunft, nicht abgesagt, Gruppenkind statt Kopf, Berliner Tag, Standort passt', () => {
   const tage = [{ id: 't1', date: '2026-12-24', type: 'closed', business_id: 'A' }];
   const termine = [
     { id: 'b1', start_time: '2026-12-24T09:00:00Z', business_id: 'A' },
@@ -67,12 +67,13 @@ test('Betroffene: Zukunft, nicht abgesagt, kein Gruppenkind, Berliner Tag, Stand
     { id: 'b3', start_time: '2026-12-24T10:00:00Z', business_id: null },
     { id: 'b4', start_time: '2026-12-24T11:00:00Z', business_id: 'A', status: 'cancelled' },
     { id: 'b5', start_time: '2026-12-24T12:00:00Z', business_id: 'A', group_parent_id: 'x' },
+    { id: 'kopf', start_time: '2026-12-24T12:00:00Z', business_id: 'A', is_group: true },
     { id: 'b6', start_time: '2026-12-23T23:30:00Z', business_id: 'A' }, // = 24.12. 00:30 Berlin
     { id: 'b7', start_time: '2026-12-24T23:30:00Z', business_id: 'A' }, // = 25.12. Berlin
   ];
   const ids = betroffene(termine, tage, new Date('2026-12-01T00:00:00Z')).map(x => x.termin.id);
-  assert.deepEqual(ids, ['b6', 'b1', 'b3']);
-  assert.deepEqual(betroffene(termine, tage, new Date('2026-12-24T09:30:00Z')).map(x => x.termin.id), ['b3']);
+  assert.deepEqual(ids, ['b6', 'b1', 'b3', 'b5']);
+  assert.deepEqual(betroffene(termine, tage, new Date('2026-12-24T09:30:00Z')).map(x => x.termin.id), ['b3', 'b5']);
 });
 
 test('Einteilen: Mail nur mit Patient + Einwilligung + Adresse + Versandweg; sonst Anrufliste mit Grund', () => {

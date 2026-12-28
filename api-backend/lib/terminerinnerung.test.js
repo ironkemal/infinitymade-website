@@ -46,7 +46,7 @@ const jetzt = J('2026-12-10T17:00:00Z'); // 18:00 MEZ, morgen = 2026-12-11
 /** @param {string} id @param {string | null} start @param {Record<string, unknown>} [extra] @returns {Parameters<typeof zuErinnern>[0][number]} */
 const b = (id, start, extra = {}) => /** @type {Parameters<typeof zuErinnern>[0][number]} */ ({ id, start_time: start, status: 'confirmed', created_at: '2026-01-01T08:00:00Z', ...extra });
 
-test('zuErinnern: nur morgen, Zukunft, aktiv, kein Gruppen-Kind, nicht kurz vorher gebucht', () => {
+test('zuErinnern: nur morgen, Zukunft, aktiv, Gruppen-Kind statt Kopf, nicht kurz vorher gebucht', () => {
   const liste = zuErinnern([
     b('ok-frueh', '2026-12-10T23:00:00Z'),                       // 00:00 MEZ am 11.12. – gehoert zu morgen
     b('ok-spaet', '2026-12-11T22:59:00Z'),                       // 23:59 MEZ am 11.12.
@@ -55,12 +55,13 @@ test('zuErinnern: nur morgen, Zukunft, aktiv, kein Gruppen-Kind, nicht kurz vorh
     b('abgesagt', '2026-12-11T09:00:00Z', { status: 'cancelled' }),
     b('ausgeblieben', '2026-12-11T09:00:00Z', { status: 'No_Show' }),
     b('gruppe-kind', '2026-12-11T09:00:00Z', { group_parent_id: 'p' }),
+    b('gruppe-kopf', '2026-12-11T09:00:00Z', { is_group: true }),
     b('gerade-gebucht', '2026-12-11T09:00:00Z', { created_at: '2026-12-10T10:00:00Z' }), // 7 h vorher
     b('vor-12h-gebucht', '2026-12-11T10:00:00Z', { created_at: '2026-12-10T04:59:00Z' }),   // 12 h 1 min vorher
     b('ohne-start', null),
     b('kaputtes-datum', 'morgen'),
   ], { jetzt });
-  assert.deepEqual(liste.map(x => x.termin.id), ['ok-frueh', 'vor-12h-gebucht', 'ok-spaet']);
+  assert.deepEqual(liste.map(x => x.termin.id), ['ok-frueh', 'gruppe-kind', 'vor-12h-gebucht', 'ok-spaet']);
   assert.ok(liste.every(x => x.tag === null));
 });
 

@@ -8,6 +8,8 @@
 // Alte Einwilligungen (<= v5) decken nur Erinnerungen -> Anrufliste. Text: Praxis, Datum, Uhrzeit, „entfaellt",
 // Rueckrufbitte. Keine Namensanrede, kein Grund, keine Behandlungsangaben.
 
+import { empfaengerTermine } from './gruppen-empfaenger.js';
+
 const DATUM_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Genau eine Adresse, genau ein @, keine Leer-/Steuerzeichen, kein Komma/Semikolon (Altdaten mit Adresslisten, S-56).
@@ -129,9 +131,8 @@ export function betroffene(termine, tage, jetzt = new Date()) {
   }
   /** @type {Array<{ termin: SondertagTermin, tag: CustomDayZeile }>} */
   const aus = [];
-  for (const b of Array.isArray(termine) ? termine : []) {
-    if (!b?.start_time || ['cancelled', 'no_show'].includes(String(b.status || '').toLowerCase())) continue;
-    if (b.group_parent_id) continue;
+  for (const b of empfaengerTermine(termine)) {
+    if (!b?.start_time) continue;
     if (new Date(b.start_time) <= jetzt) continue;
     const passend = (jeDatum.get(berlinTag(b.start_time)) || [])
       .find(t => !t.business_id || !b.business_id || t.business_id === b.business_id);

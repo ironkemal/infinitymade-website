@@ -43,7 +43,7 @@ export async function ladeLage(supabase, tenantId, von, bis, { env = process.env
   vonIso.setUTCHours(vonIso.getUTCHours() - 3); // Berliner Mitternacht liegt vor 00:00 UTC
   const bisIso = new Date(`${tage[tage.length - 1]}T23:59:59Z`);
   const { data: termine, error: e2 } = await supabase.from('bookings')
-    .select('id,start_time,status,group_parent_id,business_id,lead_id,customer_name,customer_phone')
+    .select('id,start_time,status,group_parent_id,is_group,business_id,lead_id,customer_name,customer_phone')
     .eq('owner_id', tenantId).gte('start_time', vonIso.toISOString()).lte('start_time', bisIso.toISOString());
   if (e2) throw e2;
   const liste = betroffene(termine, sondertage, jetzt);

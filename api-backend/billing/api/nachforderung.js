@@ -94,7 +94,7 @@ export function registriereNachforderung(router, d) {
         aerzte:arzt_id   (id, arzt_name, lanr, bsnr),
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
-          bookings:booking_id ( id, user_id, service_id, hausbesuch, services:service_id (id, required_certificate) )
+          bookings:booking_id ( id, user_id, service_id, hausbesuch, is_group, group_parent_id, services:service_id (id, required_certificate) )
         )`).eq('owner_id', tenantId).eq('id', zeile.prescription_id).maybeSingle();
     if (error) throw error;
     if (!rx) throw halt(404, 'VERORDNUNG_FEHLT', 'Die Verordnung zu diesem Beleg wurde nicht gefunden.');

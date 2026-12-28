@@ -1,3 +1,4 @@
+import { empfaengerTermine } from "../api-backend/lib/gruppen-empfaenger.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -245,20 +246,19 @@ test("C. warnungFuerTag akzeptiert '2026-12-24' und '2026-12-24T09:00:00.000Z' u
 // ─────────────────────────────────────────────────────────────────────────────
 // Abnahmeszenario D
 // ─────────────────────────────────────────────────────────────────────────────
-test("D. betroffeneTermine lässt abgesagte, nicht erschienene und Gruppen-Kinder weg und sortiert", () => {
+test("D. betroffeneTermine lässt abgesagte und nicht erschienene weg, nimmt Gruppen-Kinder statt des Kopfes und sortiert", () => {
   const termine = [
     { id: "1", start_time: "2026-12-24T14:30:00", status: "confirmed" },
     { id: "2", start_time: "2026-12-24T09:00:00", status: "cancelled" },
     { id: "3", start_time: "2026-12-24T10:00:00", status: "no_show" },
     { id: "4", start_time: "2026-12-24T11:00:00", status: "confirmed", group_parent_id: "eltern-id-1" },
+    { id: "kopf", start_time: "2026-12-24T11:00:00", status: "confirmed", is_group: true },
     { id: "5", start_time: "2026-12-24T08:15:00", status: "confirmed" },
     { id: "6", start_time: "2026-12-25T08:15:00", status: "confirmed" }, // anderer Tag
   ];
 
   const ergebnis = betroffeneTermine(termine, "2026-12-24");
-  assert.equal(ergebnis.length, 2);
-  assert.equal(ergebnis[0].id, "5", "Früherer Termin (08:15) muss zuerst stehen");
-  assert.equal(ergebnis[1].id, "1", "Späterer Termin (14:30) muss als zweites stehen");
+  assert.deepEqual(ergebnis.map(t => t.id), ["5", "4", "1"], "nach Uhrzeit, Kind statt Kopf");
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -427,7 +427,7 @@ test("ladeBetroffene filtert lokalen Zeitraum von 00:00:00 bis 23:59:59", async 
   const res = await ladeBetroffene({ supabase: fake, ownerId: "o123", von: "2026-12-24", bis: "2026-12-24" });
   assert.equal(res.length, 1);
   assert.deepEqual(aufrufe[0], ["from", "bookings"]);
-  assert.deepEqual(aufrufe[1], ["select", "id,start_time,customer_name,customer_phone,status,group_parent_id"]);
+  assert.deepEqual(aufrufe[1], ["select", "id,start_time,customer_name,customer_phone,status,group_parent_id,is_group,lead_id"]);
   assert.deepEqual(aufrufe[2], ["eq", "owner_id", "o123"]);
   assert.equal(aufrufe[3][0], "gte");
   assert.equal(aufrufe[3][1], "start_time");
@@ -460,4 +460,21 @@ test('Anrufliste zeigt die Ortszeit der Praxis, nicht UTC', () => {
   assert.match(html, />09:00</);
   const sommer = anruflisteHtml([{ start_time: '2026-07-01T08:00:00+00:00', customer_name: 'Test', customer_phone: '0' }], '2026-07-01');
   assert.match(sommer, />10:00</);
+});
+
+test("SG.6: Anrufliste (Browser) und Mitteilung (Server) entscheiden gleich", () => {
+  const t = (id, mehr = {}) => ({ id, start_time: "2026-12-24T09:00:00", status: "confirmed", ...mehr });
+  const faelle = {
+    "Physio ohne Gruppe": [t("a"), t("b", { status: "cancelled" }), t("c", { status: "No_Show" }), t("d", { status: "canceled" }), t("e", { lead_id: "L" }), t("f", { lead_id: "L" })],
+    "Gruppe": [t("kopf", { is_group: true }), t("a", { group_parent_id: "kopf", lead_id: "A" }), t("b", { group_parent_id: "kopf", lead_id: "B" }),
+      t("a2", { group_parent_id: "kopf", lead_id: "A" }), t("ohne", { group_parent_id: "kopf" }), t("ohne2", { group_parent_id: "kopf" }), t("ab", { group_parent_id: "kopf", lead_id: "C", status: "cancelled" })],
+    "Kopf abgesagt": [t("kopf", { is_group: true, status: "cancelled" }), t("a", { group_parent_id: "kopf", lead_id: "A" })],
+    "Kopf nicht erschienen": [t("kopf", { is_group: true, status: "no_show" }), t("a", { group_parent_id: "kopf" })],
+    "Kopf nicht in der Liste": [t("a", { group_parent_id: "fort", lead_id: "A" })],
+    "gleiche Person, zwei Gruppen": [t("a", { group_parent_id: "g1", lead_id: "A" }), t("b", { group_parent_id: "g2", lead_id: "A" })],
+  };
+  for (const [name, termine] of Object.entries(faelle)) {
+    assert.deepEqual(betroffeneTermine(termine, "2026-12-24").map(x => x.id).sort(), empfaengerTermine(termine).map(x => x.id).sort(), name);
+  }
+  assert.deepEqual(betroffeneTermine(faelle.Gruppe, "2026-12-24").map(x => x.id).sort(), ["a", "b", "ohne", "ohne2"]);
 });

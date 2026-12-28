@@ -412,7 +412,8 @@ export function markiereSondertage({ wurzel, tage, ansicht } = {}) {
 /**
  * 6. Filtert Termine eines lokalen Tages:
  * - schließt cancelled und no_show aus
- * - schließt Gruppen-Kinder (group_parent_id) aus
+ * - bei Gruppen die Teilnehmer statt des Kopfes, nie Kinder eines abgesagten Kopfes, je Person und Gruppe einmal
+ *   (dieselben Regeln wie api-backend/lib/gruppen-empfaenger.js; sondertag.test.js prüft den Gleichlauf)
  * - sortiert aufsteigend nach start_time
  *
  * @param {Array<object>} termine
@@ -428,12 +429,18 @@ export function betroffeneTermine(termine, datum) {
         : "");
   if (!dStr) return [];
 
+  const aus = t => ["cancelled", "canceled", "no_show"].includes(String(t?.status || "").toLowerCase());
+  // Über alle Tage gesammelt, bevor nach Tag gefiltert wird: der abgesagte Kopf muss bekannt sein.
+  const abgesagt = new Set(termine.filter(aus).map(t => t?.id));
+  const koepfe = new Set(termine.map(t => t?.group_parent_id).filter(Boolean));
+  const gesehen = new Set();
   const gefiltert = termine.filter(t => {
-    if (!t || !t.start_time) return false;
-    const st = String(t.status || "").toLowerCase();
-    if (st === "cancelled" || st === "no_show") return false;
-    if (t.group_parent_id != null && t.group_parent_id !== "") return false;
-    return istGleicherTag(t.start_time, dStr);
+    if (!t || !t.start_time || aus(t) || !istGleicherTag(t.start_time, dStr)) return false;
+    if (!t.group_parent_id) return !t.is_group && !koepfe.has(t.id);
+    if (abgesagt.has(t.group_parent_id)) return false;
+    if (!t.lead_id) return true;
+    const schluessel = `${t.group_parent_id}|${t.lead_id}|${t.start_time}`;
+    return !gesehen.has(schluessel) && !!gesehen.add(schluessel);
   });
 
   return gefiltert.sort((a, b) => String(a.start_time || "").localeCompare(String(b.start_time || "")));
@@ -510,7 +517,7 @@ export async function ladeBetroffene({ supabase, ownerId, von, bis } = {}) {
 
     let query = supabase
       .from("bookings")
-      .select("id,start_time,customer_name,customer_phone,status,group_parent_id")
+      .select("id,start_time,customer_name,customer_phone,status,group_parent_id,is_group,lead_id")
       .eq("owner_id", ownerId);
 
     if (startIso) query = query.gte("start_time", startIso);

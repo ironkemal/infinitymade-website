@@ -14,7 +14,7 @@ import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v
 import { montiereMobil } from './mobil-shell.js?v=20261226l1';
 import { montiereEinstellungenMobil } from './einstellungen-mobil.js?v=20261226l1';
 import { montiereTeamMobil } from './team-mobil.js?v=20261226l1';
-import { montiereKalenderMobil } from './kalender-mobil.js?v=20261226s3';
+import { montiereKalenderMobil } from './kalender-mobil.js?v=20261228sg';
 import { wacheNeueVersion } from './neue-version.js?v=20261225mo1';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };

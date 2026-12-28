@@ -6,6 +6,7 @@
 // DELETE /api/warteliste/:id      — remove an entry
 // POST   /api/warteliste/match    — find suitable waiting-list candidates for a freed booking slot or a free gap (#395)
 
+import { istGruppenLeistung, istLogoPraxis } from '../../lib/logo-gruppe.js';
 import express from 'express';
 import { validateLead } from '../../booking/public-guards.js';
 import { getCanonicalOwnerId, validateAuthenticatedService } from '../../booking/auth-guards.js';
@@ -368,7 +369,11 @@ async function lueckeAbgleichen(res, tenantId, eingabe) {
     } catch {
       return res.status(503).json({ error: 'Verfügbarkeit konnte nicht geprüft werden. Bitte erneut versuchen.' });
     }
-    passend = passendFuerLuecke(mitLeistung, slot, (e, dauer) => {
+    // SG.1: Wer auf eine Logopädie-Gruppe wartet, bekommt keine freie Stelle angeboten.
+    const gruppenWunsch = new Set(daten.leistungen.filter((l) => istGruppenLeistung(l)).map((l) => l.id));
+    const ohneGruppen = gruppenWunsch.size && await istLogoPraxis(supabase, tenantId)
+      ? mitLeistung.filter((e) => !gruppenWunsch.has(e.service_id)) : mitLeistung;
+    passend = passendFuerLuecke(ohneGruppen, slot, (e, dauer) => {
       const leistungen = e.services ? daten.leistungen.filter((l) => l.id === e.service_id) : [];
       return terminPruefen({ ...daten, leistungen, serviceIds: leistungen.map((l) => l.id) }, {
         start, dauer, empId, roomId: null, id: null,
@@ -397,12 +402,17 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
     // 1. Fetch the freed booking
     const { data: booking, error: bErr } = await supabase
       .from('bookings')
-      .select('id, owner_id, service_id, start_time, end_time, user_id, business_id')
+      .select('id, owner_id, service_id, start_time, end_time, user_id, business_id, is_group, group_parent_id')
       .eq('id', booking_id)
       .single();
 
     if (bErr || !booking) return res.status(404).json({ error: 'Booking not found' });
     if (booking.owner_id !== tenantId) return res.status(403).json({ error: 'Forbidden' });
+
+    // SG.1: Ein frei gewordener Platz in einer Logopädie-Gruppe wird niemandem angeboten.
+    if ((booking.is_group || booking.group_parent_id) && await istLogoPraxis(supabase, tenantId)) {
+      return res.json({ booking: { id: booking.id }, candidates: [], total: 0 });
+    }
 
     // 2. Freier Termin in Berliner Ortszeit (Wochentag, Uhrzeit, Dauer, Standort, Behandler:in)
     const slot = slotAusTermin(booking);

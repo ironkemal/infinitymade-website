@@ -38,6 +38,7 @@ import verordnungStatusRouter from './billing/api/verordnung-status.routes.js';
 import zuzahlungRouter from './billing/api/zuzahlung.routes.js';
 import rechnungZahlungRouter from './billing/api/rechnung-zahlung.routes.js';
 import wartelisteRouter from './billing/api/warteliste.routes.js';
+import { istGruppenLeistung, istLogoPraxis } from './lib/logo-gruppe.js';
 import setupRouter from './setup/router.js';
 import mitarbeiterZugangRouter from './routes/mitarbeiter-zugang.js';
 import { createEntitlementsRouter } from './routes/entitlements.js';
@@ -1054,6 +1055,11 @@ const slotsHandler = ({ praxis }) => async (req, res) => {
     if (!parameter.ok) return res.status(400).json({ error: 'Ungültige Dauer, Pufferzeit oder Schrittweite.' });
     const result = await getAvailableSlots(userId, date, parameter.duration, businessId, parameter.buffer, parameter.step, serviceId);
     if (!praxis) {
+      // SG.1: Für Logopädie-Gruppen zeigt die Buchungsseite keine Zeiten (validateService lehnt sie auch beim Buchen ab).
+      if (serviceId) {
+        const { data: leistung } = await supabase.from('services').select('is_group,gkv_position_nr,owner_id,user_id').eq('id', serviceId).maybeSingle();
+        if (istGruppenLeistung(leistung) && await istLogoPraxis(supabase, leistung.owner_id || leistung.user_id)) return res.json({ slots: [] });
+      }
       if (result.reason && result.reason !== 'standort_plan') return res.json({ slots: [], reason: result.reason });
       return res.json({ slots: result.slots || [] });
     }

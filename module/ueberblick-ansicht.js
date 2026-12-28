@@ -35,7 +35,7 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261227s11';
+} from './ueberblick-listen.js?v=20261228sg';
 import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261225s46';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
@@ -43,7 +43,7 @@ import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226l1';
 import { on } from './signal.js?v=20260813';
 import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261226s3';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261228sg';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1489,7 +1489,6 @@ async function ladeVerknuepfteVerordnungsdaten(supabase, ownerId, rxIds) {
         .eq('owner_id', ownerId)
         .in('verordnung_id', teil)
         .neq('status', 'cancelled')
-        .is('group_parent_id', null)
         .limit(1000),
       // Physio/Ergo/Logo: ALLE Sitzungen (done + planned mit booking_id), damit geplante
       // Zukunftstermine korrekt erkannt werden und keine Falschalarme „Ohne Folgetermin“ entstehen.
@@ -1526,8 +1525,7 @@ async function ladeVerknuepfteVerordnungsdaten(supabase, ownerId, rxIds) {
       .select('id, start_time, status, group_parent_id')
       .eq('owner_id', ownerId)
       .in('id', teil)
-      .neq('status', 'cancelled')
-      .is('group_parent_id', null);
+      .neq('status', 'cancelled');
     if (error || !Array.isArray(data)) continue;
     for (const b of data) {
       const verordnungen = rxJeBookingId.get(b.id) || [];

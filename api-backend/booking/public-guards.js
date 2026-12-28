@@ -1,3 +1,4 @@
+import { istGruppenLeistung, istLogoPraxis, LOGO_GRUPPE_ONLINE_TEXT } from '../lib/logo-gruppe.js';
 import { praxisNurLesen } from '../lib/dagitim.js';
 /**
  * @param {unknown} website
@@ -93,6 +94,14 @@ export async function validateService(supabase, serviceId, expectedOwnerId = nul
     return { ok: false, status: 400, error: 'Service not found' };
   }
   if (data.standort?.archiviert_am) return { ok: false, status: 409, error: 'Dieser Standort ist nicht mehr verfügbar.' };
+  // SG.1: Anfrage und Buchung laufen beide hier durch.
+  if (istGruppenLeistung(data)) {
+    try {
+      if (await istLogoPraxis(supabase, canonicalOwnerId)) return { ok: false, status: 400, error: LOGO_GRUPPE_ONLINE_TEXT };
+    } catch {
+      return { ok: false, status: 500, error: 'Interner Serverfehler' };
+    }
+  }
   return { ok: true, service: data, canonicalOwnerId };
 }
 

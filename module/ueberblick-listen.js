@@ -791,7 +791,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
   const termineJeRx = new Map();
   for (const b of termine || []) {
     if (!b?.verordnung_id || !b?.start_time) continue;
-    if (b.status === 'cancelled' || b.group_parent_id) continue;
+    if (b.status === 'cancelled') continue;   // SG.6: auch Gruppen-Kinder sind Folgetermine
     const arr = termineJeRx.get(b.verordnung_id) || [];
     arr.push(b);
     termineJeRx.set(b.verordnung_id, arr);

@@ -1278,7 +1278,7 @@ router.post('/abrechnung/create', async (req, res) => {
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
           bookings:booking_id (
-            id, user_id, service_id, hausbesuch,
+            id, user_id, service_id, hausbesuch, is_group, group_parent_id,
             services:service_id (id, required_certificate)
           )
         )
@@ -4495,7 +4495,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
           bookings:booking_id (
-            id, user_id, service_id, hausbesuch,
+            id, user_id, service_id, hausbesuch, is_group, group_parent_id,
             services:service_id (id, required_certificate)
           )
         )
@@ -5785,7 +5785,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
         aerzte:arzt_id   (id, arzt_name, lanr, bsnr),
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
-          bookings:booking_id ( id, user_id, service_id, hausbesuch, services:service_id (id, required_certificate) )
+          bookings:booking_id ( id, user_id, service_id, hausbesuch, is_group, group_parent_id, services:service_id (id, required_certificate) )
         )
       `)
       .eq('owner_id', tenantId)
