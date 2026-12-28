@@ -29,6 +29,9 @@ const EMPFEHLUNGEN = [
   ['andere_therapie', 'Andere Therapie', false, 'Andere Therapie: welche'],
 ];
 
+/** Rechte Spalte von Anhang A. */
+const THERAPIE_TEXTE = ['einzel_minuten', 'gruppe_minuten', 'frequenz'], THERAPIE_HAKEN = ['doppelbehandlung', 'hausbesuch'];
+
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, (c) => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }))[c]);
 const datum = (/** @type {unknown} */ d) => String(d || '').split('-').reverse().join('.');
 
@@ -45,6 +48,17 @@ export function vorbelegung(v) {
     doppelbehandlung: v?.doppelbehandlung === true,
     hausbesuch: v?.hausbesuch === true,
   };
+}
+
+/**
+ * Empfiehlt der Verordnungsbericht Pause oder Ende und zugleich eine weitere Therapie?
+ * Warum: Die rechte Spalte ist aus der Verordnung vorbelegt und bliebe sonst unbemerkt stehen.
+ * Zuerst benutzt: Hinweis mit „Angaben leeren" im Fenster unten. @param {any} angaben
+ */
+export function empfiehltBeides(angaben) {
+  const hat = (/** @type {string} */ k) => angaben.empfehlungen.includes(k);
+  return (hat('pause') || hat('beendigung')) && !hat('fortfuehrung')
+    && (THERAPIE_TEXTE.some((k) => String(angaben[k] || '').trim() !== '') || THERAPIE_HAKEN.some((k) => angaben[k] === true));
 }
 
 /** Anfrage an das Backend. `bericht_id` bleibt je Fenster gleich, damit Doppelklick und Wiederholung nur eine Zeile anlegen.
@@ -84,7 +98,7 @@ const haken = (/** @type {string} */ attr, /** @type {string} */ label, an = fal
 /** Inhalt der Maske. @param {{ patient: any, arzt: any, verordnung: any, erbracht: any }} vorgaben */
 export function logoBerichtHtml({ patient, arzt, verordnung: v, erbracht }) {
   const start = vorbelegung(v);
-  const art = [v.einzel && `Einzeltherapie${v.einzel_minuten ? ` ${v.einzel_minuten} Minuten` : ''}`, v.gruppe && `Gruppentherapie${v.gruppe_minuten ? ` ${v.gruppe_minuten} Minuten` : ''}${v.gruppe_groesse ? `, ${v.gruppe_groesse} Personen` : ''}`, v.doppelbehandlung && 'Doppelbehandlung', v.hausbesuch && 'Hausbesuch', v.frequenz].filter(Boolean).join(', ');
+  const art = [v.einzel && `Einzeltherapie${v.einzel_minuten ? ` ${v.einzel_minuten} Minuten` : ''}`, v.gruppe && `Gruppentherapie${v.gruppe_minuten ? ` ${v.gruppe_minuten} Minuten` : ''}${v.gruppe_groesse ? `, ${v.gruppe_groesse} Personen` : ''}`, v.doppelbehandlung && 'Doppelbehandlung'].filter(Boolean).join(', ');
   const zeile = (/** @type {string} */ k, /** @type {unknown} */ w, nurC = false) => `<div${nurC ? ' data-lb-nur="anhang_c"' : ''}><dt>${esc(k)}</dt><dd>${w ? esc(w) : 'fehlt, bleibt als leere Zeile'}</dd></div>`;
   return `
     <fieldset class="lb-gruppe"><legend>Vorlage</legend>
@@ -102,8 +116,8 @@ export function logoBerichtHtml({ patient, arzt, verordnung: v, erbracht }) {
       ${zeile('Ärztliche Diagnose', [(v.icd || []).join(', '), v.diagnose].filter(Boolean).join(' · '), true)}
       ${zeile('Art der Therapie', art, true)}
       ${zeile('Verordnete Menge', v.einheiten_verordnet, true)}
-      ${zeile('Abgegebene Menge', erbracht?.anzahl, true)}
-      ${zeile('Zeitraum', erbracht?.von ? `${datum(erbracht.von)} bis ${datum(erbracht.bis)}` : '', true)}
+      ${zeile('Abgegebene Menge', erbracht?.anzahl ? `${erbracht.anzahl} (diese Verordnung)` : '', true)}
+      ${zeile('Zeitraum', erbracht?.von ? `${datum(erbracht.von)} bis ${datum(erbracht.bis)} (diese Verordnung)` : '', true)}
     </dl>
     ${v.zeit_angenommen ? '<p class="lb-hinweis" data-lb-zeit>Auf der Verordnung steht keine Behandlungszeit. Bitte die Minuten selbst eintragen. Leer bleibt die Zeile auf dem Ausdruck frei.</p>' : ''}
     <div data-lb-nur="anhang_c">
@@ -131,6 +145,10 @@ export function logoBerichtHtml({ patient, arzt, verordnung: v, erbracht }) {
       <p class="lb-klein">Aus der Verordnung übernommen. Bitte ändern, wenn Sie etwas anderes empfehlen.</p>
       <div class="lb-reihe">${eingabe('einzel_minuten', 'Einzeltherapie, Minuten', start.einzel_minuten)}${eingabe('gruppe_minuten', 'Gruppentherapie, Minuten', start.gruppe_minuten)}${eingabe('frequenz', 'Frequenz pro Woche', start.frequenz)}</div>
       ${haken('data-lb-an="doppelbehandlung"', 'Doppelbehandlung', start.doppelbehandlung)}${haken('data-lb-an="hausbesuch"', 'Hausbesuch', start.hausbesuch)}
+      <div role="status"><div data-lb-beides hidden>
+        <p class="lb-hinweis">Sie empfehlen eine Pause oder das Ende der Therapie. Hier stehen aber noch Angaben zur weiteren Therapie. Auf dem Bericht stünde beides.</p>
+        <div class="lb-einfuegen"><button type="button" class="btn-ghost" data-lb-leeren>Angaben leeren</button></div>
+      </div></div>
     </fieldset>
     <div data-lb-nur="anhang_c">${feld('begruendung', 'Begründung der Empfehlung')}</div>
     <label class="lb-feld"><span data-lb-mailtext>E-Mail der Arztpraxis</span><input class="form-input" type="email" data-lb-mail value="${esc(arzt?.email || '')}"></label>
@@ -211,6 +229,7 @@ export async function oeffneLogoBericht({ supabase, rxId, frage = null, nachher 
     const { vorlage, angaben } = leseWerte(ov);
     for (const e of ov.querySelectorAll('[data-lb-nur]')) /** @type {HTMLElement} */ (e).hidden = /** @type {HTMLElement} */ (e).dataset.lbNur !== vorlage;
     for (const e of ov.querySelectorAll('[data-lb-zusatz]')) /** @type {HTMLElement} */ (e).hidden = !angaben.empfehlungen.includes(/** @type {HTMLElement} */ (e).dataset.lbZusatz);
+    q('[data-lb-beides]').hidden = !empfiehltBeides(angaben);
     // Die Adresse der Arztpraxis darf nicht stehen bleiben, wenn der Medizinische Dienst den Bericht angefordert hat.
     const anArzt = vorlage === 'anhang_a' || ['', 'arzt'].includes(angaben.anforderer);
     const mail = q('[data-lb-mail]');
@@ -222,6 +241,13 @@ export async function oeffneLogoBericht({ supabase, rxId, frage = null, nachher 
   anfang = stand();
   q('[data-tb-body]').addEventListener('change', zeige);
   q('[name="lbVorlage"]').focus();
+
+  q('[data-lb-leeren]').onclick = () => {
+    for (const k of THERAPIE_TEXTE) q(`[data-lb="${k}"]`).value = '';
+    for (const k of THERAPIE_HAKEN) q(`[data-lb-an="${k}"]`).checked = false;
+    zeige();
+    q('[data-lb="einzel_minuten"]').focus(); // Der Knopf ist jetzt weg
+  };
 
   q('[data-lb-doku]').onclick = async () => {
     const knopf = q('[data-lb-doku]'), status = q('[data-lb-doku-status]');

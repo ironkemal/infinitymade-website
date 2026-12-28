@@ -64,6 +64,8 @@ test('Fall 02, 03: nicht automatisch angelegt werden genau Berichte, Hausbesuch 
     assert.equal(e.hinweis, sperre?.message, e.code);
   }
   assert.ok(ERGO_GKV_KATALOG.every((e) => !e.nichtAnlegen && !e.gesperrt));
+  // Die Vorlage gibt es inzwischen. Offen sind Anforderung und Jahreszähler.
+  assert.match(String(logoSperre({ hpnr: '33303' })?.message), /Anforderung \(Anhang B\).*Kalenderjahr/);
   assert.match(dashboard, /const missing = catalog\.filter\(entry => !entry\.nichtAnlegen && !existingCodes\.has\(entry\.code\)\);/);
   assert.match(dashboard, /if \(entry\.gesperrt\) return showToast\(entry\.gesperrt, 'error'\);/);
   assert.ok(logoHeilmittel().every((h) => !LOGO_GKV_KATALOG.find((e) => e.code === h.code)?.nichtAnlegen), 'Verordnungsmaske ohne Telemedizin');

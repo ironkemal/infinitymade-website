@@ -10,6 +10,7 @@
 
 import { logoZeile } from '../ai/validators/logoZeilenRegeln.js';
 import { fachbereichKanon, findeBereichPosition } from '../billing/codes/fachbereich.js';
+import { mitAusstehendenSitzungen } from '../billing/zuzahlung/verordnung-soll.js';
 import { berlinHeute } from './berlin-tag.js';
 
 export const LOGO_VORLAGEN = Object.freeze({
@@ -131,9 +132,11 @@ export function baueLogoSnapshot({ vorlage, angaben = {}, profil = {}, rx = {}, 
   const zeilen = heilmittelZeilen(rx);
   // Ohne Zeitangabe auf der Verordnung plant Praxura mit 30 Minuten. Das ist eine Annahme und gehört nicht auf den Bericht.
   const minuten = (/** @type {boolean} */ gruppe) => [...new Set(zeilen.filter((z) => z.bekannt && !z.angenommen && z.gruppe === gruppe && z.minuten).map((z) => z.minuten))].join(' / ');
+  // Mengen aus derselben Quelle wie die Abrechnung: Bei Doppelbehandlung ist ein Termin zwei Einheiten.
+  const { erbrachteEinheiten, verordneteEinheiten } = mitAusstehendenSitzungen({ ...rx, prescription_sessions: sitzungen }, berlinHeute(), 'logo');
   // done_at steht in UTC: Eine Behandlung kurz nach Mitternacht gehörte sonst zum Vortag.
-  const tage = sitzungen.map((s) => (s.done_at ? berlinHeute(new Date(s.done_at)) : '')).filter(Boolean).sort();
-  const anArzt = arzt && (vorlage === 'anhang_a' || !angaben.anforderer || angaben.anforderer === 'arzt');
+  const tage = sitzungen.filter((s) => s.status === 'done').map((s) => (s.done_at ? berlinHeute(new Date(s.done_at)) : '')).filter(Boolean).sort();
+  const anArzt = arzt && (vorlage === 'anhang_a' || angaben.anforderer === 'arzt');
   return {
     v: 2,
     vorlage,
@@ -160,7 +163,7 @@ export function baueLogoSnapshot({ vorlage, angaben = {}, profil = {}, rx = {}, 
       diagnosegruppe: t(rx.diagnosegruppe),
       // Der Verordnungs-Bericht hat kein Feld für die ärztliche Diagnose, also kommt sie dort nicht mit.
       ...(vorlage === 'anhang_c' ? { icd: [t(rx.icd10), t(rx.icd10_2)].filter(Boolean), diagnose: t(rx.diagnose_freitext) } : {}),
-      einheiten_verordnet: Number(rx.anzahl_einheiten) || null,
+      einheiten_verordnet: verordneteEinheiten || null,
       zeilen: zeilen.length > 1 ? zeilen.filter((z) => z.bekannt && z.einheiten).map(({ einheiten, gruppe, minuten: m, angenommen }) => ({ einheiten, gruppe, minuten: angenommen ? null : m })) : [],
       einzel: zeilen.some((z) => z.bekannt && !z.gruppe),
       gruppe: zeilen.some((z) => z.gruppe),
@@ -174,7 +177,7 @@ export function baueLogoSnapshot({ vorlage, angaben = {}, profil = {}, rx = {}, 
       bericht_angefordert: rx.bericht_angefordert === true,
     },
     // Ohne abgeschlossene Behandlung bleibt die Menge leer: Eine 0 wäre eine Aussage, die niemand geprüft hat.
-    erbracht: { anzahl: sitzungen.length || null, von: tage[0] || '', bis: tage[tage.length - 1] || '' },
+    erbracht: { anzahl: erbrachteEinheiten || null, von: tage[0] || '', bis: tage[tage.length - 1] || '' },
     angaben,
   };
 }
@@ -184,12 +187,12 @@ export function baueLogoSnapshot({ vorlage, angaben = {}, profil = {}, rx = {}, 
  * Warum: Das Backend liest an den Zeilenrechten der Datenbank vorbei. Zuerst benutzt: POST /dokument/therapiebericht.
  * @param {any} supabase
  * @param {string} tenantId
- * @param {{ prescription_id: string, vorlage: string, angaben: any }} werte
+ * @param {{ prescription_id: string, vorlage: string, angaben: any, aktion?: string }} werte
  * @param {(zeile: any) => Promise<boolean>} darf  Recht auf die Dokumentation für die Praxis dieser Zeile
  */
-export async function ladeLogoSnapshot(supabase, tenantId, { prescription_id, vorlage, angaben }, darf) {
+export async function ladeLogoSnapshot(supabase, tenantId, { prescription_id, vorlage, angaben, aktion }, darf) {
   const { data: rx, error } = await supabase.from('prescriptions')
-    .select('id, owner_id, business_id, patient_id, arzt_id, patient_name, therapie_bereich, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, diagnose_freitext, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, doppelbehandlung, frequenz, hausbesuch, bericht_angefordert')
+    .select('id, owner_id, business_id, patient_id, arzt_id, patient_name, therapie_bereich, ausstellungsdatum, diagnosegruppe, icd10, icd10_2, diagnose_freitext, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, frequenz, hausbesuch, bericht_angefordert')
     .eq('id', prescription_id).maybeSingle();
   if (error) throw error;
   if (!rx || rx.owner_id !== tenantId) throw berichtFehler(404, 'Verordnung nicht gefunden.');
@@ -206,10 +209,12 @@ export async function ladeLogoSnapshot(supabase, tenantId, { prescription_id, vo
     rx.arzt_id
       ? supabase.from('aerzte').select('arzt_name, praxis_name, adresse, fax, email, telefon').eq('id', rx.arzt_id).eq('owner_id', tenantId).maybeSingle()
       : { data: null, error: null },
-    supabase.from('prescription_sessions').select('done_at').eq('prescription_id', rx.id).eq('status', 'done'),
+    supabase.from('prescription_sessions').select('status, done_at, heilmittel_index').eq('prescription_id', rx.id).eq('status', 'done'),
   ]);
   for (const r of [profilR, leadR, arztR, sitzR]) if (r.error) throw r.error;
-  return { rx, snapshot: baueLogoSnapshot({ vorlage, angaben, profil: profilR.data || {}, rx, lead: leadR.data, arzt: arztR.data, sitzungen: sitzR.data || [] }) };
+  // Zum Vorbelegen braucht die Maske die Adresse der Arztpraxis, bevor jemand den Anforderer gewählt hat.
+  const fuer = aktion === 'vorgaben' ? { ...angaben, anforderer: 'arzt' } : angaben;
+  return { rx, snapshot: baueLogoSnapshot({ vorlage, angaben: fuer, profil: profilR.data || {}, rx, lead: leadR.data, arzt: arztR.data, sitzungen: sitzR.data || [] }) };
 }
 
 export const keinRecht = () => berichtFehler(403, 'Für diesen Bericht fehlt die Berechtigung „Notizen“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.', 'KEINE_BERECHTIGUNG');
@@ -270,6 +275,31 @@ function folgeblaetterBeschriften(doc, s, tag) {
     doc.font(NORMAL).fontSize(8).text(`${zeile} · Blatt ${blatt}`, RAND, 28, { lineBreak: false }).fontSize(10);
     doc.x = x; doc.y = y;
   });
+}
+
+/** Fußzeile des Vordrucks, Zeile für Zeile. */
+const FUSS_C = [
+  'Anhang C zu Anlage 1 zum Vertrag nach § 125 Absatz 1 SGB V: Bericht',
+  'Für die Versicherte oder den Versicherten von Ärztinnen oder Ärzten, Medizinischem Dienst und anderen vergleichbaren',
+  'Institutionen angeforderter Bericht',
+  '(kein Bericht i. S. § 13 Absatz 2 lit. d, § 16 Absatz 7 HeilM-RL oder § 11 Absatz 2 lit. c, § 15 Absatz 5 HeilM-RL ZÄ)',
+];
+/** Unterer Rand in Anhang C: Platz für die Fußzeile. */
+const RAND_UNTEN_C = 92;
+
+/**
+ * Fußzeile und „Seite x von y" auf jede Seite des Berichts. Ein Fax-Deckblatt davor zählt nicht mit.
+ * Warum erst am Ende: Vorher steht die Seitenzahl nicht fest. Zuerst benutzt: zeichneLogoBericht().
+ * @param {any} doc  mit bufferPages @param {number} erste  Index der ersten Berichtsseite
+ */
+function fusszeilenAnhangC(doc, erste) {
+  const { count } = doc.bufferedPageRange();
+  for (let i = erste; i < count; i++) {
+    doc.switchToPage(i);
+    const oben = doc.page.height - RAND_UNTEN_C + 14;
+    doc.fillColor('#000').font(NORMAL).fontSize(7);
+    [...FUSS_C, `Seite ${i - erste + 1} von ${count - erste}`].forEach((z, n) => doc.text(z, RAND, oben + n * 10, { lineBreak: false }));
+  }
 }
 
 /** Praxis und Empfänger. @param {any} doc @param {any} s @param {string} [empfaenger] */
@@ -368,7 +398,7 @@ function zeichneAnhangA(doc, s, verlauf, tag) {
 function zeichneAnhangC(doc, s, verlauf, tag) {
   const { patient: pat = {}, verordnung: v = {}, erbracht: e = {}, angaben: a = {} } = s;
   const L = RAND, B = doc.page.width - 2 * RAND, R = L + B, X = L + 185;
-  const platz = (/** @type {number} */ h) => { if (doc.y + h > doc.page.height - 56) doc.addPage(); };
+  const platz = (/** @type {number} */ h) => { if (doc.y + h > doc.page.height - RAND_UNTEN_C) doc.addPage(); };
   const wer = [a.anforderer && /** @type {Record<string, string>} */ (ANFORDERER)[a.anforderer], a.anforderer_name].filter(Boolean).join(': ');
   briefkopf(doc, s, a.anforderer_name);
 
@@ -420,9 +450,10 @@ function zeichneAnhangC(doc, s, verlauf, tag) {
   doc.y = y0;
   auswahl([[a.in_behandlung === 'ja', 'ja'], [a.in_behandlung === 'nein', 'nein']]);
   const jeZeile = (v.zeilen || []).map((/** @type {any} */ z) => `${z.einheiten} × ${z.gruppe ? 'Gruppe' : 'Einzel'}${z.minuten ? ` ${z.minuten} Min` : ''}`).join(', ');
-  zeile('Bisher verordnete Behandlungsmenge', v.einheiten_verordnet
-    ? `${v.einheiten_verordnet}${jeZeile ? ` (${jeZeile})` : ''}${v.ausstellungsdatum ? `, Verordnung vom ${datumDE(v.ausstellungsdatum)}` : ''}` : '');
-  platz(74);
+  // Menge und Zeitraum gelten nur für diese Verordnung. Das muss dabeistehen, sonst wirkt eine lange Behandlung wie neu.
+  const DIESE = ' (diese Verordnung)', LEER = '_'.repeat(12);
+  zeile('Bisher verordnete Behandlungsmenge', `${v.einheiten_verordnet || LEER}${v.einheiten_verordnet && jeZeile ? ` (${jeZeile})` : ''}, Verordnung vom ${datumDE(v.ausstellungsdatum) || LEER}`);
+  platz(62);
   const y4 = doc.y;
   doc.font(NORMAL).fontSize(10).text('Art der Therapie', L, y4, { width: 175 });
   doc.y = y4;
@@ -434,9 +465,9 @@ function zeichneAnhangC(doc, s, verlauf, tag) {
   doc.font(NORMAL).fontSize(9).text('Gruppengröße, Personen', X + 13, y5, { lineBreak: false });
   wertOderLinie(doc, v.gruppe_groesse, X + 13 + 108, y5, R);
   doc.x = L; doc.y = y5 + 14;
-  auswahl([[!!v.doppelbehandlung, 'Doppelbehandlung'], [!!v.hausbesuch, 'Hausbesuch'], [!!v.frequenz, 'Frequenz', v.frequenz || '']]);
-  zeile('Bisher abgegebene Behandlungsmenge', e.anzahl);
-  zeile('Behandlungszeitraum', e.von ? `von ${datumDE(e.von)} bis ${datumDE(e.bis)}` : '');
+  auswahl([[!!v.doppelbehandlung, 'Doppelbehandlung']]);
+  zeile('Bisher abgegebene Behandlungsmenge', e.anzahl ? `${e.anzahl}${DIESE}` : '');
+  zeile('Behandlungszeitraum', e.von ? `von ${datumDE(e.von)} bis ${datumDE(e.bis)}${DIESE}` : '');
 
   kopf('Diagnostik');
   block('Therapeutische Diagnose', a.therapeutische_diagnose);
@@ -461,7 +492,6 @@ function zeichneAnhangC(doc, s, verlauf, tag) {
   const y6 = doc.y + 78;
   linie(doc, L, y6, R);
   doc.font(NORMAL).fontSize(9).text('Unterschrift Therapeutin oder Therapeut und Praxisstempel', L, y6 + 4, { width: B });
-  doc.fontSize(7.5).text('Anhang C zu Anlage 1 zum Vertrag nach § 125 Absatz 1 SGB V: Bericht auf besondere Anforderung', L, doc.y + 6, { width: B });
 }
 
 /**
@@ -474,6 +504,12 @@ export function zeichneLogoBericht(doc, snapshot, { verlauf = '', datum }) {
   const tag = datumDE(berlinHeute(new Date(datum)));
   folgeblaetterBeschriften(doc, snapshot, tag);
   if (snapshot.vorlage === 'anhang_a') zeichneAnhangA(doc, snapshot, t(verlauf), tag);
-  else if (snapshot.vorlage === 'anhang_c') zeichneAnhangC(doc, snapshot, t(verlauf), tag);
+  else if (snapshot.vorlage === 'anhang_c') {
+    const erste = doc.bufferedPageRange().count - 1;
+    const rand = () => { doc.page.margins.bottom = RAND_UNTEN_C; };
+    rand(); doc.on('pageAdded', rand);
+    zeichneAnhangC(doc, snapshot, t(verlauf), tag);
+    fusszeilenAnhangC(doc, erste);
+  }
   else throw new Error('Berichtsvorlage unbekannt');
 }

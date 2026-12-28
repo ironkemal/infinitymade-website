@@ -13,7 +13,7 @@
  * prüfbar, ohne einen Browser zu simulieren.
  */
 
-import { LOGO_GKV_KATALOG, ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261227e66';
+import { LOGO_GKV_KATALOG, ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228tc';
 import { logoPosition } from './logo-zeilen-regeln.js?v=20261227s7';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
 

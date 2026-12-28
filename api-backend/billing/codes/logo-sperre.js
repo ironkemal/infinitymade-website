@@ -10,7 +10,7 @@ export function logoSperre(position) {
     return { code: 'TELEMEDIZIN_NICHT_ABRECHENBAR', message: 'Telemedizin kann in der Logopädie noch nicht abgerechnet werden: Praxura prüft die Bedingungen dafür noch nicht. Bitte nicht als normale Behandlung eintragen.' };
   }
   if (position?.hpnr === '33303') {
-    return { code: 'BERICHT_33303_GESPERRT', message: 'Der Bericht auf besondere Anforderung (33303) ist noch gesperrt: Praxura hat dafür noch keine Berichtsvorlage und prüft die Anforderung noch nicht.' };
+    return { code: 'BERICHT_33303_GESPERRT', message: 'Der Bericht auf besondere Anforderung (33303) ist noch gesperrt: Praxura prüft die schriftliche Anforderung (Anhang B) noch nicht und zählt noch nicht, ob in diesem Kalenderjahr schon ein Bericht angefordert wurde.' };
   }
   return null;
 }

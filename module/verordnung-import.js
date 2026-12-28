@@ -20,10 +20,10 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261227s2';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261228tc';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261227s2';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261227s2';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261228tc';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261228tc';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
@@ -33,10 +33,10 @@ import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227m1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { sendeAnServer } from './verordnung-maske.js?v=20261227sk2';
+import { sendeAnServer } from './verordnung-maske.js?v=20261228tc';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261227e66';
+import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228tc';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
 import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';

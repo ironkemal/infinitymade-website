@@ -12,8 +12,8 @@ const OWNER = { tenantId: 'owner-1', userId: 'owner-1', role: 'owner' };
 const EMP = { tenantId: 'owner-1', userId: 'emp-1', role: 'employee' };
 const mitRecht = (/** @type {string} */ modul) => async () => ({ data: [{ module: modul, has_access: true }], error: null });
 
-/** @param {{ rx?: any, auth?: any, rechte?: any, fehler?: string, kutu?: boolean, sendMail?: any, bericht?: any }} [o] */
-function aufbau({ rx = {}, auth = OWNER, rechte = mitRecht('notes'), fehler, kutu = false, sendMail = async () => ({}), bericht } = {}) {
+/** @param {{ sitzungen?: any[], rx?: any, auth?: any, rechte?: any, fehler?: string, kutu?: boolean, sendMail?: any, bericht?: any }} [o] */
+function aufbau({ sitzungen = [{ status: 'done', done_at: '2026-11-05T09:00:00Z', heilmittel_index: 0 }], rx = {}, auth = OWNER, rechte = mitRecht('notes'), fehler, kutu = false, sendMail = async () => ({}), bericht } = {}) {
   /** @type {string[]} */ const gelesen = [];
   /** @type {any[]} */ const zeilen = [];
   /** @type {any[]} */ const rxPatches = [];
@@ -29,8 +29,11 @@ function aufbau({ rx = {}, auth = OWNER, rechte = mitRecht('notes'), fehler, kut
       gelesen.push(t);
       /** @type {any} */ let neu = null; /** @type {string} */ let id = ''; /** @type {Record<string, any>} */ const filter = {};
       const kaputt = () => (t === fehler ? { code: 'XX', message: 'synthetisch' } : null);
+      // Wie die Datenbank: Eine nicht abgefragte Spalte kommt nicht an.
+      /** @type {string[] | null} */ let spalten = null;
+      const nur = (/** @type {any} */ z) => (z && spalten ? Object.fromEntries(Object.entries(z).filter(([k]) => spalten?.includes(k))) : z);
       /** @type {any} */ const b = {
-        select: () => b, is: () => b, not: () => b, order: () => b, in: () => b,
+        select: (/** @type {string} */ f = '*') => { spalten = /[*(]/.test(f) ? null : f.split(',').map((x) => x.trim()); return b; }, is: () => b, not: () => b, order: () => b, in: () => b,
         eq: (/** @type {string} */ s, /** @type {string} */ w) => { if (s === 'id') id = w; filter[s] = w; return b; },
         insert: (/** @type {any} */ z) => { neu = z; return b; },
         update: (/** @type {any} */ p) => { if (t === 'prescriptions') rxPatches.push(p); return b; },
@@ -41,9 +44,9 @@ function aufbau({ rx = {}, auth = OWNER, rechte = mitRecht('notes'), fehler, kut
         maybeSingle: async () => {
           if (kaputt()) return { data: null, error: kaputt() };
           if (t === 'therapieberichte') return { data: (bericht && Object.entries(filter).every(([s, w]) => bericht[s] === w) ? bericht : null) || zeilen.find((z) => z.id === id) || null, error: null };
-          return { data: tabellen[t] || null, error: null };
+          return { data: nur(tabellen[t]) || null, error: null };
         },
-        then: (/** @type {any} */ ja, /** @type {any} */ nein) => Promise.resolve({ data: kaputt() ? null : t === 'prescription_sessions' ? [{ done_at: '2026-11-05T09:00:00Z' }] : [], error: kaputt() }).then(ja, nein),
+        then: (/** @type {any} */ ja, /** @type {any} */ nein) => Promise.resolve({ data: kaputt() ? null : t === 'prescription_sessions' ? sitzungen.map(nur) : [], error: kaputt() }).then(ja, nein),
       };
       return b;
     },
@@ -154,6 +157,18 @@ test('Vorgaben: Werte zum Vorbelegen, keine Zeile', async () => {
   const f = aufbau(); const r = await f.post({ aktion: 'vorgaben', vorlage: 'anhang_c' });
   assert.deepEqual([r.body.verordnung.einzel_minuten, r.body.verordnung.diagnosegruppe, r.body.arzt.email, r.body.erbracht.anzahl], ['45', 'SP1', 'arzt@example.invalid', 1]);
   assert.equal(f.zeilen.length, 0);
+});
+
+test('Vorgaben: abgegebene Einheiten je Zeile, alle nötigen Spalten werden gelesen', async () => {
+  const s = (/** @type {number} */ i, status = 'done') => ({ status, done_at: '2026-11-05T09:00:00Z', heilmittel_index: i });
+  const menge = async (/** @type {any} */ rx, /** @type {any[]} */ sitzungen) => { const { verordnung: v, erbracht: e } = (await aufbau({ rx, sitzungen }).post({ aktion: 'vorgaben', vorlage: 'anhang_c' })).body; return [v.einheiten_verordnet, e.anzahl]; };
+  assert.deepEqual(await menge({ heilmittel_items: [{ code: '33103', einheiten: 6, doppelbehandlung: true }, { code: '33102', einheiten: 4 }] }, [s(0), s(1), s(1), s(1), s(0, 'cancelled')]), [10, 5]);
+  assert.deepEqual(await menge({ doppelbehandlung: true, vorrangig_einheiten: 8 }, [s(0), s(0)]), [8, 4]);
+});
+
+test('Anhang C ohne Anforderer: gedruckt und gespeichert ohne Arztpraxis', async () => {
+  const f = aufbau(); assert.equal((await f.post({ vorlage: 'anhang_c' })).code, 200);
+  assert.equal(f.zeilen[0].inhalt_snapshot.arzt, null); assert.equal(f.zeilen[0].arzt_id, null);
 });
 
 test('Vorlagen nur für die Logopädie; alte Seite ohne Vorlage bekommt keinen Physio-Bericht', async () => {

@@ -57,7 +57,7 @@ async function seite(o) {
     const b = r.request().postDataJSON(); post.push(b);
     if (b.aktion !== 'vorgaben') { await new Promise((f) => setTimeout(f, 150)); return r.fulfill(stand.antwort(b)); }
     if (o.ohneRecht) return r.fulfill({ status: 403, json: { error: 'Für diesen Bericht brauchen Sie das Recht auf die Dokumentation.', code: 'KEIN_RECHT' } });
-    const s = baueLogoSnapshot({ vorlage: 'anhang_c', angaben: /** @type {any} */ ({}), profil: {}, arzt: ARZT, rx: RX[b.prescription_id], lead: PERSON[b.prescription_id], sitzungen: b.prescription_id === KIND ? [{ done_at: '2026-10-06T09:00:00Z' }, { done_at: '2026-10-13T09:00:00Z' }] : [] });
+    const s = baueLogoSnapshot({ vorlage: 'anhang_c', angaben: { anforderer: 'arzt' }, profil: {}, arzt: ARZT, rx: RX[b.prescription_id], lead: PERSON[b.prescription_id], sitzungen: b.prescription_id === KIND ? ['2026-10-06', '2026-10-13'].map((t) => ({ status: 'done', done_at: `${t}T09:00:00Z`, heilmittel_index: 0 })) : [] });
     return r.fulfill({ json: { patient: s.patient, arzt: s.arzt, verordnung: s.verordnung, erbracht: s.erbracht } });
   });
   return Object.assign(app, { post, stand, beobachtung: konsoleBeobachten(app.page, { erlaubt: [{ muster: /Failed to load resource.*(403|409|502)/, grund: 'gewollte Ablehnung der Attrappe' }] }) });
@@ -125,7 +125,23 @@ async function maske(o) {
   await page.locator(`${F} [data-lb-empf="wiedervorstellung"]`).check();
   await feld(page, 'wiedervorstellung').fill('nach 10 Einheiten');
   await pruefe(page, `${name} A`); await bild(page, `${name}-A`);
+  // Ende empfohlen, rechte Spalte noch gefüllt: Hinweis, geleert wird nur auf Klick
+  const beides = page.locator(`${F} [data-lb-beides]`);
+  assert.equal(await beides.isVisible(), false);
+  await page.locator(`${F} [data-lb-empf="beendigung"]`).check(); await beides.waitFor();
+  assert.equal(await feld(page, 'einzel_minuten').inputValue(), '45', 'nichts still gelöscht');
+  await page.locator(`${F} [data-lb-empf="fortfuehrung"]`).check(); assert.equal(await beides.isVisible(), false);
+  await page.locator(`${F} [data-lb-empf="fortfuehrung"]`).uncheck(); await beides.waitFor();
+  await pruefe(page, `${name} Hinweis`); await bild(page, `${name}-A-hinweis`);
+  await page.locator(`${F} [data-lb-leeren]`).click();
+  assert.equal(await beides.isVisible(), false);
+  for (const n of ['einzel_minuten', 'gruppe_minuten', 'frequenz']) assert.equal(await feld(page, n).inputValue(), '');
+  assert.equal(await page.locator(`${F} [data-lb-an="hausbesuch"]`).isChecked(), false);
+  assert.equal(await feld(page, 'einzel_minuten').evaluate((/** @type {Element} */ e) => e === document.activeElement), true, 'Fokus bleibt im Fenster');
+  assert.equal(await feld(page, 'therapeutische_diagnose').inputValue(), 'Phonologische Störung');
   await vorlage(page, 'anhang_c');
+  assert.equal(await beides.isVisible(), false);
+  assert.match(await page.locator(`${F} .lb-auto`).innerText(), /2 \(diese Verordnung\)/); assert.doesNotMatch(await page.locator(`${F} .lb-auto`).innerText(), /Hausbesuch|1-2x/);
   await feld(page, 'ziele').fill('Verständliche Äußerungen');
   assert.equal(await feld(page, 'frequenz').isVisible(), false);
   await pruefe(page, `${name} C`); await bild(page, `${name}-C`);

@@ -38,9 +38,9 @@ import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordn
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261227s2';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261228tc';
 import { entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
-import { bearbeitung } from './verordnung-maske.js?v=20261227sk2';
+import { bearbeitung } from './verordnung-maske.js?v=20261228tc';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20260930c';
 
 const $ = (id) => document.getElementById(id);

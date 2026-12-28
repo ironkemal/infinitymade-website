@@ -25,7 +25,7 @@ import { pruefeHeilmittelItems } from '../api-backend/lib/heilmittel-items-pruef
 import { haltBeiLogoZeilen } from '../api-backend/billing/dta/logo-pruefung.js';
 import { regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261227e66';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228tc';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 

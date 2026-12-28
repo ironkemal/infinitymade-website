@@ -8,7 +8,7 @@
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
 import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227sk2';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261227sk2';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261228tc';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261227s7';
 import { emit } from './signal.js?v=20260813';
 

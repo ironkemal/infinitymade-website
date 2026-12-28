@@ -338,6 +338,8 @@ export function erzeugeBerichtPdf({ snapshot, art = 'zwischenbericht', verlauf =
       permissions: { printing: 'highResolution', copying: true },
     });
   }
+  // Anhang C druckt „Seite x von y“: Die Seiten müssen bis zum Schluss offen bleiben.
+  if (/** @type {any} */ (snapshot)?.v === 2) Object.assign(opts, { bufferPages: true });
   const doc = new PDFDocument(opts);
   const emitter = /** @type {NodeJS.EventEmitter} */ (/** @type {unknown} */ (doc));
   /** @type {Buffer[]} */

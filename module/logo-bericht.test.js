@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { baueAnfrage, logoBerichtHtml, ladeDokuText, vorbelegung } from './logo-bericht.js';
+import { baueAnfrage, empfiehltBeides, logoBerichtHtml, ladeDokuText, vorbelegung } from './logo-bericht.js';
 
 const VO = { ausstellungsdatum: '2026-11-02', diagnosegruppe: 'SP1', einzel_minuten: '45', gruppe_minuten: '', frequenz: '1-2x wöchentlich', doppelbehandlung: false, hausbesuch: true, einheiten_verordnet: 10, bericht_angefordert: true, zeilen: [], icd: ['F80.1'], diagnose: '' };
 const VORGABEN = { patient: { vorname: 'Mia', nachname: 'Muster', geburtsdatum: '2021-03-04', krankenkasse: 'Testkasse' }, arzt: { name: 'Dr. Erfunden', email: 'arzt@example.invalid' }, verordnung: VO, erbracht: { anzahl: 8, von: '2026-11-05', bis: '2026-12-17' } };
@@ -20,6 +20,24 @@ test('Maske: beide Vorlagen, beide Hinweise, Kreuz der Verordnung sichtbar', () 
   for (const w of ['Verordnungsbericht (Anhang A)', 'Ausführlicher Bericht auf Anforderung (Anhang C)', 'auf der Verordnung angekreuzt', 'Anhang B', 'Mia Muster', 'Dokumentation einfügen']) assert.ok(html.includes(w), w);
   assert.match(html, /data-lb-kreuz="ja"/);
   assert.match(logoBerichtHtml({ ...VORGABEN, verordnung: { ...VO, bericht_angefordert: false } }), /data-lb-kreuz="nein"/);
+});
+
+test('Maske Anhang C: nur diese Verordnung, ohne Hausbesuch und Frequenz in der Übersicht', () => {
+  const liste = (/** @type {any} */ v) => /<dl[\s\S]*<\/dl>/.exec(logoBerichtHtml(v))?.[0] || '';
+  const voll = liste({ ...VORGABEN, verordnung: { ...VO, einzel: true } });
+  assert.ok(voll.includes('8 (diese Verordnung)')); assert.ok(voll.includes('05.11.2026 bis 17.12.2026 (diese Verordnung)')); assert.ok(voll.includes('Einzeltherapie 45 Minuten'));
+  assert.doesNotMatch(voll, /Hausbesuch|1-2x/);
+  assert.doesNotMatch(liste({ ...VORGABEN, erbracht: { anzahl: null, von: '', bis: '' } }), /diese Verordnung/);
+  assert.match(logoBerichtHtml(VORGABEN), /data-lb-an="hausbesuch" checked/, 'Anhang A behält die Empfehlung');
+});
+
+test('Hinweis: Beendigung oder Pause ohne Fortführung, aber Angaben zur weiteren Therapie', () => {
+  const a = (/** @type {string[]} */ empfehlungen, mehr = {}) => ({ empfehlungen, einzel_minuten: '', gruppe_minuten: '', frequenz: '', doppelbehandlung: false, hausbesuch: false, ...mehr });
+  for (const e of [['pause'], ['beendigung'], ['beendigung', 'wiedervorstellung']]) {
+    for (const m of [{ einzel_minuten: '45' }, { gruppe_minuten: '45' }, { frequenz: '1x' }, { doppelbehandlung: true }, { hausbesuch: true }]) assert.equal(empfiehltBeides(a(e, m)), true, JSON.stringify([e, m]));
+    assert.equal(empfiehltBeides(a(e, { frequenz: '  ' })), false, 'rechts leer');
+  }
+  for (const e of [[], ['fortfuehrung'], ['fortfuehrung', 'pause'], ['wiedervorstellung']]) assert.equal(empfiehltBeides(a(e, { einzel_minuten: '45' })), false, String(e));
 });
 
 test('Maske: Texte aus der Datenbank werden maskiert', () => {

@@ -94,17 +94,17 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227s2';
-import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227sk2';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227sk2';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227sk2';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261228tc';
+import { mengenKnopfHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261228tc';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261228tc';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261228tc';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { istLogoVerordnung, logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
 import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';
 import { istGedeckelt, tauscheHeilmittel, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261226s3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261228tb';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261228tc';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 

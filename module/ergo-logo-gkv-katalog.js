@@ -96,7 +96,7 @@ export function ergoSuchwort(suche) {
 /** @type {{ nichtAnlegen: true, gesperrt: string }} */
 const TELEMEDIZIN = { nichtAnlegen: true, gesperrt: 'Telemedizin kann in der Logopädie noch nicht abgerechnet werden: Praxura prüft die Bedingungen dafür noch nicht. Bitte nicht als normale Behandlung eintragen.' };
 /** @type {{ nichtAnlegen: true, gesperrt: string }} */
-const BERICHT_33303 = { nichtAnlegen: true, gesperrt: 'Der Bericht auf besondere Anforderung (33303) ist noch gesperrt: Praxura hat dafür noch keine Berichtsvorlage und prüft die Anforderung noch nicht.' };
+const BERICHT_33303 = { nichtAnlegen: true, gesperrt: 'Der Bericht auf besondere Anforderung (33303) ist noch gesperrt: Praxura prüft die schriftliche Anforderung (Anhang B) noch nicht und zählt noch nicht, ob in diesem Kalenderjahr schon ein Bericht angefordert wurde.' };
 
 export const LOGO_GKV_KATALOG = [
   eintrag('X3010', 'Erstdiagnostik', 'Erstdiagnostik (60 Min)', 60, { '2026-07-01': 120.86 }, { keinHeilmittel: true }),

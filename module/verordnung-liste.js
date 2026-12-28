@@ -16,14 +16,14 @@ import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227s7';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261228tb';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261227sk2';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261228tc';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261228tc';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261225s46';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261227sk2';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261228tc';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.
