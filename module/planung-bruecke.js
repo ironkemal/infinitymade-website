@@ -22,7 +22,7 @@ import { mountStandortPlan } from './standort-plan.js?v=20261104zeit';
 import { mountEhemalige } from './ehemalige-mitarbeiter.js?v=20261225bt4';
 import { mountMitteilung } from './sondertag-mitteilung.js?v=20261109';
 import { mountMeinUrlaub } from './mein-urlaub.js?v=20261209team1';
-import { mountLueckeWarteliste } from './kalender-luecke-warteliste.js?v=20261209lw1';
+import { mountLueckeWarteliste } from './kalender-luecke-warteliste.js?v=20261228lk1';
 import { ladeSondertage, markiereSondertage, markiereSondertagTermine, sondertagEtikett, sondertagArt, ladeBetroffene, betroffeneTermine, anruflisteHtml } from './sondertag.js?v=20261119physio';
 
 export { raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, urlaubsKennzahlen, arbeitstageImZeitraum };
