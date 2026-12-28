@@ -49,18 +49,23 @@ function terminstand(q, heute) {
  * jede VO und alle benötigten vergangenen Behandlungen/zukünftigen Termine gelten.
  *
  * Verordnung = { id:string, bereich:'podologie'|'physiotherapie'|'ergotherapie'|
- * 'logopaedie', ausstellungsdatum:Tag|null, dringend:boolean,
+ * 'logopaedie'|null (null nur mit nurBeginn), nurBeginn?:boolean,
+ * ausstellungsdatum:Tag|null, dringend:boolean,
  * behandlungsbeginn:Tag|null, restbedarf:boolean|null,
  * behandlungen:Quelle<{behandlungsdatum:Tag,storniert_am:null|string}>,
  * termine:Quelle<{tag:Tag,status:'geplant'|'abgesagt'}> }.
  * Behandlung bedeutet tatsächlich erfolgt, einschließlich Podo-Kontrollterminen;
  * Zukunftsbehandlung ist ungültige Evidenz. NULL-Beginn beweist allein keinen Nichtbeginn.
+ * nurBeginn (Entwurf, Blanko, LHB/BVB, ohne Bereich): nur die Beginnfrist wird gerechnet;
+ * Pause und Folgetermin bleiben Unknown, nie Entwarnung.
  * Restbedarf ist bestätigter Organisationsbedarf, keine medizinische Frequenzberechnung.
  *
  * Output je Kategorie: {bekanntAnzahl,anzahl:number|null,ids,unbekanntAnzahl,gruende}.
  * IDs sind interne Auswahlzeugen, kein Name/Patiententext. Unbekannte Teile ergeben
  * anzahl:null, bestätigte Treffer bleiben separat erhalten. entwarnung nur bei vollständig
  * bekannten Nullmengen; unabhängige Unbekanntheiten werden nicht als Fallgesamtzahl addiert.
+ * ungeprueft = Zahl der VO mit offener Prüfung (ohne den bekannten Restbedarf-Verzicht bei
+ * Physio/Ergo/Logo), null wenn die Quelle selbst unvollständig ist.
  * Pause77..84 ist E15-Warnung, >84 bestehende Grenze. Keine Schreib-/Buchungssperre.
  * Geplanter Ersttermin nach Frist ist kein erfolgter Beginn; vor Ablauf wird daraus im
  * engen Umfang keine eigene Aufgabe erzeugt. Beginn-bald zählt nur fehlende Termine.
@@ -72,8 +77,10 @@ export function berechneHandlungsbedarf(input) {
   const { heute, verordnungen: q } = input;
   const kategorien = Object.fromEntries(KATEGORIEN.map(n => [n, { ids: new Set(), unbekannt: [], gruende: new Set() }]));
   const unbekannt = (namen, refId, code) => {
+    if (code !== 'RESTBEDARF_UNBEKANNT') offen.add(refId);
     for (const n of namen) { kategorien[n].unbekannt.push({ refId, code }); kategorien[n].gruende.add(code); }
   };
+  const offen = new Set(); // refIds mit echter Lücke; null = Quelle unvollständig
   const treffer = (n, id) => kategorien[n].ids.add(id);
   if (!quelleOk(q)) unbekannt(KATEGORIEN, null, 'VERORDNUNGEN_UNVOLLSTAENDIG');
   const daten = Array.isArray(q?.daten) ? q.daten : [];
@@ -82,7 +89,7 @@ export function berechneHandlungsbedarf(input) {
   const gesehen = new Set();
   for (const r of daten) {
     const id = typeof r?.id === 'string' && r.id.trim() ? r.id : null;
-    if (!id || !BEREICHE.includes(r.bereich)) { unbekannt(KATEGORIEN, id, 'VERORDNUNG_UNGUELTIG'); continue; }
+    if (!id || !(BEREICHE.includes(r.bereich) || (r.bereich === null && r.nurBeginn === true))) { unbekannt(KATEGORIEN, id, 'VERORDNUNG_UNGUELTIG'); continue; }
     if (gesehen.has(id)) continue;
     gesehen.add(id);
     if (counts.get(id) !== 1) { unbekannt(KATEGORIEN, id, 'VERORDNUNG_MEHRDEUTIG'); continue; }
@@ -112,6 +119,10 @@ export function berechneHandlungsbedarf(input) {
       const frist = behandlungsbeginnFrist(r.ausstellungsdatum + 'T12:00:00Z', r.dringend);
       if (erster && tag(frist) && erster > frist) treffer('beginnVerpasst', id);
     }
+    if (r.nurBeginn === true) {
+      unbekannt(r.bereich === 'podologie' || r.bereich === null ? ['pauseDroht', 'pauseVerpasst', 'ohneFolgetermin'] : ['ohneFolgetermin'], id, 'NUR_BEGINN_GEPRUEFT');
+      continue;
+    }
     if (r.bereich === 'podologie') {
       if (!h.vollstaendig) unbekannt(['pauseDroht', 'pauseVerpasst'], id, 'BEHANDLUNGEN_UNVOLLSTAENDIG');
       else if (!h.erfolgt.some(b => b.behandlungsdatum === heute)) {
@@ -124,7 +135,7 @@ export function berechneHandlungsbedarf(input) {
     }
     if (r.restbedarf === false || (h.beginnBekannt && !h.begonnen)) continue;
     if (!h.beginnBekannt) unbekannt(['ohneFolgetermin'], id, 'BEHANDLUNGSBEGINN_UNBEKANNT');
-    else if (r.restbedarf !== true) unbekannt(['ohneFolgetermin'], id, 'RESTBEDARF_UNBEKANNT');
+    else if (r.restbedarf !== true) unbekannt(['ohneFolgetermin'], id, r.bereich === 'podologie' ? 'EINHEITEN_UNBEKANNT' : 'RESTBEDARF_UNBEKANNT');
     else if (!t.bekannt) unbekannt(['ohneFolgetermin'], id, 'TERMINE_UNVOLLSTAENDIG');
     else if (!t.geplant) treffer('ohneFolgetermin', id);
   }
@@ -136,5 +147,5 @@ export function berechneHandlungsbedarf(input) {
   }
   const vollstaendig = Object.values(result).every(k => k.anzahl !== null);
   // V9.06: geprueft = Zahl der bewerteten VO, damit die Karte „keine laufenden Verordnungen“ von „Alles im Plan“ unterscheidet.
-  return { version: 1, heute, vollstaendig, geprueft: gesehen.size, entwarnung: vollstaendig && Object.values(result).every(k => k.anzahl === 0), kategorien: result };
+  return { version: 1, heute, vollstaendig, geprueft: gesehen.size, ungeprueft: offen.has(null) ? null : offen.size, entwarnung: vollstaendig && Object.values(result).every(k => k.anzahl === 0), kategorien: result };
 }

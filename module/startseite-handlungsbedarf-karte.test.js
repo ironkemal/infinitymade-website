@@ -155,3 +155,13 @@ test('Renderer: ohne Treffer und teils ungeprüft: ein Satz, keine Kachel, keine
   const h = handlungsbedarfHtml({ daten: { kategorien: K5({ ohneFolgetermin: { anzahl: null, bekanntAnzahl: 0 } }) } });
   assert.match(h, /Nicht alle Verordnungen konnten geprüft werden\. In den geprüften ist nichts zu tun/); assert.doesNotMatch(h, /px-mini|Alles im Plan/);
 });
+test('Renderer: Lücke benannt – Verzicht, Zahl, Quelle unvollständig', () => {
+  const rest = { anzahl: null, bekanntAnzahl: 0, gruende: ['RESTBEDARF_UNBEKANNT'] }, nur = { ...rest, gruende: ['NUR_BEGINN_GEPRUEFT'] };
+  const html = (o, ungeprueft) => handlungsbedarfHtml({ daten: { ungeprueft, kategorien: K5(o) } });
+  const h = html({ ohneFolgetermin: rest }, 0);
+  assert.match(h, /<p>Folgetermine werden für Physio, Ergo und Logo nicht geprüft\. Sonst ist nichts zu tun\.<\/p>/); assert.doesNotMatch(h, /konnte|Alles im Plan/);
+  assert.match(html({ ohneFolgetermin: rest, beginnVerpasst: { anzahl: 1, bekanntAnzahl: 1 } }, 0), /<p>Folgetermine werden für Physio, Ergo und Logo nicht geprüft\.<\/p>/);
+  assert.match(html({ ohneFolgetermin: nur }, 1), /1 Verordnung konnte nicht vollständig geprüft werden\. In den geprüften ist nichts zu tun\./);
+  assert.match(html({ ohneFolgetermin: { ...rest, gruende: ['NUR_BEGINN_GEPRUEFT', 'RESTBEDARF_UNBEKANNT'] } }, 3), /3 Verordnungen konnten nicht vollständig geprüft werden\..*Folgetermine werden/);
+  assert.match(html({ ohneFolgetermin: { ...rest, gruende: ['VERORDNUNGEN_UNVOLLSTAENDIG'] } }, null), /Nicht alle Verordnungen konnten geprüft werden/);
+});

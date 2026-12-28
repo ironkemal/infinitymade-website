@@ -1,5 +1,5 @@
-import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261214c1';
-import { berechneHandlungsbedarf } from './startseite-handlungsbedarf.js?v=20261117v906';
+import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261228fr1';
+import { berechneHandlungsbedarf } from './startseite-handlungsbedarf.js?v=20261228fr1';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const KATEGORIEN = [['beginnVerpasst', 'Beginn verpasst', 'bad'], ['pauseDroht', 'Pause droht', 'warn'], ['pauseVerpasst', 'Pause überschritten', 'bad'],
@@ -76,6 +76,16 @@ export function createHandlungsbedarfKarte({ kontext, heute, zeichne, lader = la
   return { lesen, laden, leeren };
 }
 
+/** Sagt, was nicht geprüft ist: bekannter Verzicht (Folgetermine bei Physio/Ergo/Logo) klingt nicht nach Störung. */
+function luecke(sichtbar, kat, ungeprueft, treffer) {
+  const gruende = new Set(sichtbar.flatMap(([id]) => (Number.isSafeInteger(kat[id]?.anzahl) ? [] : kat[id]?.gruende || ['UNBEKANNT'])));
+  const ohneFolge = gruende.delete('RESTBEDARF_UNBEKANNT') ? 'Folgetermine werden für Physio, Ergo und Logo nicht geprüft.' : '';
+  if (!gruende.size) return `${ohneFolge}${treffer ? '' : ' Sonst ist nichts zu tun.'}`;
+  const wer = !(ungeprueft > 0) ? 'Nicht alle Verordnungen konnten geprüft werden.'
+    : ungeprueft === 1 ? '1 Verordnung konnte nicht vollständig geprüft werden.' : `${ungeprueft} Verordnungen konnten nicht vollständig geprüft werden.`;
+  return `${wer}${treffer ? ' Es können weitere dazukommen.' : ' In den geprüften ist nichts zu tun.'}${ohneFolge ? ` ${ohneFolge}` : ''}`;
+}
+
 /** Kein Personeninhalt, keine Beträge, keine Fallgesamtsumme: Kategorien können dieselbe VO enthalten.
  *  Liefert nur den Karteninhalt (Rumpf + Fuß); die Hülle mit Überschrift liegt in der Startansicht. */
 export function handlungsbedarfHtml(state = {}, { erreichbar = false, eigene = false, ohnePodo = false } = {}) {
@@ -107,7 +117,7 @@ export function handlungsbedarfHtml(state = {}, { erreichbar = false, eigene = f
       }).join('')}</div>` : '';
       const verpasst = kat.beginnVerpasst;
       if (zahlOk('beginnVerpasst') ? verpasst.anzahl > 0 : verpasst?.bekanntAnzahl > 0) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>${BEGINN_HINWEIS}</p></div>`;
-      if (teilweise) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>Nicht alle Verordnungen konnten geprüft werden.${zeigen.length ? ' Es können weitere dazukommen.' : ' In den geprüften ist nichts zu tun.'}</p></div>`;
+      if (teilweise) rumpf += `<div class="px-karte-zustand px-handlungsbedarf-hinweis"><p>${luecke(sichtbar, kat, state.daten.ungeprueft, zeigen.length > 0)}</p></div>`;
     }
   }
   return `${rumpf}<div class="px-karte-fuss">${erreichbar ? '<button type="button" class="px-fuss-knopf" data-ziel="verordnungen">Alle Verordnungen</button>' : ''}<button type="button" class="px-fuss-knopf" data-aktion="bedarf-neu">Erneut prüfen</button></div>`;
