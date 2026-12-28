@@ -121,9 +121,9 @@ import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.j
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
-import { blockInhalt } from './module/kalender-block.js?v=20261214c1';
+import { blockInhalt } from './module/kalender-block.js?v=20261228ks1';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261226p1a'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261227kr1';
+import { renderWoche } from './module/kalender-woche.js?v=20261228ks1'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261227kr1';
 import { renderMonat } from './module/kalender-monat.js?v=20261226tm1'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261226tm1';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
@@ -135,7 +135,7 @@ import { zeigeMitarbeiterTag } from './module/mitarbeiter-tagesplan.js?v=2026120
 import { istAusfallFreigeschaltet, verbindeAusfallMelden } from './module/ausfall-melden.js?v=20261221b1'; import { hatRecht, gesperrteAkteReiter, zeigeRechteFormular, berechneScopeOverrides } from './module/mitarbeiter-rechte.js?v=20261224bd1'; import { menueFuerPerson, GRUPPE_WEITERE } from './module/menue-mitarbeiter.js?v=20261224bd1';
 import { normalisiereTyp } from './module/leistungen-liste.js?v=20261225bt2'; import { zeigeLeistungenLadefehler, loescheLeistung } from './module/leistungen-feinschliff.js?v=20261225bt2'; import { loescheGeprueft, aendereMitGrund } from './module/loeschen-geprueft.js?v=20261224bd1';
 import { ermittleKostentraegerSpalte, kostentraegerSpalteDa } from './module/kostentraeger-spalte.js?v=20260903';
-import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261225bt3';
+import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261228ks1';
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261214c1';
 import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend, vermerkeKontakt } from './module/warteliste-nachruecker.js?v=20261212tc1';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20261225bt4';
@@ -1963,8 +1963,8 @@ async function renderDayView(dateStr) {
       const topPx = ((sMin - dayStartMin) / 30) * 56;
       const hPx = ((eMin - sMin) / 30) * 56;
 
-      const block = document.createElement('button');
-      block.type = 'button';
+      const block = document.createElement('div');
+      block.setAttribute('role', 'button'); block.tabIndex = 0;
       block.className = 'dv-booking-block';
       block._termin = b;
       if (moveBooking && moveBooking.id === b.id) block.classList.add('dv-move-source');

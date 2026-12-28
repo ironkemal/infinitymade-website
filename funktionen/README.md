@@ -1609,3 +1609,8 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `module/therapiebericht.js`: `verdrahteDokuSpalte` (Spalte, Zeitraum, Zustände) und `haengeDokuAn` (anhängen ohne Doppel, ohne Abschneiden). `notizenText` entfällt, alte Notizen laufen jetzt durch `berichtText`.
   - Niye: Beim Schreiben des Berichts fehlte der Blick in die Dokumentation; „Dokumentation einfügen“ nahm immer alles und schnitt bei 4000 Zeichen ab.
   - Nerede: Dialog „Therapiebericht“ an der Verordnung (`module/verordnung-detail.js` → `mountTherapiebericht`), aus der Verordnungsliste und aus „Verordnungen als Tabelle“ bei den Patienten.
+
+### 28.12.2026 · Phase 2.3a: Ein-Tipp-Terminstatus im Kalender (Branch `feat/kalender-rezepte`)
+- `module/kalender-block.js` (`statusTriggerHtml`) und `module/kalender-kontextmenue.js` (`AUSLOESER_SELEKTOR`, `oeffneAmAusloeser`): direkter Aktionsknopf (`⋮`, `[data-cal-status-btn]`) auf normalen, nicht abgesagten Tages- und Wochenblöcken.
+  - Niye: Statusaktionen waren bisher nur über Rechtsklick oder langen Druck erreichbar. §302-Regel bleibt unverändert (ausschließlich bestehende Handler, niemals direkt `bookings.status = 'completed'`).
+  - Nerede: `module/kalender-block.js` (`.kb-rechts-leiste` bei `kalender: true`), `module/kalender-woche.js`, Capture-Listener in `module/kalender-kontextmenue.js`. Äußere Blöcke nutzen `div[role="button"]` statt verschachteltem `<button>`.

@@ -45,6 +45,7 @@ import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261103q';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { zeigeAbsagen } from './kalender-status.js?v=20261226tm1';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
+import { statusTriggerHtml } from './kalender-block.js?v=20261228ks1';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -448,8 +449,9 @@ export async function renderWoche({
       const flaeche = farben.flaeche || 'var(--primary)';
       const rand = farben.rand || flaeche;
 
-      const block = document.createElement('button');
-      block.type = 'button';
+      const block = document.createElement('div');
+      block.setAttribute('role', 'button');
+      block.tabIndex = 0;
       block.className = 'wv-booking-block';
       // Das Kontextmenü (module/kalender-kontextmenue.js) liest den Termin vom
       // Element. Über eine Id müsste es ihn erst wieder suchen — die Liste
@@ -475,7 +477,7 @@ export async function renderWoche({
       const wer = mitarbeiterKuerzel(person);
       block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}${person ? `\n${person}` : ''}`;
       block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
-        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>`;
+        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b)}`;
 
       // Ohne stopPropagation zählt der Klick zusätzlich als Klick auf das
       // Rasterfeld darunter — im Verschieben-Modus würde der Termin dabei auf

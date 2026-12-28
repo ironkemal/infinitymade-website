@@ -26,7 +26,7 @@ test('M4: Woche zeigt nur gespeicherten Standort und Alttermine, ohne Standort a
   const vorher = Object.getOwnPropertyDescriptor(globalThis, 'document');
   t.after(() => { if (vorher) Object.defineProperty(globalThis, 'document', vorher); else delete globalThis.document; });
   const element = () => ({ children: [], dataset: {}, style: { setProperty() {} }, classList: { add() {} },
-    appendChild(child) { this.children.push(child); }, addEventListener() {},
+    appendChild(child) { this.children.push(child); }, addEventListener() {}, setAttribute() {},
     set innerHTML(value) { this.children = []; },
   });
   const timeCol = element();
@@ -60,7 +60,7 @@ test('F8: langsame Termin- oder Abwesenheitsantwort darf neuere Woche nicht erga
   for (const langsam of ['bookings', 'time_offs']) {
     const element = () => ({
       children: [], dataset: {}, style: {}, classList: { add() {} },
-      appendChild(child) { this.children.push(child); }, addEventListener() {},
+      appendChild(child) { this.children.push(child); }, addEventListener() {}, setAttribute() {},
       set innerHTML(value) { this.children = []; },
     });
     const timeCol = element();

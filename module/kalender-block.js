@@ -47,6 +47,18 @@ export function therapiezeitEtikett(code, katalog = []) {
 }
 
 /**
+ * Ein-Tipp-Aktionsknopf für normale, nicht abgesagte Termine im Kalender.
+ * Gruppentermine und Absagen öffnen weiter direkt das Panel / bleiben unangetastet.
+ *
+ * @param {object} b
+ * @returns {string}
+ */
+export function statusTriggerHtml(b) {
+  if (!b || b.is_group || b.status === 'cancelled') return '';
+  return '<button type="button" class="kb-status-trigger" data-cal-status-btn aria-haspopup="menu" aria-expanded="false" aria-label="Terminstatus und Aktionen" title="Status &amp; Aktionen">⋮</button>';
+}
+
+/**
  * HTML für einen Terminblock.
  *
  * @param {object} b             Termin (bookings-Zeile mit services, prescription_sessions)
@@ -72,6 +84,12 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
   const symbolLeiste = symbole
     ? `<span class="bk-icon-strip" style="position:absolute;top:4px;right:6px;display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>`
     : '';
+  const trigger = kalender ? statusTriggerHtml(b) : '';
+  const rechtsLeiste = kalender
+    ? ((symbole || trigger)
+      ? `<span class="kb-rechts-leiste">${symbole ? `<span class="bk-icon-strip" style="display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>` : ''}${trigger}</span>`
+      : '')
+    : symbolLeiste;
 
   const leistung = b.services?.title || '';
   const status = kalender && b.status === 'no_show'
@@ -89,7 +107,7 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
         <span class="kb-plaetze">${anzahl}/${plaetze}</span>
       </span>
       <span class="dv-booking-subtitle kb-zeile2">${zeit}${status}<span class="kb-rest">${namen ? esc(namen) : 'Freier Gruppenslot'}</span></span>
-      ${symbolLeiste}
+      ${rechtsLeiste}
     </span>`;
   }
 
@@ -116,6 +134,6 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     <span class="dv-booking-subtitle kb-zeile2">
       ${zeit}${status}${rest ? `<span class="kb-rest">· ${rest}</span>` : ''}${zaehler ? `<span class="kb-zaehler">${esc(zaehler)}</span>` : ''}
     </span>
-    ${symbolLeiste}
+    ${rechtsLeiste}
   </span>`;
 }

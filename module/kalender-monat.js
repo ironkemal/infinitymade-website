@@ -28,7 +28,7 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261214e1';
 import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226tm1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anzeigeName } from './kalender-block.js?v=20261214c1';
+import { anzeigeName } from './kalender-block.js?v=20261228ks1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';

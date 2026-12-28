@@ -125,6 +125,15 @@
    Leistungsfarben (kalender-farben.js, inline) bleiben; nur Rundung und Auswahl. */
 @media screen {
   [data-design="neu"] #panel-calendar :is(.dv-booking-block, .wv-booking-block) { border-radius: var(--radius-xxs); }
+  [data-design="neu"] #panel-calendar .kb-status-trigger { border-radius: var(--radius-xxs); color: var(--text-main); }
+  [data-design="neu"] #panel-calendar .kb-status-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--bg-hover);
+    opacity: 1;
+  }
+  [data-design="neu"] #panel-calendar .kb-status-trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+  }
 
   /* Kontextmenü (module/kalender-kontextmenue.js): Fokus innen statt eines Rings, der über den
      Menürand ragt. Gegen den globalen Fokusring mit !important (praxura-design.css Fokus-Block). */

@@ -2083,7 +2083,7 @@ textarea {
   position: absolute;
   left: 2px;
   right: 2px;
-  padding: 2px 4px;
+  padding: 2px 20px 2px 4px;
   border-radius: 4px;
   border-left: 3px solid var(--primary);
   font-size: 10px;
@@ -7267,6 +7267,77 @@ textarea {
 .dv-booking-block--compact .bk-icon-strip {
   top: 50% !important;
   transform: translateY(-50%) !important;
+}
+
+/* Ein-Tipp-Terminstatus (Phase 2.3a): rechter Kopfbereich mit Symbolen und Aktionsknopf */
+.kb-rechts-leiste {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dv-booking-block--compact .kb-rechts-leiste {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.kb-status-trigger {
+  pointer-events: auto;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  opacity: 0.78;
+  position: relative;
+}
+
+.kb-status-trigger:hover,
+.kb-status-trigger:focus-visible,
+.kb-status-trigger[aria-expanded="true"] {
+  background: var(--bg-hover, rgba(127, 127, 127, 0.2));
+  opacity: 1;
+}
+
+.kb-status-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.wv-booking-block .kb-status-trigger {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  .kb-status-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+}
+
+/* Kein Überlappen zwischen Text und rechtem Aktionsknopf */
+.kb-inhalt .kb-zeile1 {
+  padding-right: 26px;
 }
 
 /* ==========================================================================

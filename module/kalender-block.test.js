@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anzeigeName, therapiezeitEtikett, blockInhalt } from './kalender-block.js';
+import { anzeigeName, therapiezeitEtikett, blockInhalt, statusTriggerHtml } from './kalender-block.js';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -61,4 +61,22 @@ test('blockInhalt: kurze Kalenderkarte nutzt das Kürzel und zeigt Nichterschein
   assert.match(html, /class="kb-status">Nicht erschienen<\/span>/);
   assert.equal((html.match(/class="dv-booking-time"/g) || []).length, 1);
   assert.doesNotMatch(blockInhalt(termin, [], { escapeHtml }), /kb-status/);
+});
+
+test('statusTriggerHtml: nur normale, nicht abgesagte Termine bekommen den 1-Tipp-Knopf', () => {
+  assert.match(statusTriggerHtml({ id: '1', status: 'confirmed' }), /data-cal-status-btn/);
+  assert.match(statusTriggerHtml({ id: '2', status: 'completed' }), /aria-haspopup="menu"/);
+  assert.equal(statusTriggerHtml({ id: '3', status: 'confirmed', is_group: true }), '');
+  assert.equal(statusTriggerHtml({ id: '4', status: 'cancelled' }), '');
+  assert.equal(statusTriggerHtml(null), '');
+});
+
+test('blockInhalt: kalender=true rendert Trigger in .kb-rechts-leiste, kalender=false nicht', () => {
+  const normal = { customer_name: 'Erika Musterfrau', status: 'confirmed', start_time: '2026-10-20T09:00:00', end_time: '2026-10-20T09:30:00', services: { title: 'KG', code: 'X0501' } };
+  const htmlKal = blockInhalt(normal, [], { escapeHtml, kalender: true });
+  assert.match(htmlKal, /class="kb-rechts-leiste"/);
+  assert.match(htmlKal, /data-cal-status-btn/);
+  assert.doesNotMatch(blockInhalt(normal, [], { escapeHtml, kalender: false }), /data-cal-status-btn/);
+  assert.doesNotMatch(blockInhalt({ ...normal, is_group: true }, [], { escapeHtml, kalender: true }), /data-cal-status-btn/);
+  assert.doesNotMatch(blockInhalt({ ...normal, status: 'cancelled' }, [], { escapeHtml, kalender: true }), /data-cal-status-btn/);
 });

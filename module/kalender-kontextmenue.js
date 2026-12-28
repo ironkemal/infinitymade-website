@@ -43,6 +43,9 @@ const BEHAELTER_IDS = ['dvColsWrap', 'wvColsWrap', 'monthGrid'];
 /** Was als „Termin" gilt — in allen drei Ansichten. */
 export const TERMIN_SELEKTOR = '.dv-booking-block, .wv-booking-block, .month-event-pill';
 
+/** Direkter 1-Tipp-Auslöser auf einem Terminblock (Phase 2.3a). */
+export const AUSLOESER_SELEKTOR = '[data-cal-status-btn]';
+
 /**
  * Die Einträge für einen Termin.
  *
@@ -73,6 +76,7 @@ export function eintraegeFuer(termin) {
 
 let menueEl = null;
 let offenerTermin = null;
+let aktiverAusloeser = null;
 /**
  * Zeitpunkt des Öffnens. Scroll-Ereignisse in den ersten Millisekunden danach
  * schliessen das Menü NICHT.
@@ -91,11 +95,17 @@ const SCROLL_SCHONFRIST_MS = 350;
 /** Die Zuhörer an `document` und `window` dürfen sich nicht vervielfachen. */
 let globalVerdrahtet = false;
 
-function schliesse() {
+function schliesse(fokusZurueck = false) {
+  const zurueck = fokusZurueck ? aktiverAusloeser : null;
+  if (aktiverAusloeser) {
+    aktiverAusloeser.setAttribute('aria-expanded', 'false');
+    aktiverAusloeser = null;
+  }
   if (!menueEl) return;
   menueEl.remove();
   menueEl = null;
   offenerTermin = null;
+  zurueck?.focus?.({ preventScroll: true });
 }
 
 function eintraegeElemente() {
@@ -119,9 +129,11 @@ function bewege(schritt) {
  * Höhe des Menüs, und am unteren Bildschirmrand stünde es sonst zur Hälfte
  * ausserhalb.
  */
-function oeffne(termin, x, y, aktionen) {
+function oeffne(termin, x, y, aktionen, ausloeser = null) {
   schliesse();
   offenerTermin = termin;
+  aktiverAusloeser = ausloeser;
+  if (ausloeser) ausloeser.setAttribute('aria-expanded', 'true');
 
   const menue = document.createElement('div');
   menue.className = 'kal-kontextmenue';
@@ -179,6 +191,11 @@ function oeffne(termin, x, y, aktionen) {
   (erster || menue).focus({ preventScroll: true });
 }
 
+function oeffneAmAusloeser(termin, knopf, aktionen) {
+  const k = knopf.getBoundingClientRect();
+  oeffne(termin, k.left, k.bottom + 4, aktionen, knopf);
+}
+
 function fuehreAus(id, termin, aktionen) {
   if (!termin) return;
   const fn = {
@@ -213,6 +230,28 @@ export function verdrahteKontextmenue(aktionen) {
     if (!behaelter || behaelter.dataset.kontextmenue) continue;
     behaelter.dataset.kontextmenue = '1';
 
+    // 1-Tipp-Auslöser auf dem Block: Capture-Phase, weil der Block selbst stopPropagation ruft.
+    behaelter.addEventListener('click', (ev) => {
+      const knopf = ev.target?.closest?.(AUSLOESER_SELEKTOR);
+      if (!knopf) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (menueEl && aktiverAusloeser === knopf) { schliesse(true); return; }
+      const el = knopf.closest(TERMIN_SELEKTOR);
+      const termin = el ? terminAus(el) : null;
+      if (!termin) return;
+      oeffneAmAusloeser(termin, knopf, aktionen);
+    }, true);
+
+    // Tastaturaktivierung für Blöcke mit role="button" (ohne den inneren Trigger abzufangen).
+    behaelter.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const el = ev.target?.closest?.(TERMIN_SELEKTOR);
+      if (!el || ev.target !== el || el.getAttribute('role') !== 'button') return;
+      ev.preventDefault();
+      el.click();
+    });
+
     behaelter.addEventListener('contextmenu', (ev) => {
       const el = ev.target?.closest?.(TERMIN_SELEKTOR);
       // Nur auf einem Termin. Auf der freien Fläche bleibt das Menü des
@@ -242,11 +281,12 @@ export function verdrahteKontextmenue(aktionen) {
   globalVerdrahtet = true;
 
   // Schliessen: alles, was den Bezug zum Termin verliert.
+  // Ausnahme aktiverAusloeser: sonst schließt pointerdown vor click und Toggle öffnet sofort neu.
   document.addEventListener('pointerdown', (ev) => {
-    if (menueEl && !menueEl.contains(ev.target)) schliesse();
+    if (menueEl && !menueEl.contains(ev.target) && !aktiverAusloeser?.contains(ev.target)) schliesse();
   }, true);
-  window.addEventListener('resize', schliesse);
-  window.addEventListener('blur', schliesse);
+  window.addEventListener('resize', () => schliesse());
+  window.addEventListener('blur', () => schliesse());
   // Beim Scrollen wandert der Termin weg, das Menü bliebe stehen.
   window.addEventListener('scroll', () => {
     if (menueEl && performance.now() - offenSeit > SCROLL_SCHONFRIST_MS) schliesse();
@@ -254,11 +294,11 @@ export function verdrahteKontextmenue(aktionen) {
 
   document.addEventListener('keydown', (ev) => {
     if (!menueEl) return;
-    if (ev.key === 'Escape') { ev.preventDefault(); schliesse(); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); schliesse(true); return; }
     if (ev.key === 'ArrowDown') { ev.preventDefault(); bewege(1); return; }
     if (ev.key === 'ArrowUp') { ev.preventDefault(); bewege(-1); }
   });
 }
 
 /** Nur für Tests. */
-export const _intern = { schliesse, istOffen: () => !!menueEl };
+export const _intern = { schliesse, oeffneAmAusloeser, istOffen: () => !!menueEl };
