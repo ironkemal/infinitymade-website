@@ -146,6 +146,20 @@ test('Inhaltsprüfung verwirft jede Bedeutungsänderung', () => {
   assert.deepEqual(kritischeAngaben('Li. Knie 90° nicht frei, bds. 2x'), ['LINKS', '90 grad', 'NICHT', 'BEIDSEITS', '2 mal']);
 });
 
+test('Einheiten zählen auch nach Zahlwörtern und ohne Zahl', () => {
+  for (const [a, b] of [
+    ['seit drei Wochen', 'seit drei Tagen'], ['zwei Minuten halten', 'zwei Stunden halten'], ['zehn Minuten halten', 'zehn halten'],
+    ['seit einem Jahr', 'seit einem Monat'], ['einmal pro Woche', 'einmal pro Tag'], ['seit Wochen', 'seit einer Woche'], ['seit Monaten', 'seit Wochen'],
+    ['in der dritten Woche', 'in dem dritten Monat'], ['nach einer halben Stunde', 'nach einer halben Minute'], ['neunzig Grad', 'neunzig Prozent'],
+    ['30 Sekunden halten', '30 Stunden halten'], ['10 Milligramm', '10 Mikrogramm'], ['geht zehn Meter', 'geht zehn Zentimeter'], ['KG am Gerät', 'Kilogramm am Gerät']
+  ]) assert.ok(!inhaltUnveraendert(a, b), `${a} → ${b}`);
+  for (const [a, b] of [
+    ['schmerz seit drei wochen', 'Schmerz seit drei Wochen.'], ['übung zehn min halten', 'Übung zehn Minuten halten.'], ['dehnung 30 sek halten', 'Dehnung 30 Sekunden halten.'],
+    ['schmerz seit woche', 'Schmerz seit einer Woche.'], ['besserung nach zwei tage', 'Besserung nach zwei Tagen.'], ['schauen wir mal, Übung gut', 'Schauen wir, Übung gut.'],
+    ['M. quadriceps verspannt', 'M. quadriceps verspannt.'], ['KG am gerät 10 min', 'KG am Gerät, 10 Minuten.']
+  ]) assert.ok(inhaltUnveraendert(a, b), `${a} → ${b}`);
+});
+
 test('Platzhalter: Anzahl und Reihenfolge müssen gleich bleiben', () => {
   const a = `⟦NAME_${'a'.repeat(32)}_1⟧`, b = `⟦NAME_${'a'.repeat(32)}_2⟧`;
   assert.ok(platzhalterUnveraendert(`${a} x ${b}`, `${a}, x: ${b}`));
