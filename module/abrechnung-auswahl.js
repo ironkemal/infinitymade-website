@@ -83,7 +83,7 @@ import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261225m1';
-import { waehle } from './abrechnung-verlauf.js?v=20261225bt3';
+import { waehle } from './abrechnung-verlauf.js?v=20261228n2';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
 import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
@@ -1050,7 +1050,7 @@ function gruppeHtml(g, zeigeBereich) {
 }
 
 function kostentraegerFehltHtml(g) {
-  return `<div style="font-size:12px;color:#b45309;">
+  return `<div style="font-size:12px;color:var(--warning-text);">
     ${g.zeilen.length} Verordnung${g.zeilen.length > 1 ? 'en' : ''} ohne Kostenträger-IK. Ohne IK gibt es keine
     Datenannahmestelle und keine Datei — die Krankenkasse muss zuerst in der Patientenakte hinterlegt werden.
     <ul style="margin:6px 0 0;padding-left:18px;">
@@ -1099,7 +1099,7 @@ function detailTabelleHtml(g) {
         }
         const zuText = z.betragFehlt ? '—' : z.befreit
           ? '<span style="color:#15803d;font-weight:600;">befreit</span>'
-          : (z.positionBekannt ? esc(fmtEur(z.zuzahlung)) : '<span style="color:#b45309;" title="Position fehlt">— Position?</span>');
+          : (z.positionBekannt ? esc(fmtEur(z.zuzahlung)) : '<span style="color:var(--warning-text);" title="Position fehlt">— Position?</span>');
         const picker = (kannPicker && !z.blockiert)
           ? `<select class="ab-pos-select" data-id="${esc(z.id)}" data-prev="${esc(z.positionCode)}"
                style="margin-top:4px;font-size:12px;max-width:280px;width:100%;">${ctx.positionOptionsHtml(z.positionCode)}</select>`

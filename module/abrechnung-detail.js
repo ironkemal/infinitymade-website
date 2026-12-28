@@ -45,7 +45,7 @@
 
 import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261206f2';
 import { fmtEur } from './geld.js?v=20260909';
-import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
+import { aggregierterDateiStatus, dateiAnzeige, istVerworfen, istFreigegeben } from './abrechnung-status.js?v=20261228n2';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
@@ -55,7 +55,8 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
-import { hoehererPreisHtml, korrekturHinweiseHtml, leseAuswahl, terminWahlHtml, verdrahteAuswahl } from './korrektur-auswahl.js?v=20261227sk2';
+import { hoehererPreisHtml, korrekturHinweiseHtml, leseAuswahl, terminWahlHtml, verdrahteAuswahl } from './korrektur-auswahl.js?v=20261228sn';
+import { nachforderungHtml, verdrahteNachforderung } from './nachforderung.js?v=20261228n2';
 
 let ctx = null;
 let _hoertZu = false;
@@ -122,7 +123,7 @@ export function faelligkeit(abrechnung, heute = new Date()) {
  * stand bisher auch unter Dateien von heute und war dort schlicht falsch.
  */
 export function leerHinweisText(ab, heute = new Date()) {
-  if (istVerworfen(ab)) {
+  if (istVerworfen(ab) && !istFreigegeben(ab)) {
     const grund = ab?.verwerfungsgrund;
     return 'Diese Abrechnung wurde in der Vorprüfung abgelehnt — es wurde keine Datei erzeugt' + (grund ? ': ' + grund : '.');
   }
@@ -155,7 +156,7 @@ export function istTestDatei(ab) {
 export function etikettFuer(ab) {
   const verworfen = istVerworfen(ab);
   const istTest = istTestDatei(ab);
-  const gesendet = Boolean(ab?.zaa_uploaded_at)
+  const gesendet = Boolean(ab?.zaa_uploaded_at) || istFreigegeben(ab)
     || ['gesendet', 'accepted', 'rejected', 'paid'].includes(ab?.status);
   const inDatei = !verworfen && !gesendet;
   return {
@@ -242,12 +243,14 @@ export async function zeigeAbrechnungDetail(abrechnungId) {
   inhalt.innerHTML = kopfHtml(ab) + belegnummernHtml(json.belegnummernOffen) + geldHtml(geld, ab) + aktionenHtml(ab)
     + (gruppen.length ? gruppen.map(g => gruppeHtml(g, gruppen.length > 1)).join('') : leerHtml(ab))
     + korrekturHtml(zeilen)
+    + nachforderungHtml(zeilen, ab)
     + angabenHtml(ab, zeilen);
   inhalt.style.opacity = '';
   inhalt.inert = false;
   inhalt.dataset.geladen = '1';
 
   _verdrahteAktionen(ab, gruppen);
+  verdrahteNachforderung(inhalt, ctx, () => _ladeNeu(ab.id));
 }
 
 /** Schlüssel wie `VKZ01_GRUENDE` im Backend (absetzung-sperre.js). */
@@ -264,6 +267,12 @@ export function korrigierbareZeilen(zeilen) {
 
 function verwerfungHtml(ab) {
   if (!istVerworfen(ab)) return '';
+  if (istFreigegeben(ab)) {
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--bg-card);font-size:12px;color:var(--text-main);">
+      <strong>Von der Annahmestelle abgewiesen, nichts bezahlt.</strong>
+      <div style="margin-top:4px;">Die Leistungen sind wieder frei: Bitte am ersten Beleg neu nachfordern (VKZ 02). Datei und Nummer bleiben gespeichert.</div>
+    </div>`;
+  }
   const grundHtml = ab?.verwerfungsgrund
     ? `<div style="margin-top:4px;">Grund: ${esc(ab.verwerfungsgrund)}</div>`
     : '';

@@ -7,6 +7,9 @@ import { lage, rufe, stelle, podoVerordnung, schliessen } from './absetzung-sper
 
 const { setzeUrsprungsPositionen } = await import('../utils/korrektur-positionen.js');
 const { rueckfrageGeratenerBetrag } = await import('../utils/absetzung-sperre.js');
+const { ermittleZuzahlungSoll } = await import('../zuzahlung/verordnung-soll.js');
+const { createClient } = await import('@supabase/supabase-js');
+const supabase = createClient(String(process.env.SUPABASE_URL), 'synthetic');
 after(schliessen);
 const KASSE = '108310400';
 const LEAD = { id: 'p', first_name: 'Mia', last_name: 'Test', geburtsdatum: '1980-01-01', versichertennummer: 'A123456780', versichertenstatus: '10001',
@@ -267,6 +270,7 @@ test('Fall 15: zweite Korrektur auf denselben Beleg ist gesperrt', async () => {
 
 test('Fall 16: zwei gleichzeitige Korrekturen: eine gewinnt, die andere 409', async () => {
   const z = await zehn();
+  lage.db.abrechnung[0].betriebsart = 'erprobung';        // Ursprung keine Testdatei (F1)
   lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung'; // nur eine echte Korrektur verknüpft (G9)
   absetzen(z, 68.45);
   /** @type {Array<() => void>} */ const warten = [];
@@ -510,15 +514,17 @@ test('G2: höherer Preis mit weniger Einheiten am Tag als gewählt: Halt', async
   await haelt(() => korrektur(z, [0], { hoehererPreis: true }), 422, 'TERMIN_ABWEICHUNG');
 });
 
-test('G3: 60 Positionen mit 30 Preisen: die Prüfung auf ganze Positionen dauert unter 100 ms', () => {
+// Rechenzeit des Prozesses statt Uhrzeit: Wartezeit auf einen belasteten Rechner zählt nicht, ein exponentielles Verfahren schon.
+test('G3: 60 Positionen mit 30 Preisen: die Prüfung auf ganze Positionen kostet unter 100 ms Rechenzeit', () => {
   const positionen = Array.from({ length: 60 }, (_, i) => ({ i, anzahl: 1, einzelbetrag: Math.round((17.11 + (i % 30) * 1.37 + (((i % 30) * 7919) % 101) / 100) * 100) / 100, zuzahlung: 0, datum: '2026-10-05',
     positionsnummer: '33103', abrechnungscode: '23', tarifkennzeichen: '00501' }));
   const brutto = Math.round(positionen.reduce((a, p) => a + p.einzelbetrag, 0) * 100) / 100;
-  const start = performance.now();
+  const start = process.cpuUsage();
   assert.throws(() => setzeUrsprungsPositionen({ tarif: {}, sessions: [], verordnung: {} }, {
     zeile: { belegnummer: 'v1', brutto_eur: brutto, zuzahlung_eur: 0, absetzung_eur: 1000.01 },
     ursprung: { positionen, brutto, zuzahlung: 0, pauschale: 0, mitSteuer: false }, wahl: [{ i: 0 }], teil: true, hoehererPreis: false, restBestaetigt: false }));
-  assert.ok(performance.now() - start < 100, `${Math.round(performance.now() - start)} ms`);
+  const ms = process.cpuUsage(start).user / 1000;
+  assert.ok(ms < 100, `${Math.round(ms)} ms Rechenzeit`);
 });
 
 test('G4: die Rückfrage nennt bei Teilabsetzung den Betrag, „ganzer Kassenanteil“ nur bei voller', () => {
@@ -554,6 +560,7 @@ test('G7: Korrektur im Testbetrieb lässt die echte Zeile abgesetzt, die echte K
 
 test('G8: neuer Beleg nicht speicherbar: Korrektur verworfen und gemeldet, alles steht wie vorher', async () => {
   const z = await zehn();
+  lage.db.abrechnung[0].betriebsart = 'erprobung';        // Ursprung keine Testdatei (F1)
   lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung'; // nur eine echte Korrektur verknüpft (G9)
   absetzen(z, 68.45);
   lage.stoerung = (m, t) => (m === 'POST' && t === 'abrechnung_zeile' ? 'Verbindung weg' : null);
@@ -608,4 +615,37 @@ test('G9: scheitert die Testkorrektur auf echten Beleg am Kopf, bleibt die Veror
   assert.equal((await korrektur(z, [0])).status, 500);
   assert.deepEqual(geschrieben, []);
   assert.equal(JSON.stringify(lage.db.prescriptions[0]), vorher);
+});
+
+test('F1: echte oder Erprobungs-Korrektur auf einen Beleg aus einer Testdatei: 422 vor der Nummer, auch gemischt', async () => {
+  for (const art of ['erprobung', 'echt']) {
+    const z = await zehn();
+    absetzen(z, 68.45);
+    Object.assign(lage.db.terapeut_zertifikat[0], { betriebsart: art, zulassung_referenz: 'AZ-1', zulassung_datum: '2026-01-01' });
+    await haelt(() => korrektur(z, [0]), 422, 'URSPRUNG_TESTDATEI');
+  }
+  baue([logo('v1'), logo('v2')]);
+  lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung';
+  await einreichen(['v1']);
+  lage.db.terapeut_zertifikat[0].betriebsart = 'test';
+  await einreichen(['v2']);
+  const [a, b] = lage.db.abrechnung_zeile;
+  absetzen(a, 68.45); absetzen(b, 68.45);
+  lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung';
+  await haelt(() => rufe('POST', '/abrechnung/korrektur', { zeilenIds: [a.id, b.id], grund: 'Test', auswahl: { [a.id]: [{ i: 0 }], [b.id]: [{ i: 0 }] } }), 422, 'URSPRUNG_TESTDATEI');
+});
+
+test('Verdacht 5: eine Teil-04 verkleinert das Zuzahlungs-Soll nicht', async () => {
+  const z = await zehn();
+  lage.db.abrechnung[0].betriebsart = 'echt';
+  lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung';
+  lage.db.zuzahlung_korrekturen = []; lage.db.zuzahlung_guthaben = [];
+  const soll = async () => (await ermittleZuzahlungSoll({ supabase, rx: { ...structuredClone(lage.db.prescriptions[0]), therapie_bereich: 'ergo', heilmittel: 'Motorisch-funktionelle Behandlung', heilmittel_position: '54102' }, tenantId: 'inhaber' })).soll;
+  z.created_at = '2026-10-01T00:00:00Z';
+  assert.equal(await soll(), 86.1);
+  absetzen(z, 68.45);
+  assert.equal((await korrektur(z, [0])).status, 200);
+  lage.db.abrechnung_zeile.at(-1).created_at = '2026-11-01T00:00:00Z';
+  lage.db.abrechnung_zeile.reverse();                     // neueste zuerst, die Attrappe sortiert nicht
+  assert.equal(await soll(), 86.1);
 });

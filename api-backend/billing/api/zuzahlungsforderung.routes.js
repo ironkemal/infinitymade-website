@@ -260,6 +260,10 @@ export function createZuzahlungsforderungRouter(deps) {
         });
       }
 
+      if (sourceZeile.abrechnung?.verarbeitungskennzeichen === '02') {
+        return res.status(422).json({ error: 'Zu einer Nachforderung (VKZ 02) erstellt Praxura noch keine Zuzahlungsforderung.', code: 'NACHFORDERUNG_OHNE_03' });
+      }
+
       const sourceHeader = sourceZeile.abrechnung;
       if (!sourceHeader) {
         return res.status(422).json({

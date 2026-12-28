@@ -17,6 +17,7 @@ const GESPERRTE_POSTS = [
   /^\/abrechnung\/create$/,
   /^\/abrechnung\/create-podologie$/,
   /^\/abrechnung\/korrektur$/,
+  /^\/abrechnung\/zeile\/[^/]+\/nachforderung$/,
   /^\/abrechnung\/[^/]+\/upload-signed$/,
   /^\/abrechnung\/[^/]+\/upload-zaa$/,
   /^\/abrechnung\/[^/]+\/mark-sent$/,

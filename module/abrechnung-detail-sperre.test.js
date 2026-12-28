@@ -40,7 +40,8 @@ test('alles gesperrt: kein Korrekturknopf, aber der Weg zum Betrag', async () =>
 
 test('kein Verweis auf Papier oder Kassenportal, eingetragener Betrag bleibt änderbar', async () => {
   const html = await zeige(zeile('z1'), zeile('z2', { belegnummer: null }));
-  assert.doesNotMatch(html, /Papier|Kassenportal/);
+  // Der Nachforderungs-Abschnitt nennt Papier nur verneinend (SN B5, Wortlaut der Fachabnahme); alles andere bleibt geprüft.
+  assert.doesNotMatch(html.replace('nicht die Verordnung auf Papier.', ''), /Papier|Kassenportal/);
   assert.match(html, /Betrag ändern<\/button>/);
 });
 

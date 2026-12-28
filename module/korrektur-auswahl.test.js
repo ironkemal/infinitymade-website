@@ -22,7 +22,7 @@ test('Fall 22: Abgrenzung zur Nachforderung, Urbeleg in allen Bereichen', () => 
   for (const therapie_bereich of ['physio', 'ergo', 'podo', 'stimme']) {
     const text = korrekturHinweiseHtml([{ therapie_bereich }]);
     assert.match(text, /Hat die Kasse gekürzt\?/);
-    assert.match(text, /Nachforderungen erstellt Praxura noch nicht/);
+    assert.match(text, /Dafür gibt es darunter „Vergessene Leistung nachfordern“ \(VKZ 02\)/);
     assert.match(text, /Urbeleg beilegen:<\/strong> Zur Korrektur gehört ein Beleg: die berichtigte Verordnung \(Original oder Kopie\), ein Fax der Arztpraxis oder die nachgeholte Unterschrift\./);
     assert.match(text, /Widerspruch: 9 Monate ab Bekanntgabe, in Textform\. Rechnen Sie ab dem Schreiben der Kasse\./);
     assert.doesNotMatch(text, /ist sicher/);

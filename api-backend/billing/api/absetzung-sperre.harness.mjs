@@ -124,6 +124,8 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
     const neu = [].concat(JSON.parse(options.body)).map((/** @type {any} */ z) => ({ id: `neu-${++lage.n}`, created_at: '2026-12-20T09:00:00Z', updated_at: '2026-12-20T09:00:00Z', ...z }));
     if (t === 'abrechnung') for (const z of neu) for (const f of KOPF_FELDER) z[f] ??= null;
     if (t !== 'data_access_log') lage.geschrieben.push(`POST ${t}`);
+    // Primärschlüssel der Abrechnung: die Nachforderung vergibt ihre Kennung selbst.
+    if (t === 'abrechnung' && neu.some((/** @type {any} */ z) => zeilen.some(x => x.id === z.id))) return json({ code: '23505', message: 'abrechnung_pkey' }, 409);
     for (const z of neu) { const v = verletzt(t, z); if (v) return json({ code: '23514', message: v }, 400); }
     zeilen.push(...neu);
     return antwort(structuredClone(neu));

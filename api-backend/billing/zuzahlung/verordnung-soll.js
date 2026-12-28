@@ -213,7 +213,7 @@ function istAbgebrochen(rx, korrekturGrund, unvollstaendig) {
 async function ladeVorrangquellen(supabase, rxId, tenantId) {
   const [zeilen, korrekturen, guthaben] = await Promise.all([
     supabase.from('abrechnung_zeile')
-      .select('zuzahlung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)')
+      .select('zuzahlung_eur, netto_eur, absetzung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)')
       .eq('owner_id', tenantId).eq('prescription_id', rxId).order('created_at', { ascending: false }),
     supabase.from('zuzahlung_korrekturen')
       .select('alt_betrag_eur, neu_betrag_eur, grund_code, erfasst_am')
@@ -232,8 +232,11 @@ async function ladeVorrangquellen(supabase, rxId, tenantId) {
  * @param {any[]} zeilen @param {any[]} korr @param {any[]} guthaben
  */
 function ordneVorrangquellen(zeilen, korr, guthaben) {
-  const zeile = zeilen.find((/** @type {any} */ z) => verordnungFestschreiben(z.abrechnung?.betriebsart)
-    && z.abrechnung.verarbeitungskennzeichen !== '03' && !['verworfen', 'rejected'].includes(z.abrechnung.status));
+  // Eine Korrektur nach Teilabsetzung enthält nur die gekürzten Positionen: Dann gilt weiter, was die Zeile davor nennt.
+  const teilweise = (/** @type {any} */ z) => Number(z.absetzung_eur) > 0 && Number(z.absetzung_eur) < Number(z.netto_eur);
+  const zeile = zeilen.find((/** @type {any} */ z, /** @type {number} */ i) => verordnungFestschreiben(z.abrechnung?.betriebsart)
+    && !['02', '03'].includes(z.abrechnung.verarbeitungskennzeichen) && !['verworfen', 'rejected'].includes(z.abrechnung.status)
+    && !(z.abrechnung.verarbeitungskennzeichen === '04' && zeilen.slice(i + 1).some(teilweise)));
   const verrechnet = korr.filter((/** @type {any} */ k) => k.grund_code === 'guthaben_verrechnung')
     .reduce((/** @type {number} */ s, /** @type {any} */ k) => s + Math.max(0, Number(k.alt_betrag_eur || 0) - Number(k.neu_betrag_eur || 0)), 0);
   return {
@@ -299,7 +302,7 @@ export async function ermittleZuzahlungSollStapel({ supabase, rxs, tenantId, sec
   const vorrangIds = rxs.filter((r) => volleMengeAbErstemTermin(r, sector)).map((r) => r.id);
   const podoIds = rxs.filter((r) => r.therapie_bereich === 'podo').map((r) => r.id);
   const [zeilen, korrekturen, guthaben, behandlungen] = await Promise.all([
-    gesammelt('abrechnung_zeile', 'id, prescription_id, zuzahlung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)', 'prescription_id', vorrangIds),
+    gesammelt('abrechnung_zeile', 'id, prescription_id, zuzahlung_eur, netto_eur, absetzung_eur, created_at, abrechnung:abrechnung_id (betriebsart, verarbeitungskennzeichen, status)', 'prescription_id', vorrangIds),
     gesammelt('zuzahlung_korrekturen', 'id, prescription_id, alt_betrag_eur, neu_betrag_eur, grund_code, erfasst_am', 'prescription_id', vorrangIds),
     gesammelt('zuzahlung_guthaben', 'id, quelle_prescription_id, betrag_eur', 'quelle_prescription_id', vorrangIds),
     gesammelt('podologie_behandlungen', 'id, verordnung_id, behandlungsdatum, hpnr_codes', 'verordnung_id', podoIds, true),

@@ -9317,3 +9317,18 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 /* Neue Abrechnung: Hinweis und Halt stehen unter der Verordnung in voller Breite, auch wenn die Tabelle seitlich scrollt. */
 .ab-gruppe-detail { container-type: inline-size; }
 .ab-zeile-meldung > td > div { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; padding: 0 6px 6px; }
+
+/* Nachforderung (VKZ 02) in der Abrechnungsansicht */
+.ab-nf { border: 1px solid var(--border); border-radius: 8px; padding: 0 14px; margin-top: 14px; background: var(--bg-card); color: var(--text-main); font-size: 13px; }
+.ab-nf > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.ab-nf[open] { padding-bottom: 12px; }
+.ab-nf-text { margin: 4px 0 8px; color: var(--text-muted); line-height: 1.5; max-width: 72ch; }
+.ab-nf-beleg { border-top: 1px solid var(--border); padding: 8px 0; }
+.ab-nf-kopf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.ab-nf .ab-nf-beleg button.btn-sm.btn-sm { min-height: 44px !important; } /* gegen praxura-handwerk.css 28px !important */
+.ab-nf-posten { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ab-nf-posten input { width: 20px; height: 20px; flex: none; }
+.ab-nf-sperre { display: block; color: var(--text-muted); }
+.ab-nf-warn { margin: 6px 0; line-height: 1.5; color: var(--text-main); border: 1px dashed var(--border); border-radius: 6px; padding: 8px 10px; }
+.ab-nf-summe { margin: 6px 0; font-weight: 600; }
+.ab-nf-fehler { margin: 8px 0 0; color: var(--danger); }

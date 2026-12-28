@@ -61,7 +61,7 @@ export function korrekturHinweiseHtml(zeilen) {
   return `
     <p class="ab-kor-text"><strong>Hat die Kasse gekürzt?</strong> Dann hier die gekürzten Termine wählen. Haben Sie selbst etwas
       vergessen oder zu wenig berechnet, ist das eine Nachforderung und gehört nicht in diese Korrektur.
-      Nachforderungen erstellt Praxura noch nicht.</p>
+      Dafür gibt es darunter „Vergessene Leistung nachfordern“ (VKZ 02).</p>
     <p class="ab-kor-text"><strong>Urbeleg beilegen:</strong> Zur Korrektur gehört ein Beleg: die berichtigte Verordnung (Original oder Kopie), ein Fax der Arztpraxis oder die nachgeholte Unterschrift.</p>
     <p class="ab-kor-text">${fristText(zeilen)}</p>
     ${heilbarkeitHtml(zeilen)}`;

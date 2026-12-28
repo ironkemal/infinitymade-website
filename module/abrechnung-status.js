@@ -149,6 +149,12 @@ export function istVerworfen(abrechnung) {
   return (typeof abrechnung === 'string' ? abrechnung : abrechnung?.status) === 'verworfen';
 }
 
+/** Nachforderung, die nach Abweisung durch die Annahmestelle freigegeben wurde (Code im Verwerfungsgrund).
+ *  @param {any} ab */
+export function istFreigegeben(ab) {
+  return ab?.status === 'verworfen' && String(ab.verwerfungsgrund || '').startsWith('ANNAHMESTELLE_ABGEWIESEN');
+}
+
 const BY_KEY = new Map(DATEI_STATUS.map(s => [s.key, s]));
 
 /** Info-Objekt zu einem rohen `abrechnung.status`-Wert oder dem abgeleiteten
@@ -197,6 +203,11 @@ export function aggregierterDateiStatus(abrechnung) {
  */
 export function dateiAnzeige(abrechnung, key = aggregierterDateiStatus(abrechnung)) {
   const info = dateiStatusInfo(key);
+  // Als abgewiesen freigegebene Nachforderung: Die Datei gab es und sie war draußen.
+  if (key === 'verworfen' && istFreigegeben(abrechnung)) {
+    return { ...info, label: 'Von der Annahmestelle abgewiesen', kurz: 'Abgewiesen',
+      hilfe: 'Von der Annahmestelle abgewiesen und von Ihnen so bestätigt: Die Leistungen sind wieder frei und lassen sich neu nachfordern. Datei und Nummer bleiben gespeichert.' };
+  }
   if (key !== 'rejected' || Number(abrechnung?.rejected_count) > 0) return info;
   return { ...info, key: 'ungeklaert', label: 'Rückmeldung mit Fehlern', kurz: 'Mit Fehlern',
     hilfe: 'Prüfstufe klären (ZAA-Fehler): Prüfstufe 1–3 heißt, nichts gilt als eingereicht – korrigieren und neu mit VKZ 01 senden. Prüfstufe 4 heißt, Belege wurden abgesetzt – Korrekturrechnung mit VKZ 04.' };

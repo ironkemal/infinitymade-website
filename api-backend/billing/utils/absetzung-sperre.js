@@ -106,6 +106,26 @@ const eingereichtAm = (z) => Date.parse(z.abrechnung?.created_at || '');
 /** Testdateien fordern nichts. @param {any} z */
 const ausTestdatei = (z) => z.abrechnung?.betriebsart === 'test';
 
+/**
+ * Eine Nachforderung (VKZ 02) fordert etwas anderes als die erste Rechnung: Ihre Absetzung sperrt deren Korrektur nicht und
+ * gilt nicht als deren Absetzung. Offen bei der Kasse sperrt sie jede neue Erstrechnung wie jeder andere Beleg.
+ * @param {any} z
+ */
+export const istNachforderung = (z) => z.abrechnung?.verarbeitungskennzeichen === '02';
+
+export const NACHFORDERUNG_ABGESETZT = Object.freeze({
+  code: 'NACHFORDERUNG_ABGESETZT',
+  error: 'Die Kasse hat eine Nachforderung (VKZ 02) abgesetzt. Eine Korrektur dazu erstellt Praxura noch nicht. Bitte mit der Kasse klären. '
+    + 'Widerspruch: 9 Monate ab Bekanntgabe, in Textform.',
+});
+
+/** Gibt es zu einer dieser Verordnungen eine Nachforderung? Lesefehler werfen.
+ * @param {any} db @param {string} ownerId @param {string[]} rxIds @returns {Promise<Set<string>>} */
+export async function nachgeforderteVerordnungen(db, ownerId, rxIds) {
+  const je = await ladeBelege(db, ownerId, rxIds);
+  return new Set(rxIds.filter(id => (je.get(id) || []).some(z => istNachforderung(z) && !ausTestdatei(z))));
+}
+
 /** Wartet die Verordnung auf ihre Erstrechnung? @param {any} rx */
 const wartet = (rx) => !rx.abrechnung_status || rx.abrechnung_status === 'bereit';
 
@@ -137,8 +157,9 @@ function nochOffen(rx, offen) {
  * @param {any} rx Verordnung mit `abrechnung_id` @param {any} zeile der Beleg, aus dem neu eingereicht werden soll @param {any[]} belege alle Belege der Verordnung
  * @returns {Sperre | null}
  */
-function schonNeuEingereicht(rx, zeile, belege) {
-  const andere = belege.filter(z => z.abrechnung_id !== zeile.abrechnung_id && !ausTestdatei(z) && z.status !== 'nachgereicht');
+function schonNeuEingereicht(rx, zeile, belege, korrektur = false) {
+  const andere = belege.filter(z => z.abrechnung_id !== zeile.abrechnung_id && !ausTestdatei(z) && z.status !== 'nachgereicht'
+    && !(korrektur && istNachforderung(z)));
   const offen = andere.find(z => !ABGESETZTE_ZEILEN.includes(z.status));
   if (offen) return nochOffen(rx, offen);
   const am = eingereichtAm(belege.find(b => b.id === zeile.id) || zeile);
@@ -152,10 +173,10 @@ function schonNeuEingereicht(rx, zeile, belege) {
 }
 
 /** Die übrigen Belege der Verordnung, die noch „abgesetzt" zeigen. @param {any[]} belege @param {any} zeile */
-const andereAbgesetzte = (belege, zeile) => belege.filter(z => z.id !== zeile.id && !ausTestdatei(z) && ABGESETZTE_ZEILEN.includes(z.status));
+const andereAbgesetzte = (belege, zeile) => belege.filter(z => z.id !== zeile.id && !ausTestdatei(z) && !istNachforderung(z) && ABGESETZTE_ZEILEN.includes(z.status));
 
 /** Ein erledigter Beleg, von dem die Kasse nur einen Teil abgesetzt hatte: Der Rest ist bezahlt (SK1). @param {any[]} belege */
-export const teilBezahlt = (belege) => belege.find(z => z.status === 'nachgereicht' && !ausTestdatei(z)
+export const teilBezahlt = (belege) => belege.find(z => z.status === 'nachgereicht' && !ausTestdatei(z) && !istNachforderung(z)
   && (centAus(z.absetzung_eur) || 0) > 0 && (centAus(z.absetzung_eur) || 0) < (centAus(z.netto_eur) || 0));
 
 /** Nach einer Teilkorrektur fordert jede ganze Einreichung bezahlte Termine doppelt. @param {any[]} belege @param {any} zeile @returns {Sperre | null} */
@@ -183,7 +204,7 @@ export async function sperreSchonNeuEingereicht(db, { ownerId, paare, korrektur 
     const belege = await ladeBelege(db, ownerId, paare.map(p => p.rx.id));
     for (const { rx, zeile } of paare) {
       const alle = belege.get(rx.id) || [];
-      const sperre = schonNeuEingereicht(rx, zeile, alle) || (!korrektur && teilWegSperre(alle, zeile)) || andereAbgesetzte(alle, zeile).map(pruefeVolleAbsetzung).find(Boolean);
+      const sperre = schonNeuEingereicht(rx, zeile, alle, korrektur) || (!korrektur && teilWegSperre(alle, zeile)) || andereAbgesetzte(alle, zeile).map(pruefeVolleAbsetzung).find(Boolean);
       if (sperre) return sperre;
     }
     return null;
@@ -259,7 +280,7 @@ export async function pruefeErneuteEinreichung(db, { ownerId, verordnungen }) {
   catch (e) { return { sperre: nichtLesbar(e), sperren, paare, alteBelege }; }
   for (const rx of verordnungen) {
     const belege = je.get(rx.id) || [];
-    const alle = belege.filter(z => ABGESETZTE_ZEILEN.includes(z.status)), echte = alle.filter(z => !ausTestdatei(z));
+    const alle = belege.filter(z => ABGESETZTE_ZEILEN.includes(z.status) && !istNachforderung(z)), echte = alle.filter(z => !ausTestdatei(z));
     // Zeilen aus Testdateien sind keine Absetzung. Nur wenn die Verordnung selbst ihretwegen auf „abgesetzt" steht, zählen sie:
     // Dann führt derselbe Weg hinaus wie sonst (Statusdialog oder „Als VKZ 01 vorbereiten").
     const stehtAbgesetzt = ['rejected', 'teilabsetzung'].includes(rx.abrechnung_status || '');

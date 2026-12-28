@@ -1,3 +1,4 @@
+import { dateiAnzeige } from './abrechnung-status.js';
 /**
  * Tests für module/abrechnung-status.js.
  *
@@ -89,4 +90,11 @@ test('istVerworfen erkennt vor der Dateierzeugung abgebrochene Abrechnungen', ()
   assert.equal(istVerworfen(null), false);
   assert.equal(istVerworfen(undefined), false);
   assert.equal(istVerworfen({}), false);
+});
+
+test('SN B3: freigegebene Nachforderung heißt nicht „keine Datei erzeugt“', () => {
+  const ab = { status: 'verworfen', verwerfungsgrund: 'ANNAHMESTELLE_ABGEWIESEN: x' };
+  assert.equal(dateiAnzeige(ab, 'verworfen').kurz, 'Abgewiesen');
+  assert.doesNotMatch(dateiAnzeige(ab, 'verworfen').label + dateiAnzeige(ab, 'verworfen').hilfe, /keine Datei|nichts eingereicht/);
+  assert.equal(dateiAnzeige({ status: 'verworfen' }, 'verworfen').kurz, 'Verworfen');
 });

@@ -39,6 +39,7 @@ const REGELN = [
   { method: 'POST', pfad: /^\/abrechnung\/create$/, sperren: ['kasse'] },
   { method: 'POST', pfad: /^\/abrechnung\/create-podologie$/, sperren: ['kasse'] },
   { method: 'POST', pfad: /^\/abrechnung\/korrektur$/, sperren: ['kasse'] },
+  { method: 'POST', pfad: /^\/abrechnung\/zeile\/[^/]+\/nachforderung$/, sperren: ['kasse'] },
   { method: 'POST', pfad: /^\/abrechnung\/[^/]+\/upload-signed$/, sperren: ['kasse'] },
   { method: 'POST', pfad: /^\/abrechnung\/zeile\/[^/]+\/vkz01-ausnahme$/, sperren: ['kasse'] },
   // Forderung gegen die Kasse wegen nicht gezahlter Zuzahlung: ohne eigenes Kassenbuch weiß Praxura nicht, was gezahlt ist.

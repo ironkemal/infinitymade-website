@@ -78,12 +78,15 @@ import {
 import { zeilenAusDta, betraegeFuerVerordnung } from '../utils/abrechnung-zeilen.js';
 import { belegnummerWarnung, offeneBelegnummern, schreibeBelegnummernFest } from '../utils/belegnummer-festschreiben.js';
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
-import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, teilBezahlteVerordnungen, vkz01Grund } from '../utils/absetzung-sperre.js';
+import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, teilBezahlteVerordnungen, vkz01Grund,
+  istNachforderung, NACHFORDERUNG_ABGESETZT, nachgeforderteVerordnungen,
+} from '../utils/absetzung-sperre.js';
 import { leseUrsprungBeleg } from '../dta/ursprung-beleg.js';
 import { setzeUrsprungsPositionen, pruefeGleichenTarif } from '../utils/korrektur-positionen.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { ladeErhaltenenBetrag, KEINE_QUITTUNG } from '../zuzahlung/quittung-betrag.js';
 import { BEGLEITZETTEL_FEHLER, mountBegleitzettelNeuRoutes } from './begleitzettel-neu.routes.js';
+import { registriereNachforderung } from './nachforderung.js';
 import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 import { belegArtFuerAnzeige, rechnungsartRechnungen } from '../../lib/beleg-art.js';
 import { ikFehltAntwort } from '../utils/ik-fehlt.js';
@@ -2998,7 +3001,7 @@ async function mandantUndAbrechnung(req, res) {
 
   const { data: ab } = await supabase
     .from('abrechnung')
-    .select('id, owner_id, business_id, kostentraeger_ik, empfaenger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_at, encrypted_storage_path, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart')
+    .select('id, owner_id, business_id, kostentraeger_ik, empfaenger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_at, encrypted_storage_path, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart, verarbeitungskennzeichen')
     .eq('id', req.params.id)
     .maybeSingle();
   if (!ab) { res.status(404).json({ error: 'Abrechnung nicht gefunden' }); return null; }
@@ -3071,6 +3074,7 @@ router.get('/abrechnung/:id/zeilen', async (req, res) => {
       .filter(z => ABGESETZTE_ZEILEN.includes(z.status) && z.prescription_id).map(z => z.prescription_id))]);
     const zeilen = (zeilenRes.data || []).map(z => {
       if (!ABGESETZTE_ZEILEN.includes(z.status)) return z;
+      if (ctx.abrechnung.verarbeitungskennzeichen === '02') return { ...z, korrektur_sperre: { ...NACHFORDERUNG_ABGESETZT, hinweis: NACHFORDERUNG_ABGESETZT.error } };
       const sperre = pruefeVolleAbsetzung(z);
       const teil = sperre?.code === 'TEILABSETZUNG_NICHT_UNTERSTUETZT';
       return { ...z, korrektur_sperre: sperre, ...(teil || (!sperre && teilBezahlte.has(z.prescription_id)) ? { positionsweise: teil ? 'auswahl' : 'ganz' } : {}) };
@@ -5613,7 +5617,7 @@ async function ursprungDesBelegs(zeile, dateien) {
     einzel: zeile.einzel_rechnungsnummer, belegnummer: zeile.belegnummer });
 }
 
-const URSPRUNG_KOPF = 'abrechnung:abrechnung_id (id, owner_id, betriebsart, rechnungsnummer, created_at, kostentraeger_ik, storage_path, dta_sha256, signed_storage_path, signed_sha256)';
+const URSPRUNG_KOPF = 'abrechnung:abrechnung_id (id, owner_id, betriebsart, status, verarbeitungskennzeichen, rechnungsnummer, created_at, kostentraeger_ik, storage_path, dta_sha256, signed_storage_path, signed_sha256)';
 
 // Die Positionen eines abgesetzten Belegs, wie sie hinausgegangen sind: Grundlage der Auswahl bei Teilabsetzung.
 router.get('/abrechnung/zeile/:id/positionen', async (req, res) => {
@@ -5635,6 +5639,7 @@ router.get('/abrechnung/zeile/:id/positionen', async (req, res) => {
     if (error) return res.status(500).json({ error: error.message });
     if (!zeile) return res.status(404).json({ error: 'Beleg nicht gefunden.' });
     if (!ABGESETZTE_ZEILEN.includes(zeile.status)) return res.status(422).json({ error: 'Nur bei einem abgesetzten Beleg.' });
+    if (istNachforderung(zeile)) return res.status(422).json(NACHFORDERUNG_ABGESETZT);
     const ursprung = await ursprungDesBelegs(zeile, new Map());
     return res.json({ ok: true, absetzung_eur: Number(zeile.absetzung_eur), netto_eur: Number(zeile.netto_eur),
       positionen: ursprung.positionen.map(({ i, datum, positionsnummer, anzahl, einzelbetrag, zuzahlung }) =>
@@ -5706,6 +5711,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
           error: `Beleg ${z.belegnummer || z.id.slice(0, 8)}: die Verordnung dazu existiert nicht mehr — eine Korrektur ist ohne sie nicht erzeugbar.`,
         });
       }
+      if (istNachforderung(z)) return res.status(422).json(NACHFORDERUNG_ABGESETZT);
       // SK0: vor jeder Nummernvergabe. Ganz abgesetzt geht als Ganzes zurück, teilweise nur mit Auswahl (SK1).
       const sperre = pruefeVolleAbsetzung(z);
       if (sperre && sperre.code !== 'TEILABSETZUNG_NICHT_UNTERSTUETZT') return res.status(sperre.status).json(sperre);
@@ -5799,12 +5805,14 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     if (sperre) return res.status(sperre.status).json(sperre);
 
     // ---- die Ursprungsangaben: nur aus der gespeicherten, geprüften Originaldatei ----
+    // Auch nach einer Nachforderung zählt die Originaldatei: Aus der heutigen Verordnung ginge das Nachgeforderte ein zweites Mal hinaus.
     const schonTeilBezahlt = await teilBezahlteVerordnungen(supabase, tenantId, rxIds);
+    const nachgefordert = await nachgeforderteVerordnungen(supabase, tenantId, rxIds);
     const dateien = new Map();
     const urspruenge = [];
     for (const z of zeilen) {
       urspruenge.push(await ursprungDesBelegs(z, dateien));
-      if (!teil.has(z.id) && schonTeilBezahlt.has(z.prescription_id)) teil.set(z.id, false);
+      if (!teil.has(z.id) && (schonTeilBezahlt.has(z.prescription_id) || nachgefordert.has(z.prescription_id))) teil.set(z.id, false);
     }
 
     let behByVord = {};
@@ -5889,6 +5897,14 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     // ---- Nummerierung, wie in beiden create-Wegen ----
     const now = new Date();
     const { year, week } = isoWeek(now);
+    // Schritt 1.7 (20.09.2026): Betriebsart je Paar (Inhaber x Datenannahmestelle).
+    const betriebsart = await ladeBetriebsart({ ownerId: tenantId, empfaengerIk: das.ik, cert, db: supabase });
+    // Eine Testdatei kennt die Kasse nicht (Anlage 1 TP5 V21 §7.2): Darauf geht keine Korrektur mit Zahlungsfolge.
+    const ausTest = betriebsart !== 'test' && zeilen.find(z => z.abrechnung?.betriebsart === 'test');
+    if (ausTest) {
+      return res.status(422).json({ code: 'URSPRUNG_TESTDATEI',
+        error: `Beleg ${ausTest.belegnummer}: Die erste Abrechnung war nur eine Testdatei. Bitte reichen Sie neu ein (VKZ 01), eine Korrektur gibt es dazu nicht.` });
+    }
     // Schritt 1.2 — dieselben dauerhaften Zaehler wie in beiden create-Wegen.
     // Gerade HIER zaehlt es: eine Korrekturrechnung, die vor ihrer
     // Erstrechnung verarbeitet wird, weist die Kasse ab (Kap. 7.2).
@@ -5896,8 +5912,6 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       ownerId: tenantId, absenderIk: cert.ik_nummer, empfaengerIk: das.ik,
     });
     const sammelRechnungsnummer = buildSammelRechnungsnummer(year, week, datennummer);
-    // Schritt 1.7 (20.09.2026): Betriebsart je Paar (Inhaber x Datenannahmestelle).
-    const betriebsart = await ladeBetriebsart({ ownerId: tenantId, empfaengerIk: das.ik, cert, db: supabase });
 
     // ---- Datei bauen ----
     let dta;
@@ -6168,7 +6182,8 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
 
     const { data: zeile, error: zErr } = await supabase
       .from('abrechnung_zeile')
-      .select('id, owner_id, prescription_id, abrechnung_id, therapie_bereich, status, belegnummer, patient_name, netto_eur, absetzung_eur')
+      .select('id, owner_id, prescription_id, abrechnung_id, therapie_bereich, status, belegnummer, patient_name, netto_eur, absetzung_eur, '
+        + 'abrechnung:abrechnung_id (verarbeitungskennzeichen)')
       .eq('id', req.params.id).eq('owner_id', tenantId).maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
     if (!zeile) return res.status(404).json({ error: 'Zeile nicht gefunden oder gehört nicht zu Ihnen.' });
@@ -6178,6 +6193,7 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
         error: `Nur eine ABGESETZTE Zeile kann so zurückgesetzt werden. Status ist „${zeile.status}".`,
       });
     }
+    if (istNachforderung(zeile)) return res.status(422).json(NACHFORDERUNG_ABGESETZT);
     if (zeile.therapie_bereich === 'podo') {
       return res.status(400).json({
         error: 'Für Podologie bitte den Statusdialog an der Verordnung verwenden (nicht diese Route).',
@@ -6267,7 +6283,8 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
 
     const { data: zeile, error: zErr } = await supabase
       .from('abrechnung_zeile')
-      .select('id, owner_id, status, netto_eur, absetzung_eur, herkunft, belegnummer, absetzung_grund, therapie_bereich, abrechnung_id, prescription_id')
+      .select('id, owner_id, status, netto_eur, absetzung_eur, herkunft, belegnummer, absetzung_grund, therapie_bereich, abrechnung_id, prescription_id, '
+        + 'abrechnung:abrechnung_id (verarbeitungskennzeichen)')
       .eq('id', req.params.id).eq('owner_id', tenantId).maybeSingle();
     if (zErr) return res.status(500).json({ error: zErr.message });
     if (!zeile) return res.status(404).json({ error: 'Zeile nicht gefunden oder gehört nicht zu Ihnen.' });
@@ -6300,7 +6317,7 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
 
     // Podologie führt den Betrag auch an der Verordnung. Gleich heißt: von Hand eingetragen, keine Rückfrage vor der Korrektur.
     // Zuerst dort: Scheitert danach der Beleg, bleibt er gesperrt, und erneutes Speichern holt beides nach.
-    if (zeile.therapie_bereich === 'podo' && zeile.prescription_id) {
+    if (zeile.therapie_bereich === 'podo' && zeile.prescription_id && !istNachforderung(zeile)) {
       const { error: rxErr } = await supabase.from('prescriptions').update({ absetzung_betrag: betrag })
         .eq('id', zeile.prescription_id).eq('owner_id', tenantId).eq('abrechnung_id', zeile.abrechnung_id)
         .in('abrechnung_status', ['rejected', 'teilabsetzung']);
@@ -6354,5 +6371,9 @@ mountPodoEmpfangsnachweisRoutes(router, { supabase });
 // Für Tests: beide Mapper bis in Kennzeichen, Beträge und Datei (zuzahlung/tagesstatus.test.js), dazu der
 // Begleitzettel, um den neu erzeugten mit dem der Dateierzeugung zu vergleichen (ergo-befunde-e6d.test.js).
 export { mapPrescriptionToDtaShape, mapVerordnungToDtaShape, baueBegleitzettel };
+
+registriereNachforderung(router, { supabase, ohneAbrechnungsRecht, ursprungDesBelegs, ursprungKopf: URSPRUNG_KOPF, mapPrescriptionToDtaShape,
+  mapVerordnungToDtaShape, abrechnungscodeFuer, ladePraxisBundeslandVkg, isoWeek, vergebeNummern, buildSammelRechnungsnummer,
+  rechnungsartFuer, speichereAuftragsdatei, baueBegleitzettel, sha256Hex });
 
 export default router;
