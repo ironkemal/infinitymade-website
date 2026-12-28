@@ -25,7 +25,7 @@ Regel für später: Wer den Auftragstext in `api-backend/ai/tasks/b2c-draft.js` 
 | Animation dabei | Schritte „gesendet“, „verbessert“, „Fertig“ gemessen, kein Bild davon |
 | **Mail-Assistent im Chat (Patientenpost)** | **gesperrt, siehe Fund** |
 
-Die Tabelle zeigt den Stand vor der Korrektur `5a042069`. Nach der Korrektur: siehe Fund 3. Nicht geprüft: Nachrücker-Fenster mit echter KI.
+Die Tabelle zeigt den Stand vor der Korrektur `5a042069`. Nach der Korrektur: siehe Fund 3. Nachrücker-Fenster mit echter KI: am 28.12. geprüft, siehe unten.
 
 ## Fund 1: Mail-Assistent im Chat gesperrt (behoben mit `5a042069`, live geprüft)
 
@@ -69,6 +69,9 @@ Live nach `5a042069`, echte KI, Testkonto, erfundene Aufträge. Die Vorschau kam
 - **Ursache (lokal nachgestellt):** Die Ortsregel in `pii-mask.js` las „in Kürze“ als „in <Ort>“, sobald in den 100 Zeichen davor „Frau“ oder „Herr“ steht. Das trifft jede kurze Mail in jeder Praxis.
 - **Behoben:** Zehn feste Wendungen (Kürze, Absprache, Rücksprache, Behandlung, Ordnung, Zukunft, Verbindung, Kontakt, Anspruch, Bearbeitung) gelten nach „in“ nicht als Ort. „aus X“, „wohnhaft in X“, echte Orte und Patientennamen bleiben gesperrt. `guvenlik`: erlaubt, Auflagen umgesetzt; Liste nur nach neuem Befund und Rückfrage erweitern.
 - **Gemessen nach `0f04b6e2` (28.12., 20 Entwürfe mit echter KI):** 20 gut, 0 Ablehnungen, kein zweiter Versuch nötig, alle mit richtigem Namen. „in Kürze“ stand in 8 Entwürfen.
+- **Nachrücker-Fenster (28.12., Testkonto, echte KI):** Testtermin angelegt und abgesagt, Fenster öffnet sich mit KI-Knopf. Vorschau lesbar, der freie Termin steht unter „Geprüfte freie Termine“, Name und E-Mail nur als Platzhalter. 15 KI-Aufrufe, 0 Ablehnungen, kein zweiter Versuch; alle Texte nennen nur diesen einen Termin, ohne Platzhalterreste und Gesundheitsangaben. Anrede und Gruß setzt die Mail selbst dazu. Nichts verschickt; Testtermin abgesagt, Wartelisten-Eintrag storniert.
+- **Beobachtung (nicht geändert):** Den Knopf „Nachricht mit KI“ gibt es nur nach einer Absage (`biteNachrueckerAn` in `dashboard.js`). Im selben Fenster über „1 Person auf der Warteliste passt in diese Lücke → Anzeigen“ (Maske „Neuer Termin“) fehlt er, ebenso über „Warteliste“ in „Termin bearbeiten“ (dort nur im Code gesehen).
+- **Offene Frage an `legal-de`:** Der zweite Versuch gilt für alle fünf Aufgaben mit Pflichtvorschau, auch für die Notiz-Überarbeitung, in der Diagnosen absichtlich stehen bleiben. `guvenlik`: technisch kein Veto (gleicher bestätigter Text, gleicher Empfänger, gleiche Einwilligung). Zu bestätigen ist, dass der Hinweistext eine zweite Übertragung deckt; sonst diese Aufgabe ausnehmen.
 - **Bleibt offen:** Heißt ein Patient wie ein Alltagswort (Kurz, Montag, Frei), wird ein Entwurf mit diesem Wort weiter verworfen; der zweite Versuch hilft nur, wenn die KI anders formuliert. „in Ruhe“ gilt weiter als Ort. Vor einer Lockerung `ai_audit_log.error` auswerten (`_KLARTEXT_NAME`, `_AEHNLICH`, `_ADRESSE`).
 - **Lehre:** Auch die Vorlage wird maskiert. Neue Sätze dort kurz halten und keine Wörter nehmen, die ein Patient heißen kann.
 - **Grenze:** Der zweite Versuch hilft nicht, wenn das Wort immer vorkommt (Patient „Montag“, Auftrag für Montag).
