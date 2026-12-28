@@ -1,5 +1,5 @@
 {
- "erzeugt": "2026-12-27",
+ "erzeugt": "2026-12-28",
  "dateien": 1024,
  "funktionen": 8716,
  "module": [
@@ -17695,8 +17695,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 75,
-   "end": 79,
+   "start": 76,
+   "end": 80,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -17760,8 +17760,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 87,
-   "end": 107,
+   "start": 88,
+   "end": 108,
    "lines": 21,
    "spiegelHinweis": null,
    "tables": [],
@@ -17827,8 +17827,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 119,
-   "end": 124,
+   "start": 120,
+   "end": 125,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -17893,8 +17893,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 139,
-   "end": 150,
+   "start": 140,
+   "end": 151,
    "lines": 12,
    "spiegelHinweis": null,
    "tables": [],
@@ -17961,8 +17961,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 158,
-   "end": 183,
+   "start": 159,
+   "end": 184,
    "lines": 26,
    "spiegelHinweis": null,
    "tables": [],
@@ -18029,8 +18029,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 189,
-   "end": 199,
+   "start": 190,
+   "end": 200,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [],
@@ -18094,8 +18094,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/tasks/mail-assist.js",
-   "start": 205,
-   "end": 244,
+   "start": 206,
+   "end": 245,
    "lines": 40,
    "spiegelHinweis": null,
    "tables": [],
@@ -592034,7 +592034,7 @@
     "api-backend/ai/tasks/appointment-confirm-draft.js:17",
     "api-backend/ai/tasks/b2b-draft.js:79",
     "api-backend/ai/tasks/b2c-draft.js:110",
-    "api-backend/ai/tasks/mail-assist.js:205",
+    "api-backend/ai/tasks/mail-assist.js:206",
     "api-backend/ai/tasks/notiz-korrektur.js:24",
     "api-backend/ai/tasks/rezept-normalize.js:136",
     "api-backend/ai/tasks/rezept-ocr.js:20",
@@ -593725,7 +593725,7 @@
    "orte": [
     "api-backend/ai/tasks/b2b-draft.js:34",
     "api-backend/ai/tasks/b2c-draft.js:58",
-    "api-backend/ai/tasks/mail-assist.js:189"
+    "api-backend/ai/tasks/mail-assist.js:190"
    ],
    "aynalar": []
   },
@@ -596849,7 +596849,7 @@
    "name": "systemFuer",
    "orte": [
     "api-backend/ai/tasks/b2c-draft.js:37",
-    "api-backend/ai/tasks/mail-assist.js:75"
+    "api-backend/ai/tasks/mail-assist.js:76"
    ],
    "aynalar": []
   },
@@ -597105,7 +597105,7 @@
    "name": "vertrauteTexte",
    "orte": [
     "api-backend/ai/tasks/b2c-draft.js:50",
-    "api-backend/ai/tasks/mail-assist.js:87"
+    "api-backend/ai/tasks/mail-assist.js:88"
    ],
    "aynalar": []
   },

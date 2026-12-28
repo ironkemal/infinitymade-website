@@ -327,3 +327,13 @@ test('mail-assist schreiben: Absender ist die Praxis, keine erfundene Anrede (Li
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('mail-assist schreiben: Patient „Ohne“ maskiert nichts in den festen Vorgaben (Live-Fund 28.12.2026)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-b3-'));
+  try {
+    const r = await runMitVorschau({ aktion: 'schreiben', anweisung: 'Bitte um Rückruf.' }, dir, { dictionary: ['Ohne Beispiel'] });
+    assert.doesNotMatch(r.sentMessages[0][0].content, /⟦/, 'sonst schreibt die KI den Platzhalter in den Gruß');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
