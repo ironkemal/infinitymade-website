@@ -25,10 +25,11 @@
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { alsISODatum } from './datum.js?v=20261001a';
-import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261214e1';
-import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261226tm1';
+import { ladeAbwesenheiten, abwesendeMitarbeiterIds } from './abwesenheit.js?v=20261228bi1';
+import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261228bi1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anzeigeName } from './kalender-block.js?v=20261228ks1';
+import { blockerKlasse, blockerTitel, istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
+import { anzeigeName } from './kalender-block.js?v=20261228bi1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
@@ -157,7 +158,7 @@ export async function renderMonat({
   const empIds = mitarbeiter.map(e => e.id);
 
   const { data: geladeneTermine, error } = await supabase.from('bookings')
-    .select('id,user_id,business_id,service_id,start_time,customer_name,status,is_group,group_parent_id,services(title,color)')
+    .select('id,user_id,business_id,service_id,start_time,customer_name,status,is_group,group_parent_id,services(title,color,code,is_internal)')
     .eq('owner_id', ownerId)
     .gte('start_time', new Date(year, month, 1).toISOString())
     .lte('start_time', new Date(year, month + 1, 0, 23, 59, 59).toISOString())
@@ -224,7 +225,7 @@ export async function renderMonat({
     tagesTermine.slice(0, MAX_PILLEN).forEach(b => {
       const farben = farbeFuer ? farbeFuer(b) : {};
       const pille = document.createElement('div');
-      pille.className = 'month-event-pill';
+      pille.className = 'month-event-pill' + blockerKlasse(b);
       // Das Kontextmenü liest den Termin vom Element.
       pille._termin = b;
       pille.style.backgroundColor = farben.flaeche || 'var(--primary)';
@@ -233,7 +234,7 @@ export async function renderMonat({
       // Uhrzeit + Patient statt nur der Leistung — in der Monatsansicht war nicht
       // zu erkennen, wer wann kommt (canli-test 20.10.2026). Leistung im Tooltip.
       const uhr = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
-      const wer = anzeigeName(parseNameMitGeburt(b.customer_name).name || b.customer_name) || b.services?.title || 'Termin';
+      const wer = istInternerBlocker(b) ? blockerTitel(b) : anzeigeName(parseNameMitGeburt(b.customer_name).name || b.customer_name) || b.services?.title || 'Termin';
       pille.textContent = `${uhr(b.start_time)} ${wer}`;
       const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
       if (person) { const k = document.createElement('span'); k.className = 'kal-wer'; k.textContent = mitarbeiterKuerzel(person); pille.append(k); }

@@ -28,6 +28,7 @@
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { istInternerBlocker, blockerTitel } from './kalender-blocker-regel.js?v=20261228bi1';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261103q';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */
@@ -48,13 +49,13 @@ export function therapiezeitEtikett(code, katalog = []) {
 
 /**
  * Ein-Tipp-Aktionsknopf für normale, nicht abgesagte Termine im Kalender.
- * Gruppentermine und Absagen öffnen weiter direkt das Panel / bleiben unangetastet.
+ * Gruppentermine, interne Einträge und Absagen öffnen weiter direkt das Panel / bleiben unangetastet.
  *
  * @param {object} b
  * @returns {string}
  */
 export function statusTriggerHtml(b) {
-  if (!b || b.is_group || b.status === 'cancelled') return '';
+  if (!b || b.is_group || b.status === 'cancelled' || istInternerBlocker(b)) return '';
   return '<button type="button" class="kb-status-trigger" data-cal-status-btn aria-haspopup="menu" aria-expanded="false" aria-label="Terminstatus und Aktionen" title="Status &amp; Aktionen">⋮</button>';
 }
 
@@ -96,6 +97,16 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     ? '<span class="kb-status">Nicht erschienen</span>'
     : '';
   const zeit = terminZeitLabel(status ? { start_time: b.start_time } : b);
+
+  // Interner Eintrag: Titel unverändert (kein „Nachname, Vorname“) und als Wort gekennzeichnet, nicht nur per Farbe.
+  if (istInternerBlocker(b)) {
+    const min = (new Date(b.end_time) - new Date(b.start_time)) / 60000;
+    return `<span class="kb-inhalt kb-inhalt--intern">
+      <span class="dv-booking-name kb-zeile1">${min <= 20 && !kalender ? zeit : ''}<span class="kb-name">${esc(blockerTitel(b))}</span><span class="kb-intern">Intern</span></span>
+      <span class="dv-booking-subtitle kb-zeile2">${zeit}</span>
+      ${symbolLeiste}
+    </span>`;
+  }
 
   if (b.is_group) {
     const anzahl = kinder.length;

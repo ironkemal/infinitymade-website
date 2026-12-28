@@ -34,6 +34,7 @@
  */
 
 import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261225bt3';
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { verdrahteAuswahl } from './kalender-auswahl.js?v=20261224m1';
 
@@ -54,6 +55,9 @@ export const AUSLOESER_SELEKTOR = '[data-cal-status-btn]';
  * Termin die Plätze tauschen, trifft man nicht mehr blind.
  */
 export function eintraegeFuer(termin) {
+  // Interner Eintrag ohne Patient: weder „wahrgenommen“ noch „nicht erschienen“ noch Absage mit Ausfallrechnung.
+  if (istInternerBlocker(termin)) return [{ id: 'oeffnen', label: 'Eintrag bearbeiten' }];
+
   const status = termin?.status || 'confirmed';
   const offen = status === 'confirmed';
   const sperre = abschlussSperrgrund(termin);

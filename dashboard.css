@@ -1871,6 +1871,50 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Kalendereinträge ohne Patient (module/kalender-blocker.js, Phase 2.2) */
+.cal-blocker-btn { white-space: nowrap; }
+.kal-intern { border-style: dashed; }
+.kb-intern {
+  flex: none;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.kal-blocker { width: min(520px, 100%); }
+.kal-blocker .kb-typen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.kal-blocker .kb-typ { position: relative; display: block; }
+.kal-blocker .kb-typ input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kal-blocker .kb-typ span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 14px;
+}
+.kal-blocker .kb-typ input:checked + span { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600; }
+.kal-blocker .kb-typ input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.kal-blocker .kb-zeiten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.modal.kal-blocker :is(.form-input, .form-select) { min-height: 44px; min-width: 0; width: 100%; }
+#kalenderBlockerModal :is(.modal-footer button, .modal-close) { min-height: 44px; }
+.kal-blocker .modal-close { min-width: 44px; }
+.kal-blocker .kb-loeschen { margin-right: auto; color: var(--danger); }
+.kal-blocker .kb-loeschen[hidden] { display: none; }
+.kal-blocker .kb-fehler { margin: 0; color: var(--danger); font-size: 14px; }
+.kal-blocker [aria-invalid="true"] { border-color: var(--danger); }
+@media (max-width: 480px) {
+  .kal-blocker .kb-zeiten { grid-template-columns: 1fr 1fr; }
+  .kal-blocker .kb-zeiten > :first-child { grid-column: 1 / -1; }
+}
+
 /* Zu planende Rezepte im Kalender (module/kalender-rezepte.js, Phase 2.1) */
 .cal-rezepte-btn {
   display: inline-flex;

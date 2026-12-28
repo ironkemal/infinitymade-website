@@ -44,6 +44,12 @@ declare module './verordnung-ansicht.js?v=*';
 declare module './verordnung-serie.js?v=*';
 declare module './anfrage-slots.js?v=*';
 declare module './team-ansicht.js?v=*';
+declare module './kalender-blocker-regel.js?v=*';
+declare module './kalender-team.js?v=*';
+declare module './fehler-klartext.js?v=*';
+declare module './loeschen-geprueft.js?v=*';
+declare module './raum-auswahl.js?v=*';
+declare module './raum-plan.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

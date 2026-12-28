@@ -427,7 +427,7 @@ test("ladeBetroffene filtert lokalen Zeitraum von 00:00:00 bis 23:59:59", async 
   const res = await ladeBetroffene({ supabase: fake, ownerId: "o123", von: "2026-12-24", bis: "2026-12-24" });
   assert.equal(res.length, 1);
   assert.deepEqual(aufrufe[0], ["from", "bookings"]);
-  assert.deepEqual(aufrufe[1], ["select", "id,start_time,customer_name,customer_phone,status,group_parent_id"]);
+  assert.deepEqual(aufrufe[1], ["select", "id,start_time,customer_name,customer_phone,status,group_parent_id,lead_id,services(code)"]);
   assert.deepEqual(aufrufe[2], ["eq", "owner_id", "o123"]);
   assert.equal(aufrufe[3][0], "gte");
   assert.equal(aufrufe[3][1], "start_time");

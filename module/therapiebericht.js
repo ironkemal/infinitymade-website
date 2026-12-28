@@ -24,8 +24,8 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
-import { eintragHtml } from './behandlungsdoku.js?v=20261228dk1';
-import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261228tb1';
+import { eintragHtml } from './behandlungsdoku.js?v=20261228bi1';
+import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261228bi1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 
 'use strict';

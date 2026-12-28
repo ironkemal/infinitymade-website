@@ -5,9 +5,10 @@
  * Hier landen die Teile, die beim Live-Test vom 15.08.2026 aufgefallen sind.
  */
 
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261222h1';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261228bi1';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
 import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';
@@ -54,7 +55,7 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
     .maybeSingle();
 
   const BOOKING_SELECT = 'id,start_time,end_time,status,no_show,customer_name,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
-  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,no_show,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id,verordnung_id, services(title,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
+  const BOOKING_SELECT_ALT = 'id,lead_id,start_time,end_time,status,no_show,customer_name,customer_phone,customer_phone_normalized,customer_email,service_id,verordnung_id, services(title,code,price,duration_minutes,price_config), booking_leistungen(anzahl,sort_order,services(title,price,duration_minutes,price_config))';
 
   // `booking_leistungen` seit Ops 235: ein Termin trägt mehrere Leistungen.
   // Ohne diesen Join las die Rechnungsmaske nur `service_id` — also die
@@ -95,7 +96,7 @@ export async function terminAuswahlLaden(sb, { ownerId, leadId }) {
       console.error('[bookings:legacy]', orphanErr);
     } else {
       legacyMatches = (orphanRows || []).filter((b) => {
-        if (b.lead_id != null) return false;
+        if (b.lead_id != null || istInternerBlocker(b)) return false;
         const bName = String(b.customer_name || '').trim();
         if (bName && names.has(bName)) return true;
         if (telRoh && b.customer_phone === telRoh) return true;

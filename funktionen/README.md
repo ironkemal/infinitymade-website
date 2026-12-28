@@ -1599,6 +1599,12 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `module/kalender-woche.js`: `leseWochenUmfang`, `speichereWochenUmfang`, `zaehleWochenendTermine`, `zeigeUmfangUmschalter`, optionales `anzahlTage` in `wochenTage` und `renderWoche`.
   - Nerede: `#wvUmfangToggle` (`Mo–Fr | Mo–So`) in der Kalender-Werkzeugleiste (mit Zähler für verborgene Wochenendtermine) und Wechsel im mobilen Ansichtsblatt in `module/kalender-mobil.js`.
 
+### 28.12.2026 · Phase 2.2: Kalendereinträge ohne Patient (Branch `melih061/kalender-blocker`)
+- `module/kalender-blocker-regel.js` (`BLOCKER_TYPEN`, `blockerTyp`, `istInternerBlocker`, `blockerTitel`, `blockerKlasse`): die eine Regel, was ein interner Eintrag ist (Code `INTERN_MEETING`/`INTERN_FAHRT`/`INTERN_VERWALTUNG`, ohne `lead_id` und `verordnung_id`). Serverseitig `api-backend/lib/kalender-blocker.js`; ein Test hält die Codes gleich.
+- `module/kalender-blocker.js` (`montiereKalenderBlocker`, `oeffneAlsBlocker`, `stelleBlockerLeistungenSicher`, `blockerLeistungsId`, `pruefeBlocker`, `blockerFelder`, `blockerFehlerText`): Knopf `#calBlockerBtn`, Maske zum Anlegen, Ändern und Entfernen, Anlage der drei Leistungen je Standort bei Bedarf.
+  - Niye: Teamsitzung, Fahrt und Büro ließen sich nur als erfundener Patiententermin sperren. `is_internal` allein genügt nicht, das tragen auch `BLANKO_PD`/`BLANKO_MA`. `is_online_meeting: true` nimmt die Leistungen vom Raumzwang aus (Trigger `booking_raum_automatisch`).
+  - Nerede: `dashboard.js` (Montage nach `verdrahteKontextmenue`; Abzweig in `openBookingActionModal` und `openBookingModal`), `kalender-block/-woche/-monat/-kontextmenue/-mobil.js`; Ausschluss in `tageszentrale-logik`, `ueberblick-ansicht`, `abwesenheit-termine`, `sondertag`, `rechnung-editor`, `anfrage-bearbeiten` sowie serverseitig Ausfallrechnung, Sondertag-Mitteilung, Ausfall-Anrufliste.
+
 ### 27.12.2026 · Phase 2.1: Zu planende Rezepte neben dem Kalender (Branch `feat/kalender-rezepte`)
 - `module/kalender-rezepte.js` (`bereitePlanungsListeAuf`, `verplantText`, `fristHinweis`, `montiereKalenderRezepte`): einklappbares Panel `#calRezeptePanel` und Zähler-Knopf `#calRezepteBtn` in `.cal-view-toolbar` (nur mit Recht `prescriptions`, standardmäßig eingeklappt, keine Patientennamen vor Klick).
   - Wiederverwendung: `ladeAktiveVerordnungen`, `zuschnittAufbereitet`, `offeneBeginnFrist`, `planeOffeneTermine`, `fehlerHtml`, `on('verordnungen:changed' | 'bookings:changed')`.
