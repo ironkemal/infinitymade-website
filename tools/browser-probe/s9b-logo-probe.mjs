@@ -437,7 +437,9 @@ async function akte() {
     await page.locator('[data-ga-id="neu"]:visible').click({ timeout: 3000 }).catch(() => {});   // neues Design: Liste links, Auswahl rechts
     await page.locator('#abAuswahlContent .ab-gruppe-header').first().click();
     const zeile = page.locator('#abAuswahlContent tr', { hasText: 'Erika Musterfrau' }).first();
-    await zeile.getByText(/Dokumentation offen: 3 erbrachte Einheiten ohne Behandlungseintrag \(.*10\.03\.2026.*\) — Abrechnen bleibt möglich/).waitFor();
+    // Der Hinweis steht in voller Breite in der Meldezeile direkt unter dieser Verordnung.
+    const meldung = zeile.locator('xpath=following-sibling::tr[1][contains(@class, "ab-zeile-meldung")]');
+    await meldung.getByText(/Dokumentation offen: 3 erbrachte Einheiten ohne Behandlungseintrag \(.*10\.03\.2026.*\) — Abrechnen bleibt möglich/).waitFor();
     assert.equal(await page.locator('#abAuswahlContent').getByText(/Dokumentation offen: /).count(), 1, 'Physio-Zeile ohne Hinweis');
     if (process.env.PROBE_DEBUG) console.log(await zeile.innerText());
     assert.equal(await zeile.locator('input[type="checkbox"]').isDisabled(), false, 'bleibt auswählbar');
@@ -450,7 +452,7 @@ async function akte() {
       await wechsle(page, 'uebersicht'); await wechsle(page, 'abrechnung');
       await page.waitForTimeout(1200);
       if (!await zeile.isVisible()) await page.locator('#abAuswahlContent .ab-gruppe-header').first().click();
-      return zeile.innerText();
+      return meldung.innerText();
     };
     await page.evaluate((b) => window.__tab.behandlungsnotizen.push({ ...window.__tab.behandlungsnotizen[0], id: 'n-nach', eintrag_id: 'n-nach', booking_id: b }), T(1));
     assert.match(await nochmal(), /Dokumentation offen: 2 erbrachte Einheiten/);

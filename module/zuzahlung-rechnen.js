@@ -282,7 +282,8 @@ function einheitenJeSitzung(rx, sitzungen) {
     const i = items ? Number(s.heilmittel_index ?? 0) : 0;
     const it = items ? items[i] : rx;
     const rest = (Number(items ? it?.einheiten : rx?.vorrangig_einheiten || rx?.anzahl_einheiten) || Infinity) - (verbraucht[i] || 0);
-    const n = Math.max(1, Math.min(it?.doppelbehandlung ? 2 : 1, rest));
+    // Doppelbehandlung über der Menge zählt 0, wie der Server sie nicht zählt. Ohne Doppelbehandlung bleibt ein Termin eine Einheit.
+    const n = it?.doppelbehandlung ? Math.max(0, Math.min(2, rest)) : 1;
     verbraucht[i] = (verbraucht[i] || 0) + n;
     einheiten.set(s, n);
   }
@@ -317,7 +318,8 @@ export function zuzahlungFuerRezept(verordnung, position, opt = {}) {
   const gezaehlt = opt.volleMenge ? 0 : erbracht;
   // Gerechnet wird in Einheiten, nicht in Terminen. Ohne eingebettete Sitzungen gilt die Doppelbehandlung der Verordnung.
   const je = einheitenJeSitzung(rx, sitzungen);
-  const gezaehlteEinheiten = gezaehlt <= sitzungen.length ? je.slice(0, gezaehlt).reduce((a, n) => a + n, 0) : gezaehlt * (rx?.doppelbehandlung ? 2 : 1);
+  const gezaehlteEinheiten = gezaehlt <= sitzungen.length ? je.slice(0, gezaehlt).reduce((a, n) => a + n, 0)
+    : rx?.doppelbehandlung ? Math.min(gezaehlt * 2, Number(rx.anzahl_einheiten) || Infinity) : gezaehlt;
   const einheiten = wirksameEinheiten({ verordnet: rx?.anzahl_einheiten, erbracht: gezaehlteEinheiten });
   const hasItems = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.length > 1;
   const ersterTag = ersterBehandlungstagDerVerordnung(rx, sitzungen.map(x => x?.done_at));

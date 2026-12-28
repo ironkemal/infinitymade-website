@@ -50,7 +50,7 @@
 
 import { emit } from './signal.js?v=20260813';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261227s2b';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261227sk2';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 

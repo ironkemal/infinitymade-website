@@ -37,7 +37,7 @@ function mitOriginal(a) {
   const text = lage.db.abrechnung_zeile.filter(z => z.abrechnung_id === abId).map((z, n) => [
     `UNH+${n + 1}+SLLA:21:0:0`, 'FKT+01++441234561+108310400+108310400+441234561', `REC+${a.rechnungsnummer}:${z.einzel_rechnungsnummer}+${datum}+1`,
     `INV+A123456780+10000++${z.belegnummer}`, 'ZHE+123456700+123456601+20260825+3',
-    `EHE+22:0000000+20501+1,00+${komma(z.brutto_eur)}+20260901+0,00`, `BES+${komma(z.brutto_eur)}`, `UNT+8+${n + 1}`,
+    `EHE+${{ podo: '71', ergo: '26', logo: '23', stimme: '23' }[z.therapie_bereich] || '22'}:00501+20501+1,00+${komma(z.brutto_eur)}+20260901+0,00`, `BES+${komma(z.brutto_eur)}`, `UNT+8+${n + 1}`,
   ].map(x => `${x}'`).join('')).join('');
   const bytes = Buffer.from(text, 'latin1');
   const owner_id = a.owner_id || 'inhaber';

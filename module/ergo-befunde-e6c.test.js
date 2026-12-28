@@ -53,7 +53,7 @@ test('E6d Ergo und Logo: hält die Kassendatei an, steht der Grund an der Zeile;
     assert.match(html, /Volljährigkeit zwischen den Leistungen\. &lt;Bitte/);
     assert.equal(betragFehltHtml(zeilen[0]) + betragFehltHtml(zeilen[2]) + betragFehltHtml(zeilen[3]), '');
   }
-  assert.match(readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8'), /betragText\(z\.soll, z\.betragFehlt\)\)\}\$\{betragFehltHtml\(z\)\}/, 'steht in der Betragszelle');
+  assert.match(readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8'), /hinweiseHtml\(z\)\}\$\{betragFehltHtml\(z\)\}/, 'steht in der Meldezeile unter der Verordnung');
 });
 
 test('B2 Physio: Beträge und Verhalten bei Fehler wie bisher', async () => {

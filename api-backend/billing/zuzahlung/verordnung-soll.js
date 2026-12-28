@@ -143,14 +143,15 @@ function verordnetePosten(rx) {
  * Hausbesuch: wie der Termin sagt; ohne Termin wie die Verordnung.
  *
  * @param {any} rx @param {string} heute JJJJ-MM-TT
+ * @param {string} [bereich]  aus Verordnung und Praxis; alte Verordnungen tragen keinen eigenen
  * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number }}
  */
-export function mitAusstehendenSitzungen(rx, heute) {
+export function mitAusstehendenSitzungen(rx, heute, bereich = fachbereichDerVerordnung(rx, null)) {
   const alle = rx?.prescription_sessions || [];
   const erbracht = alle.filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
   // Logopädie: Termine nach Ablauf der Verordnung zählen nicht, weder als Einheit noch als Behandlungsbeginn.
-  const ablauf = fachbereichDerVerordnung(rx, null) === 'logo' ? mengenDeckel(rx, 'logo')?.gueltigBis : null;
+  const ablauf = bereich === 'logo' ? mengenDeckel(rx, 'logo')?.gueltigBis : null;
   const termine = alle.filter((/** @type {any} */ s) => s.status === 'planned' && s.bookings?.start_time
       && !['cancelled', 'no_show'].includes(s.bookings.status)
       && !(ablauf && berlinHeute(new Date(s.bookings.start_time)) > ablauf))
@@ -418,7 +419,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   let einheiten = erbracht.sitzungen.length;
   let voll = false;
   if (volleMenge) {
-    const plan = mitAusstehendenSitzungen(rx, heute);
+    const plan = mitAusstehendenSitzungen(rx, heute, fachbereichDerVerordnung(rx, sector));
     const unvollstaendig = plan.erbrachteEinheiten < plan.verordneteEinheiten;
     voll = !vorrang.zeile && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
     einheiten = voll ? plan.verordneteEinheiten : plan.erbrachteEinheiten;

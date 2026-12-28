@@ -17,6 +17,7 @@ import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/vero
 import { logAccess } from '../../_lib/access-log.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
+import { fachbereichDerVerordnung } from '../codes/fachbereich.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,17 +30,18 @@ const FELDER = 'id, owner_id, patient_id, therapie_bereich, rezeptart, status, a
  * @typedef {{ erbracht: number, verordnet: number, letzte: string | null, offen: boolean }} Leistungsstand
  */
 
-/** @param {any} rx @param {any[]} behandlungen podologische Behandlungen dieser Verordnung, ohne Stornos @param {string} heute @returns {Leistungsstand} */
-export function leistungsstand(rx, behandlungen, heute) {
+/** @param {any} rx @param {any[]} behandlungen podologische Behandlungen dieser Verordnung, ohne Stornos @param {string} heute @param {string | null} [sector] Sektor der Praxis @returns {Leistungsstand} */
+export function leistungsstand(rx, behandlungen, heute, sector = null) {
   if (rx.therapie_bereich === 'podo') {
     const erbracht = abrechenbareBehandlungstage(behandlungen);
     const verordnet = Number(rx.anzahl_einheiten) || 0;
     const tage = behandlungen.map((b) => String(b.behandlungsdatum || '').slice(0, 10)).filter(Boolean).sort();
     return { erbracht, verordnet, letzte: tage.at(-1) || null, offen: erbracht < verordnet };
   }
-  const plan = mitAusstehendenSitzungen(rx, heute);
+  const bereich = fachbereichDerVerordnung(rx, sector);
+  const plan = mitAusstehendenSitzungen(rx, heute, bereich);
   // Logopädie: Sind alle zulässigen Einheiten erbracht, ist die Behandlung fertig und kein Abbruch.
-  const zuErbringen = mengenDeckel(rx, rx.therapie_bereich)?.max ?? plan.verordneteEinheiten;
+  const zuErbringen = mengenDeckel(rx, bereich)?.max ?? plan.verordneteEinheiten;
   const tage = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
     .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))).sort();
   return { erbracht: plan.erbrachteEinheiten, verordnet: plan.verordneteEinheiten, letzte: tage.at(-1) || null, offen: plan.erbrachteEinheiten < zuErbringen };
@@ -89,6 +91,14 @@ export function createExternAbgerechnetRouter({ supabase, log = logAccess, heute
     return map;
   }
 
+  /** Nur für alte Verordnungen ohne eigenen Bereich. @param {string} tenantId @param {any[]} rows @returns {Promise<string | null>} */
+  async function praxisSektor(tenantId, rows) {
+    if (rows.every((r) => r.therapie_bereich)) return null;
+    const { data, error } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+    if (error) throw error;
+    return data?.sector || null;
+  }
+
   // Kurze Sperrkonflikte der Physio-Publikation (PHYSIO_SOURCE_OWNER_BUSY) wiederholen, wie booking/cancel-request.js.
   /** @param {() => any} schreibe */
   async function mitWiederholung(schreibe) {
@@ -113,7 +123,8 @@ export function createExternAbgerechnetRouter({ supabase, log = logAccess, heute
         .order('extern_abgerechnet_am', { ascending: false }).order('id', { ascending: true }).limit(200);
       if (error) throw error;
       const podo = await podoBehandlungen(tenantId, [...offenRoh, ...(markiertRoh || [])]);
-      const baue = (/** @type {any} */ r) => zeile(r, leistungsstand(r, podo.get(r.id) || [], tag));
+      const sektor = await praxisSektor(tenantId, [...offenRoh, ...(markiertRoh || [])]);
+      const baue = (/** @type {any} */ r) => zeile(r, leistungsstand(r, podo.get(r.id) || [], tag, sektor));
       const offen = offenRoh.map(baue).filter((z) => z.erbracht > 0)
         .sort((a, b) => Number(a.abbruch) - Number(b.abbruch) || String(a.letzte_behandlung).localeCompare(String(b.letzte_behandlung)));
       return res.json({ offen, markiert: (markiertRoh || []).map(baue) });
@@ -150,8 +161,9 @@ export function createExternAbgerechnetRouter({ supabase, log = logAccess, heute
         const fehler = [];
         /** @type {string[]} */
         const abbruch = [];
+        const sektor = await praxisSektor(tenantId, rows);
         for (const rx of rows) {
-          const stand = leistungsstand(rx, podo.get(rx.id) || [], tag);
+          const stand = leistungsstand(rx, podo.get(rx.id) || [], tag, sektor);
           const grund = hindernis(rx)
             || (rx.extern_abgerechnet_am ? 'schon als extern abgerechnet markiert' : null)
             || (stand.erbracht < 1 ? 'noch keine Behandlung erbracht' : null)

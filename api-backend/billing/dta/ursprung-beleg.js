@@ -2,7 +2,7 @@
  * Liest EINEN Beleg aus der gespeicherten, hashgeprüften Originaldatei (Korrekturrechnung VKZ 04, SK1).
  *
  * Die Korrektur nimmt Ursprungsangaben (URI), Positionen, Preise, Zuzahlung und Abrechnungscode von hier, nie aus
- * der lebenden Verordnung, dem Abrechnungskopf oder der Anfrage. Ein leeres Zuzahlungsfeld im EHE-Segment ist 0
+ * der lebenden Verordnung, dem Abrechnungskopf oder der Anfrage. Bei einer 04-Datei kommt die URI aus deren URI-Segment. Ein leeres Zuzahlungsfeld im EHE-Segment ist 0
  * (Kannfeld, E55.5). Der strengere Leser der Zuzahlungsforderung (VKZ 03) bleibt unverändert.
  */
 import { segmenteTrennen, felderTrennen } from './preflight.js';
@@ -42,6 +42,16 @@ export function leseUrsprungBeleg({ dtaText, sammel, einzel, belegnummer }) {
   const fkt = eins('FKT'), rec = eins('REC'), zhe = eins('ZHE'), bes = eins('BES');
   const vkz = feld(fkt, 1), ik = feld(fkt, 3);
   const datum = toIsoDate(feld(rec, 2));
+  // Eine 04 verweist schon auf die Rechnung, in der die Position zuerst stand: Diese Angaben gehen unverändert weiter.
+  let uri = null;
+  if (vkz === '04') {
+    const seg = eins('URI');
+    const [s, e] = komponentenTrennen(seg?.fields[2] || '').map(x => unescapeEdifact(x).trim());
+    uri = { ikLeistungserbringer: feld(seg, 1), sammelRechnungsnummer: s, einzelRechnungsnummer: e, rechnungsdatum: toIsoDate(feld(seg, 3)), belegnummer: feld(seg, 4) };
+    if (!/^\d{9}$/.test(uri.ikLeistungserbringer) || !s || !e || !uri.rechnungsdatum || !uri.belegnummer) {
+      throw halt(`Beleg ${belegnummer}: In der gespeicherten Korrekturdatei fehlen die Angaben zur ersten Rechnung. Es wurde nichts eingereicht.`);
+    }
+  }
 
   /** @type {any[]} */ const positionen = [];
   let mitSteuer = false;
@@ -57,15 +67,20 @@ export function leseUrsprungBeleg({ dtaText, sammel, einzel, belegnummer }) {
     });
   }
 
+  // Ganz wie teilweise: Kilometer gingen sonst bei der ganzen Korrektur still verloren oder bei der Auswahl falsch hinaus.
+  if (positionen.some(p => p.kilometer || !Number.isInteger(p.anzahl))) {
+    throw halt(`Beleg ${belegnummer}: Die eingereichte Datei enthält Kilometer oder gebrochene Mengen. Kilometer kann Praxura noch nicht erneut einreichen. Es wurde nichts eingereicht.`, 'URSPRUNG_KILOMETER');
+  }
+
   const brutto = betrag(feld(bes, 1)), zuzahlung = betrag(feld(bes, 2)), pauschale = betrag(feld(bes, 4));
   const vollstaendig = /^\d{9}$/.test(ik) && datum && zhe && bes && vkz !== '03' && positionen.length
     && positionen.every(p => p.abrechnungscode && p.tarifkennzeichen && p.positionsnummer && p.datum
       && p.anzahl > 0 && p.einzelbetrag >= 0 && p.zuzahlung >= 0);
   const stimmig = vollstaendig
-    // Erst summieren, dann runden: so rechnet auch die Datei (Kilometer haben gebrochene Mengen).
+    // Erst summieren, dann runden: so rechnet auch die Datei.
     && cent(positionen.reduce((a, p) => a + p.einzelbetrag * p.anzahl, 0)) === cent(brutto)
     && cent(positionen.reduce((a, p) => a + p.zuzahlung * p.anzahl, 0)) + cent(pauschale) === cent(zuzahlung);
   if (!stimmig) throw halt(`Beleg ${belegnummer}: Die Angaben in der gespeicherten Originaldatei sind unvollständig oder nicht stimmig. Es wurde nichts eingereicht.`);
 
-  return { ik, datum, vkz, kennzeichen: feld(zhe, 4), pauschale, brutto, zuzahlung, positionen, mitSteuer };
+  return { ik, datum, uri, vkz, kennzeichen: feld(zhe, 4), pauschale, brutto, zuzahlung, positionen, mitSteuer };
 }

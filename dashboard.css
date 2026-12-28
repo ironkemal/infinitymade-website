@@ -9312,4 +9312,8 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .ab-kor-hinweis { color: var(--text-main); }
 .ab-kor-summe { font-variant-numeric: tabular-nums; }
 .ab-kor-fehler { margin: 4px 0; font-size: 12px; color: var(--danger); }
-#abKorGrund, [data-ab-akt="korrektur"] { min-height: 44px; }
+#abKorGrund, [data-ab-akt="korrektur"], [data-termine-neu] { min-height: 44px; }
+
+/* Neue Abrechnung: Hinweis und Halt stehen unter der Verordnung in voller Breite, auch wenn die Tabelle seitlich scrollt. */
+.ab-gruppe-detail { container-type: inline-size; }
+.ab-zeile-meldung > td > div { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; padding: 0 6px 6px; }

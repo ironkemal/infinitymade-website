@@ -230,10 +230,13 @@ function vkz01OhneGrund(rx, zeile) {
 export function rueckfrageGeratenerBetrag(paare, bestaetigt) {
   if (bestaetigt === true) return null;
   const ungeprueft = paare.filter(({ rx, zeile }) => rx.therapie_bereich === 'podo' && centAus(rx.absetzung_betrag) !== centAus(zeile.absetzung_eur));
+  const teil = (/** @type {any} */ z) => (centAus(z.absetzung_eur) || 0) < (centAus(z.netto_eur) || 0);
+  const frage = (/** @type {{ zeile: any }} */ { zeile }) => (teil(zeile)
+    ? `${belegName(zeile)}: Eingetragen sind ${Number(zeile.absetzung_eur).toFixed(2).replace('.', ',')} € Absetzung. Entspricht das dem Schreiben der Kasse?`
+    : `${belegName(zeile)}: Laut Eintrag hat die Kasse den ganzen Kassenanteil abgesetzt, also nichts bezahlt. Stimmt das mit dem Absetzungsschreiben überein?`);
   return ungeprueft.length ? {
     status: 428, code: 'ABSETZUNG_BETRAG_BESTAETIGEN', bestaetigungErforderlich: true,
-    error: `Bitte den Absetzungsbetrag prüfen: ${ungeprueft.map(p => belegName(p.zeile)).join(', ')}. `
-      + 'Laut Eintrag hat die Kasse den ganzen Kassenanteil abgesetzt, also nichts bezahlt. Stimmt das mit dem Absetzungsschreiben überein?',
+    error: `Bitte den Absetzungsbetrag prüfen. ${ungeprueft.map(frage).join(' ')}`,
   } : null;
 }
 

@@ -80,7 +80,7 @@ import { belegnummerWarnung, offeneBelegnummern, schreibeBelegnummernFest } from
 import { externAbgerechnetKonflikt } from '../utils/extern-betrieb.js';
 import { ABGESETZTE_ZEILEN, VKZ01_GRUND_FEHLT, centAus, erledigeAeltereBelege, markiereNachgereicht, pruefeErneuteEinreichung, pruefeVolleAbsetzung, rueckfrageGeratenerBetrag, sperreSchonNeuEingereicht, teilBezahlteVerordnungen, vkz01Grund } from '../utils/absetzung-sperre.js';
 import { leseUrsprungBeleg } from '../dta/ursprung-beleg.js';
-import { setzeUrsprungsPositionen } from '../utils/korrektur-positionen.js';
+import { setzeUrsprungsPositionen, pruefeGleichenTarif } from '../utils/korrektur-positionen.js';
 import { SALDO_BELEGARTEN } from '../zuzahlung/bezahlt.js';
 import { ladeErhaltenenBetrag, KEINE_QUITTUNG } from '../zuzahlung/quittung-betrag.js';
 import { BEGLEITZETTEL_FEHLER, mountBegleitzettelNeuRoutes } from './begleitzettel-neu.routes.js';
@@ -5587,18 +5587,8 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
 // eigene Route mit einer eigenen Datei — Neu- und Korrekturrechnungen dürfen
 // nie in denselben Lauf.
 //
-// ⚠️ Woher die fünf URI-Felder kommen (Anlage 1 TP5 V21 Kap. 7.3 / §5.5.3.1):
-//   origIkLeistungserbringer  → das heutige IK der Praxis
-//   origSammelRechnungsnummer → abrechnung.rechnungsnummer      (gespeichert)
-//   origEinzelRechnungsnummer → abrechnung_zeile.einzel_rechnungsnummer (seit Phase 2)
-//   origRechnungsdatum        → abrechnung.created_at — die Datei wurde mit
-//                               `datum: now` gebaut, das IST das Rechnungsdatum
-//   origBelegnummer           → abrechnung_zeile.belegnummer   (seit Phase 2)
-// Der Plan ging von drei fehlenden Feldern aus; das war der Stand VOR
-// `abrechnung_zeile`. Vier der fünf stehen jetzt fest. Das fünfte, das
-// Absender-IK, wird abgeleitet statt gelesen: ändert eine Praxis ihr IK,
-// trägt eine spätere Korrektur das NEUE. Das ist ein seltener, meldepflichtiger
-// Vorgang — eine eigene Spalte dafür ist Härtung, kein Blocker.
+// Die fünf URI-Angaben (Anlage 1 TP5 V21 Kap. 7.3 / §5.5.3.1) kommen aus der gespeicherten Originaldatei
+// (dta/ursprung-beleg.js): IK und Rechnungsdatum so, wie sie hinausgegangen sind.
 /** Recht „Abrechnung" (S-65): Antwort 403, wenn es fehlt. @returns {Promise<boolean>} */
 async function ohneAbrechnungsRecht(res, { userId, role, tenantId, token }) {
   const praxen = role === 'employee' ? await praxenFuerPruefung(supabase, { userId, ownerId: tenantId, businessId: null }) : [];
@@ -5623,7 +5613,7 @@ async function ursprungDesBelegs(zeile, dateien) {
     einzel: zeile.einzel_rechnungsnummer, belegnummer: zeile.belegnummer });
 }
 
-const URSPRUNG_KOPF = 'abrechnung:abrechnung_id (id, owner_id, rechnungsnummer, created_at, kostentraeger_ik, storage_path, dta_sha256, signed_storage_path, signed_sha256)';
+const URSPRUNG_KOPF = 'abrechnung:abrechnung_id (id, owner_id, betriebsart, rechnungsnummer, created_at, kostentraeger_ik, storage_path, dta_sha256, signed_storage_path, signed_sha256)';
 
 // Die Positionen eines abgesetzten Belegs, wie sie hinausgegangen sind: Grundlage der Auswahl bei Teilabsetzung.
 router.get('/abrechnung/zeile/:id/positionen', async (req, res) => {
@@ -5778,9 +5768,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
     // ---- die HEUTIGE Verordnung laden ----
     //
-    // Bewusst der lebende Stand, nicht der eingefrorene: die Praxis hat den
-    // Fehler korrigiert, und genau das soll die Kasse jetzt sehen. Der
-    // eingefrorene Stand steckt im URI-Segment und bleibt daneben stehen.
+    // Kopfangaben (Diagnose, Verordnung, Person) zeigen den berichtigten Stand. Bei teilweiser Korrektur kommen Positionen,
+    // Preise, Zuzahlung und Tarif aus der Originaldatei, die URI immer.
     const rxIds = zeilen.map(z => z.prescription_id);
     const { data: rxRows, error: rxErr } = await supabase
       .from('prescriptions')
@@ -5879,8 +5868,9 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       // Die Belegnummer ist eingefroren und MUSS die alte bleiben: die Kasse
       // ordnet die Korrektur nur darüber zu (Kap. 7.3).
       p.patient.belegnummer = z.belegnummer;
-      // IK und Rechnungsdatum aus der Originaldatei: Beides kann heute anders sein (Anlage 1 TP5 V21 §7.3).
-      p.urspruenglich = {
+      // Ursprung = Rechnung, in der die Position zuerst stand (Anlage 1 TP5 V21 §7.3): bei einer 04 deren URI, sonst
+      // Kopf der Originaldatei. IK und Datum nie von heute.
+      p.urspruenglich = urspruenge[i].uri || {
         ikLeistungserbringer:  urspruenge[i].ik,
         sammelRechnungsnummer: z.abrechnung.rechnungsnummer,
         einzelRechnungsnummer: z.einzel_rechnungsnummer,
@@ -5890,6 +5880,8 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       if (teil.has(z.id)) {
         setzeUrsprungsPositionen(p, { zeile: z, ursprung: urspruenge[i], wahl: auswahl?.[z.id], teil: teil.get(z.id),
           hoehererPreis: hoehererPreis === true, restBestaetigt });
+      } else {
+        pruefeGleichenTarif(p, z, urspruenge[i]);
       }
       return p;
     }, hbDoppelt);
@@ -6017,11 +6009,14 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     // GERADE" — das ist ab jetzt die Korrekturdatei. Die alte Zeile bleibt in
     // `abrechnung_zeile` stehen (Geschichtsachse) und wird nur als
     // „nachgereicht" markiert; gelöscht wird nichts (GoBD).
+    // Eine Testdatei erledigt keinen echten Beleg und fasst dessen Verordnung nicht an (betriebsart.js). `zeilen` trägt je
+    // Beleg die Betriebsart seiner Datei.
+    const erledigt = zeilen.filter(z => verordnungFestschreiben(betriebsart) || (z.abrechnung.betriebsart || 'echt') === 'test');
     const entwurf = {
       ownerId: tenantId, abrechnungId: ab.id, rechnungsnummer: sammelRechnungsnummer, verzeichnis: `${tenantId}/${datePath}/${ab.id}`,
-      pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath], rxRows,
+      pfade: [dtaPath, auftrag.pfad, upBeg.error ? null : begleitPath], rxRows: erledigt.map(z => rxById.get(z.prescription_id)),
     };
-    const verknuepft = await verknuepfeVerordnungen({ ...entwurf, patch: {
+    const verknuepft = !erledigt.length || await verknuepfeVerordnungen({ ...entwurf, patch: {
       abrechnung_status: istPodo ? abrechnungStatusAusStatus('abgerechnet') : 'in_abrechnung',
       // CHECK prescriptions_absetzung_betrag_check: nur bei Absetzung erlaubt. Die Geschichte steht in der Zeile.
       absetzung_betrag:  null,
@@ -6045,8 +6040,6 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       ],
     });
 
-    const warnungen = await markiereNachgereicht(supabase, tenantId, zeilenIds);
-
     // ---- neue Zeilen einfrieren ----
     const neueZeilen = zeilenAusDta({
       abrechnungId: ab.id, ownerId: tenantId, businessId: ab.business_id || null,
@@ -6055,8 +6048,18 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     let zeilenGespeichert = neueZeilen.length;
     if (neueZeilen.length) {
       const { error: nzErr } = await supabase.from('abrechnung_zeile').insert(neueZeilen);
-      if (nzErr) { zeilenGespeichert = 0; console.error('[abrechnung/korrektur] abrechnung_zeile insert fehlgeschlagen', nzErr); }
+      // Anders als bei der Erstrechnung zurück: Ohne diese Zeile greifen spätere Sperren nicht, und hinaus ging noch nichts.
+      if (nzErr) {
+        console.error('[abrechnung/korrektur] abrechnung_zeile insert fehlgeschlagen', nzErr.code || nzErr.message);
+        const { error: vErr } = await supabase.from('abrechnung').update({ status: 'verworfen', verwerfungsgrund: 'BELEG_NICHT_GESPEICHERT' })
+          .eq('id', ab.id).eq('owner_id', tenantId);
+        if (vErr) return res.status(500).json({ code: 'ABRECHNUNG_STATUS_UNKLAR', error: `Der Beleg zur Korrektur ${sammelRechnungsnummer} wurde nicht gespeichert. Bitte die Datei NICHT einreichen und den Support informieren.` });
+        if (!await loeseVerknuepfung(entwurf)) return res.status(500).json(haengenAmEntwurf(sammelRechnungsnummer));
+        return res.status(500).json({ code: 'BELEG_NICHT_GESPEICHERT', error: 'Die Korrektur konnte nicht gespeichert werden. Sie wurde verworfen und nicht eingereicht, der Beleg bleibt abgesetzt. Bitte erneut versuchen.' });
+      }
     }
+
+    const warnungen = await markiereNachgereicht(supabase, tenantId, erledigt.map(z => z.id));
 
     logAccess(supabase, {
       userId: u.user.id, ownerId: tenantId, ip: req.ip,
@@ -6158,6 +6161,7 @@ router.post('/abrechnung/zeile/:id/vkz01-ausnahme', async (req, res) => {
     const zugang = pruefeKontoZugang(profile, u.user.id);
     if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
     const tenantId = zugang.tenantId;
+    if (await ohneAbrechnungsRecht(res, { userId: u.user.id, role: profile.role, tenantId, token })) return;
 
     const grund = vkz01Grund(req.body?.grund);
     if (!grund) return res.status(422).json(VKZ01_GRUND_FEHLT);
@@ -6251,6 +6255,7 @@ router.patch('/abrechnung/zeile/:id/absetzung', async (req, res) => {
     const zugang = pruefeKontoZugang(profile, u.user.id);
     if (!zugang.ok) return res.status(zugang.status).json({ error: zugang.error });
     const tenantId = zugang.tenantId;
+    if (await ohneAbrechnungsRecht(res, { userId: u.user.id, role: profile.role, tenantId, token })) return;
 
     // An diesem Betrag hängt, ob die Korrektur hinausgeht: krumme Werte abweisen statt runden (SK0).
     const cent = centAus(req.body?.betragEur);

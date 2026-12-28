@@ -55,7 +55,7 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { BEGLEITZETTEL_FEHLT, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
 import { altBelegWarnung, betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
-import { hoehererPreisHtml, korrekturHinweiseHtml, leseAuswahl, terminWahlHtml, verdrahteAuswahl } from './korrektur-auswahl.js?v=20261227sk1';
+import { hoehererPreisHtml, korrekturHinweiseHtml, leseAuswahl, terminWahlHtml, verdrahteAuswahl } from './korrektur-auswahl.js?v=20261227sk2';
 
 let ctx = null;
 let _hoertZu = false;
@@ -722,6 +722,7 @@ async function _erstelleKorrektur(btn, ab, bestaetigt = {}) {
   const { auswahl, hoehererPreis, fehlt } = leseAuswahl(document.getElementById('abDetailContent'), zeilenIds);
   if (fehlt) { zeigeFehler(fehlt); return; }
   const altText = btn.textContent;
+  const ruhe = () => { btn.disabled = false; btn.textContent = altText; };
   btn.disabled = true;
   btn.textContent = 'Wird erstellt…';
   try {
@@ -734,12 +735,13 @@ async function _erstelleKorrektur(btn, ab, bestaetigt = {}) {
     });
     const json = await res.json().catch(() => ({}));
     if (json.code === 'ABSETZUNG_BETRAG_BESTAETIGEN') {
-      // Alter, nie bestätigter Betrag (Podologie). Der Fehlertext bleibt stehen, falls abgebrochen wird.
+      // Alter, nie bestätigter Betrag (Podologie). Eine Rückfrage ist kein Fehler: kein roter Text daneben.
       ctx.showHtmlModal({
         ...betragRueckfrage(json.error),
         html: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(json.error)}</p>`,
         onConfirm: () => { _erstelleKorrektur(btn, ab, { ...bestaetigt, betragBestaetigt: true }); },
       });
+      return ruhe();
     }
     if (json.code === 'AUSWAHL_UNTER_ABSETZUNG') {
       ctx.showHtmlModal({
@@ -747,6 +749,7 @@ async function _erstelleKorrektur(btn, ab, bestaetigt = {}) {
         html: `<p style="margin:0;font-size:14px;line-height:1.5;">${esc(json.error)}</p>`,
         onConfirm: () => { _erstelleKorrektur(btn, ab, { ...bestaetigt, restBestaetigt: true }); },
       });
+      return ruhe();
     }
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
@@ -758,8 +761,7 @@ async function _erstelleKorrektur(btn, ab, bestaetigt = {}) {
   } catch (e) {
     console.error('[abrechnung/korrektur]', e);
     zeigeFehler(e.message || 'Korrekturrechnung fehlgeschlagen.');
-    btn.disabled = false;
-    btn.textContent = altText;
+    ruhe();
   }
 }
 

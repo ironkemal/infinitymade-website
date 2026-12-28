@@ -41,18 +41,29 @@ function heilbarkeitHtml(zeilen) {
     <p id="abKorHeilbar" class="ab-kor-hinweis" role="status"></p>`;
 }
 
+/** Die 3 Monate für die Berichtigung sind belegt für Logopädie und Physio (Anlage 3a) und Podologie (Anlage 3), nicht für Ergo. */
+const DREI_MONATE = ['stimme', 'logo', 'physio', 'podo'];
+
+/** @param {Array<{ therapie_bereich?: string }>} zeilen */
+function fristText(zeilen) {
+  const belegt = zeilen.map(z => DREI_MONATE.includes(String(z.therapie_bereich)));
+  const saetze = [];
+  if (belegt.includes(true)) saetze.push('Berichtigung der Verordnung: 3 Monate, nur einmal.');
+  if (belegt.includes(false)) saetze.push(`${belegt.includes(true) ? 'Ergotherapie: ' : ''}Frist im Schreiben der Kasse beachten.`);
+  return `${saetze.join(' ')} Widerspruch: 9 Monate ab Bekanntgabe, in Textform. Rechnen Sie ab dem Schreiben der Kasse.`;
+}
+
 /**
  * Die Hinweise über der Auswahl.
  * @param {Array<{ therapie_bereich?: string }>} zeilen
  */
 export function korrekturHinweiseHtml(zeilen) {
-  const mitFrist = zeilen.some(z => z.therapie_bereich !== 'podo');
   return `
     <p class="ab-kor-text"><strong>Hat die Kasse gekürzt?</strong> Dann hier die gekürzten Termine wählen. Haben Sie selbst etwas
       vergessen oder zu wenig berechnet, ist das eine Nachforderung und gehört nicht in diese Korrektur.
       Nachforderungen erstellt Praxura noch nicht.</p>
-    <p class="ab-kor-text"><strong>Urbeleg beilegen:</strong> Zur Korrektur gehört die Original-Verordnung.${mitFrist
-    ? ' Für die Berichtigung der Verordnung gelten in der Regel 3 Monate, für den Widerspruch 9 Monate. Wer die 3 Monate einhält, ist sicher.' : ''}</p>
+    <p class="ab-kor-text"><strong>Urbeleg beilegen:</strong> Zur Korrektur gehört ein Beleg: die berichtigte Verordnung (Original oder Kopie), ein Fax der Arztpraxis oder die nachgeholte Unterschrift.</p>
+    <p class="ab-kor-text">${fristText(zeilen)}</p>
     ${heilbarkeitHtml(zeilen)}`;
 }
 
@@ -127,7 +138,7 @@ export function verdrahteAuswahl(wurzel, holePositionen) {
     } else if (el.id === 'abKorBeanstandung') {
       const ziel = wurzel.querySelector('#abKorHeilbar');
       if (ziel) {
-        ziel.textContent = el.value === 'vorher' ? 'Das lässt sich nach der Einreichung nicht mehr heilen. Eine Korrektur hat keinen Erfolg.'
+        ziel.textContent = el.value === 'vorher' ? 'Das lässt sich nach der Einreichung nicht mehr heilen. Eine Berichtigung hilft hier nicht. War die Kürzung falsch, bleibt der Widerspruch.'
           : el.value === 'nachher' ? 'Das lässt sich einmal berichtigen. Berichtigen Sie zuerst die Verordnung, dann erstellen Sie die Korrektur.' : '';
       }
     }

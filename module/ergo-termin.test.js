@@ -9,7 +9,7 @@ import { ergoDauer, heilmittelDerVerordnung, merkeDauerVerordnung } from './term
 import { passendeLeistungId } from './verordnung-leistung-match.js';
 import { loesePosition } from './verordnung-import.js';
 import { erbrachteEinheiten } from './zuzahlung-korrektur.js';
-import { hausbesuchOrtAusFeld, markiereOffenenOrt } from './hausbesuch-ort.js';
+import { hausbesuchOrtAusFeld, markiereOffenenOrt, zeigeOrtAlsTitel } from './hausbesuch-ort.js';
 import { pruefeKatalog } from './katalog-regeln.js';
 import { searchHeilmittel } from '../katalog-suche.js';
 
@@ -189,4 +189,13 @@ test('Ort des Hausbesuchs: fehlt er an einer Ergo-Verordnung, wird er nicht stil
   const physioPraxis = feld();
   markiereOffenenOrt(alt, 'physiotherapy', physioPraxis);
   assert.equal(physioPraxis.optionen.length, 0);
+});
+
+test('#rzHbOrt: title nennt die gewählte Option', () => {
+  const feld = { id: 'rzHbOrt', title: '', selectedIndex: 1, options: [{ text: 'Wohnung' }, { text: 'Tages-/Kurzzeitpflege, betreutes Wohnen' }] };
+  zeigeOrtAlsTitel({ target: feld });
+  assert.equal(feld.title, 'Tages-/Kurzzeitpflege, betreutes Wohnen');
+  const anderes = { id: 'x', title: 'bleibt', selectedIndex: 0, options: [{ text: 'a' }] };
+  zeigeOrtAlsTitel({ target: anderes });
+  assert.equal(anderes.title, 'bleibt');
 });

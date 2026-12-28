@@ -327,3 +327,36 @@ test('E67.3: ST3 mit Doppelbehandlung hält über zwei Einheiten, ohne „mehr a
     message: 'Am 11.01.2027 sind 4 Einheiten desselben Heilmittels erbracht. Bitte Termine und Verordnung prüfen.' });
   assert.throws(() => datei(zweiDoppel(), '1950-01-01'), { message: /mehr als zwei am Tag gibt es nicht/ });
 });
+
+// ── S2b Nacharbeit 2 ────────────────────────────────────────────────────────
+test('R2: Doppelbehandlung, ungerade Menge und Übermenge: die Anzeige zählt nie über die verordnete Menge', () => {
+  const position = { preis: 30 };
+  const v = { therapie_bereich: 'physio', ausstellungsdatum: '2026-08-03', anzahl_einheiten: 5, doppelbehandlung: true, befreiungen: [],
+    prescription_sessions: termine(['2026-08-10', '2026-08-13', '2026-08-17', '2026-08-20']) };
+  for (const befreiungen of [[], undefined]) assert.equal(zuzahlungFuerRezept({ ...v, befreiungen }, position).einheiten, 5);
+  assert.equal(zuzahlungFuerRezept({ ...v, prescription_sessions: [] }, position, { erbracht: 3 }).einheiten, 5);
+  const items = { ...v, heilmittel_items: [{ code: 'X0501', einheiten: 5, doppelbehandlung: true }, { code: 'X0501', einheiten: 1 }], anzahl_einheiten: 6 };
+  assert.equal(zuzahlungFuerRezept(items, position, { findePosition: () => position }).brutto, 150);
+  // Ohne Doppelbehandlung bleibt die Anzeige wie bisher.
+  assert.equal(zuzahlungFuerRezept({ ...v, doppelbehandlung: false, anzahl_einheiten: 3 }, position).einheiten, 4);
+});
+
+test('R4: ohne therapie_bereich entscheidet der Sektor der Praxis, welche geplanten Termine zählen', () => {
+  const geplant = { id: 'g', status: 'planned', session_number: 9, heilmittel_index: 0, bookings: { start_time: '2027-09-10T09:00:00Z', status: 'confirmed' } };
+  const v = rx({ prescription_sessions: [geplant], therapie_bereich: undefined }, '1950-01-01');
+  assert.equal(mitAusstehendenSitzungen(v, '2027-01-12', 'logo').sitzungen[0].done_at, '2027-01-12');
+  assert.equal(betragFuerEinheiten({ rx: v, lead: lead('1950-01-01'), sector: 'logopaedie', einheiten: 6, heute: '2027-01-12' }).betrag, 60.66);
+});
+
+test('R1: Logopädie ohne gültiges Geburtsdatum: Soll, Datei und Vorschau halten an, sobald etwas erbracht ist', async () => {
+  for (const geb of ['', '2009-02-30', '2009-13-45', 'ungueltig', /** @type {any} */ (null)]) {
+    const v = rx({}, geb);
+    const stand = betraegeDerKassendatei({ rx: v, sector: 'logopaedie', heute: HEUTE });
+    assert.equal(stand.datei, null, String(geb));
+    assert.match(String(stand.dateiGrund), /^Geburtsdatum fehlt in der Patientenakte/, String(geb));
+    await assert.rejects(ermittleZuzahlungSoll({ supabase: sollDb(), rx: v, tenantId: 't', sector: 'logopaedie', heute: HEUTE }), { code: 'LOGO_GEBURTSDATUM_FEHLT' }, String(geb));
+    assert.throws(() => betragFuerEinheiten({ rx: v, lead: lead(geb), sector: 'logopaedie', einheiten: 2, heute: HEUTE }), { code: 'LOGO_GEBURTSDATUM_FEHLT' }, String(geb));
+    const offen = rx({ prescription_sessions: [] }, geb);
+    assert.ok(betragFuerEinheiten({ rx: offen, lead: lead(geb), sector: 'logopaedie', einheiten: 2, heute: '2027-01-12' }).betrag > 0, String(geb));
+  }
+});

@@ -431,3 +431,29 @@ test('Fall 29 bis 31 · Frequenz: Auswahl und Server halten bei denselben Texten
   assert.equal(frequenzHinweis({ therapie_bereich: null, frequenz: 'täglich' }, 'logopaedie').text,
     '‚Täglich‘ geht als 7 Behandlungen pro Woche in die Kassendatei. Eine amtliche Festlegung dazu gibt es noch nicht.');
 });
+
+test('R3: nennt der Server eine Zuzahlung, steht an der Zeile nicht mehr „befreit“', async () => {
+  const { serverBetraegeUebernehmen } = await import('./abrechnung-auswahl.js');
+  const zeile = (id, fachbereich) => ({ id, fachbereich, positionBekannt: true, befreit: true, brutto: 100, zuzahlung: 0, soll: 100 });
+  const zeilen = [zeile('a', 'physio'), zeile('b', 'logo'), zeile('c', 'physio')];
+  await serverBetraegeUebernehmen(zeilen, async id => ({ a: { brutto: 100, soll: 20 }, b: { datei: { brutto: 100, zuzahlung: 20 } }, c: { brutto: 100, soll: 0 } }[id]));
+  assert.deepEqual(zeilen.map(z => z.befreit), [false, false, true]);
+});
+
+test('R1: der Halt zum fehlenden Geburtsdatum steht an der Zeile von „Neue Abrechnung“', async () => {
+  const { serverBetraegeUebernehmen } = await import('./abrechnung-auswahl.js');
+  const z = { id: 'a', fachbereich: 'logo', positionBekannt: true, brutto: 1, zuzahlung: 1, soll: 1 };
+  await serverBetraegeUebernehmen([z], async () => ({ ladefehler: { code: 'LOGO_GEBURTSDATUM_FEHLT', message: 'Geburtsdatum fehlt.' } }));
+  assert.equal(z.betragGrund, 'Geburtsdatum fehlt.');
+});
+
+test('390 px: Hinweis und Halt stehen in einer eigenen Zeile unter der Verordnung, Farbe aus der Variable', async () => {
+  const { readFileSync } = await import('node:fs');
+  const quelle = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');
+  assert.match(quelle, /class="ab-zeile-meldung"[\s\S]{0,200}colspan="\$\{spalten\}"[\s\S]{0,200}hinweiseHtml\(z\)\}\$\{betragFehltHtml\(z\)\}/);
+  assert.doesNotMatch(quelle, /#b45309[^\n]*\n[^\n]*h\.text|h\.art === 'stop'[^}]*#b45309/);
+  assert.match(quelle, /h\.art === 'stop' \? 'var\(--danger\)' : 'var\(--warning-text\)'/);
+  const css = readFileSync(new URL('../dashboard.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ab-gruppe-detail\s*\{[^}]*container-type:\s*inline-size/);
+  assert.match(css, /\.ab-zeile-meldung\s*>\s*td\s*>\s*div\s*\{[^}]*position:\s*sticky[^}]*width:\s*100cqw/);
+});

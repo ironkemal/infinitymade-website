@@ -13,7 +13,7 @@ const testContext = {
 
 // SK1: Die Korrektur liest die Ursprungsangaben aus der gespeicherten Datei (nur die gelesenen Segmente).
 const ORIGINAL = Buffer.from(["UNH+1+SLLA:21:0:0", 'FKT+01++441234561', 'REC+OLD:1+20261001+1', 'INV+A123456780+10000++1-1', 'ZHE+1+1+20260901+3',
-  'EHE+71:0000000+78010+1,00+40,00+20260910+0,00', 'BES+40,00', 'UNT+8+1'].map(x => `${x}'`).join(''), 'latin1');
+  'EHE+71:00501+78010+1,00+40,00+20260910+0,00', 'BES+40,00', 'UNT+8+1'].map(x => `${x}'`).join(''), 'latin1');
 
 class FakeQueryBuilder {
   constructor(table, context) {

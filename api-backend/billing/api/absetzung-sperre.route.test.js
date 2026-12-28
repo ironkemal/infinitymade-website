@@ -78,6 +78,7 @@ test('Volle Absetzung Physio: Korrektur läuft wie bisher, 70,01 € mit drei Le
 
 test('Volle Absetzung Podologie mit eingetragenem Betrag: Korrektur läuft ohne Rückfrage, der Betrag wandert nicht mit', async () => {
   stelleFaelle(podo('v1', 87.47));
+  lage.db.terapeut_zertifikat[0].betriebsart = 'erprobung'; // eine Testdatei fasst die Verordnung nicht an (G9)
   const r = await korrektur(['v1']);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(lage.db.prescriptions[0].absetzung_betrag, null);

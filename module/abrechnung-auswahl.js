@@ -68,9 +68,9 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261225s46';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227s2c';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227s2c';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227s2b';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227sk2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227sk2';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227sk2';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
@@ -90,7 +90,7 @@ import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
 import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261226s3';
 
 /** Fachliche Halte des Solls, deren Satz die Praxis statt eines Betrags lesen muss. */
-const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL']);
+const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL', 'LOGO_GEBURTSDATUM_FEHLT']);
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -118,6 +118,7 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
         z.betragFehlt = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
         z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
+        if (z.zuzahlung > 0) z.befreit = false;
         // Beim 18. Geburtstag hält schon das Soll an; sein Satz steht dann an der Zeile.
         z.betragGrund = (z.betragFehlt && (s?.ladefehler ? GRUND_VOM_SERVER.has(s.ladefehler.code) && s.ladefehler.message : s?.dateiGrund)) || undefined;
         // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
@@ -126,6 +127,7 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
       }
       if (!s || s.ladefehler || s.unbekannt || !Number.isFinite(s.brutto) || !Number.isFinite(s.soll)) continue;
       z.brutto = s.brutto; z.zuzahlung = s.soll; z.soll = kassenanteil(s.brutto, s.soll);
+      if (z.zuzahlung > 0) z.befreit = false;
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, offen.length) }, arbeite));
@@ -1109,11 +1111,14 @@ function detailTabelleHtml(g) {
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.nummer)}</td>
           <td style="padding:4px 6px;color:var(--text-main);">
             <span class="ab-zeile-oeffnen" data-id="${esc(z.id)}" title="Alle abrechnungsrelevanten Felder ansehen"
-              style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">${esc(z.patient)}</span>${hinweiseHtml(z)}</td>
+              style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">${esc(z.patient)}</span></td>
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.mittel)}${picker}</td>
           <td style="padding:4px 6px;color:var(--text-muted);"${tdTitle}>${einheitenHtml}</td>
           <td style="padding:4px 6px;text-align:right;color:var(--text-muted);">${zuText}</td>
-          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}${betragFehltHtml(z)}</td>
+          <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}</td>
+        </tr>
+        <tr class="ab-zeile-meldung" ${z.hinweise?.length || z.betragGrund ? '' : 'hidden'} style="${z.blockiert ? 'opacity:.55;' : ''}">
+          <td colspan="${spalten}" style="padding:0;"><div>${hinweiseHtml(z)}${betragFehltHtml(z)}</div></td>
         </tr>
         <tr class="ab-zeile-detail-row" data-id="${esc(z.id)}" ${_st.offenZeile.has(z.id) ? '' : 'hidden'}>
           <td colspan="${spalten}" style="padding:8px 10px;background:var(--bg-card);border-top:1px dashed var(--border);">
@@ -1175,7 +1180,7 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : '#b45309'};">
+  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : 'var(--warning-text)'};">
     ${h.art === 'stop' ? '⛔' : '⚠'} ${esc(h.text)}</div>`).join('');
 }
 

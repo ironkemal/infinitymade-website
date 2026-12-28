@@ -40,13 +40,13 @@
  * hat, bekommt eine leere Maske und keinen stillen Fehler.
  */
 
-import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261227e66';
+import { markiereOffenenOrt, hausbesuchOrtAusFeld } from './hausbesuch-ort.js?v=20261227sk2';
 import { loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { podoVerordnungsfelder, podoMaskeNachziehen, podoFelderBereitstellen } from './verordnung-podo.js?v=20261227s2';
 import { verordnungFuerBackend, verordnungFuerAendern } from './verordnung-an-backend.js?v=20261226s3';
 import { entferneBarcodeBestaetigung, pruefeBarcodeBestaetigung, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226l1';
 import { hinweisAnhang } from './verordnung-speichern-hinweise.js?v=20261227s2';
-import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261227s2b';
+import { pruefeNeueMenge } from './verordnung-einheiten.js?v=20261227sk2';
 import { kartenIkNormalisieren, tazeleIkHinweis } from './krankenkasse-suche.js?v=20261227s2';
 import { hinweisFuerGespeichertenKode } from '../katalog-suche.js?v=20261227s2';
 import { aktualisiereArztSperreBanner } from './arztangaben-banner.js?v=20261010zd';

@@ -79,6 +79,18 @@ function zweiAmTag(rx, erbracht) {
     + 'Zwei Einheiten am selben Tag gehen nur, wenn eine Doppelbehandlung verordnet ist. Bitte Termine und Verordnung prüfen.' } : null;
 }
 
+/** Satz und Code für Datei und Betrag, wenn das Geburtsdatum fehlt oder kein Kalendertag ist. */
+const GEBURTSDATUM_FEHLT = { code: 'LOGO_GEBURTSDATUM_FEHLT', field: 'patient_geburtsdatum', message: 'Geburtsdatum fehlt in der Patientenakte. Bitte von der Versichertenkarte übernehmen. '
+  + 'Ist es auf der Verordnung falsch: Auf dem Vordruck berichtigt es die Arztpraxis mit Unterschrift und Datum, ein Ausdruck aus der Arztsoftware braucht eine neue Verordnung. '
+  + 'Nach der Einreichung geht das nicht mehr.' };
+
+/** @param {unknown} wert */
+const istKalendertag = (wert) => {
+  const tag = String(wert || '').slice(0, 10);
+  const zeit = Date.parse(`${tag}T00:00:00Z`);
+  return !Number.isNaN(zeit) && new Date(zeit).toISOString().startsWith(tag);
+};
+
 /**
  * Die Halte der Kassendatei, die auch den Betrag ändern (E67.2): Was so nicht abgerechnet wird, fordert Praxura auch
  * nicht vom Patienten. Nur Erbrachtes, geplante Termine halten nie an. Zuerst benutzt: Soll, Vorschau, Zuzahlungskorrektur.
@@ -88,6 +100,8 @@ export function haltBeiLogoBetrag(rx) {
   haltBeiFremdemHeilmittel(rx);
   const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.done_at || '').localeCompare(String(b.done_at || '')));
+  // Ohne Geburtsdatum stünde still der Betrag für Erwachsene da, und viele Patienten sind Kinder.
+  if (erbracht.length && !istKalendertag(rx.leads?.geburtsdatum)) halte([GEBURTSDATUM_FEHLT]);
   const doppelt = zweiAmTag(rx, behandlungsTage(erbracht));
   if (doppelt) halte([doppelt]);
   fasseGleicheZusammen(teileLeistungen(/** @type {any} */ (rx), erbracht, 'logo').zeilen.map((z) => ({ positionsnummer: z.code, anzahl: z.anzahl,
@@ -142,8 +156,7 @@ export function haltBeiLogo({ rx, lead, sitzungen }) {
   const nachEinreichung = 'Nach der Einreichung geht das nicht mehr.';
 
   if (!lead?.geburtsdatum) {
-    melde('LOGO_GEBURTSDATUM_FEHLT', 'patient_geburtsdatum', 'Geburtsdatum fehlt in der Patientenakte. Bitte von der Versichertenkarte übernehmen. '
-      + 'Ist es auf der Verordnung falsch: Auf dem Vordruck berichtigt es die Arztpraxis mit Unterschrift und Datum, ein Ausdruck aus der Arztsoftware braucht eine neue Verordnung. ' + nachEinreichung);
+    errors.push(GEBURTSDATUM_FEHLT);
   }
   const dg = String(rx.diagnosegruppe || '').trim().toUpperCase();
   // Zahnärztliche Gruppen (SPZ, SCZ, OFZ) stehen nicht im Katalog der HeilM-RL, gehören aber zur Logopädie.

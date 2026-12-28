@@ -109,7 +109,7 @@ async function saldoFuerRezept(tenantId, rxId) {
 function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
-  const plan = mitAusstehendenSitzungen(rx, heute);
+  const plan = mitAusstehendenSitzungen(rx, heute, bereich);
   if (einheiten > plan.verordneteEinheiten) {
     throw Object.assign(new Error(`Verordnet sind ${plan.verordneteEinheiten} Einheiten. Mehr kann nicht berechnet werden.`),
       { status: 422, code: 'MEHR_ALS_VERORDNET' });

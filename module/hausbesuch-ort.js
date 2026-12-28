@@ -28,6 +28,14 @@ export function markiereOffenenOrt(rx, praxisBereich = null, feld = globalThis.d
   feld.value = OFFEN;
 }
 
+/** Der gewählte Ort als Tooltip: Die längste Option ist in der schmalen Spalte abgeschnitten. @param {{ target: any }} ev */
+export function zeigeOrtAlsTitel(ev) {
+  const feld = ev.target;
+  if (feld?.id === 'rzHbOrt') feld.title = feld.options[feld.selectedIndex]?.text || '';
+}
+// Delegiert und erst beim Hinzeigen: Die Maske setzt den Wert auch ohne Ereignis.
+for (const art of ['change', 'focusin', 'mouseover']) globalThis.document?.addEventListener?.(art, zeigeOrtAlsTitel);
+
 /**
  * @param {string} wert  Feldwert
  * @returns {string|null}  Wert für `prescriptions.hausbesuch_ort`; null = noch nicht gewählt
