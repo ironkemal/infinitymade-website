@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
 import { findPodologiePosition } from '../billing/codes/podologie_positions.js';
 import { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo } from './physio-befund-bericht.js';
+import { zeichneLogoBericht } from './logo-bericht.js';
 
 export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
 
@@ -317,7 +318,7 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
 /**
  * PDF erzeugen. Mit `passwort` verschlüsselt (AES-256), sonst offen (Fax/Druck/Vorschau).
  * @param {{
- *   snapshot?: Partial<TherapieberichtSnapshot> | null,
+ *   snapshot?: Partial<TherapieberichtSnapshot> | { v: number, vorlage: string } | null,
  *   art?: string,
  *   verlauf?: string,
  *   empfehlung?: string,
@@ -394,6 +395,13 @@ export function erzeugeBerichtPdf({ snapshot, art = 'zwischenbericht', verlauf =
 
     doc.fillColor('#000');
     doc.addPage();
+  }
+
+  // Berichte der Logopädie haben vom Vertrag vorgeschriebene Formulare. Alles darunter ist v:1 und bleibt, wie es ist.
+  if (s.v === 2) {
+    try { zeichneLogoBericht(doc, s, { verlauf, datum }); } catch (e) { return Promise.reject(e); }
+    doc.end();
+    return fertig;
   }
 
   // Kopf: Praxis

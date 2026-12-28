@@ -104,7 +104,7 @@ import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';
 import { istGedeckelt, tauscheHeilmittel, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261226s3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261226s3';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261228tb';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -1401,7 +1401,7 @@ export async function zeigeVerordnungDetail(ctx) {
 
     // Nicht abwarten: die Berichtsliste ist ein Zusatz, die Verordnung steht schon.
     mountTherapiebericht(inhalt.querySelector('[data-therapiebericht]'), {
-      supabase, rxId: rx.id, arztId: rx.arzt_id || rxRoh?.arzt_id || null, frage: ctx.frage || null, mitNotizen: !!ctx.mitNotizen,
+      supabase, rxId: rx.id, arztId: rx.arzt_id || rxRoh?.arzt_id || null, frage: ctx.frage || null, mitNotizen: !!ctx.mitNotizen, logo: istLogoVerordnung(rx),
     }).catch(e => console.warn('[zeigeVerordnungDetail] Therapiebericht:', e?.message));
 
     // Die Maske einhängen und gleich prüfen. Das Prüfen ist hier NICHT

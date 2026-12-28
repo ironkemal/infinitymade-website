@@ -1,4 +1,4 @@
-// Modulrecht 'abrechnung' im BACKEND prüfen (Spiegel von get_my_permissions und der Datenbank-Funktion abrechnungszugriff_erlaubt, 0121).
+// Modulrechte ('abrechnung', 'notes') im BACKEND prüfen (Spiegel von get_my_permissions und der Datenbank-Funktion abrechnungszugriff_erlaubt, 0121).
 // Das Backend arbeitet mit service_role und umgeht RLS — ohne diese Prüfung bleibt jeder Backend-Weg für jeden Angestellten offen
 // (guvenlik S-65: PATCH /verordnung/:id/abrechnungsstatus; dokument-mail: POST /dokument/rechnung).
 // Inhaber: immer. Mitarbeiter: nur mit dem Recht für mindestens eine der übergebenen Praxen. Fehlendes Token, keine Praxis, Abfragefehler
@@ -22,19 +22,24 @@ export function rechteAbfrage(token, businessId) {
 }
 
 /**
- * @param {{auth:{userId:string, role:string}|undefined, ownerId:string, businessIds:string[], token:string|null,
+ * Recht für ein beliebiges Modul. Warum: Der Bericht der Logopädie braucht dieselbe Prüfung für 'notes'.
+ * Zuerst benutzt: hatAbrechnungsRecht() und routes/dokument-mail.js (Bericht v:2).
+ * @param {{modul:string, auth:{userId:string, role:string}|undefined, ownerId:string, businessIds:string[], token:string|null,
  *          rpc?:(token:string, businessId:string)=>PromiseLike<{data:unknown,error:unknown}>}} p
  * @returns {Promise<boolean>}
  */
-export async function hatAbrechnungsRecht({ auth, ownerId, businessIds, token, rpc = rechteAbfrage }) {
+export async function hatModulRecht({ modul, auth, ownerId, businessIds, token, rpc = rechteAbfrage }) {
   if (auth?.role === 'owner' && auth.userId === ownerId) return true;
   if (auth?.role !== 'employee' || !token) return false;
   const praxen = [...new Set((businessIds || []).filter(Boolean))];
   for (const businessId of praxen) {
     try {
       const { data, error } = await rpc(token, businessId);
-      if (!error && Array.isArray(data) && data.some(p => p?.module === 'abrechnung' && p.has_access === true)) return true;
+      if (!error && Array.isArray(data) && data.some(p => p?.module === modul && p.has_access === true)) return true;
     } catch { /* fail closed: nächste Praxis, am Ende nein */ }
   }
   return false;
 }
+
+/** @param {Omit<Parameters<typeof hatModulRecht>[0], 'modul'>} p @returns {Promise<boolean>} */
+export const hatAbrechnungsRecht = (p) => hatModulRecht({ ...p, modul: 'abrechnung' });

@@ -25,6 +25,7 @@ import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
 import { berichtTextFuer } from './behandlungsdoku-daten.js?v=20261227m1';
+import { LOGO_VORLAGEN, oeffneLogoBericht } from './logo-bericht.js?v=20261228tb';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 
 'use strict';
@@ -98,14 +99,18 @@ async function api(supabase, pfad, { method = 'GET', body } = {}) {
 /**
  * Block an der Verordnung: Knopf + Liste der versandten Berichte.
  * @param {HTMLElement} el
- * @param {{supabase:object, rxId:string, arztId?:string|null, frage?:any}} deps
+ * @param {{supabase:object, rxId:string, arztId?:string|null, frage?:any, mitNotizen?:boolean, logo?:boolean}} deps  logo: eigene Vorlagen (logo-bericht.js)
  */
 export async function mountTherapiebericht(el, deps) {
   if (!el || !deps?.rxId) return;
   el.innerHTML = `
     <button type="button" class="btn btn-secondary btn-sm" data-tb-neu style="font-size:12px;">Bericht erstellen</button>
     <div data-tb-liste style="margin-top:8px;"></div>`;
-  el.querySelector('[data-tb-neu]').addEventListener('click', () => oeffneBerichtDialog({ ...deps, nachher: () => mountTherapiebericht(el, deps) }));
+  el.querySelector('[data-tb-neu]').addEventListener('click', () => {
+    const nachher = () => mountTherapiebericht(el, deps);
+    if (deps.logo) return oeffneLogoBericht({ ...deps, nachher, hilfe: { api, zeigeErgebnis, schliesseMitRueckfrage, pdfBlobUrl } });
+    return oeffneBerichtDialog({ ...deps, nachher });
+  });
   await zeichneListe(el.querySelector('[data-tb-liste]'), deps);
 }
 
@@ -116,14 +121,14 @@ function melde(err) {
 
 async function zeichneListe(host, deps) {
   const { data, error } = await deps.supabase.from('therapieberichte')
-    .select('id, art, versand_weg, empfaenger, versendet_am, verschluesselt, passwort_telefonisch')
+    .select(`id, art, versand_weg, empfaenger, versendet_am, verschluesselt, passwort_telefonisch${deps.logo ? ', vorlage:inhalt_snapshot->>vorlage' : ''}`)
     .eq('prescription_id', deps.rxId).order('versendet_am', { ascending: false });
   if (error) { host.innerHTML = '<span class="text-muted" style="font-size:12px;">Berichte konnten nicht geladen werden.</span>'; return; }
   if (!data?.length) { host.innerHTML = ''; return; }
   host.innerHTML = data.map(b => `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;padding:4px 0;border-top:1px solid var(--border);">
       <span>${esc(datumZeit(b.versendet_am))}</span>
-      <span class="text-muted">${b.art === 'abschlussbericht' ? 'Abschlussbericht' : 'Zwischenbericht'} · ${esc(WEG_LABEL[b.versand_weg] || b.versand_weg)}${b.empfaenger ? ' an ' + esc(b.empfaenger) : ''}</span>
+      <span class="text-muted">${esc(LOGO_VORLAGEN[b.vorlage] || (b.art === 'abschlussbericht' ? 'Abschlussbericht' : 'Zwischenbericht'))} · ${esc(WEG_LABEL[b.versand_weg] || b.versand_weg)}${b.empfaenger ? ' an ' + esc(b.empfaenger) : ''}</span>
       <button type="button" class="btn-outline" data-tb-pdf="${esc(b.id)}" style="font-size:11px;padding:2px 8px;">PDF</button>
       ${b.verschluesselt && !b.passwort_telefonisch
         ? `<button type="button" class="btn-outline" data-tb-tel="${esc(b.id)}" style="font-size:11px;padding:2px 8px;" title="Vermerk setzen">Passwort telefonisch übermittelt?</button>`
@@ -300,7 +305,7 @@ export async function oeffneBerichtDialog({ supabase, rxId, arztId = null, nachh
   };
 }
 
-function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher = null } = {}) {
+function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher = null, wem = 'den Arzt' } = {}) {
   const body = ov.querySelector('[data-tb-body]');
   const fuss = ov.querySelector('[data-tb-fuss]');
   const tel = r.arzt?.telefon ? `<a href="tel:${esc(r.arzt.telefon.replace(/[^\d+]/g, ''))}" class="btn btn-secondary btn-sm">Arzt anrufen: ${esc(r.arzt.telefon)}</a>` : '';
@@ -315,8 +320,8 @@ function zeigeErgebnis(ov, r, aktion, supabase, { anfrageDaten = null, nachher =
         ? (istUnklar
           ? '<strong>Versand unklar</strong> — bitte prüfen Sie zuerst Ihren Postausgang, bevor Sie erneut senden. Das einmalige PDF-Passwort sehen Sie unten; der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt.'
           : nochNichtVermerkt
-            ? '<strong>Nicht eingerichtet</strong> — das verschlüsselte PDF wurde heruntergeladen. Der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt. Bitte im Mailprogramm an den Arzt anhängen und anschließend hier bestätigen.'
-            : 'Das verschlüsselte PDF wurde heruntergeladen. Bitte im Mailprogramm an den Arzt anhängen.')
+            ? `<strong>Nicht eingerichtet</strong> — das verschlüsselte PDF wurde heruntergeladen. Der Bericht wurde noch <strong>nicht</strong> als versendet in der Akte vermerkt. Bitte im Mailprogramm an ${wem} anhängen und anschließend hier bestätigen.`
+            : `Das verschlüsselte PDF wurde heruntergeladen. Bitte im Mailprogramm an ${wem} anhängen.`)
         : `Bericht an <strong>${esc(r.empfaenger || '')}</strong> — <strong>Vom Mailserver angenommen</strong>.`}</p>
       <p style="margin:0 0 4px;font-size:12px;color:var(--text-muted);">Passwort — bitte telefonisch durchgeben, nicht per Mail. Es wird nicht gespeichert.</p>
       <div style="font:600 28px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.12em;padding:10px 14px;border:2px dashed var(--border);border-radius:8px;margin-bottom:12px;user-select:all;">${esc(r.passwort || '')}</div>
