@@ -94,8 +94,8 @@
  */
 
 import { resolveSector } from '../nav-registry.js?v=20261227s11';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261225m1';
-import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261225m1';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261228an';
+import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261228an';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';

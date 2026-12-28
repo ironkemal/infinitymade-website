@@ -14,7 +14,7 @@
  * statt „keine Anamnese" zu behaupten).
  */
 
-import { bestaetigungsKopie } from './anamnese-formulare.js?v=20261225m1';
+import { bestaetigungsKopie } from './anamnese-formulare.js?v=20261228an';
 
 function q(sb, leadId, fachbereich, ownerId) {
   let a = sb.from('anamnese').select('*').eq('patient_id', leadId).eq('ist_aktuell', true);

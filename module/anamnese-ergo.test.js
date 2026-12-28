@@ -55,7 +55,7 @@ test('Die gewählte Art wird mitgespeichert; unbekannte Werte nicht', () => {
     assert.equal(F.baueInsert({ def: ergo, felder, spalten: {} }).form_version, 2);
   }
   assert.equal('formularart' in F.antwortAusForm(ergo, { formularart: 'katze' }).felder, false);
-  assert.equal('formularart' in F.antwortAusForm(F.FORMULARE.logo, { formularart: 'kind' }).felder, false);
+  assert.equal('formularart' in F.antwortAusForm(F.FORMULARE.logo.frueher, { formularart: 'kind' }).felder, false);
 });
 
 test('Umschalten der Art: eine Antwort, die es im anderen Bogen nicht gibt, kommt beim Zurückwechseln wieder', () => {
@@ -106,10 +106,10 @@ test('Vergleich alter und neuer Bogen zeigt beide Seiten mit eigenen Beschriftun
   assert.ok(d.some((x) => x.id === 'gesundheit' && x.neu === 'Rheuma')); assert.ok(!d.some((x) => x.id === 'hauptanliegen'));
 });
 
-test('Ergo ist kein Entwurf mehr; Logo, Physio und Podologie bleiben in Fassung 1 ohne Formularart', () => {
+test('Ergo ist kein Entwurf mehr; Physio, Podologie und die alte Logo-Fassung bleiben in Fassung 1 ohne Formularart', () => {
   assert.equal(ergo.entwurf, false); assert.equal(ergo.version, 2);
-  for (const fb of ['logo', 'physio', 'podo']) { assert.equal(F.FORMULARE[fb].version, 1); assert.equal(F.FORMULARE[fb].arten, undefined); }
-  assert.doesNotMatch(formHtml(F.FORMULARE.logo), /formularart/);
+  for (const def of [F.FORMULARE.logo.frueher, F.FORMULARE.physio, F.FORMULARE.podo]) { assert.equal(def.version, 1); assert.equal(def.arten, undefined); }
+  assert.doesNotMatch(formHtml(F.FORMULARE.logo.frueher), /formularart/);
 });
 
 // ── Pflicht, Kontaktdaten, Kiosk ────────────────────────────────────────────

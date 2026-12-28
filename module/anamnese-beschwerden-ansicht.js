@@ -6,7 +6,7 @@
 
 import {
   FELDER, FELD_LABEL, VERLAEUFE, REGION_AUSWAHL, SEITEN, SONSTIGE, sortiere, zustand, titel, findeGleiche, MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261227s11';
+} from './anamnese-beschwerden.js?v=20261228an';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 
 export const ALLGEMEIN = 'allgemein';

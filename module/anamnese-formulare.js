@@ -214,7 +214,7 @@ const ERGO_FELDER_V1 = [
 // Ergo Fassung 2 (E4a, 25.12.2026): ein Bogen für Erwachsene, einer für Kinder
 // ───────────────────────────────────────────────────────────────────────────
 //
-// `arten` an der Definition schaltet die Formularart ein (Logo kann sie später ebenso setzen).
+// `arten` an der Definition schaltet die Formularart ein (Ergo und seit S9 Logo).
 // Felder mit `art` gehören nur zu dieser Art; die gewählte Art steht in `felder.formularart`.
 //
 // Was hier absichtlich FEHLT (legal-de 23.12.2026, Punkte 2, 3 und 7): Sorgeberechtigte, Sorgeform,
@@ -332,7 +332,8 @@ const ERGO_FELDER = [
   ...kernAerzte(),
 ];
 
-const LOGO_FELDER = [
+/** Logo Fassung 1 (bis 12/2026): nur noch zum Lesen alter Bögen. Nicht ändern — § 630f BGB. */
+const LOGO_FELDER_V1 = [
   ...kern(),
   {
     id: 'bereiche', gruppe: 'S', typ: 'mehrfach', label: 'Beschwerden betreffen', exklusiv: 'keine',
@@ -344,6 +345,67 @@ const LOGO_FELDER = [
   },
   { id: 'hoergeraet', gruppe: 'S', typ: 'wahl', label: 'Hörgerät', optionen: [{ w: 'nein', l: 'nein' }, { w: 'ja', l: 'ja' }] },
   { id: 'muttersprache', gruppe: 'S', typ: 'text', label: 'Muttersprache', platzhalter: 'z. B. Deutsch' },
+  ...kernAerzte(),
+];
+
+// ───────────────────────────────────────────────────────────────────────────
+// Logo Fassung 2 (S9, 28.12.2026): ein Bogen für Erwachsene, einer für Kinder
+// ───────────────────────────────────────────────────────────────────────────
+//
+// Pflicht ist nur der Anlass. Hören steht genau einmal: `hoerstatus` und `hoerhilfe`; der Befund liest beide hier.
+// Gleiches `id` in beiden Arten (muttersprache) heißt: Umschalten behält die Antwort.
+// Die Warnmarken der Akte lesen nur die Auswahlfelder (module/akte-warnmarken.js), nie die Texte.
+
+const LOGO_GRUPPEN = [
+  { id: 'A', titel: 'A · Anlass' },
+  { id: 'B', titel: 'B · Hören & Gesundheit' },
+  { id: 'S', titel: 'C · Sprache & Umfeld' },
+  { id: 'F', titel: 'D · Ärzte & Bemerkungen' },
+];
+
+const LOGO_FELDER = [
+  { ...kern()[0], label: 'Anlass / Sorge in eigenen Worten', pflicht: true },
+  { id: 'seit', gruppe: 'A', typ: 'text', label: 'Beschwerden seit' },
+  { id: 'ursache', art: ERW, gruppe: 'A', typ: 'text', label: 'Ursache / Ereignis', platzhalter: 'z. B. Schlaganfall, Operation' },
+  { id: 'ursache_datum', art: ERW, gruppe: 'A', typ: 'datum', label: 'Datum des Ereignisses', unter: true, sichtbarWenn: (f) => !leerWert(f.ursache) },
+  { id: 'fruehere_therapie', gruppe: 'A', typ: 'wahl', label: 'Frühere Sprachtherapie', optionen: JN },
+  { id: 'fruehere_therapie_text', gruppe: 'A', typ: 'text', label: 'Wann und weshalb?', unter: true, sichtbarWenn: (f) => f.fruehere_therapie === 'ja' },
+
+  {
+    id: 'hoerstatus', gruppe: 'B', typ: 'wahl', label: 'Hörstatus',
+    optionen: [{ w: 'unauffaellig', l: 'unauffällig' }, { w: 'eingeschraenkt', l: 'eingeschränkt' }, { w: 'unbekannt', l: 'unbekannt' }],
+  },
+  {
+    id: 'hoerhilfe', gruppe: 'B', typ: 'wahl', label: 'Hörhilfe',
+    optionen: [{ w: 'keine', l: 'keine' }, { w: 'hoergeraet', l: 'Hörgerät' }, { w: 'ci', l: 'Cochlea-Implantat' }],
+  },
+  { id: 'schlucken_auffaellig', art: ERW, gruppe: 'B', typ: 'wahl', label: 'Schlucken auffällig', optionen: JN },
+  { id: 'lungenentzuendung', art: ERW, gruppe: 'B', typ: 'wahl', label: 'Lungenentzündung im letzten Jahr', optionen: JN },
+  {
+    id: 'gewohnheiten', art: KIND, gruppe: 'B', typ: 'mehrfach', label: 'Schnuller, Daumen, Ohren', exklusiv: 'nichts',
+    optionen: [{ w: 'nichts', l: 'nichts davon' }, { w: 'schnuller', l: 'Schnuller / Daumen' }, { w: 'ohrinfekte', l: 'häufige Ohrinfekte' }],
+  },
+  ...kern().slice(1),
+
+  {
+    id: 'erste_woerter', art: KIND, gruppe: 'S', typ: 'wahl', label: 'Erste Wörter',
+    optionen: [{ w: 'bis18', l: 'bis 18 Monate' }, { w: 'spaeter', l: 'später' }, { w: 'unbekannt', l: 'unbekannt' }],
+  },
+  {
+    id: 'erste_saetze', art: KIND, gruppe: 'S', typ: 'wahl', label: 'Erste Sätze',
+    optionen: [{ w: 'bis30', l: 'bis 30 Monate' }, { w: 'spaeter', l: 'später' }, { w: 'unbekannt', l: 'unbekannt' }],
+  },
+  { id: 'muttersprache', art: KIND, gruppe: 'S', typ: 'text', label: 'Familiensprachen', platzhalter: 'z. B. Deutsch' },
+  { id: 'muttersprache', art: ERW, gruppe: 'S', typ: 'text', label: 'Muttersprache, weitere Sprachen', platzhalter: 'z. B. Deutsch' },
+  { id: 'deutsch_seit', art: KIND, gruppe: 'S', typ: 'text', label: 'Deutsch seit (Alter)', platzhalter: 'z. B. ab 3 Jahren' },
+  { id: 'dolmetscher', art: KIND, gruppe: 'S', typ: 'wahl', label: 'Dolmetscher für das Elterngespräch nötig', optionen: JN },
+  { id: 'einrichtung', art: KIND, gruppe: 'S', typ: 'text', label: 'Kita / Schule' },
+  { id: 'beruf', art: ERW, gruppe: 'S', typ: 'text', label: 'Beruf / Stimmbelastung' },
+  {
+    id: 'wohnen', art: ERW, gruppe: 'S', typ: 'wahl', label: 'Lebt',
+    optionen: [{ w: 'allein', l: 'allein' }, { w: 'angehoerige', l: 'mit Angehörigen' }, { w: 'heim', l: 'Heim' }],
+  },
+
   ...kernAerzte(),
 ];
 
@@ -371,7 +433,10 @@ export const FORMULARE = {
     artHinweis: { kind: 'Telefonnummer der Eltern bitte in den Stammdaten eintragen. Bei gemeinsamer Sorge bitte klären, ob der andere Elternteil einverstanden ist.' },
     frueher: { fachbereich: 'ergo', version: 1, titel: 'Anamnese Ergotherapie', entwurf: true, gruppen: KERN_GRUPPEN, felder: ERGO_FELDER_V1 },
   },
-  logo: { fachbereich: 'logo', version: 1, titel: 'Anamnese Logopädie', entwurf: true, gruppen: KERN_GRUPPEN, felder: LOGO_FELDER },
+  logo: {
+    fachbereich: 'logo', version: 2, titel: 'Anamnese Logopädie', entwurf: false, gruppen: LOGO_GRUPPEN, felder: LOGO_FELDER, arten: FORMULARARTEN,
+    frueher: { fachbereich: 'logo', version: 1, titel: 'Anamnese Logopädie', entwurf: true, gruppen: KERN_GRUPPEN, felder: LOGO_FELDER_V1 },
+  },
 };
 
 export function formular(fachbereich) {
@@ -424,6 +489,13 @@ export function hebeAn(def, row) {
     delete felder[id];
     return text && (id === ohneLabel ? text : `${f.label}: ${text}`);
   }).filter(Boolean).join('\n');
+  if (def.fachbereich === 'logo') {
+    // Alle Kernfelder gibt es weiter. „Hörgerät: nein" schließt ein Cochlea-Implantat nicht aus: als Text übernehmen, nicht als „keine".
+    if (felder.hoergeraet === 'ja') { felder.hoerhilfe = 'hoergeraet'; delete felder.hoergeraet; }
+    const rest = sammle(['bemerkungen', 'bereiche', ...('hoergeraet' in felder ? ['hoergeraet'] : [])], 'bemerkungen');
+    if (rest) felder.bemerkungen = rest;
+    return { ...row, felder };
+  }
   const gesundheit = sammle(['vorerkrankungen', 'medikamente', 'allergien'], 'vorerkrankungen');
   const bemerkungen = sammle(['bemerkungen', 'einschraenkungen', 'kognition'], 'bemerkungen');
   if (gesundheit) felder.gesundheit = gesundheit;

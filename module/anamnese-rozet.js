@@ -16,7 +16,7 @@
  * `pat_fussbefund.befund.risiken`. Eine Infektion erscheint nur als neutrales „Hygiene".
  */
 
-import { rozetsAusFelder, begrenzeRozets, ROZET_MAX } from './anamnese-formulare.js?v=20261225m1';
+import { rozetsAusFelder, begrenzeRozets, ROZET_MAX } from './anamnese-formulare.js?v=20261228an';
 
 /**
  * @param {?object} row   gültige Podo-Anamnese (`felder`, `geprueft_am`) oder null

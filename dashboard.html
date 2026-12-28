@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261228sg" />
+  <link rel="stylesheet" href="dashboard.css?v=20261228an" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
@@ -4084,7 +4084,7 @@
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;">
           <button type="button" class="px-local-back" data-px-back-modal="patientDetailModal" aria-label="Zurück zur Patientenliste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Zurück</button>
           <span class="modal-title" id="pdModalTitle">Patientendetails</span>
-          <!-- Nur Podologie: Warn-Rozets der gültigen Anamnese (module/anamnese.js). NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
+          <!-- Warn-Rozets (Podologie) bzw. Warnmarken (Logopädie, module/akte-warnmarken.js) aus der gültigen Anamnese. NICHT in Kalender/Mail/PDF/Abrechnung (legal-de 30.09.2026). -->
           <span id="pdRozetHost"></span>
           <!-- „+ Hinzufügen“: ein Knopf für alles, was zu diesem Patienten neu angelegt wird (module/akte-aktionen.js). -->
           <span id="pdKopfAktionen" hidden></span>
@@ -5845,7 +5845,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261228sg"></script>
+  <script type="module" src="dashboard.js?v=20261228an"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

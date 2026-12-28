@@ -35,27 +35,29 @@ import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
   validiere, antwortAusForm, baueInsert, vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel,
   fuerArt, formularartVon, vorschlagFormularart, hebeAn, darfWarnzeichen, hatKrisenhinweis,
-} from './anamnese-formulare.js?v=20261225m1';
+} from './anamnese-formulare.js?v=20261228an';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261225m1';
-import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
+} from './anamnese-daten.js?v=20261228an';
+import { akteZugriff } from './akte-aktionen.js?v=20261228an';
+import { setzeWarnmarken, warnmarkenAusAnamnese } from './akte-warnmarken.js?v=20261228an';
+import { rozetHtml } from './anamnese-rozet.js?v=20261228an';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261227s11';
+} from './anamnese-verlauf.js?v=20261228an';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
   MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261227s11';
+} from './anamnese-beschwerden.js?v=20261228an';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261227s11';
+} from './anamnese-beschwerden-ansicht.js?v=20261228an';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261227s11';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261228an';
 export { darfWarnzeichen };
 import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
@@ -88,7 +90,7 @@ let standNr = 0;                    // verwirft veraltete Antworten beim schnell
 let vergleichNr = 0;
 let startwerte = {};                // Podologie ohne Anamnese: Vorschläge + verordnender Arzt
 let kioskNotizen = null;            // interne Physio-Notizen, während der Patient das Tablet hält
-let formularart = null;             // Ergo: 'kind' | 'erwachsen' des offenen Bogens, null = noch zu wählen
+let formularart = null;             // Ergo/Logo: 'kind' | 'erwachsen' des offenen Bogens, null = noch zu wählen
 let praxisWerte = {};               // nurPraxis-Antworten (Infektion), solange der Kiosk-Bogen sie nicht enthält
 let speicherLauf = null;            // laufender Schreibvorgang: Panel gesperrt, Patientenwechsel wartet
 let panelNr = 0;                    // verwirft überholte Panel-Aufrufe und Patientenwechsel
@@ -101,7 +103,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /**
  * @param {object} injected  supabase, getOwnerId, getUserId, getSector, getProfile, showToast,
  *   displayNameWithBirth, loadAerzte, getAerzte, wireArztFeld, isPraxisSector, printArea, closeModal,
- *   switchPanel, nachSpeichern, frage (Bestätigungsdialog), patientMatchesQuery
+ *   switchPanel, nurLesen (Praxis gekündigt), nachSpeichern, frage (Bestätigungsdialog), patientMatchesQuery
  */
 export function initAnamnese(injected = {}) {
   d = { showToast: (m) => console.log(m), ...injected };
@@ -382,7 +384,7 @@ function aktualisiereSichtbarkeit(root, def, kiosk) {
     pflichtEl.textContent = f.pflichtGesamt === 0
       ? ''
       : offen === 0
-        ? `✓ Alle ${f.pflichtGesamt} Pflichtfelder vollständig`
+        ? (f.pflichtGesamt === 1 ? '✓ Pflichtfeld ausgefüllt' : `✓ Alle ${f.pflichtGesamt} Pflichtfelder vollständig`)
         : `${offen} Pflichtfeld${offen === 1 ? '' : 'er'} offen`;
     pflichtEl.classList.toggle('is-ok', offen === 0 && f.pflichtGesamt > 0);
   }
@@ -1636,15 +1638,16 @@ export function bindAnamneseEvents() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Füllt den Akten-Reiter und — nur Podologie — die Rozets im Aktenkopf.
+ * Füllt den Akten-Reiter und den Aktenkopf: Rozets (Podologie) bzw. Warnmarken (Logopädie).
  * Ersetzt `loadPatientDetailAnamnese` aus dashboard.js.
  */
 export async function ladePatientenAnamnese(leadId) {
   akteLead = leadId;
   const content = $('pdAnamContent'); const loading = $('pdAnamLoading'); const host = $('pdRozetHost');
-  if (host) host.innerHTML = '';
-  if (!content) return;
   const fb = fachbereich(); const def = formular(fb);
+  if (fb === 'logo') setzeWarnmarken(host, leadId, 'anamnese', null);
+  else if (host) host.innerHTML = '';
+  if (!content) return;
   // Wagner-Rozet (Konsey S0 2a): unabhängig davon, ob schon eine Anamnese existiert; eigener Platz im Host.
   if (fb === 'podo' && host) {
     ladeWagnerRozet(d.supabase, d.getOwnerId(), leadId, esc).then((html) => {
@@ -1659,8 +1662,11 @@ export async function ladePatientenAnamnese(leadId) {
   const liste = be?.verfuegbar ? be.liste : null;
   if (akteLead !== leadId) return;          // Modal wurde inzwischen für jemand anderen geöffnet
   if (loading) loading.hidden = true;
-  if (fehler) { content.innerHTML = '<div class="pd-empty">Anamnese konnte nicht geladen werden.</div>'; return; }
   const row = rows.find((r) => (r.fachbereich || 'physio') === fb);
+  const zugriff = akteZugriff('anamnese', leadId);
+  // Gesundheitsdaten: ohne Recht auf die Anamnese weder Marke noch Ladehinweis.
+  if (fb === 'logo' && zugriff) setzeWarnmarken(host, leadId, 'anamnese', { fehler, marken: warnmarkenAusAnamnese(row), ungeprueft: row?.geprueft_am ? null : row?.id });
+  if (fehler) { content.innerHTML = '<div class="pd-empty">Anamnese konnte nicht geladen werden.</div>'; return; }
   const beFehler = be?.fehler ? '<div class="pd-empty">Beschwerden konnten nicht geladen werden.</div>' : '';
   // Krisengefahr: hier steht nur „Hinweis beachten". Den Klartext holt erst ein Tipp, nur für Behandelnde.
   const krise = row && hatKrisenhinweis(row) && darfWarnzeichen(d.getProfile?.());
@@ -1668,13 +1674,19 @@ export async function ladePatientenAnamnese(leadId) {
     ? ' <button type="button" class="btn-ghost btn-sm" data-anam-krise aria-expanded="false" style="min-height:44px;margin-left:10px;">Klartext anzeigen</button>' : '');
   const abschnitte = (zeilen) => zeilen.map((z) =>
     `<div class="pd-section"><div class="pd-section-title">${esc(z.label)}</div><div class="pd-text" style="white-space:pre-line;"><span>${esc(z.text)}</span>${knopf(z)}</div></div>`).join('');
+  // Leerer Zustand im alten Design: gleicher Weg und gleiche Rechte wie „+ Hinzufügen". Gesperrte Praxis: kein Knopf.
+  const anlegen = !row && zugriff && !d.nurLesen?.() && document.documentElement.dataset.design !== 'neu'
+    ? '<div class="pd-anam-anlegen"><button type="button" class="btn-primary" data-anam-anlegen>Anamnese anlegen</button></div>' : '';
+  const verdrahte = () => { if (anlegen) content.querySelector('[data-anam-anlegen]')?.addEventListener('click', () => { if (!d.nurLesen?.()) return zugriff(); }); };
   if (!row && (beFehler || liste?.length)) {
-    content.innerHTML = `${beFehler}${abschnitte(alleZeilen(def, null, liste))}<div class="pd-empty">Allgemeine Angaben sind noch nicht erfasst.</div>`;
+    content.innerHTML = `${beFehler}${abschnitte(alleZeilen(def, null, liste))}<div class="pd-empty">Allgemeine Angaben sind noch nicht erfasst.</div>${anlegen}`;
+    verdrahte();
     return;
   }
   if (!row) {
     const andere = rows.map((r) => FACHBEREICH_LABEL[r.fachbereich]).filter(Boolean);
-    content.innerHTML = `<div class="pd-empty">Keine Anamnese ${esc(FACHBEREICH_LABEL[fb])} vorhanden.${andere.length ? ` Vorhanden ist eine Anamnese aus dem Fachbereich ${esc(andere.join(', '))}.` : ''}</div>`;
+    content.innerHTML = `<div class="pd-empty">Keine Anamnese ${esc(FACHBEREICH_LABEL[fb])} vorhanden.${andere.length ? ` Vorhanden ist eine Anamnese aus dem Fachbereich ${esc(andere.join(', '))}.` : ''}</div>${anlegen}`;
+    verdrahte();
     return;
   }
   if (fb === 'podo' && host) host.insertAdjacentHTML('beforeend', rozetHtml(row, esc));

@@ -66,12 +66,13 @@ test('Validierung: Allergien-Freitext allein reicht; HbA1c/Diabetologe nie Pflic
   assert.equal(istPflicht(feld('diabetologe'), voll), false);
 });
 
-test('Validierung: Kiosk prüft die nurPraxis-Felder nicht (und Physio/Logo haben keine Pflicht)', () => {
+test('Validierung: Kiosk prüft die nurPraxis-Felder nicht (und Physio/Logo Fassung 1 haben keine Pflicht)', () => {
   assert.deepEqual(validiere(podo, MINIMAL, { kiosk: true }), []);
   assert.deepEqual(validiere(FORMULARE.physio, {}), []);
-  // Ergo hat seit Fassung 2 Pflichtfelder (E4a), siehe anamnese-ergo.test.js.
+  // Ergo (E4a) und Logo (S9) haben seit Fassung 2 Pflichtfelder, siehe anamnese-ergo.test.js und anamnese-logo.test.js.
   assert.deepEqual(validiere(FORMULARE.ergo, {}).map((f) => f.id), ['formularart']);
-  assert.deepEqual(validiere(FORMULARE.logo, {}), []);
+  assert.deepEqual(validiere(FORMULARE.logo, {}).map((f) => f.id), ['formularart']);
+  assert.deepEqual(validiere(FORMULARE.logo.frueher, {}), []);
 });
 
 test('Sichtbarkeit: Diabetes-Untergruppe, Ulkus/Amputation-Seite, Dialysetage, Diabetologe', () => {
@@ -286,14 +287,15 @@ test('Kiosk: Hinweis nur bei Podologin-Feldern; „unbekannt" heißt „weiß ni
 
 test('Logo und Ergo Fassung 1: Entwurf, gemeinsamer Kern + Fachfelder', () => {
   const ergo1 = defFuerRow(FORMULARE.ergo, { form_version: 1, felder: {} });
-  for (const [fb, d] of [['ergo', ergo1], ['logo', FORMULARE.logo]]) {
+  const logo1 = defFuerRow(FORMULARE.logo, { form_version: 1, felder: {} });
+  for (const [fb, d] of [['ergo', ergo1], ['logo', logo1]]) {
     assert.equal(d.entwurf, true);
     for (const id of ['hauptanliegen', 'vorerkrankungen', 'medikamente', 'allergien', 'einschraenkungen', 'hausarzt', 'bemerkungen']) {
       assert.ok(d.felder.some((f) => f.id === id), `${fb}:${id}`);
     }
   }
   for (const id of ['adl', 'hilfsmittel', 'kognition']) assert.ok(ergo1.felder.some((f) => f.id === id), id);
-  for (const id of ['bereiche', 'hoerstatus', 'hoergeraet', 'muttersprache']) assert.ok(FORMULARE.logo.felder.some((f) => f.id === id), id);
+  for (const id of ['bereiche', 'hoerstatus', 'hoergeraet', 'muttersprache']) assert.ok(logo1.felder.some((f) => f.id === id), id);
   assert.equal(FORMULARE.podo.entwurf, false);
   assert.match(ENTWURF_HINWEIS, /Entwurf — fachlich noch nicht abgestimmt/);
   // Ortsgebundene Kernfelder laufen in die festen Spalten

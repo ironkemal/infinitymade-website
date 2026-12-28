@@ -98,6 +98,20 @@ export async function fuehreAkteAktionAus(a, gesehen, deps) {
   finally { laeuft = false; }
 }
 
+/**
+ * Weg zu einer Aktion der GEÖFFNETEN Akte für Stellen außerhalb des Menüs (leerer Anamnese-Reiter, Warnmarken).
+ * Gleiche Rechte und gleicher Kontext-Schnappschuss wie im Menü.
+ * @param {AkteAktionsart} art @param {string} leadId  Patient, für den die Stelle gezeichnet wird
+ * @returns {null | (() => Promise<void>)}  null: kein Recht, keine Akte oder inzwischen ein anderer Patient
+ */
+export function akteZugriff(art, leadId) {
+  const deps = aktuell;
+  if (!deps || !leadId) return null;
+  const { k, schluessel } = lies(deps); const a = AKTE_AKTIONEN.find((x) => x.art === art);
+  if (!a || !k || !schluessel || k.leadId !== leadId || !erlaubt(a, k, deps)) return null;
+  return () => fuehreAkteAktionAus(a, schluessel, deps);
+}
+
 /** @type {AkteDeps | null} */
 let aktuell = null;
 /** @type {ReturnType<typeof kopfMenue> | null} */

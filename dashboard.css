@@ -8459,16 +8459,17 @@ textarea:focus-visible,
 .anam-tag-zusatz { display: block; font-size: 12px; color: var(--text-muted); }
 .anam-neu-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 14px; }
 .anam-neu-zeile .form-group { flex: 0 1 220px; margin: 0; }
-/* Ergo-Bogen (E4a): Tippflächen ab 44 px, auch am Handy der Praxis. Andere Fachbereiche unverändert. */
+/* Ergo- und Logo-Bogen (E4a, S9): Tippflächen ab 44 px, auch am Handy der Praxis. Physio und Podologie unverändert. */
 /* Seit E4a echte <label>: wie die Titel der Auswahlgruppen über dem Feld, nicht daneben. */
 .anam-dyn .anf-feld > label.form-label { display: block; }
 .anam-dyn + .anam-fortschritt { margin-top: 14px; }
-.anam-dyn[data-fachbereich="ergo"] :is(.anam-radio-row, .anam-grid) label,
-.anam-dyn[data-fachbereich="ergo"] :is(.form-input, .anam-other, .anam-gruppe-kopf),
-#anamDynForm[data-fb="ergo"] :is(.anam-jump-pill, [data-anam-toggle-all]) { min-height: 44px; }
-.anam-dyn[data-fachbereich="ergo"] .anam-radio-row label { padding: 0 6px; }
-.anam-dyn[data-fachbereich="ergo"] :is(.anam-radio-row, .anam-grid) input { width: 20px; height: 20px; flex-shrink: 0; }
-.anam-dyn[data-fachbereich="ergo"] .anam-gruppe-kopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.anam-dyn:is([data-fachbereich="ergo"], [data-fachbereich="logo"]) :is(.anam-radio-row, .anam-grid) label,
+.anam-dyn:is([data-fachbereich="ergo"], [data-fachbereich="logo"]) :is(.form-input, .anam-other, .anam-gruppe-kopf),
+#anamDynForm:is([data-fb="ergo"], [data-fb="logo"]) :is(.anam-jump-pill, [data-anam-toggle-all]) { min-height: 44px; }
+.anam-dyn:is([data-fachbereich="ergo"], [data-fachbereich="logo"]) .anam-radio-row label { padding: 0 6px; }
+.anam-dyn:is([data-fachbereich="ergo"], [data-fachbereich="logo"]) :is(.anam-radio-row, .anam-grid) input { width: 20px; height: 20px; flex-shrink: 0; }
+.anam-dyn:is([data-fachbereich="ergo"], [data-fachbereich="logo"]) .anam-gruppe-kopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+#anamDynForm[data-fb="logo"] [data-anam-toggle-all] { min-height: 44px !important; }   /* altes Design: `.btn-sm` 28 px !important */
 /* Mit #panel-anamnese: praxura-handwerk.css setzt im alten Design sonst 34 px (höhere Spezifität als eine Klasse). */
 #panel-anamnese :is(.anam-neu-zeile, .anam-aktionen) > button,
 #panel-anamnese :is(#anamZurueckBtn, #anamSkalaLeer, #anamSaveBtn, #anamRezeptBtn, .anam-kopf-aktionen button),
@@ -8515,6 +8516,11 @@ textarea:focus-visible,
 }
 .anam-rozet--rot { color: var(--danger); background: var(--danger-dim, transparent); border-color: var(--danger); }
 .anam-rozet--orange { color: var(--warning-text, var(--warning)); background: var(--warning-dim, transparent); border-color: var(--warning); }
+.anam-rozet--fehler { color: var(--text-main); background: var(--bg-card-solid); border: 1px dashed var(--warning); }
+.anam-warnleiste .anam-rozet { white-space: normal; }
+.anam-warnleiste .anam-rozet--orange { color: color-mix(in srgb, var(--warning-text, var(--warning)) 85%, var(--text-main)); }   /* sonst 4,39:1 im alten hellen Design */
+.pd-anam-anlegen { display: flex; justify-content: center; padding: 0 20px 20px; }
+#pdAnamContent .pd-anam-anlegen button { min-height: 44px; }   /* ID: gegen 34 px im alten Design (praxura-handwerk.css) */
 .anam-rozet--mehr { color: var(--text-muted); background: var(--bg-card-solid); border-color: var(--border); }
 .anam-rozet-ungeprueft {
   font-size: 11px; font-style: italic; color: var(--text-muted); background: none; border: 1px dashed var(--border);

@@ -20,8 +20,8 @@
  */
 
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { anzeigeWert, anzeigeZeilen, istSichtbar, defFuerRow, hebeAn } from './anamnese-formulare.js?v=20261225m1';
-import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261227s11';
+import { anzeigeWert, anzeigeZeilen, istSichtbar, defFuerRow, hebeAn } from './anamnese-formulare.js?v=20261228an';
+import { FELDER as BESCHWERDE_FELDER } from './anamnese-beschwerden.js?v=20261228an';
 
 export const NICHT_ERFASST = 'nicht erfasst';
 export const VERLAUF_MAX = 200;
@@ -192,6 +192,10 @@ export function kurzZeilen(formDef, row, einzeln = false) {
     return zeilen;
   }
 
+  if (def.arten && def.fachbereich === 'logo') {
+    const ids = ['hauptanliegen', 'seit', 'hoerstatus', 'hoerhilfe', 'muttersprache', ...(felder.formularart === 'kind' ? ['erste_woerter', 'erste_saetze'] : ['ursache', 'beruf'])];
+    return ids.map((id) => zeile(def.felder.find((f) => f.id === id).label, wert(id)));
+  }
   if (def.arten) {
     // Ergo Fassung 2: Warnzeichen fehlen hier mit Absicht (legal-de 23.12.2026: nie in der Übersicht).
     const ids = felder.formularart === 'kind'
