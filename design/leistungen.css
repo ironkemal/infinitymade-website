@@ -697,6 +697,11 @@
   }
 }
 
+/* Liste so breit wie auf den anderen geteilten Seiten (design/geteilte-praxis.css) */
+@media screen and (min-width: 1280px) {
+  [data-design="neu"] #panel-services .px-srv-workspace { grid-template-columns: clamp(320px, 46%, 720px) minmax(0, 1fr); }
+}
+
 /* ── Tablet & Mobil (< 1025 px) ── */
 @media screen and (max-width: 1024px) {
   [data-design="neu"] #panel-services .px-srv-workspace {

@@ -325,6 +325,21 @@
   }
 }
 
+/* Melih 28.12.2026: Liste links am Rechner noch breiter; darunter bleibt es bei 40 %, sonst wird es rechts eng. */
+@media screen and (min-width: 1280px) {
+  [data-design="neu"] .ga:not(#leistungenGeteilt) { grid-template-columns: clamp(320px, 46%, 720px) minmax(0, 1fr); }
+}
+
+/* Verfügbarkeit: Die Wochenzeiten rechts brauchen den Platz */
+@media screen and (min-width: 1280px) and (max-width: 1599px) {
+  [data-design="neu"] #hoursGeteilt.ga:not(#leistungenGeteilt) { grid-template-columns: clamp(320px, 40%, 560px) minmax(0, 1fr); }
+}
+
+/* Damit „Mehr“ neben der breiteren Liste in der Knopfzeile bleibt */
+@media screen and (min-width: 1280px) and (max-width: 1599px) {
+  [data-design="neu"] .ga:not(#leistungenGeteilt) .ga-knoepfe .ga-btn-haupt { min-width: 0; }
+}
+
 /* ── Tablet & Mobil (< 900 px) ── */
 @media screen and (max-width: 900px) {
   [data-design="neu"] .main-area:has(> .panel.active > .ga:not(#leistungenGeteilt)) {
