@@ -400,7 +400,7 @@
 
 /* Startansicht: was ansteht, solange niemand gewählt ist (module/start-ansicht.js, 27.12.2026) */
 @media screen {
-  .ga-start { max-width: 780px; padding: 32px 40px 48px; }
+  .ga-start { padding: 32px 40px 48px; }
   :is(.ga, .px-srv-detail, .einst-start) .ga-start h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -0.015em; color: var(--text-main); outline: none; }
   :is(.ga, .px-srv-detail, .einst-start) .ga-start h3.ga-frage { margin: 28px 0 8px; font-size: 14px; line-height: 20px; }
   #mainArea .ga-start .ga-unter + .ga-knoepfe { margin-top: 24px; }
