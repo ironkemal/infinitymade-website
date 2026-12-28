@@ -16,6 +16,7 @@ import {
   KATEGORIEN, MAX_TEXT, darfAendern, filtere, heuteBerlin, kurzfassung, ladeDoku, speichereEintrag, stornoAbfrage,
 } from './behandlungsdoku-daten.js?v=20261228tb1';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261227cv2';
@@ -245,6 +246,15 @@ export async function zeichneDokuKarte(ctx, { karte, inhalt, leadId, booking, ze
 
 /* ── Fenster ──────────────────────────────────────────────────────────────── */
 
+/** Aufnahme oder Umschrift läuft: Speichern und Schließen dürfen das Gesprochene nicht still verlieren. @param {HTMLElement} ov */
+const diktatLaeuft = (ov) => !!ov.querySelector('.diktat-btn.is-recording, .diktat-btn.is-processing');
+const DIKTAT_LAEUFT = 'Das Diktat läuft noch. Bitte beenden Sie es und prüfen Sie den Text.';
+
+/** Mikrofon aus, Mikrofon- und KI-Knopf weg, keine Zuhörer übrig. @param {HTMLElement} ov */
+function loeseDiktat(ov) {
+  ov.querySelectorAll('textarea').forEach((/** @type {any} */ f) => { f._diktatController?.dispose(); f._notizKi?.dispose(); });
+}
+
 /**
  * @param {{ titel: string, inhalt: string, fuss: string, was: string, geaendert: () => boolean, frage: any, zu?: () => void }} o
  */
@@ -256,11 +266,13 @@ function baueFenster({ titel, inhalt, fuss, was, geaendert, frage, zu }) {
     <div class="modal-body">${inhalt}<p class="doku-fehler" data-fehler role="alert" hidden></p></div>
     <div class="modal-footer"><button type="button" class="btn-ghost" data-zu>Abbrechen</button>${fuss}</div></div>`;
   let gesperrt = false, fragt = false;
-  const schliesse = () => { document.removeEventListener('keydown', taste); ov.hidden = true; ov.remove(); zu?.(); };
+  /** @type {any[]} */
+  let vonUnsGesperrt = [];   // was schon vorher gesperrt war (z. B. Mikrofon fehlt), bleibt es danach auch
+  const schliesse = () => { document.removeEventListener('keydown', taste); loeseDiktat(ov); ov.hidden = true; ov.remove(); zu?.(); };
   const versuche = async () => {
     if (gesperrt || fragt) return;
     fragt = true;
-    try { if (!geaendert() || await darfVerwerfen(frage, was)) schliesse(); } finally { fragt = false; }
+    try { if (!(geaendert() || diktatLaeuft(ov)) || await darfVerwerfen(frage, was)) schliesse(); } finally { fragt = false; }
   };
   const taste = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape' && !fragt) { e.preventDefault(); versuche(); } };
   document.addEventListener('keydown', taste);
@@ -269,8 +281,12 @@ function baueFenster({ titel, inhalt, fuss, was, geaendert, frage, zu }) {
   fokusHinein(ov);
   return {
     ov, schliesse,
-    fehler: (/** @type {string} */ text) => { const f = /** @type {HTMLElement} */ (ov.querySelector('[data-fehler]')); f.textContent = text; f.hidden = !text; },
-    sperre: (/** @type {boolean} */ an) => { gesperrt = an; ov.querySelectorAll('button, textarea, select, input').forEach((b) => { /** @type {any} */ (b).disabled = an; }); },
+    fehler: (/** @type {string} */ text) => { const f = /** @type {HTMLElement} */ (ov.querySelector('[data-fehler]')); f.textContent = text; f.hidden = !text; if (text) f.scrollIntoView?.({ block: 'nearest' }); },
+    sperre: (/** @type {boolean} */ an) => {
+      gesperrt = an;
+      if (an) vonUnsGesperrt = [...ov.querySelectorAll('button, textarea, select, input')].filter((/** @type {any} */ b) => !b.disabled);
+      vonUnsGesperrt.forEach((b) => { b.disabled = an; });
+    },
   };
 }
 
@@ -297,7 +313,7 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
         <div class="doku-felder"><label>Termin<select class="form-input" data-termin>${termine.map((t) => `<option value="${escapeHtml(t.id)}"${t.id === bookingId ? ' selected' : ''}>${escapeHtml(terminText(t))}</option>`).join('')}<option value=""${bookingId ? '' : ' selected'}>Ohne Termin</option></select></label>
         <label data-datumfeld>Datum<input type="date" class="form-input" data-datum max="${heute}" value="${heute}"></label></div>`}
       <fieldset class="doku-filter"><legend>Kategorie</legend>${Object.entries(KATEGORIEN).map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuKategorie" value="${k}"${k === start.kategorie ? ' checked' : ''}>${l}</label>`).join('')}</fieldset>
-      <label>Eintrag<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?">${escapeHtml(start.text)}</textarea></label>
+      <div class="doku-textfeld"><label for="dokuEintragText">Eintrag</label><textarea id="dokuEintragText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?">${escapeHtml(start.text)}</textarea></div>
       <label class="doku-haken"><input type="checkbox" data-wichtig${start.wichtig ? ' checked' : ''}> Als wichtig markieren</label>
       <label class="doku-datei">Foto oder PDF anhängen<input type="file" data-datei multiple accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"></label>
       <ul class="doku-dateien" data-dateien></ul>`,
@@ -312,6 +328,7 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
   const zeigeDateien = () => {
     feld('[data-dateien]').innerHTML = dateien.map((d, i) => `<li>${escapeHtml(d.name)} (${formatiereGroesse(d.size)}) <button type="button" class="btn-ghost btn-sm" data-weg="${i}">Entfernen</button></li>`).join('');
   };
+  verdrahteNotizDiktat('dokuEintragText', () => String(leadId || ''));
   zeigeDatum();
   feld('[data-termin]')?.addEventListener('change', zeigeDatum);
   feld('[data-datei]').addEventListener('change', (/** @type {any} */ e) => {
@@ -330,6 +347,7 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
   });
   feld('[data-speichern]').addEventListener('click', async () => {
     fehler('');
+    if (diktatLaeuft(ov)) { fehler(DIKTAT_LAEUFT); return; }
     const s = stand(), ownerId = ctx.getOwnerId(), termin = feld('[data-termin]')?.value || null;
     sperre(true);
     try {
@@ -362,7 +380,10 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
     } finally {
       sperre(false);
       // Der Eintrag steht schon: Nur noch die Anhänge sind offen.
-      if (notizId) ov.querySelectorAll('[data-text], [data-termin], [data-datum], [data-wichtig], [name="dokuKategorie"]').forEach((f) => { /** @type {any} */ (f).disabled = true; });
+      if (notizId) {
+        loeseDiktat(ov);
+        ov.querySelectorAll('[data-text], [data-termin], [data-datum], [data-wichtig], [name="dokuKategorie"]').forEach((f) => { /** @type {any} */ (f).disabled = true; });
+      }
     }
   });
   setTimeout(() => feld('[data-text]')?.focus(), 50);
@@ -392,7 +413,7 @@ export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     let ergebnis = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
       titel: 'Sitzung abschließen', was: 'Die Dokumentation', frage: ctx.frage,
-      inhalt: `${mitNotiz ? `<label>Dokumentation (optional)<textarea class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></label>
+      inhalt: `${mitNotiz ? `<div class="doku-textfeld"><label for="dokuAbschlussText">Dokumentation (optional)</label><textarea id="dokuAbschlussText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></div>
         <div data-letzter hidden></div>` : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
       geaendert: () => !!text(), zu: () => fertig(ergebnis),
@@ -400,8 +421,10 @@ export function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     const feld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-text]'));
     const text = () => feld?.value.trim() || '';
     const knopf = /** @type {HTMLButtonElement} */ (ov.querySelector('[data-abschliessen]'));
+    if (mitNotiz) verdrahteNotizDiktat('dokuAbschlussText', () => String(booking.id || ''));
     knopf.addEventListener('click', async () => {
       fehler('');
+      if (diktatLaeuft(ov)) { fehler(DIKTAT_LAEUFT); return; }
       const notiz = text();
       sperre(true);
       try {

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { baueEintraege, berichtText, darfAendern, fehlerText, filtere, gruppiere, kurzfassung, ladeBerichtDoku, ladeDoku, speichereEintrag } from './behandlungsdoku-daten.js';
-import { eintragHtml, filterAuswahl, letzterEintrag } from './behandlungsdoku.js';
+import { eintragHtml, filterAuswahl, letzterEintrag, oeffneEintrag, schliesseSitzungAb } from './behandlungsdoku.js';
 
 const zeile = (o = {}) => ({ id: 'n1', eintrag_id: 'e1', version: 1, ist_aktuell: true, kategorie: 'behandlung', text: 'MT LWS', wichtig: false,
   booking_id: 'b1', prescription_id: 'r1', datum: '2026-12-01', verfasst_von: 'anna', created_at: '2026-12-01T09:00:00Z', storniert_am: null, ...o });
@@ -146,4 +147,118 @@ test('Bericht: jeder Lesefehler heißt „unbekannt“, nie „nichts dokumentie
     assert.equal((await ladeBerichtDoku(sbMit({ prescriptions: RX, [t]: weg }), 'r1')).fehler, true, t);
   }
   assert.equal((await ladeBerichtDoku({ from: () => { throw new Error('offline'); } }, 'r1')).fehler, true);
+});
+
+/* ── Lokales Diktat in beiden Fenstern (28.12.2026) ── */
+
+// Dieselbe Modul-Instanz wie behandlungsdoku.js: Node trennt Module nach ?v=.
+const { setzeDiktatLokal } = await import(`./diktat.js${/diktat\.js(\?v=\w+)/.exec(readFileSync(new URL('./behandlungsdoku.js', import.meta.url), 'utf8'))[1]}`);
+
+/** Kleines DOM: innerHTML wird zu einer flachen Liste, angehängte Elemente bilden einen echten Baum. */
+function knoten(tag, doc, attr = {}) {
+  const klassen = new Set((attr.class || '').split(' ').filter(Boolean)), hoerer = {};
+  const passt = (e, s) => (s.match(/^[a-z]+|\.[\w-]+|\[[^\]]+\]|:checked|\*/g) || []).every((t) => {
+    if (t[0] === '.') return e.classList.contains(t.slice(1));
+    if (t === '*') return true;
+    if (t === ':checked') return e.checked;
+    if (t[0] === '[') { const [, n, w] = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(t); return n in e.attr && (w === undefined || e.attr[n] === w); }
+    return e.tagName === t.toUpperCase();
+  });
+  const el = {
+    tagName: tag.toUpperCase(), ownerDocument: doc, attr, children: [], parentNode: null, style: {}, hidden: 'hidden' in attr, disabled: false, readOnly: false,
+    checked: 'checked' in attr, value: attr.value || '', title: '', textContent: '', selectionStart: 0, selectionEnd: 0, dataset: {},
+    classList: { add: (...c) => c.forEach((x) => klassen.add(x)), remove: (...c) => c.forEach((x) => klassen.delete(x)), contains: (c) => klassen.has(c) },
+    set className(v) { klassen.clear(); v.split(' ').forEach((c) => klassen.add(c)); },
+    set innerHTML(html) {
+      el.children = [];
+      for (const [, t, a] of html.matchAll(/<([a-z]+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*>/g)) el.appendChild(knoten(t, doc, Object.fromEntries([...a.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1], m[2] || '']))));
+    },
+    get isConnected() { return el === doc.body || !!el.parentNode?.isConnected; },
+    setAttribute: (n, w) => { attr[n] = w; }, hasAttribute: (n) => n in attr,
+    addEventListener: (n, f) => { (hoerer[n] ||= []).push(f); }, dispatchEvent: (e) => { (hoerer[e.type] || []).forEach((f) => f(e)); },
+    klick: () => Promise.all((hoerer.click || []).map((f) => f({ target: el, preventDefault() {}, stopPropagation() {} }))),
+    appendChild: (k) => { k.remove(); k.parentNode = el; el.children.push(k); return k; }, insertBefore: (k) => el.appendChild(k),
+    remove: () => { if (el.parentNode) el.parentNode.children = el.parentNode.children.filter((c) => c !== el); el.parentNode = null; },
+    contains: (k) => { for (let n = k; n; n = n.parentNode) if (n === el) return true; return false; },
+    closest: (s) => { for (let n = el; n; n = n.parentNode) if (s.split(', ').some((x) => passt(n, x))) return n; return null; },
+    querySelectorAll: (s) => el.children.flatMap((c) => [...(s.split(', ').some((x) => passt(c, x)) ? [c] : []), ...c.querySelectorAll(s)]),
+    querySelector: (s) => el.querySelectorAll(s)[0] || null, focus() {}, setSelectionRange() {}, getClientRects: () => [],
+  };
+  return el;
+}
+
+async function mitFenster(lokal, fn) {
+  const namen = ['document', 'navigator', 'MediaRecorder', 'OfflineAudioContext', 'MutationObserver'];
+  const alt = namen.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+  const setze = (n, value) => Object.defineProperty(globalThis, n, { configurable: true, writable: true, value });
+  const doc = { createElement: (t) => knoten(t, doc), addEventListener() {}, removeEventListener() {}, activeElement: null,
+    getElementById: (id) => doc.body.querySelectorAll('*').find((e) => e.id === id || e.attr.id === id) || null };
+  doc.body = knoten('body', doc);
+  const stand = { gestoppt: 0, gefragt: 0, gespeichert: 0 };
+  setze('document', doc);
+  setze('MutationObserver', class { observe() {} disconnect() {} });
+  setze('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() { stand.gestoppt++; } }] }) } });
+  setze('MediaRecorder', class { state = 'inactive'; start() { this.state = 'recording'; } stop() { this.state = 'inactive'; queueMicrotask(() => { this.ondataavailable?.({ data: new Blob(['ton']) }); this.onstop?.(); }); } });
+  setze('OfflineAudioContext', class { async decodeAudioData() { return { numberOfChannels: 1, getChannelData: () => new Float32Array(1600) }; } });
+  const ctx = { supabase: { from: () => { stand.gespeichert++; return sbMit({}).from('x'); }, auth: { getSession: async () => { stand.gespeichert++; return { data: {} }; } } },
+    getOwnerId: () => 'o', userId: () => 'o', getBusinessId: () => null, showToast() {}, frageGrund: null, darf: () => true, frage: async () => { stand.gefragt++; return true; } };
+  try {
+    setzeDiktatLokal({ document: doc, diktat_verfuegbar: true, diktat_lokal: lokal, getToken: async () => 't', fetchImpl: async () => Response.json({ text: 'MT LWS' }) });
+    await fn({ doc, ctx, stand });
+    await new Promise((r) => setTimeout(r, 60));   // verzögerter Fokus der Fenster
+  } finally {
+    for (const [n, d] of alt) if (d) Object.defineProperty(globalThis, n, d); else delete globalThis[n];
+  }
+}
+const FENSTER = [
+  ['dokuEintragText', '[data-speichern]', (ctx) => { oeffneEintrag(ctx, { leadId: 'l', termine: [], nachher() {} }); }],
+  ['dokuAbschlussText', '[data-abschliessen]', (ctx) => { schliesseSitzungAb(ctx, { booking: { id: 'b' }, apiBase: '', findeLead: async () => null }); }],
+];
+
+test('Diktat: über die Cloud kein Mikrofon an der Dokumentation, ohne Recht „Notizen“ kein Feld', async () => {
+  for (const [id, , oeffne] of FENSTER) {
+    await mitFenster(false, async ({ doc, ctx }) => {
+      oeffne(ctx);
+      assert.ok(doc.getElementById(id), id);
+      assert.equal(doc.body.querySelectorAll('.diktat-btn').length, 0, id);
+    });
+  }
+  await mitFenster(true, async ({ doc, ctx }) => {
+    schliesseSitzungAb({ ...ctx, darf: () => false }, { booking: { id: 'b' }, apiBase: '', findeLead: async () => null });
+    assert.equal(doc.getElementById('dokuAbschlussText'), null);
+    assert.equal(doc.body.querySelectorAll('.diktat-btn').length, 0);
+  });
+});
+
+test('Diktat lokal: laufende Aufnahme sperrt das Speichern, Text zählt als Eingabe, Schließen räumt auf', async () => {
+  for (const [id, speichern, oeffne] of FENSTER) {
+    await mitFenster(true, async ({ doc, ctx, stand }) => {
+      oeffne(ctx);
+      const ov = doc.getElementById('dokuFenster'), feld = doc.getElementById(id), mikro = ov.querySelectorAll('.diktat-btn');
+      assert.equal(mikro.length, 1, id);
+      await mikro[0].klick(); await new Promise((r) => setTimeout(r, 5));
+      assert.equal(mikro[0].classList.contains('is-recording'), true);
+      const vorher = stand.gespeichert;
+      await ov.querySelector(speichern).klick();
+      assert.match(ov.querySelector('[data-fehler]').textContent, /Diktat läuft noch/);
+      assert.equal(stand.gespeichert, vorher, 'nichts gesendet');
+      await mikro[0].klick(); await new Promise((r) => setTimeout(r, 30));
+      assert.equal(feld.value, 'MT LWS');
+      await ov.querySelector('[data-zu]').klick();
+      assert.equal(stand.gefragt, 1, 'diktierter Text löst die Rückfrage aus');
+      assert.equal(feld._diktatController, undefined);
+      assert.equal(ov.querySelectorAll('.diktat-btn').length, 0);
+      assert.equal(doc.getElementById('dokuFenster'), null);
+    });
+  }
+});
+
+test('Diktat lokal: Schließen während der Aufnahme fragt nach und schaltet das Mikrofon aus', async () => {
+  await mitFenster(true, async ({ doc, ctx, stand }) => {
+    FENSTER[0][2](ctx);
+    const ov = doc.getElementById('dokuFenster');
+    await ov.querySelector('.diktat-btn').klick(); await new Promise((r) => setTimeout(r, 5));
+    await ov.querySelector('[data-zu]').klick();
+    assert.deepEqual([stand.gefragt, stand.gestoppt], [1, 1]);
+  });
 });

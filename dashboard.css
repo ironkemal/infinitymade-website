@@ -6394,8 +6394,10 @@ textarea {
 /* Nur der Inhalt rollt: Speichern bleibt auch am Telefon sichtbar. */
 .doku-fenster { max-width: 620px; display: flex; flex-direction: column; overflow: hidden; }
 .doku-fenster .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.doku-fenster .modal-body > label, .doku-felder label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.doku-fenster .modal-body > label, .doku-felder label, .doku-textfeld > label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
 .doku-fenster .form-input { display: block; width: 100%; margin-top: 4px; font-size: 16px; }
+.doku-textfeld { margin-bottom: 12px; }
+.doku-textfeld > label { margin-bottom: 0; }
 .doku-felder { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .doku-felder label { flex: 1; min-width: 180px; }
 .doku-felder label[hidden] { display: none; }

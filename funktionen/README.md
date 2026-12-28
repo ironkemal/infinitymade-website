@@ -1604,6 +1604,12 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
   - Wiederverwendung: `ladeAktiveVerordnungen`, `zuschnittAufbereitet`, `offeneBeginnFrist`, `planeOffeneTermine`, `fehlerHtml`, `on('verordnungen:changed' | 'bookings:changed')`.
   - Nerede: `dashboard.js` (`switchPanel('calendar')`), mobiler Einstieg in `module/kalender-mobil.js` (Ansichtsblatt → Mehr).
 
+### 28.12.2026 · Lokales Diktat an der Behandlungsdokumentation
+- `verdrahteNotizDiktat` (`module/diktat.js`, unverändert) hängt jetzt zusätzlich an `dokuEintragText` und `dokuAbschlussText` in `module/behandlungsdoku.js` (`oeffneEintrag`, `schliesseSitzungAb`). Mikrofon nur bei `diktat_lokal === true`.
+- Neu in `module/behandlungsdoku.js`: `diktatLaeuft` (Aufnahme oder Umschrift läuft) und `loeseDiktat` (Abbau beim Schließen).
+  - Niye: Speichern oder Schließen während eines Diktats hätte das Gesprochene still verloren.
+  - Nerede: `baueFenster` und die Speichern-Knöpfe beider Fenster.
+
 ### 27.12.2026 · Therapiebericht: Behandlungsdokumentation daneben, Zeitraum Von/Bis
 - `module/behandlungsdoku-daten.js`: `ladeBerichtDoku` (ersetzt `berichtTextFuer`) lädt die Einträge einer Verordnung samt Lesefehler; `darfInBericht` ist die eine Regel, was an die Arztpraxis darf; `filtere` kennt zusätzlich `von`/`bis`; `altEintrag` macht aus einer alten Sitzungsnotiz einen Eintrag (vorher in `gruppiere`).
 - `module/therapiebericht.js`: `verdrahteDokuSpalte` (Spalte, Zeitraum, Zustände) und `haengeDokuAn` (anhängen ohne Doppel, ohne Abschneiden). `notizenText` entfällt, alte Notizen laufen jetzt durch `berichtText`.

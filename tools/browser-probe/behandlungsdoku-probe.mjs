@@ -1,8 +1,9 @@
 /** Behandlungsdokumentation im echten Dashboard mit erfundenen Daten: Zeitleiste, Eintrag, Anhang, Korrektur, Storno,
- *  Terminkarte, Abschlussfenster, fehlende Tabelle (Box vor 0190) und Therapeutin ohne Recht „Notizen“.
+ *  Terminkarte, Abschlussfenster, lokales Diktat und Notiz-KI in beiden Fenstern, fehlende Tabelle (Box vor 0190) und Therapeutin ohne Recht „Notizen“.
  *  Aufruf: node tools/browser-probe/behandlungsdoku-probe.mjs   (PROBE_BILD=<Ordner> legt Bilder ab) */
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { chromium } from 'playwright';
 import { oeffneDashboard, ruhe, starteBrowser, starteServer, wechsle } from '../redesign-harness.mjs';
 import { konsoleBeobachten } from './konsole.mjs';
 
@@ -244,10 +245,88 @@ async function sonderfaelle() {
   await app.kontext.close();
 }
 
+/** Öffnet das Abschlussfenster über den echten Weg im Kalender. */
+async function oeffneAbschluss(page) {
+  await wechsle(page, 'calendar');
+  if (!await page.locator('.px-kal').isVisible()) await page.locator('.cal-view-btn[data-view="day"]').click();
+  await ruhe(page, 400);
+  await page.locator('#dvColsWrap .dv-booking-block').filter({ hasText: 'Petra' }).first().click();
+  await page.locator('#bkActionStartBtn').click();
+  await page.locator(`${F} [data-abschliessen]`).waitFor();
+}
+
+/** Diktat mit dem Testmikrofon von Chromium; Umschrift und KI-Vorschau antworten erfunden. */
+async function diktat({ breite, lokal }) {
+  const name = `${breite}-diktat-${lokal ? 'lokal' : 'cloud'}`;
+  const app = await oeffneDashboard(mikroBrowser, { basis: server.basis, theme: 'hell', design: 'neu', breite, hoehe: 900, fixtureAnpassen }), { page, kontext } = app;
+  page.setDefaultTimeout(8000);
+  Object.assign(app, { beobachtung: konsoleBeobachten(page, { erlaubt: [{ muster: /status of 409/, grund: 'Pflichtvorschau der Notiz-KI antwortet planmäßig mit 409' }] }) });
+  const toene = [];
+  await page.route('**/api/ai/**', async (route) => {
+    const pfad = new URL(route.request().url()).pathname;
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (pfad.endsWith('/_config')) return json(200, { success: true, mode: 'direkt', active: true, operatorReady: true, ownerActive: true, mailReady: true, provider: 'azure', region: 'germanywestcentral',
+      diktat_verfuegbar: true, diktat_lokal: lokal, diktat_lokal_eingebaut: lokal, capabilities: { active: true, freeText: true, mailDraft: true, notizKorrektur: lokal } });
+    if (pfad.endsWith('/transkribieren')) { toene.push(route.request().headers()['content-type']); return json(200, { text: 'Diktierter Befund' }); }
+    if (pfad.endsWith('/notiz-korrektur')) {
+      const bis = Date.parse('2026-10-23T08:20:00Z');
+      return json(409, { success: false, code: 'KI_VORSCHAU_ERFORDERLICH', error: 'x', vorschau: { kennung: `${'a'.repeat(64)}.${bis}.${'b'.repeat(32)}`, expiresAt: bis,
+        nachrichten: [{ role: 'system', content: 'Regeln' }, { role: 'user', content: `Korrigiere die folgende Notiz gemäß der Systemanweisung:\n${JSON.stringify({ notiz: route.request().postDataJSON().text })}` }],
+        schwaerzungen: [], anbieter: { name: 'Azure OpenAI', region: 'germanywestcentral', euRegion: true, modus: 'direkt' }, hinweis: 'Bitte schwärzen Sie alles, woran die Person erkennbar sein könnte.', abbruchHinweis: 'Bei Abbruch werden keine Daten übertragen.' } });
+    }
+    return json(200, {});
+  });
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => { const a = document.getElementById('app'); return a && a.style.display !== 'none'; }, null, { timeout: 30000 });
+  await ruhe(page);
+  // Der Stand kommt nach der Anmeldung; am festen Mail-Feld ist er in beiden Fällen ablesbar.
+  await page.locator('#composeBody.diktat-textarea').waitFor({ state: 'attached' });
+
+  for (const [id, oeffne] of [['dokuEintragText', async () => { await oeffneAkte(page); await page.locator('#pdDokuHost').getByRole('button', { name: '+ Eintrag' }).click(); }], ['dokuAbschlussText', () => oeffneAbschluss(page)]]) {
+    await oeffne();
+    const feld = page.locator(`#${id}`), mikro = page.locator(`${F} .diktat-btn`);
+    await feld.waitFor();
+    if (!lokal) assert.equal(await mikro.count(), 0, `${name}: ${id} ohne Mikrofon`);
+    else {
+      await mikro.click();
+      await page.locator(`${F} .diktat-btn.is-recording`).waitFor();
+      assert.match(await page.locator(`${F} .diktat-notice`).first().innerText(), /Praxura-Server Ihrer Praxis/);
+      await page.waitForTimeout(700);
+      await page.locator(`${F} :is([data-speichern], [data-abschliessen])`).click();
+      await page.locator(`${F} [data-fehler]`, { hasText: 'Diktat läuft noch' }).waitFor();
+      assert.ok(await page.evaluate((f) => document.querySelector(f + ' [data-fehler]').getBoundingClientRect().bottom <= document.querySelector(f + ' .modal-footer').getBoundingClientRect().top + 1, F), `${name}: Meldung sichtbar`);
+      await passtInsBild(page, `${F} .modal`, `${name} ${id}`);
+      await bild(page, `${name}-${id}`);
+      await mikro.click();
+      await page.waitForFunction((f) => /** @type {any} */ (document.getElementById(f)).value === 'Diktierter Befund', id);
+      // KI-Vorschau liegt über dem Fenster; Esc schließt nur sie.
+      await page.locator(`${F} .notiz-ki button`).first().click();
+      await page.locator('#kiVorschauConfirmBtn').click({ trial: true });
+      await page.keyboard.press('Escape');
+      await page.locator('#kiVorschauModal').waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('#confirmModal').isVisible(), false, `${name}: Esc erreicht das Fenster darunter nicht`);
+      assert.equal(await feld.inputValue(), 'Diktierter Befund');
+      await page.keyboard.press('Escape');
+      await page.locator('#confirmModal').getByText('Eingaben verwerfen?').waitFor();
+      await page.locator('#confirmModalOk').click();
+    }
+    if (!lokal) await page.locator(`${F} .modal-close`).click();
+    await page.locator(F).waitFor({ state: 'detached' });
+    if (id === 'dokuEintragText') await page.locator('#patientDetailModal :is(.modal-close, .px-local-back):visible').first().click();
+  }
+  assert.deepEqual(toene, lokal ? ['audio/wav', 'audio/wav'] : []);
+  ok(`${name}: ${lokal ? 'Mikrofon in beiden Fenstern, Speichern wartet auf das Diktat, Rückfrage, Esc nur für die KI-Vorschau' : 'kein Mikrofon in beiden Fenstern'}`);
+  ohneFehler(app, name);
+  await kontext.close();
+}
+
+const mikroBrowser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 try {
-  const lauf = await Promise.allSettled([ganzerWeg({ breite: 1280, theme: 'hell' }), ganzerWeg({ breite: 820, theme: 'dunkel' }), ganzerWeg({ breite: 390, theme: 'hell' }), terminkarte(), sonderfaelle()]);
+  // Zwei Gruppen: acht Dashboards auf einmal bremsen sich gegenseitig aus. PROBE_NUR=diktat lässt die erste weg.
+  const lauf = process.env.PROBE_NUR === 'diktat' ? [] : await Promise.allSettled([ganzerWeg({ breite: 1280, theme: 'hell' }), ganzerWeg({ breite: 820, theme: 'dunkel' }), ganzerWeg({ breite: 390, theme: 'hell' }), terminkarte(), sonderfaelle()]);
+  lauf.push(...await Promise.allSettled([diktat({ breite: 1280, lokal: true }), diktat({ breite: 390, lokal: true }), diktat({ breite: 1280, lokal: false })]));
   const rot = lauf.filter((l) => l.status === 'rejected');
   for (const r of rot) console.log('FEHL', String(r.reason?.stack || r.reason).split('\n').slice(0, 14).join('\n'));
   console.log(`${anzahl} geprüft, ${rot.length} Abläufe rot`);
   if (rot.length) process.exitCode = 1;
-} finally { await browser.close(); await server.stop(); }
+} finally { await browser.close(); await mikroBrowser.close(); await server.stop(); }
