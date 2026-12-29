@@ -48,11 +48,32 @@ export async function speichereGruppentermin({ supabase, id, ownerId, titel, sec
   return { ok: true, kopfGespeichert: true, meldung: 'Gruppentermin erfolgreich erstellt.' };
 }
 
-/** Hinweis im Terminfenster nachführen. @param {string} sector */
-export function zeigeHausbesuchHinweis(sector) {
-  const feld = document.getElementById('bkGroupHausbesuchHinweis');
-  if (!feld) return;
-  const an = (/** @type {string} */ id) => !!(/** @type {HTMLInputElement | null} */ (document.getElementById(id)))?.checked;
-  feld.textContent = hausbesuchHinweis(sector, an('bkIsGroup'), an('bkHausbesuch'));
-  feld.hidden = !feld.textContent;
+const feld = (/** @type {string} */ id) => /** @type {HTMLInputElement | null} */ (document.getElementById(id));
+
+/**
+ * Mehr als fünf Teilnehmer? Der Vertrag kennt Gruppen nur bis 5 Personen (33222/33224). Nur ein Hinweis: Selbstzahler- und
+ * Kursgruppen dürfen größer sein. Es zählen die Teilnehmer im Terminfenster, nicht die eingestellte Kapazität.
+ * Zuerst benutzt: Speichern im Terminfenster (dashboard.js, `terminFreigabe`).
+ * @param {string} sector @param {number} [dazu]  gerade gewählte, noch nicht gespeicherte Teilnehmer
+ */
+export function groessenHinweis(sector, dazu = 0) {
+  if (!istLogo(sector) || !feld('bkIsGroup')?.checked) return '';
+  const w = /** @type {any} */ (window);
+  const anzahl = ((feld('bk-id')?.value ? w.bkCurrentGroupParticipants : w.bkSelectedGroupPatients) || []).length + dazu;
+  return anzahl > 5 ? `Gruppe mit ${anzahl} Teilnehmern: Die Krankenkasse zahlt Gruppentherapie nur bis 5 Personen. Bitte aufteilen. Selbstzahler- und Kursgruppen dürfen größer sein.` : '';
+}
+
+/** Nachtragen speichert sofort, deshalb hier eine eigene Frage. Zuerst benutzt: Teilnehmersuche in dashboard.js.
+ *  @param {(o: any) => Promise<any>} dialog @param {string} sector @returns {Promise<boolean>} true = eintragen */
+export async function frageGruppengroesse(dialog, sector) {
+  const message = groessenHinweis(sector, 1);
+  return !message || !!await dialog({ title: 'Hinweise zum Termin', message, confirmText: 'Trotzdem eintragen', cancelText: 'Abbrechen', variant: 'warning' });
+}
+
+/** Hinweise im Terminfenster nachführen (Hausbesuch und Gruppengröße). @param {string} sector */
+export function zeigeGruppenHinweise(sector) {
+  const p = feld('bkGroupHausbesuchHinweis');
+  if (!p) return;
+  p.textContent = [hausbesuchHinweis(sector, !!feld('bkIsGroup')?.checked, !!feld('bkHausbesuch')?.checked), groessenHinweis(sector)].filter(Boolean).join('\n');
+  p.hidden = !p.textContent;
 }

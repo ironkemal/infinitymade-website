@@ -5310,6 +5310,7 @@
     "tools/browser-probe/kalender-blocker-probe.mjs",
     "tools/browser-probe/kalender-tag-antwort.mjs",
     "tools/browser-probe/logo-akte-druck-probe.mjs",
+    "tools/browser-probe/logo-gruppe-probe.mjs",
     "tools/browser-probe/physio-ablauf-fixture.mjs",
     "tools/browser-probe/raum-probe.html",
     "tools/browser-probe/standort-plan-probe.html",

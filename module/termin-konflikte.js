@@ -92,20 +92,21 @@ export function mountTerminKonflikte(kontext) {
   new MutationObserver(aktualisieren).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
 }
 
-export async function terminFreigabe(dauer, raumWahl) {
+/** @param {number} dauer @param {any} [raumWahl] @param {string} [zusatz]  Hinweis der Maske selbst (Gruppengröße), warnt nur */
+export async function terminFreigabe(dauer, raumWahl, zusatz = '') {
   const eingaben = maske(raumWahl);
   const unveraendert = () => !feld('bookingModal').hidden && JSON.stringify(eingaben) === JSON.stringify(maske());
   try {
     const ergebnis = await pruefen({ ...eingaben, dauer });
     if (!unveraendert()) return false;
     zeige(feld('bkKonflikte'), ergebnis);
-    if (!ergebnis.konflikte.length) return true;
+    if (!ergebnis.konflikte.length && !zusatz) return true;
     if (ergebnis.konflikte.some(k => k.sperre)) {
       feld('bkKonflikte').scrollIntoView({ block: 'nearest' });
       deps.showToast(ergebnis.konflikte.map(k => k.grund).join(' '), 'error');
       return false;
     }
-    const bestaetigt = await deps.showConfirmModal({ title: 'Hinweise zum Termin', message: ergebnis.konflikte.map(k => k.grund).join('\n'),
+    const bestaetigt = await deps.showConfirmModal({ title: 'Hinweise zum Termin', message: [...ergebnis.konflikte.map(k => k.grund), zusatz].filter(Boolean).join('\n'),
       confirmText: 'Trotzdem eintragen', cancelText: 'Termin ändern', variant: 'warning' });
     return bestaetigt && unveraendert();
   } catch (e) { deps.showToast(e.message, 'error'); return false; }

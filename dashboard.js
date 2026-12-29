@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261228zm'; import { renderMeinProfil } from './module/mein-profil.js?v=20261127pf2'; import { tiHinweise } from './module/ti-format.js?v=20261223t1';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261227s11';
 import { renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261225bt2';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261228zm';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261229gr';
 import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261226tm1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, einKlick, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261225bt2';
@@ -115,17 +115,17 @@ import { zeichnePodoEinheiten, bindePodoAnTermin } from './module/podo-einheiten
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck, merkeDauerVerordnung, heilmittelDerVerordnung, ergoDauer } from './module/termin-dauer.js?v=20261228za';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261228za';
-import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261224ph1';
+import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261229gr';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
 import { speichereZertifikate } from './module/zertifikate-speichern.js?v=20261228sg';
-import { gruppeWaehlbar, speichereGruppentermin, zeigeHausbesuchHinweis } from './module/gruppentermin.js?v=20261228sg';
+import { gruppeWaehlbar, speichereGruppentermin, zeigeGruppenHinweise, groessenHinweis, frageGruppengroesse } from './module/gruppentermin.js?v=20261229gr';
 import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
 import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261228zm';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261228zm'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261228zm'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261228zm'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228zm';
+import { renderWoche } from './module/kalender-woche.js?v=20261228zm'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261228zm'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261229gr'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228zm';
 import { renderMonat } from './module/kalender-monat.js?v=20261228zm'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261228zm';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
@@ -3526,9 +3526,9 @@ function refreshBkGroupPanel(selectedServiceId = null) {
     customerGroup.style.display = 'block';
     if (phoneGroup) phoneGroup.style.display = 'block';
   }
-  zeigeHausbesuchHinweis(getSector());
+  zeigeGruppenHinweise(getSector());
 }
-document.getElementById('bkHausbesuch')?.addEventListener('change', () => zeigeHausbesuchHinweis(getSector()));
+document.getElementById('bkHausbesuch')?.addEventListener('change', () => zeigeGruppenHinweise(getSector()));
 
 async function loadGroupParticipants(parentId, maxCapacity) {
   const listEl = document.getElementById('bkGroupParticipantsList');
@@ -3550,7 +3550,7 @@ async function loadGroupParticipants(parentId, maxCapacity) {
     return;
   }
   
-  window.bkCurrentGroupParticipants = children || [];
+  window.bkCurrentGroupParticipants = children || []; zeigeGruppenHinweise(getSector());
   
   const count = children ? children.length : 0;
   countEl.textContent = count;
@@ -3617,7 +3617,7 @@ function renderLocalGroupParticipants() {
   
   if (!listEl) return;
   
-  const patients = window.bkSelectedGroupPatients || [];
+  const patients = window.bkSelectedGroupPatients || []; zeigeGruppenHinweise(getSector());
   countEl.textContent = patients.length;
   maxEl.textContent = maxCapacity;
   
@@ -3731,7 +3731,7 @@ async function initBkGroupPatientAutocomplete() {
             status: 'confirmed',
             lead_id: leadId
           };
-          
+          if (!await frageGruppengroesse(showConfirmModal, getSector())) return;
           const { error: insErr } = await supabase.from('bookings').insert(childPayload);
           if (insErr) {
             showToast('Fehler beim Hinzufügen: ' + insErr.message, 'error');
@@ -3838,7 +3838,7 @@ async function openBookingModal(b, verschiebung = null) {
   if (isGrpCheckbox) isGrpCheckbox.checked = b.is_group || false;
   if (b.is_group) {
     document.getElementById('bkGroupCapacity').value = b.group_capacity || 5;
-    window.bkSelectedGroupPatients = [];
+    window.bkSelectedGroupPatients = []; window.bkCurrentGroupParticipants = [];
     refreshBkGroupPanel(b.service_id);
     await loadGroupParticipants(b.id, b.group_capacity || 5);
   } else {
@@ -4569,7 +4569,7 @@ document.getElementById('bkSaveBtn').addEventListener('click', einKlick(async ()
   const startIso = new Date(startV).toISOString();
   const endIso = new Date(new Date(startV).getTime() + totalBlockMin * 60000).toISOString();
   const isSeries = document.getElementById('bkSeriesToggle').checked && !id;
-  if (!isSeries && !await terminFreigabe(totalBlockMin, raumWahl)) return;
+  if (!isSeries && !await terminFreigabe(totalBlockMin, raumWahl, groessenHinweis(getSector()))) return;
   if (isSeries) {
     const count = Number(document.getElementById('bkAnzahl').value);
     if (!Number.isInteger(count) || count < 1 || count > 52) { terminFehler('Bitte eine Anzahl von 1 bis 52 Terminen eingeben.'); return; }

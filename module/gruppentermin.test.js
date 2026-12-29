@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { umsatzRetterAufbereiten } from './ueberblick-listen.js';
-import { gruppeWaehlbar, speichereGruppentermin, hausbesuchHinweis } from './gruppentermin.js';
+import { gruppeWaehlbar, speichereGruppentermin, hausbesuchHinweis, groessenHinweis, frageGruppengroesse, zeigeGruppenHinweise } from './gruppentermin.js';
 
 function attrappe(fehler = {}) {
   const aufrufe = [];
@@ -87,4 +87,69 @@ test('SG.6: ein künftiger Gruppen-Kindtermin ist ein Folgetermin, in allen Bere
   const quelle = readFileSync(new URL('./ueberblick-ansicht.js', import.meta.url), 'utf8');
   const laden = quelle.slice(quelle.indexOf('async function ladeVerknuepfteVerordnungsdaten'), quelle.indexOf('async function ladeAbwesenheitenUndTeam'));
   assert.ok(laden.length > 100 && !laden.includes(".is('group_parent_id'"));
+});
+
+/** Terminfenster nachstellen. @param {{ id?: string, gruppe?: boolean, hausbesuch?: boolean, neu?: number, gebucht?: number, kapazitaet?: string }} o */
+function maske({ id = '', gruppe = true, hausbesuch = false, neu = 0, gebucht = 0, kapazitaet = '5' }, fn) {
+  const felder = { 'bk-id': { value: id }, bkIsGroup: { checked: gruppe }, bkHausbesuch: { checked: hausbesuch }, bkGroupCapacity: { value: kapazitaet }, bkGroupHausbesuchHinweis: { textContent: '', hidden: true } };
+  const alt = [globalThis.document, globalThis.window];
+  globalThis.document = { getElementById: (k) => felder[k] || null };
+  globalThis.window = { bkSelectedGroupPatients: Array(neu).fill({}), bkCurrentGroupParticipants: Array(gebucht).fill({}) };
+  const zurueck = () => { [globalThis.document, globalThis.window] = alt; };
+  let r;
+  try { r = fn(felder.bkGroupHausbesuchHinweis); } catch (e) { zurueck(); throw e; }
+  return r?.then ? r.finally(zurueck) : (zurueck(), r);
+}
+const LOGO = 'logopaedie', ANDERE = ['physiotherapy', 'ergotherapie', 'podologie', ''];
+
+test('SG-Hinweis: erst ab 6 Teilnehmern, neu und beim Ändern; Kapazität allein löst nichts aus', () => {
+  for (const [o, da] of [[{ neu: 0 }, false], [{ neu: 5 }, false], [{ neu: 6 }, true], [{ neu: 0, kapazitaet: '12' }, false], [{ neu: 5, kapazitaet: '12' }, false],
+    [{ id: 'k', gebucht: 5 }, false], [{ id: 'k', gebucht: 6 }, true], [{ id: 'k', gebucht: 2, neu: 6 }, false], [{ gebucht: 6, neu: 2 }, false], [{ neu: 6, gruppe: false }, false]]) {
+    maske(o, (p) => {
+      assert.equal(!!groessenHinweis(LOGO), da, JSON.stringify(o));
+      zeigeGruppenHinweise(LOGO);
+      assert.equal(p.hidden, !da, JSON.stringify(o));
+      if (da) assert.match(p.textContent, /6 Teilnehmern.*Krankenkasse.*nur bis 5.*aufteilen.*Selbstzahler/);
+    });
+  }
+});
+
+test('SG-Hinweis: verschwindet wieder und steht neben dem Hausbesuchshinweis', () => {
+  maske({ neu: 6, hausbesuch: true }, (p) => {
+    zeigeGruppenHinweise(LOGO);
+    assert.match(p.textContent, /39901[\s\S]*nur bis 5/);
+    globalThis.window.bkSelectedGroupPatients.pop();
+    zeigeGruppenHinweise(LOGO);
+    assert.match(p.textContent, /39901/); assert.doesNotMatch(p.textContent, /nur bis 5/);
+  });
+});
+
+test('SG-Hinweis: Nachtragen fragt ab dem 6. Teilnehmer und lässt die Wahl', async () => {
+  for (const [gebucht, antwort, fragen, weiter] of [[4, false, 0, true], [5, false, 1, false], [5, true, 1, true], [6, true, 1, true]]) {
+    const gefragt = [];
+    const r = await maske({ id: 'k', gebucht }, () => frageGruppengroesse(async (o) => { gefragt.push(o); return antwort; }, LOGO));
+    assert.deepEqual([gefragt.length, r], [fragen, weiter], `${gebucht}`);
+    if (fragen) { assert.equal(gefragt[0].confirmText, 'Trotzdem eintragen'); assert.match(gefragt[0].message, new RegExp(`${gebucht + 1} Teilnehmern`)); }
+  }
+});
+
+test('SG-Hinweis: Physio, Ergo, Podologie unverändert, auch mit 12 Teilnehmern', async () => {
+  for (const sector of ANDERE) {
+    await maske({ id: 'k', gebucht: 12, hausbesuch: true }, async (p) => {
+      assert.equal(groessenHinweis(sector), '', sector);
+      zeigeGruppenHinweise(sector);
+      assert.deepEqual([p.hidden, p.textContent], [true, ''], sector);
+      assert.equal(await frageGruppengroesse(() => assert.fail(`${sector}: gefragt`), sector), true);
+    });
+  }
+});
+
+test('SG-Hinweis: das Terminfenster nutzt ihn beim Speichern, Nachtragen und in beiden Teilnehmerlisten', () => {
+  const quelle = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const teil = (von, bis) => { const a = quelle.indexOf(von); assert.ok(a > 0, von); return quelle.slice(a, quelle.indexOf(bis, a)); };
+  assert.match(quelle, /terminFreigabe\(totalBlockMin, raumWahl, groessenHinweis\(getSector\(\)\)\)/);
+  assert.match(teil('const childPayload', 'insert(childPayload)'), /if \(!await frageGruppengroesse\(showConfirmModal, getSector\(\)\)\) return;/);
+  for (const [von, bis] of [['async function loadGroupParticipants', 'if (count === 0)'], ['function renderLocalGroupParticipants', 'if (patients.length === 0)'], ['function refreshBkGroupPanel', 'async function loadGroupParticipants']]) {
+    assert.match(teil(von, bis), /zeigeGruppenHinweise\(getSector\(\)\)/, von);
+  }
 });

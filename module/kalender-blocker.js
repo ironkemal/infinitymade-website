@@ -24,7 +24,7 @@ import { anzeigeName } from './team-ansicht.js?v=20261209team1';
 import { emit } from './signal.js?v=20260813';
 import { klartext } from './fehler-klartext.js?v=20261225bt2';
 import { loescheGeprueft } from './loeschen-geprueft.js?v=20261224bd1';
-import { ladeRaumliste } from './raum-auswahl.js?v=20261228zm';
+import { ladeRaumliste } from './raum-auswahl.js?v=20261229gr';
 import { raeumeDesStandorts } from './raum-plan.js?v=20261120raum1';
 import { BLOCKER_TYPEN, blockerTyp, istInternerBlocker, blockerTitel } from './kalender-blocker-regel.js?v=20261228zm';
 

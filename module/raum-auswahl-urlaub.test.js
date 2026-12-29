@@ -79,3 +79,16 @@ test('Belegter Gruppenraum sperrt den Termin auch bei einer weiteren Warnung', a
   assert.deepEqual(fragen, []);
   assert.deepEqual(meldungen, [`${abwesenheit.grund} ${raum.grund}`]);
 });
+
+test('Zusatzhinweis der Maske (Gruppengröße) fragt auch ohne Konflikt und steht sonst in derselben Bestätigung', async t => {
+  const zusatz = '6 Teilnehmer.';
+  const frei = verdrahte(t, [], false);
+  assert.equal(await terminFreigabe(25, undefined, zusatz), false);
+  assert.equal(frei.fragen[0].message, zusatz);
+  const { fragen } = verdrahte(t, [arbeitszeit], true);
+  assert.equal(await terminFreigabe(25, undefined, zusatz), true);
+  assert.deepEqual(fragen.map(f => f.message), [`${arbeitszeit.grund}\n${zusatz}`]);
+  const belegt = verdrahte(t, [{ grund: 'Raum ist belegt.', sperre: true }], true);
+  assert.equal(await terminFreigabe(25, undefined, zusatz), false);
+  assert.deepEqual([belegt.fragen, belegt.meldungen], [[], ['Raum ist belegt.']]);
+});
