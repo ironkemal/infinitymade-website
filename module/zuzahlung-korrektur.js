@@ -32,8 +32,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261228m3';
-import { altsystemEinheiten, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261228m3';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261229m4';
+import { altsystemEinheiten, altsystemSumme, erbrachteTermine, ergoSperre, istErgoVerordnung, istGedeckelt, verfallenText, zeilenMenge } from './sitzung-abgleich.js?v=20261229m4';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
@@ -67,14 +67,14 @@ function esc(s) {
 
 /**
  * Erbrachte Einheiten für die Vorbelegung. Ergotherapie: eine Doppelbehandlung ist ein Termin mit zwei
- * Einheiten, höchstens so viele wie verordnet; Einheiten aus dem alten System zählen mit. Sonst zählt wie bisher jede erbrachte Sitzung als eine.
+ * Einheiten, höchstens so viele wie verordnet; Einheiten aus dem alten System zählen mit, verfallene Termine nicht. Sonst zählt wie bisher jede erbrachte Sitzung als eine.
  * @param {any} rx
  * @returns {number}
  */
 export function erbrachteEinheiten(rx) {
   // Mit Mengendeckel (Logopädie, Ergotherapie) zählt höchstens, was die Kasse bezahlt; mehr lehnt der Server ab.
-  const fertig = (rx?.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
-  if (rx?.therapie_bereich !== 'ergo' && !istGedeckelt(rx)) return fertig.length;
+  const fertig = ergoSperre(rx)?.abrechenbar ?? (rx?.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
+  if (!istErgoVerordnung(rx) && !istGedeckelt(rx)) return fertig.length;
   const items = Array.isArray(rx.heilmittel_items) && (rx.heilmittel_items.length > 1 || istGedeckelt(rx)) ? rx.heilmittel_items : null;
   const alt = altsystemEinheiten(rx);
   const zeilen = items || [{ einheiten: rx.anzahl_einheiten, doppelbehandlung: rx.doppelbehandlung }];
@@ -109,7 +109,7 @@ export async function oeffneZuzahlungKorrektur({
   const { data: rx } = await supabase
     .from('prescriptions')
     .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, extern_abgerechnet_am, '
-      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, hinweise, prescription_sessions(id, status, heilmittel_index)')
+      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, behandlungsbeginn, prescription_sessions(id, status, heilmittel_index, done_at)')
     .eq('id', prescriptionId)
     .maybeSingle();
 
@@ -118,7 +118,7 @@ export async function oeffneZuzahlungKorrektur({
 
   const erbracht = (rx.prescription_sessions || []).filter(s => s.status === 'done').length;
   const verordnet = Number(rx.anzahl_einheiten) || 0;
-  const einheiten = erbrachteEinheiten(rx);
+  const einheiten = erbrachteEinheiten(rx), verfallen = verfallenText(rx), gueltig = erbrachteTermine(rx);
   const alt = altsystemSumme(rx);
   const altBetrag = Number(rx.zuzahlung_eur) || 0;
 
@@ -165,6 +165,7 @@ export async function oeffneZuzahlungKorrektur({
             <span id="_zkSaldo" style="font-weight:600;">—</span></div>
           <div style="${zeile}"><span style="color:var(--text-muted);">${fb('Sitzungen erbracht')}</span>
             <span style="font-weight:600;">${erbracht} von ${verordnet - alt}</span></div>
+          ${verfallen ? `<div data-zk-verfallen style="font-size:12px;line-height:1.45;margin-top:4px;">${esc(verfallen)}</div>` : ''}
           ${alt ? `<div style="${zeile}" data-zk-alt><span style="color:var(--text-muted);">Im alten System erbracht</span>
             <span style="font-weight:600;">${alt} von ${verordnet} Einheiten</span></div>` : ''}
         </div>
@@ -175,7 +176,7 @@ export async function oeffneZuzahlungKorrektur({
             <input id="_zkEinheiten" type="number" min="0" step="1" max="${verordnet || 999}"
                    value="${einheiten}" style="${feld}">
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              ${alt ? `Vorbelegt mit ${einheiten} Einheiten, davon ${alt} aus dem alten System.` : einheiten === erbracht ? fb('Vorbelegt mit den erbrachten Sitzungen.') : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht}${fb(' Sitzungen (Doppelbehandlung).')}`} Die Verordnungspauschale
+              ${alt ? `Vorbelegt mit ${einheiten} Einheiten, davon ${alt} aus dem alten System.` : verfallen ? `Vorbelegt mit ${einheiten} Einheiten aus ${gueltig} gültigen Terminen.` : einheiten === erbracht ? fb('Vorbelegt mit den erbrachten Sitzungen.') : `Vorbelegt mit ${einheiten} Einheiten aus ${erbracht}${fb(' Sitzungen (Doppelbehandlung).')}`} Die Verordnungspauschale
               bleibt dabei stehen — sie hängt an der Verordnung, ${fb('nicht an der Sitzung.')}
             </div>
           </label>

@@ -40,7 +40,11 @@ for (const [bereich, p, position, dg] of BEREICHE) {
     assert.doesNotThrow(() => rechne(bereich, position, {}, ['2026-10-07']));
     assert.doesNotThrow(() => rechne(bereich, position, {}, ['2026-10-08', '2026-10-13']));
     halt({}, `${p}_ENTLASS_BEGINN_FRIST`, ['2026-10-09']);
-    halt({}, `${p}_ENTLASS_ENDE_FRIST`, ['2026-10-02', '2026-10-14']);
+    if (bereich !== 'ergo') return halt({}, `${p}_ENTLASS_ENDE_FRIST`, ['2026-10-02', '2026-10-14']);
+    // Ergotherapie seit E8a: Nur der Rest verfällt (Vertrag § 7 Abs. 4). Die Datei enthält den 02.10., der 14.10. steht in der Meldung.
+    const teil = rechne(bereich, position, { diagnosegruppe: dg }, ['2026-10-02', '2026-10-14']);
+    assert.deepEqual(teil.sessions.map((/** @type {any} */ s) => String(s.datumLeistung).slice(0, 10)), ['2026-10-02']);
+    assert.match(teil.sperrHinweis, /bis 13\.10\.2026/);
   });
   test(`${bereich}: Jahreswechsel, Datum fehlt, Blanko, Leistung vor Entlassung`, () => {
     assert.doesNotThrow(() => rechne(bereich, position, { ausstellungsdatum: '2026-12-28', entlassungsdatum: '2026-12-28' }, ['2027-01-04']));

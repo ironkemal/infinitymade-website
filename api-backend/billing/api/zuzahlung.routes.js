@@ -41,6 +41,7 @@ import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
+import { sperrSatz } from '../../lib/ergo-gueltigkeit.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
 import { wortFuer } from '../../lib/fachbereich-wort.js';
 
@@ -112,7 +113,7 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
   rx = mitAltsystemSitzungen(rx);
-  const plan = mitAusstehendenSitzungen(rx, heute);
+  const plan = mitAusstehendenSitzungen(rx, heute, bereich);
   if (einheiten > plan.verordneteEinheiten) {
     throw Object.assign(new Error(`Verordnet sind ${plan.verordneteEinheiten} Einheiten. Mehr kann nicht berechnet werden.`),
       { status: 422, code: 'MEHR_ALS_VERORDNET' });
@@ -136,7 +137,7 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
     for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant, altsystem });
   }
   if (rest > 0) {
-    throw Object.assign(new Error(`Mit der Kasse abrechenbar sind höchstens ${einheiten - rest} Einheiten. Mehr kann nicht berechnet werden.`),
+    throw Object.assign(new Error(`Mit der Kasse abrechenbar sind höchstens ${einheiten - rest} Einheiten. Mehr kann nicht berechnet werden.${plan.sperre ? ` ${sperrSatz(plan.sperre)}` : ''}`),
       { status: 422, code: 'MEHR_ALS_ZULAESSIG' });
   }
   const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht: { podo: false, sitzungen }, sector, heute });
@@ -243,13 +244,15 @@ export function betragFuerEinheiten({ rx, lead, sector, einheiten, heute = berli
 }
 
 /**
- * Erbrachtes, das die Kasse nicht bezahlt (Logopädie und Ergotherapie: über der zulässigen Menge, Logopädie auch nach Ablauf).
+ * Erbrachtes, das die Kasse nicht bezahlt (Logopädie und Ergotherapie: über der zulässigen Menge, Logopädie auch nach Ablauf,
+ * Ergotherapie auch nach einer Pause oder dem Ende im Entlassmanagement; dann trägt der Eintrag `sperre`).
  * Zuerst benutzt: GET /zuzahlung/soll/:id, angezeigt in der Verordnungsansicht.
  * @param {any} rx @param {string | null} sector
  */
 function nichtAbrechenbareSitzungen(rx, sector) {
   const bereich = fachbereichDerVerordnung(rx, sector);
-  if (!mengenDeckel(rx, bereich)) return [];
+  // Privat und BG kennen weder Höchstmenge noch Pausensperre: Dort darf die Anzeige nicht an zu vielen Terminen scheitern.
+  if (!mengenDeckel(rx, bereich) && !(bereich === 'ergo' && hatGesetzlicheZuzahlung(rx))) return [];
   rx = mitAltsystemSitzungen(rx);   // Einheiten aus dem alten System verbrauchen die zulässige Menge zuerst
   const erbracht = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done')
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.done_at || '').localeCompare(b.done_at || ''));
@@ -278,6 +281,7 @@ router.get('/zuzahlung/soll/:id', async (/** @type {import('express').Request} *
       brutto: s.totals.brutto, prozent: s.totals.prozZuzahlung, pauschale: s.totals.pauschZuzahlung,
       befreit: !!s.totals.befreiungsgrund,
       nicht_abrechenbar: nichtAbrechenbareSitzungen(rx, sector),
+      sperre_hinweis: s.sperreHinweis ?? null,
       // Vorschau „Neue Abrechnung“: `datei` = was die Kassendatei abrechnet (nur Erbrachtes, ohne Korrektur von Hand),
       // `dateiGrund` = warum es keinen Betrag gibt.
       ...(s.quelle === 'keine_gesetzliche' || rx.therapie_bereich === 'podo' ? { datei: null, dateiGrund: null } : betraegeDerKassendatei({ rx, sector })),
@@ -345,7 +349,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, '
         + 'zuzahlung_eur, zuzahlung_altsystem_eur, hinweise, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
-        + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, '
+        + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, '
         + 'leads:patient_id (geburtsdatum), '
         + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
       .eq('id', prescription_id)

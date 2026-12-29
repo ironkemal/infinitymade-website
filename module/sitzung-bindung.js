@@ -36,7 +36,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
-import { istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261228m3';
+import { bereichVon, istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261229m4';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -167,7 +167,7 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
           const doppel = item ? !!item.doppelbehandlung : !!rx.doppelbehandlung;
           const nEinheiten = parseInt(einhRaw, 10);
           const maxTermine = Number.isFinite(nEinheiten)
-            ? (item ? zeilenTermine({ ...item, einheiten: item.einheiten ?? nEinheiten, doppelbehandlung: doppel }, rx.therapie_bereich) : doppel ? Math.ceil(nEinheiten / 2) : nEinheiten)
+            ? (item ? zeilenTermine({ ...item, einheiten: item.einheiten ?? nEinheiten, doppelbehandlung: doppel }, bereichVon(rx)) : doppel ? Math.ceil(nEinheiten / 2) : nEinheiten)
             : null;
           const kuerzel = item ? kuerzelAusKatalog(item) : (kuerzelAusKatalog(rx.heilmittel_position || rx.heilmittel) || 'Heilmittel');
 

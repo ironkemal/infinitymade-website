@@ -18,6 +18,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261229m4';
 import { kasseExtern, TEXT_KASSE_EXTERN } from './extern-betrieb.js?v=20261214c1';
 
 function xmlEscape(s) {
@@ -103,6 +104,7 @@ ${invoice.notes ? tag('Notizen', invoice.notes) : ''}
  *
  * @param {object} deps
  * @param {object} deps.supabase
+ * @param {string} deps.apiBase
  * @param {Function} deps.invoiceId  () => string|null
  * @param {Function} deps.getOwnerId
  * @param {Function} deps.profile    () => currentProfile
@@ -110,7 +112,7 @@ ${invoice.notes ? tag('Notizen', invoice.notes) : ''}
  * @param {Function} deps.showConfirmModal
  */
 export async function downloadDmrzForInvoice(deps) {
-  const { supabase, invoiceId, getOwnerId, profile, showToast, showConfirmModal } = deps;
+  const { supabase, apiBase, invoiceId, getOwnerId, profile, showToast, showConfirmModal } = deps;
   if (kasseExtern()) { showToast(TEXT_KASSE_EXTERN, 'warning'); return; }
   const invId = invoiceId();
   if (!invId) { showToast('Bitte zuerst die Rechnung speichern.', 'error'); return; }
@@ -148,6 +150,10 @@ export async function downloadDmrzForInvoice(deps) {
       showToast(fb('DMRZ-Export nicht möglich: Das verknüpfte Rezept wurde nicht gefunden.'), 'error');
       return;
     }
+
+    // E18b: Auch eine schon gespeicherte Rechnung einer gesperrten Ergo-Verordnung wird nicht exportiert. Die Regel kennt der Server.
+    const gesperrt = await pruefeZuzahlungsBezug({ supabase, rezeptId: invoice.prescription_id, invoiceType: invoice.invoice_type, betrag: 0, apiBase });
+    if (gesperrt) { showToast(gesperrt, 'error'); return; }
 
     let arzt = null;
     if (prescription?.arzt_id) {

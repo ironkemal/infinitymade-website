@@ -9,7 +9,7 @@ import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261228m3';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261229m4';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228m3';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
@@ -489,7 +489,8 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
   if (ohneBetrag) {
     // Auch mit Zuzahlung 0 speichert die Rechnung Leistungszeilen und Zwischensumme, der DMRZ-Export macht daraus
     // einen Kassenbetrag. Deshalb hält nur die Ergo-Sperre an; befreit, kassiert oder abweichend bleibt erlaubt.
-    if (error || !data || !istKasse(data.rezeptart) || (bereich && bereich !== 'ergo')) return null;
+    if (error) return ZUZAHLUNG_UNGEPRUEFT;
+    if (!data || !istKasse(data.rezeptart) || (bereich && bereich !== 'ergo')) return null;
     const antwort = await holeServerSoll({ supabase, rezeptId, apiBase, fetchFn });
     if (antwort?.status === 422) return ERGO_SPERREN.includes(antwort.daten?.code) ? antwort.daten.error : null;
     return bereich === 'ergo' && !antwort?.ok ? ZUZAHLUNG_UNGEPRUEFT : null;

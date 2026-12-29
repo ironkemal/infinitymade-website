@@ -3,7 +3,7 @@
 //
 // Handrechnung: 10 × motorisch-funktionell (59,27 €, Zuzahlung 5,93 € je Einheit), 3 Einheiten im alten System, 2 in Praxura.
 //   3 alte = 3 × 5,93 + 10 = 27,79 €   5 erbrachte = 5 × 5,93 + 10 = 39,65 €   Rest 39,65 − 27,79 = 11,86 €
-import test, { after } from 'node:test';
+import test, { after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
@@ -11,6 +11,9 @@ import { once } from 'node:events';
 process.env.SUPABASE_URL = 'http://ergo-begonnen.synthetic.invalid';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-service-key';
 const originalFetch = globalThis.fetch;
+// Feste Uhr: Ab dem 71. Tag nach dem letzten Termin sind ausstehende Einheiten verfallen, die vollen Beträge gälten nicht mehr (E8a).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-30T11:00:00Z') });
+after(() => mock.timers.reset());
 /** @type {{ rx: any, kassenbuch: number, guthaben: any[], guthabenFehler: boolean, geschrieben: Array<{ pfad: string, body: any }>, gelesen: string[] }} */
 const lage = { rx: null, kassenbuch: 0, guthaben: [], guthabenFehler: false, geschrieben: [], gelesen: [] };
 const PROFIL = { id: 'inhaber', role: 'owner', owner_id: null, is_active: true, plan_status: 'active', sector: 'ergotherapie', business_name: 'Praxis Muster',

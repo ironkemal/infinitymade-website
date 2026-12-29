@@ -232,6 +232,8 @@
     "module/setup-fragment.js",
     "module/setup-fragment.test.js",
     "module/sitzung-abgleich.js",
+    "module/ergo-gueltigkeit.js",
+    "module/rechnungsfrist.js",
     "module/sitzung-abgleich.test.js",
     "module/sitzung-aktiv.js",
     "module/sitzung-nummer.js",

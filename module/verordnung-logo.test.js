@@ -150,7 +150,9 @@ test('Pause vor der Abrechnung: 14 Tage frei, 15 Tage bei Logo Warnung, sonst Ri
   assert.equal(pausen('stimme', '2026-08-18').has14DayGap, true);
   assert.equal(istHarterRiegel(pausen('stimme', '2026-08-18')), false);
   assert.equal(istHarterRiegel(pausen('stimme', '2026-09-14')), false, 'sechs Wochen Ferien');
-  for (const b of ['physio', 'ergo', '']) assert.equal(istHarterRiegel(pausen(b, '2026-08-18')), true, b);
+  for (const b of ['physio', '']) assert.equal(istHarterRiegel(pausen(b, '2026-08-18')), true, b);
+  // Ergotherapie seit E8a: Nur die Termine nach der Pause verfallen, der erste wird abgerechnet (Vertrag § 7 Abs. 3a).
+  assert.equal(istHarterRiegel(pausen('ergo', '2026-08-18')), false, 'ergo');
 });
 
 test('Pause: Browser und Kassenprüfung sagen dasselbe', () => {
@@ -164,11 +166,13 @@ const frage = async (/** @type {string} */ bereich, /** @type {string} */ tag) =
   rx: { id: 'rx', therapie_bereich: bereich, frequenz: '1x wöchentlich' }, neuesDatum: `${tag}T09:00:00Z`,
 }));
 
-test('Pause beim Termin: Logo nennt nur den Grund, Ergo unverändert', async () => {
+test('Pause beim Termin: Logo nennt nur den Grund, Ergo die Folge für die späteren Termine, Physio unverändert', async () => {
   const logo = await frage('stimme', '2026-08-18');
   assert.match(String(logo.meldung), /Bitte den Grund \(Ferien, Krankheit oder Therapie\) in der Akte festhalten/);
   assert.doesNotMatch(String(logo.meldung), /verliert die Verordnung/);
-  assert.match(String((await frage('ergo', '2026-08-18')).meldung), /verliert die Verordnung/);
+  assert.match(String((await frage('physio', '2026-08-18')).meldung), /verliert die Verordnung/);
+  // Ergotherapie seit E8a: Die Verordnung bleibt gültig, nur der Termin nach der Pause und alle späteren nicht (§ 7 Abs. 3a).
+  assert.match(String((await frage('ergo', '2026-08-18')).meldung), /zahlt die Kasse den Termin nach der Pause und alle späteren nicht/);
 });
 
 test('Pause im Überblick: Logo ab Tag 15 gelb, am 14. Tag nur Vorwarnung, Physio unverändert rot ab Tag 14', () => {
@@ -207,7 +211,9 @@ test('Akte: Logo ohne 90-Tage- und Abrechnungsfrist, dafür das Ende der Gültig
   assert.deepEqual(am('2026-09-01'), []);
   assert.deepEqual(am('2026-11-20'), ['Nur noch bis 04.12.2026 gültig. Behandlungen danach sind nicht mit der Kasse abrechenbar.']);
   assert.match(am('2026-12-05')[0], /Gültig bis 04\.12\.2026\. Spätere Behandlungen .* frühere schon/);
-  assert.match(am('2026-09-01', { therapie_bereich: 'ergo' })[0], /Therapie-Frist abgelaufen/);
+  assert.match(am('2026-09-01', { therapie_bereich: 'physio' })[0], /Therapie-Frist abgelaufen/);
+  // Ergotherapie seit E8a: Der Vertrag kennt keine 90 Tage ab Beginn.
+  assert.deepEqual(am('2026-09-01', { therapie_bereich: 'ergo' }), []);
   assert.match(am('2026-05-08', { behandlungsbeginn: null, entlassmanagement: true, entlassungsdatum: '2026-05-04' })[0], /noch 3 Tage \(7 Tage nach Entlassung\)/);
 });
 

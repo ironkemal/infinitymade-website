@@ -1,0 +1,312 @@
+/**
+ * Welche Termine einer Ergo-Verordnung zahlt die Kasse? Pausen, Ende nach Entlassung, Beginn einer Folgeverordnung.
+ *
+ * EINE Regelquelle für Server und Browser: `module/ergo-gueltigkeit.js` ist eine erzeugte, bytegleiche Kopie
+ * (tools/ergo-regeln-erzeugen.mjs). Deshalb hier keine Importe und nur Kalendertage JJJJ-MM-TT. „Heute“ wird nie
+ * gelesen: Wer Geld fordert, gibt den Berliner Tag als `heute` mit. Dann zählt Ausstehendes nicht mehr, sobald es niemand mehr
+ * rechtzeitig erbringen kann. Planung und Kassendatei lassen `heute` weg, dort entscheiden nur erbrachte Termine.
+ *
+ * Quelle: Ergo-Vertrag nach § 125 SGB V, § 7:
+ *   • Abs. 3a: Pause = Datum des nächsten Termins minus Datum des letzten. Bis 14 Tage ohne Folge. Länger nur mit Grund
+ *     T, K, F oder U auf der Verordnung; diese Pausen zusammen höchstens 70 Tage. Sonst verlieren nur die restlichen
+ *     Einheiten ihre Gültigkeit, die Termine davor bleiben abrechenbar.
+ *   • Abs. 4: Entlassmanagement, Beginn bis 7, Ende bis 12 Kalendertage nach der Entlassung. Zu später Beginn: Die ganze
+ *     Verordnung ist ungültig. Nach dem 12. Tag verfällt der Rest.
+ *   • Abs. 5: Eine Folgeverordnung bleibt gültig, wenn sie binnen 28 Tagen nach dem letzten Termin der vorherigen beginnt.
+ *   • Verordnungsfall: Heilmittel-Richtlinie § 7 Abs. 1 und 3, § 16a Abs. 5.
+ *   • Blankoverordnung (Vertrag nach § 125a): keine Pausengrenze (§ 2 Abs. 6) und keine Folgeverordnung nach Abs. 5 (§ 2 Abs. 7).
+ *
+ * `unterbrechungen` kann noch niemand erfassen (kommt mit E8b). Bis dahin ist die Liste leer, und die Sätze sagen das.
+ */
+
+export const PAUSE_OHNE_GRUND = 14;
+export const PAUSEN_SUMME = 70;
+export const ENTLASS_BEGINN = 7;
+export const ENTLASS_ENDE = 12;
+export const FOLGE_BEGINN = 28;
+export const VERORDNUNGSFALL_MONATE = 6;
+const GRUENDE = ['T', 'K', 'F', 'U'];
+const MS_TAG = 86400000;
+
+/** @typedef {{ von: string, bis: string, grund: string }} Unterbrechung  von = letzter Termin davor, bis = erster Termin danach */
+/** @typedef {{ von: string, bis: string, tage: number, grund: string | null }} Pause */
+/**
+ * @typedef {object} Sperre  Warum ab einem Termin nichts mehr zählt
+ * @property {'pause' | 'pausensumme' | 'entlassung' | 'entlassbeginn'} grund  entlassbeginn: ganze Verordnung ungültig
+ * @property {string} von   letzter Termin davor; bei der Entlassung ihr Tag
+ * @property {string} bis   erster Termin, der nicht mehr zählt; mit `laufend` der erste Tag, an dem keiner mehr zählen würde
+ * @property {number} tage  Länge der Pause; bei der Entlassung Tage seitdem
+ * @property {number} summe begründete Pausentage bis dahin, die letzte eingeschlossen
+ * @property {true} [laufend]  nur wegen `heute`: Es ist kein Termin verfallen, es kann nur keiner mehr dazukommen
+ */
+
+/** @param {unknown} s */
+const istTag = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** Kalendertage von a bis b. @param {string} a @param {string} b */
+export const tageZwischen = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_TAG);
+/** @param {string} tag @param {number} n */
+export const tagPlus = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) + n * MS_TAG).toISOString().slice(0, 10);
+/** @param {string} tag */
+const de = (tag) => tag.split('-').reverse().join('.');
+
+/**
+ * Trennt die erbrachten Termine in abrechenbare und verfallene. Ein Termin ohne lesbares Datum bleibt stehen: Den
+ * meldet die Vorprüfung, hier wird nichts geraten.
+ * @template {{ tag: string | null }} T
+ * @param {object} p
+ * @param {T[]} p.termine
+ * @param {Unterbrechung[] | null} [p.unterbrechungen]
+ * @param {boolean} [p.blanko]
+ * @param {string | null} [p.letzterTagDavor]  letzter Termin im alten Programm, zählt für die erste Pause
+ * @param {string | null} [p.ersterTagDavor]   erster Termin im alten Programm; '' = dort begonnen, Tag unbekannt
+ * @param {string | null} [p.entlassung]       Tag der Entlassung, nur beim Entlassmanagement
+ * @param {string | null} [p.heute]            nur für Forderungen, siehe oben
+ * @returns {{ abrechenbar: T[], gesperrt: T[], sperre: Sperre | null, pausen: Pause[], summe: number }}
+ *   pausen: nur über 14 Tage und nur bis zur Sperre; summe: begründete Pausentage
+ */
+export function teileErgoTermine({ termine, unterbrechungen = [], blanko = false, letzterTagDavor = null, ersterTagDavor = null, entlassung = null, heute = null }) {
+  /** @type {T[]} */ const abrechenbar = [];
+  /** @type {T[]} */ const gesperrt = [];
+  /** @type {Pause[]} */ const pausen = [];
+  /** @type {Sperre | null} */ let sperre = null;
+  let summe = 0;
+  let vorher = istTag(letzterTagDavor) ? /** @type {string} */ (letzterTagDavor) : null;
+  const sortiert = [...termine].sort((a, b) => String(a.tag ?? '').localeCompare(String(b.tag ?? '')));
+  const ohneDatum = sortiert.some((t) => !istTag(t.tag));
+  const entlasstag = istTag(entlassung) ? /** @type {string} */ (entlassung) : null;
+  const stichtag = istTag(heute) ? /** @type {string} */ (heute) : null;
+  // null = noch nicht begonnen, '' = begonnen, aber der Tag fehlt: Dann wird nichts geraten.
+  const beginn = ersterTagDavor ?? (vorher ? '' : sortiert.find((t) => istTag(t.tag))?.tag ?? (ohneDatum ? '' : null));
+  const beginnSpaetestens = entlasstag ? tagPlus(entlasstag, ENTLASS_BEGINN) : null;
+  if (entlasstag && beginnSpaetestens) {
+    if (istTag(beginn) && /** @type {string} */ (beginn) > beginnSpaetestens) {
+      sperre = { grund: 'entlassbeginn', von: entlasstag, bis: /** @type {string} */ (beginn), tage: tageZwischen(entlasstag, /** @type {string} */ (beginn)), summe };
+    } else if (beginn === null && stichtag && stichtag > beginnSpaetestens) {
+      sperre = { grund: 'entlassbeginn', von: entlasstag, bis: tagPlus(beginnSpaetestens, 1), tage: ENTLASS_BEGINN + 1, summe, laufend: true };
+    }
+    if (sperre) return { abrechenbar, gesperrt: sortiert, sperre, pausen, summe };
+  }
+  for (const t of sortiert) {
+    if (!istTag(t.tag)) { abrechenbar.push(t); continue; }
+    const tag = /** @type {string} */ (t.tag);
+    const pause = vorher ? tageZwischen(vorher, tag) : 0;
+    if (!sperre && !blanko && vorher && pause > PAUSE_OHNE_GRUND) {
+      const von = vorher;
+      const eintrag = (unterbrechungen || []).find((u) => u?.von === von && u.bis === tag && GRUENDE.includes(u.grund));
+      if (eintrag) summe += pause;
+      if (!eintrag) sperre = { grund: 'pause', von, bis: tag, tage: pause, summe };
+      else if (summe > PAUSEN_SUMME) sperre = { grund: 'pausensumme', von, bis: tag, tage: pause, summe };
+      pausen.push({ von, bis: tag, tage: pause, grund: eintrag?.grund ?? null });
+    }
+    if (!sperre && entlasstag) {
+      const seit = tageZwischen(entlasstag, tag);
+      if (seit > ENTLASS_ENDE) sperre = { grund: 'entlassung', von: entlasstag, bis: tag, tage: seit, summe };
+    }
+    (sperre ? gesperrt : abrechenbar).push(t);
+    vorher = tag;
+  }
+  if (!sperre && stichtag) sperre = laufendeSperre({ stichtag, entlasstag, letzter: blanko || ohneDatum ? null : vorher, summe });
+  return { abrechenbar, gesperrt, sperre, pausen, summe };
+}
+
+/**
+ * Kann nach dem letzten Termin noch einer dazukommen, den die Kasse zahlt? Eine Pause kann bis 70 Tage noch einen Grund
+ * bekommen, danach hilft auch der nicht mehr. Zuerst benutzt: `teileErgoTermine()`.
+ * @param {{ stichtag: string, entlasstag: string | null, letzter: string | null, summe: number }} p
+ *   letzter: letzter Termin, null = keine Pausengrenze oder Tag unbekannt; summe: schon begründete Pausentage
+ * @returns {Sperre | null}
+ */
+function laufendeSperre({ stichtag, entlasstag, letzter, summe }) {
+  if (entlasstag && stichtag > tagPlus(entlasstag, ENTLASS_ENDE)) {
+    return { grund: 'entlassung', von: entlasstag, bis: tagPlus(entlasstag, ENTLASS_ENDE + 1), tage: ENTLASS_ENDE + 1, summe, laufend: true };
+  }
+  if (!letzter) return null;
+  const tage = Math.max(PAUSE_OHNE_GRUND, PAUSEN_SUMME - summe) + 1;   // erster Tag, an dem kein Termin mehr zählen würde
+  return tageZwischen(letzter, stichtag) >= tage ? { grund: 'pausensumme', von: letzter, bis: tagPlus(letzter, tage), tage, summe, laufend: true } : null;
+}
+
+/** Rechnet diese Verordnung mit der Krankenkasse ab? Ohne Angabe ja, wie in der Datenbank. @param {any} rx */
+export const istKassenVerordnung = (rx) => !rx?.rezeptart || ['kassen', 'gkv'].includes(String(rx.rezeptart).trim().toLowerCase());
+
+/** Letzter Tag, den die Kasse beim Entlassmanagement zahlt, sonst null. @param {any} rx  rezeptart, entlassmanagement, entlassungsdatum */
+export function entlassEnde(rx) {
+  const tag = String(rx?.entlassungsdatum ?? '').slice(0, 10);
+  return rx?.entlassmanagement === true && istTag(tag) && istKassenVerordnung(rx) ? tagPlus(tag, ENTLASS_ENDE) : null;
+}
+
+/**
+ * Dasselbe für eine Zeile aus `prescriptions` und ihre erbrachten Sitzungen. Privat- und BG-Verordnungen sind nie
+ * gesperrt, die Regeln gelten nur gegenüber der Krankenkasse. Der Aufrufer stellt sicher, dass es Ergotherapie ist.
+ * @template {{ done_at?: string | null }} S
+ * @param {any} rx  is_blanko, rezeptart, entlassmanagement, entlassungsdatum, unterbrechungen
+ * @param {S[]} erbracht
+ * @param {{ tagVon: (zeitpunkt: string) => string | null, letzterTagDavor?: string | null, ersterTagDavor?: string | null, heute?: string | null }} p
+ *   tagVon: Berliner Kalendertag; der Rest wie bei `teileErgoTermine()`
+ * @returns {{ abrechenbar: S[], gesperrt: S[], sperre: Sperre | null, pausen: Pause[] }}
+ */
+export function teileErbrachte(rx, erbracht, { tagVon, letzterTagDavor = null, ersterTagDavor = null, heute = null }) {
+  if (!istKassenVerordnung(rx)) {
+    return { abrechenbar: erbracht, gesperrt: [], sperre: null, pausen: [] };
+  }
+  const { gesperrt, sperre, pausen } = teileErgoTermine({
+    termine: erbracht.map((s) => ({ s, tag: s.done_at ? tagVon(s.done_at) : null })),
+    unterbrechungen: Array.isArray(rx?.unterbrechungen) ? rx.unterbrechungen : [],
+    blanko: rx?.is_blanko === true,
+    letzterTagDavor, ersterTagDavor, heute,
+    entlassung: rx?.entlassmanagement === true ? String(rx.entlassungsdatum ?? '').slice(0, 10) : null,
+  });
+  // Reihenfolge des Aufrufers behalten.
+  const zu = new Set(gesperrt.map((t) => t.s));
+  return { abrechenbar: erbracht.filter((s) => !zu.has(s)), gesperrt: erbracht.filter((s) => zu.has(s)), sperre, pausen };
+}
+
+const NACHTRAGEN = 'Fehlt ein erbrachter Termin, bitte nachtragen. Sonst eine neue Verordnung anfordern.';
+
+/**
+ * Was die Praxis dazu liest: Datum, Tage, nächster Schritt.
+ * @param {Sperre} s
+ */
+export function sperrSatz(s) {
+  if (s.grund === 'entlassbeginn') {
+    return `Entlassmanagement: Der erste Termin muss spätestens am ${ENTLASS_BEGINN}. Tag nach der Entlassung stattfinden, hier am ${de(tagPlus(s.von, ENTLASS_BEGINN))}. `
+      + `Die Verordnung ist nicht mehr gültig, die Kasse zahlt keinen Termin. ${s.laufend ? NACHTRAGEN : 'Bitte eine neue Verordnung anfordern.'}`;
+  }
+  if (s.grund === 'entlassung') {
+    return `Entlassmanagement: Die Kasse zahlt Termine bis zum ${ENTLASS_ENDE}. Tag nach der Entlassung, hier bis ${de(tagPlus(s.von, ENTLASS_ENDE))}. `
+      + `Termine ab dem ${de(s.bis)} zählen nicht mehr. ${s.laufend ? NACHTRAGEN : 'Bitte eine neue Verordnung anfordern.'}`;
+  }
+  if (s.laufend) {
+    return `Seit dem letzten Termin am ${de(s.von)} ist die Pause zu lang. Auch mit Grund (T, K, F oder U) dürfen Pausen über ${PAUSE_OHNE_GRUND} Tage zusammen höchstens ${PAUSEN_SUMME} Tage dauern. `
+      + `Termine ab dem ${de(s.bis)} zahlt die Kasse nicht mehr. ${NACHTRAGEN}`;
+  }
+  if (s.grund === 'pausensumme') {
+    return `Die begründeten Pausen ergeben bis zum ${de(s.bis)} zusammen ${s.summe} Tage, erlaubt sind ${PAUSEN_SUMME}. `
+      + `Termine ab dem ${de(s.bis)} zahlt die Kasse nicht mehr. Bitte eine neue Verordnung anfordern.`;
+  }
+  return `${s.tage} Tage Pause vom ${de(s.von)} bis ${de(s.bis)}: Über ${PAUSE_OHNE_GRUND} Tage braucht es einen Grund (T, K, F oder U) auf der Verordnung. `
+    + `Praxura kann den Grund noch nicht erfassen und rechnet Termine ab dem ${de(s.bis)} nicht ab. `
+    + 'Steht er auf der Verordnung, bitte mit der Abrechnung warten. Sonst eine neue Verordnung anfordern.';
+}
+
+/**
+ * Kurzform für enge Stellen (Seitenbereich, Terminfenster, Meldung am Rand); der ganze Satz steht in Akte und Abrechnung.
+ * @param {Sperre} s
+ */
+export const sperrKurz = (s) => (s.grund === 'entlassbeginn' ? 'Erster Termin zu spät nach der Entlassung: Die Verordnung ist nicht mehr gültig.'
+  : `${s.grund === 'entlassung' ? 'Frist nach der Entlassung vorbei' : 'Pause zu lang'}: Termine ab dem ${de(s.bis)} zahlt die Kasse nicht.`)
+  + ' Näheres steht in der Verordnung.';
+
+/**
+ * Laufende Pause ohne weiteren Termin: noch ist nichts verfallen.
+ * @param {string} letzterTag @param {string} naechsterTag  nächster gebuchter Termin oder heute
+ * @param {boolean} gebucht
+ */
+export function pausenHinweis(letzterTag, naechsterTag, gebucht) {
+  const tage = tageZwischen(letzterTag, naechsterTag);
+  if (tage <= PAUSE_OHNE_GRUND) return null;
+  return gebucht
+    ? `Der nächste Termin am ${de(naechsterTag)} liegt ${tage} Tage nach dem letzten. Über ${PAUSE_OHNE_GRUND} Tage braucht es einen Grund (T, K, F oder U) auf der Verordnung. Bitte dort eintragen oder den Termin vorziehen.`
+    : `Letzter Termin am ${de(letzterTag)}, seitdem ${tage} Tage Pause. Vor dem nächsten Termin den Grund (T, K, F oder U) auf der Verordnung eintragen.`;
+}
+
+/**
+ * Folgeverordnung nach § 7 Abs. 5: gültig, wenn sie höchstens 28 Tage nach dem letzten Termin der vorherigen beginnt.
+ * @param {string | null | undefined} beginn @param {string | null | undefined} letzterTermin  der vorherigen Verordnung
+ */
+export function folgeBeginnGilt(beginn, letzterTermin) {
+  if (!istTag(beginn) || !istTag(letzterTermin)) return false;
+  const tage = tageZwischen(/** @type {string} */ (letzterTermin), /** @type {string} */ (beginn));
+  return tage >= 0 && tage <= FOLGE_BEGINN;
+}
+
+/**
+ * Was bei einem zu späten Beginn noch hilft. Die Vereinbarung mit der Arztpraxis lässt der Vertrag nur bei einer dringlichen
+ * Folgeverordnung zu (§ 6 Abs. 6 mit Abs. 4 Satz 2), sie muss begründet auf dem Verordnungsblatt stehen. Für Blankoverordnungen
+ * schließt der Vertrag nach § 125a beides aus (§ 2 Abs. 7).
+ * @param {boolean} blanko
+ */
+export const beginnAuswege = (blanko) => (blanko ? 'Bitte Datum und „dringlich“ prüfen. Sonst eine neue Verordnung anfordern.'
+  : `Bitte Datum und „dringlich“ prüfen. Gültig bleibt sie als Folgeverordnung, wenn der erste Termin höchstens ${FOLGE_BEGINN} Tage `
+  + 'nach dem letzten der vorherigen Verordnung liegt. Bei einer dringlichen Folgeverordnung ist auch eine Absprache mit der Arztpraxis möglich: '
+  + 'Absprache und Grund müssen auf der Verordnung stehen. Sonst eine neue Verordnung anfordern.');
+
+/** @param {unknown} icd */
+const icdKern = (icd) => String(icd ?? '').toUpperCase().replace(/[^A-Z0-9.]/g, '');
+/** @param {any} rx */
+const diagnosen = (rx) => [rx?.icd10, rx?.icd10_2].map(icdKern).filter(Boolean);
+/** @param {any} rx */
+const gruppe = (rx) => String(rx?.diagnosegruppe ?? '').trim().toUpperCase();
+
+/**
+ * Derselbe Verordnungsfall, soweit Praxura ihn kennt: gleiche Diagnosegruppe und gleiche erste drei Stellen des ICD-10
+ * (HeilM-RL § 7 Abs. 1). Ob derselbe Arzt verordnet hat, prüft der Aufrufer nicht: § 7 Abs. 5 verlangt es nicht.
+ * @param {any} a @param {any} b
+ */
+export function gleicherFall(a, b) {
+  if (!gruppe(a) || gruppe(a) !== gruppe(b)) return false;
+  const kern = diagnosen(a).map((i) => i.slice(0, 3));
+  return diagnosen(b).some((i) => kern.includes(i.slice(0, 3)));
+}
+
+/** Doppelte Verordnung: gleiche Diagnosegruppe und derselbe endstellige ICD-10. @param {any} a @param {any} b */
+export function gleicheDiagnose(a, b) {
+  return !!gruppe(a) && gruppe(a) === gruppe(b) && diagnosen(a).some((i) => diagnosen(b).includes(i));
+}
+
+/** Entwürfe und stornierte Verordnungen zählen nicht als vorherige oder weitere Verordnung. @param {any} a  status */
+export const istAusgestellt = (a) => !['parsed', 'cancelled'].includes(a?.status);
+
+/** Verordnung nach dem Vertrag § 125, also Kasse und nicht Blanko. Nur für sie gilt § 7 Abs. 5. @param {any} rx  is_blanko, rezeptart */
+export const mitFolgeregel = (rx) => rx?.is_blanko !== true && istKassenVerordnung(rx);
+
+/**
+ * Letzter erbrachter Termin der vorherigen Verordnung im selben Fall. Spätere Termine als der eigene Beginn zählen nicht.
+ * Ist die eigene Verordnung Blanko, gilt der Ausweg nicht (Vertrag § 125a § 2 Abs. 7). Ob eine vorherige Blankoverordnung ihn
+ * eröffnet, regelt kein Vertrag (§ 125a § 1 Abs. 1 gilt nur für die Blankoverordnung selbst): Hier zählt sie nicht, die
+ * Fristwarnung bleibt also stehen.
+ * @param {any} rx  eigene Verordnung: id, icd10, icd10_2, diagnosegruppe, ausstellungsdatum, is_blanko, rezeptart
+ * @param {Array<any>} andere  Ergo-Verordnungen desselben Patienten, dazu `status`; `tage` = erbrachte Kalendertage
+ * @param {string | null | undefined} beginn  erster Termin der eigenen Verordnung
+ * @returns {string | null}
+ */
+export function letzterTerminDerVorherigen(rx, andere, beginn) {
+  let letzter = null;
+  if (!mitFolgeregel(rx)) return null;
+  for (const a of andere || []) {
+    if (!a || a.id === rx?.id || !istAusgestellt(a) || !mitFolgeregel(a) || !gleicherFall(rx, a)) continue;
+    if (!istTag(a.ausstellungsdatum) || !istTag(rx?.ausstellungsdatum) || a.ausstellungsdatum >= rx.ausstellungsdatum) continue;
+    for (const t of a.tage || []) if (istTag(t) && (!istTag(beginn) || t <= /** @type {string} */ (beginn)) && (!letzter || t > letzter)) letzter = t;
+  }
+  return letzter;
+}
+
+/** Derselbe Tag `n` Monate später, am Monatsende der letzte vorhandene Tag. @param {string} tag @param {number} n */
+function monatePlus(tag, n) {
+  const [jahr, monat, t] = tag.split('-').map(Number);
+  const letzter = new Date(Date.UTC(jahr, monat - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(jahr, monat - 1 + n, Math.min(t, letzter))).toISOString().slice(0, 10);
+}
+
+/**
+ * Die wievielte Verordnung in welchem Verordnungsfall? Ein neuer Fall beginnt, wenn seit der letzten Verordnung mehr als
+ * sechs Monate vergangen sind; er gilt je Verordner. Entlassverordnungen zählen nicht mit. Nur Auskunft: Es folgt daraus
+ * weder eine Sperre noch eine Empfehlung zur Menge.
+ * Zuerst benutzt: module/verordnung-klaerung.js `verordnungsfallSaetze()`.
+ * @param {any} rx  id, ausstellungsdatum, icd10, icd10_2, diagnosegruppe, arzt_id, entlassmanagement
+ * @param {Array<any>} andere  Ergo-Verordnungen desselben Patienten, dazu `status`
+ * @returns {{ seit: string, nummer: number, unklar: number } | null}  unklar: passende Verordnungen ohne Arzt, nicht mitgezählt;
+ *   null = nicht berechenbar
+ */
+export function verordnungsfall(rx, andere) {
+  if (!gruppe(rx) || !diagnosen(rx).length || !istTag(rx?.ausstellungsdatum) || rx.entlassmanagement === true) return null;
+  let seit = /** @type {string} */ (rx.ausstellungsdatum), nummer = 1, unklar = 0;
+  const frueher = (andere || []).filter((a) => a && a.id !== rx.id && istAusgestellt(a) && a.entlassmanagement !== true && istTag(a.ausstellungsdatum) && a.ausstellungsdatum <= rx.ausstellungsdatum && gleicherFall(rx, a))
+    .sort((a, b) => b.ausstellungsdatum.localeCompare(a.ausstellungsdatum));
+  for (const a of frueher) {
+    if (monatePlus(a.ausstellungsdatum, VERORDNUNGSFALL_MONATE) < seit) break;
+    if (!a.arzt_id || !rx.arzt_id) { unklar += 1; continue; }
+    if (a.arzt_id !== rx.arzt_id) continue;
+    seit = a.ausstellungsdatum; nummer += 1;
+  }
+  return { seit, nummer, unklar };
+}

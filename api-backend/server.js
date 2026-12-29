@@ -2919,7 +2919,8 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     const patchBeginn = { ...bestehend, ...behandlungsbeginnFuerPatch(rezept, bestehend) }.behandlungsbeginn || null;
     const beginnAbgeleitet = await abgeleiteterBeginn(supabase, {
       id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, ausstellungsdatum: arzt.ausstellungsdatum,
-      behandlungsbeginn: patchBeginn,
+      behandlungsbeginn: patchBeginn, icd10: rezept.icd10, icd10_2: rezept.icd10_2, diagnosegruppe: rezept.diagnosegruppe,
+      is_blanko: !!rezept.is_blanko, rezeptart: rezept.rezeptart || bestehend.rezeptart,
     });
     const nurAbgeleiteterTag = beginnAbgeleitet.behandlungsbeginn && beginnAbgeleitet.behandlungsbeginn !== patchBeginn
       ? beginnAbgeleitet.behandlungsbeginn : null;

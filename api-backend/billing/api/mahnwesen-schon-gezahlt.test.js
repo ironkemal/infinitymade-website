@@ -19,7 +19,7 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
   const einzeln = new Headers(options.headers).get('accept')?.includes('vnd.pgrst.object');
   const liste = (/** @type {any[]} */ z) => json(Number(url.searchParams.get('offset') || 0) ? [] : z);
   // Wie PostgREST: Eine Spalte, die nicht angefragt ist, kommt nicht zurück.
-  const auswahl = (/** @type {any} */ z) => Object.fromEntries(Object.entries(z).filter(([k]) => new RegExp(`(^|[\\s,])${k}([\\s,:]|$)`).test(url.searchParams.get('select') || '')));
+  const auswahl = (/** @type {any} */ z) => Object.fromEntries(Object.entries(z).filter(([k]) => new RegExp(`(^|[\\s,])${k}([\\s,:(]|$)`).test(url.searchParams.get('select') || '')));
   if (tabelle === 'profiles') return json(einzeln ? PROFIL : [PROFIL]);
   if (tabelle === 'prescriptions') return einzeln ? json(auswahl(lage.rx)) : liste([auswahl(lage.rx)]);
   if (tabelle === 'belegliste') return liste(lage.belege);
@@ -29,7 +29,8 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {any} */ input, /** @typ
     return liste(lage.korrekturen);
   }
   if (tabelle === 'mahnungen' && options.method === 'POST') { lage.mahnungen.push(JSON.parse(options.body)); return json({ id: 'm1', mahnung_nr: 1 }); }
-  if (['mahnungen', 'ausfallrechnungen', 'invoices'].includes(String(tabelle))) return json([]);
+  // Ergotherapie: Die Mahnung fragt zusätzlich nach dem Soll (zuzahlung/mahn-stand.js).
+  if (['mahnungen', 'ausfallrechnungen', 'invoices', 'abrechnung_zeile', 'zuzahlung_guthaben', 'zuzahlung_befreiung'].includes(String(tabelle))) return json([]);
   throw new Error('Unerwartete Testabfrage: ' + url);
 });
 const PROFIL = { id: 'inhaber', role: 'owner', owner_id: null, is_active: true, plan_status: 'active', business_name: 'Praxis Muster', kassenabrechnung_extern: false, zuzahlung_kasse: 'praxura' };
@@ -41,11 +42,15 @@ await once(server, 'listening');
 const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
 after(async () => { globalThis.fetch = originalFetch; await new Promise(r => server.close(r)); });
 
+// Fünf erbrachte Termine 54102: 5 × 5,93 + 10,00 = 39,65 €, derselbe Betrag wie gespeichert.
+const ERGO = { heilmittel_position: 'X4102', heilmittel_items: null, anzahl_einheiten: 5, diagnosegruppe: 'SB1', icd10: 'M54.5', rezeptart: 'kassen', is_blanko: false, status: 'completed',
+  abrechnung_status: 'uebermittelt', prescription_sessions: [5, 12, 19, 26, 30].map((t, i) => ({ id: `s${i}`, status: 'done', heilmittel_index: 0, done_at: `2026-10-${String(t).padStart(2, '0')}T09:00:00Z` })) };
+
 /** @param {any} rx @param {{ belege?: number[], korrekturen?: any[], korrekturFehler?: boolean }} [rest] */
 async function mahne(rx, { belege = [], korrekturen = [], korrekturFehler = false } = {}) {
   Object.assign(lage, {
     rx: { id: ID, owner_id: 'inhaber', patient_id: 'p', therapie_bereich: 'physio', zuzahlung_eur: 39.65, zuzahlung_befreit: false, zuzahlung_altsystem_eur: null,
-      abrechnung_id: 'ab', ausstellungsdatum: '2026-10-01', zuzahlung_kassiert_am: null, leads: { first_name: 'Mia', last_name: 'Test' }, ...rx },
+      abrechnung_id: 'ab', ausstellungsdatum: '2026-10-01', zuzahlung_kassiert_am: null, leads: { first_name: 'Mia', last_name: 'Test' }, ...(rx.therapie_bereich === 'ergo' ? ERGO : {}), ...rx },
     belege: belege.map((amount_eur, i) => ({ id: `b${i}`, prescription_id: ID, amount_eur })),
     korrekturen: korrekturen.map((k, i) => ({ id: `k${i}`, prescription_id: ID, erfasst_am: `2026-10-0${i + 1}T10:00:00Z`, ...k })), korrekturFehler, mahnungen: [],
   });

@@ -34,15 +34,17 @@
  * eine fehlerhafte Verordnung muss erfassbar bleiben.
  */
 
-import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261228m3';
+import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261229m4';
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261228m3';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261228m3';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261229m4';
 import { entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261228m3';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
-import { bearbeitung } from './verordnung-maske.js?v=20261228m3';
-import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261228m3';
+import { bearbeitung } from './verordnung-maske.js?v=20261229m4';
+import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261229m4';
+import { parseIcdList } from '../icd-dg-match.js?v=20261001b';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261229m4';
 
 const $ = (id) => document.getElementById(id);
 const wert = (id) => ($(id)?.value ?? '').toString().trim();
@@ -215,8 +217,12 @@ export async function pruefeMaske(supabase, maskeKey) {
   if (!cfg || !panel) return null;
   try {
     const vo = cfg.lesen();
-    const satz = await regelsatzLaden(supabase, vo.bereich);
-    const ergebnis = satz ? pruefeVerordnung(vo, satz) : null;
+    const offen = bearbeitung(), icds = parseIcdList(vo.icd);
+    const [satz, folgeLetzterTermin] = await Promise.all([regelsatzLaden(supabase, vo.bereich), ladeFolgeTermin(supabase, {
+      id: offen?.id, patient_id: offen?.patientId, therapie_bereich: vo.bereich, ausstellungsdatum: vo.ausstellungsdatum,
+      behandlungsbeginn: vo.behandlungsbeginn, icd10: icds[0], icd10_2: icds[1], diagnosegruppe: vo.diagnosegruppe,
+      is_blanko: vo.blanko, rezeptart: vo.rezeptart })]);
+    const ergebnis = satz ? pruefeVerordnung({ ...vo, folgeLetzterTermin }, satz) : null;
     darstellen(panel, ergebnis, wurzelVon(cfg));
     return ergebnis;
   } catch (e) {

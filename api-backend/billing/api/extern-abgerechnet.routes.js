@@ -24,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_IDS = 100;
 const FELDER = 'id, owner_id, patient_id, therapie_bereich, rezeptart, status, abrechnung_status, abrechnung_id, belegnummer, '
-  + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hinweise, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
+  + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hinweise, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + `verordnungsnummer, leads:patient_id (first_name, last_name, geburtsdatum, patientennummer), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /**

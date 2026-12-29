@@ -7,7 +7,7 @@
 //   Kind: 0 € · befreit ab Termin 4: 3 × (5,93 + 2,87) + 10 = 36,40 €
 //   Abbruch, 10 bezahlt, 6 erbracht: 69,30 − 45,58 = 23,72 € zurück (= 4 × 5,93, Blattbetrag bleibt);
 //   mit Hausbesuch häuslich 98,00 − 62,80 = 35,20 € zurück (= 4 × 8,80)
-import test, { after } from 'node:test';
+import test, { after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
@@ -192,7 +192,10 @@ test('Kassieren am Empfang: genau das Soll geht, ein Cent mehr nicht; auch ohne 
   lage.rolle = 'owner';
 });
 
-test('Abbruch: 10 bezahlt, 6 erbracht — zurück geht die Zuzahlung von vier Terminen, der Blattbetrag bleibt', async () => {
+test('Abbruch: 10 bezahlt, 6 erbracht — zurück geht die Zuzahlung von vier Terminen, der Blattbetrag bleibt', async (t) => {
+  // Feste Uhr kurz nach dem 6. Termin: Ab dem 71. Tag Pause gäbe es keine volle Menge mehr (E8a).
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-08-20T11:00:00Z') });
+  t.after(() => mock.timers.reset());
   for (const [name, extra, bezahlt, neu, zurueck] of /** @type {Array<[string, any, number, number, number]>} */ ([
     ['ohne Hausbesuch', { hausbesuch: false, hausbesuch_ort: null }, 69.3, 45.58, 23.72],
     ['häuslich', {}, 98, 62.8, 35.2],

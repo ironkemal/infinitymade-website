@@ -54,7 +54,10 @@ export function haltBeiEntlass({ rx, bereich, tage }) {
   pruefeEntlassMerkmal(rx.entlassmanagement, error, praefix);
   if (rx.entlassmanagement === true) {
     const dates = tage.filter(t => !!t && !Number.isNaN(Date.parse(t))).map(t => berlinHeute(new Date(String(t)))).sort();
-    pruefeEntlassFristen({ blanko: rx.is_blanko === true || rx.rezept_typ === 'blanko', entlassdatum: rx.entlassungsdatum ?? null, first: dates[0], last: dates.at(-1) }, error, praefix);
+    // Ergotherapie: Termine nach dem 12. Tag kommen nicht in die Datei (lib/ergo-sperre.js), die davor bleiben abrechenbar (§ 7 Abs. 4).
+    const ende = istStichtag(rx.entlassungsdatum) ? plusDays(rx.entlassungsdatum, 12) : null;
+    const last = bereich === 'ergo' && ende ? dates.filter(d => d <= ende).at(-1) ?? dates[0] : dates.at(-1);
+    pruefeEntlassFristen({ blanko: rx.is_blanko === true || rx.rezept_typ === 'blanko', entlassdatum: rx.entlassungsdatum ?? null, first: dates[0], last }, error, praefix);
     // Das Dateifeld hat eine Stelle: Zahnarzt (1) oder Entlassung (4). Der Vorrang steht nirgends.
     if (ZAHNARZT_LOGO.has(String(rx.diagnosegruppe || '').trim().toUpperCase())) error('ENTLASS_ZAHNARZT_KENNZEICHEN_OFFEN', 'diagnosegruppe',
       'Zahnärztliche Verordnung im Entlassmanagement: Das Kennzeichen für die Datei ist nicht geklärt. Bitte vor der Abrechnung bei der Krankenkasse erfragen und nicht abrechnen.');

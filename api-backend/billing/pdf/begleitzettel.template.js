@@ -254,7 +254,7 @@ function renderBlatt({ praxis = {}, abrechnung = {}, belege = [], blatt = null, 
       <li>Bei Hausbesuch-Pauschalen (${bereich === 'ergo' ? ['X9952', 'X9953'].map((x) => positionsnummerFuer('ergo', x)).join('/') : 'X9922/X9950/X9951'}) ist der Hausbesuchsnachweis beigefügt.</li>
       <li>Verschlüsselte DTA-Datei <strong>${escapeHtml(abrechnung.dateiname || '')}</strong> und Auftragsdatei <strong>${escapeHtml(abrechnung.dateiname ? `${abrechnung.dateiname}.AUF` : '')}</strong> wurden per E-Mail an die Datenannahmestelle übermittelt.</li>
       <li>Belege sind nach Belegnummer aufsteigend sortiert (Rechnungs-/Belegnummern gemäß Tabelle oben).</li>
-      <li><strong>Versandhinweis (F11):</strong> Urbelege per <strong>Einwurfeinschreiben</strong> versenden (Nachweis für die 9-Monate-Ausschlussfrist nach Vertrag § 18 Abs. 5 ab Ende des Leistungsmonats).</li>
+      <li><strong>Versandhinweis (F11):</strong> Urbelege per <strong>Einwurfeinschreiben</strong> versenden (Nachweis für die 9-Monate-Ausschlussfrist nach Vertrag § 18 Abs. 5 ab Ende des Monats, in dem die Behandlung abgeschlossen wurde).</li>
       ${papierannahmestelle !== undefined
         ? `<li>Diesen Umschlag mit Original-Verordnungen an die <strong>Papierannahmestelle</strong> schicken (s. Adressblock oben) — NICHT an die Datenannahmestelle.</li>`
         : ''}

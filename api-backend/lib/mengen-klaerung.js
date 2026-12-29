@@ -103,6 +103,7 @@ async function pruefeGespeicherte(supabase, rx) {
   // würde eine zu spät begonnene Verordnung hier bestätigt, die beim Speichern Entwurf bleibt.
   const beginn = await abgeleiteterBeginn(supabase, {
     id: rx.id, bereich: rx.therapie_bereich, ausstellungsdatum: rx.ausstellungsdatum, behandlungsbeginn: rx.behandlungsbeginn,
+    is_blanko: rx.is_blanko, rezeptart: rx.rezeptart,
   });
   const nurAbgeleitet = beginn.behandlungsbeginn !== rx.behandlungsbeginn ? beginn.behandlungsbeginn : null;
   const validation = pruefungNachArt(pruefeMitBeginn(validateRezept, eingabe, beginn, rx.therapie_bereich), { rezeptart: rx.rezeptart, anzahl: rx.anzahl_einheiten });

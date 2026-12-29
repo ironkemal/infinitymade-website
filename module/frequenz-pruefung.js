@@ -57,6 +57,9 @@
  * 14 Tagen, ist der planmässige Abstand keine Unterbrechung — die Grenze ist
  * dann der verordnete Höchstabstand.
  *
+ * Ergo (28.12.2026): Vertrag § 7 Abs. 3a zählt starr über 14 Tage; nur die Termine nach der Pause verfallen. Eine
+ * Blankoverordnung kennt keine Pausengrenze. Dazu der letzte Termin im Entlassmanagement (§ 7 Abs. 4). Auch hier HINWEIS.
+ *
  * Blockiert wird bei der Frequenz NIE. Beta-2 hat das am 12.08.2026
  * ausdrücklich so gewollt, und es ist sachlich richtig: Nachholtermine,
  * Urlaub und Krankheit sind Alltag, und die Abweichung ist mit ärztlichem
@@ -68,7 +71,10 @@
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
-import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229m4';
+import { altsystemLetzterTag, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229m4';
+import { ENTLASS_ENDE, entlassEnde, istKassenVerordnung, PAUSE_OHNE_GRUND } from './ergo-gueltigkeit.js?v=20261229m4';
+import { alsBerlinDatum } from './berlin-datum.js';
 
 export const TOLERANZ_WERKTAGE = 2;
 export const UNTERBRECHUNG_TAGE = 12 * 7;          // Podologie-Vertrag § 7 Abs. 7
@@ -288,6 +294,17 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
 
   const istPodo = rx.therapie_bereich === 'podo';
   const soll = freieFrequenz ? null : sollAbstand(rx.frequenz);
+  const istErgo = istErgoVerordnung(rx);
+  const ende = istErgo ? entlassEnde(rx) : null;
+  if (ende && alsBerlinDatum(neu) > ende) {
+    return {
+      ok: false,
+      titel: 'Frist nach der Entlassung',
+      meldung: `Entlassmanagement: Die Kasse zahlt Termine bis zum ${ENTLASS_ENDE}. Tag nach der Entlassung, hier bis ${ende.split('-').reverse().join('.')}. `
+        + `Der Termin am ${datumStr(neu)} liegt danach und braucht eine neue Verordnung.\n\nSind Sie sicher, dass Sie diesen Termin so anlegen möchten?`,
+      befund: { soll, seiten: [], urteil: 'entlassung' },
+    };
+  }
 
   let nachbarn; // [{start_time, nummer}]
   if (istPodo) {
@@ -304,8 +321,9 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
       .not('booking_id', 'is', null);
     // Ohne Datengrundlage nicht warnen — eine unbegründete Warnung wird
     // weggeklickt und entwertet alle übrigen.
-    if (error || !sessions?.length) return { ok: true };
-    nachbarn = sessions
+    const alt = istErgo ? altsystemLetzterTag(rx) : null;   // letzter Termin im alten Programm zählt für die Pause
+    if (error || (!sessions?.length && !alt)) return { ok: true };
+    nachbarn = (sessions || [])
       .filter(s => !(ausserBookingId && s.booking_id === ausserBookingId))
       // Abgesagt oder nicht wahrgenommen heisst: es hat nichts stattgefunden.
       // Als Nachbarbehandlung zaehlt so ein Termin nicht, sonst warnt die
@@ -315,6 +333,7 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
       // die Bedingung bleibt für den Altbestand und den Notfallpfad stehen.
       .filter(s => s.bookings?.start_time && s.bookings.status !== 'cancelled' && s.bookings.status !== 'no_show')
       .map(s => ({ start_time: s.bookings.start_time, nummer: s.session_number }));
+    if (alt) nachbarn.push({ start_time: `${alt}T12:00:00`, nummer: null });
   }
   if (!nachbarn.length) return { ok: true };
 
@@ -333,7 +352,8 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
   }
   if (!vorher && !nachher) return { ok: true };
 
-  const grenze = unterbrechungsGrenze(istPodo, soll);
+  const mitPause = !istErgo || (!rx.is_blanko && istKassenVerordnung(rx));
+  const grenze = istErgo ? PAUSE_OHNE_GRUND : unterbrechungsGrenze(istPodo, soll);
   const seiten = [];
   for (const [rolle, treffer] of [['vorher', vorher], ['nachher', nachher]]) {
     if (!treffer) continue;
@@ -342,7 +362,7 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
     // Podologie: 12-Wochen-Pause als HINWEIS — Prüfmaßstab ist Podologie-Vertrag § 7 Abs. 7
     // (gkv-302 21.10.2026: kein Konflikt, HeilM-RL § 16 Abs. 4 S. 4 verweist auf den Vertrag).
     // Bei der Terminvergabe nie gesperrt: der Termin kann auf eine neue VO laufen (PE-008).
-    seiten.push({ rolle, ...treffer, kalendertage: kt, werktage: wt, urteil: bewerteAbstand(kt, wt, soll, true, grenze) });
+    seiten.push({ rolle, ...treffer, kalendertage: kt, werktage: wt, urteil: bewerteAbstand(kt, wt, soll, mitPause, grenze) });
   }
 
   const problem = seiten.find(s => s.urteil !== 'ok');
@@ -353,7 +373,7 @@ export async function pruefeFrequenz({ supabase, rx, neuesDatum, ausserBookingId
     titel: problem.urteil === 'unterbrechung'
       ? (istPodo ? 'Behandlungspause über 12 Wochen' : `Behandlungspause über ${grenze} Tage`)
       : 'Frequenz der Verordnung',
-    meldung: baueMeldung({ soll, seiten, problem, neu, istPodo, grenze, nurWarnung: regelnDerVerordnung(rx).pauseNurWarnung }),
+    meldung: baueMeldung({ soll, seiten, problem, neu, istPodo, grenze, istErgo, nurWarnung: regelnDerVerordnung(rx).pauseNurWarnung }),
     befund: { soll, seiten, urteil: problem.urteil },
   };
 }
@@ -397,7 +417,7 @@ function datumStr(d) {
   return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNTERBRECHUNG_TAGE_HEILM_RL, nurWarnung = false }) {
+function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNTERBRECHUNG_TAGE_HEILM_RL, istErgo = false, nurWarnung = false }) {
   const zeilen = [];
 
   // Bewusst ohne Spalten-Ausrichtung: der Dialog rendert in einer
@@ -427,6 +447,11 @@ function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNT
     zeilen.push(`Zwischen den Behandlungen liegen mehr als 12 Kalenderwochen.`);
     zeilen.push(`Nach dem Podologie-Vertrag (§ 7 Abs. 7) ist die Verordnung damit ungültig —`);
     zeilen.push(`für diesen Termin wird eine neue Verordnung benötigt.`);
+  } else if (problem.urteil === 'unterbrechung' && istErgo) {
+    zeilen.push('');
+    zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage. Ohne einen Grund (T, K, F oder U) auf der`);
+    zeilen.push(`Verordnung zahlt die Kasse den Termin nach der Pause und alle späteren nicht. Bitte den Grund auf der`);
+    zeilen.push(`Verordnung eintragen oder den Termin vorziehen. In Praxura lässt sich der Grund noch nicht erfassen.`);
   } else if (problem.urteil === 'unterbrechung' && nurWarnung) {
     zeilen.push('');
     zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage. ${PAUSE_GRUND_TEXT}`);

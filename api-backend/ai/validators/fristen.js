@@ -5,6 +5,7 @@
  * Quelle: G-BA HeilM-RL § 15 Abs. 1 (und § 13a Abs. 2 für Blankoverordnung) —
  * 28 Kalendertage regulär, 14 Kalendertage bei dringlichem Behandlungsbedarf.
  */
+import { beginnAuswege, folgeBeginnGilt } from '../../lib/ergo-gueltigkeit.js';
 
 /** @type {Readonly<{ normal: number, dringend: number }>} */
 export const FRIST_TAGE = Object.freeze({ normal: 28, dringend: 14 });
@@ -153,7 +154,9 @@ export function pruefeBehandlungsbeginn({
  * Logopädie: eine versäumte Frist ist nicht abhakbar (RL § 15 (2)), der Text nennt die Auswege.
  *
  * @param {{ warnings: any[], computed?: Record<string, any> }} result  Ergebnis einer Engine; wird angepasst
- * @param {{ diagnosegruppe?: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null, entlassmanagement?: boolean | null, entlassungsdatum?: string | null }} rezept
+ * Ergotherapie: Eine Folgeverordnung bleibt gültig, wenn sie binnen 28 Tagen nach dem letzten Termin der vorherigen beginnt
+ * (Vertrag § 7 Abs. 5). `folge_letzter_termin` kommt aus lib/behandlungsbeginn.js. Sonst nennt die Meldung die Auswege; bei Blanko gibt es keine.
+ * @param {{ diagnosegruppe?: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null, entlassmanagement?: boolean | null, entlassungsdatum?: string | null, folge_letzter_termin?: string | null, is_blanko?: boolean | null }} rezept
  */
 export function fristNachBereich(result, rezept) {
   const dg = String(rezept.diagnosegruppe || '').trim().toUpperCase();
@@ -173,6 +176,10 @@ export function fristNachBereich(result, rezept) {
       field: 'behandlungsbeginn',
       latest_allowed: spaetestens
     });
+  } else if (!logo && frueher >= 0) {
+    if (rezept.is_blanko !== true && folgeBeginnGilt(rezept.behandlungsbeginn, rezept.folge_letzter_termin)) result.warnings.splice(frueher, 1);
+    else result.warnings[frueher] = { ...result.warnings[frueher],
+      msg: `Behandlungsbeginn (${rezept.behandlungsbeginn}) liegt nach der Frist (${result.warnings[frueher].latest_allowed}). ${beginnAuswege(rezept.is_blanko === true)}` };
   } else if (logo && frueher >= 0) {
     const { requires_confirmation: _abhaken, ...warnung } = result.warnings[frueher];
     result.warnings[frueher] = {

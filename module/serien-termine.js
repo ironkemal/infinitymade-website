@@ -25,7 +25,7 @@
  * Die Datumsrechnung ist unabhängig von der Maske.
  */
 
-import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261228m3';
+import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261229m4';
 
 const WOCHENTAG_KURZ = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 

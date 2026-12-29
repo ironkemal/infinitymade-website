@@ -19,12 +19,14 @@
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
+import { sperrSatz } from '../../lib/ergo-gueltigkeit.js';
+import { sperreErgo } from '../../lib/ergo-sperre.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { verordnungFestschreiben } from '../api/betriebsart.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { PHYSIO_MENGENSPERREN, haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
 import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
-import { abrechenbareTage, physioLeistungszeilen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, leistungszeilenVorDeckelErgo, physioLeistungszeilen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 import { FACHBEREICHE, abrechnungscodeFuerBereich, fachbereichDerVerordnung, fachbereichKanon, findeBereichPosition } from '../codes/fachbereich.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } from './calculator.js';
@@ -42,7 +44,7 @@ export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmit
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
 export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
-  + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, belegnummer, '
+  + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, belegnummer, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
@@ -146,7 +148,7 @@ function verordnetePosten(rx) {
  * Hausbesuch: wie der Termin sagt; ohne Termin wie die Verordnung.
  *
  * @param {any} rx @param {string} heute JJJJ-MM-TT @param {unknown} [bereich] Fachbereich, wenn die Verordnung selbst keinen trägt
- * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number, abrechenbareEinheiten: number, erreichbareEinheiten: number }}
+ * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number, abrechenbareEinheiten: number, erreichbareEinheiten: number, sperre?: import('../../lib/ergo-gueltigkeit.js').Sperre }}
  *   abrechenbareEinheiten: Erbrachtes, das die Kasse bezahlt; nur Ergotherapie zieht je Heilmittel ab, was darüber liegt
  *   erreichbareEinheiten: abrechenbares Erbrachtes und was noch geplant werden kann. In der Ergotherapie eine weniger als
  *   zulässig, wenn die letzte Einheit keinen ganzen Doppeltermin ergibt (5 zulässig von 6: zwei Termine, vier Einheiten);
@@ -165,16 +167,21 @@ export function mitAusstehendenSitzungen(rx, heute, bereich = rx?.therapie_berei
   /** @param {number} i @param {number} [je] */
   const verbrauche = (i, je = posten[i].jeSitzung) => { const n = Math.min(je, rest[i]); rest[i] -= n; return n; };
   let erbrachteEinheiten = 0, abrechenbareEinheiten = 0;
+  // `heute` sperrt auch, was niemand mehr rechtzeitig erbringen kann (ergo-gueltigkeit.js).
+  // Nach einer Sperre (Pause, Entlassfrist) kommt nichts Abrechenbares mehr hinzu: Verfallenes zählt als erbracht, Ausstehendes entfällt.
+  const { gesperrt, sperre } = sperreErgo(rx, erbracht, String(bereich ?? ''), heute);
+  const verfallen = new Set(gesperrt);
   // 6 + 4 erbracht bei zulässig 5 + 5 sind 9 abrechenbare Einheiten, nicht 10 (Ergotherapie, E6e Korrektur 1).
   const frei = bereich === 'ergo' ? [...(mengenDeckel(rx, 'ergo')?.zeilen || [])] : [];
   for (const s of erbracht) {
     const i = posten.length > 1 ? Number(s.heilmittel_index ?? 0) : 0;
     if (!(rest[i] > 0)) continue;   // ungültiger Index/Übermenge: physioLeistungszeilen meldet es
-    const n = verbrauche(i, s.altsystem ? 1 : undefined), zahlt = Math.min(n, frei[i] ?? n);
+    const n = verbrauche(i, s.altsystem ? 1 : undefined), zahlt = verfallen.has(s) ? 0 : Math.min(n, frei[i] ?? n);
     erbrachteEinheiten += n; abrechenbareEinheiten += zahlt;
     if (i in frei) frei[i] -= zahlt;
   }
   const verordneteEinheiten = posten.reduce((sum, p) => sum + p.einheiten, 0);
+  if (sperre) return { sitzungen: erbracht, erbrachteEinheiten, verordneteEinheiten, abrechenbareEinheiten, erreichbareEinheiten: abrechenbareEinheiten, sperre };
   // Gekürzte Doppelbehandlung: nur noch ganze Doppeltermine, gleich wie `zeilenTermine` in module/sitzung-abgleich.js.
   rest.forEach((n, i) => { if (i in frei && posten[i].jeSitzung === 2 && frei[i] < n) rest[i] = Math.floor(frei[i] / 2) * 2; });
   const erreichbareEinheiten = abrechenbareEinheiten + rest.reduce((sum, n, i) => sum + Math.min(n, frei[i] ?? n), 0);
@@ -263,6 +270,7 @@ function ordneVorrangquellen(zeilen, korr, guthaben) {
  * @property {number} guthaben       aus dieser Verordnung entstandenes Guthaben
  * @property {number} einheiten
  * @property {boolean} unbekannt     eine Position steht nicht im Katalog — der Live-Betrag trägt nicht
+ * @property {string | null} [sperreHinweis]  Ergotherapie: warum die Kasse den Rest oder die ganze Verordnung nicht mehr annimmt
  * @property {{ podo: boolean, sitzungen: any[] }} erbracht
  * @property {Array<ReturnType<typeof loeseSitzungenAuf>[number] & { tag_frei: boolean }>} zeilen  tag_frei: an diesem Tag befreit oder unter 18
  * @property {any} totals            wie calcAbrechnungsfallZuzahlung, gesZuzahlung = soll
@@ -392,7 +400,7 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
     const bereich = fachbereichDerVerordnung(rx, sector);
     zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum });
-    if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(rx, fertig, bereich), geburtsdatum });
+    if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilenVorDeckelErgo(rx, fertig), geburtsdatum });
     if (bereich === 'physio') hinweise = haltBeiHoechstmengePhysio({ rx, zeilen: verordneteLeistungszeilen(rx, fertig, bereich), geburtsdatum });
   } catch (e) {
     const fehler = /** @type {any} */ (e);
@@ -445,13 +453,17 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
   let einheiten = erbracht.sitzungen.length;
   let voll = false;
+  /** @type {string | null} */
+  let sperreHinweis = null;
   if (volleMenge) {
     const bereich = fachbereichDerVerordnung(rx, sector);
     const plan = mitAusstehendenSitzungen(rx, heute, bereich);
     // Über der Höchstmenge ist nach den zulässigen Einheiten Schluss: 10 von 12 bei SB1 sind vollständig (Ergotherapie, E6e).
     const alle = bereich === 'ergo' ? plan.erreichbareEinheiten : mengenDeckel(rx, bereich)?.max ?? plan.verordneteEinheiten;
     const unvollstaendig = plan.abrechenbareEinheiten < alle;
-    voll = !vorrang.zeile && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
+    if (plan.sperre && !vorrang.zeile) sperreHinweis = sperrSatz(plan.sperre);
+    // Nach einer Sperre gibt es keine volle Menge mehr: Es zählt, was die Kasse vom Erbrachten bezahlt.
+    voll = !vorrang.zeile && !plan.sperre && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
     einheiten = voll ? alle : Math.min(alle, plan.abrechenbareEinheiten);
     if (voll && unvollstaendig) {
       /** @type {any[]} */
@@ -476,7 +488,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   const abzug = zuzahlungAbzug(rx, vorrang.verrechnet);
   return {
     quelle: gilt ? (vorrang.zeile ? 'abrechnung' : 'korrektur') : voll ? 'verordnet' : 'erbracht',
-    volleMenge, soll, abzug, forderung: Math.max(0, r2(soll - abzug)), guthaben: vorrang.guthaben, einheiten,
+    volleMenge, sperreHinweis, soll, abzug, forderung: Math.max(0, r2(soll - abzug)), guthaben: vorrang.guthaben, einheiten,
     unbekannt: !gilt && !live.befreiungsgrund && zeilen.some(z => !z.gefunden && !z.tag_frei),
     erbracht, zeilen,
     totals: { ...live, gesZuzahlung: soll, ...(gilt && soll !== live.gesZuzahlung ? { anpassung: r2(soll - live.gesZuzahlung) } : {}) },

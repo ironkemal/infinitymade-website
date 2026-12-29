@@ -52,7 +52,7 @@ import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
 } from './buchungskonten.js?v=20260909';
-import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261225bt3';
+import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261229m4';
 import { alsISODatum } from './datum.js?v=20261001a';
 
 /**
@@ -315,7 +315,7 @@ export async function zahlungsartNachRechnungAbfragen({
 }) {
   if (hatRezeptbezug) {
     const r = await frageZahlungsstatus(invoiceId, {
-      supabase, prescriptionId, patientId, patientName, kassiere, toast: showToast,
+      supabase, prescriptionId, patientId, patientName, kassiere, apiBasis, toast: showToast,
     });
     // Verordnung ohne Zuzahlungsfall (Podologie Privat/BG): wie eine Rechnung ohne Rezept (canli-test 10.10.2026 P2).
     if (r !== 'ohne_zuzahlungsfall') return r;

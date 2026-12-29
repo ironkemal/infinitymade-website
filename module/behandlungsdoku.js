@@ -15,7 +15,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, filtere, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261228m3';
+} from './behandlungsdoku-daten.js?v=20261229m4';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';

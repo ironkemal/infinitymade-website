@@ -64,30 +64,33 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228m3';
+import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261229m4';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261229m4';
+import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261228m3';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261229m4';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261228m3';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261228m3';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261228m3';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261228m3';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261229m4';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229m4';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229m4';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261229m4';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228m3';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261228m3';
-import { waehle } from './abrechnung-verlauf.js?v=20261228m3';
+import { waehle } from './abrechnung-verlauf.js?v=20261229m4';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228m3';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228m3';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229m4';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261229m4';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -102,7 +105,7 @@ import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228m3';
  * Physio über der Höchstmenge (`dateiCode`): auch dort kein Betrag, sondern der Satz der Kassendatei. Offene Punkte (`dateiHinweise`)
  * stehen als Hinweis an der Zeile und sperren nichts.
  *
- * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean, betragGrund?:string}>} zeilen  wird geändert
+ * @param {Array<{id:string, positionBekannt:boolean, brutto:number, zuzahlung:number, soll:number, fachbereich?:string, betragFehlt?:boolean, betragGrund?:string, nichtsAbrechenbar?:boolean}>} zeilen  wird geändert; nichtsAbrechenbar: Ergotherapie, alle Termine verfallen, Betrag 0
  * @param {(rxId:string) => Promise<any>} lade
  */
 export async function serverBetraegeUebernehmen(zeilen, lade) {
@@ -115,12 +118,17 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
       const s = await lade(z.id);
       if (nurServer(z)) {
         const d = s?.ladefehler ? null : s?.datei;
-        z.betragFehlt = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
-        z.brutto = z.betragFehlt ? 0 : d.brutto; z.zuzahlung = z.betragFehlt ? 0 : d.zuzahlung;
+        const ohne = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
+        z.betragFehlt = ohne && !z.nichtsAbrechenbar;
+        z.brutto = ohne ? 0 : d.brutto; z.zuzahlung = ohne ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
         z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
-        // Logopädie: über der zulässigen Menge oder nach Ablauf erbracht, steht nicht in der Datei.
-        for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) (z.hinweise ||= []).push({ art: 'warn', text });
+        // Über der zulässigen Menge, nach Ablauf oder nach einer zu langen Pause erbracht, steht nicht in der Datei.
+        for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) {
+          // Der Browser nennt die Pause schon; der Satz vom Server zählt dazu die Tage auf und ersetzt ihn.
+          const alt = (z.hinweise ||= []).findIndex((h) => text.includes(h.text));
+          if (alt >= 0) z.hinweise[alt] = { ...z.hinweise[alt], text }; else z.hinweise.push({ art: 'warn', text });
+        }
         continue;
       }
       if (s?.dateiCode) {
@@ -588,6 +596,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, behandlungsbeginn, icd10, is_blanko, is_lhb_bvb,
         bericht_angefordert, bericht_status, belegnummer, therapie_bereich, abrechnung_status,
         diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
+        rezeptart, hinweise, doppelbehandlung,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index,
@@ -596,7 +605,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       `;
   const ladePhysio = async () => {
     const mitEntlass = await ohneExternAbgerechnete(ctx.supabase.from('prescriptions')
-      .select(`entlassmanagement, ${PHYSIO_BASE_SELECT}`))
+      .select(`entlassmanagement, entlassungsdatum, ${PHYSIO_BASE_SELECT}`))
       .eq('owner_id', ownerId)
       .eq('abrechnung_status', 'bereit')
       .neq('status', 'parsed')
@@ -644,6 +653,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const positionen = ctx.positionen?.() || [];
 
   _st.rxRoh = new Map();
+  const heute = alsBerlinDatum(new Date());
   const zeilen = [];
   const fehlerhaft = [];
   let ausgefiltert = 0;
@@ -687,7 +697,8 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // KEIN Spiegel eines länger bestehenden Server-Verhaltens, sondern
       // zieht mit dessen Korrektur gleich.
       blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
-      hinweise: _physioHinweise(issues, rx, lead, zz, ohnePreis),
+      hinweise: [..._physioHinweise(issues, rx, lead, zz, ohnePreis), ...rechnungsfristZeile([altsystemLetzterTag(rx), ...(rx.prescription_sessions || []).filter((s) => s.status === 'done').map((s) => s.done_at)], heute)],
+      ...(issues.ergoNichts ? { nichtsAbrechenbar: true } : {}),
     };
     zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
     zeilen.push(zeile);
@@ -794,7 +805,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         zuzahlung: d.gesamt,
         befreit: d.befreit,
         blockiert: false,
-        hinweise: [],
+        hinweise: rechnungsfristZeile(behs.map((b) => b.behandlungsdatum), heute),
         hpnrs,
       };
       zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
@@ -887,12 +898,13 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}${fb("' für die Sitzung am ")}${issues.missingCertDate}.` });
   if (issues.has14DayGap && issues.pauseNurWarnung) out.push({ art: 'warn', text: `Pause von ${issues.gapDays} Tagen (${issues.gapDates}). ${PAUSE_GRUND_TEXT}` });
   else if (issues.has14DayGap)         out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  if (issues.ergoSperrText)            out.push({ art: issues.ergoNichts ? 'stop' : 'warn', text: issues.ergoSperrText });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
   if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
   if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.map(c => positionText(c, rx.therapie_bereich || ctx?.sektor?.())).join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
-  if (zz && zz.erbracht === 0) out.push({ art: 'stop', text: fb('Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.') });
+  if (zz && zz.erbracht === 0 && !issues.ergoNichts) out.push({ art: 'stop', text: fb('Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.') });
   return out;
 }
 
@@ -1163,8 +1175,8 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : '#b45309'};">
-    ${h.art === 'stop' ? '⛔' : '⚠'} ${esc(h.text)}</div>`).join('');
+  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : h.art === 'info' ? 'var(--text-muted)' : 'var(--warning-text)'};">
+    ${h.art === 'stop' ? '⛔ ' : h.art === 'info' ? '' : '⚠ '}${esc(h.text)}</div>`).join('');
 }
 
 function fehlerhaftHtml() {

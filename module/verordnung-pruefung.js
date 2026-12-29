@@ -42,14 +42,15 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229m4';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261228m3';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261228m3';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229m4';
 import { befundArt } from './befund-art.js?v=20261228m3';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261228m3';
+import { beginnAuswege, folgeBeginnGilt } from './ergo-gueltigkeit.js?v=20261229m4';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229m4';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
@@ -546,17 +547,20 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
         melde(SCHWERE.blocker, 'BEGINN_VOR_AUSSTELLUNG',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt vor dem Ausstellungsdatum (${deDatum(ausst)}).`,
           'behandlungsbeginn', QUELLE_FRIST);
-      } else if (frist && beginn > frist) {
+      } else if (frist && beginn > frist
+        && !(bereich === 'ergotherapie' && !vo?.blanko && !spaetestens.nachEntlassung && folgeBeginnGilt(beginn, vo?.folgeLetzterTermin))) {
+        // Ergotherapie: Eine Folgeverordnung bleibt gültig, wenn sie rechtzeitig an die vorherige anschließt (Vertrag § 7 Abs. 5).
         melde(SCHWERE.warnung, 'FRIST_VERSAEUMT',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt nach dem spätesten Beginn ${deDatum(frist)} `
           + `(${fristText}${dringlichText}). `
-          + 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.',
+          + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(vo?.blanko === true)
+            : 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.'),
           'behandlungsbeginn', QUELLE_FRIST);
       }
     } else if (frist && frist < heute) {
       melde(SCHWERE.warnung, 'FRIST_ABGELAUFEN',
         `Der späteste Behandlungsbeginn war der ${deDatum(frist)} (${fristText}). `
-        + 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.',
+        + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(vo?.blanko === true) : 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.'),
         'ausstellungsdatum', QUELLE_FRIST);
     } else if (frist) {
       melde(SCHWERE.hinweis, 'FRIST_LAEUFT',
@@ -674,6 +678,7 @@ export function voAusGespeicherterVerordnung(row) {
     frequenz:           row?.frequenz || row?.therapiefrequenz || '',
     ausstellungsdatum:  row?.ausstellungsdatum || '',
     behandlungsbeginn:  behandlungsbeginnFuerPruefung(row, row?.prescription_sessions),
+    folgeLetzterTermin: row?.folge_letzter_termin || '',   // Ergotherapie: ladeFolgeTermine(), nur für die Prüfung
     dringend:           row?.is_dringend === true || row?.dringend === true,
     // Beide Felder haben eine zweite, gleichwertige Fundstelle — und ohne sie
     // meldete der Motor an JEDER gespeicherten Verordnung einen Blocker
