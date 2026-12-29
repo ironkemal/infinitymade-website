@@ -6,12 +6,12 @@
  */
 
 import { gleicheSitzungenAb as abgleichen, istGedeckelt, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
-import { meldePodoSerienBindung as podoBinden } from './podo-einheiten.js?v=20261227s10';
+import { meldePodoSerienBindung as podoBinden } from './podo-einheiten.js?v=20261228za';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261226s3';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227s7';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228za';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { frageTag, zeilenAmTag } from './logo-termin.js?v=20261227s7';
-import { istLogoVerordnung, logoZeilen, pruefeTag, zeileFuerTermin } from './logo-zeilen-termin.js?v=20261227s7';
+import { frageTag, zeilenAmTag } from './logo-termin.js?v=20261228za';
+import { istLogoVerordnung, logoZeilen, pruefeTag, zeileFuerTermin } from './logo-zeilen-termin.js?v=20261228za';
 
 /**
  * Serie einer Logopädie-Verordnung: Jeder Termin geht an die Zeile, zu der seine Leistung oder Dauer passt.

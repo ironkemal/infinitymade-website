@@ -61,7 +61,8 @@ export const BEFUND_ART = Object.freeze({
   INVALID_INPUT: 'klaerung',
   NOT_ON_BLANKO_LIST: 'klaerung',
   NOT_ON_LHB_BVB_LIST: 'klaerung',
-  START_BEFORE_AUSSTELLUNG: 'klaerung'
+  START_BEFORE_AUSSTELLUNG: 'klaerung',
+  ZAHNARZT_NICHT_ABRECHENBAR: 'klaerung'
 });
 
 /**

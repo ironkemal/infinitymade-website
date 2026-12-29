@@ -7,11 +7,11 @@
  */
 
 import { alsBerlinDatum } from './berlin-datum.js';
-import { istLogoVerordnung, logoZeilen, pruefeTag } from './logo-zeilen-termin.js?v=20261227s7';
+import { istLogoVerordnung, logoZeilen, pruefeTag } from './logo-zeilen-termin.js?v=20261228za';
 import { istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
-import { pruefeZeilenPlatz } from './sitzung-bindung.js?v=20261227s7';
+import { pruefeZeilenPlatz } from './sitzung-bindung.js?v=20261228za';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227s7';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228za';
 
 const SITZUNG = 'id,prescription_id,session_number,heilmittel_index,status,booking_id,done_at';
 const VERORDNUNG = 'id,status,therapie_bereich,diagnosegruppe,anzahl_einheiten,heilmittel,heilmittel_position,heilmittel_items,'

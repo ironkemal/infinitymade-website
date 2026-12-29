@@ -35,12 +35,12 @@
 export const BK_PANEL_OFFSET = '456px';
 
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261228tc';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261228za';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
-import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261225s46';
-import { logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261227s7';
+import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261228za';
+import { logoMehrzeilig, logoZeilen } from './logo-zeilen-termin.js?v=20261228za';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

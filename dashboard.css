@@ -7508,6 +7508,11 @@ textarea:focus-visible,
 .icd10-dropdown-item:hover,
 .icd10-dropdown-item.active { background: var(--bg-hover, #334155); }
 .icd10-dropdown-item .icd-title { flex: 1; min-width: 0; }
+/* Nicht wählbare Zeile: bleibt lesbar, der Grund steht darunter */
+.icd10-dropdown-item.is-gesperrt { cursor: not-allowed; }
+.icd10-dropdown-item.is-gesperrt .icd-code,
+.icd10-dropdown-item.is-gesperrt .icd-title { color: var(--text-muted, #94a3b8); }
+.icd10-dropdown-item .icd-grund { display: block; margin-top: 2px; font-size: 12px; color: var(--text-main, #f1f5f9); }
 /* Heilmittelkatalog-Diagnosegruppen (DF, NF, QF, UI1, WS2, EN1, SP6 …) */
 .icd10-dropdown-item.is-dg .icd-code { color: var(--success, #22c55e); }
 .icd10-dropdown-item .icd-badge {

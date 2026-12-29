@@ -14,7 +14,7 @@
  */
 
 import { LOGO_GKV_KATALOG, ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228tc';
-import { logoPosition } from './logo-zeilen-regeln.js?v=20261227s7';
+import { logoPosition } from './logo-zeilen-regeln.js?v=20261228za';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
 
 // Was Praxura nicht abrechnet (Telemedizin, Bericht auf Anforderung), wird auch nicht vorgeschlagen.

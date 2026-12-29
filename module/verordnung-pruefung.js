@@ -40,19 +40,19 @@
  *   (EU-MDR: keine klinische Bewertung).
  */
 
-import { icdFuerListe } from './logo-zeilen-regeln.js?v=20261227s7';
+import { diagnosetextZaehler, icdFuerListe, logoDiagnosetext, zahnarztGesperrtText, zahnarztGruppe } from './logo-zeilen-regeln.js?v=20261228za';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228za';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261225s46';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228za';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbDgPasst, lhbGrenze, istBlankoText,
   bereichsRegeln, lhbAnspruch, ueberHoechstmengeText,
 } from './katalog-regeln.js?v=20261225s46';
-import { pruefeLogoZeilen } from './logo-zeilen-regeln.js?v=20261227s7';
+import { pruefeLogoZeilen } from './logo-zeilen-regeln.js?v=20261228za';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -178,6 +178,8 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const dg = dgWurzel(vo?.diagnosegruppe);
   const blankoGesperrt = !!profil?.blankoMeldung && (vo?.blanko === true || istBlankoText(vo?.heilmittel));
   const katalogGruppe = blankoGesperrt ? null : profil?.katalog?.[dg] || null;
+  const zahnarzt = bereich === 'logopaedie' ? zahnarztGruppe(dg) : null;
+  const icdRoh = Array.isArray(vo?.icd) ? vo.icd : [vo?.icd];
 
   // ── 1. Pflichtangaben ────────────────────────────────────────────────────
   geprueft.push('Pflichtangaben');
@@ -224,10 +226,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   if (!icdCodes.length) {
     if (profil?.pflichtIcd && istGkv) {   // ICD bestimmt die Diagnosegruppe — und die gibt es nur bei Kasse
       melde(SCHWERE.blocker, 'PFLICHT_ICD', 'ICD-10-Kode fehlt — in der Podologie bestimmt er die Diagnosegruppe.', 'icd', QUELLE_PFLICHT);
-    } else if (istGkv) {
+    } else if (istGkv && !(bereich === 'logopaedie' && logoDiagnosetext(icdRoh, vo?.diagnosetext))) { // Logopädie: der Text ersetzt den Kode
       melde(SCHWERE.hinweis, 'ICD_FEHLT', 'Kein ICD-10-Kode erfasst. Für die §302-Abgabe wird er benötigt.', 'icd', QUELLE_PFLICHT);
     }
   }
+
+  const zaehler = bereich === 'logopaedie' && istGkv ? diagnosetextZaehler(icdRoh, vo?.diagnosetext) : null;
+  if (zaehler?.zuLang) melde(SCHWERE.warnung, 'DIAGNOSETEXT_ZU_LANG', zaehler.text, 'diagnosetext', 'Anlage 1 TP5, Kap. 5.5.3.3');
 
   if (leer(vo?.heilmittelPosition) && istGkv) {
     melde(SCHWERE.warnung, 'POSITION_FEHLT',
@@ -261,7 +266,9 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const veraltet = regelsatz?.veraltet instanceof Set ? regelsatz.veraltet : null;
   if (Object.keys(gruppen).length || veraltet?.size) {
     geprueft.push('Diagnosegruppe');
-    if (dg && !regel) {
+    if (zahnarzt) {
+      if (istGkv) melde(SCHWERE.blocker, 'ZAHNARZT_NICHT_ABRECHENBAR', zahnarztGesperrtText(dg), 'diagnosegruppe', 'Heilmittelkatalog Zahnärzte');
+    } else if (dg && !regel) {
       const eingabe = String(vo?.diagnosegruppe ?? '').trim() || dg;
       if (veraltet?.has(dg)) {
         melde(SCHWERE.blocker, 'DG_VERALTET',
@@ -358,9 +365,9 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // LHB/BVB (HeilM-RL § 7 Abs. 5): mit passender Gruppe bindet die Höchstmenge nicht,
   // es gilt die Menge für 12 Wochen. Verlangt die Liste ein Alter oder einen zweiten
   // ICD-Kode, entscheidet das wie auf dem Server (lhbBvbRules.js).
-  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt
+  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt && !zahnarzt
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
-  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
+  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? zahnarzt?.hoechstmenge ?? null;
   const ueberHoechstmenge = hoechstmenge != null && anzahl > hoechstmenge;
   const anspruch = lhb ? lhbAnspruch(lhb, {
     diagnosegruppe: String(vo.diagnosegruppe), icd10: [vo?.icd, ...icdCodes].join(','),

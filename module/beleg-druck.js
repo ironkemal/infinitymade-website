@@ -35,7 +35,7 @@
  * sind sie dort leer — die Prüfung würde jeden Druck blockieren, obwohl der
  * Server ihn zulässt (der lädt sie über `owner_id` nach).
  */
-import { druckeLeistungsnachweis } from './logo-leistungsnachweis.js?v=20261227e64';
+import { druckeLeistungsnachweis } from './logo-leistungsnachweis.js?v=20261228za';
 
 /**
  * Nur noch die Zuzahlungsrechnung (quittung_zuzahlung) unterliegt der Vorprüfung;

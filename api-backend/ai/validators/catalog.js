@@ -7,7 +7,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { lhbEintrag, lookupCatalogEntry } from './katalogRules.js';
-import { icdFuerListe } from './logoZeilenRegeln.js';
+import { icdFuerListe, zahnarztGruppe } from './logoZeilenRegeln.js';
 
 export { icdFuerListe };
 
@@ -107,6 +107,12 @@ export function getKatalogGruppe(dg, therapieBereich) {
   if (therapieBereich && !(sektor === 'ergotherapie' ? /^ergo/i : /^(?:stimme|logo)/i).test(therapieBereich)) return null;
   return { code, gruppe };
 }
+
+/**
+ * Zahnärztliche Gruppe (SPZ, SCZ, OFZ), nur bei einer Logopädie-Verordnung. Zuerst benutzt: validateRezept().
+ * @param {{ diagnosegruppe?: unknown, therapie_bereich?: string | null }} rezept
+ */
+export const zahnarztGruppeVon = (rezept) => (/^(?:stimme|logo)/i.test(rezept.therapie_bereich || '') ? zahnarztGruppe(rezept.diagnosegruppe) : null);
 
 /**
  * Returns the ICD-rule map for all Podologie Diagnosegruppen.

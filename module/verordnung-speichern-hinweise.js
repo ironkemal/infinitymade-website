@@ -10,8 +10,8 @@
  * Blockiert nichts (Dialog bleibt „Trotzdem speichern").
  */
 
-import { gespeicherterKodeHinweis } from '../katalog-suche.js?v=20261228tc';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227m1';
+import { gespeicherterKodeHinweis } from '../katalog-suche.js?v=20261228za';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261228za';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 
 export const ARZT_KORREKTUR = 'Korrektur nur durch den Arzt (neue Unterschrift + Datum).';

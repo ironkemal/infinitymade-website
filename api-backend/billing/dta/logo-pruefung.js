@@ -8,8 +8,9 @@
  */
 import { sektorDerGruppe } from '../../ai/validators/catalog.js';
 import { LOGO_POSITIONS } from '../codes/logo_positions.js';
-import { LOGO_TEXT, logoPosition, logoZeit, mehrereAmTag, pruefeLogoZeilen } from '../../ai/validators/logoZeilenRegeln.js';
+import { LOGO_TEXT, diagnosetextZaehler, logoPosition, logoZeit, mehrereAmTag, pruefeLogoZeilen, zahnarztGruppe } from '../../ai/validators/logoZeilenRegeln.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { volljaehrigHinweis } from '../zuzahlung/tagesstatus.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
@@ -161,6 +162,19 @@ export function haltBeiLogoZeilen(rx) {
 }
 
 /**
+ * Den Diagnosetext nur bei Logopädie-Verordnungen stehen lassen. Warum: Die Abfrage liest ihn für alle, Dateien und
+ * Sperren von Physio und Ergo sollen aber bleiben, wie sie sind. Zuerst benutzt: Erstellen und Vorprüfung in
+ * api/abrechnung.routes.js.
+ * @template {Record<string, any>} T
+ * @param {T[]} zeilen  werden verändert
+ * @param {string} sektor  Fachbereich, wenn die Verordnung keinen nennt
+ */
+export function diagnosetextNurLogo(zeilen, sektor) {
+  for (const rx of zeilen) if (fachbereichDerVerordnung(rx, sektor) !== 'logo') delete rx.diagnose_freitext;
+  return zeilen;
+}
+
+/**
  * Zuerst benutzt: mapPrescriptionToDtaShape() in api/abrechnung.routes.js, also vor jeder Kassendatei.
  * @param {{ rx: Record<string, any>, lead?: { geburtsdatum?: string | null } | null,
  *   sitzungen: { done_at?: string | null, heilmittel_index?: number | null }[] }} angaben  sitzungen: nur erbrachte
@@ -176,7 +190,7 @@ export function haltBeiLogo({ rx, lead, sitzungen }) {
   }
   const dg = String(rx.diagnosegruppe || '').trim().toUpperCase();
   // Zahnärztliche Gruppen (SPZ, SCZ, OFZ) stehen nicht im Katalog der HeilM-RL, gehören aber zur Logopädie.
-  if (!dg || (sektorDerGruppe(dg) !== 'logopaedie' && !['SPZ', 'SCZ', 'OFZ'].includes(dg))) {
+  if (!dg || (sektorDerGruppe(dg) !== 'logopaedie' && !zahnarztGruppe(dg))) {
     melde('LOGO_DIAGNOSEGRUPPE', 'diagnosegruppe', `${dg ? `Die Diagnosegruppe ${dg} gibt es in der Logopädie nicht.` : 'Die Diagnosegruppe fehlt.'} `
       + `Falsch übernommen: in der Verordnung berichtigen. Steht es so auf der Verordnung: von der Arztpraxis mit Unterschrift und Datum ändern lassen. ${nachEinreichung}`);
   }
@@ -184,6 +198,8 @@ export function haltBeiLogo({ rx, lead, sitzungen }) {
   if (rx.diagnose_freitext !== undefined && ![rx.icd10, rx.icd10_2, rx.diagnose_freitext].some((w) => String(w || '').trim())) {
     melde('LOGO_DIAGNOSE_FEHLT', 'icd10', `Diagnose fehlt, weder ICD-10-Code noch Text. Bitte von der Arztpraxis mit Unterschrift und Datum ergänzen lassen. ${nachEinreichung}`);
   }
+  const zaehler = diagnosetextZaehler([rx.icd10, rx.icd10_2], rx.diagnose_freitext);
+  if (zaehler?.zuLang) melde('LOGO_DIAGNOSETEXT_ZU_LANG', 'diagnose_freitext', zaehler.text);
   if (rx.unterschrift_vorhanden === false) {
     melde('LOGO_ARZTUNTERSCHRIFT_FEHLT', 'unterschrift_vorhanden', `Stempel oder Unterschrift der Arztpraxis fehlt. Bitte dort nachholen lassen. ${nachEinreichung}`);
   }

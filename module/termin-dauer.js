@@ -41,7 +41,7 @@
  */
 
 import { ergoPosition, ergoRegelzeit } from './ergo-logo-gkv-katalog.js?v=20261228tc';
-import { logoPosition, logoZeit } from './logo-zeilen-regeln.js?v=20261227s7';
+import { logoPosition, logoZeit } from './logo-zeilen-regeln.js?v=20261228za';
 
 /** Fallback-Dauer, wenn weder Historie noch price_config etwas hergeben. */
 export const STANDARD_DAUER_MIN = 30;

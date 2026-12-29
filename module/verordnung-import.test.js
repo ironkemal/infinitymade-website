@@ -7,6 +7,7 @@ import {
   VO_VORLAGE_CSV_PHYSIO,
   VO_VORLAGE_CSV_LOGO,
   voFehlendePflicht,
+  zeileZuVerordnung,
   pruefeVerordnungen,
   voRumpf,
   leseNagel,
@@ -1018,3 +1019,34 @@ function dialogOeffnen(bereich, { meldungen } = {}) {
   } finally { globalThis.document = vorher; }
   return { modal, meldungen };
 }
+
+// ── G68: Überschriften der eigenen Vorlagen ─────────────────────────────
+
+const VORLAGEN = /** @type {[string, string][]} */ ([['podologie', VO_VORLAGE_CSV], ['physiotherapy', VO_VORLAGE_CSV_PHYSIO], ['logopaedie', VO_VORLAGE_CSV_LOGO]]);
+
+test('G68: jede Überschrift der eigenen Vorlagen wird erkannt, jede Spalte genau einmal', () => {
+  for (const [bereich, csv] of VORLAGEN) {
+    const [kopf] = leseCsv(csv);
+    const spalten = Object.values(ordneSpaltenZu(kopf, VO_SPALTEN));
+    assert.deepEqual(kopf.filter((_, i) => !spalten.includes(i)), [], `${bereich}: nicht erkannt`);
+    assert.equal(new Set(spalten).size, spalten.length, `${bereich}: Spalte doppelt vergeben`);
+  }
+});
+
+test('G68: keine Schreibweise steht bei zwei Feldern (außer Position, die auch als Heilmittel gilt)', () => {
+  const wo = new Map();
+  for (const [feld, namen] of Object.entries(VO_SPALTEN)) for (const n of namen) wo.set(n, [...(wo.get(n) || []), feld]);
+  const doppelt = [...wo].filter(([, felder]) => felder.length > 1);
+  for (const [n, felder] of doppelt) assert.deepEqual(felder, ['heilmittel', 'heilmittel_position'], n);
+});
+
+test('G68: ergänzende Menge der Physio-Vorlage steht nach dem Import im Datensatz, alte Schreibweise auch', () => {
+  for (const name of ['Ergänzende Einheiten', 'Ergänzend Einheiten']) {
+    const csv = VO_VORLAGE_CSV_PHYSIO.replace('Ergänzende Einheiten', name).replace('X0501;6;;;;;', 'X0501;6;;;X1501;4;');
+    const [kopf, zeile] = leseCsv(csv);
+    const e = zeileZuVerordnung(zeile, ordneSpaltenZu(kopf, VO_SPALTEN), { bereich: 'physiotherapy', katalog: PHYSIO_POSITIONS, heute: '2026-12-27' });
+    assert.equal(e.verordnung.ergaenzend_einheiten, 4, name);
+    assert.equal(e.verordnung.ergaenzend_position, 'X1501', name);
+    assert.equal(e.verordnung.anzahl, 6, name);
+  }
+});

@@ -26,7 +26,7 @@
 // nicht abgerechnet.
 
 import { alsBerlinDatum } from './berlin-datum.js';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228za';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?

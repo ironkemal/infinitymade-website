@@ -1,7 +1,7 @@
 // Vergleich mit dem Stand vor S9 (Commit 5110c455): Die neue Logo-Anamnese darf Physio, Ergo und Podologie nicht
 // verändern, und Logo Fassung 1 bleibt lesbar wie vorher (§ 630f BGB). Die Prüfsummen wurden mit genau diesem
 // Test auf 5110c455 erzeugt. Wer einen Bogen ABSICHTLICH ändert, erzeugt sie mit ANAM_SUMMEN=1 neu und begründet es.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as F from './anamnese-formulare.js';
@@ -10,6 +10,9 @@ import { alleZeilen } from './anamnese-beschwerden.js';
 import { kurzZeilen, standHtml, alleHtml, vergleichHtml, vorlageFuerNeu } from './anamnese-verlauf.js';
 import { rozetHtml } from './anamnese-rozet.js';
 import { readFileSync } from 'node:fs';
+
+// Datumsfelder tragen max="heute". Ohne feste Uhr stimmten die Prüfsummen nur an dem Tag, an dem sie entstanden sind.
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00+01:00') });
 // Dieselbe Modul-URL wie anamnese.js, sonst hätte der Test eine zweite, leere Instanz.
 const { montiereAkteAktionen } = await import(/\.\/akte-aktionen\.js\?v=\w+/.exec(readFileSync(new URL('./anamnese.js', import.meta.url), 'utf8'))[0]);
 

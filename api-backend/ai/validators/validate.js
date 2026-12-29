@@ -18,7 +18,7 @@ import { validateLhbBvb } from './lhbBvbRules.js';
 import { validateBlanko } from './blankoRules.js';
 import { fristNachBereich } from './fristen.js';
 import { mitBefundArt } from './befund-art.js';
-import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, sektorDerGruppe, icdFuerListe } from './catalog.js';
+import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, sektorDerGruppe, icdFuerListe, zahnarztGruppeVon } from './catalog.js';
 import { pruefeLogoZeilen } from './logoZeilenRegeln.js';
 import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalogRules.js';
 
@@ -124,6 +124,7 @@ function istAutoLhbKandidat(rezept) {
   return !!rezept.icd10
     && hatDiagnosegruppe(rezept.diagnosegruppe)
     && !istPodologieDg(rezept.diagnosegruppe)
+    && !zahnarztGruppeVon(rezept) // die Liste gilt für ärztliche Verordnungen
     && !!lookupLhbBvb(icdFuerListe(rezept.icd10, rezept.diagnosegruppe), rezept.ausstellungsdatum);
 }
 
@@ -134,7 +135,7 @@ function istAutoLhbKandidat(rezept) {
 function inferRezeptTyp(rezept) {
   // Haken „Blankoverordnung“ in der Maske geht jeder anderen Angabe vor.
   if (rezept.is_blanko === true) return 'blanko';
-  if (rezept.rezept_typ) return rezept.rezept_typ;
+  if (rezept.rezept_typ && !(rezept.rezept_typ === 'lhb_bvb' && zahnarztGruppeVon(rezept))) return rezept.rezept_typ;
   if (istBlankoText(rezept.heilmittel_feld_text, rezept.heilmittel)) return 'blanko';
   if (rezept.icd10 && lookupBlankoShoulder(rezept.icd10) && rezept.diagnosegruppe === 'EX') {
     // Strong hint: ICD on Blanko list + EX. But without the marker, this is only suggestive.

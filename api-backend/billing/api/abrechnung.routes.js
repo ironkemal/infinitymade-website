@@ -29,8 +29,8 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
-import { haltBeiLogo, haltBeiLogoZeilen, fasseGleicheZusammen } from '../dta/logo-pruefung.js';
-import { icdFuerListe } from '../../ai/validators/logoZeilenRegeln.js';
+import { diagnosetextNurLogo, haltBeiLogo, haltBeiLogoZeilen, fasseGleicheZusammen } from '../dta/logo-pruefung.js';
+import { icdFuerListe, logoDiagnosetext } from '../../ai/validators/logoZeilenRegeln.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -795,7 +795,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       // Pruefstufe 2 weist dafuer die GANZE Datei zurueck. Zusammen mit der
       // gelockerten Preflight-Regel (V:01015) ist das der Weg, auf dem eine
       // Verordnung OHNE ICD ueberhaupt erst abrechenbar wird.
-      diagnosetext:             (rx.diagnose_freitext || '').trim(),
+      // Logopädie: nur ohne ICD (logoDiagnosetext).
+      diagnosetext:             bereich === 'logo' ? logoDiagnosetext([rx.icd10, rx.icd10_2], rx.diagnose_freitext) : (rx.diagnose_freitext || '').trim(),
       // Suffix -a/-b/-c ist Leitsymptomatik, keine Diagnosegruppe. Im ZHE-Feld
       // sind nur 4 Stellen aus A-Z0-9 erlaubt, Sonderzeichen machen die Datei
       // ungültig (Anlage 1 TP5 V21). Gleiche Bereinigung wie im Podologie-Weg.
@@ -1264,7 +1265,7 @@ router.post('/abrechnung/create', async (req, res) => {
       .select(`
         id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
         verordnungsnummer, belegnummer,
-        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
+        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnose_freitext, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
         hausbesuch_ort, doppelbehandlung, ergaenzendes_heilmittel, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
@@ -1302,6 +1303,7 @@ router.post('/abrechnung/create', async (req, res) => {
     // Abrechnungscode und Annahmestelle folgen den Verordnungen, nicht der Praxis (Praxis mit zwei
     // Fachbereichen). Podologische Zeilen weist die Schleife unten mit eigener Meldung ab.
     const rechnungsSektor = gemeinsamerSektor(rxRows.filter(r => r.therapie_bereich !== 'podo'), tenantSector);
+    diagnosetextNurLogo(rxRows, rechnungsSektor);
     if (rechnungsSektor !== tenantSector) {
       das = await ladeDas(rechnungsSektor);
       if (!das.ok) return annahmestelleFehlt(res, { ik: kostentraegerIk, name: kk.name });
@@ -4481,7 +4483,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
       .select(`
         id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
         verordnungsnummer, belegnummer,
-        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
+        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnose_freitext, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
         hausbesuch_ort, doppelbehandlung, ergaenzendes_heilmittel, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
@@ -4521,6 +4523,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
 
     // Wie /abrechnung/create: eine Datei, ein Fachbereich (gemischt → 400).
     const rechnungsSektor = gemeinsamerSektor(rxRows, tenantSector);
+    diagnosetextNurLogo(rxRows, rechnungsSektor);
 
     // gkv-302, 30.09.2026 B1: Kostenträger-IK bei DTA-Erzeugung frisch aus Karten-IK ableiten
     // Preflight: nicht auflösbare Zeilen werden je Zeile gemeldet (kein Abbruch

@@ -63,7 +63,7 @@
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
-import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261228tc';
+import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261228za';
 import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
@@ -95,7 +95,7 @@ import { podAbrechnetZaehler } from './podo-abrechnet-zaehler.js?v=20260920u';
 // Vorbelegung im Tagesbehandlungs-Formular. Zweite Kopie der rohen Positions-
 // Ermittlung wird NICHT geschrieben — die von `verordnung-pruefung.js`
 // wiederverwendet, dort für `heilmittelPosition` bereits export-fähig gemacht.
-import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261227m1';
+import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261228za';
 import { tagesVorbelegungGrund, verordnetZeile } from './podo-vorbelegung-grund.js?v=20261001i';
 import { bestehenderBehandlungstag, zweiterBehandlungstagFrage, abrechenbareBehandlungstage } from './podo-behandlungstag-regel.js?v=20261003a';
 import { dokumentationsLage } from './podo-dokumentations-sperre.js?v=20261010a';
@@ -113,7 +113,7 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261227sk2';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261228za';
 import { ladeAktuelle } from './anamnese-daten.js?v=20261228an';
 import { rozetHtml } from './anamnese-rozet.js?v=20261228an';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
@@ -124,7 +124,7 @@ import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js
 import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261228an';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261228tc';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261228za';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227m1';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 

@@ -20,10 +20,10 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261228tc';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261228za';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261228tc';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261228tc';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261228za';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261228za';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
@@ -31,15 +31,15 @@ import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261225s46';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227m1';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261228za';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { sendeAnServer } from './verordnung-maske.js?v=20261228tc';
+import { sendeAnServer } from './verordnung-maske.js?v=20261228za';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228tc';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261227s7';
-import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261227s7';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228za';
+import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261228za';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ export const VO_SPALTEN = {
   heilmittel4: ['heilmittel4', 'leistung4', 'behandlungsart4', 'vorrangigesheilmittel4', 'position4'],
   anzahl4: ['anzahl4', 'anzahleinheiten4', 'einheiten4', 'menge4', 'verordnungsmenge4'],
   ergaenzend_heilmittel: ['ergaenzend', 'ergaenzendesheilmittel', 'ergaenzung', 'ergaenzungsheilmittel', 'ergaenzendesteilmittel', 'ergaenzendeposition'],
-  ergaenzend_anzahl: ['ergaenzendeinheiten', 'ergaenzendanzahl', 'einheitenergaenzend', 'anzahlergaenzend'],
+  ergaenzend_anzahl: ['ergaenzendeinheiten', 'ergaenzendeeinheiten', 'ergaenzendanzahl', 'einheitenergaenzend', 'anzahlergaenzend'],
   frequenz: ['frequenz', 'therapiefrequenz'],
   hausbesuch: ['hausbesuch', 'hausbesuchjanein'],
   doppelbehandlung: ['doppelbehandlung', 'doppelbehandlungjanein', 'doppel'],

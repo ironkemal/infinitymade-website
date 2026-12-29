@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261228tb" />
+  <link rel="stylesheet" href="dashboard.css?v=20261228za" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261224bd1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
@@ -3863,6 +3863,8 @@
       .m13-hmtable.is-multi.is-logo .m13-hmline > div:last-child::before{ content:"Einheiten"; font-size:12px; font-weight:600; color:#4a5568; }
     }
     .m13-hm-hinweis{ margin-top:6px; font-size:13px; line-height:1.4; font-weight:500; color:#182740; text-wrap:pretty; }
+    .m13-diagrow > .m13-hm-hinweis{ grid-column:-2 / -1; margin-top:0; }  /* unter dem Diagnosetext, nicht unter dem ICD */
+    @media (max-width:600px){ .m13-diagrow > .m13-hm-hinweis{ grid-column:1 / -1; } }
 
     .m13-opts{ margin-top:18px; display:grid; grid-template-columns:1.2fr 1fr; gap:16px 22px; align-items:start; }
     .m13-optline{ display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; color:#111; }
@@ -5845,7 +5847,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261228tc"></script>
+  <script type="module" src="dashboard.js?v=20261228za"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

@@ -10,7 +10,7 @@
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261225s46';
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261225s46';
-import { icdFuerListe } from './logo-zeilen-regeln.js?v=20261227s7';
+import { icdFuerListe } from './logo-zeilen-regeln.js?v=20261228za';
 import { datumDe } from './datum.js?v=20261001a';
 
 const DAY = 86400000;

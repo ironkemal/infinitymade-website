@@ -15,10 +15,11 @@
 
 'use strict';
 
-import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261228tc';
-import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261228tc';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261227s7';
-import { LOGO_TEXT, logoZeile } from './logo-zeilen-regeln.js?v=20261227s7';
+import { attachHeilmittelSearch } from '../katalog-suche.js?v=20261228za';
+import { heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './verordnung-podo.js?v=20261228za';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228za';
+import { istKasse } from './rezeptart.js?v=20261006a';
+import { LOGO_TEXT, diagnosetextZaehler, logoDiagnosetext, logoZeile, nurEinzelText, zahnarztGruppe, zahnarztSperrgrund } from './logo-zeilen-regeln.js?v=20261228za';
 
 let _tableEl = null;
 let _addBtnEl = null;
@@ -39,6 +40,20 @@ function bereichJetzt() {
 }
 
 const istLogo = () => normalizeBereich(bereichJetzt()) === 'logo';
+
+/** Warum ein Vorschlag der Heilmittelsuche nicht wählbar ist (SPZ, SCZ, OFZ: keine Gruppe). Zuerst benutzt: Heilmittelfelder der Maske. */
+export const heilmittelSperrgrund = (it) => (istLogo() ? zahnarztSperrgrund($('rzDg')?.value, { code: it?.code, bezeichnung: it?.label }) : '');
+
+/** Logopädie: Steht statt eines ICD-Codes ein Diagnosetext da, fehlt nichts. Zuerst benutzt: saveRezept() in dashboard.js. */
+export const diagnosetextStattIcd = () => istLogo() && !!logoDiagnosetext([$('rzIcd')?.value, $('rzIcd2')?.value], $('rzDiagnoseText')?.value);
+
+/** Zeichenzähler unter dem Diagnosetext: nur Logopädie, Kasse, ohne ICD. */
+function zeigeDiagnosetextZaehler() {
+  const feld = $('rzDiagnoseText');
+  if (!feld) return;
+  const z = istLogo() && istKasse($('rzMaskeWrap')?.dataset?.rezeptart) ? diagnosetextZaehler([$('rzIcd')?.value, $('rzIcd2')?.value], feld.value) : null;
+  setzeHinweis(feld, z?.text || '');
+}
 
 function istMehrfachErlaubt() {
   return ['physio', 'ergo', 'logo'].includes(normalizeBereich(bereichJetzt()));
@@ -78,10 +93,12 @@ function setzeHinweis(feld, text) {
  */
 function zeigeLogoAngaben() {
   const logo = istLogo();
+  const dg = String($('rzDg')?.value || '').trim().toUpperCase();
+  zeigeDiagnosetextZaehler();
   for (let n = 1; n <= anzahlZeilen(); n++) {
     const { hm, pos } = zeilenFelder(n);
     const z = logo && hm?.value ? logoZeile({ code: pos?.value, bezeichnung: hm.value, minuten_angenommen: angenommen(pos) }) : null;
-    setzeHinweis(hm, !z ? '' : z.klaerung ? LOGO_TEXT[z.klaerung] : z.angenommen ? LOGO_TEXT.zeitAngenommen : '');
+    setzeHinweis(hm, !z ? '' : z.gruppe && zahnarztGruppe(dg) ? nurEinzelText(dg) : z.klaerung ? LOGO_TEXT[z.klaerung] : z.angenommen ? LOGO_TEXT.zeitAngenommen : '');
     // Am Handy ist das Ende des Textes abgeschnitten; ohne Zeit in der Überschrift sähen alle Zeilen gleich aus.
     const cap = hm?.parentElement?.querySelector?.('.m13-cap');
     if (cap && (logo || cap.dataset.zeit)) {
@@ -205,6 +222,7 @@ export function fuegeHeilmittelZeileHinzu(vorbelegung = null) {
     attachHeilmittelSearch(hmInput, _supabase, {
       bereich: bereichJetzt,
       extraItems: heilmittelKatalogVorschlaege,
+      sperrgrund: heilmittelSperrgrund,
       onSelect: (it) => heilmittelAuswahlUebernehmen(it, posInput ? posInput.id : null),
     });
   }
@@ -440,6 +458,12 @@ export function initialisiereHeilmittelZeilen({ tableEl, addBtnEl, bereichFn, on
     _tableEl.addEventListener('input', beiEingabe);
     // Die Suche schreibt erst den Text, dann die Position: danach lesen.
     _tableEl.addEventListener('change', () => setTimeout(zeigeLogoAngaben, 0));
+    // Diagnosegruppe, ICD und Diagnosetext stehen außerhalb der Heilmitteltabelle.
+    for (const art of ['input', 'change']) {
+      _tableEl.closest?.('#rzMaskeWrap')?.addEventListener(art, (e) => {
+        if (/^rz(?:Dg|Icd2?|DiagnoseText)$/.test(e.target?.id || '')) setTimeout(zeigeLogoAngaben, 0);
+      });
+    }
     // Anderer Therapiebereich angekreuzt: andere Zeilenregeln.
     _tableEl.closest?.('#rzMaskeWrap')?.addEventListener('click', (e) => {
       if (e.target?.closest?.('.m13-th, .m13-chk[data-th]')) setTimeout(aktualisiereAddBtnSichtbarkeit, 0);

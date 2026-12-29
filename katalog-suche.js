@@ -121,6 +121,7 @@ function esc(str) {
  * @param {boolean}                   [cfg.multi]
  * @param {number}                    [cfg.minChars]
  * @param {Function}                  [cfg.onSelect]
+ * @param {(item:any)=>string}        [cfg.sperrgrund]  Text = Zeile bleibt sichtbar, ist aber nicht wählbar
  * @param {string}                    [cfg.ariaLabel]
  */
 export function attachAutocomplete(inputEl, cfg) {
@@ -133,7 +134,7 @@ export function attachAutocomplete(inputEl, cfg) {
     fetchItems, toText, renderItem,
     needsSeparator = null, separatorLabel = 'Weitere',
     multi = false, minChars = 1, onSelect = null,
-    ariaLabel = 'Vorschläge',
+    ariaLabel = 'Vorschläge', sperrgrund = null,
   } = cfg;
 
   // Panels like the Podologie billing view re-render with innerHTML, which
@@ -237,6 +238,7 @@ export function attachAutocomplete(inputEl, cfg) {
   }
 
   function selectItem(item) {
+    if (sperrgrund?.(item)) return;   // Liste bleibt offen, der Grund steht in der Zeile
     const text = toText(item);
     if (multi) {
       const parts = inputEl.value.split(',');
@@ -300,6 +302,12 @@ export function attachAutocomplete(inputEl, cfg) {
       el.setAttribute('role', 'option');
       el.setAttribute('aria-selected', 'false');
       el.innerHTML = renderItem(item);
+      const grund = sperrgrund?.(item);
+      if (grund) {
+        el.classList.add('is-gesperrt');
+        el.setAttribute('aria-disabled', 'true');
+        el.querySelector('.icd-title')?.insertAdjacentHTML('beforeend', `<span class="icd-grund">${esc(grund)}</span>`);
+      }
       el.addEventListener('mousedown', e => { e.preventDefault(); selectItem(item); });
       el.addEventListener('mouseenter', () => setActive(i));
       dropdown.appendChild(el);
@@ -580,7 +588,7 @@ export function attachDiagnoseSearch(inputEl, sb, opts = {}) {
  */
 export function attachHeilmittelSearch(inputEl, sb, opts = {}) {
   if (!inputEl || !sb) return;
-  const { multi = false, codeOnly = false, limit = 100, onSelect = null, extraItems = null } = opts;
+  const { multi = false, codeOnly = false, limit = 100, onSelect = null, extraItems = null, sperrgrund = null } = opts;
   const fn = v => (typeof v === 'function' ? v : () => v ?? null);
   const getBereich = fn(opts.bereich);
   const getDg      = fn(opts.diagnosegruppe);
@@ -588,7 +596,7 @@ export function attachHeilmittelSearch(inputEl, sb, opts = {}) {
 
   attachAutocomplete(inputEl, {
     ariaLabel: 'Heilmittel-Vorschläge',
-    multi, onSelect,
+    multi, onSelect, sperrgrund,
     minChars: 0,                      // leeres Feld zeigt die gültige Gesamtliste
     fetchItems: async q => {
       const rows = await searchHeilmittel(sb, q, {

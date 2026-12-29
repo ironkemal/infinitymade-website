@@ -22,7 +22,7 @@
 
 'use strict';
 
-import { icdMitPunkt } from './logo-zeilen-regeln.js?v=20261227s7';
+import { icdMitPunkt } from './logo-zeilen-regeln.js?v=20261228za';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 

@@ -8,7 +8,7 @@
  */
 
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
-import { LOGO_TEXT, logoPosition, logoZeile } from './logo-zeilen-regeln.js?v=20261227s7';
+import { LOGO_TEXT, logoPosition, logoZeile } from './logo-zeilen-regeln.js?v=20261228za';
 
 export function normalizeBereich(bereich) {
   const b = String(bereich || '').trim().toLowerCase();

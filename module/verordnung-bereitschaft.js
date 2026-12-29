@@ -1,6 +1,6 @@
-import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228tc';
+import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228za';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
-import { pruefeVerordnung, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227m1';
+import { pruefeVerordnung, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261228za';
 
 export async function bereitschaftsFehler(sb, rx) {
   if (!kasseAbrechnungsbereit(rx)) return 'Bitte Krankenkasse und Karten-IK ergänzen, bevor Sie die Verordnung als bereit markieren.';

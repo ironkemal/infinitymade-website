@@ -21,6 +21,59 @@ const EINZEL = /** @type {Record<number, string>} */ ({ 30: '33102', 45: '33103'
 /** Diagnosegruppen, bei denen der Heilmittelkatalog nur Einzeltherapie kennt. */
 const NUR_EINZEL = ['SF', 'SC', 'SPZ', 'SCZ', 'OFZ'];
 
+/**
+ * Diagnosegruppen der zahnärztlichen Verordnung. Quelle: Heilmittelkatalog Zahnärzte (HeilM-RL ZÄ), Abschnitt Stimm-,
+ * Sprech-, Sprach- und Schlucktherapie. Sie stehen nicht unter den 44 ärztlichen Gruppen und gelten nur in der
+ * Logopädie. Buchstaben für die Leitsymptomatik gibt es dort nicht.
+ */
+const zahnarzt = (/** @type {string} */ title) => Object.freeze({
+  title, hoechstmenge: 10, orientierende_menge: 30, frequency_hint: '1-3 x wöchentlich', zeiten_einzel: [30, 45, 60], leitsymptomatik: {},
+});
+export const ZAHNARZT_GRUPPEN = Object.freeze({
+  SPZ: zahnarzt('Störungen des Sprechens'),
+  SCZ: zahnarzt('Störungen des oralen Schluckakts'),
+  OFZ: zahnarzt('Orofaziale Funktionsstörungen'),
+});
+
+/**
+ * Eintrag zu SPZ, SCZ oder OFZ. Warum: Ohne ihn meldete die Prüfung eine gültige Gruppe als unbekannt. Den Bereich prüft
+ * der Aufrufer. Zuerst benutzt: validateStandard(), pruefeVerordnung() und preflight().
+ * @param {unknown} dg
+ */
+export function zahnarztGruppe(dg) {
+  const code = String(dg ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  return Object.hasOwn(ZAHNARZT_GRUPPEN, code) ? ZAHNARZT_GRUPPEN[/** @type {keyof typeof ZAHNARZT_GRUPPEN} */ (code)] : null;
+}
+
+/** Solange Zahnarztnummer und Kennzeichen der Verordnung fehlen, geht nichts an die Kasse. @param {unknown} dg */
+export const zahnarztGesperrtText = (dg) => `Zahnärztliche Verordnung (${String(dg).trim().toUpperCase()}): Praxura kann sie noch nicht mit der Kasse abrechnen. Sie bleibt als Entwurf gespeichert.`;
+
+/** Diagnosetext in der Kassendatei: Anlage 1 TP5 V21 und V22, Kap. 5.5.3.3 (DIA, ..70 AN). */
+const DIAGNOSETEXT_MAX = 70;
+
+/**
+ * Der Diagnosetext, der in die Kassendatei der Logopädie geht: nur, wenn kein ICD-10-Code da ist. Warum hier: Soll er
+ * einmal neben dem ICD stehen, ist das die eine Stelle dafür. Gekürzt wird nie. Zuerst benutzt:
+ * mapPrescriptionToDtaShape() und haltBeiLogo().
+ * @param {ReadonlyArray<unknown>} kodes
+ * @param {unknown} diagnosetext
+ */
+export const logoDiagnosetext = (kodes, diagnosetext) => (kodes.some((k) => String(k ?? '').trim()) ? '' : String(diagnosetext ?? '').trim());
+
+/**
+ * Zeichenzähler zum Diagnosetext. Zuerst benutzt: haltBeiLogo() (Kassendatei), pruefeVerordnung() und die Maske.
+ * @param {ReadonlyArray<unknown>} kodes
+ * @param {unknown} diagnosetext
+ * @returns {{ text: string, zuLang: boolean } | null}  null: der Text geht nicht in die Datei
+ */
+export function diagnosetextZaehler(kodes, diagnosetext) {
+  const n = [...logoDiagnosetext(kodes, diagnosetext)].length;
+  if (!n) return null;
+  return n > DIAGNOSETEXT_MAX
+    ? { zuLang: true, text: `Der Diagnosetext hat ${n} Zeichen, in die Kassendatei passen ${DIAGNOSETEXT_MAX}. Bitte sinngleich kürzen. Die Verordnung selbst nicht ändern.` }
+    : { zuLang: false, text: `${n} von ${DIAGNOSETEXT_MAX} Zeichen` };
+}
+
 export const LOGO_TEXT = Object.freeze({
   zuViele: 'Eine Logopädie-Verordnung kann höchstens drei verschiedene Heilmittel enthalten. Bitte mit der Verordnung vergleichen.',
   zeitAngenommen: 'Auf der Verordnung steht keine Behandlungszeit. Es gelten 30 Minuten.',
@@ -119,6 +172,15 @@ export function logoZeile(zeile) {
   if (minuten !== null && !EINZEL[minuten]) return offen('zeitEinzel');
   return { position: EINZEL[minuten ?? 30], minuten: minuten ?? 30, gruppe, angenommen: minuten === null, klaerung: null };
 }
+
+/**
+ * Warum eine Position bei SPZ, SCZ und OFZ nicht wählbar ist; leer heißt wählbar. Zuerst benutzt: heilmittelSperrgrund()
+ * in module/heilmittel-zeilen-ui.js.
+ * @param {unknown} dg
+ * @param {{ code?: unknown, bezeichnung?: unknown }} zeile
+ */
+export const zahnarztSperrgrund = (dg, zeile) => (zahnarztGruppe(dg) && logoZeile(zeile)?.gruppe
+  ? `Nicht wählbar: Bei ${text(dg).toUpperCase()} ist nur Einzeltherapie möglich.` : '');
 
 /**
  * Passen zwei Einheiten auf einen Tag? Ohne verordnete Doppelbehandlung nicht; ST3 sieht mehrere am Tag vor.

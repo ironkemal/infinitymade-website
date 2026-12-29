@@ -5,11 +5,11 @@
  * Welche Fachbereiche das betrifft, steht nur in `bereichsRegeln()` (katalog-regeln.js). Wie viele Einheiten
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261225s46';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228za';
 import { gleicheSitzungenAb, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227sk2';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261228tc';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227s7';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261228za';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261228za';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228za';
 import { emit } from './signal.js?v=20260813';
 
 /** Dieselben Codes wie MENGEN_CODES in api-backend/lib/mengen-klaerung.js. */

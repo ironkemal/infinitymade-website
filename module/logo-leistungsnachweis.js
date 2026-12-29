@@ -12,7 +12,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { brandingAus } from './branding.js?v=20261214c1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
-import { LOGO_TEXT, logoPosition, logoZeile } from './logo-zeilen-regeln.js?v=20261227s7';
+import { LOGO_TEXT, logoPosition, logoZeile } from './logo-zeilen-regeln.js?v=20261228za';
 
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

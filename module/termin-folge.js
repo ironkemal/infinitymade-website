@@ -25,10 +25,10 @@
  */
 
 import { alsDatetimeLocal } from './datum.js?v=20261001a';
-import { sollAbstand } from './frequenz-pruefung.js?v=20261225s46';
+import { sollAbstand } from './frequenz-pruefung.js?v=20261228za';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { POD_EINGANGSBEFUNDUNG } from './eingangsbefundung-regel.js?v=20261003a';
-import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261228tc';
+import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261228za';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
 
 /** Ohne lesbare Frequenz: eine Woche — die Zeile, die die Serienplanung auch nimmt. */

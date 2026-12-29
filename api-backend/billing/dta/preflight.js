@@ -34,6 +34,7 @@ import { istStichtag } from '../../lib/berlin-tag.js';
 import { hasKvnrChecksum, isDtaDecimal } from './strict-fields.js';
 import { DIAGNOSEGRUPPEN } from '../../ai/catalogs/rezept-optionen.js';
 import { bereichsRegeln } from '../../ai/validators/katalogRules.js';
+import { zahnarztGesperrtText, zahnarztGruppe } from '../../ai/validators/logoZeilenRegeln.js';
 import { FACHBEREICHE, fachbereichAusAbrechnungscode } from '../codes/fachbereich.js';
 
 const DIAGNOSEGRUPPEN_KODE_SET = new Set(/** @type {readonly string[]} */ (DIAGNOSEGRUPPEN));
@@ -732,6 +733,8 @@ export function preflight(input) {
 
     if (!isValidDiagnosegruppe(v.diagnosegruppe))
       E(errors, 'V:01003', `${at}.verordnung.diagnosegruppe`, `Diagnosegruppe "${v.diagnosegruppe}" ungültig`);
+    else if (v.heilmittelBereich === '3' && zahnarztGruppe(v.diagnosegruppe))
+      E(errors, 'V:01021', `${at}.verordnung.diagnosegruppe`, zahnarztGesperrtText(v.diagnosegruppe));
     else if (v.diagnosegruppe === '9999')
       W(warnings, 'V:01019', `${at}.verordnung.diagnosegruppe`,
         'Diagnosegruppe "9999" (TP5-Ersatzwert ohne Diagnosegruppe) — außerhalb der 44 aktuellen HeilM-RL-Diagnosegruppen; bitte gegen den Urbeleg prüfen.');

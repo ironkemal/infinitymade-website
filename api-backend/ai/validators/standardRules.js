@@ -23,7 +23,8 @@
 //   }
 // }
 
-import { getDiagnosegruppe, getIcdDgRules, sektorDerGruppe } from './catalog.js';
+import { getDiagnosegruppe, getIcdDgRules, sektorDerGruppe, zahnarztGruppeVon } from './catalog.js';
+import { zahnarztGesperrtText } from './logoZeilenRegeln.js';
 import { bereichsRegeln, ueberHoechstmengeText } from './katalogRules.js';
 import { checkIcdDg } from './icdDgRules.js';
 import { parseIsoDatum, pruefeBehandlungsbeginn } from './fristen.js';
@@ -60,8 +61,11 @@ export function validateStandard(rezept) {
   const blockers = [];
 
   const dg = rezept.diagnosegruppe;
-  const dgMeta = getDiagnosegruppe(dg);
-  if (!dgMeta) {
+  const zahnarzt = zahnarztGruppeVon(rezept);
+  const dgMeta = getDiagnosegruppe(dg) || zahnarzt;
+  if (zahnarzt) {
+    blockers.push({ code: 'ZAHNARZT_NICHT_ABRECHENBAR', msg: zahnarztGesperrtText(dg), field: 'diagnosegruppe' });
+  } else if (!dgMeta) {
     blockers.push({
       code: 'DG_UNKNOWN',
       msg: `Diagnosegruppe '${dg || '(leer)'}' ist unbekannt oder fehlt.`,
@@ -82,7 +86,7 @@ export function validateStandard(rezept) {
     // The licensed therapist must confirm whether a doctor-authorised exception (BVB/LHB) applies.
     warnings.push({
       code: 'OVER_HOECHSTMENGE',
-      msg: bereichsRegeln(sektorDerGruppe(dg)).mengendeckel
+      msg: bereichsRegeln(zahnarzt ? 'logopaedie' : sektorDerGruppe(dg)).mengendeckel
         ? ueberHoechstmengeText(String(dg), maxSessions, anzahl)
         : `Für Diagnosegruppe ${dg} liegt die Regelhöchstmenge bei ${maxSessions} Behandlungseinheiten je Verordnung (angegeben: ${anzahl}). Bitte prüfen Sie, ob ein ärztlich genehmigter Ausnahmefall (BVB/LHB) vorliegt. Die therapeutische Entscheidung obliegt dem behandelnden Therapeuten.`,
       field: 'anzahl_einheiten',

@@ -7,8 +7,8 @@
  * Zuerst benutzt: logo-termin.js, termin-verordnung.js, serie-verknuepfen.js, termin-aktionen.js.
  */
 
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261227s7';
-import { LOGO_TEXT, logoPosition, logoZeile, logoZeit, mehrereAmTag } from './logo-zeilen-regeln.js?v=20261227s7';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228za';
+import { LOGO_TEXT, logoPosition, logoZeile, logoZeit, mehrereAmTag } from './logo-zeilen-regeln.js?v=20261228za';
 import { istAktiveSitzung } from './sitzung-aktiv.js?v=20261226s3';
 import { istMehrfachItems, terminZiel, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 
