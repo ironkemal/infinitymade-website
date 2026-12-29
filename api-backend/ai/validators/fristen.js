@@ -6,6 +6,7 @@
  * 28 Kalendertage regulär, 14 Kalendertage bei dringlichem Behandlungsbedarf.
  */
 import { beginnAuswege, folgeBeginnGilt } from '../../lib/ergo-gueltigkeit.js';
+import { istErgoBg, bgBeginnFrist, bgGueltigBis, bgVerordnungHinweise } from '../../lib/ergo-bg.js';
 
 /** @type {Readonly<{ normal: number, dringend: number }>} */
 export const FRIST_TAGE = Object.freeze({ normal: 28, dringend: 14 });
@@ -156,9 +157,33 @@ export function pruefeBehandlungsbeginn({
  * @param {{ warnings: any[], computed?: Record<string, any> }} result  Ergebnis einer Engine; wird angepasst
  * Ergotherapie: Eine Folgeverordnung bleibt gültig, wenn sie binnen 28 Tagen nach dem letzten Termin der vorherigen beginnt
  * (Vertrag § 7 Abs. 5). `folge_letzter_termin` kommt aus lib/behandlungsbeginn.js. Sonst nennt die Meldung die Auswege; bei Blanko gibt es keine.
- * @param {{ diagnosegruppe?: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null, entlassmanagement?: boolean | null, entlassungsdatum?: string | null, folge_letzter_termin?: string | null, is_blanko?: boolean | null }} rezept
+ * @param {{ diagnosegruppe?: unknown, therapie_bereich?: unknown, rezeptart?: unknown, ausstellungsdatum?: string | null, behandlungsbeginn?: string | null, is_dringend?: boolean | null, is_lhb_bvb?: boolean | null, rezept_typ?: string | null, hinweise?: string | null, bg_kostenzusage_datum?: string | null, entlassmanagement?: boolean | null, entlassungsdatum?: string | null, folge_letzter_termin?: string | null, is_blanko?: boolean | null }} rezept
  */
 export function fristNachBereich(result, rezept) {
+  if (istErgoBg(rezept)) {
+    const frueherBg = result.warnings.findIndex(w => w.code === 'START_AFTER_DEADLINE');
+    if (frueherBg >= 0) result.warnings.splice(frueherBg, 1);
+    const frist = bgBeginnFrist(rezept);
+    const gueltig = bgGueltigBis(rezept);
+    if (result.computed) {
+      result.computed.latest_start_date = frist?.frist ?? null;
+      result.computed.bg_gueltig_bis = gueltig?.bis ?? null;
+    }
+    for (const h of bgVerordnungHinweise(rezept)) {
+      if (h.code === 'BG_BEGINN_VERSAEUMT') {
+        result.warnings.push({ code: 'BG_BEGINN_VERSAEUMT', msg: h.msg, field: 'behandlungsbeginn', ...(frist ? { latest_allowed: frist.frist } : {}) });
+      } else if (h.code === 'BG_GUELTIGKEIT_ABGELAUFEN') {
+        result.warnings.push({ code: 'BG_GUELTIGKEIT_ABGELAUFEN', msg: h.msg, field: 'ausstellungsdatum' });
+      } else if (h.code === 'BG_LANGZEIT_KOSTENZUSAGE') {
+        result.warnings.push({ code: 'BG_LANGZEIT_KOSTENZUSAGE', msg: h.msg, field: 'ausstellungsdatum' });
+      } else if (h.code === 'BG_LANGZEIT_PAUSE') {
+        result.warnings.push({ code: 'BG_LANGZEIT_PAUSE', msg: h.msg, field: 'ausstellungsdatum' });
+      } else if (h.code === 'BG_PAUSE') {
+        result.warnings.push({ code: 'BG_PAUSE', msg: h.msg, field: 'ausstellungsdatum' });
+      }
+    }
+    return;
+  }
   const dg = String(rezept.diagnosegruppe || '').trim().toUpperCase();
   const logo = /^(?:ST\d|SP\d|SPZ|RE\d|SF|SC|SCZ|OFZ)/.test(dg);
   if (!logo && !/^(?:SB\d|EN\d|PS\d)/.test(dg)) return;

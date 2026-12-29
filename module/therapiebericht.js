@@ -24,9 +24,10 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
-import { eintragHtml } from './behandlungsdoku.js?v=20261229e9a';
-import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261229e9a';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261228m3';
+import { eintragHtml } from './behandlungsdoku.js?v=20261229m5';
+import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261229m5';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
+import { oeffneErgoBericht } from './ergo-bericht.js?v=20261229m5';
 
 'use strict';
 
@@ -103,14 +104,22 @@ async function api(supabase, pfad, { method = 'GET', body } = {}) {
 /**
  * Block an der Verordnung: Knopf + Liste der versandten Berichte.
  * @param {HTMLElement} el
- * @param {{supabase:object, rxId:string, arztId?:string|null, frage?:any}} deps
+ * @param {{supabase:object, rxId:string, arztId?:string|null, frage?:any, therapieBereich?:string|null}} deps
  */
 export async function mountTherapiebericht(el, deps) {
   if (!el || !deps?.rxId) return;
   el.innerHTML = `
     <button type="button" class="btn btn-secondary btn-sm" data-tb-neu style="font-size:12px;">Bericht erstellen</button>
     <div data-tb-liste style="margin-top:8px;"></div>`;
-  el.querySelector('[data-tb-neu]').addEventListener('click', () => oeffneBerichtDialog({ ...deps, nachher: () => mountTherapiebericht(el, deps) }));
+  const istErgo = ['ergo', 'ergotherapie'].includes(String(deps.therapieBereich || '').toLowerCase());
+  el.querySelector('[data-tb-neu]').addEventListener('click', () => {
+    const nachher = () => mountTherapiebericht(el, deps);
+    if (istErgo) {
+      oeffneErgoBericht({ ...deps, nachher, hilfe: { api, zeigeErgebnis, schliesseMitRueckfrage, pdfBlobUrl } });
+    } else {
+      oeffneBerichtDialog({ ...deps, nachher });
+    }
+  });
   await zeichneListe(el.querySelector('[data-tb-liste]'), deps);
 }
 

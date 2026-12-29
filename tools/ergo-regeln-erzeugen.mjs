@@ -7,6 +7,7 @@
  *   - module/lhb-bvb-liste.js            (LHB/BVB-Liste aus heilmittel-catalog.json)
  *   - module/katalog-regeln.js           (Kopie von katalogRules.js)
  *   - module/ergo-gueltigkeit.js         (Kopie von api-backend/lib/ergo-gueltigkeit.js: Pausen, Entlassung, Folgeverordnung)
+ *   - module/ergo-bg.js                  (Kopie von api-backend/lib/ergo-bg.js: BG/DGUV-Fristen und Langzeitverordnung)
  *
  * Aufruf: node tools/ergo-regeln-erzeugen.mjs
  * Die Aktualität prüfen module/verordnung-ergo.test.js und module/verordnung-logo.test.js.
@@ -131,6 +132,7 @@ export async function erzeuge() {
     'module/lhb-bvb-liste.js': lhbListe(),
     'module/katalog-regeln.js': lies('api-backend/ai/validators/katalogRules.js'),
     'module/ergo-gueltigkeit.js': lies('api-backend/lib/ergo-gueltigkeit.js'),
+    'module/ergo-bg.js': lies('api-backend/lib/ergo-bg.js'),
   };
 }
 

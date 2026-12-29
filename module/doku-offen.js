@@ -10,7 +10,7 @@
  */
 'use strict';
 
-import { DOKU_OFFEN_TAGE } from './behandlungsdoku-daten.js?v=20261229e9a';
+import { DOKU_OFFEN_TAGE } from './behandlungsdoku-daten.js?v=20261229m5';
 import { escapeHtml } from './sondertag.js?v=20261228bi1';   // leicht: die Startseite soll keine Akte-Module nachladen
 
 /** @param {number} [tage] */
@@ -22,15 +22,17 @@ const SICHTBAR = 25;
 /**
  * Karte / Liste für Überblick und Startseite. „Wird geprüft“ und Ladefehler sehen nur Praxen, die Logopädie anbieten können
  * (oder schon Lücken gezeigt bekamen): Eine reine Physio- oder Ergo-Praxis hat nichts zu prüfen und sieht nichts Neues.
- * @param {{ verfuegbar?: boolean, fehler?: boolean, laden?: boolean, bekannt?: boolean, eintraege?: any[], tage?: number } | null | undefined} zustand
+ * @param {{ verfuegbar?: boolean, fehler?: boolean, laden?: boolean, bekannt?: boolean, eintraege?: any[], tage?: number, bereiche?: string[] } | null | undefined} zustand
  * @param {{ kontext?: 'neu'|'alt', nurEigene?: boolean, sektor?: string, esc?: (s: any) => string }} [opts]
  */
 export function dokuOffenKarteHtml(zustand, { kontext = 'neu', nurEigene = false, sektor = 'logopaedie', esc = escapeHtml } = {}) {
   if (!zustand || zustand.verfuegbar === false) return '';
   const eintraege = Array.isArray(zustand.eintraege) ? zustand.eintraege : [];
-  const meldet = ['logopaedie', 'praxis'].includes(sektor) || eintraege.length > 0 || !!zustand.bekannt;
+  const ergoAktiv = Array.isArray(zustand.bereiche) && zustand.bereiche.includes('ergo');
+  const aktiveSektoren = ergoAktiv ? ['logopaedie', 'ergotherapie'] : ['logopaedie'];
+  const meldet = [...aktiveSektoren, 'praxis'].includes(sektor) || eintraege.length > 0 || !!zustand.bekannt;
   if (zustand.laden && !eintraege.length) {
-    if (sektor !== 'logopaedie') return '';
+    if (!aktiveSektoren.includes(sektor)) return '';
     return kontext === 'neu'
       ? '<section class="px-karte px-k-doku-offen" aria-label="Dokumentation offen"><div class="px-karte-kopf"><div><h2>Dokumentation offen</h2></div></div><div class="px-karte-zustand"><p>Dokumentation wird geprüft …</p></div></section>'
       : '<div class="doku-offen-box"><p class="doku-meta">Dokumentation wird geprüft …</p></div>';

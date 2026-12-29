@@ -53,6 +53,7 @@ import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { istPraxisPfad } from '../../lib/storage-pfad.js';
 import { ergoGeldsperre, geldsperreZurVerordnung, nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { ergoBerichtLeistungszeile, haengeBerichtVersandAn } from '../../lib/ergo-bericht.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
 import { physioPublikationAktiv, fuehrePhysioPublikationAus } from './physio-publikation-ablauf.js';
@@ -702,6 +703,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       abrechnungscode,
       abrechnung: true,
       blanko: rx.is_blanko,
+      rezeptart: rx.rezeptart,
     });
 
     return {
@@ -731,6 +733,16 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
         : 'keine erbrachten Sitzungen dokumentiert. Es kann nur abgerechnet werden, was tatsächlich stattgefunden hat.'));
     e.status = 422; e.code = 'KEINE_ERBRACHTEN_SITZUNGEN'; throw e;
   }
+
+  // Ergotherapie § 125: Übermittlungsgebühr 59702 nur, wenn bericht_angefordert === true UND
+  // serverseitig ein versendeter Bericht (versendet_am) vorliegt — genau einmal, Zuzahlung 0.
+  const berichtZeile = ergoBerichtLeistungszeile({
+    rx,
+    bereich,
+    berichtVersendetAm: legsOpts?.berichtVersendetAm || null,
+    abrechnungscode,
+  });
+  if (berichtZeile) sessions.push(berichtZeile);
 
   if (bereich === 'logo') haltBeiLogo({ rx, lead, tage: doneSessions.map(s => s.done_at) });
 
@@ -1359,8 +1371,9 @@ router.post('/abrechnung/create', async (req, res) => {
 
     // ---- map prescriptions ---- (vor der Nummernvergabe: ein 422 darf keine Nummer verbrauchen)
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const berichtVersand = await haengeBerichtVersandAn(supabase, tenantId, rxRows);
     const hbDoppelt = await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor });
-    const prescriptions = bildeVerordnungenAb(rxRows, r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor), hbDoppelt);
+    const prescriptions = bildeVerordnungenAb(rxRows, r => mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor, { berichtVersendetAm: berichtVersand.get(r.id) || null }), hbDoppelt);
 
     // ---- numbering ----
     const now = new Date();
@@ -4542,6 +4555,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     // Werfer die ganze Anfrage in den generischen catch unten geschickt und den
     // spezifischen 422-Status verschluckt.
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const berichtVersand = await haengeBerichtVersandAn(supabase, tenantId, rxRows);
     const prescriptions = [];
     const hbDoppelt = await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: rechnungsSektor });
     for (const r of rxRows) {
@@ -4549,7 +4563,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
       try {
         const konflikt = hbDoppelt.get(r.id);
         if (konflikt) throw Object.assign(new Error(konflikt.message), konflikt);
-        const abgebildet = mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor);
+        const abgebildet = mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor, { berichtVersendetAm: berichtVersand.get(r.id) || null });
         prescriptions.push(abgebildet);
         for (const text of abgebildet.mengenHinweise || []) mapFehler.push({ prescriptionId: r.id, severity: 'warn', code: 'HOECHSTMENGE_UNGEKLAERT', text });
         if (abgebildet.sperrHinweis) mapFehler.push({ prescriptionId: r.id, severity: 'warn', code: 'TERMINE_VERFALLEN', text: abgebildet.sperrHinweis });
@@ -5785,13 +5799,14 @@ router.post('/abrechnung/korrektur', async (req, res) => {
 
     // ---- abbilden, jede Zeile mit ihrem URI-Ursprung ----
     await haengeBefreiungenAn(supabase, tenantId, rxRows);
+    const berichtVersand = istPodo ? new Map() : await haengeBerichtVersandAn(supabase, tenantId, rxRows);
     const hbDoppelt = istPodo ? new Map() : await hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sektor: bereich });
     const quellen = zeilen.map(z => rxById.get(z.prescription_id));
     const prescriptions = bildeVerordnungenAb(quellen, (rx, i) => {
       const z = zeilen[i];
       const p = istPodo
         ? mapVerordnungToDtaShape(rx, rx.leads, rx.aerzte, behByVord[rx.id] || [])
-        : mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, therapistCerts, bereich);
+        : mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, therapistCerts, bereich, { berichtVersendetAm: berichtVersand.get(rx.id) || null });
       // Die Belegnummer ist eingefroren und MUSS die alte bleiben: die Kasse
       // ordnet die Korrektur nur darüber zu (Kap. 7.3).
       p.patient.belegnummer = z.belegnummer;

@@ -6,8 +6,8 @@
  * Keine Emojis; Zeitberechnung konsequent in Europe/Berlin.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261229e9a';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261229m5';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 

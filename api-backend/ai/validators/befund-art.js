@@ -22,6 +22,11 @@ export const BEFUND_ART = Object.freeze({
   BLANKO_RED_AMPEL: 'hinweis',
   BLANKO_ZUSATZANGABEN_IGNORIERT: 'hinweis',
   ERGO_NORMALE_VERORDNUNG_STATT_BLANKO: 'hinweis',
+  BG_BEGINN_VERSAEUMT: 'hinweis',
+  BG_GUELTIGKEIT_ABGELAUFEN: 'hinweis',
+  BG_LANGZEIT_KOSTENZUSAGE: 'hinweis',
+  BG_LANGZEIT_PAUSE: 'hinweis',
+  BG_PAUSE: 'hinweis',
 
   // Ohne Angaben ist vor Beginn Rücksprache mit der Arztpraxis nötig.
   BLANKO_HINT: (_befund, rezept) =>

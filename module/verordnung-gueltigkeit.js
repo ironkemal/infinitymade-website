@@ -13,9 +13,10 @@ import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261229e9a';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261229e9a';
-import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e9a';
+import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261229m5';
+import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229m5';
 import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261229e9a';
+import { istErgoBg, bgBeginnFrist, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 
 const DAY = 86400000;
 /** Gleicher Wortlaut wie der Preflight vor der Kassendatei (api-backend/billing/dta/preflight.js, S:01010 Logopädie). */
@@ -48,6 +49,10 @@ function entlasstag(rx) {
  * @returns {{ frist: string | null, tage: number, nachEntlassung: boolean }}
  */
 export function beginnFrist(rx) {
+  if (istErgoBg(rx)) {
+    const bg = bgBeginnFrist(rx);
+    return { frist: bg?.frist ?? null, tage: bg?.tage ?? (rx.is_dringend ? 7 : 14), nachEntlassung: false };
+  }
   const entlassen = entlasstag(rx);
   if (entlassen) return { frist: plusTage(entlassen, ENTLASS_TAGE.beginn), tage: ENTLASS_TAGE.beginn, nachEntlassung: true };
   const dringend = !!rx.is_dringend;
@@ -137,6 +142,14 @@ function therapieHinweise(rx, jetzt) {
   if (!rx.ausstellungsdatum) return alerts;
   // Abgeschlossen oder abgerechnet: keine Frist mehr offen.
   if (['completed', 'billed', 'cancelled'].includes(rx.status) || rx.extern_abgerechnet_am) return alerts;
+
+  if (istErgoBg(rx)) {
+    const heuteTag = alsBerlinDatum(jetzt);
+    const termine = (rx.prescription_sessions || [])
+      .filter((/** @type {any} */ s) => s && (s.status === 'done' || s.status === 'completed') && s.done_at)
+      .map((/** @type {any} */ s) => alsBerlinDatum(new Date(s.done_at)));
+    return bgVerordnungHinweise(rx, { heute: heuteTag, termine }).map((/** @type {any} */ h) => ({ level: 'warning', icon: '🟡', msg: h.msg }));
+  }
 
   const kasse = !['privat', 'selbstzahler'].includes(rx.rezeptart);
   const ersterDone = (rx.prescription_sessions || []).find((/** @type {any} */ s) => s && (s.status === 'done' || s.status === 'completed'));

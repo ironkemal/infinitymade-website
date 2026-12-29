@@ -5,15 +5,16 @@
  * Hier landen die Teile, die beim Live-Test vom 15.08.2026 aufgefallen sind.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { istKasse } from './rezeptart.js?v=20261006a';
-import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261229m4';
+import { verordnungenZuruecksetzen } from './rechnung-verordnung.js?v=20261229m5';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228m3';
 import { rechnungspositionenFehler } from './rechnung-editor-betraege.js?v=20261214n1';
 import { zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
-import { preisAusService } from './rechnung-bruecke.js?v=20261214n1';
+import { preisAusService } from './rechnung-bruecke.js?v=20261229m5';
+import { istErgoBg, istGkvLeistung, BG_TARIF_FEHLT_TEXT } from './ergo-bg.js?v=20261229m5';
 
 /**
  * Lädt die Termine eines Patienten für die Einzeltermin-Auswahl (Selbstzahler).
@@ -167,24 +168,27 @@ export { preisAusService };
  * @param {object} booking  Zeile aus `terminAuswahlLaden()`
  * @returns {{title:string, unit_price:number, quantity:number, duration:number}[]}
  */
-export function terminLeistungen(booking) {
+export function terminLeistungen(booking, { keinGkvPreis = false } = {}) {
+  const preis = (svc) => (keinGkvPreis && istGkvLeistung(svc) ? 0 : preisAusService(svc));
   const zeilen = (booking?.booking_leistungen || [])
     .slice()
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
     .map(z => ({
       title: z.services?.title || 'Leistung',
-      unit_price: preisAusService(z.services),
+      unit_price: preis(z.services),
       quantity: Math.max(1, parseInt(z.anzahl, 10) || 1),
       duration: parseInt(z.services?.duration_minutes, 10) || 0,
+      ...(keinGkvPreis && istGkvLeistung(z.services) ? { gkvGesperrt: true } : {}),
     }));
   if (zeilen.length) return zeilen;
 
   if (!booking?.services && !booking?.service_id) return [];
   return [{
     title: booking?.services?.title || 'Leistung',
-    unit_price: preisAusService(booking?.services),
+    unit_price: preis(booking?.services),
     quantity: 1,
     duration: parseInt(booking?.services?.duration_minutes, 10) || 0,
+    ...(keinGkvPreis && istGkvLeistung(booking?.services) ? { gkvGesperrt: true } : {}),
   }];
 }
 
@@ -351,10 +355,22 @@ export function baueLeistungszeile(line, idx, { ownerServices, escapeHtml, forma
 }
 
 /**
+ * Preis einer Leistung im Rechnungseditor / Leistungs-Picker.
+ * Bei BG-Verordnungen in der Ergotherapie wird kein § 125-Kassenpreis übernommen; selbst eingetragene Preise bleiben möglich.
+ * @param {any} service
+ * @param {{ typ?: string | null, bereich?: string | null, gkvPreise?: Record<string, number> | null }} [opt]
+ * @returns {number}
+ */
+export function rechnungsLeistungPreis(service, { typ = null, bereich = null, gkvPreise = null } = {}) {
+  if (istErgoBg({ rezeptart: typ, bereich }) && istGkvLeistung(service)) return 0;
+  return (typ === 'gkv' && service?.gkv_position_nr && gkvPreise?.[service.gkv_position_nr]) || parseFloat(service?.price) || 0;
+}
+
+/**
  * Bindet Preisbearbeitung und Steuerwahl je Position. Beim Wechsel der Preisbasis
  * bleibt der eingegebene Wert stehen und wird nach der neuen Basis interpretiert.
  */
-export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise, formatEur, aktualisieren) {
+export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise, formatEur, aktualisieren, opt = {}) {
   tbody.querySelectorAll('tr[data-idx]').forEach((row, i) => {
     const position = () => getLines()[i];
     const preis = row.querySelector('.inv-line-price');
@@ -376,7 +392,9 @@ export function verdrahteRechnungspositionen(tbody, getLines, katalog, gkvPreise
       const option = leistung.options[leistung.selectedIndex];
       const service = katalog.find(s => s.title === option.value);
       zeile.title = option.value;
-      zeile.unit_price = gkvPreise?.[service?.gkv_position_nr] || Number(option.dataset.price) || 0;
+      const sperrtBg = istErgoBg({ rezeptart: opt?.typ, bereich: opt?.bereich }) && istGkvLeistung(service);
+      zeile.unit_price = sperrtBg ? 0 : (gkvPreise?.[service?.gkv_position_nr] || Number(option.dataset.price) || 0);
+      if (sperrtBg) opt?.melde?.(BG_TARIF_FEHLT_TEXT, 'warning');
       delete zeile.netto_einzelpreis;
       aktualisieren(leistung);
     };
@@ -524,12 +542,14 @@ export async function pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType, b
 }
 
 /** Markierte Einzeltermine mit dem Preis der gewählten Rechnungsart übernehmen. */
-export function gewaehlteTerminpositionen(container, termine, leistungen, typ, gkvPreise) {
+export function gewaehlteTerminpositionen(container, termine, leistungen, typ, gkvPreise, bereich = null) {
+  // BG in der Ergotherapie: kein § 125-Kassenpreis, auch nicht über den Termin.
+  const keinGkvPreis = istErgoBg({ rezeptart: typ, bereich });
   const gewaehlt = Array.from(container.querySelectorAll('input[type="checkbox"]:checked'))
     .map(cb => termine.find(b => b.id === cb.dataset.bid))
     .filter(b => b && !b.verordnung_gebunden && !b.verordnung_id && !b.nicht_erschienen);
   // Behandlungstag je Position: daraus entsteht der Leistungszeitraum der Rechnung (§ 14 Abs. 4 Nr. 6 UStG).
-  return gewaehlt.flatMap(b => terminLeistungen(b).map(z => (b.start_time ? { ...z, leistungsdaten: [alsBerlinDatum(b.start_time)] } : z))).map(zeile => {
+  return gewaehlt.flatMap(b => terminLeistungen(b, { keinGkvPreis }).map(({ gkvGesperrt: _, ...z }) => (b.start_time ? { ...z, leistungsdaten: [alsBerlinDatum(b.start_time)] } : z))).map(zeile => {
     const leistung = leistungen.find(s => s.title === zeile.title);
     const tarif = typ === 'gkv' && leistung?.gkv_position_nr && gkvPreise?.[leistung.gkv_position_nr];
     return { ...zeile, unit_price: tarif || zeile.unit_price };

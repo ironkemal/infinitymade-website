@@ -11,11 +11,11 @@
  *   damit auch Praxen mit >150 bzw. >200 offenen Verordnungen exakte Zähler sehen.
  */
 
-import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261229e9a';
-import { kalendertag } from './zuzahlung-rechnen.js?v=20261229e9a';
+import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261229m5';
+import { kalendertag } from './zuzahlung-rechnen.js?v=20261229m5';
 import { bereichSchluessel } from './verordnung-regeln.js?v=20261229e9a';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
-import { letzterTag, rechnungOffen } from './rechnungsfrist.js?v=20261229e9a';
+import { letzterTag, rechnungOffen } from './rechnungsfrist.js?v=20261229m5';
 import { letzterTerminDerVorherigen, mitFolgeregel, tagPlus } from './ergo-gueltigkeit.js?v=20261229e9a';
 
 export const RX_FRISTEN_SELECT_VOLL =

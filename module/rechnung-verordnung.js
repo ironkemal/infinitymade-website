@@ -41,9 +41,10 @@
 import { alsBerlinDatum } from './berlin-datum.js';
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { ausTopf } from './verordnung-topf.js?v=20260930c';
-import { terminLeistungen } from './rechnung-editor.js?v=20261229m4';
+import { terminLeistungen } from './rechnung-editor.js?v=20261229m5';
 import { rechnungsTitel } from './rechnung-anzeige.js?v=20261006q';
-import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261214n1';
+import { privatpreisFuer, istPrivatRezeptart, zahlertypAusRezeptart } from './rechnung-bruecke.js?v=20261229m5';
+import { istErgoBg, BG_TARIF_FEHLT_KURZ } from './ergo-bg.js?v=20261229m5';
 
 // ─── Modulzustand (wird bei jedem verordnungenRendern zurückgesetzt) ──────────
 let _liste = [];    // normalisierte Verordnungsliste aus verordnungenLaden
@@ -243,7 +244,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
   // ── Physio / Ergo / Logopädie-Weg ─────────────────────────────────────────
   const { data: rxs, error: rErr } = await sb
     .from('prescriptions')
-    .select('id, ausstellungsdatum, diagnosegruppe, heilmittel, heilmittel_items, anzahl_einheiten, status, rezeptart, belegnummer, verordnungsnummer, prescription_sessions(id, booking_id, status, done_at, heilmittel_index)')
+    .select('id, therapie_bereich, ausstellungsdatum, diagnosegruppe, heilmittel, heilmittel_items, anzahl_einheiten, status, rezeptart, belegnummer, verordnungsnummer, prescription_sessions(id, booking_id, status, done_at, heilmittel_index)')
     .eq('owner_id', ownerId)
     .eq('patient_id', leadId)
     .order('ausstellungsdatum', { ascending: false });
@@ -266,7 +267,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
     // Leistungen und der Preis fällt still auf 0 (Ops #293-Nebenfund).
     const { data: bkgs } = await sb
       .from('bookings')
-      .select('id, services(title, price, price_config), booking_leistungen(anzahl, sort_order, services(title, price, price_config))')
+      .select('id, services(title, price, price_config, is_gkv, gkv_position_nr), booking_leistungen(anzahl, sort_order, services(title, price, price_config, is_gkv, gkv_position_nr))')
       .in('id', allBookingIds);
     for (const bk of (bkgs || [])) bookingsMap[bk.id] = bk;
   }
@@ -274,6 +275,7 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
   const DONE_STATUS = ['done', 'completed'];
 
   return (rxs || []).map(rx => {
+    const ergoBg = istErgoBg({ rezeptart: rx.rezeptart, therapie_bereich: rx.therapie_bereich || (sector === 'ergotherapie' ? 'ergo' : null) });
     const sessions = (rx.prescription_sessions || [])
       .filter(s => DONE_STATUS.includes(s.status));
 
@@ -295,9 +297,12 @@ export async function verordnungenLaden(sb, { ownerId, leadId, sector, katalogPo
         hinweis = 'kein Termin verknüpft';
       } else {
         const bk = bookingsMap[s.booking_id];
-        zeilen = terminLeistungen(bk).map(z => ({ title: z.title, quantity: z.quantity, unit_price: z.unit_price }));
+        const roh = terminLeistungen(bk, { keinGkvPreis: ergoBg });
+        const gkvGesperrt = roh.some(z => z.gkvGesperrt);
+        zeilen = roh.map(z => ({ title: z.title, quantity: z.quantity, unit_price: z.unit_price }));
         if (!zeilen.length) zeilen = [{ title: rxTitel, quantity: 1, unit_price: 0 }];
-        if (!zeilen.some(z => z.unit_price > 0)) hinweis = 'kein Termin verknüpft';
+        if (gkvGesperrt) hinweis = BG_TARIF_FEHLT_KURZ;
+        else if (!zeilen.some(z => z.unit_price > 0)) hinweis = 'kein Termin verknüpft';
       }
 
       const betrag = zeilen.reduce((s, z) => s + (z.quantity || 1) * (z.unit_price || 0), 0);

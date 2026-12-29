@@ -62,14 +62,15 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261229e9a';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261228m3';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261229m5';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229m5';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261228m3';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
-import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261214n1';
-import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e9a';
-import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261228m3';
+import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261229m5';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261229m5';
+import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
+import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261229m5';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 
@@ -198,20 +199,23 @@ export async function kassierbarerBetrag({ sb, apiBase, rx, melde }) {
  *
  * @returns {Promise<{summe:number, positionen:number, offenePreise:number}>}
  */
-export async function ladePrivatSumme(sb, prescriptionId) {
+export async function ladePrivatSumme(sb, prescriptionId, rx = null) {
   const leer = { summe: 0, positionen: 0, offenePreise: 0 };
   if (!sb || !prescriptionId) return leer;
 
   const { data, error } = await sb
     .from('prescription_sessions')
-    .select('id, bookings(id, services(price, price_config))')
+    .select('id, bookings(id, services(price, price_config, is_gkv, gkv_position_nr))')
     .eq('prescription_id', prescriptionId)
     .eq('status', 'done');
   if (error) { console.error('[rezeptinfo-geld:privat]', error); return leer; }
 
+  const ergoBg = istErgoBg(rx);
   let summe = 0, offenePreise = 0;
   for (const s of (data || [])) {
-    const preis = preisAusLeistung(s.bookings?.services);
+    const svc = s.bookings?.services;
+    if (ergoBg && istGkvLeistung(svc)) { offenePreise++; continue; }
+    const preis = preisAusLeistung(svc);
     if (preis > 0) summe += preis; else offenePreise++;
   }
   return { summe, positionen: (data || []).length, offenePreise };
@@ -707,7 +711,7 @@ export async function ladeGeldDaten({ sb, ownerId, rx, sector, katalog = [], ser
     daten.privat = sector === 'podologie'
       // services darf eine Funktion sein: direkt nach dem Laden sind die Leistungen der Praxis noch nicht da (canli-test P2).
       ? await ladePodoPrivatSumme({ sb, ownerId, rx, services: typeof services === 'function' ? await services() : services, katalogPodo: katalog })
-      : await ladePrivatSumme(sb, rx.id);
+      : await ladePrivatSumme(sb, rx.id, rx);
     if (sector === 'podologie' && rx?.id) daten.rechnung = await ladeRechnungZurVerordnung(sb, rx.id);
   }
   if (rx?.zuzahlung_kassiert_am && rx?.id) {   // Kassenbuch-Saldo (Zuzahlung + Storno negativ)

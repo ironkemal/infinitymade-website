@@ -12,9 +12,9 @@
  * mehr angeboten. rechnung_sonder entfällt ersatzlos.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { istKasse, istBg, rezeptartLabel } from './rezeptart.js?v=20261006a';
-import { bgFehltFuerRechnung, bgAusZeile } from './bg-angaben.js?v=20261010zc';
+import { bgFehltFuerRechnung, bgAusZeile } from './bg-angaben.js?v=20261229m5';
 
 const UUID_REGEX = /^[0-9a-f-]{36}$/i;
 

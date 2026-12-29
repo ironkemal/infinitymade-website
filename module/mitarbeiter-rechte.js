@@ -12,7 +12,7 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb, istErgo } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb, istErgo } from './fachbereich-begriffe.js?v=20261229m5';
 
 /**
  * @typedef {{ id: string, label: string, text?: string, unter?: string, standardAn?: boolean, einzelfreigabe?: boolean }} Recht

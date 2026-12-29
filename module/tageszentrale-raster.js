@@ -10,7 +10,7 @@
  *   (`renderDayView`), mit Doppelklick-Entprellung und Tastaturbedienung.
  */
 
-import { berlinMinuten } from './tageszentrale-logik.js?v=20261229e9a';
+import { berlinMinuten } from './tageszentrale-logik.js?v=20261229m5';
 
 let letzterSlotKlickMs = 0;
 

@@ -5,13 +5,15 @@
  * Welche Fachbereiche das betrifft, steht nur in `bereichsRegeln()` (katalog-regeln.js). Wie viele Einheiten
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e9a';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229m5';
 import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261229e9a';
-import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261229e9a';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229e9a';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261229e9a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261229e9a';
+import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
+import { alsBerlinDatum } from './berlin-datum.js';
+import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261229m5';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229m5';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261229m5';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261229m5';
 import { emit } from './signal.js?v=20260813';
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -190,6 +192,7 @@ async function zweiteVerordnung(supabase, rx) {
 
 /** @param {any} supabase @param {string} apiBase @param {Record<string, any>} rx @returns {Promise<string[]>} */
 async function nichtAbrechenbar(supabase, apiBase, rx) {
+  if (!istKassenVerordnung(rx)) return [];
   if (!regelnDerVerordnung(rx).mengendeckel || !(rx.prescription_sessions || []).some((/** @type {any} */ s) => s.status === 'done')) return [];
   const soll = await ladeZuzahlungSoll({ sb: supabase, apiBase, rxId: rx.id });
   if (soll.ladefehler) return ['Ob alle erbrachten Einheiten mit der Kasse abrechenbar sind, ließ sich gerade nicht prüfen. Bitte die Verordnung neu öffnen.'];
@@ -253,10 +256,20 @@ export async function mountKlaerung(wurzel, { supabase, apiBase, rx, toast, neuL
 
   const ziel = wurzel.querySelector('[data-klaerung-hinweise]');
   if (!ziel) return;
+  const bgTexte = istErgoBg(rx)
+    ? bgVerordnungHinweise(rx, {
+      heute: heuteIso(),
+      termine: (rx.prescription_sessions || [])
+        .filter((/** @type {any} */ s) => s && (s.status === 'done' || s.status === 'completed') && s.done_at)
+        .map((/** @type {any} */ s) => alsBerlinDatum(new Date(s.done_at))),
+    }).map((h) => h.msg)
+    : [];
   const [nicht, zweite] = await Promise.all([
     nichtAbrechenbar(supabase, apiBase, rx).catch(() => []),
     zweiteVerordnung(supabase, rx).catch((e) => { console.warn('[verordnung-klaerung]', e?.message); return []; }),
   ]);
   if (veraltet()) return;
-  ziel.innerHTML = zeichne('Nicht mit der Kasse abrechenbar', nicht.join('\n')) + zeichne('Weitere Verordnung', zweite.join('\n'));
+  ziel.innerHTML = zeichne('BG / DGUV', bgTexte.join('\n'))
+    + zeichne('Nicht mit der Kasse abrechenbar', nicht.join('\n'))
+    + zeichne('Weitere Verordnung', zweite.join('\n'));
 }

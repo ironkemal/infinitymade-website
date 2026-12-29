@@ -214,7 +214,7 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['Rezeptprüfung (Barcode + Regelprüfung)', 'Verordnungsprüfung (Barcode + Regelprüfung)'],
   ['z.B. WS2', 'z.B. SB1'],
   ['z. B. Tagesform, Hinweise für die nächste Sitzung', 'z. B. Tagesform, Hinweise für die nächste Behandlung'],
-  ['Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.', 'Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Behandlung wurde nicht abgeschlossen.'],
+  ['Der Patient konnte nicht eindeutig zugeordnet werden. Zusatzangaben wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.', 'Der Patient konnte nicht eindeutig zugeordnet werden. Zusatzangaben wurden nicht gespeichert und die Behandlung wurde nicht abgeschlossen.'],
   ['Menge bestätigt, aber die Sitzungen fehlen noch. Bitte die Verordnung einmal öffnen und speichern.', 'Menge bestätigt, aber die Einheiten fehlen noch. Bitte die Verordnung einmal öffnen und speichern.'],
 ]));
 

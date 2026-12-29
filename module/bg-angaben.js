@@ -12,6 +12,7 @@
  *
  * Reine Funktionen (kein DOM) — die Maske verdrahtet `module/verordnung-maske.js`.
  */
+import { istErgoBg, istBgLangzeit } from './ergo-bg.js?v=20261229m5';
 
 export const BG_FELDER = [
   { key: 'traeger_name',         id: 'rzBgTraegerName',     label: 'UV-Träger (Name)' },
@@ -151,7 +152,13 @@ const f10 = (key) => !!BG_FELDER.find(f => f.key === key)?.datum;
  */
 export function bgKostenzusageHinweis(v) {
   if (String(v?.rezeptart ?? '').trim().toLowerCase() !== 'bg') return null;
-  return String(v?.bg_kostenzusage_datum ?? '').trim() ? null : 'Keine Kostenzusage der BG erfasst — für Podologie gibt es keinen DGUV-Vertrag; Vergütung vor der Behandlung mit dem UV-Träger klären (empfohlen)';
+  if (String(v?.bg_kostenzusage_datum ?? '').trim()) return null;
+  if (istErgoBg(v)) {
+    return istBgLangzeit(v)
+      ? 'BG-Langzeitverordnung: Vor Beginn ist eine schriftliche Kostenzusage des UV-Trägers erforderlich — bitte Datum der Kostenzusage erfassen.'
+      : 'BG-Verordnung (Ergotherapie): Keine Kostenzusage erfasst — für Langzeitverordnungen sowie Arbeitstherapie (11.5) und Umfeldberatung (11.6) ist vorab eine schriftliche Kostenzusage des UV-Trägers erforderlich.';
+  }
+  return 'Keine Kostenzusage der BG erfasst — für Podologie gibt es keinen DGUV-Vertrag; Vergütung vor der Behandlung mit dem UV-Träger klären (empfohlen)';
 }
 
 /**

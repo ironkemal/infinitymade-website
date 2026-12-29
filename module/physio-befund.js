@@ -45,7 +45,7 @@ import {
 } from './physio-befund-logik.js?v=20261213p2c';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { anzeigeName } from './team-ansicht.js?v=20261209team1';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261228m3';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 import { fachbereichAusVerordnung } from './anamnese-formulare.js?v=20261229e4b';

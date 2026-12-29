@@ -2,15 +2,15 @@
 // Vorgänge/Eingänge, Nicht-Erscheiner, Team-Abwesenheiten, Geburtstage).
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e9a';
-import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261229e9a';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229m5';
+import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261229m5';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261229e9a';
-import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261229e9a';
+import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261229e9a';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261229m5';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -343,7 +343,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht, letzte, fertige 
               stichtagDe: datumDe(fristIso, '—'),
               tageDiff: diff,
               fristLabel,
-              artLabel: nachEntlassung ? '7 Tage nach Entlassung' : dringend ? '14-Tage-Beginnfrist' : 'Behandlungsbeginn',
+              artLabel: nachEntlassung ? '7 Tage nach Entlassung' : dringend ? `${gesamtTage}-Tage-Beginnfrist` : 'Behandlungsbeginn',
               kontextMeta,
               fortschrittProzent,
               anzahl: 1,
@@ -437,15 +437,54 @@ export function rezeptPruefbedarfAufbereiten(rezepte) {
 
 /**
  * Filtert offene angeforderte Therapieberichte aus bereits geladenen Verordnungen.
+ * Bei Ergotherapie (D-23): Erinnerung als Hinweis bei den letzten Terminen (restTermine <= 2),
+ * wenn ein Bericht angefordert und noch nicht versendet ist.
  * @param {Array<Record<string, any>>} rezepte
+ * @param {Array<Record<string, any>>} [sitzungen]
  */
-export function therapieberichteAufbereiten(rezepte) {
+export function therapieberichteAufbereiten(rezepte, sitzungen = []) {
+  /** @type {Map<string, number>} */
+  const erledigtJeRx = new Map();
+  for (const s of sitzungen || []) {
+    if (!s?.prescription_id || (s.status !== 'done' && s.status !== 'completed')) continue;
+    erledigtJeRx.set(s.prescription_id, (erledigtJeRx.get(s.prescription_id) || 0) + 1);
+  }
   return (rezepte || [])
     .filter(rx => rx && !rxGeschlossen(rx) && rx?.bericht_angefordert && rx?.bericht_status === 'offen')
     .map(rx => {
       const lead = rx?.leads || null;
       const patientName = [lead?.first_name, lead?.last_name].filter(Boolean).join(' ').trim() || 'Ohne Namen';
       const kontextMeta = [heilmittelText(rx?.heilmittel), rx?.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+      let gegenEnde = false;
+      /** @type {number | null} */
+      let restTermine = null;
+      let etikett = 'Bericht offen';
+      let hinweis = 'Angefordert';
+      if (istErgoVerordnung(rx) && !rx?.is_blanko) {
+        const inlineDone = Array.isArray(rx.prescription_sessions)
+          ? rx.prescription_sessions.filter((/** @type {any} */ s) => s && (s.status === 'done' || s.status === 'completed')).length
+          : 0;
+        const doneSitzungen = Math.max(erledigtJeRx.get(rx.id) || 0, inlineDone);
+        const faktor = rx.doppelbehandlung ? 2 : 1;
+        const erbracht = doneSitzungen * faktor + altsystemSumme(rx);
+        const itemEinheiten = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items[0]?.einheiten != null
+          ? rx.heilmittel_items.reduce((/** @type {number} */ sum, /** @type {any} */ it) => sum + (Number(it?.einheiten) || 0), 0)
+          : 0;
+        const sollEinheiten = Number(rx.anzahl_einheiten) || Number(rx.vorrangig_einheiten) || itemEinheiten || 0;
+        if (sollEinheiten > 0 && erbracht > 0) {
+          const restEinheiten = Math.max(0, sollEinheiten - erbracht);
+          restTermine = rx.doppelbehandlung ? Math.ceil(restEinheiten / 2) : restEinheiten;
+          if (restTermine <= 2) {
+            gegenEnde = true;
+            etikett = 'Bericht fällig';
+            hinweis = restTermine === 0
+              ? 'Letzter Termin erledigt — Bericht senden'
+              : restTermine === 1
+                ? 'Letzter Termin — Bericht gegen Ende der Serie senden'
+                : 'Vorletzter Termin — Bericht gegen Ende der Serie senden';
+          }
+        }
+      }
       return {
         rxId: rx?.id || null,
         patientId: rx?.patient_id || lead?.id || null,
@@ -453,9 +492,13 @@ export function therapieberichteAufbereiten(rezepte) {
         patientName,
         kontextMeta: kontextMeta || 'Verordnung',
         ausgestelltDe: rx?.ausstellungsdatum ? datumMitJahr(rx.ausstellungsdatum) : '—',
+        gegenEnde,
+        restTermine,
+        etikett,
+        hinweis,
       };
     })
-    .sort((a, b) => a.patientName.localeCompare(b.patientName, 'de-DE'));
+    .sort((a, b) => (a.gegenEnde !== b.gegenEnde ? (a.gegenEnde ? -1 : 1) : a.patientName.localeCompare(b.patientName, 'de-DE')));
 }
 
 const ZAHLUNG_LABEL = {

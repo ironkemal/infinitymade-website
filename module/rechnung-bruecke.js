@@ -44,7 +44,7 @@
  */
 
 import { leistungsartVorschlag, zeilenSteuerVon } from './rechnung-steuer.js?v=20261214n1';
-import { bgFehltFuerRechnung, bgAusZeile, bgHinweiseBeiRechnung } from './bg-angaben.js?v=20261010zc';
+import { bgFehltFuerRechnung, bgAusZeile, bgHinweiseBeiRechnung } from './bg-angaben.js?v=20261229m5';
 import { rechnungsTitel } from './rechnung-anzeige.js?v=20261006q';
 import { normalisiereRezeptart, istKasse, istBg } from './rezeptart.js?v=20261006a';
 

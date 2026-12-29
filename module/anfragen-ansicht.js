@@ -11,14 +11,14 @@
  * gespeichert. Jeder Wert läuft durch `esc()` bzw. die Bausteine aus geteilte-ansicht.js, sonst
  * könnte ein Patient Markup in das Dashboard des Praxisinhabers schreiben.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, mehrMenue, verdrahteListe, zeigePerson, markiere } from './geteilte-ansicht.js?v=20261223kd1';
 import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anfrageLeistungText } from './ueberblick-listen.js?v=20261229e9a';
-import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261228m3';
+import { anfrageLeistungText } from './ueberblick-listen.js?v=20261229m5';
+import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261229m5';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 

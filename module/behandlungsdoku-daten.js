@@ -11,7 +11,7 @@
  */
 'use strict';
 
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261229e9a';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261229m5';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261228m3';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261227st5';
@@ -251,8 +251,8 @@ export async function ladeDoku(sb, { ownerId, leadId }) {
       alleSeiten((von, bis) => sb.from('prescription_sessions')
         .select('id, prescription_id, booking_id, session_number, status, done_at, notes, heilmittel_index, prescriptions!inner(id, patient_id, owner_id, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, doppelbehandlung, therapie_bereich, hinweise), bookings(id, start_time, status)')
         .eq('prescriptions.owner_id', ownerId).eq('prescriptions.patient_id', leadId).order('id', { ascending: true }).range(von, bis)),
-      sb.from('bookings').select('id, start_time, status, services:service_id (title)').eq('owner_id', ownerId).eq('lead_id', leadId)
-        .neq('status', 'cancelled').lte('start_time', new Date().toISOString()).order('start_time', { ascending: false }).limit(200),
+      alleSeiten((von, bis) => sb.from('bookings').select('id, start_time, status, services:service_id (title)').eq('owner_id', ownerId).eq('lead_id', leadId)
+        .neq('status', 'cancelled').lte('start_time', new Date().toISOString()).order('start_time', { ascending: false }).order('id', { ascending: false }).range(von, bis)),
       sb.from('patient_dokumente').select('id, notiz_id, dateiname, mime_type, storage_path, created_at').eq('owner_id', ownerId).eq('lead_id', leadId)
         .not('notiz_id', 'is', null).is('geloescht_at', null).order('created_at', { ascending: true }),
     ]);
@@ -348,16 +348,16 @@ export function datumVorTagenBerlin(heuteIso, tage) {
 }
 
 /**
- * Baut `p_notiz` für den Logopädie-Abschluss ausschließlich aus Maßnahmen und Wirkung.
- * Besonderheiten und Übungen für zu Hause werden hier grundsätzlich nicht übernommen.
- * @param {{ massnahmen?: string, wirkung?: string, wirkungText?: string }} [eingabe]
+ * Gemeinsames Muster für Verlaufsnotizen (`p_notiz`): nur Leistung/Maßnahmen und Wirkung.
+ * Besonderheiten, Umfeldgespräch und Eigenübungen werden hier grundsätzlich nicht übernommen.
+ * @param {{ massnahmen?: string, wirkung?: string, wirkungText?: string, kopf?: string }} [eingabe]
  */
-export function formatiereLogoNotiz({ massnahmen = '', wirkung = '', wirkungText = '' } = {}) {
+export function formatiereVerlaufsNotiz({ massnahmen = '', wirkung = '', wirkungText = '', kopf = 'Maßnahmen' } = {}) {
   const m = String(massnahmen || '').trim();
   const wAuswahl = WIRKUNG_OPTIONEN.some(([k]) => k === wirkung) ? wirkung : '';
   const wText = String(wirkungText || '').trim();
   const zeilen = [];
-  if (m) zeilen.push(`Maßnahmen: ${m}`);
+  if (m) zeilen.push(`${kopf}: ${m}`);
   if (wAuswahl || wText) {
     const teil = [wAuswahl, wText].filter(Boolean).join(' — ');
     zeilen.push(`Wirkung: ${teil}`);
@@ -366,7 +366,49 @@ export function formatiereLogoNotiz({ massnahmen = '', wirkung = '', wirkungText
 }
 
 /**
- * Extrahiert bei „Letzten Eintrag übernehmen“ in der Logopädie ausschließlich die Maßnahmen.
+ * Baut `p_notiz` für den Logopädie-Abschluss ausschließlich aus Maßnahmen und Wirkung.
+ * Besonderheiten und Übungen für zu Hause werden hier grundsätzlich nicht übernommen.
+ * @param {{ massnahmen?: string, wirkung?: string, wirkungText?: string }} [eingabe]
+ */
+export function formatiereLogoNotiz(eingabe = {}) {
+  return formatiereVerlaufsNotiz({ ...eingabe, kopf: 'Maßnahmen' });
+}
+
+/**
+ * Baut `p_notiz` für den Ergotherapie-Abschluss (Anlage 1 Nr. 3: erbrachte Leistung + Wirkung).
+ * Nutzt dasselbe Muster wie Logopädie; Besonderheiten, Umfeldgespräch und Eigenübungen bleiben getrennt.
+ * @param {{ leistung?: string, wirkung?: string, wirkungText?: string }} [eingabe]
+ */
+export function formatiereErgoNotiz({ leistung = '', wirkung = '', wirkungText = '' } = {}) {
+  return formatiereVerlaufsNotiz({ massnahmen: leistung, wirkung, wirkungText, kopf: 'Leistung' });
+}
+
+/**
+ * Vorschlag für „erbrachte Leistung“ aus dem bereits zugeordneten Heilmittel des Termins (nie aus der Diagnose).
+ * @param {any} booking
+ */
+export function leistungVorschlagFuerTermin(booking) {
+  const ausVo = [...new Set((booking?.prescription_sessions || [])
+    .filter((/** @type {any} */ s) => s?.status !== 'cancelled')
+    .map((/** @type {any} */ s) => String(s?.prescriptions?.heilmittel || '').trim())
+    .filter(Boolean))];
+  if (ausVo.length) return ausVo.join(' + ');
+  return String(booking?.services?.title || '').trim();
+}
+
+/**
+ * Vollständigkeitsprüfung Ergotherapie (D-02, D-03): Leistung oder Wirkung leer → unvollständig, Speichern bleibt möglich.
+ * @param {{ leistung?: string, wirkung?: string, wirkungText?: string }} [eingabe]
+ */
+export function ergoVerlaufStatus({ leistung = '', wirkung = '', wirkungText = '' } = {}) {
+  const fehlt = [];
+  if (!String(leistung || '').trim()) fehlt.push('Leistung');
+  if (!(WIRKUNG_OPTIONEN.some(([k]) => k === wirkung) || String(wirkungText || '').trim())) fehlt.push('Wirkung');
+  return { unvollstaendig: fehlt.length > 0, fehlt };
+}
+
+/**
+ * Extrahiert bei „Letzten Eintrag übernehmen“ ausschließlich Maßnahmen/Leistung.
  * Die Wirkung (Auswahl und Freitext) bleibt immer leer.
  * @param {string} text
  */
@@ -374,7 +416,7 @@ export function massnahmenAusNotiz(text) {
   const roh = String(text || '').trim();
   if (!roh) return '';
   const ohneWirkung = roh.replace(/(?:^|\n)Wirkung\s*:[\s\S]*$/i, '').trim();
-  return ohneWirkung.replace(/^Maßnahmen\s*:\s*/i, '').trim();
+  return ohneWirkung.replace(/^(?:Maßnahmen|Leistung)\s*:\s*/i, '').trim();
 }
 
 const datumDe = (/** @type {string} */ iso) => String(iso || '').split('-').reverse().join('.');
@@ -391,9 +433,10 @@ const patientAusRx = (/** @type {any} */ rx) => {
  * Patient am selben Berliner Tag einen solchen Eintrag ohne Termin hat. Zwei Einheiten ohne Termin am selben Tag gelten damit
  * bewusst durch einen Eintrag als dokumentiert: Welche gemeint war, ist nach dem Löschen nicht mehr feststellbar.
  * Bereits abgerechnete Verordnungen bleiben ausdrücklich enthalten.
- * @param {{ sitzungen?: any[], notizen?: any[], heuteIso?: string, tage?: number, ohneZeitgrenze?: boolean, nurUserId?: string|null }} opts
+ * @param {{ sitzungen?: any[], notizen?: any[], heuteIso?: string, tage?: number, ohneZeitgrenze?: boolean, nurUserId?: string|null, bereiche?: string[] }} opts
  */
-export function offeneDokuAuswerten({ sitzungen = [], notizen = [], heuteIso = heuteBerlin(), tage = DOKU_OFFEN_TAGE, ohneZeitgrenze = false, nurUserId = null }) {
+export function offeneDokuAuswerten({ sitzungen = [], notizen = [], heuteIso = heuteBerlin(), tage = DOKU_OFFEN_TAGE, ohneZeitgrenze = false, nurUserId = null, bereiche = ['stimme'] }) {
+  const bereicheSet = new Set(Array.isArray(bereiche) && bereiche.length ? bereiche : ['stimme']);
   const dokumentierteTermine = new Set();
   const dokumentierteTage = new Set();   // `Patient|Datum`, nur Einträge ohne Termin
   for (const n of notizen || []) {
@@ -408,7 +451,7 @@ export function offeneDokuAuswerten({ sitzungen = [], notizen = [], heuteIso = h
   for (const s of sitzungen || []) {
     if (s?.status !== 'done') continue;
     const rx = s.prescriptions || {};
-    if (rx.therapie_bereich !== 'stimme') continue;
+    if (!bereicheSet.has(rx.therapie_bereich)) continue;
     const userId = s.bookings?.user_id || null;
     if (nurUserId && userId !== nurUserId) continue;
     const datum = alsBerlinDatum(s.bookings?.start_time || s.done_at);
@@ -443,10 +486,11 @@ const OFFEN_SPALTEN = 'id, prescription_id, booking_id, session_number, status, 
  * 0190), für Mitarbeitende nur eigene Termine. Mit `prescriptionIds` (Abrechnung) nur diese Verordnungen.
  * `fehler=true`: Stand unbekannt — nie „alles dokumentiert“ anzeigen.
  * @param {any} sb
- * @param {{ ownerId: string, heuteIso?: string, tage?: number, ohneZeitgrenze?: boolean, nurUserId?: string|null, prescriptionIds?: string[]|null }} opts
+ * @param {{ ownerId: string, heuteIso?: string, tage?: number, ohneZeitgrenze?: boolean, nurUserId?: string|null, prescriptionIds?: string[]|null, bereiche?: string[] }} opts
  */
-export async function ladeOffeneDoku(sb, { ownerId, heuteIso = heuteBerlin(), tage = DOKU_OFFEN_TAGE, ohneZeitgrenze = false, nurUserId = null, prescriptionIds = null }) {
-  const leer = { verfuegbar: true, fehler: false, eintraege: [], tage, ohneZeitgrenze };
+export async function ladeOffeneDoku(sb, { ownerId, heuteIso = heuteBerlin(), tage = DOKU_OFFEN_TAGE, ohneZeitgrenze = false, nurUserId = null, prescriptionIds = null, bereiche = ['stimme'] }) {
+  const bereicheListe = [...new Set(Array.isArray(bereiche) && bereiche.length ? bereiche : ['stimme'])];
+  const leer = { verfuegbar: true, fehler: false, eintraege: [], tage, ohneZeitgrenze, bereiche: bereicheListe };
   const rxIds = prescriptionIds ? [...new Set(prescriptionIds.filter(Boolean))] : null;
   if (!sb || !ownerId || (rxIds && !rxIds.length)) return leer;
   try {
@@ -457,7 +501,10 @@ export async function ladeOffeneDoku(sb, { ownerId, heuteIso = heuteBerlin(), ta
       const res = await alleSeiten((von, bis) => {
         let q = sb.from('prescription_sessions')
           .select(`${OFFEN_SPALTEN}bookings${nurUserId ? '!inner' : ''}(id, start_time, user_id, status)`)
-          .eq('status', 'done').eq('prescriptions.owner_id', ownerId).eq('prescriptions.therapie_bereich', 'stimme');
+          .eq('status', 'done').eq('prescriptions.owner_id', ownerId);
+        q = bereicheListe.length === 1
+          ? q.eq('prescriptions.therapie_bereich', bereicheListe[0])
+          : q.in('prescriptions.therapie_bereich', bereicheListe);
         if (block) q = q.in('prescription_id', block);
         if (ab) q = q.or(`done_at.gte.${ab},done_at.is.null`);
         if (nurUserId) q = q.eq('bookings.user_id', nurUserId);
@@ -466,7 +513,7 @@ export async function ladeOffeneDoku(sb, { ownerId, heuteIso = heuteBerlin(), ta
       if (res.error) return { ...leer, fehler: true };
       sitzungen.push(...(res.data || []));
     }
-    const offen = (/** @type {any[]} */ notizen) => offeneDokuAuswerten({ sitzungen, notizen, heuteIso, tage, ohneZeitgrenze, nurUserId });
+    const offen = (/** @type {any[]} */ notizen) => offeneDokuAuswerten({ sitzungen, notizen, heuteIso, tage, ohneZeitgrenze, nurUserId, bereiche: bereicheListe });
     const kandidaten = offen([]);
     const termine = [...new Set(kandidaten.map((e) => e.bookingId).filter(Boolean))];
     // Einheiten ohne Termin: Einträge ohne Termin dieser Patienten im betroffenen Zeitraum. Ohne solche Einheiten keine Abfrage.

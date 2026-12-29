@@ -19,6 +19,11 @@ export const BEFUND_ART = Object.freeze({
   BLANKO_RED_AMPEL: 'hinweis',
   BLANKO_ZUSATZANGABEN_IGNORIERT: 'hinweis',
   ERGO_NORMALE_VERORDNUNG_STATT_BLANKO: 'hinweis',
+  BG_BEGINN_VERSAEUMT: 'hinweis',
+  BG_GUELTIGKEIT_ABGELAUFEN: 'hinweis',
+  BG_LANGZEIT_KOSTENZUSAGE: 'hinweis',
+  BG_LANGZEIT_PAUSE: 'hinweis',
+  BG_PAUSE: 'hinweis',
 
   BLANKO_HINT: (_befund, vo) => angegeben(vo.heilmittel) && Number(vo.anzahl) > 0 && angegeben(vo.frequenz) ? 'hinweis' : 'klaerung',
   DG_MISMATCH_LHB: (_befund, vo) => vo.lhbKreuz ? 'klaerung' : 'hinweis',

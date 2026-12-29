@@ -18,6 +18,7 @@ import PDFDocument from 'pdfkit';
 import { findPodologiePosition } from '../billing/codes/podologie_positions.js';
 import { altsystemEinheiten } from './altsystem-vermerk.js';
 import { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo, befundBereich } from './physio-befund-bericht.js';
+import { erzeugeErgoBerichtPdf } from './ergo-bericht.js';
 
 export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
 
@@ -339,6 +340,9 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
  * @returns {Promise<Buffer>}
  */
 export function erzeugeBerichtPdf({ snapshot, art = 'zwischenbericht', verlauf = '', empfehlung = '', empfehlung_code = null, datum = new Date() }, { passwort = null, faxDeckblatt = false } = {}) {
+  if (snapshot?.v === 2 && (/** @type {any} */ (snapshot))?.art === 'ergo') {
+    return erzeugeErgoBerichtPdf({ snapshot, art, verlauf, datum }, { passwort, faxDeckblatt });
+  }
   const opts = { size: 'A4', margins: { top: 56, bottom: 56, left: 62, right: 62 }, info: { Title: 'Therapiebericht' } };
   if (passwort) {
     Object.assign(opts, {

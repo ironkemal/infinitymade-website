@@ -45,7 +45,7 @@
  * Grund: „Ein leeres Feld ist besser als eine falsche Nummer."
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { befundungFuerLeistung } from './eingangsbefundung-regel.js?v=20261003a';
 export { dgWurzel } from './verordnung-regeln.js?v=20261229e9a';
 import { dgWurzel } from './verordnung-regeln.js?v=20261229e9a';

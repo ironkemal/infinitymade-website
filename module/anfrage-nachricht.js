@@ -9,8 +9,8 @@
  */
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { zeitwunschAus } from './anfrage-bearbeiten.js?v=20261229m5';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261228m3';
 import { zeigeKiRueckfrageDialog } from './ki-rueckfrage.js?v=20261228m3';

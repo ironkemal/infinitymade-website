@@ -647,3 +647,16 @@ test('E5: Zuzahlung 0 auf gesperrter Ergo-Verordnung hält an, weil Zeilen und Z
   for (const art of ['privat', 'selbstzahler', 'bg']) assert.deepEqual(await sollFrage('ergo', gesperrt, { betrag: 0, art }), { text: null, gefragt: 0 }, art);
   assert.deepEqual(await sollFrage('ergo', gesperrt, { betrag: 0, rx: { rezeptart: 'privat' } }), { text: null, gefragt: 0 });
 });
+
+test('BG in der Ergotherapie: Terminrechnung übernimmt keinen Kassenpreis, eigene Preise bleiben', () => {
+  const termine = [
+    { id: 'a', start_time: '2026-10-05T10:00:00Z', services: { title: 'MFB', price: 50, is_gkv: true, gkv_position_nr: '54102' } },
+    { id: 'b', start_time: '2026-10-06T10:00:00Z', services: { title: 'Eigene', price: 65 } },
+  ];
+  const alle = { querySelectorAll: () => termine.map(t => ({ dataset: { bid: t.id } })) };
+  const preise = (typ, bereich) => gewaehlteTerminpositionen(alle, termine, [], typ, {}, bereich).map(p => p.unit_price);
+  assert.deepEqual(preise('bg', 'ergotherapie'), [0, 65]);
+  assert.deepEqual(preise('selbstzahler', 'ergotherapie'), [50, 65]);
+  assert.deepEqual(preise('bg', 'physiotherapie'), [50, 65]);
+  assert.equal('gkvGesperrt' in gewaehlteTerminpositionen(alle, termine, [], 'bg', {}, 'ergotherapie')[0], false);
+});

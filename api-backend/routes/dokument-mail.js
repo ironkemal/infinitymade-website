@@ -15,7 +15,7 @@
 
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { hatAbrechnungsRecht } from '../lib/modulrecht.js';
+import { hatAbrechnungsRecht, hatModulRecht, rechteAbfrage } from '../lib/modulrecht.js';
 import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
 import { createSMTPTransport, mailKanal, transportFabrikFuer, meldeVerbindungsfehler, mitTimeout, istUnklarerMailFehler, normalisiereMailFehlerCode, MAIL_SEND_TIMEOUT_MS_DEFAULT } from '../lib/mail.js';
@@ -23,6 +23,9 @@ import {
   ladeSnapshot, erzeugeBerichtPdf, erzeugePasswort, berichtDateiname,
   EMPFEHLUNG_CODES, BERICHT_ARTEN,
 } from '../lib/therapiebericht.js';
+import {
+  istErgoBericht, pruefeErgoEingabe, ladeErgoSnapshot, keinRecht,
+} from '../lib/ergo-bericht.js';
 import { erzeugeRechnungPdf, rechnungDateiname } from '../lib/rechnung-pdf.js';
 import { sendeUeberGmail } from '../lib/gmail-senden.js';
 import { pruefeFaxMuster, faxNummerNormalisieren, baueFaxAdresse } from '../lib/fax-adresse.js';
@@ -121,10 +124,24 @@ export function abrechnungRechtFuerRechnung(auth, inv, token, rpc) {
 }
 
 /**
- * @param {{ supabase?: any, transportFabrik?: any, env?: any, kutu?: () => boolean, gmail?: any }} [opt]
+ * @param {{ supabase?: any, transportFabrik?: any, env?: any, kutu?: () => boolean, gmail?: any, rechteRpc?: any }} [opt]
  */
-export function createDokumentMailRouter({ supabase, transportFabrik = createSMTPTransport, env = process.env, kutu = istKutu, gmail = null } = {}) {
+export function createDokumentMailRouter({ supabase, transportFabrik = createSMTPTransport, env = process.env, kutu = istKutu, gmail = null, rechteRpc = rechteAbfrage } = {}) {
   const router = express.Router();
+
+  /** @param {any} req @param {any} zeile */
+  const darfNotizen = (req, zeile) => {
+    const bearer = String(req.headers?.authorization || '');
+    const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : null;
+    return hatModulRecht({
+      modul: 'notes',
+      auth: req.auth,
+      ownerId: zeile?.owner_id || req.auth?.tenantId,
+      businessIds: zeile?.business_id ? [zeile.business_id] : [],
+      token,
+      rpc: rechteRpc,
+    });
+  };
 
   const limiter = rateLimit({
     windowMs: 60 * 60 * 1000,
@@ -136,12 +153,28 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
   });
 
   router.post('/dokument/therapiebericht', requireAuth, limiter, async (/** @type {any} */ req, /** @type {any} */ res) => {
-    const { fehler, werte } = pruefeEingabe(req.body);
+    const istErgoVorlage = req.body?.vorlage === 'ergo' || req.body?.aktion === 'vorgaben';
+    const { fehler, werte } = istErgoVorlage
+      ? pruefeErgoEingabe(req.body, pruefeEingabe)
+      : pruefeEingabe(req.body);
     if (fehler) return res.status(400).json({ error: fehler });
     const { tenantId, userId } = req.auth;
 
     try {
-      const { rx, snapshot } = await ladeSnapshot(supabase, tenantId, werte.prescription_id);
+      let rx;
+      /** @type {any} */
+      let snapshot;
+      if (istErgoVorlage) {
+        ({ rx, snapshot } = await ladeErgoSnapshot(supabase, tenantId, werte, (r) => darfNotizen(req, r)));
+        if (werte.aktion === 'vorgaben') {
+          return res.json({ snapshot });
+        }
+      } else {
+        ({ rx, snapshot } = await ladeSnapshot(supabase, tenantId, werte.prescription_id));
+        if (istErgoBericht(rx) && !(await darfNotizen(req, rx))) {
+          throw keinRecht();
+        }
+      }
       const datum = new Date();
       const inhalt = { snapshot, art: werte.art, verlauf: werte.verlauf, empfehlung: werte.empfehlung, empfehlung_code: werte.empfehlung_code, datum };
       const dateiname = berichtDateiname(snapshot, datum);
@@ -359,9 +392,12 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         praxis: snapshot.praxis,
       });
     } catch (e) {
-      if ((/** @type {any} */ (e))?.status === 404) return res.status(404).json({ error: (/** @type {any} */ (e)).message });
-      console.error('[dokument/therapiebericht]', (/** @type {any} */ (e))?.code || 'Fehler');
-      if ((/** @type {any} */ (e))?.code === 'BEFUND_LADEFEHLER') return res.status(503).json({ error: (/** @type {any} */ (e)).message, code: 'BEFUND_LADEFEHLER' });
+      const err = /** @type {any} */ (e);
+      if (err?.status === 400 || err?.status === 403 || err?.status === 404) {
+        return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
+      }
+      console.error('[dokument/therapiebericht]', err?.code || 'Fehler');
+      if (err?.code === 'BEFUND_LADEFEHLER') return res.status(503).json({ error: err.message, code: 'BEFUND_LADEFEHLER' });
       return res.status(500).json({ error: 'Der Bericht konnte nicht erstellt werden.' });
     }
   });
@@ -500,10 +536,18 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
     if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Ungültige ID.' });
     try {
       const { data: b, error } = await supabase.from('therapieberichte')
-        .select('inhalt_snapshot, art, verlauf, empfehlung, empfehlung_code, versendet_am')
+        .select('owner_id, business_id, inhalt_snapshot, art, verlauf, empfehlung, empfehlung_code, versendet_am')
         .eq('id', id).eq('owner_id', req.auth.tenantId).maybeSingle();
       if (error) throw error;
-      if (!b) return res.status(404).json({ error: 'Bericht nicht gefunden.' });
+      if (!b || (b.owner_id && b.owner_id !== req.auth.tenantId)) return res.status(404).json({ error: 'Bericht nicht gefunden.' });
+      const istErgoArchiv = (b.inhalt_snapshot?.v === 2 && b.inhalt_snapshot?.art === 'ergo')
+        || istErgoBericht({ therapie_bereich: b.inhalt_snapshot?.verordnung?.bereich });
+      if (istErgoArchiv && !(await darfNotizen(req, b))) {
+        return res.status(403).json({
+          error: 'Für diesen Bericht fehlt die Berechtigung „Notizen“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.',
+          code: 'KEINE_BERECHTIGUNG',
+        });
+      }
       const datum = new Date(b.versendet_am);
       const pdf = await erzeugeBerichtPdf({ snapshot: b.inhalt_snapshot, art: b.art, verlauf: b.verlauf || '', empfehlung: b.empfehlung || '', empfehlung_code: b.empfehlung_code, datum });
       return res.json({ pdf_base64: pdf.toString('base64'), dateiname: berichtDateiname(b.inhalt_snapshot, datum) });

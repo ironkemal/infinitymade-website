@@ -14,6 +14,7 @@ declare module './qr-svg.js?v=*';
 declare module './heilmittel-kuerzel.js?v=*';
 declare module './katalog-regeln.js?v=*';
 declare module './ergo-gueltigkeit.js?v=*';
+declare module './ergo-bg.js?v=*';
 declare module './rechnungsfrist.js?v=*';
 declare module './rechnung-editor.js?v=*';
 declare module './fachbereich-begriffe.js?v=*';

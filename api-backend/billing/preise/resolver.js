@@ -45,6 +45,7 @@ import { pruefeErgoSperre } from '../codes/ergo-125a.js';
 import { findPodologiePosition, istPodologiePositionZulaessigFuerVerordnung } from '../codes/podologie_positions.js';
 import { resolvePositionZuzahlung } from '../zuzahlung/calculator.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
+import { BG_TARIF_FEHLT_TEXT } from '../../lib/ergo-bg.js';
 
 /** @param {unknown} n */
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -64,6 +65,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  * @param {string}  [opts.abrechnungscode] Standard je Bereich: 22 Physio, 26 Ergo, 23 Logopädie
  * @param {boolean} [opts.abrechnung=false]
  * @param {boolean | null} [opts.blanko=false]  Blankoverordnung (`prescriptions.is_blanko`); wirkt nur in der Ergotherapie
+ * @param {string | null} [opts.rezeptart=null] Verordnungsart (`bg` sperrt in der Ergotherapie den § 125-Kassenpreis)
  *
  * @returns {{
  *   preis_eur: number, zuzahlung_eur: number, position_frei: boolean,
@@ -80,6 +82,7 @@ export function resolvePreis({
   abrechnungscode,
   abrechnung = false,
   blanko = false,
+  rezeptart = null,
 } = /** @type {{ code: string }} */ ({})) {
   if (abrechnung && !istStichtag(datum)) {
     /** @type {PreisError} */
@@ -97,6 +100,13 @@ export function resolvePreis({
     throw error;
   }
   const istPodologie = fachbereich === 'podo';
+  if (fachbereich === 'ergo' && String(rezeptart ?? '').trim().toLowerCase() === 'bg') {
+    /** @type {PreisError} */
+    const error = new Error(BG_TARIF_FEHLT_TEXT);
+    error.status = 422;
+    error.code = 'PREIS_DGUV_FEHLT';
+    throw error;
+  }
 
   // 1. Katalogposition — Preisfenster richtet sich immer nach dem Leistungs-/Behandlungsdatum.
   const katalogPosition = fachbereich === 'podo'

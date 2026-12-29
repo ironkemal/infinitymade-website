@@ -19,7 +19,7 @@
  * Mandanten- und Standort-Scope (`bizScope`) sowie strikte Rollen-/Sichtbarkeitsprüfung.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import {
   addiereTageIso,
   wochenAuslastungAufbereiten,
@@ -36,16 +36,16 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261229e9a';
-import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261229e9a';
+} from './ueberblick-listen.js?v=20261229m5';
+import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261229m5';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261228bi1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
 import { on } from './signal.js?v=20260813';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229e9a';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261229e9a';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229m5';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261229m5';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -687,14 +687,15 @@ function renderDeadlines() {
         <div class="ubl-row">
           <div class="ubl-row-main">
             <div class="ubl-row-top">
+              ${b.gegenEnde ? '<span class="ubl-dot ubl-dot--warn" aria-hidden="true"></span>' : ''}
               ${nameHtml}
-              <span class="ubl-tag ubl-tag--accent">Bericht offen</span>
+              <span class="ubl-tag${b.gegenEnde ? '' : ' ubl-tag--accent'}">${esc(b.etikett || 'Bericht offen')}</span>
             </div>
             <div class="ubl-meta">${esc(b.kontextMeta)}</div>
           </div>
           <div class="ubl-row-right">
             <div class="ubl-val-col">
-              <span class="ubl-val-primary">Angefordert</span>
+              <span class="ubl-val-primary">${esc(b.hinweis || 'Angefordert')}</span>
               <span class="ubl-val-sub">vom ${esc(b.ausgestelltDe)}</span>
             </div>
             ${aktionen ? `<div class="ubl-links">${aktionen}</div>` : ''}
@@ -816,7 +817,7 @@ async function ladeDokuOffen() {
 function dokuOffenAbfrage(ctx) {
   const darf = typeof ctx.darfNotizen === 'function' && ctx.darfNotizen() && ctx.sektor?.() !== 'podologie';
   return darf
-    ? ladeOffeneDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), heuteIso: alsBerlinDatum(new Date().toISOString()), tage: DOKU_OFFEN_TAGE, nurUserId: ctx.istOwner() ? null : ctx.getUserId() })
+    ? ladeOffeneDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), heuteIso: alsBerlinDatum(new Date().toISOString()), tage: DOKU_OFFEN_TAGE, nurUserId: ctx.istOwner() ? null : ctx.getUserId(), bereiche: ['stimme', 'ergo'] })
     : Promise.resolve({ verfuegbar: false, fehler: false, eintraege: [], tage: DOKU_OFFEN_TAGE });
 }
 
@@ -1762,6 +1763,7 @@ export async function ladeUeberblickAnsicht(ctx) {
       );
       if (meineNr !== laufNr) return;
       state.umsatzRetter = umsatzRetterAufbereiten(rows, verknTermine, verknSitzungen, heuteIso);
+      state.berichte = therapieberichteAufbereiten(rows, verknSitzungen);
     } else {
       state.umsatzRetter = [];
     }

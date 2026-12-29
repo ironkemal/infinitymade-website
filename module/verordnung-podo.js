@@ -1,4 +1,4 @@
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { datumDe } from './datum.js?v=20261001a';
 /**
  * verordnung-podo.js — Podologie-Feinschliff der Muster-13-Maske (`rezeptModal`).
@@ -41,11 +41,11 @@ import { datumDe } from './datum.js?v=20261001a';
 import { parseIcdList, dgsAcceptingIcd } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { NAGEL_WERTE, nagelLabel } from './eingangsbefundung-regel.js?v=20261003a';
-import { sitzungsplan } from './sitzungsplan.js?v=20261229e9a';
+import { sitzungsplan } from './sitzungsplan.js?v=20261229m5';
 import { TOPF } from './verordnung-topf.js?v=20260930c';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { POD_KATALOG, POD_HOECHSTMENGE, POD_ORIENTIEREND, dgWurzel } from './verordnung-regeln.js?v=20261229e9a';
-import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261229e9a';
+import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261229m5';
 
 // [Q1] Heilmittelkatalog Podologische Therapie, Höchstmenge und orientierende
 // Menge je Diagnosegruppe stehen zentral in `verordnung-regeln.js` — dort

@@ -9,7 +9,7 @@
  * Öffnen: Patientenkopf und Praxisdaten füllen sich nach dem Öffnen von selbst, und wer nur
  * hineinschaut, soll nicht gefragt werden.
  */
-import { maskenSchnappschuss } from './rezept-speicher-riegel.js?v=20261228m3';
+import { maskenSchnappschuss } from './rezept-speicher-riegel.js?v=20261229m5';
 
 /** @typedef {(optionen: object) => Promise<boolean|'extra'>} Frage */
 /** @typedef {{ geaendert: () => boolean, was: string, verwerfen?: () => void }} Waechter */

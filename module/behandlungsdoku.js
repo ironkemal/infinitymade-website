@@ -12,17 +12,17 @@
  */
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import {
-  KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, filtere, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261229e9a';
+  KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
+} from './behandlungsdoku-daten.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
-import { aendereMitGrund } from './loeschen-geprueft.js?v=20261228m3';
+import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229m5';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261228m3';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
@@ -417,11 +417,24 @@ export function terminIstLogo(booking, sektor) {
   return sektor === 'logopaedie';
 }
 
+/**
+ * Erkennt Ergotherapie-Termine: Bereich der verknüpften Verordnung (`ergo`) vor Praxis-Sektor (`ergotherapie`).
+ * @param {any} booking
+ * @param {string|null|undefined} sektor
+ */
+export function terminIstErgo(booking, sektor) {
+  const bereiche = (booking?.prescription_sessions || [])
+    .map((/** @type {any} */ s) => s?.prescriptions?.therapie_bereich)
+    .filter(Boolean);
+  if (bereiche.length) return bereiche.some((/** @type {string} */ b) => b === 'ergo');
+  return sektor === 'ergotherapie';
+}
+
 let abschlussWirdGeoeffnet = false;
 
 /**
- * „Sitzung abschließen“ mit mehrzeiligem Dokumentationsfeld. Bei Logopädie (und aktiver 0190 + Recht „Notizen“)
- * vier freiwillige Felder: Maßnahmen, Wirkung (nichts vorgewählt + Freitext), Besonderheiten, Übung für zu Hause.
+ * „Sitzung abschließen“ mit mehrzeiligem Dokumentationsfeld. Bei Logopädie und Ergotherapie (und aktiver 0190 + Recht „Notizen“)
+ * fachspezifische Verlaufsfelder; Wirkung wird nie vom Vortermin vorbelegt.
  * Bleibt bei jedem Fehler offen, damit kein Text verloren geht.
  * @param {Ctx} ctx
  * @param {{ booking: any, apiBase: string, findeLead: () => Promise<string|null> }} o
@@ -430,15 +443,22 @@ let abschlussWirdGeoeffnet = false;
 export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
   if (document.getElementById('dokuFenster') || abschlussWirdGeoeffnet) return null;
   const mitNotiz = ctx.darf();
+  const istLogo = mitNotiz && terminIstLogo(booking, ctx.sektor?.());
+  const istErgo = mitNotiz && !istLogo && terminIstErgo(booking, ctx.sektor?.());
   let logoModus = false;
-  if (mitNotiz && terminIstLogo(booking, ctx.sektor?.())) {
+  let ergoModus = false;
+  if (istLogo || istErgo) {
     abschlussWirdGeoeffnet = true;
     try {
-      logoModus = await dokuTabelleDa(ctx.supabase, ctx.getOwnerId());
+      const da = await dokuTabelleDa(ctx.supabase, ctx.getOwnerId());
+      logoModus = istLogo && da;
+      ergoModus = istErgo && da;
     } finally { abschlussWirdGeoeffnet = false; }
   }
   if (document.getElementById('dokuFenster')) return null;
 
+  const strukturModus = logoModus || ergoModus;
+  const leistungStart = ergoModus ? leistungVorschlagFuerTermin(booking) : '';
   let speichert = false;
   let geschlossen = false;
 
@@ -451,35 +471,64 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     <p class="doku-meta doku-hinweis-leer" data-doku-leer-hinweis>Ohne Eintrag unter Maßnahmen oder Wirkung fehlt die Dokumentation noch und erscheint unter „Dokumentation offen“. Abschließen bleibt möglich.</p>
     <div data-letzter hidden></div>`;
 
+  const ergoInhalt = `
+    <label>Erbrachte Leistung<textarea class="form-input" data-text rows="3" maxlength="${MAX_TEXT}" placeholder="Welche Leistung wurde erbracht?">${escapeHtml(leistungStart)}</textarea></label>
+    <fieldset class="doku-filter doku-wirkung"><legend>Wirkung</legend>${WIRKUNG_OPTIONEN.map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuWirkung" value="${k}">${escapeHtml(l)}</label>`).join('')}</fieldset>
+    <div class="doku-textfeld"><label for="dokuErgoWirkung">Wirkung auf Schädigung, Aktivität/Teilhabe und Umfeld</label><textarea id="dokuErgoWirkung" class="form-input" data-wirkung-text rows="2" maxlength="1000" placeholder="Kurze Beobachtung zur therapeutischen Wirkung"></textarea></div>
+    <label>Besonderheiten (optional)<textarea class="form-input" data-besonderheit rows="2" maxlength="${MAX_TEXT}" placeholder="z. B. Tagesform, Schmerz, Abbruch"></textarea><span class="doku-meta doku-feld-hinweis">Erscheint nicht im Arztbericht, gehört aber zur Akte.</span></label>
+    <label>Gespräch mit dem Umfeld (optional)<textarea class="form-input" data-umfeld rows="2" maxlength="${MAX_TEXT}" placeholder="z. B. Eltern, Angehörige, Kita, Schule, Pflege"></textarea><span class="doku-meta doku-feld-hinweis">Erscheint nicht im Arztbericht, gehört aber zur Akte.</span></label>
+    <label>Eigenübung (optional)<textarea class="form-input" data-eigenuebung rows="2" maxlength="${MAX_TEXT}" placeholder="Welche Eigenübung wurde mitgegeben?"></textarea></label>
+    <p class="doku-meta doku-hinweis-leer" data-doku-leer-hinweis></p>
+    <div data-letzter hidden></div>`;
+
+  const formularInhalt = logoModus ? logoInhalt : ergoModus ? ergoInhalt
+    : `<div class="doku-textfeld"><label for="dokuAbschlussText">Dokumentation (optional)</label><textarea id="dokuAbschlussText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></div>
+        <div data-letzter hidden></div>`;
+
   return new Promise((fertig) => {
     /** @type {{ prescriptionIds: string[], notiz: string } | null} */
     let ergebnis = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
       titel: fb('Sitzung abschließen'), was: 'Die Dokumentation', frage: ctx.frage,
-      inhalt: `${mitNotiz ? (logoModus ? logoInhalt : `<div class="doku-textfeld"><label for="dokuAbschlussText">Dokumentation (optional)</label><textarea id="dokuAbschlussText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></div>
-        <div data-letzter hidden></div>`) : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
+      inhalt: `${mitNotiz ? formularInhalt : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
-      geaendert: () => !!text() || (logoModus && (!!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!uebungText())),
+      geaendert: () => (ergoModus
+        ? text() !== leistungStart || !!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!umfeldText() || !!uebungText()
+        : !!text() || (logoModus && (!!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!uebungText()))),
       zu: () => { geschlossen = true; fertig(ergebnis); },
     });
     const feld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-text]'));
-    const wirkungFeld = /** @type {HTMLInputElement|null} */ (ov.querySelector('[data-wirkung-text]'));
+    const wirkungFeld = /** @type {HTMLInputElement|HTMLTextAreaElement|null} */ (ov.querySelector('[data-wirkung-text]'));
     const besFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-besonderheit]'));
+    const umfeldFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-umfeld]'));
     const uebFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-eigenuebung]'));
     const leerHinweis = /** @type {HTMLElement|null} */ (ov.querySelector('[data-doku-leer-hinweis]'));
     const text = () => feld?.value.trim() || '';
     const wirkungWert = () => /** @type {HTMLInputElement|null} */ (ov.querySelector('[name="dokuWirkung"]:checked'))?.value || '';
     const wirkungFreitext = () => wirkungFeld?.value.trim() || '';
     const besonderheitText = () => besFeld?.value.trim() || '';
+    const umfeldText = () => umfeldFeld?.value.trim() || '';
     const uebungText = () => uebFeld?.value.trim() || '';
     const notizFuerServer = () => (logoModus
       ? formatiereLogoNotiz({ massnahmen: text(), wirkung: wirkungWert(), wirkungText: wirkungFreitext() })
-      : text());
+      : ergoModus
+        ? formatiereErgoNotiz({ leistung: text(), wirkung: wirkungWert(), wirkungText: wirkungFreitext() })
+        : text());
     const aktualisiereLeerHinweis = () => {
       if (!leerHinweis) return;
+      if (ergoModus) {
+        const st = ergoVerlaufStatus({ leistung: text(), wirkung: wirkungWert(), wirkungText: wirkungFreitext() });
+        leerHinweis.hidden = !st.unvollstaendig;
+        if (st.unvollstaendig) {
+          leerHinweis.textContent = st.fehlt.length === 2
+            ? 'Unvollständig (Leistung und Wirkung fehlen). Der Termin erscheint unter „Dokumentation offen“. Abschließen bleibt möglich.'
+            : `Unvollständig (${st.fehlt[0] === 'Leistung' ? 'erbrachte Leistung' : 'Wirkung'} fehlt). Abschließen bleibt möglich.`;
+        }
+        return;
+      }
       leerHinweis.hidden = !!notizFuerServer();
     };
-    if (logoModus) {
+    if (strukturModus) {
       ov.addEventListener('input', aktualisiereLeerHinweis);
       ov.addEventListener('change', aktualisiereLeerHinweis);
       aktualisiereLeerHinweis();
@@ -490,30 +539,32 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     // (oder sein kann), ist das Feld gesperrt: Eine Änderung danach käme nicht mehr an und ginge still verloren.
     const zusatz = [
       { kategorie: 'besonderheit', name: 'Besonderheiten', feld: besFeld, id: crypto.randomUUID(), gespeichert: false },
-      { kategorie: 'eigenuebung', name: 'Übung für zu Hause', feld: uebFeld, id: crypto.randomUUID(), gespeichert: false },
+      ...(ergoModus ? [{ kategorie: 'absprache', name: 'Gespräch mit dem Umfeld', feld: umfeldFeld, id: crypto.randomUUID(), gespeichert: false }] : []),
+      { kategorie: 'eigenuebung', name: ergoModus ? 'Eigenübung' : 'Übung für zu Hause', feld: uebFeld, id: crypto.randomUUID(), gespeichert: false },
     ];
     const zusatzHinweis = () => {
       const fertige = zusatz.filter((z) => z.gespeichert).map((z) => `„${z.name}“`);
       return fertige.length ? ` Bereits gespeichert: ${fertige.join(' und ')}. Ändern geht danach in der Akte.` : '';
     };
-    if (mitNotiz && !logoModus) verdrahteNotizDiktat('dokuAbschlussText', () => String(booking.id || ''));
+    if (mitNotiz && !strukturModus) verdrahteNotizDiktat('dokuAbschlussText', () => String(booking.id || ''));
+    if (mitNotiz && ergoModus) verdrahteNotizDiktat('dokuErgoWirkung', () => String(booking.id || ''));
     knopf.addEventListener('click', async () => {
       if (speichert) return;
       if (diktatLaeuft(ov)) { fehler(DIKTAT_LAEUFT); return; }   // vor `speichert`, sonst bliebe der Knopf gesperrt
       speichert = true;
       fehler('');
       const notiz = notizFuerServer();
-      if (logoModus && notiz.length > MAX_TEXT) {
+      if (strukturModus && notiz.length > MAX_TEXT) {
         speichert = false;
-        fehler(`Maßnahmen und Wirkung sind zusammen zu lang (${notiz.length} von ${MAX_TEXT} Zeichen). Es wurde nichts gespeichert. Bitte kürzen.`);
+        fehler(`${ergoModus ? 'Leistung' : 'Maßnahmen'} und Wirkung sind zusammen zu lang (${notiz.length} von ${MAX_TEXT} Zeichen). Es wurde nichts gespeichert. Bitte kürzen.`);
         return;
       }
       sperre(true);
       try {
-        const offen = logoModus ? zusatz.filter((z) => !z.gespeichert && z.feld?.value.trim()) : [];
+        const offen = strukturModus ? zusatz.filter((z) => !z.gespeichert && z.feld?.value.trim()) : [];
         const leadId = offen.length ? await findeLead() : null;
         if (offen.length && !leadId) {
-          fehler(fb('Der Patient konnte nicht eindeutig zugeordnet werden. Besonderheiten und Übung für zu Hause wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.'));
+          fehler(fb('Der Patient konnte nicht eindeutig zugeordnet werden. Zusatzangaben wurden nicht gespeichert und die Sitzung wurde nicht abgeschlossen.'));
           return;
         }
         for (const z of offen) {
@@ -548,7 +599,7 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
         sperre(false);
       }
     });
-    setTimeout(() => (feld || knopf).focus(), 50);
+    setTimeout(() => (ergoModus && wirkungFeld ? wirkungFeld : (feld || knopf)).focus(), 50);
     if (mitNotiz) zeigeLetzten().catch(() => {});
 
     async function zeigeLetzten() {
@@ -559,14 +610,15 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
       const letzter = letzterEintrag(daten.gruppen, booking.id);
       const platz = /** @type {HTMLElement|null} */ (ov.querySelector('[data-letzter]'));
       if (!letzter || !platz || !feld) return;
-      const uebernahme = logoModus ? massnahmenAusNotiz(letzter.text) : letzter.text;
+      const uebernahme = strukturModus ? massnahmenAusNotiz(letzter.text) : letzter.text;
       if (!uebernahme) return;
       platz.className = 'doku-letzter';
-      platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">Letzten Eintrag übernehmen</button>`;
+      platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">${ergoModus ? 'Leistung übernehmen' : 'Letzten Eintrag übernehmen'}</button>`;
       platz.hidden = false;
       /** @type {HTMLButtonElement} */ (platz.querySelector('button')).onclick = () => {
-        feld.value = [feld.value.trim(), uebernahme].filter(Boolean).join('\n').slice(0, MAX_TEXT);
-        if (logoModus) aktualisiereLeerHinweis();
+        const aktuell = feld.value.trim();
+        feld.value = (aktuell && aktuell !== uebernahme ? `${aktuell}\n${uebernahme}` : uebernahme).slice(0, MAX_TEXT);
+        if (strukturModus) aktualisiereLeerHinweis();
         feld.focus();
       };
     }

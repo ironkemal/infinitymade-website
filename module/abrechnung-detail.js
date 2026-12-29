@@ -44,14 +44,14 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261228m3';
+import { empfaengerVorabPruefen } from './abrechnung-empfaenger.js?v=20261229m5';
 import { fmtEur } from './geld.js?v=20260909';
 import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261225bt3';
 import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js?v=20260907';
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { eingangFehler, zahlungFaelligAm, zahlungsfrist, ZAHLUNGSFRIST_TAGE } from './abrechnung-frist.js?v=20261229e9a';
+import { eingangFehler, zahlungFaelligAm, zahlungsfrist, ZAHLUNGSFRIST_TAGE } from './abrechnung-frist.js?v=20261229m5';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';

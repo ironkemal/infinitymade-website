@@ -620,13 +620,14 @@ export function ermittleGueltigBis(computed) {
 /** Befunde, die für jede Verordnungsart gelten; alles andere prüft Kassenrecht. Eine Position, die es im
  *  Fachbereich nicht gibt, ist auch auf einer Privatrechnung falsch (Rebase-Prüfung 24.12.2026). */
 const GILT_IMMER = new Set(['INVALID_INPUT', 'ANZAHL_REQUIRED', 'AUSSTELLUNGSDATUM_INVALID', 'START_BEFORE_AUSSTELLUNG', 'HM_POSITION_UNGUELTIG']);
+const BG_WARNUNGEN = new Set(['BG_BEGINN_VERSAEUMT', 'BG_GUELTIGKEIT_ABGELAUFEN', 'BG_LANGZEIT_KOSTENZUSAGE', 'BG_LANGZEIT_PAUSE', 'BG_PAUSE']);
 
 /**
  * Prüfergebnis passend zur Verordnungsart. Diagnosegruppe, Höchstmenge, Beginnfrist und Zuzahlung
  * stehen in der Heilmittel-Richtlinie und gelten nur für die Kasse. Die Maske blendet die
  * Diagnosegruppe bei Privat, Selbstzahler und BG aus; bis 24.12.2026 machte ihr Fehlen jede solche
  * Verordnung zum Dauer-Entwurf (keine Serie, keine Sitzung, keine Rechnung).
- * BG behält das Fristdatum als Anzeige: die DGUV-Quelle dazu fehlt noch (gkv-302 22.12.2026).
+ * BG behält das Fristdatum und die DGUV-Warnungen als Anzeige (DGUV Handlungsanleitung Teil B, Stand 2026-01).
  *
  * @template {{ok: boolean, blockers?: Array<{code: string, msg: string}>, warnings?: Array<{code: string, msg: string}>, computed?: any}} V
  * @param {V} validation
@@ -640,7 +641,8 @@ export function pruefungNachArt(validation, { rezeptart, anzahl }) {
   if (!(Number(anzahl) > 0) && !blockers.some(b => b.code === 'ANZAHL_REQUIRED')) blockers.push({ code: 'ANZAHL_REQUIRED', msg: 'Anzahl der Behandlungseinheiten fehlt.' });
   const computed = { ...(validation.computed || {}), zuzahlung_required: false, zuzahlung_percent: null, zuzahlung_eur_per_blatt: null, max_sessions: null };
   if (rezeptart !== 'bg') Object.assign(computed, { latest_start_date: null, gueltig_bis: null });
-  return { ...validation, ok: blockers.length === 0, blockers, warnings: (validation.warnings || []).filter(w => GILT_IMMER.has(w.code)), computed };
+  const warnings = (validation.warnings || []).filter(w => GILT_IMMER.has(w.code) || (rezeptart === 'bg' && BG_WARNUNGEN.has(w.code)));
+  return { ...validation, ok: blockers.length === 0, blockers, warnings, computed };
 }
 
 /**

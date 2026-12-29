@@ -1,8 +1,8 @@
 /** Read PDF417 and, on explicit capture, printed Muster-13 text locally.
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261229e9a';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261229m5';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
 import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';

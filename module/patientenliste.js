@@ -16,7 +16,7 @@
 
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { statusInfo } from './abrechnungsstatus.js?v=20261228m3';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
@@ -26,11 +26,11 @@ import { eintragHtml, esc, istSchmal, kachelnLadenHtml, knoepfeHtml, markiere, m
 import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261229e9a';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229e9a';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261229m5';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229m5';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261229e9a';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261229m5';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */

@@ -123,6 +123,7 @@ export function loeseSitzungenAuf(rx, erbracht, sector) {
       verordnungsdatum: rx.ausstellungsdatum || null,
       abrechnungscode,
       blanko: rx.is_blanko,
+      rezeptart: rx.rezeptart,
     });
     const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).

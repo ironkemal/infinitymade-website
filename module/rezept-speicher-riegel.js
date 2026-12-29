@@ -1,5 +1,5 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 
 /**
  * Vergleichbarer Stand einer Maske: Feldwerte, Haken, Dateien, Papierkästchen und Rezeptart.

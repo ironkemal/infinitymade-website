@@ -40,17 +40,18 @@
  *   (EU-MDR: keine klinische Bewertung).
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e9a';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229m5';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261229e9a';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229e9a';
-import { befundArt } from './befund-art.js?v=20261229e9a';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229m5';
+import { befundArt } from './befund-art.js?v=20261229m5';
 import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e9a';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229e9a';
+import { istErgoBg, bgBezugsText, bgGueltigBis, istBgLangzeit } from './ergo-bg.js?v=20261229m5';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229m5';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
@@ -568,21 +569,25 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // bei dringlichem Behandlungsbedarf 14. Wird die Frist versäumt, verliert
   // die Verordnung ihre Gültigkeit (Abs. 2).
   const ausst = vo?.ausstellungsdatum;
-  // Privat und Selbstzahler: § 15 gilt nicht. BG bleibt vorerst drin, bis die DGUV-Quelle vorliegt.
+  // Privat und Selbstzahler: § 15 gilt nicht. Ergo-BG nutzt DGUV-Fristen (14/7 Tage, 2 Monate).
   const ohneFrist = ['privat', 'selbstzahler'].includes(String(vo?.rezeptart ?? '').trim().toLowerCase());
+  const ergoBg = istErgoBg({ bereich: vo?.bereich, rezeptart: vo?.rezeptart });
+  const quelleFrist = ergoBg ? 'DGUV Handlungsanleitung Teil B (Stand 2026-01)' : QUELLE_FRIST;
   if (istIsoDatum(ausst)) {
     geprueft.push('Fristen');
     const spaetestens = beginnFrist({
-      therapie_bereich: vo?.bereich, ausstellungsdatum: ausst, is_dringend: !!vo?.dringend,
+      therapie_bereich: vo?.bereich, rezeptart: vo?.rezeptart, ausstellungsdatum: ausst, is_dringend: !!vo?.dringend,
       entlassmanagement: vo?.entlassmanagement, entlassungsdatum: vo?.entlassungsdatum,
     });
     const frist = ohneFrist ? null : spaetestens.frist;
-    const fristText = `${spaetestens.tage} Kalendertage ${spaetestens.nachEntlassung ? 'nach Entlassung' : 'ab Ausstellung'}`;
+    const fristText = ergoBg
+      ? `${spaetestens.tage} Kalendertage, ${bgBezugsText(true)}`
+      : `${spaetestens.tage} Kalendertage ${spaetestens.nachEntlassung ? 'nach Entlassung' : 'ab Ausstellung'}`;
     const dringlichText = vo?.dringend && !spaetestens.nachEntlassung ? ', dringlicher Behandlungsbedarf' : '';
 
     if (ausst > heute) {
       melde(SCHWERE.blocker, 'AUSSTELLUNG_ZUKUNFT',
-        `Das Ausstellungsdatum (${deDatum(ausst)}) liegt in der Zukunft.`, 'ausstellungsdatum', QUELLE_FRIST);
+        `Das Ausstellungsdatum (${deDatum(ausst)}) liegt in der Zukunft.`, 'ausstellungsdatum', quelleFrist);
     }
 
     const beginn = vo?.behandlungsbeginn;
@@ -590,29 +595,41 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
       if (beginn < ausst) {
         melde(SCHWERE.blocker, 'BEGINN_VOR_AUSSTELLUNG',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt vor dem Ausstellungsdatum (${deDatum(ausst)}).`,
-          'behandlungsbeginn', QUELLE_FRIST);
+          'behandlungsbeginn', quelleFrist);
       } else if (frist && beginn > frist
-        && !(bereich === 'ergotherapie' && !ergoBlanko && !spaetestens.nachEntlassung && folgeBeginnGilt(beginn, vo?.folgeLetzterTermin))) {
-        // Ergotherapie: Eine Folgeverordnung bleibt gültig, wenn sie rechtzeitig an die vorherige anschließt (Vertrag § 7 Abs. 5).
+        && !(!ergoBg && bereich === 'ergotherapie' && !ergoBlanko && !spaetestens.nachEntlassung && folgeBeginnGilt(beginn, vo?.folgeLetzterTermin))) {
+        // Ergotherapie (GKV): Eine Folgeverordnung bleibt gültig, wenn sie rechtzeitig an die vorherige anschließt (Vertrag § 7 Abs. 5).
         melde(SCHWERE.warnung, 'FRIST_VERSAEUMT',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt nach dem spätesten Beginn ${deDatum(frist)} `
           + `(${fristText}${dringlichText}). `
-          + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko)
-            : 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.'),
-          'behandlungsbeginn', QUELLE_FRIST);
+          + (!ergoBg && bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko)
+            : ergoBg ? 'Bitte mit dem UV-Träger oder der verordnenden Praxis klären.'
+              : 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.'),
+          'behandlungsbeginn', quelleFrist);
       }
     } else if (frist && frist < heute) {
       melde(SCHWERE.warnung, 'FRIST_ABGELAUFEN',
         `Der späteste Behandlungsbeginn war der ${deDatum(frist)} (${fristText}). `
-        + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko) : 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.'),
-        'ausstellungsdatum', QUELLE_FRIST);
+        + (!ergoBg && bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko)
+          : ergoBg ? 'Bitte mit dem UV-Träger oder der verordnenden Praxis klären.'
+            : 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.'),
+        'ausstellungsdatum', quelleFrist);
     } else if (frist) {
       melde(SCHWERE.hinweis, 'FRIST_LAEUFT',
         `Behandlungsbeginn spätestens am ${deDatum(frist)} (${fristText}${dringlichText}).`,
-        'ausstellungsdatum', QUELLE_FRIST);
+        'ausstellungsdatum', quelleFrist);
     }
 
-    if (ergoBlanko && !ohneFrist && istErgoBlankoDg(dg)) {
+    if (ergoBg && !istBgLangzeit(vo)) {
+      const gueltig = bgGueltigBis({ ausstellungsdatum: ausst });
+      if (gueltig && heute > gueltig.bis) {
+        melde(SCHWERE.warnung, 'BG_GUELTIGKEIT_ABGELAUFEN',
+          `BG-Verordnung seit ${deDatum(gueltig.bis)} abgelaufen (Gültigkeit 2 Monate, ${bgBezugsText(gueltig.ersatzweise)}). Bitte mit dem UV-Träger klären.`,
+          'ausstellungsdatum', quelleFrist);
+      }
+    }
+
+    if (ergoBlanko && !ergoBg && !ohneFrist && istErgoBlankoDg(dg)) {
       const gBis = blankoGueltigBis(ausst);
       if (gBis) {
         if (heute > gBis) {
