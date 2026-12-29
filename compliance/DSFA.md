@@ -7,7 +7,7 @@ Eine DSFA ist erforderlich, weil InfinityMade besondere Kategorien personenbezog
 | | |
 |---|---|
 | Verantwortlicher | InfinityMade |
-| Stand | 2026-12-28, Version 1.4 (Addendum R25–R26, KI-Überarbeitung von Behandlungsnotizen); davor 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| Stand | 2026-12-30, Version 1.5 (R25–R26: befristete Testbox-Ausnahme nachgetragen); davor 2026-12-28, Version 1.4 (Addendum R25–R26, KI-Überarbeitung von Behandlungsnotizen); davor 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
 | Bezug | VVT.md Verarbeitung 2 + 3 + 5 |
 
 ---
@@ -20,7 +20,7 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 - OCR-Erkennung handschriftlich/digital ausgestellter Verordnungen
 - Erstellung der § 302 SGB V Abrechnungsdateien (EDIFACT) für DMRZ
 - Ablage einer Bildkopie der Verordnung in der Patientenakte (seit 25.12.2026): Lesen lokal im Browser ohne KI-Dienst, Upload erst nach Bestätigung, vorher abwählbar, nur die gelesene Seite. Kein neuer Speicherort (`patient-documents`), Zugriff über den Mandanten; die Papierverordnung bleibt maßgeblich
-- Sprachliche KI-Überarbeitung von Behandlungsnotizen (`notiz-korrektur`, seit 27.12.2026, **für echte Patient*innen gesperrt**, nur Testkonten mit erfundenen Patient*innen): korrigiert auf Knopfdruck Rechtschreibung, Zeichensetzung, Grammatik und Satzbau, keine Deutung, Diagnose oder Therapieempfehlung. Der maskierte Text geht an Microsoft Azure OpenAI (Ressource Germany West Central, Data Zone: Verarbeitung in Deutschland oder einem anderen EU-Staat); Diagnosen und Beschwerden in Worten bleiben lesbar. Risiken R25 und R26
+- Sprachliche KI-Überarbeitung von Behandlungsnotizen (`notiz-korrektur`, seit 27.12.2026, **für echte Patient*innen gesperrt**, nur Testkonten und eine befristete Testbox des Betreibers mit erfundenen Patient*innen): korrigiert auf Knopfdruck Rechtschreibung, Zeichensetzung, Grammatik und Satzbau, keine Deutung, Diagnose oder Therapieempfehlung. Der maskierte Text geht an Microsoft Azure OpenAI (Ressource Germany West Central, Data Zone: Verarbeitung in Deutschland oder einem anderen EU-Staat); Diagnosen und Beschwerden in Worten bleiben lesbar. Risiken R25 und R26
 
 **Datenarten:** Name, Geburtsdatum, Adresse, Kontaktdaten, **KVNR**, **Versichertenstatus**, **ICD-10-Diagnose**, **Diagnosetext**, Heilmittel-Positionen, Behandlungssitzungen, ggf. Notizen aus Therapieberichten.
 
@@ -118,7 +118,7 @@ Standorttrennung ist keine RLS-Zusicherung, siehe TOM.md §1.3), oder wenn die R
 
 - **R25 / R26 — KI-Überarbeitung von Behandlungsnotizen** (neu 28.12.2026, Entscheidungen vom 27. und 28.12.2026 in `compliance/LEGAL_DECISIONS.md`):
 
-  *Sperre:* Der Server lässt die Aufgabe nur für Mandanten der Betreiberliste `AI_NOTIZ_MANDANTEN` zu. Ist die Liste leer oder enthält sie einen ungültigen Eintrag, ist sie für alle gesperrt; Lizenz und Freitext-Schalter öffnen sie nicht. In den Testkonten sind nur erfundene Patient*innen erlaubt, keine umbenannten echten Fälle.
+  *Sperre:* Der Server lässt die Aufgabe nur für Mandanten der Betreiberliste `AI_NOTIZ_MANDANTEN` zu. Ist die Liste leer oder enthält sie einen ungültigen Eintrag, ist über sie niemand freigegeben; Lizenz und Freitext-Schalter öffnen die Aufgabe nicht. Seit 30.12.2026 gibt es einen zweiten Weg: genau eine Testbox des Betreibers, fest über ihre Adresse im Code, befristet bis 31.01.2027 (Nachtrag in `compliance/LEGAL_DECISIONS.md`, `guvenlik` ohne Veto). Alle anderen Boxen bleiben gesperrt. In Testkonten und Testbox sind nur erfundene Patient*innen erlaubt, keine umbenannten echten Fälle; das bestätigt die Person am Knopf vor dem ersten Lauf. Diese Bestätigung prüft nur die Oberfläche, nicht der Server.
 
   *Vertraulichkeit (R25):* Namen, Kontaktdaten, ICD-Codes und Kassenangaben werden, soweit erkannt, vor der Übermittlung maskiert. Die Praxis sieht den maskierten Text in einer Pflichtvorschau, kann weitere Wörter schwärzen und gibt ihn ausdrücklich frei; bei Abbruch wird nichts an den KI-Dienst übermittelt. Die Freigabe der Inhaber*in wird vor jeder Übermittlung geprüft. Verwirft die Ausgabeprüfung eine Antwort, geht derselbe freigegebene Text unverändert erneut an denselben Empfänger. `ai_audit_log` enthält Nutzer, Aufgabe, Modell, Verbrauch, Status und festen Fehlercode, keinen Notiztext.
 
