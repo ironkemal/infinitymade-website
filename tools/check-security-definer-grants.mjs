@@ -113,6 +113,8 @@ export const PROTECTED = [
   'ausfall_melden_speichern',
   // 0197: Triggerfunktion der Einwilligungen, neu als SECURITY DEFINER; niemand ruft sie direkt auf.
   'fn_patient_consents_immutable',
+  // 0204: prüft Blanko-Leistungen am Tabellenrand; SECURITY DEFINER, weil Teamkonten Rechnungen per RLS nicht sehen.
+  'prescription_sessions_leistungen_pruefen',
 ];
 
 // Bewusst fuer anon/authenticated geoeffnete RPC-Funktionen.

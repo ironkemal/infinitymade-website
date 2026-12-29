@@ -3,21 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0197_bezugspersonen
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026, 0195 live 27.12.2026 — nur Funktion und Daten, siehe SCHEMA-RLS.sql; 0197 live 29.12.2026; 0196 live 29.12.2026)
--- EXPORTED AT:        2026-12-14
--- ERZEUGT AM:         2026-12-14
+-- LAST MIGRATION:     0208_blanko_heilmittel_schutz
+-- EXPORTED AT:        2026-12-29
+-- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       121
---   table_columns:       1760
+--   public_tables:       123
+--   table_columns:       1779
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        209
---   functions:           220
---   triggers:            293
---   indexes:             416
+--   rls_policies:        211
+--   functions:           231
+--   triggers:            302
+--   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2583,7 +2582,7 @@ CREATE TABLE public.mahnungen (
   invoice_id uuid
 );
 --   FK ausfallrechnung_id -> ausfallrechnungen(id)
---   FK invoice_id -> invoices(id)
+--   FK owner_id,invoice_id -> invoices(owner_id,id)
 --   FK owner_id -> profiles(id)
 --   FK patient_id -> leads(id)
 --   FK prescription_id -> prescriptions(id)
@@ -3554,6 +3553,41 @@ ALTER TABLE ONLY public.praxura_setup
 ALTER TABLE ONLY public.praxura_setup
   ADD CONSTRAINT praxura_setup_verbrauch_vollstaendig CHECK (verbraucht_am IS NULL AND token_sha256 IS NULL AND owner_user_id IS NULL OR verbraucht_am IS NOT NULL AND token_sha256 IS NOT NULL);
 
+CREATE TABLE public.prescription_diagnostik (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  prescription_id uuid NOT NULL,
+  booking_id uuid,
+  art text NOT NULL,
+  status text DEFAULT 'planned'::text NOT NULL,
+  done_at timestamp with time zone,
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK booking_id -> bookings(id)
+--   FK prescription_id -> prescriptions(id)
+ALTER TABLE ONLY public.prescription_diagnostik OWNER TO postgres;
+COMMENT ON TABLE public.prescription_diagnostik IS 'Diagnostik/Analyse zu einer Verordnung, die KEINE verordnete Einheit verbraucht (Logo 33010/33011, Ergo 54002/54003). Eigene Tabelle, weil jede done-Zeile in prescription_sessions als Einheit zählt. Der Befundtext steht in behandlungsnotizen (booking_id).';
+COMMENT ON COLUMN public.prescription_diagnostik.art IS 'erst | bedarf (nur therapie_bereich stimme) | analyse (nur ergo). Die Positionsnummer leitet das Backend ab, sie steht nicht hier.';
+COMMENT ON COLUMN public.prescription_diagnostik.done_at IS 'Leistungsdatum = Terminbeginn. Zählt als Behandlungsbeginn der Verordnung, nicht als Einheit.';
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_art_check CHECK (art = ANY (ARRAY['erst'::text, 'bedarf'::text, 'analyse'::text]));
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_done_at_check CHECK ((status = 'done'::text) = (done_at IS NOT NULL));
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_prescription_id_fkey FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.prescription_diagnostik
+  ADD CONSTRAINT prescription_diagnostik_status_check CHECK (status = ANY (ARRAY['planned'::text, 'done'::text, 'cancelled'::text]));
+
 CREATE TABLE public.prescription_documents (
   id bigint GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 CACHE 1) NOT NULL,
   owner_id uuid NOT NULL,
@@ -3633,7 +3667,9 @@ CREATE TABLE public.prescription_sessions (
   heilmittel_index integer DEFAULT 0,
   ergaenzend_erbracht boolean DEFAULT false NOT NULL,
   unterschrift_durch text,
-  unterschrift_name text
+  unterschrift_name text,
+  gruppe_teilnehmer smallint,
+  leistungen jsonb
 );
 --   FK booking_id -> bookings(id)
 --   FK prescription_id -> prescriptions(id)
@@ -3641,9 +3677,14 @@ ALTER TABLE ONLY public.prescription_sessions OWNER TO postgres;
 COMMENT ON COLUMN public.prescription_sessions.notes IS 'Per-session therapist notes entered when marking session done';
 COMMENT ON COLUMN public.prescription_sessions.ergaenzend_erbracht IS 'An dieser Sitzung wurde zusätzlich das ergänzende Heilmittel (prescriptions.ergaenzend_position) erbracht → eigene EHE am selben Tag.';
 COMMENT ON COLUMN public.prescription_sessions.unterschrift_durch IS 'Vermerk zur Papierunterschrift: patient | vertretung (gesetzlich) | betreuungsperson. NULL = nicht erfasst. Praxis ist bewusst nicht wählbar.';
+COMMENT ON COLUMN public.prescription_sessions.gruppe_teilnehmer IS 'Zahl der Anwesenden, beim Gruppenabschluss von der Datenbank gezählt und festgeschrieben. Änderung nur über gruppe_zuruecknehmen(). NULL = Einzeltermin oder Gruppe nicht über gruppe_abschliessen() geschlossen. Zulässige Größen (Logo 3-5, Ergo 2 bzw. 3-6) prüft das Backend.';
+COMMENT ON COLUMN public.prescription_sessions.leistungen IS 'Nur Blankoverordnung Ergo: [{heilmittel_index, intervalle, vor_nachbereitung}] dieses Termins. Nie Betrag oder Position. Geprüft vom Trigger, fest ab Abschluss, bei Rücknahme NULL.';
 
 ALTER TABLE ONLY public.prescription_sessions
   ADD CONSTRAINT prescription_sessions_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.prescription_sessions
+  ADD CONSTRAINT prescription_sessions_gruppe_teilnehmer_check CHECK (gruppe_teilnehmer IS NULL OR gruppe_teilnehmer >= 1);
 
 ALTER TABLE ONLY public.prescription_sessions
   ADD CONSTRAINT prescription_sessions_pkey PRIMARY KEY (id);
@@ -3662,6 +3703,37 @@ ALTER TABLE ONLY public.prescription_sessions
 
 ALTER TABLE ONLY public.prescription_sessions
   ADD CONSTRAINT prescription_sessions_unterschrift_name_check CHECK (length(unterschrift_name) <= 120);
+
+CREATE TABLE public.prescription_unterbrechungen (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  prescription_id uuid NOT NULL,
+  von date NOT NULL,
+  bis date NOT NULL,
+  grund text NOT NULL,
+  dokumentiert_von uuid,
+  dokumentiert_am timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK prescription_id -> prescriptions(id)
+ALTER TABLE ONLY public.prescription_unterbrechungen OWNER TO postgres;
+COMMENT ON TABLE public.prescription_unterbrechungen IS 'Dokumentierter Grund einer Behandlungspause über 14 Tage, wie auf der Rückseite der Verordnung.';
+COMMENT ON COLUMN public.prescription_unterbrechungen.von IS 'Letzter Behandlungstag VOR der Pause.';
+COMMENT ON COLUMN public.prescription_unterbrechungen.bis IS 'Erster Behandlungstag NACH der Pause.';
+COMMENT ON COLUMN public.prescription_unterbrechungen.grund IS 'T | K | F | U. U nur Ergotherapie (Trigger). Summengrenze 70 Tage (Ergo) prüft das Backend.';
+
+ALTER TABLE ONLY public.prescription_unterbrechungen
+  ADD CONSTRAINT prescription_unterbrechungen_grund_check CHECK (grund = ANY (ARRAY['T'::text, 'K'::text, 'F'::text, 'U'::text]));
+
+ALTER TABLE ONLY public.prescription_unterbrechungen
+  ADD CONSTRAINT prescription_unterbrechungen_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.prescription_unterbrechungen
+  ADD CONSTRAINT prescription_unterbrechungen_prescription_id_fkey FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.prescription_unterbrechungen
+  ADD CONSTRAINT prescription_unterbrechungen_von_key UNIQUE (prescription_id, von);
+
+ALTER TABLE ONLY public.prescription_unterbrechungen
+  ADD CONSTRAINT prescription_unterbrechungen_zeitraum_check CHECK (bis > von);
 
 CREATE TABLE public.prescription_validations (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -3797,7 +3869,9 @@ CREATE TABLE public.prescriptions (
   therapieplan jsonb,
   schienen jsonb,
   verordner_art text,
-  vorbehandlung_extern boolean
+  vorbehandlung_extern boolean,
+  frequenz_geaendert text,
+  frequenz_geaendert_am date
 );
 --   FK abrechnung_id -> abrechnung(id)
 --   FK abrechnung_status_manuell_von -> auth.users(id)
@@ -3844,6 +3918,8 @@ COMMENT ON COLUMN public.prescriptions.therapieplan IS 'Nur Blanko: {am, frequen
 COMMENT ON COLUMN public.prescriptions.schienen IS 'Je Schiene {art, koerperteil, seite, material, minuten, betrag_cent, abgegeben_am}. Rechnungsgrundlage. Produktangaben (Charge, CE, Kontrolle) stehen im Ergo-Befund.';
 COMMENT ON COLUMN public.prescriptions.verordner_art IS 'arzt | zahnarzt | psychotherapeut. NULL = nicht erfasst. Zulässigkeit je Bereich prüft das Backend.';
 COMMENT ON COLUMN public.prescriptions.vorbehandlung_extern IS 'Antwort auf „Schon Behandlungen erbracht?“. true = Abrechnung hier gestoppt, NULL = nicht gefragt.';
+COMMENT ON COLUMN public.prescriptions.frequenz_geaendert IS 'Nach Absprache mit dem Arzt geänderte Frequenz. Geht in ZHE statt frequenz (TA1 V21 Z. 3419-3431). frequenz bleibt wie verordnet, der Mengendeckel rechnet mit ihr. Schreibt nur das Backend.';
+COMMENT ON COLUMN public.prescriptions.frequenz_geaendert_am IS 'Datum der Absprache zur geänderten Frequenz.';
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_abrechnung_id_fkey FOREIGN KEY (abrechnung_id) REFERENCES abrechnung(id) ON DELETE SET NULL;
@@ -3886,6 +3962,9 @@ ALTER TABLE ONLY public.prescriptions
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_extern_abgerechnet_von_fkey FOREIGN KEY (extern_abgerechnet_von) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_frequenz_geaendert_check CHECK ((frequenz_geaendert IS NULL) = (frequenz_geaendert_am IS NULL) AND (frequenz_geaendert IS NULL OR btrim(frequenz_geaendert) <> ''::text AND length(frequenz_geaendert) <= 100));
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_hausbesuch_ort_check CHECK (hausbesuch_ort IS NULL OR (hausbesuch_ort = ANY (ARRAY['haeuslich'::text, 'soziale_einrichtung'::text, 'tagespflege_kurzzeit_betreut'::text])));

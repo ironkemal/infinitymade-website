@@ -70,6 +70,7 @@ run_t 0194_rechnung_zahlungsziel.test.sql
 run_t 0195_vorgabegruppe_empfang.test.sql
 run_t 0196_ergo_befund_schiene_ort.test.sql
 run_t 0197_bezugspersonen.test.sql
+run_t 0204_sitzungsfunktionen.test.sql
 run_t 0176_vertretung_azubi.test.sql
 run_t 0180_rechnung_abschluss.test.sql
 run_t 0181_kassenabrechnung_extern.test.sql

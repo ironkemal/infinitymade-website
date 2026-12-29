@@ -66,7 +66,7 @@ function installPhysioFixture(test, { tables, Query, templateService, templatePa
   for (const table of [
     'admin_users', 'anamnese', 'anamnese_beschwerden', 'ausfallrechnungen', 'behandlungsnotizen', 'patient_dokumente', 'belegliste', 'billing_entitlements', 'booking_requests', 'cancellation_requests', 'custom_days',
     'email_logs', 'employee_permissions', 'employee_services', 'employee_standort_plan', 'feedbacks', 'fahrten',
-    'heilmittel_katalog', 'ki_einwilligungen', 'kiosk_pins', 'messreihen', 'patient_bezugspersonen', 'patient_consents', 'patient_documents',
+    'heilmittel_katalog', 'ki_einwilligungen', 'kiosk_pins', 'messreihen', 'patient_bezugspersonen', 'prescription_diagnostik', 'prescription_unterbrechungen', 'patient_consents', 'patient_documents',
     'pat_fussbefund', 'patient_notes', 'podologie_behandlungen', 'praxis_aufgaben', 'praxis_formulare', 'prescription_photos', 'rooms', 'service_prices', 'team_absences',
     'therapist_certificates', 'time_offs', 'ueberweisungen', 'zuzahlung_befreiung',
   ]) tables[table] = [];

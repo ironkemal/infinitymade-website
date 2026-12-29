@@ -1,11 +1,11 @@
 {
  "erzeugt": "2026-12-29",
  "quellen": {
-  "schema": "db/SCHEMA.sql (Stand 2026-12-14)",
+  "schema": "db/SCHEMA.sql (Stand 2026-12-29)",
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-29)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 121,
+ "anzahl": 123,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -3638,7 +3638,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 55,
+   "sqlTreffer": 56,
    "codeStumm": false
   },
   {
@@ -4529,7 +4529,7 @@
     "module/booking-status-korrektur.js"
    ],
    "module": [],
-   "sqlTreffer": 58,
+   "sqlTreffer": 60,
    "codeStumm": false
   },
   {
@@ -8380,7 +8380,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 140,
+   "sqlTreffer": 166,
    "codeStumm": false
   },
   {
@@ -13945,7 +13945,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 92,
+   "sqlTreffer": 93,
    "codeStumm": false
   },
   {
@@ -22358,6 +22358,33 @@
    "codeStumm": false
   },
   {
+   "name": "prescription_diagnostik",
+   "spalten": 8,
+   "fkRaus": [
+    "bookings",
+    "prescriptions"
+   ],
+   "dsgvoAuskunft": true,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js",
+    "tools/browser-probe/physio-ablauf-fixture.mjs"
+   ],
+   "register": true,
+   "status": "aktiv, noch ohne Oberfläche",
+   "warum": "Diagnostik oder Analyse zu einer Verordnung, die keine verordnete Einheit verbraucht (Logopädie Erst- und Bedarfsdiagnostik, Ergotherapie Analyse). In `prescription_sessions` würde sie als Einheit zählen.",
+   "seit": "29.12.2026 · `0202_logo_ergo_tabellen` (live, Ledger `20261229201656`), Schutz und Schreibrechte `0204_sitzungsfunktionen`",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
+   "sqlTreffer": 49,
+   "codeStumm": true
+  },
+  {
    "name": "prescription_documents",
    "spalten": 13,
    "fkRaus": [
@@ -22604,7 +22631,7 @@
   },
   {
    "name": "prescription_sessions",
-   "spalten": 12,
+   "spalten": 14,
    "fkRaus": [
     "bookings",
     "prescriptions"
@@ -23877,8 +23904,33 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 98,
+   "sqlTreffer": 113,
    "codeStumm": false
+  },
+  {
+   "name": "prescription_unterbrechungen",
+   "spalten": 7,
+   "fkRaus": [
+    "prescriptions"
+   ],
+   "dsgvoAuskunft": true,
+   "dsgvoLoeschung": false,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js",
+    "tools/browser-probe/physio-ablauf-fixture.mjs"
+   ],
+   "register": true,
+   "status": "aktiv, noch ohne Oberfläche (Scheibe E8b)",
+   "warum": "Dokumentierter Grund einer Behandlungspause über 14 Tage (T, K, F, U), wie auf der Rückseite der Verordnung. Ohne Grund ist die Verordnung nach der Pause nicht mehr abrechenbar.",
+   "seit": "29.12.2026 · `0202_logo_ergo_tabellen` (live, Ledger `20261229201656`)",
+   "ungeklaert": false,
+   "leser": [],
+   "schreiber": [],
+   "dateien": [],
+   "module": [],
+   "sqlTreffer": 29,
+   "codeStumm": true
   },
   {
    "name": "prescription_validations",
@@ -24023,7 +24075,7 @@
   },
   {
    "name": "prescriptions",
-   "spalten": 104,
+   "spalten": 106,
    "fkRaus": [
     "abrechnung",
     "auth.users",
@@ -27505,7 +27557,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 148,
+   "sqlTreffer": 163,
    "codeStumm": false
   },
   {
@@ -30110,7 +30162,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 407,
+   "sqlTreffer": 411,
    "codeStumm": false
   },
   {
@@ -35510,6 +35562,16 @@
    "status": "aktiv"
   },
   {
+   "name": "prescription_diagnostik",
+   "sql": 49,
+   "status": "aktiv, noch ohne Oberfläche"
+  },
+  {
+   "name": "prescription_unterbrechungen",
+   "sql": 29,
+   "status": "aktiv, noch ohne Oberfläche (Scheibe E8b)"
+  },
+  {
    "name": "referral_drafts",
    "sql": 52,
    "status": "verdächtig"
@@ -35614,9 +35676,11 @@
    "praxis_mailversand",
    "praxis_ueberschreibung",
    "praxura_setup",
+   "prescription_diagnostik",
    "prescription_documents",
    "prescription_session_abrechnungsanspruch",
    "prescription_sessions",
+   "prescription_unterbrechungen",
    "prescription_validations",
    "prescriptions",
    "profiles",

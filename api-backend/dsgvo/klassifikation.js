@@ -171,6 +171,18 @@ export const TABELLEN = [
     anmerkung: 'Folgt der Verordnung: erledigte Einheiten bleiben gesperrt',
   },
   {
+    table: 'prescription_diagnostik',
+    kategorie: 'vo_folgt',
+    export: { filter: 'prescriptions.owner_id', select: '*,prescriptions!inner(owner_id)' },
+    anmerkung: 'Folgt der Verordnung: erbrachte Diagnostik oder Analyse bleibt gesperrt (0202)',
+  },
+  {
+    table: 'prescription_unterbrechungen',
+    kategorie: 'vo_folgt',
+    export: { filter: 'prescriptions.owner_id', select: '*,prescriptions!inner(owner_id)' },
+    anmerkung: 'Folgt der Verordnung: Begründung einer Behandlungspause (0202)',
+  },
+  {
     table: 'prescription_documents',
     kategorie: 'vo_folgt',
     export: { filter: 'owner_id' },

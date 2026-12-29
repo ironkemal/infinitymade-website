@@ -626,6 +626,22 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **0185 — „Nicht erschienen“ in einer Transaktion (Ops #419, `api-backend/db/migrations/0185_nicht_erschienen_atomar.sql`, live 14.12.2026, Ledger `20261214195747`):** RPC `termin_nicht_erschienen` (INVOKER, nur `authenticated`) setzt den Termin auf `no_show`, hängt die Zuordnung an `bookings.no_show_session_links` an und gibt die Einheiten frei, alles oder nichts. Nur offene Termine; abgeschlossene gehen über `sitzung_zuruecknehmen`. `sitzung_zuruecknehmen` zählt beim kassierten Betrag `erstattung` mit. `booking_status_korrekturen`: Eintragen nur unter eigenem Namen und zu eigenen Terminen, `geaendert_am` setzt allein die Datenbank.
 - **`ergaenzend_erbracht` (27.10.2026, Migration `0089_physio_zusatzpositionen`):** boolean, Default false — an dieser Sitzung wurde zusätzlich das ergänzende Heilmittel (`prescriptions.ergaenzend_position`) erbracht → eigene EHE am selben Tag. **Bewusst keine eigene Sitzungszeile mit `heilmittel_index=1`:** der Index gehört der Aufteilung auf bis zu drei vorrangige Heilmittel (0017), und UNIQUE (`prescription_id`, `session_number`) zählt indexunabhängig — eine Zusatzzeile hätte die Einheitenzählung verfälscht.
 - **0196 (live 29.12.2026, Ledger `20261229165522`):** `unterschrift_durch`, `unterschrift_name` = Vermerk zur Papierunterschrift. Noch ohne Oberfläche (E13).
+- **0202/0204/0208 (live 29.12.2026, Ledger `20261229201656` bis `20261229201659`):** `leistungen` = erbrachte Heilmittel und 15-Minuten-Intervalle je Termin, nur Blankoverordnung Ergo; schreibt nur `sitzung_abschliessen(…, p_leistungen)`, danach fest. `gruppe_teilnehmer` = Zahl der Anwesenden, schreibt nur `gruppe_abschliessen()`. Beide noch ohne Oberfläche. Der Plan entsteht jetzt auch bei `ergo` und `stimme` in der Datenbank (`heilmittel_sitzungen()`): höchstens die zulässige Menge, abzüglich der im alten System erbrachten Einheiten (`altsystem_einheiten()` liest den Vermerk des Imports in `prescriptions.hinweise`).
+- **Achtung (0204):** Clients löschen oder lösen keine erbrachte Einheit mehr und verlängern eine Notiz nur. Rückweg ist `sitzung_zuruecknehmen()` oder `termin_nicht_erschienen()`. `sitzung_abschliessen` hat vier Angaben; eine spätere Migration muss genau diese Fassung ersetzen, sonst gibt es zwei und PostgREST lehnt jeden Abschluss ab.
+
+### `prescription_diagnostik`
+- **Warum:** Diagnostik oder Analyse zu einer Verordnung, die keine verordnete Einheit verbraucht (Logopädie Erst- und Bedarfsdiagnostik, Ergotherapie Analyse). In `prescription_sessions` würde sie als Einheit zählen.
+- **Seit:** 29.12.2026 · `0202_logo_ergo_tabellen` (live, Ledger `20261229201656`), Schutz und Schreibrechte `0204_sitzungsfunktionen`
+- **Status:** aktiv, noch ohne Oberfläche
+- **Wer:** `sitzung_abschliessen`, `sitzung_zuruecknehmen`, `sitzung_ruecknahme_sperre`; Löschkonzept in `api-backend/dsgvo/loeschen.js`. RLS je Praxis, `anon` ohne Zugriff.
+- **Achtung:** Zählt als Behandlungsbeginn, nie als Einheit. Der Befundtext steht in `behandlungsnotizen`. Folgt im Löschkonzept der Verordnung.
+
+### `prescription_unterbrechungen`
+- **Warum:** Dokumentierter Grund einer Behandlungspause über 14 Tage (T, K, F, U), wie auf der Rückseite der Verordnung. Ohne Grund ist die Verordnung nach der Pause nicht mehr abrechenbar.
+- **Seit:** 29.12.2026 · `0202_logo_ergo_tabellen` (live, Ledger `20261229201656`)
+- **Status:** aktiv, noch ohne Oberfläche (Scheibe E8b)
+- **Wer:** noch niemand; geplant Verordnungsdetail und `api-backend/lib/ergo-sperre.js`. RLS je Praxis, `anon` ohne Zugriff.
+- **Achtung:** `von` ist der letzte Behandlungstag vor der Pause, `bis` der erste danach. U nur Ergotherapie (Trigger). Ändern geht nicht, nur löschen und neu eintragen, solange nicht abgerechnet ist.
 
 ### `prescription_validations`
 - **Warum:** Prüfergebnis der Rezeptvalidierung samt Übersteuerung. Getrennt von `prescriptions`, weil es ein Protokoll ist: wer hat wann welche Warnung überstimmt.

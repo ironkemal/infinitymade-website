@@ -3,11 +3,11 @@
 > ÜRETİLEN DOSYA — elle düzenleme. `node tools/tabellenkarte.mjs`
 > NİYE açıldıkları: `db/REGISTER.md` · YAPILARI: `db/SCHEMA.sql`
 
-**Erzeugt:** 2026-12-29 · 121 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-14), funktionen/INDEX.json (erzeugt 2026-12-29)
+**Erzeugt:** 2026-12-29 · 123 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-29), funktionen/INDEX.json (erzeugt 2026-12-29)
 
 ## Kayıt durumu
 
-- Register kaydı olan: **121/121**
+- Register kaydı olan: **123/123**
 
 ## Kodda hiç çağrılmayan tablolar
 
@@ -31,6 +31,8 @@ içindeki geçiş sayısıdır: 0 ise gerçekten şüphelidir.
 | `patient_notes_historie` | 30 | aktiv nach Anwendung |
 | `physio_storage_legacy_allowlist` | 14 | geplant, leer. Wird erst gebraucht, wenn `abrechnungen_owner_read` für den ganzen Bucket durch `physio_storage_readable` ersetzt wird (separater, noch nicht freigegebener Schritt). |
 | `praxura_migrations` | 21 | aktiv |
+| `prescription_diagnostik` | 49 | aktiv, noch ohne Oberfläche |
+| `prescription_unterbrechungen` | 29 | aktiv, noch ohne Oberfläche (Scheibe E8b) |
 | `referral_drafts` | 52 | verdächtig |
 | `scraper_data` | 43 | aktiv (Randmodul) |
 | `spatial_ref_sys` | 46 | System |
@@ -42,7 +44,7 @@ içindeki geçiş sayısıdır: 0 ise gerçekten şüphelidir.
 
 ## DSGVO-Abdeckung (`api-backend/dsgvo/klassifikation.js`)
 
-Auskunft (Art. 15): **88** · Löschung (Art. 17): **41** · anonymisiert statt gelöscht: **2**
+Auskunft (Art. 15): **90** · Löschung (Art. 17): **41** · anonymisiert statt gelöscht: **2**
 
 ⚠️ Personenbezug (FK auf `leads`/`profiles`/`auth.users`) aber **nicht** in der Auskunftsliste:
 
@@ -1009,6 +1011,11 @@ Warum: Der Einrichtungsassistent der Kundenbox (On-Premise Faz 2.2) braucht eine
 
 **Dateien:** `api-backend/server.js`, `api-backend/setup/owner-passwort-reset.mjs`, `api-backend/setup/router.js`, `api-backend/setup/update-alarm-mail.mjs`
 
+### `prescription_diagnostik`
+
+8 Spalten · Status: aktiv, noch ohne Oberfläche
+Warum: Diagnostik oder Analyse zu einer Verordnung, die keine verordnete Einheit verbraucht (Logopädie Erst- und Bedarfsdiagnostik, Ergotherapie Analyse). In `prescription_sessions` würde sie als Einheit zählen.
+
 ### `prescription_documents`
 
 13 Spalten · Status: aktiv
@@ -1033,7 +1040,7 @@ Warum: Dauerhafter Abrechnungsanspruch je Physio-Sitzung: eine `prescription_ses
 
 ### `prescription_sessions`
 
-12 Spalten · Status: aktiv
+14 Spalten · Status: aktiv
 Warum: Die einzelne Behandlungseinheit auf der Verordnung. Ohne sie ließe sich nicht sagen, wie viele der verordneten Einheiten schon geleistet sind.
 
 **Schreibt (9):** `_verdrahteSitzungsHeilmittelTausch()` [update] — module/verordnung-detail.js:1179 · `bindeSitzungenAnTermin()` [update] — module/sitzung-bindung.js:52 · `bucheErgaenzendMit()` [update] — module/ergaenzend-mitbuchen.js:35 · `gespeicherteItems()` [update] — module/verordnung-maske.js:913 · `gleicheSitzungenAb()` [upsert] — module/sitzung-abgleich.js:579 · `korrigiereNoShow()` [update] — module/booking-status-korrektur.js:95 · `linkBookingsToPrescriptionSessions()` [insert/update] — dashboard.js:5913 · `rebindeNoShowSitzungen()` [update] — module/termin-nicht-erschienen.js:229 · `schreibeVerordnung()` [update] — module/verordnung-maske.js:915
@@ -1043,6 +1050,11 @@ Warum: Die einzelne Behandlungseinheit auf der Verordnung. Ohne sie ließe sich 
 **Dateien:** `api-backend/billing/api/statistik.routes.js`, `api-backend/booking/cancel-request.js`, `api-backend/lib/behandlungsbeginn.js`, `api-backend/lib/ergo-bericht.js`, `api-backend/lib/mengen-klaerung.js`, `api-backend/lib/therapiebericht.js`, `api-backend/server.js`, `dashboard.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/ergaenzend-mitbuchen.js`, `module/frequenz-pruefung.js`, `module/rechnung-ansicht.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rezeptinfo-geld.js`, `module/sitzung-abgleich.js`, `module/sitzung-bindung.js`, `module/sitzungsfortschritt.js`, `module/termin-aktionen.js`, `module/termin-nicht-erschienen.js`, `module/termin-verordnung.js`, `module/ueberblick-ansicht.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-maske.js`, `module/verordnung-serie.js`
 
 **Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+
+### `prescription_unterbrechungen`
+
+7 Spalten · Status: aktiv, noch ohne Oberfläche (Scheibe E8b)
+Warum: Dokumentierter Grund einer Behandlungspause über 14 Tage (T, K, F, U), wie auf der Rückseite der Verordnung. Ohne Grund ist die Verordnung nach der Pause nicht mehr abrechenbar.
 
 ### `prescription_validations`
 
@@ -1059,7 +1071,7 @@ Warum: Prüfergebnis der Rezeptvalidierung samt Übersteuerung. Getrennt von `pr
 
 ### `prescriptions`
 
-104 Spalten · Status: aktiv
+106 Spalten · Status: aktiv
 Warum: Die Verordnung (Muster 13) für ALLE vier Fachbereiche — Physio, Ergo, Logopädie UND (seit 04.09.2026) Podologie. `therapie_bereich` unterscheidet; Podologie-Zeilen tragen zusätzlich neun aus `verordnungen` übernommene Spalten (`patient_name`, `wagner_grad`, `versichertennummer`, `behandlungsanlass`, `absetzung_*`, `storno_*`, `rezeptart`).
 
 **Schreibt (21):** `bestaetigeMenge()` [update] — api-backend/lib/mengen-klaerung.js:124 · `betragNullsetzen()` [update] — module/zuzahlung-befreiung.js:455 · `createDokumentMailRouter()` [update] — api-backend/routes/dokument-mail.js:129 · `createExternAbgerechnetRouter()` [update] — api-backend/billing/api/extern-abgerechnet.routes.js:85 · `downloadDmrzForInvoice()` [update] — module/rechnung-dmrz.js:114 · `flipAbrechnungStatus()` [update] — dashboard.js:6813 · `kassiereZuzahlung()` [update] — dashboard.js:5755 · `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `kostentraegerIkZurueckschreiben()` [update] — api-backend/billing/utils/kostentraeger-frisch.js:154 · `loeseVerknuepfung()` [update] — api-backend/billing/api/abrechnung.routes.js:1086 · `nimmZurueck()` [update] — api-backend/billing/api/abrechnung.routes.js:5407 · `oeffneVerordnungImport()` [update] — module/verordnung-import.js:829 · `pruefeVerordnungsfortschritt()` [update] — module/sitzungsfortschritt.js:134 · `rechneMengeNeu()` [update] — api-backend/lib/mengen-klaerung.js:221 · `schreibeBelegnummernFest()` [update] — api-backend/billing/utils/belegnummer-festschreiben.js:18 · `senden()` [update] — module/verordnung-import.js:1034 · `speichereEinheiten()` [update] — module/verordnung-einheiten.js:194 · `storniereZuzahlung()` [update] — dashboard.js:5830 · `triggerStorno()` [update] — dashboard.js:13690 · `verknuepfeVerordnungen()` [update] — api-backend/billing/api/abrechnung.routes.js:1071 · `zaehler()` [update] — module/sitzungsfortschritt.js:137

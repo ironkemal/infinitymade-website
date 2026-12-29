@@ -3,21 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0197_bezugspersonen
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026; 0197 live 29.12.2026; 0196 live 29.12.2026)
--- EXPORTED AT:        2026-12-14
--- ERZEUGT AM:         2026-12-14
+-- LAST MIGRATION:     0208_blanko_heilmittel_schutz
+-- EXPORTED AT:        2026-12-29
+-- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       121
---   table_columns:       1760
+--   public_tables:       123
+--   table_columns:       1779
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        209
---   functions:           220
---   triggers:            293
---   indexes:             416
+--   rls_policies:        211
+--   functions:           231
+--   triggers:            302
+--   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -295,11 +294,15 @@ ALTER TABLE public.praxura_migrations ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.praxura_setup ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.prescription_diagnostik ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.prescription_documents ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.prescription_session_abrechnungsanspruch ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.prescription_sessions ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.prescription_unterbrechungen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.prescription_validations ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -1539,6 +1542,21 @@ CREATE POLICY praxis_formulare_owner_and_team_update ON public.praxis_formulare
    FROM profiles p
   WHERE (p.id = auth.uid())))));
 
+CREATE POLICY prescription_diagnostik_via_prescription ON public.prescription_diagnostik
+  AS PERMISSIVE
+  FOR ALL
+  TO authenticated
+  USING ((prescription_id IN ( SELECT rx.id
+   FROM prescriptions rx
+  WHERE ((rx.owner_id = auth.uid()) OR (auth.uid() IN ( SELECT p.id
+           FROM profiles p
+          WHERE (p.owner_id = rx.owner_id)))))))
+  WITH CHECK ((prescription_id IN ( SELECT rx.id
+   FROM prescriptions rx
+  WHERE ((rx.owner_id = auth.uid()) OR (auth.uid() IN ( SELECT p.id
+           FROM profiles p
+          WHERE (p.owner_id = rx.owner_id)))))));
+
 CREATE POLICY prescription_documents_team_anlegen ON public.prescription_documents
   AS PERMISSIVE
   FOR INSERT
@@ -1566,6 +1584,21 @@ CREATE POLICY prescription_sessions_via_prescription ON public.prescription_sess
   WHERE ((prescriptions.owner_id = auth.uid()) OR (auth.uid() IN ( SELECT profiles.id
            FROM profiles
           WHERE (profiles.owner_id = prescriptions.owner_id)))))));
+
+CREATE POLICY prescription_unterbrechungen_via_prescription ON public.prescription_unterbrechungen
+  AS PERMISSIVE
+  FOR ALL
+  TO authenticated
+  USING ((prescription_id IN ( SELECT rx.id
+   FROM prescriptions rx
+  WHERE ((rx.owner_id = auth.uid()) OR (auth.uid() IN ( SELECT p.id
+           FROM profiles p
+          WHERE (p.owner_id = rx.owner_id)))))))
+  WITH CHECK ((prescription_id IN ( SELECT rx.id
+   FROM prescriptions rx
+  WHERE ((rx.owner_id = auth.uid()) OR (auth.uid() IN ( SELECT p.id
+           FROM profiles p
+          WHERE (p.owner_id = rx.owner_id)))))));
 
 CREATE POLICY prescription_validations_via_prescription ON public.prescription_validations
   AS PERMISSIVE
@@ -2325,6 +2358,23 @@ END;
 $function$
 ;
 ALTER FUNCTION public.aerzte_touch_updated_at() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.altsystem_einheiten(p_bereich text, p_hinweise text)
+ RETURNS integer[]
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  -- Nur der Vermerk genau so, wie ihn der Import schreibt, ganz am Anfang (IMPORT_VERMERK in api-backend/lib/altsystem-vermerk.js).
+  SELECT CASE WHEN p_bereich IS DISTINCT FROM 'ergo' OR m IS NULL THEN '{}'::integer[]
+    WHEN m[2] IS NULL THEN ARRAY[m[1]::integer]
+    ELSE (SELECT array_agg(z[1]::integer ORDER BY nr) FROM regexp_matches(m[2], 'Zeile [0-9]+: ([0-9]{1,6})', 'g') WITH ORDINALITY t(z, nr)) END
+  FROM (SELECT regexp_match(p_hinweise, '^\s*Aus Altsystem übernommen am [0-9]{2}\.[0-9]{2}\.[0-9]{4}(?: \(VO-Nr\. [^()]*\))?\.\s+'
+    || 'Teilweise im Altsystem erbracht: ([0-9]{1,6}) Einheit\(en\)(?: \((Zeile [0-9]+: [0-9]{1,6}(?:, Zeile [0-9]+: [0-9]{1,6})*)\))?'
+    || '(?:, zuletzt am [0-9]{2}\.[0-9]{2}\.[0-9]{4})?\.') AS m) v;
+$function$
+;
+ALTER FUNCTION public.altsystem_einheiten(p_bereich text, p_hinweise text) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.anamnese_beschwerden_loeschen_gesperrt()
  RETURNS trigger
@@ -3742,11 +3792,12 @@ BEGIN
       WHERE r.id = NEW.prescription_id AND r.owner_id = NEW.owner_id AND r.patient_id = NEW.lead_id) THEN
     RAISE EXCEPTION 'behandlungsnotizen: prescription_id gehoert nicht zu Mandant und Patient' USING ERRCODE = '23514';
   END IF;
-  -- Termine ohne verknüpften Patienten gehören zum Patienten ihrer Verordnung.
+  -- Termine ohne verknüpften Patienten gehören zum Patienten ihrer Verordnung, auch über eine Diagnostik ohne Einheit.
   IF NEW.booking_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.bookings b
       WHERE b.id = NEW.booking_id AND b.owner_id = NEW.owner_id AND (b.lead_id = NEW.lead_id
-        OR (b.lead_id IS NULL AND EXISTS (SELECT FROM public.prescription_sessions s JOIN public.prescriptions r ON r.id = s.prescription_id
-              WHERE s.booking_id = b.id AND r.owner_id = NEW.owner_id AND r.patient_id = NEW.lead_id)))) THEN
+        OR (b.lead_id IS NULL AND EXISTS (SELECT FROM public.prescriptions r JOIN (SELECT prescription_id FROM public.prescription_sessions WHERE booking_id = b.id
+              UNION ALL SELECT prescription_id FROM public.prescription_diagnostik WHERE booking_id = b.id) s ON s.prescription_id = r.id
+              WHERE r.owner_id = NEW.owner_id AND r.patient_id = NEW.lead_id)))) THEN
     RAISE EXCEPTION 'behandlungsnotizen: booking_id gehoert nicht zu Mandant und Patient' USING ERRCODE = '23514';
   END IF;
   IF NEW.business_id IS NOT NULL AND NOT EXISTS (SELECT FROM public.businesses b
@@ -5503,6 +5554,186 @@ $function$
 ALTER FUNCTION public.get_my_permissions(p_business_id uuid) OWNER TO postgres;
 COMMENT ON FUNCTION public.get_my_permissions(p_business_id uuid) IS 'Returns module→has_access map for current user in given business. Owner gets all modules TRUE.';
 
+CREATE OR REPLACE FUNCTION public.gruppe_abschliessen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_teilnehmer jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  mandant uuid := public.auth_tenant_id();
+  kopf public.bookings%ROWTYPE;
+  kind public.bookings%ROWTYPE;
+  eintrag jsonb;
+  offen uuid[];
+  angegeben uuid[];
+  rx_ids uuid[] := '{}';
+  anwesend integer;
+  abweichend integer;
+BEGIN
+  IF mandant IS NULL OR auth.uid() IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG'; END IF;
+  IF jsonb_typeof(p_teilnehmer) IS DISTINCT FROM 'array' OR EXISTS (SELECT FROM jsonb_array_elements(p_teilnehmer) x
+       WHERE jsonb_typeof(x) <> 'object' OR jsonb_typeof(x->'erschienen') IS DISTINCT FROM 'boolean'
+         OR coalesce(x->>'booking_id','') !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TEILNEHMER_UNGUELTIG';
+  END IF;
+  IF (SELECT count(*)>1 AND count(DISTINCT btrim(x->>'notiz'))=1 FROM jsonb_array_elements(p_teilnehmer) x
+       WHERE x->'erschienen'='true'::jsonb AND btrim(coalesce(x->>'notiz',''))<>'') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NOTIZ_GRUPPENTEXT';
+  END IF;
+  -- Erst Kinder, dann Kopf: gleiche Reihenfolge wie der Abschluss eines einzelnen Kindes.
+  PERFORM id FROM public.bookings WHERE group_parent_id=p_gruppe_id AND owner_id=mandant ORDER BY id FOR UPDATE;
+  SELECT * INTO kopf FROM public.bookings WHERE id=p_gruppe_id AND owner_id=mandant FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
+  IF kopf.is_group IS NOT TRUE OR kopf.group_parent_id IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_GRUPPE'; END IF;
+  IF kopf.start_time IS DISTINCT FROM p_startzeit OR p_startzeit IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+  IF kopf.start_time > statement_timestamp() THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='ZUKUNFT'; END IF;
+  IF kopf.status IS NULL OR kopf.status NOT IN ('confirmed','completed','no_show') THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='STATUS'; END IF;
+  IF kopf.hausbesuch AND coalesce(kopf.fahrt_status,'') NOT IN ('fahrt_arrived','fahrt_return_pending','fahrt_completed') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='FAHRT';
+  END IF;
+
+  SELECT coalesce(array_agg(id ORDER BY id),'{}') INTO offen FROM public.bookings
+    WHERE group_parent_id=kopf.id AND owner_id=mandant AND coalesce(status,'confirmed') IN ('confirmed','pending');
+  SELECT coalesce(array_agg((x->>'booking_id')::uuid ORDER BY (x->>'booking_id')::uuid),'{}') INTO angegeben FROM jsonb_array_elements(p_teilnehmer) x;
+  IF offen IS DISTINCT FROM angegeben THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TEILNEHMER_GEAENDERT'; END IF;
+  IF NOT EXISTS (SELECT FROM public.bookings WHERE group_parent_id=kopf.id AND owner_id=mandant AND status IS DISTINCT FROM 'cancelled') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUPPE_LEER';
+  END IF;
+
+  PERFORM set_config('praxura.gruppe', kopf.id::text, true);
+  FOR eintrag IN SELECT x FROM jsonb_array_elements(p_teilnehmer) x ORDER BY (x->>'booking_id')::uuid LOOP
+    SELECT * INTO STRICT kind FROM public.bookings WHERE id=(eintrag->>'booking_id')::uuid AND owner_id=mandant;
+    BEGIN
+      IF kind.start_time IS DISTINCT FROM kopf.start_time THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+      IF NOT (eintrag->>'erschienen')::boolean THEN
+        -- „Nicht erschienen“ hat keinen Ort für einen Behandlungstext: anhalten statt still verwerfen.
+        IF btrim(coalesce(eintrag->>'notiz',''))<>'' THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NOTIZ_NICHT_SPEICHERBAR'; END IF;
+        PERFORM public.termin_nicht_erschienen(kind.id, kind.start_time, eintrag->>'grund');
+      ELSIF eintrag->'ohne_einheit' = 'true'::jsonb THEN
+        IF EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=kind.id AND status<>'cancelled')
+           OR EXISTS (SELECT FROM public.prescription_diagnostik WHERE booking_id=kind.id AND status<>'cancelled') THEN
+          RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='EINHEIT_VORHANDEN';
+        END IF;
+        UPDATE public.bookings SET status='completed' WHERE id=kind.id;
+        IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+        -- Privat, ohne Verordnung: Patient kommt aus dem Termin. Ohne Patient oder ohne Recht 'notes' anhalten statt verlieren.
+        IF btrim(coalesce(eintrag->>'notiz',''))<>'' THEN
+          BEGIN
+            INSERT INTO public.behandlungsnotizen(owner_id,business_id,lead_id,booking_id,datum,kategorie,text)
+              VALUES (mandant,kind.business_id,kind.lead_id,kind.id,(kind.start_time AT TIME ZONE 'Europe/Berlin')::date,'behandlung',btrim(eintrag->>'notiz'));
+          EXCEPTION WHEN insufficient_privilege OR check_violation THEN
+            RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NOTIZ_NICHT_SPEICHERBAR';
+          END;
+        END IF;
+      ELSE
+        rx_ids := rx_ids || public.sitzung_abschliessen(kind.id, kind.start_time, eintrag->>'notiz', eintrag->'leistungen');
+      END IF;
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN
+      -- Gleiche Meldung, dazu welches Kind (nur die ID, kein Name).
+      RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE=SQLERRM, DETAIL=kind.id::text;
+    END;
+  END LOOP;
+
+  -- Kopf erst schließen, wenn kein Kind mehr offen ist (guvenlik P3).
+  IF EXISTS (SELECT FROM public.bookings WHERE group_parent_id=kopf.id AND owner_id=mandant AND coalesce(status,'confirmed') IN ('confirmed','pending')) THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TEILNEHMER_GEAENDERT';
+  END IF;
+  SELECT count(*) INTO anwesend FROM public.bookings WHERE group_parent_id=kopf.id AND owner_id=mandant AND status='completed';
+  IF anwesend > 0 THEN
+    UPDATE public.bookings SET status='completed', no_show=false,
+      fahrt_status=CASE WHEN hausbesuch AND fahrt_status='fahrt_arrived' THEN 'fahrt_return_pending' ELSE fahrt_status END
+      WHERE id=kopf.id;
+    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+  ELSIF kopf.status = 'confirmed' THEN
+    PERFORM public.termin_nicht_erschienen(kopf.id, kopf.start_time, 'Niemand erschienen');
+  END IF;
+
+  -- Zahl festschreiben. Abgerechnete Einheiten bleiben, wie sie sind. Eine andere, schon festgeschriebene Zahl ändert nur
+  -- die Rücknahme der ganzen Gruppe.
+  FOR kind IN SELECT * FROM public.bookings WHERE group_parent_id=kopf.id AND owner_id=mandant AND status='completed' ORDER BY id LOOP
+    CONTINUE WHEN public.sitzung_ruecknahme_sperre(kind.id) IS NOT NULL;
+    IF EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=kind.id AND status='done' AND gruppe_teilnehmer<>anwesend) THEN
+      RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUPPE_GEAENDERT';
+    END IF;
+    UPDATE public.prescription_sessions SET gruppe_teilnehmer=anwesend WHERE booking_id=kind.id AND status='done' AND gruppe_teilnehmer IS NULL;
+  END LOOP;
+  PERFORM set_config('praxura.gruppe', '', true);
+
+  SELECT count(*) INTO abweichend FROM public.prescription_sessions s JOIN public.bookings b ON b.id=s.booking_id
+    WHERE b.group_parent_id=kopf.id AND b.owner_id=mandant AND s.status='done' AND s.gruppe_teilnehmer IS DISTINCT FROM anwesend;
+  RETURN jsonb_build_object('anwesend',anwesend,'verordnungen',to_jsonb(rx_ids),'abgerechnet_abweichend',abweichend);
+END;
+$function$
+;
+ALTER FUNCTION public.gruppe_abschliessen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_teilnehmer jsonb) OWNER TO postgres;
+COMMENT ON FUNCTION public.gruppe_abschliessen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_teilnehmer jsonb) IS 'Gruppe in einer Transaktion abschließen und Teilnehmerzahl festschreiben. DETAIL trägt bei Ablehnung die Termin-ID des Kindes. abgerechnet_abweichend > 0: abgerechnete Einheiten tragen eine andere Zahl, Hinweis auf mögliche Nachforderung.';
+
+CREATE OR REPLACE FUNCTION public.gruppe_zuruecknehmen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_grund text DEFAULT NULL::text, p_nur_pruefen boolean DEFAULT true)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  mandant uuid := public.auth_tenant_id();
+  kopf public.bookings%ROWTYPE;
+  kind public.bookings%ROWTYPE;
+  nur_pruefen boolean := coalesce(p_nur_pruefen,true);
+  grund text := left(nullif(btrim(coalesce(p_grund,'')),''),500);
+  tag date;
+  heute date := (statement_timestamp() AT TIME ZONE 'Europe/Berlin')::date;
+  kinder jsonb := '[]';
+  abgerechnet integer := 0;
+  geoeffnet integer := 0;
+BEGIN
+  IF mandant IS NULL OR auth.uid() IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT401', MESSAGE='ANMELDUNG'; END IF;
+  PERFORM id FROM public.bookings WHERE group_parent_id=p_gruppe_id AND owner_id=mandant ORDER BY id FOR UPDATE;
+  SELECT * INTO kopf FROM public.bookings WHERE id=p_gruppe_id AND owner_id=mandant FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
+  IF kopf.is_group IS NOT TRUE OR kopf.group_parent_id IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_GRUPPE'; END IF;
+  IF kopf.start_time IS DISTINCT FROM p_startzeit OR p_startzeit IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+  IF kopf.status IS DISTINCT FROM 'completed' THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NICHT_ABGESCHLOSSEN'; END IF;
+  tag := (kopf.start_time AT TIME ZONE 'Europe/Berlin')::date;
+  IF auth.uid() <> mandant AND (kopf.user_id IS DISTINCT FROM auth.uid() OR tag <> heute) THEN
+    RAISE EXCEPTION USING ERRCODE='PT403', MESSAGE='NUR_INHABER';
+  END IF;
+  IF NOT nur_pruefen AND tag <> heute AND length(coalesce(grund,'')) < 3 THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUND'; END IF;
+
+  PERFORM set_config('praxura.gruppe', kopf.id::text, true);
+  FOR kind IN SELECT * FROM public.bookings WHERE group_parent_id=kopf.id AND owner_id=mandant AND status='completed' ORDER BY id LOOP
+    IF NOT EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=kind.id AND status='done')
+       AND NOT EXISTS (SELECT FROM public.prescription_diagnostik WHERE booking_id=kind.id AND status='done') THEN
+      -- Teilnehmer ohne Einheit (privat, Selbstzahler)
+      geoeffnet := geoeffnet + 1;
+      CONTINUE WHEN nur_pruefen;
+      UPDATE public.bookings SET status='confirmed' WHERE id=kind.id;
+      IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+      INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
+        VALUES (mandant,kind.id,'completed','confirmed','Gruppe zurückgenommen: ' || coalesce(grund,'am selben Tag'),auth.uid());
+    ELSIF public.sitzung_ruecknahme_sperre(kind.id) IS NOT NULL THEN
+      abgerechnet := abgerechnet + 1;
+    ELSE
+      kinder := kinder || (public.sitzung_zuruecknehmen(kind.id,kind.start_time,grund,nur_pruefen) || jsonb_build_object('booking_id',kind.id));
+      geoeffnet := geoeffnet + 1;
+    END IF;
+  END LOOP;
+  PERFORM set_config('praxura.gruppe', '', true);
+  IF geoeffnet = 0 THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE=CASE WHEN abgerechnet > 0 THEN 'ABGERECHNET' ELSE 'KEINE_SITZUNG' END; END IF;
+
+  IF NOT nur_pruefen THEN
+    UPDATE public.bookings SET status='confirmed',
+      fahrt_status=CASE WHEN fahrt_status='fahrt_return_pending' THEN 'fahrt_arrived' ELSE fahrt_status END
+      WHERE id=kopf.id;
+    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
+    INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
+      VALUES (mandant,kopf.id,'completed','confirmed','Gruppe zurückgenommen: ' || coalesce(grund,'am selben Tag'),auth.uid());
+  END IF;
+  RETURN jsonb_build_object('zurueckgenommen',NOT nur_pruefen,'geoeffnet',geoeffnet,'abgerechnet',abgerechnet,'kinder',kinder);
+END;
+$function$
+;
+ALTER FUNCTION public.gruppe_zuruecknehmen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_grund text, p_nur_pruefen boolean) OWNER TO postgres;
+COMMENT ON FUNCTION public.gruppe_zuruecknehmen(p_gruppe_id uuid, p_startzeit timestamp with time zone, p_grund text, p_nur_pruefen boolean) IS 'Einziger Weg, eine festgeschriebene Teilnehmerzahl zu ändern: ganze Gruppe öffnen, danach gruppe_abschliessen erneut. abgerechnet = Zahl der Kinder, die unverändert bleiben.';
+
 CREATE OR REPLACE FUNCTION public.handle_new_user()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5518,6 +5749,29 @@ END;
 $function$
 ;
 ALTER FUNCTION public.handle_new_user() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl integer, p_doppel boolean, p_alt integer[] DEFAULT '{}'::integer[])
+ RETURNS TABLE(platz integer, sitzungen integer)
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  WITH zeilen AS (
+    SELECT item, nr FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_items) = 'array' THEN p_items ELSE '[]'::jsonb END) WITH ORDINALITY z(item, nr)
+  ), quelle AS (
+    SELECT item, nr FROM zeilen WHERE EXISTS (SELECT FROM zeilen WHERE item->>'einheiten' IS NOT NULL)
+    UNION ALL
+    SELECT jsonb_build_object('einheiten', greatest(0, p_anzahl - (SELECT coalesce(sum(a), 0) FROM unnest(p_alt) a)), 'doppelbehandlung', p_doppel), 1
+      WHERE NOT EXISTS (SELECT FROM zeilen WHERE item->>'einheiten' IS NOT NULL)
+  )
+  SELECT nr::integer, ceil(greatest(0, CASE WHEN p_bereich IS DISTINCT FROM 'physio' AND item->>'einheiten_zulaessig' ~ '^[0-9]{1,6}$'
+      THEN least((item->>'einheiten')::numeric, (item->>'einheiten_zulaessig')::numeric) ELSE (item->>'einheiten')::numeric END
+      - CASE WHEN EXISTS (SELECT FROM zeilen WHERE item->>'einheiten' IS NOT NULL) THEN coalesce(p_alt[nr::integer], 0) ELSE 0 END)
+    / CASE WHEN item->>'doppelbehandlung' = 'true' THEN 2 ELSE 1 END)::integer
+  FROM quelle WHERE item->>'einheiten' ~ '^[0-9]{1,6}$';
+$function$
+;
+ALTER FUNCTION public.heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl integer, p_doppel boolean, p_alt integer[]) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.invoice_client_grenzen()
  RETURNS trigger
@@ -6948,12 +7202,13 @@ AS $function$
 BEGIN
   UPDATE public.prescriptions rx SET behandlungsbeginn = tage.beginn
   FROM (
-    SELECT s.prescription_id, min((s.done_at AT TIME ZONE 'Europe/Berlin')::date) AS beginn
-    FROM public.prescription_sessions s
-    WHERE s.booking_id = NEW.id AND s.status = 'done'
-    GROUP BY s.prescription_id
+    SELECT l.prescription_id, min((l.done_at AT TIME ZONE 'Europe/Berlin')::date) AS beginn
+    FROM (SELECT prescription_id, done_at FROM public.prescription_sessions WHERE booking_id = NEW.id AND status = 'done'
+          UNION ALL
+          SELECT prescription_id, done_at FROM public.prescription_diagnostik WHERE booking_id = NEW.id AND status = 'done') l
+    GROUP BY l.prescription_id
   ) tage
-  WHERE rx.id = tage.prescription_id AND rx.therapie_bereich = 'physio'
+  WHERE rx.id = tage.prescription_id AND rx.therapie_bereich IN ('physio','ergo','stimme')
     AND rx.status IN ('confirmed','in_therapy') AND tage.beginn IS NOT NULL
     AND (rx.behandlungsbeginn IS NULL OR rx.behandlungsbeginn > tage.beginn);
   RETURN NEW;
@@ -6969,25 +7224,20 @@ CREATE OR REPLACE FUNCTION public.physio_sitzungsplan_initialisieren(p_id uuid)
 AS $function$
 DECLARE
   rx public.prescriptions%ROWTYPE;
-  items jsonb;
 BEGIN
   SELECT * INTO rx FROM public.prescriptions WHERE id = p_id
-    AND therapie_bereich = 'physio' AND status IN ('confirmed','in_therapy')
+    AND therapie_bereich IN ('physio','ergo','stimme') AND status IN ('confirmed','in_therapy')
     AND abrechnung_status IS NULL
     AND belegnummer IS NULL AND abrechnung_id IS NULL FOR UPDATE;
   IF NOT FOUND OR EXISTS (SELECT 1 FROM public.prescription_sessions WHERE prescription_id = p_id) THEN
     RETURN;
   END IF;
-  items := CASE WHEN jsonb_typeof(rx.heilmittel_items) = 'array' THEN rx.heilmittel_items ELSE '[]'::jsonb END;
-  IF NOT EXISTS (SELECT FROM jsonb_array_elements(items) item WHERE item->>'einheiten' IS NOT NULL) THEN
-    items := jsonb_build_array(jsonb_build_object('einheiten', rx.anzahl_einheiten, 'doppelbehandlung', rx.doppelbehandlung));
-  END IF;
   INSERT INTO public.prescription_sessions(prescription_id, session_number, heilmittel_index)
-  SELECT p_id, row_number() OVER (ORDER BY platz, n), platz - 1
-  FROM jsonb_array_elements(items) WITH ORDINALITY AS zeile(item, platz)
-  CROSS JOIN LATERAL generate_series(1, CASE WHEN item->>'einheiten' ~ '^[0-9]{1,6}$'
-    THEN ceil((item->>'einheiten')::numeric /
-      CASE WHEN item->>'doppelbehandlung' = 'true' THEN 2 ELSE 1 END)::integer ELSE 0 END) n
+  SELECT p_id, row_number() OVER (ORDER BY h.platz, n), h.platz - 1
+  FROM public.heilmittel_sitzungen(rx.therapie_bereich, rx.heilmittel_items, rx.anzahl_einheiten, rx.doppelbehandlung,
+    public.altsystem_einheiten(rx.therapie_bereich, rx.hinweise)) h
+  CROSS JOIN LATERAL generate_series(1, h.sitzungen) n
+  ORDER BY h.platz, n
   ON CONFLICT (prescription_id, session_number) DO NOTHING;
 END;
 $function$
@@ -7726,6 +7976,100 @@ $function$
 ;
 ALTER FUNCTION public.praxis_formulare_pdf_fest() OWNER TO postgres;
 
+CREATE OR REPLACE FUNCTION public.prescription_diagnostik_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon');
+  rx record;
+  termin record;
+  sperre text;
+BEGIN
+  SELECT owner_id, patient_id, therapie_bereich,
+         (belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR extern_abgerechnet_am IS NOT NULL OR status = 'billed') AS fest
+    INTO rx FROM public.prescriptions WHERE id = coalesce(OLD.prescription_id, NEW.prescription_id) FOR SHARE;
+
+  IF TG_OP = 'DELETE' THEN
+    -- Kaskade nach Fristablauf (service_role): die Verordnung ist dann schon weg.
+    IF v_client AND (OLD.status = 'done' OR coalesce(rx.fest, false)) THEN
+      RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNLOESCHBAR';
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF rx.owner_id IS NULL THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'VERORDNUNG_FEHLT'; END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF rx.fest THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET'; END IF;
+    IF v_client THEN NEW.created_by := auth.uid(); NEW.created_at := now(); END IF;
+  ELSE
+    IF NEW.prescription_id IS DISTINCT FROM OLD.prescription_id THEN
+      RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNVERAENDERBAR';
+    END IF;
+    -- Erbrachtes behält seinen Termin. Greift auch, wenn ein Client den Termin löscht (SET NULL).
+    IF v_client AND OLD.status = 'done' AND OLD.booking_id IS NOT NULL AND NEW.booking_id IS NULL THEN
+      RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNLOESCHBAR';
+    END IF;
+    -- Lösen eines geplanten Termins (Absage) bleibt auch nach der Abrechnung möglich.
+    IF rx.fest AND ((NEW.art, NEW.status, NEW.done_at) IS DISTINCT FROM (OLD.art, OLD.status, OLD.done_at)
+        OR (v_client AND OLD.status = 'done' AND NEW.booking_id IS DISTINCT FROM OLD.booking_id)) THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET';
+    END IF;
+    -- Privatrechnung und laufende Abrechnung: dieselbe Prüfung wie bei der Rücknahme (guvenlik P4).
+    IF v_client AND OLD.status = 'done'
+       AND (NEW.art, NEW.status, NEW.done_at, NEW.booking_id) IS DISTINCT FROM (OLD.art, OLD.status, OLD.done_at, OLD.booking_id) THEN
+      sperre := public.sitzung_ruecknahme_sperre(OLD.booking_id);
+      IF sperre IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = sperre; END IF;
+      -- Wie bei Einheiten: Erbrachtes ändert nur sitzung_zuruecknehmen, sie weist sich mit praxura.einheit_frei aus.
+      IF coalesce(OLD.booking_id::text, '-') IS DISTINCT FROM current_setting('praxura.einheit_frei', true) THEN
+        RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNVERAENDERBAR';
+      END IF;
+    END IF;
+    NEW.created_by := OLD.created_by; NEW.created_at := OLD.created_at;
+  END IF;
+
+  IF rx.therapie_bereich IS DISTINCT FROM (CASE WHEN NEW.art = 'analyse' THEN 'ergo' ELSE 'stimme' END) THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'DIAGNOSTIK_BEREICH';
+  END IF;
+  IF NEW.booking_id IS NOT NULL AND NEW.status <> 'cancelled' THEN
+    SELECT owner_id, lead_id, status INTO termin FROM public.bookings WHERE id = NEW.booking_id FOR SHARE;
+    IF NOT FOUND OR termin.owner_id IS DISTINCT FROM rx.owner_id OR termin.status IN ('cancelled', 'no_show') THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'TERMIN_FEHLT';
+    END IF;
+    IF termin.lead_id IS NOT NULL AND rx.patient_id IS NOT NULL AND termin.lead_id <> rx.patient_id THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'PATIENT_FREMD';
+    END IF;
+  END IF;
+  -- Erbracht nur an einem vergangenen Termin und mit dessen Zeit (guvenlik P4).
+  IF v_client AND NEW.status = 'done'
+     AND (TG_OP = 'INSERT' OR (OLD.status, OLD.done_at, OLD.booking_id) IS DISTINCT FROM (NEW.status, NEW.done_at, NEW.booking_id))
+     AND NOT EXISTS (SELECT FROM public.bookings b WHERE b.id = NEW.booking_id AND b.owner_id = rx.owner_id
+                     AND b.start_time = NEW.done_at AND b.start_time <= statement_timestamp()) THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'TERMIN_FEHLT';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_diagnostik_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescription_diagnostik_termin_frei()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  UPDATE public.prescription_diagnostik SET booking_id = NULL WHERE booking_id = NEW.id AND status = 'planned';
+  IF EXISTS (SELECT FROM public.prescription_diagnostik WHERE booking_id = NEW.id AND status <> 'cancelled') THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'DIAGNOSTIK_ERBRACHT';
+  END IF;
+  RETURN NULL;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_diagnostik_termin_frei() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.prescription_documents_schutz()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7743,6 +8087,184 @@ $function$
 ;
 ALTER FUNCTION public.prescription_documents_schutz() OWNER TO postgres;
 COMMENT ON FUNCTION public.prescription_documents_schutz() IS '0192: Anlagen zur Verordnung ändert oder löscht nur das Backend, auch nicht über das Löschen der Verordnung.';
+
+CREATE OR REPLACE FUNCTION public.prescription_sessions_gruppe_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon');
+  fest boolean;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF v_client AND NEW.gruppe_teilnehmer IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'GRUPPE_FEST'; END IF;
+    RETURN NEW;
+  END IF;
+  IF (OLD.gruppe_teilnehmer IS NULL AND NEW.gruppe_teilnehmer IS NULL)
+     OR (NEW.gruppe_teilnehmer, NEW.status, NEW.done_at, NEW.booking_id, NEW.prescription_id)
+        IS NOT DISTINCT FROM (OLD.gruppe_teilnehmer, OLD.status, OLD.done_at, OLD.booking_id, OLD.prescription_id) THEN
+    RETURN NEW;
+  END IF;
+  SELECT belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR extern_abgerechnet_am IS NOT NULL OR status = 'billed' INTO fest FROM public.prescriptions WHERE id = OLD.prescription_id;
+  IF fest AND NEW.gruppe_teilnehmer IS DISTINCT FROM OLD.gruppe_teilnehmer THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET';   -- gilt auch für das Backend
+  END IF;
+  IF v_client AND (fest OR NOT EXISTS (SELECT FROM public.bookings b JOIN public.prescriptions rx ON rx.id = OLD.prescription_id AND rx.owner_id = b.owner_id
+       WHERE b.id = OLD.booking_id AND b.group_parent_id::text = current_setting('praxura.gruppe', true))) THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'GRUPPE_FEST';
+  END IF;
+  -- Auch mit Ausweis nur die wirkliche Zahl der erledigten Teilnehmer.
+  IF v_client AND NEW.gruppe_teilnehmer IS NOT NULL AND NEW.gruppe_teilnehmer IS DISTINCT FROM OLD.gruppe_teilnehmer
+     AND NEW.gruppe_teilnehmer <> (SELECT count(*) FROM public.bookings k
+           JOIN public.bookings b ON b.group_parent_id = k.group_parent_id AND b.owner_id = k.owner_id
+           WHERE k.id = OLD.booking_id AND b.status = 'completed') THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'GRUPPE_FEST';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_sessions_gruppe_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescription_sessions_leistungen_pruefen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_client boolean := current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon');
+  sperre text;
+  rx record;
+  e jsonb;
+  gesehen integer[] := '{}';
+  summe integer := 0;
+  vn integer := 0;
+BEGIN
+  -- Abgerechnete Leistungen verschwinden nicht über den Status (E1). Die Kassensperre gilt auch für das Backend.
+  IF TG_OP = 'UPDATE' AND OLD.status = 'done' AND NEW.status <> 'done' AND OLD.leistungen IS NOT NULL THEN
+    PERFORM FROM public.prescriptions WHERE id = OLD.prescription_id FOR SHARE;
+    IF EXISTS (SELECT FROM public.prescriptions WHERE id = OLD.prescription_id
+         AND (belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR extern_abgerechnet_am IS NOT NULL OR status = 'billed')) THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET';
+    END IF;
+    IF v_client THEN
+      sperre := public.sitzung_ruecknahme_sperre(OLD.booking_id);
+      IF sperre IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = sperre; END IF;
+    END IF;
+  END IF;
+  IF NEW.status <> 'done' THEN NEW.leistungen := NULL; RETURN NEW; END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'done' THEN
+    IF NEW.leistungen IS DISTINCT FROM OLD.leistungen THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_FEST'; END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.leistungen IS NULL THEN RETURN NEW; END IF;
+
+  SELECT owner_id, therapie_bereich, is_blanko,
+         belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR extern_abgerechnet_am IS NOT NULL OR status = 'billed' AS fest,
+         CASE WHEN jsonb_typeof(heilmittel_items) = 'array' THEN jsonb_array_length(heilmittel_items) ELSE 0 END AS anzahl
+    INTO rx FROM public.prescriptions WHERE id = NEW.prescription_id FOR SHARE;
+  -- Die Funktion umgeht RLS, also Mandant selbst prüfen.
+  IF v_client AND (rx.owner_id IS NULL OR rx.owner_id IS DISTINCT FROM public.auth_tenant_id()) THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'VERORDNUNG_FEHLT';
+  END IF;
+  IF rx.therapie_bereich IS DISTINCT FROM 'ergo' OR rx.is_blanko IS NOT TRUE THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_BEREICH';
+  END IF;
+  IF rx.fest THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET'; END IF;
+  -- Verschickte oder bezahlte Rechnung über diese Einheit. Ohne Sitzungsbezug gilt die Rechnung für die ganze Verordnung.
+  -- Eine Teilrechnung über andere Einheiten sperrt nicht, sonst ließe sich die Behandlung nicht fortsetzen.
+  IF v_client AND EXISTS (SELECT FROM public.invoices i
+       CROSS JOIN LATERAL (SELECT count(*) AS mit_bezug, coalesce(bool_or(z->'sitzung_ids' ? NEW.id::text), false) AS diese
+         FROM jsonb_array_elements(CASE WHEN jsonb_typeof(i.line_items) = 'array' THEN i.line_items ELSE '[]'::jsonb END) z
+         WHERE jsonb_typeof(z->'sitzung_ids') = 'array' AND z->'sitzung_ids' <> '[]'::jsonb) p
+       WHERE i.owner_id = rx.owner_id AND i.status IN ('sent', 'paid') AND i.storno_von IS NULL AND i.invoice_type IS DISTINCT FROM 'zuzahlung'
+         AND (p.diese OR (p.mit_bezug = 0 AND NEW.prescription_id IN (i.prescription_id, i.verordnung_id)))) THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'RECHNUNG';
+  END IF;
+  -- Genau eine Einheit am Termin, sonst würde dieselbe Leistung doppelt berechnet.
+  IF NEW.booking_id IS NULL OR EXISTS (SELECT FROM public.prescription_sessions s
+       WHERE s.booking_id = NEW.booking_id AND s.id <> NEW.id AND s.status <> 'cancelled') THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_MEHRDEUTIG';
+  END IF;
+  IF jsonb_typeof(NEW.leistungen) <> 'array' THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_UNGUELTIG'; END IF;
+  FOR e IN SELECT x FROM jsonb_array_elements(NEW.leistungen) x LOOP
+    IF jsonb_typeof(e) <> 'object' THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_UNGUELTIG'; END IF;
+    -- Betrag, Position, Faktor und Zuzahlung kommen nie vom Client: jeder andere Schlüssel wird abgelehnt.
+    IF e - ARRAY['heilmittel_index','intervalle','vor_nachbereitung'] <> '{}'::jsonb
+       OR coalesce(e->>'heilmittel_index','') !~ '^[0-9]$' OR coalesce(e->>'intervalle','') !~ '^[0-9]{1,2}$'
+       OR coalesce(jsonb_typeof(e->'vor_nachbereitung'),'boolean') <> 'boolean' THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_UNGUELTIG';
+    END IF;
+    IF (e->>'heilmittel_index')::integer >= rx.anzahl OR (e->>'heilmittel_index')::integer = ANY(gesehen) THEN
+      RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_UNGUELTIG';
+    END IF;
+    gesehen := gesehen || (e->>'heilmittel_index')::integer;
+    summe := summe + (e->>'intervalle')::integer;
+    vn := vn + CASE WHEN e->'vor_nachbereitung' = 'true'::jsonb THEN 1 ELSE 0 END;
+  END LOOP;
+  -- 2 bis 12 Intervalle je Termin über alle Heilmittel, Vor-/Nachbereitung einmal zusätzlich (Anlage 1 C (2)).
+  -- Thermische Anwendung und Schiene haben kein Intervall: 0 ist je Eintrag erlaubt, die Summe erzwingt die Therapiezeit.
+  IF summe NOT BETWEEN 2 AND 12 OR vn > 1 THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'LEISTUNGEN_UNGUELTIG'; END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_sessions_leistungen_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescription_sessions_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF (current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon'))
+     AND (OLD.status = 'done' OR btrim(coalesce(OLD.notes, '')) <> '') THEN
+    IF TG_OP = 'DELETE' THEN RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNLOESCHBAR'; END IF;
+    IF NEW.prescription_id IS DISTINCT FROM OLD.prescription_id
+       OR (btrim(coalesce(OLD.notes, '')) <> '' AND NOT starts_with(coalesce(NEW.notes, ''), OLD.notes))
+       OR (OLD.status = 'done' AND (NEW.status, NEW.booking_id) IS DISTINCT FROM (OLD.status, OLD.booking_id)
+           AND coalesce(OLD.booking_id::text, '-') IS DISTINCT FROM current_setting('praxura.einheit_frei', true)) THEN
+      RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNVERAENDERBAR';
+    END IF;
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_sessions_schutz() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescription_unterbrechungen_schutz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  rx record;
+BEGIN
+  -- FOR SHARE ordnet nur einzelne Anweisungen. Die Kassenabrechnung liest zuerst und verknüpft später;
+  -- maßgeblich bleibt deshalb die eingefrorene Abrechnungszeile.
+  SELECT therapie_bereich, (belegnummer IS NOT NULL OR abrechnung_id IS NOT NULL OR extern_abgerechnet_am IS NOT NULL OR status = 'billed') AS fest
+    INTO rx FROM public.prescriptions WHERE id = coalesce(OLD.prescription_id, NEW.prescription_id) FOR SHARE;
+  IF rx.fest THEN RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'ABGERECHNET'; END IF;   -- nach der Kaskade leer: nichts zu sperren
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  IF TG_OP = 'UPDATE' AND NEW.prescription_id IS DISTINCT FROM OLD.prescription_id THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'DOKUMENTATION_UNVERAENDERBAR';
+  END IF;
+  IF NEW.grund = 'U' AND rx.therapie_bereich IS DISTINCT FROM 'ergo' THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'GRUND_NUR_ERGO';
+  END IF;
+  IF current_setting('role') IN ('authenticated', 'anon') OR session_user IN ('authenticated', 'anon') THEN
+    NEW.dokumentiert_von := auth.uid();
+    NEW.dokumentiert_am := now();
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescription_unterbrechungen_schutz() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.prescriptions_festschreibung()
  RETURNS trigger
@@ -7799,6 +8321,9 @@ begin
   -- 0112: bestaetigte Entlassmanagement-Angaben
   or new.entlassmanagement    is distinct from old.entlassmanagement
   or new.entlassungsdatum     is distinct from old.entlassungsdatum
+  -- Nach Absprache geaenderte Frequenz (geht in ZHE)
+  or new.frequenz_geaendert   is distinct from old.frequenz_geaendert
+  or new.frequenz_geaendert_am is distinct from old.frequenz_geaendert_am
   then
     if old.belegnummer is null then
       raise exception 'Diese Verordnung ist als extern abgerechnet markiert. Zum Aendern zuerst die Markierung zuruecknehmen.';
@@ -7821,6 +8346,24 @@ begin
 end $function$
 ;
 ALTER FUNCTION public.prescriptions_festschreibung() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescriptions_heilmittel_in_verwendung()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS (SELECT FROM public.prescription_sessions s CROSS JOIN LATERAL jsonb_array_elements(s.leistungen) l
+     WHERE s.prescription_id = OLD.id AND s.leistungen IS NOT NULL
+       AND NEW.heilmittel_items -> (l->>'heilmittel_index')::integer ->> 'code'
+           IS DISTINCT FROM OLD.heilmittel_items -> (l->>'heilmittel_index')::integer ->> 'code') THEN
+    RAISE EXCEPTION USING ERRCODE = 'PT409', MESSAGE = 'HEILMITTEL_IN_VERWENDUNG';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescriptions_heilmittel_in_verwendung() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.prescriptions_mandant_pruefen()
  RETURNS trigger
@@ -8698,6 +9241,10 @@ BEGIN
        OR NEW.bg_einverstaendnis_am IS NOT NULL OR NEW.bg_einverstaendnis_version IS NOT NULL THEN
       RAISE EXCEPTION 'prescriptions: Abrechnungs- und BG-Felder nur ueber das Backend' USING ERRCODE = '42501';
     END IF;
+    -- Geänderte Frequenz und zulässige Menge bestimmt das Backend.
+    IF NEW.frequenz_geaendert IS NOT NULL OR NEW.frequenz_geaendert_am IS NOT NULL OR jsonb_path_query_array(CASE WHEN jsonb_typeof(NEW.heilmittel_items) = 'array' THEN NEW.heilmittel_items ELSE '[]'::jsonb END, 'lax $[*].einheiten_zulaessig') <> '[]'::jsonb THEN
+      RAISE EXCEPTION 'prescriptions: geaenderte Frequenz und zulaessige Menge nur ueber das Backend' USING ERRCODE = '42501';
+    END IF;
     -- 0181: wie beim UPDATE unten, sonst kaeme der Kassiert-Vermerk ueber eine neue Verordnung herein (guvenlik 14.12.2026).
     IF NEW.zuzahlung_kassiert_am IS NOT NULL AND COALESCE(NEW.rezeptart, 'kassen') = 'kassen'
        AND COALESCE((SELECT p.zuzahlung_kasse FROM public.profiles p WHERE p.id = NEW.owner_id), 'extern') <> 'praxura' THEN
@@ -8720,6 +9267,12 @@ BEGIN
      OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
      OR NEW.business_id IS DISTINCT FROM OLD.business_id THEN
     RAISE EXCEPTION 'prescriptions: Abrechnungs-, Storno- und Mandantenfelder nur ueber das Backend' USING ERRCODE = '42501';
+  END IF;
+  -- Geänderte Frequenz und zulässige Menge bestimmt das Backend.
+  IF NEW.frequenz_geaendert IS DISTINCT FROM OLD.frequenz_geaendert OR NEW.frequenz_geaendert_am IS DISTINCT FROM OLD.frequenz_geaendert_am
+     OR jsonb_path_query_array(CASE WHEN jsonb_typeof(NEW.heilmittel_items) = 'array' THEN NEW.heilmittel_items ELSE '[]'::jsonb END, 'lax $[*].einheiten_zulaessig')
+        IS DISTINCT FROM jsonb_path_query_array(CASE WHEN jsonb_typeof(OLD.heilmittel_items) = 'array' THEN OLD.heilmittel_items ELSE '[]'::jsonb END, 'lax $[*].einheiten_zulaessig') THEN
+    RAISE EXCEPTION 'prescriptions: geaenderte Frequenz und zulaessige Menge nur ueber das Backend' USING ERRCODE = '42501';
   END IF;
   -- 0181: Zuzahlung extern kassiert -> der Browser setzt keinen neuen Kassiert-Vermerk (Zuruecksetzen bleibt frei).
   -- Nicht lesbare Praxiseinstellung zaehlt als gesperrt.
@@ -10457,7 +11010,7 @@ $function$
 ;
 ALTER FUNCTION public.set_warteliste_updated_at() OWNER TO postgres;
 
-CREATE OR REPLACE FUNCTION public.sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp with time zone, p_notiz text)
+CREATE OR REPLACE FUNCTION public.sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp with time zone, p_notiz text, p_leistungen jsonb DEFAULT NULL::jsonb)
  RETURNS uuid[]
  LANGUAGE plpgsql
  SET search_path TO ''
@@ -10467,7 +11020,6 @@ DECLARE
   termin public.bookings%ROWTYPE;
   rx public.prescriptions%ROWTYPE;
   rx_ids uuid[];
-  items jsonb;
   verarbeitet uuid[] := '{}';
   rx_id uuid;
   erbracht integer;
@@ -10480,6 +11032,8 @@ DECLARE
   soll_abrechnung text;
   soll_beginn date;
   notiz text := nullif(btrim(coalesce(p_notiz,'')),'');
+  leistung jsonb := nullif(p_leistungen,'null'::jsonb);
+  stempel constant text := '[0-9]{2}[.][0-9]{2}[.][0-9]{4} [0-9]{2}:[0-9]{2}';
   zeitpunkt text := to_char(statement_timestamp() AT TIME ZONE 'Europe/Berlin','DD.MM.YYYY HH24:MI');
   ergaenzt boolean := false;
   patient uuid;
@@ -10503,8 +11057,11 @@ BEGIN
   END IF;
 
   PERFORM id FROM public.prescription_sessions WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
-  SELECT array_agg(DISTINCT prescription_id ORDER BY prescription_id) INTO rx_ids
-    FROM public.prescription_sessions WHERE booking_id=termin.id;
+  PERFORM id FROM public.prescription_diagnostik WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
+  -- Einheiten und Diagnostik. Ein Ergo-Termin kann beides tragen.
+  SELECT array_agg(DISTINCT l.prescription_id ORDER BY l.prescription_id) INTO rx_ids FROM (
+    SELECT prescription_id FROM public.prescription_sessions WHERE booking_id=termin.id
+    UNION ALL SELECT prescription_id FROM public.prescription_diagnostik WHERE booking_id=termin.id AND status<>'cancelled') l;
   IF rx_ids IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
 
   -- 0190: Die Notiz wird ein Eintrag der Behandlungsdokumentation. Ohne Recht 'notes' oder ohne eindeutigen Patienten
@@ -10519,13 +11076,35 @@ BEGIN
     END IF;
   END IF;
 
+  -- Kein stiller Verlust (§ 630f BGB, legal-de): Der bisherige Weg schreibt nur an offene Einheiten. Gibt es keine (schon erbracht,
+  -- reine Diagnostik), anhalten. Bei Logopädie immer, weil an der Einheit kein Verfasser steht. Ausnahme: Der Text steht schon da,
+  -- genau gleich oder genau so, wie dieser Abschluss ihn schreibt (wiederholter Aufruf nach abgebrochener Verbindung).
+  IF notiz IS NOT NULL
+    AND (NOT EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=termin.id AND status='planned')
+      OR EXISTS (SELECT FROM public.prescriptions WHERE id=ANY(rx_ids) AND owner_id=mandant AND therapie_bereich='stimme'))
+    AND NOT EXISTS (SELECT FROM public.prescription_sessions s WHERE s.booking_id=termin.id AND (s.notes=notiz
+      OR (starts_with(s.notes, notiz || E'\n') AND substr(s.notes, char_length(notiz)+2) ~ ('^(Abschluss zurückgenommen|Erneut abgeschlossen|Ergänzung) ' || stempel))
+      OR (s.status='done' AND right(s.notes, char_length(notiz))=notiz
+        AND left(s.notes, -char_length(notiz)) ~ (E'\n(Erneut abgeschlossen|Ergänzung) ' || stempel || ': $')))) THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='NOTIZ_NICHT_SPEICHERBAR';
+  END IF;
+
+  -- Leistungen gehören zu genau einer offenen Einheit. Wiederholter Aufruf mit denselben Angaben ist erlaubt.
+  IF leistung IS NOT NULL AND (SELECT count(*) FILTER (WHERE status='planned')<>1
+         AND NOT (count(*)=1 AND bool_and(status='done' AND leistungen IS NOT DISTINCT FROM leistung))
+       FROM public.prescription_sessions WHERE booking_id=termin.id AND status<>'cancelled') THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='LEISTUNGEN_MEHRDEUTIG';
+  END IF;
+
   FOREACH rx_id IN ARRAY rx_ids LOOP
     SELECT * INTO rx FROM public.prescriptions WHERE id=rx_id AND owner_id=mandant FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='VERORDNUNG_FEHLT'; END IF;
     IF rx.status='parsed' THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='ENTWURF'; END IF;
     IF rx.therapie_bereich='podo' THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='PODO'; END IF;
     IF EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=termin.id AND prescription_id=rx.id
-      AND (status NOT IN ('planned','done') OR (status='planned' AND rx.status IN ('billed','cancelled')))) THEN
+      AND (status NOT IN ('planned','done') OR (status='planned' AND rx.status IN ('billed','cancelled'))))
+      OR (rx.status IN ('billed','cancelled') AND EXISTS (SELECT FROM public.prescription_diagnostik
+        WHERE booking_id=termin.id AND prescription_id=rx.id AND status='planned')) THEN
       RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='STATUS';
     END IF;
     IF rx.status IN ('billed','cancelled') THEN CONTINUE; END IF;
@@ -10534,7 +11113,7 @@ BEGIN
     ergaenzt := ergaenzt OR (notiz IS NOT NULL AND EXISTS (SELECT FROM public.prescription_sessions s
       WHERE s.booking_id=termin.id AND s.prescription_id=rx.id AND s.status='planned'
         AND btrim(coalesce(s.notes,''))<>'' AND s.notes<>notiz AND NOT starts_with(s.notes, notiz || E'\n')));
-    UPDATE public.prescription_sessions SET status='done', done_at=termin.start_time,
+    UPDATE public.prescription_sessions SET status='done', done_at=termin.start_time, leistungen=leistung,
       notes = CASE
         WHEN btrim(coalesce(notes,''))='' THEN coalesce(notiz,notes)
         WHEN notes ~ E'(^|\n)Abschluss zurückgenommen [0-9.: ]+$' THEN
@@ -10543,6 +11122,8 @@ BEGIN
         WHEN notiz IS NULL OR notes=notiz OR starts_with(notes, notiz || E'\n') THEN notes
         ELSE notes || E'\nErgänzung ' || zeitpunkt || ': ' || notiz END
       WHERE booking_id=termin.id AND prescription_id=rx.id AND status='planned';
+    UPDATE public.prescription_diagnostik SET status='done', done_at=termin.start_time
+      WHERE booking_id=termin.id AND prescription_id=rx.id AND status='planned';
     IF EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=termin.id AND prescription_id=rx.id AND status<>'done') THEN
       RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='STATUS';
     END IF;
@@ -10550,6 +11131,10 @@ BEGIN
       count(*) FILTER (WHERE status='done' AND ergaenzend_erbracht),
       min((done_at AT TIME ZONE 'Europe/Berlin')::date) FILTER (WHERE status='done')
       INTO erbracht, offen, weitere, beginn FROM public.prescription_sessions WHERE prescription_id=rx.id;
+    -- Diagnostik ist möglicher Behandlungsbeginn und hält die Verordnung offen, zählt aber nie als Einheit.
+    SELECT least(beginn, min((done_at AT TIME ZONE 'Europe/Berlin')::date) FILTER (WHERE status='done')),
+      offen + count(*) FILTER (WHERE status='planned' AND booking_id IS NOT NULL)
+      INTO beginn, offen FROM public.prescription_diagnostik WHERE prescription_id=rx.id;
     IF rx.ergaenzend_position IS NOT NULL THEN
       max_ergaenzend := coalesce(nullif(rx.ergaenzend_einheiten,0),nullif(rx.vorrangig_einheiten,0),rx.anzahl_einheiten,0);
       UPDATE public.prescription_sessions SET ergaenzend_erbracht=true
@@ -10558,15 +11143,13 @@ BEGIN
           ORDER BY session_number LIMIT greatest(0,max_ergaenzend-weitere));
     END IF;
 
-    items := CASE WHEN jsonb_typeof(rx.heilmittel_items) = 'array' THEN rx.heilmittel_items ELSE '[]'::jsonb END;
-    IF EXISTS (SELECT FROM jsonb_array_elements(items) it WHERE it->>'einheiten' IS NOT NULL) THEN
-      SELECT sum(ceil((it->>'einheiten')::numeric / CASE WHEN it->>'doppelbehandlung'='true' THEN 2 ELSE 1 END))
-        INTO weitere FROM jsonb_array_elements(items) it WHERE it->>'einheiten' ~ '^[0-9]+$';
-    ELSE
-      weitere := ceil(rx.anzahl_einheiten::numeric / CASE WHEN rx.doppelbehandlung THEN 2 ELSE 1 END);
-    END IF;
-    faellig := offen=0 AND erbracht >= coalesce(weitere,0);
-    soll_beginn := CASE WHEN rx.therapie_bereich='physio' THEN least(rx.behandlungsbeginn,beginn) ELSE rx.behandlungsbeginn END;
+    SELECT sum(sitzungen) INTO weitere FROM public.heilmittel_sitzungen(rx.therapie_bereich, rx.heilmittel_items, rx.anzahl_einheiten, rx.doppelbehandlung,
+      public.altsystem_einheiten(rx.therapie_bereich, rx.hinweise));
+    -- erbracht>0: ohne diese Bedingung wäre eine Verordnung ohne Mengenangabe nach der Diagnostik schon „fertig“.
+    -- Blanko hat keine Menge und endet nur durch „Behandlung beenden“ oder Fristablauf. Physio-Blanko unverändert (GO nötig).
+    faellig := offen=0 AND erbracht>0 AND erbracht >= coalesce(weitere,0)
+      AND (rx.therapie_bereich='physio' OR NOT (coalesce(rx.is_blanko,false) OR rx.rezept_typ='blanko'));
+    soll_beginn := CASE WHEN rx.therapie_bereich IN ('physio','ergo','stimme') THEN least(rx.behandlungsbeginn,beginn) ELSE rx.behandlungsbeginn END;
     soll_status := CASE WHEN rx.status IN ('confirmed','in_therapy') THEN CASE WHEN faellig THEN 'completed' ELSE 'in_therapy' END ELSE rx.status END;
     soll_abrechnung := CASE WHEN faellig AND rx.abrechnung_status IS NULL AND rx.abrechnung_status_manuell_am IS NULL THEN 'bereit' ELSE rx.abrechnung_status END;
     IF (soll_beginn,soll_status,soll_abrechnung) IS DISTINCT FROM (rx.behandlungsbeginn,rx.status,rx.abrechnung_status) THEN
@@ -10598,7 +11181,7 @@ BEGIN
 END;
 $function$
 ;
-ALTER FUNCTION public.sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp with time zone, p_notiz text) OWNER TO postgres;
+ALTER FUNCTION public.sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp with time zone, p_notiz text, p_leistungen jsonb) OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.sitzung_ruecknahme_sperre(p_booking_id uuid)
  RETURNS text
@@ -10617,8 +11200,10 @@ BEGIN
   PERFORM 1 FROM public.bookings WHERE id=p_booking_id AND owner_id=mandant;
   IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT404', MESSAGE='TERMIN_FEHLT'; END IF;
 
-  SELECT array_agg(id), array_agg(DISTINCT prescription_id) INTO sitzungen, rx_ids
-    FROM public.prescription_sessions WHERE booking_id=p_booking_id AND status='done';
+  -- Erbrachte Diagnostik sperrt genauso wie eine erbrachte Einheit.
+  SELECT array_agg(l.id), array_agg(DISTINCT l.prescription_id) INTO sitzungen, rx_ids FROM (
+    SELECT id, prescription_id FROM public.prescription_sessions WHERE booking_id=p_booking_id AND status='done'
+    UNION ALL SELECT id, prescription_id FROM public.prescription_diagnostik WHERE booking_id=p_booking_id AND status='done') l;
   IF sitzungen IS NULL THEN RETURN NULL; END IF;
 
   IF EXISTS (SELECT FROM unnest(rx_ids) r(id) WHERE NOT EXISTS (
@@ -10676,6 +11261,8 @@ DECLARE
   kassiert numeric;
   notiz boolean;
   entwurf boolean;
+  anzahl integer;
+  anzahl_diagnostik integer;
   nur_pruefen boolean := coalesce(p_nur_pruefen,true);   -- NULL schreibt nie (guvenlik)
   zeitpunkt text := to_char(statement_timestamp() AT TIME ZONE 'Europe/Berlin','DD.MM.YYYY HH24:MI');
 BEGIN
@@ -10700,9 +11287,16 @@ BEGIN
   END IF;
 
   PERFORM id FROM public.prescription_sessions WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
-  SELECT array_agg(DISTINCT prescription_id ORDER BY prescription_id), coalesce(bool_or(btrim(coalesce(notes,''))<>''),false)
-    INTO rx_ids, notiz FROM public.prescription_sessions WHERE booking_id=termin.id AND status='done';
+  PERFORM id FROM public.prescription_diagnostik WHERE booking_id=termin.id ORDER BY id FOR UPDATE;
+  SELECT array_agg(DISTINCT l.prescription_id ORDER BY l.prescription_id), coalesce(bool_or(btrim(coalesce(l.notes,''))<>''),false) INTO rx_ids, notiz FROM (
+    SELECT prescription_id, notes FROM public.prescription_sessions WHERE booking_id=termin.id AND status='done'
+    UNION ALL SELECT prescription_id, NULL FROM public.prescription_diagnostik WHERE booking_id=termin.id AND status='done') l;
   IF rx_ids IS NULL THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
+  -- Mit festgeschriebener Teilnehmerzahl geht nur die ganze Gruppe zurück (gruppe_zuruecknehmen).
+  IF termin.group_parent_id::text IS DISTINCT FROM current_setting('praxura.gruppe',true)
+     AND EXISTS (SELECT FROM public.prescription_sessions WHERE booking_id=termin.id AND gruppe_teilnehmer IS NOT NULL) THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUPPE_GANZ';
+  END IF;
   PERFORM id FROM public.prescriptions WHERE id=ANY(rx_ids) AND owner_id=mandant ORDER BY id FOR UPDATE;
   IF EXISTS (SELECT FROM public.prescriptions WHERE id=ANY(rx_ids) AND therapie_bereich='podo') THEN
     RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='PODO';
@@ -10725,19 +11319,28 @@ BEGIN
     IF tag <> heute AND length(coalesce(grund,'')) < 3 THEN
       RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='GRUND';
     END IF;
-    UPDATE public.prescription_sessions SET status='planned', done_at=NULL, ergaenzend_erbracht=false,
+    PERFORM set_config('praxura.einheit_frei', termin.id::text, true);
+    UPDATE public.prescription_sessions SET status='planned', done_at=NULL, ergaenzend_erbracht=false, leistungen=NULL, gruppe_teilnehmer=NULL,
       notes=CASE WHEN btrim(coalesce(notes,''))='' THEN notes ELSE notes || E'\nAbschluss zurückgenommen ' || zeitpunkt END
       WHERE booking_id=termin.id AND status='done';
-    IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
+    GET DIAGNOSTICS anzahl = ROW_COUNT;
+    UPDATE public.prescription_diagnostik SET status='planned', done_at=NULL
+      WHERE booking_id=termin.id AND status='done';
+    GET DIAGNOSTICS anzahl_diagnostik = ROW_COUNT;
+    PERFORM set_config('praxura.einheit_frei', '', true);
+    IF anzahl + anzahl_diagnostik = 0 THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='KEINE_SITZUNG'; END IF;
   END IF;
 
   FOREACH rx_id IN ARRAY rx_ids LOOP
     SELECT * INTO STRICT rx FROM public.prescriptions WHERE id=rx_id;
-    SELECT min((done_at AT TIME ZONE 'Europe/Berlin')::date) INTO uebrig FROM public.prescription_sessions
-      WHERE prescription_id=rx.id AND status='done' AND booking_id IS DISTINCT FROM termin.id;
-    SELECT min((b.start_time AT TIME ZONE 'Europe/Berlin')::date) INTO naechster
-      FROM public.prescription_sessions s JOIN public.bookings b ON b.id=s.booking_id
-      WHERE s.prescription_id=rx.id AND s.status='planned' AND b.id<>termin.id AND b.status='confirmed' AND b.start_time>=statement_timestamp();
+    SELECT min((l.done_at AT TIME ZONE 'Europe/Berlin')::date) INTO uebrig FROM (
+      SELECT done_at FROM public.prescription_sessions WHERE prescription_id=rx.id AND status='done' AND booking_id IS DISTINCT FROM termin.id
+      UNION ALL SELECT done_at FROM public.prescription_diagnostik WHERE prescription_id=rx.id AND status='done' AND booking_id IS DISTINCT FROM termin.id) l;
+    SELECT min((b.start_time AT TIME ZONE 'Europe/Berlin')::date) INTO naechster FROM (
+      SELECT booking_id FROM public.prescription_sessions WHERE prescription_id=rx.id AND status='planned'
+      UNION ALL SELECT booking_id FROM public.prescription_diagnostik WHERE prescription_id=rx.id AND status='planned') s
+      JOIN public.bookings b ON b.id=s.booking_id
+      WHERE b.id<>termin.id AND b.status='confirmed' AND b.start_time>=statement_timestamp();
     verordnungen := verordnungen || jsonb_build_object('id',rx.id,'ausstellungsdatum',rx.ausstellungsdatum,
       'is_dringend',coalesce(rx.is_dringend,false),
       'erste_sitzung',rx.behandlungsbeginn IS NOT DISTINCT FROM tag AND (uebrig IS NULL OR uebrig>tag),
@@ -10746,9 +11349,10 @@ BEGIN
 
     -- Beginn nur anfassen, wenn er von diesem Tag stammt; „bereit“ nur, wenn kein Mensch es gesetzt hat.
     UPDATE public.prescriptions SET
-      behandlungsbeginn=CASE WHEN therapie_bereich='physio' AND behandlungsbeginn=tag THEN uebrig ELSE behandlungsbeginn END,
+      behandlungsbeginn=CASE WHEN therapie_bereich IN ('physio','ergo','stimme') AND behandlungsbeginn=tag THEN uebrig ELSE behandlungsbeginn END,
       status=CASE WHEN rx.status IN ('in_therapy','completed') THEN
         CASE WHEN EXISTS (SELECT FROM public.prescription_sessions s WHERE s.prescription_id=rx.id AND s.status='done')
+            OR EXISTS (SELECT FROM public.prescription_diagnostik d WHERE d.prescription_id=rx.id AND d.status='done')
           THEN 'in_therapy' ELSE 'confirmed' END ELSE rx.status END,
       abrechnung_status=CASE WHEN rx.abrechnung_status='bereit' AND rx.abrechnung_status_manuell_am IS NULL THEN NULL ELSE rx.abrechnung_status END
       WHERE id=rx.id;
@@ -10948,9 +11552,11 @@ BEGIN
     WHERE id=termin.id;
   IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
   -- ergaenzend_erbracht bleibt stehen: zählt nur an erbrachten Einheiten, und „Doch behandelt“ stellt es nicht wieder her.
+  PERFORM set_config('praxura.einheit_frei', termin.id::text, true);
   UPDATE public.prescription_sessions SET booking_id=NULL, status='planned', done_at=NULL
     WHERE booking_id=termin.id AND status<>'cancelled';
   GET DIAGNOSTICS anzahl = ROW_COUNT;
+  PERFORM set_config('praxura.einheit_frei', '', true);
   IF anzahl <> jsonb_array_length(links) THEN RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='TERMIN_GEAENDERT'; END IF;
   IF erbracht IS NOT NULL THEN
     INSERT INTO public.booking_status_korrekturen(owner_id,booking_id,alter_status,neuer_status,grund,geaendert_von)
@@ -11606,6 +12212,8 @@ CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON bookings FO
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON bookings FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
+CREATE TRIGGER prescription_diagnostik_termin_frei_trg AFTER UPDATE OF status ON bookings FOR EACH ROW WHEN ((new.status = ANY (ARRAY['cancelled'::text, 'no_show'::text])) AND old.status IS DISTINCT FROM new.status) EXECUTE FUNCTION prescription_diagnostik_termin_frei();
+
 CREATE TRIGGER trg_booking_gruppe_raum AFTER UPDATE OF room_id ON bookings FOR EACH ROW EXECUTE FUNCTION booking_gruppe_raum_nachziehen();
 
 CREATE TRIGGER trg_booking_verordnung_owner BEFORE INSERT OR UPDATE OF verordnung_id, owner_id ON bookings FOR EACH ROW EXECUTE FUNCTION pruefe_booking_verordnung_owner();
@@ -11850,6 +12458,10 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON praxis_formulare FOR EACH RO
 
 CREATE TRIGGER praxis_mailversand_updated_at BEFORE UPDATE ON praxis_mailversand FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_diagnostik FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER prescription_diagnostik_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON prescription_diagnostik FOR EACH ROW EXECUTE FUNCTION prescription_diagnostik_schutz();
+
 CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_documents FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON prescription_documents FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
@@ -11872,17 +12484,29 @@ CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON prescriptio
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON prescription_sessions FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
 
+CREATE TRIGGER prescription_sessions_gruppe_schutz_trg BEFORE INSERT OR UPDATE OF gruppe_teilnehmer, status, done_at, booking_id, prescription_id ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION prescription_sessions_gruppe_schutz();
+
+CREATE TRIGGER prescription_sessions_leistungen_trg BEFORE INSERT OR UPDATE OF status, leistungen ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION prescription_sessions_leistungen_pruefen();
+
+CREATE TRIGGER prescription_sessions_schutz_trg BEFORE DELETE OR UPDATE OF prescription_id, notes, status, booking_id ON prescription_sessions FOR EACH ROW EXECUTE FUNCTION prescription_sessions_schutz();
+
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_unterbrechungen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
+CREATE TRIGGER prescription_unterbrechungen_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON prescription_unterbrechungen FOR EACH ROW EXECUTE FUNCTION prescription_unterbrechungen_schutz();
+
 CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescription_validations FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON prescriptions FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
-CREATE TRIGGER physio_sitzungsplan_nach_bestaetigung AFTER INSERT OR UPDATE OF status ON prescriptions FOR EACH ROW WHEN (new.therapie_bereich = 'physio'::text AND (new.status = ANY (ARRAY['confirmed'::text, 'in_therapy'::text]))) EXECUTE FUNCTION physio_sitzungsplan_nach_bestaetigung();
+CREATE TRIGGER physio_sitzungsplan_nach_bestaetigung AFTER INSERT OR UPDATE OF status ON prescriptions FOR EACH ROW WHEN ((new.therapie_bereich = ANY (ARRAY['physio'::text, 'ergo'::text, 'stimme'::text])) AND (new.status = ANY (ARRAY['confirmed'::text, 'in_therapy'::text]))) EXECUTE FUNCTION physio_sitzungsplan_nach_bestaetigung();
 
 CREATE TRIGGER physio_v1_no_truncate BEFORE TRUNCATE ON prescriptions FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_no_truncate();
 
 CREATE TRIGGER physio_v1_source BEFORE INSERT OR DELETE OR UPDATE ON prescriptions FOR EACH ROW EXECUTE FUNCTION physio_v1_tenant_guard();
 
 CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON prescriptions FOR EACH STATEMENT EXECUTE FUNCTION physio_v1_tenant_statement_guard();
+
+CREATE TRIGGER prescriptions_heilmittel_in_verwendung_trg BEFORE UPDATE OF heilmittel_items ON prescriptions FOR EACH ROW WHEN (new.heilmittel_items IS DISTINCT FROM old.heilmittel_items) EXECUTE FUNCTION prescriptions_heilmittel_in_verwendung();
 
 CREATE TRIGGER prescriptions_mandant_pruefen BEFORE INSERT OR UPDATE OF owner_id, patient_id, arzt_id ON prescriptions FOR EACH ROW EXECUTE FUNCTION prescriptions_mandant_pruefen();
 
@@ -12767,6 +13391,15 @@ CREATE INDEX idx_praxis_formulare_owner ON praxis_formulare USING btree (owner_i
 -- Index praxura_setup_pkey ON public.praxura_setup is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX praxura_setup_pkey ON praxura_setup USING btree (id);
 
+-- Index prescription_diagnostik_pkey ON public.prescription_diagnostik is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX prescription_diagnostik_pkey ON prescription_diagnostik USING btree (id);
+
+CREATE INDEX prescription_diagnostik_prescription_idx ON prescription_diagnostik USING btree (prescription_id);
+
+CREATE UNIQUE INDEX uniq_prescription_diagnostik_einmal ON prescription_diagnostik USING btree (prescription_id, art) WHERE (art = ANY (ARRAY['erst'::text, 'analyse'::text])) AND status <> 'cancelled'::text;
+
+CREATE UNIQUE INDEX uniq_prescription_diagnostik_termin ON prescription_diagnostik USING btree (booking_id) WHERE booking_id IS NOT NULL AND status <> 'cancelled'::text;
+
 CREATE INDEX prescription_documents_owner_idx ON prescription_documents USING btree (owner_id, created_at DESC);
 
 -- Index prescription_documents_pkey ON public.prescription_documents is enforced by constraint
@@ -12789,6 +13422,14 @@ CREATE INDEX idx_prescription_sessions_prescription ON prescription_sessions USI
 
 CREATE UNIQUE INDEX uniq_prescription_sessions_booking_hm ON prescription_sessions USING btree (prescription_id, booking_id, COALESCE(heilmittel_index, 0)) WHERE booking_id IS NOT NULL;
 COMMENT ON INDEX public.uniq_prescription_sessions_booking_hm IS 'Ein Termin = eine Sitzungszeile je Verordnung UND Heilmittel. Verhindert doppelte Abrechnungspositionen (Befund 12.08.2026) und laesst den Kombi-Termin zu (Ops 42a66a3b, 16.09.2026). COALESCE, weil heilmittel_index NULLABLE ist und NULL in UNIQUE nicht kollidiert.';
+
+CREATE UNIQUE INDEX uniq_prescription_sessions_leistungen_termin ON prescription_sessions USING btree (booking_id) WHERE leistungen IS NOT NULL;
+
+-- Index prescription_unterbrechungen_pkey ON public.prescription_unterbrechungen is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX prescription_unterbrechungen_pkey ON prescription_unterbrechungen USING btree (id);
+
+-- Index prescription_unterbrechungen_von_key ON public.prescription_unterbrechungen is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX prescription_unterbrechungen_von_key ON prescription_unterbrechungen USING btree (prescription_id, von);
 
 CREATE INDEX idx_prescription_validations_prescription ON prescription_validations USING btree (prescription_id, created_at DESC);
 
@@ -13384,6 +14025,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=admin_top_tenants_by_rows() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=aerzte_touch_updated_at() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=aerzte_touch_updated_at() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=altsystem_einheiten(p_bereich text, p_hinweise text) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=altsystem_einheiten(p_bereich text, p_hinweise text) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=altsystem_einheiten(p_bereich text, p_hinweise text) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_loeschen_gesperrt() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_loeschen_gesperrt() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=anamnese_beschwerden_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -15587,6 +16231,10 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=gin_trgm_triconsistent(internal, smallint, text, integer, inter column=- grantee=PUBLIC privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=gin_trgm_triconsistent(internal, smallint, text, integer, inter column=- grantee=service_role privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=gin_trgm_triconsistent(internal, smallint, text, integer, inter column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
+-- ACL: type=FUNCTION schema=public object=gruppe_abschliessen(p_gruppe_id uuid, p_startzeit timestamp wit column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=gruppe_abschliessen(p_gruppe_id uuid, p_startzeit timestamp wit column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=gruppe_zuruecknehmen(p_gruppe_id uuid, p_startzeit timestamp wi column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=gruppe_zuruecknehmen(p_gruppe_id uuid, p_startzeit timestamp wi column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=gserialized_gist_joinsel_2d(internal, oid, internal, smallint) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=gserialized_gist_joinsel_2d(internal, oid, internal, smallint) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=gserialized_gist_joinsel_2d(internal, oid, internal, smallint) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -15679,6 +16327,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=gtrgm_union(internal, internal) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=handle_new_user() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=handle_new_user() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl in column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl in column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl in column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=int2_dist(smallint, smallint) column=- grantee=anon privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=int2_dist(smallint, smallint) column=- grantee=authenticated privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=int2_dist(smallint, smallint) column=- grantee=postgres privilege=EXECUTE grantor=supabase_admin grantable=NO
@@ -16380,10 +17031,24 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=postgis_wagyu_version() column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=praxis_formulare_pdf_fest() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=praxis_formulare_pdf_fest() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_diagnostik_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_diagnostik_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_diagnostik_termin_frei() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_diagnostik_termin_frei() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescription_documents_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescription_documents_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_gruppe_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_gruppe_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_leistungen_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_leistungen_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_sessions_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_unterbrechungen_schutz() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescription_unterbrechungen_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescriptions_heilmittel_in_verwendung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescriptions_heilmittel_in_verwendung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_zusatz_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -16524,7 +17189,6 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=similarity(text, text) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
--- ACL: type=FUNCTION schema=public object=sitzung_abschliessen(p_booking_id uuid, p_startzeit timestamp w column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_ruecknahme_sperre(p_booking_id uuid) column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_ruecknahme_sperre(p_booking_id uuid) column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=sitzung_zuruecknehmen(p_booking_id uuid, p_startzeit timestamp  column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
@@ -21874,6 +22538,26 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=praxura_setup column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_diagnostik column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=MAINTAIN grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_documents column=- grantee=authenticated privilege=REFERENCES grantor=postgres grantable=NO
@@ -21936,6 +22620,25 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=prescription_sessions column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_sessions column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_sessions column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=prescription_unterbrechungen column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_validations column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_validations column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=prescription_validations column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -22987,12 +23690,16 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_praxura_setup column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_prescription_diagnostik column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_prescription_diagnostik column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_documents column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_documents column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_session_abrechnungsanspruch column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_session_abrechnungsanspruch column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_sessions column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_sessions column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_prescription_unterbrechungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_prescription_unterbrechungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_validations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescription_validations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_prescriptions column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -23271,12 +23978,16 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=praxura_migrations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_setup column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=praxura_setup column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=prescription_diagnostik column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=prescription_diagnostik column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_documents column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_documents column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_session_abrechnungsanspruch column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_session_abrechnungsanspruch column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_sessions column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_sessions column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=prescription_unterbrechungen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=prescription_unterbrechungen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_validations column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescription_validations column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=prescriptions column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

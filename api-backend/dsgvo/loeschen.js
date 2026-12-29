@@ -337,6 +337,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
       }
 
       await pruefeRelation('prescription_sessions', 'prescription_id', { status: 'done' });
+      await pruefeRelation('prescription_diagnostik', 'prescription_id', { status: 'done' });
       await pruefeRelation('podologie_behandlungen', 'verordnung_id');
       await pruefeRelation('bookings', 'verordnung_id', { status: 'completed' });
       await pruefeRelation('invoices', 'prescription_id');
@@ -506,6 +507,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
     await bezug('pat_fussbefund');
     await bezug('behandlungsnotizen');
     await bezug('prescription_sessions', 'id,booking_id,prescriptions!inner(owner_id)', 'prescriptions.owner_id');
+    await bezug('prescription_diagnostik', 'id,booking_id,prescriptions!inner(owner_id)', 'prescriptions.owner_id');
 
     const termine = await alleNachId(() => supabase
       .from('bookings').select('id, group_parent_id, verordnung_id').eq('owner_id', ownerId));
@@ -998,6 +1000,9 @@ async function anfragenMitBehandlung(supabase, ownerId, behandelteVoIds) {
     for (const z of await lies(tbl, 'booking_id', termine.keys())) behandelteTermine.add(z.booking_id);
   }
   for (const z of await lies('prescription_sessions', 'booking_id', termine.keys(), ', status')) {
+    if (z.status === 'done') behandelteTermine.add(z.booking_id);
+  }
+  for (const z of await lies('prescription_diagnostik', 'booking_id', termine.keys(), ', status')) {
     if (z.status === 'done') behandelteTermine.add(z.booking_id);
   }
 
