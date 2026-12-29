@@ -28,6 +28,7 @@
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { istInternerBlocker, blockerTitel } from './kalender-blocker-regel.js?v=20261228zm';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261226s3';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
@@ -45,6 +46,18 @@ export function therapiezeitEtikett(code, katalog = []) {
   const c = String(code || '').trim();
   const min = c ? katalog.find((k) => k.code === c)?.therapiezeit : null;
   return min ? `davon ${min} Min am Patienten` : '';
+}
+
+/**
+ * Ein-Tipp-Aktionsknopf für normale, nicht abgesagte Termine im Kalender.
+ * Gruppentermine, interne Einträge und Absagen öffnen weiter direkt das Panel / bleiben unangetastet.
+ *
+ * @param {object} b
+ * @returns {string}
+ */
+export function statusTriggerHtml(b) {
+  if (!b || b.is_group || b.status === 'cancelled' || istInternerBlocker(b)) return '';
+  return '<button type="button" class="kb-status-trigger" data-cal-status-btn aria-haspopup="menu" aria-expanded="false" aria-label="Terminstatus und Aktionen" title="Status &amp; Aktionen">⋮</button>';
 }
 
 /**
@@ -73,12 +86,28 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
   const symbolLeiste = symbole
     ? `<span class="bk-icon-strip" style="position:absolute;top:4px;right:6px;display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>`
     : '';
+  const trigger = kalender ? statusTriggerHtml(b) : '';
+  const rechtsLeiste = kalender
+    ? ((symbole || trigger)
+      ? `<span class="kb-rechts-leiste">${symbole ? `<span class="bk-icon-strip" style="display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>` : ''}${trigger}</span>`
+      : '')
+    : symbolLeiste;
 
   const leistung = b.services?.title || '';
   const status = kalender && b.status === 'no_show'
     ? '<span class="kb-status">Nicht erschienen</span>'
     : '';
   const zeit = terminZeitLabel(status ? { start_time: b.start_time } : b);
+
+  // Interner Eintrag: Titel unverändert (kein „Nachname, Vorname“) und als Wort gekennzeichnet, nicht nur per Farbe.
+  if (istInternerBlocker(b)) {
+    const min = (new Date(b.end_time) - new Date(b.start_time)) / 60000;
+    return `<span class="kb-inhalt kb-inhalt--intern">
+      <span class="dv-booking-name kb-zeile1">${min <= 20 && !kalender ? zeit : ''}<span class="kb-name">${esc(blockerTitel(b))}</span><span class="kb-intern">Intern</span></span>
+      <span class="dv-booking-subtitle kb-zeile2">${zeit}</span>
+      ${symbolLeiste}
+    </span>`;
+  }
 
   if (b.is_group) {
     const anzahl = kinder.length;
@@ -90,7 +119,7 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
         <span class="kb-plaetze">${anzahl}/${plaetze}</span>
       </span>
       <span class="dv-booking-subtitle kb-zeile2">${zeit}${status}<span class="kb-rest">${namen ? esc(namen) : 'Freier Gruppenslot'}</span></span>
-      ${symbolLeiste}
+      ${rechtsLeiste}
     </span>`;
   }
 
@@ -117,6 +146,6 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     <span class="dv-booking-subtitle kb-zeile2">
       ${zeit}${status}${rest ? `<span class="kb-rest">· ${rest}</span>` : ''}${zaehler ? `<span class="kb-zaehler">${esc(zaehler)}</span>` : ''}
     </span>
-    ${symbolLeiste}
+    ${rechtsLeiste}
   </span>`;
 }

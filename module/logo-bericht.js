@@ -7,7 +7,7 @@
  * Beide Vorlagen liegen gleichzeitig in der Maske und werden nur aus- und eingeblendet. Beim Wechsel geht nichts verloren.
  * Zuerst benutzt: mountTherapiebericht() in therapiebericht.js bei Verordnungen der Logopädie.
  */
-import { berichtText, ladeDoku } from './behandlungsdoku-daten.js?v=20261227m1';
+import { berichtText, ladeDoku } from './behandlungsdoku-daten.js?v=20261228zm';
 
 'use strict';
 
@@ -69,7 +69,7 @@ export const baueAnfrage = ({ aktion, rxId, berichtId, werte }) => ({
 
 /**
  * Dokumentation dieser einen Verordnung als Text für das Feld Verlauf.
- * Warum nicht berichtTextFuer(): Das liefert bei einem Ladefehler einen leeren Text, als wäre nichts dokumentiert.
+ * Warum nicht ladeBerichtDoku(): Dort zählt auch, was am selben Termin ausdrücklich zu einer anderen Verordnung gehört.
  * Zuerst benutzt: Knopf „Dokumentation einfügen" im Fenster unten. @param {any} sb @param {string} rxId
  */
 export async function ladeDokuText(sb, rxId) {

@@ -397,3 +397,60 @@
 @media screen and (max-width: 768px), screen and (pointer: coarse) {
   .ga-zuletzt-chip { min-height: 44px; padding: 0 12px; }
 }
+
+/* Startansicht: was ansteht, solange niemand gewählt ist (module/start-ansicht.js, 27.12.2026) */
+@media screen {
+  .ga-start { padding: 32px 40px 48px; }
+  :is(.ga, .px-srv-detail, .einst-start) .ga-start h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -0.015em; color: var(--text-main); outline: none; }
+  :is(.ga, .px-srv-detail, .einst-start) .ga-start h3.ga-frage { margin: 28px 0 8px; font-size: 14px; line-height: 20px; }
+  #mainArea .ga-start .ga-unter + .ga-knoepfe { margin-top: 24px; }
+  .px-srv-detail .ga-start { padding: 8px 12px; }
+  .px-srv-detail .ga-start .ga-unter { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
+  .ga-start-liste { border-top: 1px solid var(--border); margin-bottom: 28px; }
+  .ga-start-zeile {
+    display: grid; grid-template-columns: minmax(28px, auto) minmax(0, 1fr) 16px; align-items: center; gap: 14px;
+    width: 100%; min-height: 64px; padding: 10px 8px 10px 4px;
+    border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text-main);
+    font: inherit; text-align: left; cursor: pointer; transition: background-color .14s ease;
+  }
+  .ga-start-zeile[aria-pressed="true"] { background: var(--bg-hover); box-shadow: inset 3px 0 0 var(--primary); padding-left: 12px; }
+  .ga-start-kurz .ga-start-zeile { min-height: 48px; padding: 4px 18px; }
+  .ga-start-kurz .ga-start-zahl { font-size: 16px; line-height: 22px; }
+  .ga-start-zeile > svg { color: var(--text-muted); }
+  .ga-start-zahl { font-size: 22px; line-height: 28px; font-weight: 500; }
+  .ga-start-text b { display: block; font-weight: 500; }
+  .ga-start-text span { display: block; font-size: 13px; color: var(--text-muted); }
+  .ga-start .ga-start-ruhig { margin: 24px 0; color: var(--text-muted); }
+  :is(.ga, .px-srv-detail, .einst-start) .ga-start .ga-paare { margin: 0 0 28px; }
+  .ga-start-schritte { list-style: decimal; margin: 0 0 28px; padding-left: 20px; display: grid; gap: 8px; }
+  .ga-start .ga-start-hinweis { margin: 28px 0 0; font-size: 13px; color: var(--text-muted); }
+  .ga-zur-start { display: block; width: max-content; min-height: 32px; margin: -8px 0 12px; padding: 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ga-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-main); }
+  .ga-links .ga-leer .ga-btn { margin-top: 16px; }
+  .compose-hinweis { margin: 0; padding: 10px 20px; font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+}
+@media screen and (hover: hover) { .ga-start-zeile:hover { background: var(--bg-hover); } }
+@media screen and (max-width: 768px) {
+  /* Handy: nur die Zeilen, sonst schiebt die Startansicht die Namen aus dem Bild. */
+  .ga-links > .ga-start { padding: 0 16px 8px; border-bottom: 1px solid var(--border); }
+  #mainArea .ga-links > .ga-start :is(h2, h3, .ga-unter, .ga-knoepfe, .ga-paare, .ga-start-schritte, .ga-start-hinweis) { display: none !important; } /* gegen die Knopfleiste in design/geteilte-praxis.css */
+  .ga-links > .ga-start:not(:has(.ga-start-liste, .ga-start-ruhig)) { display: none; }
+  .ga-links > .ga-start .ga-start-liste { margin: 0; border: 0; }
+  .ga-links > .ga-start .ga-start-zeile { min-height: 48px; padding: 4px 0; }
+  .ga-links > .ga-start .ga-start-zeile:last-child { border-bottom: 0; }
+  .ga-links > .ga-start .ga-start-zahl { font-size: 16px; line-height: 22px; }
+  .ga-links > .ga-start .ga-start-text span { display: none; }
+  .ga-links > .ga-start .ga-start-ruhig { margin: 8px 0; font-size: 13px; }
+  .ga-zur-start { display: none; }
+}
+@media screen and (pointer: coarse) { .ga-zur-start, .ga-filter .ga-link { min-height: 44px; } }
+
+/* Startseite der Einstellungen (module/einstellungen-nav.js, 27.12.2026) */
+@media screen {
+  .einst-start { background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: var(--radius); }
+  .einst-start .ga-start { max-width: none; padding: 24px 28px 28px; }
+  .einst-start .ga-start-zeile { grid-template-columns: minmax(0, 1fr) 16px; min-height: 56px; }
+  .einst-start .ga-start-liste { margin-bottom: 0; }
+  .einst-start-unter { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
+}
+@media screen and (max-width: 768px) { .einst-start .ga-start { padding: 16px; } }

@@ -43,7 +43,7 @@ const barcode = (/** @type {Record<number, string>} */ ueber = {}) => {
   return f.join('\t');
 };
 
-const LESER = `import { parseMuster13Barcode } from '/module/rezept-barcode.js?v=20261227s7';
+const LESER = `import { parseMuster13Barcode } from '/module/rezept-barcode.js?v=20261228za';
 export const zaehleBarcode = () => {}; export const liesBlattfoto = async () => null; export const seiteAlsLeinwand = async () => null;
 export async function scanneRezeptLokal() { return { ...parseMuster13Barcode(window.__barcode), storage_path: null, ocr_confidence: null }; }`;
 

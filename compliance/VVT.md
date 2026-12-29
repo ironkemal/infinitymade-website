@@ -173,7 +173,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Daten | Stichwort der Praxis, freie Terminvorschläge; Namen werden vor dem Aufruf maskiert (`api-backend/ai/ki-gateway.js`), Restnamen blockieren den Aufruf |
 | Rechtsgrundlage (Praxis) | Art. 6 Abs. 1 lit. b, Art. 9 Abs. 2 lit. h DSGVO soweit Gesundheitsbezug |
 | Rolle Praxura | Auftragsverarbeiter (SaaS); Box: standardmäßig aus (`AI_MODE=aus`) |
-| Empfänger | Microsoft Azure OpenAI, EU-Region (siehe Sub-Prozessoren) |
+| Empfänger | Microsoft Azure OpenAI, EU-Region (siehe Sub-Prozessoren). Verwirft die Ausgabeprüfung eine Antwort, wird der freigegebene maskierte Text unverändert erneut an denselben Empfänger übermittelt; die Inhaber-Freigabe wird davor erneut geprüft |
 | Kennzeichnung | „KI-Entwurf — bitte vor Versand prüfen“ fest am Entwurf (KI-VO Art. 50) |
 | Protokoll | `ai_audit_log` (Nutzer-ID, Aufgabe, Modell, Tokens, Status, Hash der Anfrage) — keine Prompt-Inhalte |
 

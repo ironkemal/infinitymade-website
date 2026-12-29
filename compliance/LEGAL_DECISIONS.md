@@ -1024,3 +1024,9 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Entscheidung: **Live-Test nur im eigenen Testkonto mit erfundenen Patienten, keine umbenannten echten Fälle.** Technisch erzwungen durch die Server-Liste `AI_NOTIZ_MANDANTEN`; leer = für alle zu, Lizenz und Freitext-Schalter öffnen sie nicht.
 - **Echte Patienten: gesperrt.** SaaS: Veto (kein C5-Nachweis für die Datenbank). Box: erst nach neuer ausdrücklicher Risikoentscheidung des Gründers (die vom 30.10.2026 nennt Mail und Sprache, nicht Behandlungsnotizen), unterschriebenem AVV „KI-Zusatzmodul“, neuer Patienten- und Inhaber-Information.
 - Bei Freigabe nachzuziehen: VVT, DSFA, TOM, AVV/`dpa.html`, UNTERAUFTRAGSVERARBEITER, ROLLENMATRIX-SAAS-BOX, `module/einwilligung-texte.js`. Langfristziel ist ein lokales Modell in der Box; dann entfällt die Übermittlung.
+
+## 2026-12-28 — KI-Vorschau: zweiter Versuch nach verworfener Antwort (legal-de, kein Veto)
+- Sachverhalt: Verwirft die Ausgabeprüfung die Antwort, geht der bestätigte Text unverändert ein weiteres Mal an denselben Empfänger (`596bee90`).
+- Entscheidung: **vom Hinweistext gedeckt, auch bei `notiz-korrektur`.** Text, Zweck und Empfänger gleich (Art. 5 Abs. 1, Art. 28 Abs. 3 lit. a DSGVO, § 203 Abs. 3 StGB).
+- Keine feste Höchstzahl zusagen (technische Wiederholungen bei 401/429). VVT Nr. 10 ergänzt; Sperre vom 27.12.2026 bleibt.
+- Neu prüfen bei: anderem Empfänger, geändertem Text, mehr Versuchen. Kosten 0 €.

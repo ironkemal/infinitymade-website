@@ -34,7 +34,8 @@
 import { fmtEur } from './geld.js?v=20260909';
 import { aggregierterDateiStatus, dateiAnzeige, istVerworfen } from './abrechnung-status.js?v=20261228n2';
 import { emit } from './signal.js?v=20260813';
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { ladeAlleSeiten, ladeInBloecken } from './alle-seiten.js?v=20261228zm';
+import { zahlungsfrist } from './abrechnung-frist.js?v=20261228zm';
 import { eintragHtml, hinweisHtml, markiere, verdrahteListe } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
@@ -190,21 +191,21 @@ export async function ladeAbrechnungVerlauf() {
   if (tbody.dataset.geladen === '1') tbody.style.opacity = '0.45';
   else tbody.innerHTML = hinweisHtml('Lädt…');
 
-  const dateiRes = await ctx.supabase.from('abrechnung')
+  // Alle Dateien, nicht nur die neuesten: sonst fehlen ältere in der Liste und in der Summe „offen“.
+  const dateiRes = await ladeAlleSeiten((von, bis) => ctx.supabase.from('abrechnung')
     .select('id, kostentraeger_ik, dateiname, rechnungsnummer, verwerfungsgrund, total_eur, zuzahlung_total, prescription_count, rejected_count, status, storage_path, auftragsdatei_path, begleitzettel_path, signed_storage_path, signed_sha256, signed_at, encrypted_storage_path, encrypted_sha256, verschluesselt_am, verschluesselung_hinweis, zaa_uploaded_at, paid_at, created_at, betriebsart')
     .eq('owner_id', ownerId)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .order('id', { ascending: true })
+    .range(von, bis));
   // Nur die Summanden, nicht die ganzen Zeilen: die Detailansicht holt sie
-  // ohnehin je Datei über den Server (GET /abrechnung/:id/zeilen). Nur für die
-  // angezeigten Dateien und seitenweise: ungefiltert endete die Antwort still nach
+  // ohnehin je Datei über den Server (GET /abrechnung/:id/zeilen). In Blöcken
+  // je Datei und seitenweise: ungefiltert endete die Antwort still nach
   // 1000 Zeilen, Soll/Bezahlt/Offen älterer Dateien stimmten dann nicht.
   const ids = (dateiRes.data || []).map((/** @type {any} */ a) => a.id);
   /** @param {string} tabelle @param {string} spalten */
-  const jeDatei = (tabelle, spalten) => ids.length
-    ? ladeAlleSeiten((von, bis) => ctx.supabase.from(tabelle).select(spalten)
-      .eq('owner_id', ownerId).in('abrechnung_id', ids).order('id', { ascending: true }).range(von, bis))
-    : Promise.resolve({ data: [], error: null });
+  const jeDatei = (tabelle, spalten) => ladeInBloecken(ids, (teil, von, bis) => ctx.supabase.from(tabelle).select(spalten)
+    .eq('owner_id', ownerId).in('abrechnung_id', teil).order('id', { ascending: true }).range(von, bis));
   const [zeilenRes, zahlungRes] = await Promise.all([
     jeDatei('abrechnung_zeile', 'abrechnung_id, netto_eur, absetzung_eur'),
     jeDatei('abrechnung_zahlung', 'abrechnung_id, betrag_eur'),
@@ -280,13 +281,13 @@ function zeichneVerlauf() {
   liste.dataset.geladen = '1';
 }
 
-/** Eingereicht + 21 Kalendertage (F9, § 18 Vertrag Podologie/Physio), und es ist noch Geld offen. */
+/** Zahlungsfrist abgelaufen (abrechnung-frist.js), und es ist noch Geld offen. */
 export function istUeberfaellig(a, heute = new Date()) {
   if (!a?.zaa_uploaded_at) return false;
   if (!(Number(a.offen) > 0.005)) return false;
   // Wie `faelligkeit()` im Detail: Testdatei, abgelehnte und verworfene Datei werden nicht bezahlt.
   if (!['erprobung', 'echt'].includes(String(a.betriebsart || '').trim()) || a.status === 'rejected' || istVerworfen(a)) return false;
-  return heute.getTime() - new Date(a.zaa_uploaded_at).getTime() > 21 * 864e5;
+  return zahlungsfrist(a.zaa_uploaded_at, heute)?.ueberfaellig === true;
 }
 
 /**

@@ -57,7 +57,7 @@ import { mengenStand, voAusGespeicherterVerordnung } from './verordnung-pruefung
 import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261225m1';
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261010zc';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261228za';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261228zm';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261228za';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261228za';
 

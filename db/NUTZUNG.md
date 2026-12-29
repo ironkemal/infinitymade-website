@@ -3,7 +3,7 @@
 > ÜRETİLEN DOSYA — elle düzenleme. `node tools/tabellenkarte.mjs`
 > NİYE açıldıkları: `db/REGISTER.md` · YAPILARI: `db/SCHEMA.sql`
 
-**Erzeugt:** 2026-12-25 · 120 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-14), funktionen/INDEX.json (erzeugt 2026-12-25)
+**Erzeugt:** 2026-12-29 · 120 Tabellen · Quelle: db/SCHEMA.sql (Stand 2026-12-14), funktionen/INDEX.json (erzeugt 2026-12-29)
 
 ## Kayıt durumu
 
@@ -55,31 +55,31 @@ Referenztabellen ohne Personendaten. Die Entscheidung gehört ins Register.
 
 | Tabelle | Schreiber | Leser | Dateien | Module |
 |---|---|---|---|---|
-| `profiles` | 38 | 85 | 89 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `bookings` | 20 | 82 | 63 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `prescriptions` | 16 | 68 | 61 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `leads` | 13 | 70 | 50 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `prescription_sessions` | 9 | 20 | 26 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `services` | 8 | 20 | 19 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `businesses` | 7 | 28 | 30 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `data_access_log` | 6 | 4 | 8 | — |
-| `document_vorlagen` | 6 | 5 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `praxis_aufgaben` | 6 | 3 | 2 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `employee_business_assignments` | 5 | 15 | 15 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `employee_services` | 5 | 5 | 10 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `messreihen` | 5 | 4 | 3 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `time_offs` | 5 | 12 | 11 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `abrechnung` | 4 | 11 | 10 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `box_lizenz_status` | 4 | 4 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `mitarbeiter_anstellung` | 4 | 2 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `patient_consents` | 4 | 4 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `patient_dokumente` | 4 | 2 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `prescription_documents` | 4 | 2 | 6 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `aerzte` | 3 | 6 | 8 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `breaks` | 3 | 5 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `employee_standort_plan` | 3 | 5 | 6 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `invoices` | 3 | 15 | 16 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
-| `podologie_behandlungen` | 3 | 25 | 23 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `profiles` | 38 | 97 | 96 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `bookings` | 24 | 85 | 68 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `prescriptions` | 22 | 82 | 72 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `leads` | 13 | 74 | 52 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `prescription_sessions` | 11 | 27 | 30 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `abrechnung` | 9 | 11 | 12 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `services` | 9 | 22 | 20 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `businesses` | 7 | 28 | 30 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `data_access_log` | 6 | 4 | 9 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `document_vorlagen` | 6 | 5 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `praxis_aufgaben` | 6 | 3 | 2 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `abrechnung_zeile` | 5 | 8 | 9 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `employee_business_assignments` | 5 | 15 | 15 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `employee_services` | 5 | 5 | 10 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `messreihen` | 5 | 4 | 3 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `time_offs` | 5 | 12 | 11 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `box_lizenz_status` | 4 | 4 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `mitarbeiter_anstellung` | 4 | 2 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `patient_consents` | 4 | 4 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `patient_dokumente` | 4 | 2 | 4 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `prescription_documents` | 4 | 2 | 6 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `aerzte` | 3 | 7 | 9 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `breaks` | 3 | 5 | 5 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `employee_standort_plan` | 3 | 5 | 6 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
+| `invoices` | 3 | 17 | 16 | abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste |
 
 ## Alle Tabellen
 
@@ -88,13 +88,13 @@ Referenztabellen ohne Personendaten. Die Entscheidung gehört ins Register.
 51 Spalten · Status: aktiv
 Warum: Der Abrechnungslauf als Ganzes: eine Sammelrechnung an einen Kostenträger, mit DTA-Datei, Signaturzustand, Upload- und Zahlungsdatum. Ohne diesen Kopfsatz gäbe es keinen Bezugspunkt für Absetzungen.
 
-**Schreibt (4):** `aktualisiereArtefaktVersion()` [update] — api-backend/billing/api/artefakt-version.js:150 · `createZuzahlungsforderungRouter()` [insert/update] — api-backend/billing/api/zuzahlungsforderung.routes.js:132 · `downloadAbrechnungFile()` [update] — module/abrechnung-detail.js:826 · `verworfeneNummerFesthalten()` [insert] — api-backend/billing/api/verworfen.js:127
+**Schreibt (9):** `aktualisiereArtefaktVersion()` [update] — api-backend/billing/api/artefakt-version.js:150 · `createZuzahlungsforderungRouter()` [insert/update] — api-backend/billing/api/zuzahlungsforderung.routes.js:117 · `downloadAbrechnungFile()` [update] — module/abrechnung-detail.js:977 · `erstelle()` [insert/update] — api-backend/billing/api/nachforderung.js:134 · `istFreigegeben()` [insert/update] — api-backend/billing/api/nachforderung.js:50 · `mountBegleitzettelNeuRoutes()` [update] — api-backend/billing/api/begleitzettel-neu.routes.js:62 · `registriereNachforderung()` [insert/update] — api-backend/billing/api/nachforderung.js:52 · `verwerfen()` [update] — api-backend/billing/api/nachforderung.js:219 · `verworfeneNummerFesthalten()` [insert] — api-backend/billing/api/verworfen.js:127
 
-**Liest (11):** `csvZelle()`, `handleEmpfaengerPruefung()`, `ladeAbrechnungVerlauf()`, `ladeHeader()`, `ladeKopfStand()`, `mandantUndAbrechnung()`, `openDasGuideModalController()`, `physioPublikationV1Create()`, `schreibeAbrechnungsdateienExport()`, `verarbeiteVerschluesselungsSchritt()`, `verwirfOhneVerordnungen()`
+**Liest (11):** `csvZelle()`, `handleEmpfaengerPruefung()`, `ladeAbrechnungVerlauf()`, `ladeHeader()`, `ladeKopfStand()`, `mandantUndAbrechnung()`, `openDasGuideModalController()`, `physioPublikationV1Create()`, `schreibeAbrechnungsdateienExport()`, `verarbeiteVerschluesselungsSchritt()`, `verwirfEntwurf()`
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/artefakt-export.js`, `api-backend/billing/api/artefakt-historie.js`, `api-backend/billing/api/artefakt-version.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verworfen.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `module/abrechnung-detail.js`, `module/abrechnung-empfaenger.js`, `module/abrechnung-verlauf.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/artefakt-export.js`, `api-backend/billing/api/artefakt-historie.js`, `api-backend/billing/api/artefakt-version.js`, `api-backend/billing/api/begleitzettel-neu.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verworfen.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `module/abrechnung-detail.js`, `module/abrechnung-empfaenger.js`, `module/abrechnung-verlauf.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `abrechnung_artefakt_freeze`
 
@@ -110,7 +110,7 @@ Warum: Registry aller Dateien im Bucket `abrechnungen` (DTA, Auftragsdatei, Begl
 
 **Dateien:** `api-backend/billing/api/artefakt-ausmustern.js`, `api-backend/billing/api/artefakt-export.js`, `api-backend/billing/api/artefakt-historie.js`, `api-backend/dsgvo/loeschen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `abrechnung_uebermittlung`
 
@@ -126,22 +126,24 @@ Warum: Anlage 1 TP5 Kap. 3(2) schreibt vor: *„Über den Datenaustausch ist ein
 12 Spalten · Status: aktiv
 Warum: Geldeingang je Sammelabrechnung, tranchenweise. Bis dahin gab es `abrechnung.paid_at`
 
-**Liest (1):** `createDatevRouter()`
+**Liest (4):** `createDatevRouter()`, `istFreigegeben()`, `registriereNachforderung()`, `traegtGeld()`
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/datev.routes.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/nachforderung.js`
+
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `abrechnung_zeile`
 
 27 Spalten · Status: aktiv
 Warum: Was in EINER Datei tatsächlich an die Kasse ging — eingefroren. Vorher wurde die
 
-**Schreibt (1):** `createZuzahlungsforderungRouter()` [insert] — api-backend/billing/api/zuzahlungsforderung.routes.js:132
+**Schreibt (5):** `createZuzahlungsforderungRouter()` [insert] — api-backend/billing/api/zuzahlungsforderung.routes.js:117 · `erstelle()` [insert] — api-backend/billing/api/nachforderung.js:134 · `istFreigegeben()` [insert] — api-backend/billing/api/nachforderung.js:50 · `markiereNachgereicht()` [update] — api-backend/billing/utils/absetzung-sperre.js:318 · `registriereNachforderung()` [insert] — api-backend/billing/api/nachforderung.js:52
 
-**Liest (4):** `bereichFuerAbrechnung()`, `ladeOffenePosten()`, `ladeVorrangquellen()`, `loadPodologieBilling()`
+**Liest (8):** `bereichFuerAbrechnung()`, `ladeBelege()`, `ladeOffenePosten()`, `ladeVorrangquellen()`, `lage()`, `loadPodologieBilling()`, `mountBegleitzettelNeuRoutes()`, `traegtGeld()`
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/zuzahlung/verordnung-soll.js`, `module/podologie-abrechnung.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/begleitzettel-neu.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/utils/absetzung-sperre.js`, `api-backend/billing/zuzahlung/verordnung-soll.js`, `module/podologie-abrechnung.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `accommodations`
 
@@ -157,20 +159,20 @@ Warum: Trennt das interne Admin-Panel (`admin.praxura.de`) von den Kundenrollen.
 
 **Dateien:** `admin-login.js`, `admin.js`, `api/_lib/auth.js`, `dashboard.js`, `login.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `aerzte`
 
 17 Spalten · Status: aktiv
 Warum: Arztregister je Inhaber. Wird beim Erfassen einer Verordnung automatisch befüllt: LANR-Treffer reichert den vorhandenen Datensatz an, sonst wird neu angelegt. Grundlage der Auswertung „welcher Arzt überweist wie viel".
 
-**Schreibt (3):** `deleteAerzte()` [delete] — dashboard.js:11803 · `editAerzte()` [update] — dashboard.js:11811 · `resolveOrCreateArzt()` [insert/update] — api-backend/lib/arzt-registry.js:84
+**Schreibt (3):** `deleteAerzte()` [delete] — dashboard.js:11483 · `editAerzte()` [update] — dashboard.js:11491 · `resolveOrCreateArzt()` [insert/update] — api-backend/lib/arzt-registry.js:84
 
-**Liest (6):** `downloadDmrzForInvoice()`, `erstelleRezeptPatientenkopf()`, `ladeSnapshot()`, `load()`, `loadAerzte()`, `oeffneBerichtDialog()`
+**Liest (7):** `downloadDmrzForInvoice()`, `erstelleRezeptPatientenkopf()`, `ladeLogoSnapshot()`, `ladeSnapshot()`, `load()`, `loadAerzte()`, `oeffneBerichtDialog()`
 
-**Dateien:** `api-backend/lib/arzt-registry.js`, `api-backend/lib/therapiebericht.js`, `api-backend/server.js`, `dashboard.js`, `module/loeschen-geprueft.js`, `module/rechnung-dmrz.js`, `module/rezept-patientenkopf.js`, `module/therapiebericht.js`
+**Dateien:** `api-backend/lib/arzt-registry.js`, `api-backend/lib/logo-bericht.js`, `api-backend/lib/therapiebericht.js`, `api-backend/server.js`, `dashboard.js`, `module/loeschen-geprueft.js`, `module/rechnung-dmrz.js`, `module/rezept-patientenkopf.js`, `module/therapiebericht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `ai_audit_log`
 
@@ -183,20 +185,20 @@ Warum: Protokoll jedes KI-Aufrufs (Rezept-OCR, Entwürfe, Diktat-Transkription):
 
 **Dateien:** `api-backend/ai/audit.js`, `api-backend/ai/router.js`, `api-backend/routes/cockpit.js`, `api/admin/data.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `anamnese`
 
 37 Spalten · Status: aktiv
 Warum: Erstaufnahme und Vorgeschichte. Eigene Tabelle, weil sie nicht bei jedem Termin neu geschrieben wird. (Bis 30.09.2026 stand hier „weil sie versioniert entsteht" — das war falsch: es gab eine Zeile je Patient, die per UPDATE überschrieben wurde. Versioniert ist sie erst seit `0047`.)
 
-**Schreibt (2):** `markiereGeprueft()` [update] — module/anamnese-daten.js:88 · `speichereNeu()` [insert] — module/anamnese-daten.js:69
+**Schreibt (2):** `markiereGeprueft()` [update] — module/anamnese-daten.js:89 · `speichereNeu()` [insert] — module/anamnese-daten.js:70
 
 **Liest (7):** `hatAnamnese()`, `ladeBeschwerden()`, `ladeFassung()`, `ladeFuerTerminkarte()`, `ladeVerlauf()`, `ladeVersionen()`, `q()`
 
 **Dateien:** `module/anamnese-beschwerden.js`, `module/anamnese-daten.js`, `module/anamnese-verlauf.js`, `module/podo-tag-zusatz.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `anamnese_beschwerden`
 
@@ -222,13 +224,13 @@ Warum: Fremdprojekt (Bewerbungen). Nie Teil von Praxura.
 13 Spalten · Status: aktiv
 Warum: Kommen/Gehen der Mitarbeiter (Arbeitszeiterfassung), getrennt von der Sollarbeitszeit in `working_hours`.
 
-**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:4122
+**Schreibt (1):** `schliesse()` [update] — api-backend/server.js:4145
 
 **Liest (7):** `fetchHistory()`, `finde()`, `laden()`, `name()`, `nochNieEingestempelt()`, `zeigeAnwesenheit()`, `zeigeAnwesenheitsVerlauf()`
 
 **Dateien:** `api-backend/server.js`, `attendance.js`, `module/erst-checkin.js`, `module/team-anwesenheit.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `aufbewahrung_sperre`
 
@@ -250,44 +252,44 @@ Warum: Ausfallhonorar bei No-Show oder kurzfristiger Absage. Rechtlich **Schaden
 
 **Dateien:** `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/booking/cancel-request.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `b2b_contacts`
 
 16 Spalten · Status: aktiv (Randmodul)
 Warum: B2B-Akquise: Ärzte und Partner anschreiben, um Zuweisungen zu bekommen. Aus der Zeit, als Praxura noch selbst Kunden für die Praxis gewinnen wollte.
 
-**Schreibt (1):** `renderB2B()` [delete] — dashboard.js:9397
+**Schreibt (1):** `renderB2B()` [delete] — dashboard.js:9079
 
 **Liest (1):** `loadB2B()`
 
 **Dateien:** `dashboard.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `behandlungsnotizen`
 
 18 Spalten · Status: aktiv
 Warum: Behandlungsdokumentation als eine Zeitleiste je Patient (Physio, Ergo, Logo; § 630f BGB). Vorher gab es je Einheit eine freie Notiz ohne Verfasser (`prescription_sessions.notes`) und je Patient einen Sammeltext (`patient_notes`); „mehrere Einträge je Termin, von wem, wozu“ passte in keine der beiden. Kategorie (`behandlung`, `befund`, `ziel`, `eigenuebung`, `besonderheit`, `absprache`) und „wichtig“ sind getrennt.
 
-**Schreibt (2):** `speichereEintrag()` [insert] — module/behandlungsdoku-daten.js:259 · `stornoAbfrage()` [update] — module/behandlungsdoku-daten.js:278
+**Schreibt (2):** `speichereEintrag()` [insert] — module/behandlungsdoku-daten.js:310 · `stornoAbfrage()` [update] — module/behandlungsdoku-daten.js:329
 
-**Liest (4):** `frag()`, `ladeDoku()`, `ladeVerlauf()`, `nimmAbschlussZurueck()`
+**Liest (7):** `dokuTabelleDa()`, `frag()`, `ladeDoku()`, `ladeOffeneDoku()`, `ladeVerlauf()`, `nimmAbschlussZurueck()`, `offen()`
 
 **Dateien:** `module/behandlungsdoku-daten.js`, `module/patientenkarte.js`, `module/sitzung-zuruecknehmen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `belegliste`
 
 15 Spalten · Status: aktiv
 Warum: GoBD-Belegjournal: jeder Geldvorgang lückenlos und unveränderlich.
 
-**Liest (7):** `createDatevRouter()`, `createZuzahlungsforderungRouter()`, `ladeGeldDaten()`, `ladeOffenePosten()`, `loadPatientDetailRezepte()`, `saldoFuerRezept()`, `storniereZuzahlung()`
+**Liest (8):** `createDatevRouter()`, `createZuzahlungsforderungRouter()`, `ladeErhaltenenBetrag()`, `ladeGeldDaten()`, `ladeOffenePosten()`, `loadPatientDetailRezepte()`, `saldoFuerRezept()`, `storniereZuzahlung()`
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/belegliste.routes.test.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/utils/extern-betrieb.test.js`, `api-backend/lib/paket302.test.js`, `dashboard.js`, `module/rezeptinfo-geld.js`, `tools/browser-probe/offene-posten-probe.mjs`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/belegliste.routes.test.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/ergo-hausbesuch.test.js`, `api-backend/billing/api/ergo-sperren-wege.test.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/utils/extern-betrieb.test.js`, `api-backend/billing/zuzahlung/quittung-betrag.js`, `api-backend/lib/paket302.test.js`, `dashboard.js`, `module/rezeptinfo-geld.js`, `tools/browser-probe/offene-posten-probe.mjs`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `betriebsart_empfaenger`
 
@@ -300,7 +302,7 @@ Warum: §302-Abrechnung: Erprobung und Zulassung zum Echtverfahren laufen nach S
 
 **Dateien:** `api-backend/billing/api/betriebsart.js`, `module/abrechnung-einstellungen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `booking_leistungen`
 
@@ -313,7 +315,7 @@ Warum: Ein Termin trägt in der Podologie fast immer mehr als eine Leistung — 
 
 **Dateien:** `module/termin-dauer.js`, `module/termin-folge.js`, `module/termin-leistungen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `booking_requests`
 
@@ -324,7 +326,7 @@ Warum: Termin-**Anfrage** statt Sofortbuchung: der Patient bittet um einen Termi
 
 **Dateien:** `api-backend/dsgvo/loeschen.js`, `api-backend/server.js`, `module/ueberblick-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `booking_status_korrekturen`
 
@@ -342,13 +344,13 @@ Warum: Beta-2 (05.09.2026, Ops #270): der Status eines vergangenen Termins (v.a.
 40 Spalten · Status: aktiv
 Warum: Der Termin selbst. Alles andere im Kalender hängt daran.
 
-**Schreibt (20):** `akteNachAnnahme()` [update] — api-backend/booking/lead-aus-anfrage.js:126 · `bindeTermin()` [update] — module/verordnung-termine.js:196 · `createBookingsFromRequestFactory()` [insert] — api-backend/booking/from-request.js:28 · `entferneBreite()` [insert] — module/warteliste-einbuchen.js:204 · `handleSessionDrop()` [insert] — dashboard.js:2823 · `handleTerminStarten()` [update] — dashboard.js:3262 · `initBkGroupPatientAutocomplete()` [insert] — dashboard.js:3732 · `insertBooking()` [insert] — api-backend/booking/from-request.js:107 · `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `korrigiereNoShow()` [update] — module/booking-status-korrektur.js:94 · `loadGroupParticipants()` [update] — dashboard.js:3617 · `loeseTermin()` [update] — module/verordnung-termine.js:232 · `markArrivedHandler()` [update] — dashboard.js:3128 · `oeffneAbwesenheitAssistent()` [update] — module/abwesenheit-termine.js:328 · `oeffneWartelisteEinbuchen()` [insert] — module/warteliste-einbuchen.js:153 · `openBookingActionModal()` [update] — dashboard.js:2353 · `render()` [update] — module/abwesenheit-termine.js:424 · `saveFahrtEndHandler()` [update] — dashboard.js:3172 · `saveFahrtStartHandler()` [update] — dashboard.js:3050 · `uebernimmSlot()` [insert] — module/warteliste-nachruecker.js:295
+**Schreibt (24):** `akteNachAnnahme()` [update] — api-backend/booking/lead-aus-anfrage.js:126 · `bindeTermin()` [update] — module/verordnung-termine.js:196 · `createBookingsFromRequestFactory()` [insert] — api-backend/booking/from-request.js:28 · `entferneBreite()` [insert] — module/warteliste-einbuchen.js:204 · `entfernen()` [delete] — module/kalender-blocker.js:427 · `handleTerminStarten()` [update] — dashboard.js:3176 · `initBkGroupPatientAutocomplete()` [insert] — dashboard.js:3648 · `insertBooking()` [insert] — api-backend/booking/from-request.js:107 · `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `korrigiereNoShow()` [update] — module/booking-status-korrektur.js:94 · `loadGroupParticipants()` [update] — dashboard.js:3533 · `loeseTermin()` [update] — module/verordnung-termine.js:232 · `markArrivedHandler()` [update] — dashboard.js:3042 · `montiereKalenderBlocker()` [delete/insert/update] — module/kalender-blocker.js:271 · `oeffneAbwesenheitAssistent()` [update] — module/abwesenheit-termine.js:329 · `oeffneWartelisteEinbuchen()` [insert] — module/warteliste-einbuchen.js:153 · `openBookingActionModal()` [update] — dashboard.js:2357 · `render()` [update] — module/abwesenheit-termine.js:425 · `saveFahrtEndHandler()` [update] — dashboard.js:3086 · `saveFahrtStartHandler()` [update] — dashboard.js:2964 · `speichereGruppentermin()` [insert/update] — module/gruppentermin.js:24 · `speichern()` [insert/update] — module/kalender-blocker.js:393 · `uebernimmSlot()` [insert] — module/warteliste-nachruecker.js:295 · `zieheSitzungInKalender()` [insert] — module/sitzung-ziehen.js:19
 
-**Liest (82):** `_terminBearbeiten()`, `abwesenheitFreigeben()`, `anfragenMitBehandlung()`, `ausgefalleneEinheiten()`, `bindeAnTerminNachAnlage()`, `bindeSitzungenAnTermin()`, `clientFuerToken()`, `fahrtBeendenKlick()`, `frag()`, `fragFolgetermin()`, `gelernteDauer()`, `getAvailableSlots()`, `heuteAktualisieren()`, `holeDaten()`, `horizonDays()`, `inArbeitszeit()`, `ladeAbrechnungAuswahl()`, `ladeAnrufliste()`, `ladeBelegungsstand()`, `ladeBescheinigungTermine()` … +62
+**Liest (85):** `_terminBearbeiten()`, `abwesenheitFreigeben()`, `anfragenMitBehandlung()`, `ausgefalleneEinheiten()`, `bearbeiten()`, `bindeAnTerminNachAnlage()`, `bindeSitzungenAnTermin()`, `clientFuerToken()`, `fahrtBeendenKlick()`, `frag()`, `fragFolgetermin()`, `gelernteDauer()`, `getAvailableSlots()`, `heuteAktualisieren()`, `holeDaten()`, `horizonDays()`, `inArbeitszeit()`, `ladeAbrechnungAuswahl()`, `ladeAnrufliste()`, `ladeBelegungsstand()` … +65
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/billing/statistik/therapeuten.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/from-request.js`, `api-backend/booking/lead-aus-anfrage.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/server.js`, `api/admin/data.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/abrechnungsstatus.js`, `module/abwesenheit-termine.js`, `module/abwesenheit.js`, `module/behandlungsbestaetigung.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/feiertage-knopf.js`, `module/frequenz-pruefung.test.js`, `module/fussbefund.js`, `module/kalender-monat.js`, `module/kalender-woche.js`, `module/mitarbeiter-tagesplan.js`, `module/naechste-termine.js`, `module/patient-termine.js`, `module/patientenkarte.js`, `module/planung-bruecke.js`, `module/podo-tag-zusatz.js`, `module/podologie-abrechnung.js`, `module/raum-auswahl.js`, `module/raum-tagesansicht.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rechnung-verordnung.js`, `module/signal.js`, `module/sitzung-bindung.js`, `module/sondertag.js`, `module/standort-plan.js`, `module/tagesplan-druck.js`, `module/tageszentrale-ansicht.js`, `module/termin-aktionen.js`, `module/termin-dauer.js`, `module/termin-folge.js`, `module/termin-heute.js`, `module/termin-laden.js`, `module/termin-leistungen.js`, `module/termin-nicht-erschienen.js`, `module/termin-patient-bezug.js`, `module/termin-verordnung.js`, `module/ueberblick-ansicht.js`, `module/verordnung-anlegen.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`, `module/warteliste-einbuchen.js`, `module/warteliste-nachruecker.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/billing/statistik/therapeuten.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/from-request.js`, `api-backend/booking/lead-aus-anfrage.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/server.js`, `api/admin/data.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/abrechnungsstatus.js`, `module/abwesenheit-termine.js`, `module/abwesenheit.js`, `module/behandlungsbestaetigung.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/feiertage-knopf.js`, `module/frequenz-pruefung.test.js`, `module/fussbefund.js`, `module/gruppentermin.js`, `module/kalender-blocker.js`, `module/kalender-monat.js`, `module/kalender-status.js`, `module/kalender-woche.js`, `module/mitarbeiter-tagesplan.js`, `module/naechste-termine.js`, `module/patient-termine.js`, `module/patientenkarte.js`, `module/planung-bruecke.js`, `module/podo-tag-zusatz.js`, `module/podologie-abrechnung.js`, `module/raum-auswahl.js`, `module/raum-tagesansicht.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rechnung-verordnung.js`, `module/serie-verknuepfen.js`, `module/signal.js`, `module/sitzung-bindung.js`, `module/sitzung-ziehen.js`, `module/sondertag.js`, `module/standort-plan.js`, `module/tagesplan-druck.js`, `module/tageszentrale-ansicht.js`, `module/termin-aktionen.js`, `module/termin-dauer.js`, `module/termin-folge.js`, `module/termin-heute.js`, `module/termin-laden.js`, `module/termin-leistungen.js`, `module/termin-nicht-erschienen.js`, `module/termin-patient-bezug.js`, `module/termin-verordnung.js`, `module/ueberblick-ansicht.js`, `module/verordnung-anlegen.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`, `module/warteliste-einbuchen.js`, `module/warteliste-nachruecker.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `box_lizenz_status`
 
@@ -360,46 +362,46 @@ Warum: Der Termin selbst. Alles andere im Kalender hängt daran.
 
 **Dateien:** `api-backend/lib/nur-lesen.js`, `api-backend/merkez-istemci/lizenz-zaehler.js`, `api-backend/merkez-istemci/lizenz.js`, `api-backend/routes/entitlements.js`, `api-backend/routes/mitarbeiter-zugang.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `breaks`
 
 7 Spalten · Status: aktiv
 Warum: Pausen sind keine Arbeitszeit und keine Abwesenheit — sie wiederholen sich täglich und müssen Slots blockieren.
 
-**Schreibt (3):** `loadEmpHours()` [delete/insert] — dashboard.js:9117 · `neuePause()` [insert] — module/verfuegbarkeit-ansicht.js:179 · `verdrahten()` [delete] — module/verfuegbarkeit-ansicht.js:222
+**Schreibt (3):** `loadEmpHours()` [delete/insert] — dashboard.js:8817 · `neuePause()` [insert] — module/verfuegbarkeit-ansicht.js:179 · `verdrahten()` [delete] — module/verfuegbarkeit-ansicht.js:222
 
 **Liest (5):** `horizonDays()`, `ladeVerfuegbarkeit()`, `ladeWoche()`, `planungLaden()`, `scope()`
 
 **Dateien:** `api-backend/booking/termin-planung.js`, `api-backend/server.js`, `dashboard.js`, `module/kalender-verfuegbarkeit.js`, `module/verfuegbarkeit-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `businesses`
 
 28 Spalten · Status: aktiv
 Warum: Zweiter Standort und aufwärts. Ohne Standortbegriff ließen sich Öffnungszeiten, Team und Leistungen nicht trennen, sobald eine Praxis mehr als eine Adresse hat.
 
-**Schreibt (7):** `bindBusiness()` [insert/update] — onboarding.js:434 · `createCockpitSalesRouter()` [insert] — api-backend/routes/cockpit-sales.js:355 · `deleteBusiness()` [delete] — dashboard.js:12564 · `kontoLoeschenIntern()` [update] — api-backend/dsgvo/loeschen.js:116 · `legeStandardStandortAn()` [insert] — api-backend/setup/standard-standort.js:20 · `setzeOeffnungstag()` [update] — module/verfuegbarkeit-ansicht.js:207 · `wireBusinessModal()` [insert/update] — dashboard.js:12480
+**Schreibt (7):** `bindBusiness()` [insert/update] — onboarding.js:434 · `createCockpitSalesRouter()` [insert] — api-backend/routes/cockpit-sales.js:355 · `deleteBusiness()` [delete] — dashboard.js:12245 · `kontoLoeschenIntern()` [update] — api-backend/dsgvo/loeschen.js:116 · `legeStandardStandortAn()` [insert] — api-backend/setup/standard-standort.js:20 · `setzeOeffnungstag()` [update] — module/verfuegbarkeit-ansicht.js:207 · `wireBusinessModal()` [insert/update] — dashboard.js:12161
 
 **Liest (28):** `aktiv()`, `bootBusinessSwitcher()`, `clientFuerToken()`, `createCockpitPraxenRouter()`, `createOffenePostenRouter()`, `erzeugeLizenzDienst()`, `fetchBusinesses()`, `fetchBusinessesMeta()`, `getAvailableSlots()`, `ladeAnfrageKontext()`, `ladeKennung()`, `ladeKontext()`, `ladeNutzung()`, `ladePraxisAngabenMitStandort()`, `ladeStandorte()`, `mandantLauf()`, `nur()`, `planungLaden()`, `praxenFuerPruefung()`, `rechnungFuer()` … +8
 
 **Dateien:** `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/offene-posten.routes.js`, `api-backend/billing/api/rechnung-zahlung-security.test.js`, `api-backend/billing/api/rechnung-zahlung.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/praxis-nutzung.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/merkez-istemci/lizenz.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/cockpit-praxen.js`, `api-backend/routes/cockpit-sales.js`, `api-backend/routes/cockpit.js`, `api-backend/routes/mitarbeiter-zugang.js`, `api-backend/routes/support.js`, `api-backend/server.js`, `api-backend/setup/standard-standort.js`, `api/admin/data.js`, `api/stripe/webhook.js`, `attendance.js`, `booking.js`, `dashboard.js`, `module/anfrage-nachricht.js`, `module/datev-einstellungen.js`, `module/public-owner.js`, `module/termin-rechtstexte.js`, `module/verfuegbarkeit-ansicht.js`, `module/warteliste-zusatzfelder.js`, `onboarding.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `calendar_integrations`
 
 9 Spalten · Status: aktiv
 Warum: Google-Kalender-Anbindung je Nutzer: Tokens, Kalender-ID, Synchronisationszustand.
 
-**Schreibt (2):** `clientFuerToken()` [upsert] — api-backend/server.js:732 · `loadSettings()` [delete] — dashboard.js:9751
+**Schreibt (2):** `clientFuerToken()` [upsert] — api-backend/server.js:736 · `loadSettings()` [delete] — dashboard.js:9433
 
 **Liest (2):** `getAvailableSlots()`, `openEmpDetail()`
 
 **Dateien:** `api-backend/server.js`, `api/admin/data.js`, `dashboard.js`, `module/ki-dashboard-contract.test.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `chatbot_usage`
 
@@ -420,31 +422,33 @@ Warum: Nachweis der Einwilligung des **Praxisinhabers** (AVV, AGB, Datenschutz, 
 9 Spalten · Status: aktiv
 Warum: Der Einzelfall, der vom Wochenraster abweicht — verkürzter Freitag, Sondertermin am Samstag.
 
-**Schreibt (2):** `feiertageKnopf()` [upsert] — module/feiertage-knopf.js:39 · `saveSpecialDays()` [upsert] — dashboard.js:8251
+**Schreibt (2):** `feiertageKnopf()` [upsert] — module/feiertage-knopf.js:39 · `saveSpecialDays()` [upsert] — dashboard.js:7951
 
 **Liest (16):** `berechneTage()`, `entferneBreite()`, `entferneModalBreite()`, `formularHtml()`, `horizonDays()`, `initTerminModalPicker()`, `ladeLage()`, `ladeMonat()`, `ladeMonatsTage()`, `ladeMonatsTage()`, `ladeSondertage()`, `oeffneAnfrageBearbeiten()`, `oeffneWartelisteEinbuchen()`, `planungLaden()`, `renderHoursMiniCal()`, `scope()`
 
 **Dateien:** `api-backend/booking/termin-planung.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/server.js`, `dashboard.js`, `module/anfrage-bearbeiten.js`, `module/feiertage-knopf.js`, `module/sondertag.js`, `module/termin-modal-picker.js`, `module/warteliste-einbuchen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `data_access_log`
 
 15 Spalten · Status: aktiv
 Warum: Zugriffsprotokoll nach DSGVO Art. 32 — wer hat wann welche Patientendaten angefasst. Aufbewahrung 12 Monate.
 
-**Schreibt (6):** `createAusfallMeldenRouter()` [insert] — api-backend/routes/ausfall-melden.js:189 · `createCockpitPraxenRouter()` [insert] — api-backend/routes/cockpit-praxen.js:340 · `createVerordnungScanRouter()` [insert] — api-backend/routes/verordnung-scan.js:27 · `logAccess()` [insert] — api-backend/_lib/access-log.js:109 · `markiereErgebnis()` [update] — api-backend/routes/cockpit-praxen.js:309 · `schreibeProtokoll()` [insert] — api-backend/routes/cockpit-praxen.js:297
+**Schreibt (6):** `createAusfallMeldenRouter()` [insert] — api-backend/routes/ausfall-melden.js:190 · `createCockpitPraxenRouter()` [insert] — api-backend/routes/cockpit-praxen.js:340 · `createVerordnungScanRouter()` [insert] — api-backend/routes/verordnung-scan.js:27 · `logAccess()` [insert] — api-backend/_lib/access-log.js:109 · `markiereErgebnis()` [update] — api-backend/routes/cockpit-praxen.js:309 · `schreibeProtokoll()` [insert] — api-backend/routes/cockpit-praxen.js:297
 
 **Liest (4):** `createDsgvoRouter()`, `db()`, `exportErstellen()`, `noopMiddleware()`
 
-**Dateien:** `api-backend/_lib/access-log.js`, `api-backend/dsgvo/export.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/cockpit-praxen.js`, `api-backend/routes/dsgvo.js`, `api-backend/routes/verordnung-scan.js`, `api/admin/data.js`, `tools/ops-praxen-ansicht.test.js`
+**Dateien:** `api-backend/_lib/access-log.js`, `api-backend/dsgvo/export-mitarbeiter.test.js`, `api-backend/dsgvo/export.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/cockpit-praxen.js`, `api-backend/routes/dsgvo.js`, `api-backend/routes/verordnung-scan.js`, `api/admin/data.js`, `tools/ops-praxen-ansicht.test.js`
+
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `data_sharing_settings`
 
 8 Spalten · Status: aktiv
 Warum: Ein Inhaber mit mehreren Standorten muss je Datenkategorie entscheiden: gemeinsam oder getrennt. Fehlende Zeile = alles getrennt (bewusst als sichere Vorgabe).
 
-**Schreibt (1):** `saveDataSharing()` [upsert] — dashboard.js:12368
+**Schreibt (1):** `saveDataSharing()` [upsert] — dashboard.js:12049
 
 **Liest (2):** `createBookingsFromRequestFactory()`, `loadDataSharing()`
 
@@ -479,20 +483,20 @@ Warum: Diagnosegruppen der Heilmittel-Richtlinie samt ICD-Regeln — die Brücke
 
 **Dateien:** `api-backend/check_diagnosegruppen_icd.js`, `module/diagnosegruppen-regeln.js`, `module/verordnung-podo.js`, `module/verordnung-regelsatz-cache.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `document_vorlagen`
 
 9 Spalten · Status: aktiv
 Warum: Druckvorlagen je Inhaber (Rechnung, Mahnung, Bericht) als JSON. Sonst müsste jede Layoutänderung deployt werden.
 
-**Schreibt (6):** `_enterAnsichtEditMode()` [update] — dashboard.js:10263 · `deleteVorlage()` [delete] — dashboard.js:10463 · `kopiere()` [insert] — module/vorlagen-ansicht.js:80 · `saveVorlage()` [insert/update] — dashboard.js:10433 · `seedDefaultVorlagen()` [insert] — dashboard.js:10471 · `seedeVorlagen()` [insert] — module/vorlagen-seed.js:37
+**Schreibt (6):** `_enterAnsichtEditMode()` [update] — dashboard.js:9943 · `deleteVorlage()` [delete] — dashboard.js:10143 · `kopiere()` [insert] — module/vorlagen-ansicht.js:106 · `saveVorlage()` [insert/update] — dashboard.js:10113 · `seedDefaultVorlagen()` [insert] — dashboard.js:10151 · `seedeVorlagen()` [insert] — module/vorlagen-seed.js:37
 
 **Liest (5):** `lade()`, `oeffneVorlagen()`, `openVorlagenEdit()`, `setzeStandard()`, `tabelle()`
 
 **Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/ausfall.routes.js`, `dashboard.js`, `module/vorlagen-ansicht.js`, `module/vorlagen-seed.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `dta_schluessel`
 
@@ -509,11 +513,11 @@ Warum: Der Arzt kürzt eine Verordnung oder der Patient bricht ab — die verord
 11 Spalten · Status: aktiv
 Warum: Welche Mail ging wann an wen raus. Bei Terminbestätigungen ist „ist die Mail angekommen?" die häufigste Rückfrage.
 
-**Schreibt (1):** `loadPatientDetailMails()` [update] — dashboard.js:7205
+**Schreibt (1):** `loadPatientDetailMails()` [update] — dashboard.js:6906
 
 **Dateien:** `api/admin/data.js`, `dashboard.js`, `module/box-nur-saas-tabellen.test.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `empfaenger_zertifikate`
 
@@ -529,13 +533,13 @@ Warum: Für die §302 CMS EnvelopedData-Verschlüsselung (GGT Anlage 16 §5.1, S
 5 Spalten · Status: aktiv
 Warum: Ein Angestellter kann an mehreren Standorten arbeiten. Die Zuordnung passt weder in `profiles` (1:n) noch in `businesses`.
 
-**Schreibt (5):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `renderEmpStandortList()` [delete/upsert] — dashboard.js:8747 · `renderOtherStandortEmps()` [upsert] — dashboard.js:8617 · `saveEmpPermissions()` [upsert] — dashboard.js:8840 · `standortZuordnen()` [upsert] — module/mitarbeiter-zugang.js:537
+**Schreibt (5):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `renderEmpStandortList()` [delete/upsert] — dashboard.js:8447 · `renderOtherStandortEmps()` [upsert] — dashboard.js:8317 · `saveEmpPermissions()` [upsert] — dashboard.js:8540 · `standortZuordnen()` [upsert] — module/mitarbeiter-zugang.js:537
 
 **Liest (15):** `clientFuerToken()`, `getAvailableSlots()`, `init()`, `ladeKontext()`, `ladePraxisAngabenMitStandort()`, `loadEmpPermissions()`, `loadTeam()`, `mehrereStandorte()`, `mitarbeiterDarfStandort()`, `mountStandortplanReiter()`, `oeffneAbwesenheitAssistent()`, `planungLaden()`, `praxenFuerPruefung()`, `scope()`, `standorteFuerNutzer()`
 
 **Dateien:** `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/standort-zuordnung.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/mitarbeiter-zugang-routen.test.js`, `api-backend/routes/mitarbeiter-zugang.js`, `api-backend/server.js`, `booking.js`, `dashboard.js`, `module/abwesenheit-termine.js`, `module/mitarbeiter-zugang.js`, `module/planung-bruecke.js`, `module/standort-zuordnung.js`, `module/termin-rechtstexte.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `employee_groups`
 
@@ -548,14 +552,14 @@ Warum: Rollen oberhalb von „Inhaber/Angestellter" — Rezeption, Therapeut, Le
 
 **Dateien:** `api-backend/dsgvo/loeschen.js`, `api-backend/routes/mitarbeiter-zugang.js`, `dashboard.js`, `module/mitarbeiter-zugang.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `employee_scope_overrides`
 
 5 Spalten · Status: aktiv
 Warum: Ausnahme für eine einzelne Person, ohne dafür eine neue Gruppe zu erfinden („die eine Rezeptionskraft darf zusätzlich Rechnungen sehen").
 
-**Schreibt (2):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `saveEmpPermissions()` [delete/insert] — dashboard.js:8840
+**Schreibt (2):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `saveEmpPermissions()` [delete/insert] — dashboard.js:8540
 
 **Liest (2):** `ladeKontext()`, `renderEmpPermGrid()`
 
@@ -566,13 +570,13 @@ Warum: Ausnahme für eine einzelne Person, ohne dafür eine neue Gruppe zu erfin
 4 Spalten · Status: aktiv
 Warum: Nicht jeder Therapeut macht jede Leistung. Ohne diese Zuordnung bietet die Buchungsseite Termine bei Leuten an, die sie nicht durchführen dürfen.
 
-**Schreibt (5):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `loadEmpServices()` [delete/insert] — dashboard.js:9218 · `normName()` [insert] — onboarding.js:652 · `syncServices()` [insert] — onboarding.js:671 · `zuordnungSpeichern()` [delete/insert] — module/leistung-zuordnung.js:18
+**Schreibt (5):** `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `loadEmpServices()` [delete/insert] — dashboard.js:8918 · `normName()` [insert] — onboarding.js:652 · `syncServices()` [insert] — onboarding.js:671 · `zuordnungSpeichern()` [delete/insert] — module/leistung-zuordnung.js:18
 
 **Liest (5):** `freieZeitenFuerEintrag()`, `loadServices()`, `oeffneAbwesenheitAssistent()`, `openBookingFromRxPreset()`, `stammdatenLaden()`
 
 **Dateien:** `api-backend/dsgvo/loeschen.js`, `api-backend/server.js`, `api/stripe/webhook.js`, `booking.js`, `dashboard.js`, `module/abwesenheit-termine.js`, `module/anfrage-bearbeiten.js`, `module/leistung-zuordnung.js`, `module/warteliste-einbuchen.js`, `onboarding.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `employee_standort_plan`
 
@@ -585,20 +589,20 @@ Warum: An welchem Standort ein Mitarbeiter an welchem Tag arbeitet (Physio-Pilot
 
 **Dateien:** `api-backend/lib/standort-plan-laden.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/mitarbeiter-zugang.js`, `module/abwesenheit-termine.js`, `module/standort-plan-laden.js`, `module/standort-plan.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `fahrten`
 
 21 Spalten · Status: aktiv
 Warum: Fahrtenbuch für Hausbesuche, finanzamtstauglich (Zweck, Start-/Zielort, Kilometer).
 
-**Schreibt (2):** `saveFahrtEndHandler()` [upsert] — dashboard.js:3172 · `saveFahrtStartHandler()` [upsert] — dashboard.js:3050
+**Schreibt (2):** `saveFahrtEndHandler()` [upsert] — dashboard.js:3086 · `saveFahrtStartHandler()` [upsert] — dashboard.js:2964
 
 **Liest (2):** `ladeStornoVorschau()`, `loadActivityFeed()`
 
 **Dateien:** `api-backend/booking/cancel-request.js`, `dashboard.js`, `module/fahrtenbuch-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `fahrten_aenderungen`
 
@@ -643,7 +647,7 @@ Warum: Erster Podologie-Katalog (nur HPNR 78xxx), aus der Zeit vor der Vereinhei
 20 Spalten · Status: aktiv (Referenz)
 Warum: Der **aktive**, vereinheitlichte und zeitversionierte Heilmittelkatalog aller vier Fachbereiche. Löste die beiden Vorgänger ab, weil abgelöste Positionen sonst als unbegrenzt gültig erschienen.
 
-**Schreibt (1):** `main()` [delete/upsert] — api-backend/sync_heilmittel_katalog.js:166
+**Schreibt (1):** `main()` [delete/upsert] — api-backend/sync_heilmittel_katalog.js:208
 
 **Dateien:** `api-backend/sync_heilmittel_katalog.js`
 
@@ -674,13 +678,13 @@ Warum: Welcher ICD-Bereich zu welchem Fachbereich gehört. Grundlage des `strict
 40 Spalten · Status: aktiv
 Warum: Die Rechnung an Privatzahler und Selbstzahler (GKV läuft über `abrechnung`).
 
-**Schreibt (3):** `frageZahlungsstatus()` [update] — module/rechnung-zahlung.js:337 · `markiereRechnungBezahlt()` [update] — module/rechnung-zahlung.js:83 · `saveInvoice()` [insert/update] — dashboard.js:11415
+**Schreibt (3):** `frageZahlungsstatus()` [update] — module/rechnung-zahlung.js:337 · `markiereRechnungBezahlt()` [update] — module/rechnung-zahlung.js:83 · `saveInvoice()` [insert/update] — dashboard.js:11095
 
-**Liest (15):** `createDatevRouter()`, `createDokumentMailRouter()`, `downloadDmrzForInvoice()`, `ladeAktivenZuBeleg()`, `ladeLetztePreise()`, `ladeOffenePosten()`, `ladeOffeneRechnung()`, `ladeRechnungZurVerordnung()`, `loadActivityFeed()`, `loadPatientDetailRechnungen()`, `loadRechnungen()`, `markiereZuBelegBezahlt()`, `rechnungFuer()`, `rechnungsartRechnungen()`, `snapshotSperreVorZahlung()`
+**Liest (17):** `createDatevRouter()`, `createDokumentMailRouter()`, `downloadDmrzForInvoice()`, `faelligeRechnungen()`, `ladeAktivenZuBeleg()`, `ladeLetztePreise()`, `ladeOffenePosten()`, `ladeOffeneRechnung()`, `ladeRechnungZurVerordnung()`, `loadActivityFeed()`, `loadPatientDetailRechnungen()`, `loadRechnungen()`, `markiereZuBelegBezahlt()`, `rechnungFuer()`, `rechnungsartRechnungen()`, `SCHON_GESPEICHERT()`, `snapshotSperreVorZahlung()`
 
 **Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/rechnung-zahlung-security.test.js`, `api-backend/billing/api/rechnung-zahlung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/zuzahlung/zu-beleg.js`, `api-backend/lib/beleg-art.js`, `api-backend/routes/dokument-mail.js`, `api-backend/server.js`, `dashboard.js`, `module/rechnung-dmrz.js`, `module/rechnung-zahlung.js`, `module/rechnung-zur-verordnung.js`, `module/selbstzahler-stufen.js`, `module/verordnung-maske.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `kiosk_pins`
 
@@ -694,11 +698,11 @@ Warum: Der Kiosk-Modus (Tablet im Wartezimmer) braucht eine Anmeldung, die kein 
 16 Spalten · Status: aktiv — **Echtdaten**, seit 02.10.2026 ohne Mock-Reste (`0056_db_aufraeumen`, siehe unten; live 11.10.2026: 1.043 Zeilen)
 Warum: Die §302-Seite der Kassen. Seit dem 06.09.2026 trägt sie zwei Dinge, die vorher gefehlt haben: die **echten** IK-Nummern aus der TP5-Kostenträgerdatei — und die **n:1-Beziehung**, ohne die eine IK allein nichts wert ist. Eine Versichertenkarte nennt fast nie die Stelle, die am Ende abrechnet: die DAK-Karte trägt `100167999`, das Geld holt man aber bei `105830016`. Genau diese Auflösung steckt in `abrechnender_kt_ik` / `ist_abrechnender_kt` (VKG-Verknüpfungsart 01).
 
-**Liest (9):** `_loeseEmpfaengerNameAuf()`, `baueBegleitzettel()`, `createZuzahlungsforderungRouter()`, `ermittleDasDfuEmail()`, `kostentraegerAbfrage()`, `ladeAnnahmestelle()`, `ladeKostentraegerNamen()`, `ladePapierannahmestelle()`, `sammleAbrechnungStand()`
+**Liest (13):** `_loeseEmpfaengerNameAuf()`, `baueBegleitzettel()`, `createZuzahlungsforderungRouter()`, `ermittleDasDfuEmail()`, `erstelle()`, `istFreigegeben()`, `kostentraegerAbfrage()`, `ladeAnnahmestelle()`, `ladeKostentraegerNamen()`, `ladePapierannahmestelle()`, `mountBegleitzettelNeuRoutes()`, `registriereNachforderung()`, `sammleAbrechnungStand()`
 
-**Dateien:** `api-backend/billing/api/abrechnung-stand.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/kostentraeger/annahmestelle.js`, `api-backend/lib/rezept-felder.js`, `dashboard.js`, `module/abrechnung-einstellungen.js`, `module/abrechnung-empfaenger.js`
+**Dateien:** `api-backend/billing/api/abrechnung-stand.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/begleitzettel-neu.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/kostentraeger/annahmestelle.js`, `api-backend/lib/rezept-felder.js`, `dashboard.js`, `module/abrechnung-einstellungen.js`, `module/abrechnung-empfaenger.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `kostentraeger_annahmestellen`
 
@@ -709,7 +713,7 @@ Warum: Beantwortet die Frage, an der der §302-Versand sonst scheitert: **wohin 
 
 **Dateien:** `api-backend/billing/api/abrechnung-stand.js`, `api-backend/billing/kostentraeger/annahmestelle.js`, `module/abrechnung-einstellungen.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `kostentraeger_anschriften`
 
@@ -720,6 +724,8 @@ Warum: Die Urbelege (Verordnungen im Original) gehen **per Post** an die **Papie
 
 **Dateien:** `api-backend/billing/kostentraeger/annahmestelle.js`
 
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+
 ### `krankenkassen`
 
 6 Spalten · Status: aktiv (Referenz) — `ik_number` ist eine **Vorbelegung, nur wenn eindeutig**, keine Abrechnungswahrheit (Ops #301, Konsey 21.09.2026). Live 21.09.2026: 76 von 94 gefüllt, 18 NULL. Migration `0041_krankenkassen_ik_nachtrag`: ✅ **Live seit 27.09.2026** (MCP, Freigabe Melih) — 74 gefüllt, 20 NULL, alle drei Selbstprüfungen bestanden, 0 Mock-IKs übrig.
@@ -729,20 +735,20 @@ Warum: Die Kassenliste für das Auswahlfeld in der Oberfläche. 94 Zeilen (live 
 
 **Dateien:** `api-backend/server.js`, `booking-request.js`, `dashboard.js`, `module/krankenkasse-suche.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `leads`
 
 52 Spalten · Status: aktiv
 Warum: **Das ist die Patientenakte.** Der Name stammt aus der Akquise-Zeit (daher `title`, `google_url`, `reviews_count`) und ist geblieben, weil ein Umbenennen jede Abfrage im Projekt anfasst.
 
-**Schreibt (13):** `$()` [update] — module/podo-vorgeschichte-form.js:88 · `beantworteAltbestand()` [update] — module/verordnung-podo.js:924 · `handleDirectAusfallrechnung()` [update] — dashboard.js:3366 · `importiere()` [insert] — module/patienten-import.js:599 · `initSchnellerfassung()` [insert] — dashboard.js:14057 · `kontoLoeschenIntern()` [delete/update] — api-backend/dsgvo/loeschen.js:116 · `leadAlsGebuchtMarkieren()` [update] — api-backend/booking/lead-aus-anfrage.js:95 · `leadAusAnfrage()` [insert] — api-backend/booking/lead-aus-anfrage.js:57 · `maybeOfferAppointmentConfirmEmail()` [update] — dashboard.js:6015 · `montiereVorgeschichte()` [update] — module/podo-vorgeschichte-form.js:79 · `oeffnePatientenImport()` [delete/insert] — module/patienten-import.js:451 · `schritt3()` [delete] — module/patienten-import.js:620 · `verordnungPatientenAbgleich()` [update] — module/verordnung-patient-abgleich.js:19
+**Schreibt (13):** `$()` [update] — module/podo-vorgeschichte-form.js:88 · `beantworteAltbestand()` [update] — module/verordnung-podo.js:927 · `handleDirectAusfallrechnung()` [update] — dashboard.js:3280 · `importiere()` [insert] — module/patienten-import.js:599 · `initSchnellerfassung()` [insert] — dashboard.js:13738 · `kontoLoeschenIntern()` [delete/update] — api-backend/dsgvo/loeschen.js:116 · `leadAlsGebuchtMarkieren()` [update] — api-backend/booking/lead-aus-anfrage.js:95 · `leadAusAnfrage()` [insert] — api-backend/booking/lead-aus-anfrage.js:57 · `maybeOfferAppointmentConfirmEmail()` [update] — dashboard.js:5763 · `montiereVorgeschichte()` [update] — module/podo-vorgeschichte-form.js:79 · `oeffnePatientenImport()` [delete/insert] — module/patienten-import.js:451 · `schritt3()` [delete] — module/patienten-import.js:620 · `verordnungPatientenAbgleich()` [update] — module/verordnung-patient-abgleich.js:19
 
-**Liest (70):** `aktiv()`, `altbestandAusLeads()`, `ausfallVereinbarungDatum()`, `bestaetigePatientNeuanlage()`, `createDokumentMailRouter()`, `createFormularSignierenRouter()`, `downloadDmrzForInvoice()`, `erstelle()`, `erstelleNotizenController()`, `erstelleRezeptPatientenkopf()`, `findeLeadIdNachEmail()`, `findeLeadIdZuTermin()`, `findeLeadNachNameGeburt()`, `findePatientPerTelefon()`, `frage()`, `frageText()`, `handleSessionDrop()`, `hydrateTenantLinks()`, `initBkCustomerAutocomplete()`, `initBkGroupPatientAutocomplete()` … +50
+**Liest (74):** `aktiv()`, `altbestandAusLeads()`, `ausfallVereinbarungDatum()`, `bestaetigePatientNeuanlage()`, `createDokumentMailRouter()`, `createFormularSignierenRouter()`, `downloadDmrzForInvoice()`, `erstelle()`, `erstelleNotizenController()`, `erstelleRezeptPatientenkopf()`, `faelligeRechnungen()`, `findeLeadIdNachEmail()`, `findeLeadIdZuTermin()`, `findeLeadNachNameGeburt()`, `findePatientPerTelefon()`, `frage()`, `frageText()`, `hydrateTenantLinks()`, `initBkCustomerAutocomplete()`, `initBkGroupPatientAutocomplete()` … +54
 
-**Dateien:** `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/booking/auth-handlers.test.js`, `api-backend/booking/lead-aus-anfrage.js`, `api-backend/booking/public-guards.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/patient-per-telefon.js`, `api-backend/lib/support-phi-sperre.js`, `api-backend/lib/system-mails.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/lib/therapiebericht.js`, `api-backend/routes/dokument-mail.js`, `api-backend/routes/formular-signieren.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/server.js`, `dashboard.js`, `module/anamnese-beschwerden.js`, `module/anamnese.js`, `module/arzt-register.js`, `module/ausfallrechnung.js`, `module/fussbefund.js`, `module/krankenkasse-suche.js`, `module/mahnwesen-ansicht.js`, `module/notizen-ansicht.js`, `module/patient-dublette.js`, `module/patient-notizen.js`, `module/patienten-einwilligung.js`, `module/patienten-import.js`, `module/podo-einheiten.js`, `module/podo-vorgeschichte-form.js`, `module/podo-vorgeschichte.js`, `module/rechnung-ansicht.js`, `module/rechnung-dmrz.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rechnung-mail.js`, `module/rechnung-snapshot.js`, `module/rezept-patientenfeld.js`, `module/rezept-patientenkopf.js`, `module/rezeptinfo-geld.js`, `module/start-aufgaben.js`, `module/startseite-handlungsbedarf-karte.js`, `module/termin-patient-bezug.js`, `module/ueberblick-ansicht.js`, `module/verordnung-patient-abgleich.js`, `module/verordnung-podo.js`, `module/verordnung-uebersicht.js`, `tools/browser-probe/verwerfen-probe.mjs`, `tools/check-select-spalten.test.js`
+**Dateien:** `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/booking/auth-handlers.test.js`, `api-backend/booking/lead-aus-anfrage.js`, `api-backend/booking/public-guards.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/logo-bericht.js`, `api-backend/lib/patient-per-telefon.js`, `api-backend/lib/support-phi-sperre.js`, `api-backend/lib/system-mails.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/lib/therapiebericht.js`, `api-backend/routes/dokument-mail.js`, `api-backend/routes/formular-signieren.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/server.js`, `dashboard.js`, `module/anamnese-beschwerden.js`, `module/anamnese.js`, `module/arzt-register.js`, `module/ausfallrechnung.js`, `module/fussbefund.js`, `module/krankenkasse-suche.js`, `module/mahnwesen-ansicht.js`, `module/notizen-ansicht.js`, `module/patient-dublette.js`, `module/patient-notizen.js`, `module/patienten-einwilligung.js`, `module/patienten-import.js`, `module/podo-einheiten.js`, `module/podo-vorgeschichte-form.js`, `module/podo-vorgeschichte.js`, `module/rechnung-ansicht.js`, `module/rechnung-dmrz.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rechnung-mail.js`, `module/rechnung-snapshot.js`, `module/rezept-patientenfeld.js`, `module/rezept-patientenkopf.js`, `module/rezeptinfo-geld.js`, `module/sitzung-ziehen.js`, `module/start-aufgaben.js`, `module/startseite-handlungsbedarf-karte.js`, `module/termin-patient-bezug.js`, `module/ueberblick-ansicht.js`, `module/verordnung-patient-abgleich.js`, `module/verordnung-podo.js`, `module/verordnung-uebersicht.js`, `tools/browser-probe/verwerfen-probe.mjs`, `tools/check-select-spalten.test.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `mahnungen`
 
@@ -769,13 +775,13 @@ Warum: Technisches Versand- und Idempotenzprotokoll für ausgehende E-Mails (Sch
 17 Spalten · Status: aktiv
 Warum: Messwerte im Verlauf (Blankoverordnung: der Therapeut muss den Behandlungserfolg belegen).
 
-**Schreibt (5):** `refreshMessreihen()` [update] — dashboard.js:7000 · `renderFormular()` [insert] — module/physio-befund.js:734 · `saveMessung()` [insert] — dashboard.js:7121 · `speichern()` [insert] — module/physio-befund.js:986 · `zeigeWiederholenDialog()` [insert] — module/physio-befund.js:1095
+**Schreibt (5):** `refreshMessreihen()` [update] — dashboard.js:6701 · `renderFormular()` [insert] — module/physio-befund.js:734 · `saveMessung()` [insert] — dashboard.js:6822 · `speichern()` [insert] — module/physio-befund.js:986 · `zeigeWiederholenDialog()` [insert] — module/physio-befund.js:1095
 
 **Liest (4):** `ladeSnapshot()`, `starteFormular()`, `zeigeLesemodus()`, `zeigeUebersicht()`
 
 **Dateien:** `api-backend/lib/therapiebericht.js`, `dashboard.js`, `module/physio-befund.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `mitarbeiter_anstellung`
 
@@ -788,20 +794,20 @@ Warum: Vertragsrahmen je Mitarbeiter (Vollzeit/Teilzeit, Wochenstunden, Urlaubsa
 
 **Dateien:** `api-backend/routes/ausfall-melden.js`, `api-backend/routes/mitarbeiter-zugang.js`, `module/anstellung.js`, `module/ehemalige-mitarbeiter.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `module_visibility`
 
 6 Spalten · Status: aktiv
 Warum: Nicht jede Praxis braucht jedes Sidebar-Modul. Hier liegt der **zentrale** Schalter je **Fachbereich × Rolle × Modul** (`sector`, `role`, `module_id`, `enabled`); die Modulliste selbst steht im Code (`nav-registry.js`).
 
-**Schreibt (2):** `loadVisibility()` [upsert] — admin.js:300 · `saveVisToggle()` [upsert] — admin.js:386
+**Schreibt (2):** `loadVisibility()` [upsert] — admin.js:301 · `saveVisToggle()` [upsert] — admin.js:387
 
 **Liest (1):** `loadVisibilityMatrix()`
 
 **Dateien:** `admin.js`, `dashboard.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `nummernkreise`
 
@@ -819,7 +825,7 @@ Warum: Der podologische Fußbefund samt Fußkarte. Ersetzt fachlich `fußstatus`
 
 **Dateien:** `api-backend/booking/cancel-request.js`, `api-backend/lib/therapiebericht.js`, `module/anamnese-daten.js`, `module/fussbefund-archiv.js`, `module/fussbefund.js`, `module/patientenkarte.js`, `module/podo-tag-zusatz.js`, `module/podo-wagner.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `patient_consents`
 
@@ -832,7 +838,7 @@ Warum: Digitale Einwilligung des Patienten mit einfacher elektronischer Signatur
 
 **Dateien:** `api-backend/lib/terminerinnerung-job.js`, `api-backend/routes/formular-signieren.js`, `api-backend/routes/sondertag-mitteilung.js`, `module/patienten-einwilligung.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `patient_dokumente`
 
@@ -845,20 +851,20 @@ Warum: K7 Akte-Dokumente: Externe Befunde, Arztbriefe, Bildgebung, Fotos und sig
 
 **Dateien:** `api-backend/dsgvo/loeschen.js`, `api-backend/routes/formular-signieren.js`, `module/behandlungsdoku-daten.js`, `module/patient-dokumente.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `patient_notes`
 
 11 Spalten · Status: aktiv
 Warum: Freitext-Notizen zum Patienten, die weder Anamnese noch Behandlungsdokumentation sind.
 
-**Schreibt (2):** `erstelleNotizenController()` [insert/update] — module/patient-notizen.js:14 · `save()` [insert/update] — module/patient-notizen.js:70
+**Schreibt (2):** `erstelleNotizenController()` [insert/update] — module/patient-notizen.js:15 · `save()` [insert/update] — module/patient-notizen.js:71
 
 **Liest (6):** `ladeStand()`, `load()`, `loadActivityFeed()`, `loadPatientDetailNotes()`, `openBookingActionModal()`, `zeigeNotiz()`
 
 **Dateien:** `dashboard.js`, `module/notizen-ansicht.js`, `module/patient-notizen.js`, `module/patientenliste.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `patient_notes_historie`
 
@@ -894,7 +900,7 @@ Warum: K8 Physio-Befund: Strukturierte Erst-, Zwischen- und Abschlussbefunde in 
 
 **Dateien:** `api-backend/lib/therapiebericht.js`, `module/physio-befund.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `physio_storage_legacy_allowlist`
 
@@ -908,11 +914,11 @@ Warum: Die Behandlung zur podologischen Verordnung — das Gegenstück zu `presc
 
 **Schreibt (3):** `behandlungenVerknuepfen()` [update] — module/rechnung-bruecke.js:194 · `behandlungStornieren()` [update] — module/podo-storno.js:91 · `loadPodologieBilling()` [insert] — module/podologie-abrechnung.js:530
 
-**Liest (25):** `beimTermin()`, `createExternAbgerechnetRouter()`, `createPodoEmpfangsnachweisRouter()`, `frag()`, `ladeAbrechnungAuswahl()`, `ladeAktiveVerordnungen()`, `ladeBehandlungen()`, `ladeErbrachteSitzungen()`, `ladeErsteErbrachteEinheiten()`, `ladePodoZuzahlung()`, `ladeSnapshot()`, `ladeStornoVorschau()`, `ladeVerlauf()`, `ladeVerordnungsBehandlungen()`, `leiteBehandlungsbeginnAb()`, `oeffneStatusDialogFuer()`, `offeneBehandlungen()`, `patientenBehandlungen()`, `podBehandlungenDerVerordnung()`, `podoBehandlungen()` … +5
+**Liest (28):** `beimTermin()`, `createExternAbgerechnetRouter()`, `createPodoEmpfangsnachweisRouter()`, `frag()`, `istFreigegeben()`, `ladeAbrechnungAuswahl()`, `ladeAktiveVerordnungen()`, `ladeBehandlungen()`, `ladeErbrachteSitzungen()`, `ladeErsteErbrachteEinheiten()`, `ladePodoZuzahlung()`, `ladeSnapshot()`, `ladeStornoVorschau()`, `ladeVerlauf()`, `ladeVerordnung()`, `ladeVerordnungsBehandlungen()`, `leiteBehandlungsbeginnAb()`, `oeffneStatusDialogFuer()`, `offeneBehandlungen()`, `patientenBehandlungen()` … +8
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/extern-abgerechnet.routes.js`, `api-backend/billing/api/podo-empfangsnachweis.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/zuzahlung/erbrachte-sitzungen.js`, `api-backend/booking/cancel-request.js`, `api-backend/lib/therapiebericht.js`, `module/abrechnung-auswahl.js`, `module/abrechnungsstatus.js`, `module/behandlungsbeginn.js`, `module/patientenkarte.js`, `module/podo-behandlungen-oeffnen.js`, `module/podo-einheiten.js`, `module/podo-storno.js`, `module/podologie-abrechnung.js`, `module/rechnung-bruecke.js`, `module/rechnung-verordnung.js`, `module/rezeptinfo-geld.js`, `module/termin-leistungen.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-podo.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/extern-abgerechnet.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/podo-empfangsnachweis.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/zuzahlung/erbrachte-sitzungen.js`, `api-backend/booking/cancel-request.js`, `api-backend/lib/therapiebericht.js`, `module/abrechnung-auswahl.js`, `module/abrechnungsstatus.js`, `module/behandlungsbeginn.js`, `module/patientenkarte.js`, `module/podo-behandlungen-oeffnen.js`, `module/podo-einheiten.js`, `module/podo-storno.js`, `module/podologie-abrechnung.js`, `module/rechnung-bruecke.js`, `module/rechnung-verordnung.js`, `module/rezeptinfo-geld.js`, `module/termin-leistungen.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-podo.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `podologie_empfangsnachweise`
 
@@ -923,18 +929,20 @@ Warum: Nachträgliche Prüfung des originalen Papier-Empfangsnachweises für die
 
 **Dateien:** `api-backend/billing/api/podo-empfangsnachweis.routes.js`, `api-backend/billing/utils/podo-empfangsnachweis.js`
 
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+
 ### `praxis_aufgaben`
 
 11 Spalten · Status: aktiv
 Warum: K10 Aufgaben auf der Startseite: Schnelle praxisteam-interne Aufgaben und Erinnerungen ohne Abrechnungsbindung. Freitext (1–500 Zeichen), optional mit Fälligkeitsdatum (`faellig_am`) und optional mit Patientenbezug (`lead_id`, Mandantenschutz über RLS WITH CHECK `l.owner_id = praxis_aufgaben.owner_id`).
 
-**Schreibt (6):** `erledigeAufgabe()` [update] — module/ueberblick-ansicht.js:1147 · `fuegeAufgabeHinzu()` [insert] — module/start-aufgaben.js:404 · `loescheAufgabe()` [delete] — module/start-aufgaben.js:507 · `macheRueckgaengig()` [update] — module/start-aufgaben.js:485 · `markiereErledigt()` [update] — module/start-aufgaben.js:462 · `mountStartAufgaben()` [delete/insert/update] — module/start-aufgaben.js:143
+**Schreibt (6):** `erledigeAufgabe()` [update] — module/ueberblick-ansicht.js:1203 · `fuegeAufgabeHinzu()` [insert] — module/start-aufgaben.js:404 · `loescheAufgabe()` [delete] — module/start-aufgaben.js:507 · `macheRueckgaengig()` [update] — module/start-aufgaben.js:485 · `markiereErledigt()` [update] — module/start-aufgaben.js:462 · `mountStartAufgaben()` [delete/insert/update] — module/start-aufgaben.js:143
 
 **Liest (3):** `laden()`, `ladeUeberblickAnsicht()`, `scope()`
 
 **Dateien:** `module/start-aufgaben.js`, `module/ueberblick-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `praxis_formulare`
 
@@ -1005,7 +1013,7 @@ Warum: Nachweise und Anhänge zu einer Verordnung — Befreiungsausweis, LHB-Gen
 
 **Dateien:** `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/routes/verordnung-scan.js`, `module/rezept-beleg.js`, `module/verordnung-belege.js`, `module/verordnung-nachweis.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `prescription_session_abrechnungsanspruch`
 
@@ -1021,61 +1029,63 @@ Warum: Dauerhafter Abrechnungsanspruch je Physio-Sitzung: eine `prescription_ses
 10 Spalten · Status: aktiv
 Warum: Die einzelne Behandlungseinheit auf der Verordnung. Ohne sie ließe sich nicht sagen, wie viele der verordneten Einheiten schon geleistet sind.
 
-**Schreibt (9):** `_verdrahteSitzungsHeilmittelTausch()` [update] — module/verordnung-detail.js:1138 · `bindeSitzungenAnTermin()` [update] — module/sitzung-bindung.js:50 · `bucheErgaenzendMit()` [update] — module/ergaenzend-mitbuchen.js:35 · `gleicheSitzungenAb()` [upsert] — module/sitzung-abgleich.js:176 · `handleSessionDrop()` [update] — dashboard.js:2823 · `korrigiereNoShow()` [update] — module/booking-status-korrektur.js:94 · `linkBookingsToPrescriptionSessions()` [insert/update] — dashboard.js:5919 · `rebindeNoShowSitzungen()` [update] — module/termin-nicht-erschienen.js:229 · `schreibeVerordnung()` [update] — module/verordnung-maske.js:891
+**Schreibt (11):** `bindeSitzungenAnTermin()` [update] — module/sitzung-bindung.js:97 · `bucheErgaenzendMit()` [update] — module/ergaenzend-mitbuchen.js:35 · `gespeicherteItems()` [update] — module/verordnung-maske.js:906 · `gleicheSitzungenAb()` [upsert] — module/sitzung-abgleich.js:237 · `korrigiereNoShow()` [update] — module/booking-status-korrektur.js:94 · `rebindeNoShowSitzungen()` [update] — module/termin-nicht-erschienen.js:229 · `schreibeVerordnung()` [update] — module/verordnung-maske.js:908 · `tauscheHeilmittel()` [upsert] — module/sitzung-abgleich.js:349 · `verknuepfeLogoSerie()` [update] — module/serie-verknuepfen.js:22 · `verknuepfeSerie()` [insert/update] — module/serie-verknuepfen.js:74 · `zieheSitzungInKalender()` [update] — module/sitzung-ziehen.js:19
 
-**Liest (20):** `alteNotizen()`, `decorateBookingTitleWithSession()`, `ladeDoku()`, `ladeErsteErbrachteEinheiten()`, `ladePrivatSumme()`, `ladeSnapshot()`, `ladeStornoVorschau()`, `ladeVerknuepfteVerordnungsdaten()`, `loadRxSessionsPanel()`, `oeffneBerichtDialog()`, `oeffnePhysioEinheitenDialog()`, `offeneEinheiten()`, `openInvView()`, `pruefeAbrechnungssperre()`, `pruefeFrequenz()`, `pruefeVerordnungsfortschritt()`, `terminAuswahlLaden()`, `waehleVerordnung()`, `waehleVerordnungFuerPanel()`, `zaehler()`
+**Liest (27):** `decorateBookingTitleWithSession()`, `geschrieben()`, `ladeBerichtDoku()`, `ladeDoku()`, `ladeErsteErbrachteEinheiten()`, `ladeLogoSnapshot()`, `ladeOffeneDoku()`, `ladePrivatSumme()`, `ladeSnapshot()`, `ladeStornoVorschau()`, `ladeVerknuepfteVerordnungsdaten()`, `loadRxSessionsPanel()`, `logoVorTermin()`, `nichtGeladen()`, `oeffnePhysioEinheitenDialog()`, `offeneEinheiten()`, `openInvView()`, `pruefeAbrechnungssperre()`, `pruefeFrequenz()`, `pruefeVerordnungsfortschritt()` … +7
 
-**Dateien:** `api-backend/billing/api/statistik.routes.js`, `api-backend/booking/cancel-request.js`, `api-backend/lib/therapiebericht.js`, `api-backend/server.js`, `dashboard.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/ergaenzend-mitbuchen.js`, `module/frequenz-pruefung.js`, `module/rechnung-ansicht.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rezeptinfo-geld.js`, `module/sitzung-abgleich.js`, `module/sitzung-bindung.js`, `module/sitzungsfortschritt.js`, `module/termin-aktionen.js`, `module/termin-nicht-erschienen.js`, `module/termin-verordnung.js`, `module/therapiebericht.js`, `module/ueberblick-ansicht.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-maske.js`, `module/verordnung-serie.js`
+**Dateien:** `api-backend/billing/api/statistik.routes.js`, `api-backend/booking/cancel-request.js`, `api-backend/lib/logo-bericht.js`, `api-backend/lib/therapiebericht.js`, `api-backend/server.js`, `dashboard.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/ergaenzend-mitbuchen.js`, `module/frequenz-pruefung.js`, `module/logo-termin.js`, `module/rechnung-ansicht.js`, `module/rechnung-editor.js`, `module/rechnung-editor.test.js`, `module/rezeptinfo-geld.js`, `module/serie-verknuepfen.js`, `module/sitzung-abgleich.js`, `module/sitzung-aktiv.test.js`, `module/sitzung-bindung.js`, `module/sitzung-ziehen.js`, `module/sitzungsfortschritt.js`, `module/termin-aktionen.js`, `module/termin-nicht-erschienen.js`, `module/termin-verordnung.js`, `module/ueberblick-ansicht.js`, `module/verordnung-einheiten.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-maske.js`, `module/verordnung-serie.js`, `tools/browser-probe/logo-zeilen-probe.mjs`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `prescription_validations`
 
 13 Spalten · Status: aktiv
 Warum: Prüfergebnis der Rezeptvalidierung samt Übersteuerung. Getrennt von `prescriptions`, weil es ein Protokoll ist: wer hat wann welche Warnung überstimmt.
 
-**Liest (1):** `ladeAbrechnungAuswahl()`
+**Schreibt (1):** `bestaetigeMenge()` [insert] — api-backend/lib/mengen-klaerung.js:94
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/server.js`, `module/abrechnung-auswahl.js`
+**Liest (2):** `ladeAbrechnungAuswahl()`, `mitGespeicherterBestaetigung()`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/lib/mengen-klaerung.js`, `api-backend/server.js`, `module/abrechnung-auswahl.js`
+
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `prescriptions`
 
 100 Spalten · Status: aktiv
 Warum: Die Verordnung (Muster 13) für ALLE vier Fachbereiche — Physio, Ergo, Logopädie UND (seit 04.09.2026) Podologie. `therapie_bereich` unterscheidet; Podologie-Zeilen tragen zusätzlich neun aus `verordnungen` übernommene Spalten (`patient_name`, `wagner_grad`, `versichertennummer`, `behandlungsanlass`, `absetzung_*`, `storno_*`, `rezeptart`).
 
-**Schreibt (16):** `betragNullsetzen()` [update] — module/zuzahlung-befreiung.js:454 · `createDokumentMailRouter()` [update] — api-backend/routes/dokument-mail.js:126 · `createExternAbgerechnetRouter()` [update] — api-backend/billing/api/extern-abgerechnet.routes.js:71 · `downloadDmrzForInvoice()` [update] — module/rechnung-dmrz.js:111 · `flipAbrechnungStatus()` [update] — dashboard.js:6874 · `kassiereZuzahlung()` [update] — dashboard.js:5761 · `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `kostentraegerIkZurueckschreiben()` [update] — api-backend/billing/utils/kostentraeger-frisch.js:154 · `oeffneVerordnungImport()` [update] — module/verordnung-import.js:716 · `pruefeVerordnungsfortschritt()` [update] — module/sitzungsfortschritt.js:134 · `senden()` [update] — module/verordnung-import.js:919 · `speichereEinheiten()` [update] — module/verordnung-einheiten.js:186 · `storniereZuzahlung()` [update] — dashboard.js:5836 · `triggerStorno()` [update] — dashboard.js:13752 · `w()` [update] — module/verordnung-import.js:346 · `zaehler()` [update] — module/sitzungsfortschritt.js:137
+**Schreibt (22):** `bestaetigeMenge()` [update] — api-backend/lib/mengen-klaerung.js:94 · `betragNullsetzen()` [update] — module/zuzahlung-befreiung.js:454 · `createDokumentMailRouter()` [update] — api-backend/routes/dokument-mail.js:128 · `createExternAbgerechnetRouter()` [update] — api-backend/billing/api/extern-abgerechnet.routes.js:76 · `downloadDmrzForInvoice()` [update] — module/rechnung-dmrz.js:111 · `flipAbrechnungStatus()` [update] — dashboard.js:6575 · `kassiereZuzahlung()` [update] — dashboard.js:5600 · `kontoLoeschenIntern()` [delete] — api-backend/dsgvo/loeschen.js:116 · `kostentraegerIkZurueckschreiben()` [update] — api-backend/billing/utils/kostentraeger-frisch.js:154 · `loeseVerknuepfung()` [update] — api-backend/billing/api/abrechnung.routes.js:1072 · `nimmZurueck()` [update] — api-backend/billing/api/abrechnung.routes.js:5388 · `oeffneVerordnungImport()` [update] — module/verordnung-import.js:844 · `pruefeVerordnungsfortschritt()` [update] — module/sitzungsfortschritt.js:134 · `SCHON_GESPEICHERT()` [update] — api-backend/routes/dokument-mail.js:146 · `schreibeBelegnummernFest()` [update] — api-backend/billing/utils/belegnummer-festschreiben.js:18 · `senden()` [update] — module/verordnung-import.js:1065 · `speichereEinheiten()` [update] — module/verordnung-einheiten.js:187 · `storniereZuzahlung()` [update] — dashboard.js:5675 · `triggerStorno()` [update] — dashboard.js:13433 · `verknuepfeVerordnungen()` [update] — api-backend/billing/api/abrechnung.routes.js:1057 · `w()` [update] — module/verordnung-import.js:429 · `zaehler()` [update] — module/sitzungsfortschritt.js:137
 
-**Liest (68):** `aufEuro()`, `baueRxAbfrage()`, `baueVoAbfrage()`, `bereichFuerAbrechnung()`, `berichtTextFuer()`, `bgSperreBeimSpeichern()`, `bindePodoSerieVonRezept()`, `bindeSitzungenAnTermin()`, `bindeTermin()`, `bucheErgaenzendMit()`, `createDatevRouter()`, `createZuzahlungsforderungRouter()`, `datumKurz()`, `entlassMaskeAktualisieren()`, `frag()`, `frageZahlungsstatus()`, `heute()`, `korrekturAusPanel()`, `ladeAbrechnungAuswahl()`, `ladeAktiveVerordnungen()` … +48
+**Liest (82):** `alle()`, `aufEuro()`, `baueRxAbfrage()`, `baueVoAbfrage()`, `bereichFuerAbrechnung()`, `bgSperreBeimSpeichern()`, `bindePodoSerieVonRezept()`, `bindeSitzungenAnTermin()`, `bindeTermin()`, `bucheErgaenzendMit()`, `createDatevRouter()`, `createZuzahlungsforderungRouter()`, `datumKurz()`, `entlassMaskeAktualisieren()`, `fehler()`, `frag()`, `frageZahlungsstatus()`, `geldsperreZurVerordnung()`, `hausbesuchKonflikteErgo()`, `heute()` … +62
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/belegliste.routes.test.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/extern-abgerechnet.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/utils/kostentraeger-frisch.js`, `api-backend/billing/zaa/anwenden.js`, `api-backend/billing/zuzahlung/verordnung-soll.js`, `api-backend/booking/cancel-request.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/therapiebericht.js`, `api-backend/routes/dokument-mail.js`, `api-backend/server.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/anamnese.js`, `module/arzt-register.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/ergaenzend-mitbuchen.js`, `module/extern-abgerechnet.js`, `module/frequenz-pruefung.js`, `module/frequenz-pruefung.test.js`, `module/patientenkarte.js`, `module/physio-befund.js`, `module/podo-behandlungen-oeffnen.js`, `module/podo-einheiten.js`, `module/podo-wagner.js`, `module/rechnung-ansicht.js`, `module/rechnung-dmrz.js`, `module/rechnung-editor.js`, `module/rechnung-snapshot.js`, `module/rechnung-verordnung.js`, `module/rechnung-zahlung.js`, `module/rechnung-zur-verordnung.js`, `module/rezept-entlass.js`, `module/rezeptinfo-geld.js`, `module/sitzung-bindung.js`, `module/sitzungsfortschritt.js`, `module/sitzungsfortschritt.test.js`, `module/termin-aktionen.js`, `module/termin-folge.js`, `module/termin-leistungen.js`, `module/termin-panel.js`, `module/termin-verordnung.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-import.js`, `module/verordnung-serie.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`, `module/verordnung-uebersicht.test.js`, `module/warteliste-zusatzfelder.js`, `module/zuzahlung-befreiung.js`, `module/zuzahlung-korrektur.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/belegliste.routes.test.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/extern-abgerechnet.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/codes/ergo-hausbesuch-tag.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/utils/belegnummer-festschreiben.js`, `api-backend/billing/utils/kostentraeger-frisch.js`, `api-backend/billing/zaa/anwenden.js`, `api-backend/billing/zuzahlung/verordnung-soll.js`, `api-backend/booking/cancel-request.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/lib/logo-bericht.js`, `api-backend/lib/mengen-klaerung.js`, `api-backend/lib/rezept-felder.js`, `api-backend/lib/therapiebericht.js`, `api-backend/routes/dokument-mail.js`, `api-backend/server.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/anamnese.js`, `module/arzt-register.js`, `module/behandlungsdoku-daten.js`, `module/booking-status-korrektur.js`, `module/ergaenzend-mitbuchen.js`, `module/extern-abgerechnet.js`, `module/frequenz-pruefung.js`, `module/frequenz-pruefung.test.js`, `module/logo-bericht.js`, `module/logo-leistungsnachweis.js`, `module/patientenkarte.js`, `module/physio-befund.js`, `module/podo-behandlungen-oeffnen.js`, `module/podo-einheiten.js`, `module/podo-wagner.js`, `module/rechnung-ansicht.js`, `module/rechnung-dmrz.js`, `module/rechnung-editor.js`, `module/rechnung-snapshot.js`, `module/rechnung-verordnung.js`, `module/rechnung-zahlung.js`, `module/rechnung-zur-verordnung.js`, `module/rezept-entlass.js`, `module/rezeptinfo-geld.js`, `module/serie-verknuepfen.js`, `module/sitzung-bindung.js`, `module/sitzung-bindung.test.js`, `module/sitzungsfortschritt.js`, `module/sitzungsfortschritt.test.js`, `module/termin-aktionen.js`, `module/termin-folge.js`, `module/termin-leistungen.js`, `module/termin-panel.js`, `module/termin-verordnung.js`, `module/verordnung-detail.js`, `module/verordnung-einheiten.js`, `module/verordnung-fristen-laden.js`, `module/verordnung-import.js`, `module/verordnung-klaerung.js`, `module/verordnung-serie.js`, `module/verordnung-termine.js`, `module/verordnung-uebersicht.js`, `module/verordnung-uebersicht.test.js`, `module/warteliste-zusatzfelder.js`, `module/zuzahlung-befreiung.js`, `module/zuzahlung-korrektur.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `profiles`
 
 100 Spalten · Status: aktiv
 Warum: Der Dreh- und Angelpunkt der Mandantentrennung. Jeder Account — Inhaber wie Angestellter — hat genau eine Zeile; `role` und `owner_id` entscheiden, wer wessen Daten sieht. Weil Einzelstandort-Inhaber gar keinen `businesses`-Datensatz haben, liegen **Inhaber-Einstellungen hier**, nicht in `businesses`.
 
-**Schreibt (38):** `bindBilling()` [update] — onboarding.js:499 · `bindBusiness()` [update] — onboarding.js:434 · `bindHours()` [update] — onboarding.js:866 · `bindOwner()` [update] — onboarding.js:562 · `bindPlan()` [update] — onboarding.js:923 · `clientFuerToken()` [update] — api-backend/server.js:732 · `createCockpitPraxenRouter()` [update] — api-backend/routes/cockpit-praxen.js:340 · `createCockpitSalesRouter()` [update/upsert] — api-backend/routes/cockpit-sales.js:355 · `createMailversandRouter()` [update] — api-backend/routes/mailversand.js:141 · `ensureBookingSlug()` [update] — dashboard.js:10670 · `ensureClinicLocation()` [update] — dashboard.js:4445 · `ensureCompanyCode()` [update] — dashboard.js:10653 · `handleSave()` [update] — onboarding.js:503 · `kontoLoeschenIntern()` [update] — api-backend/dsgvo/loeschen.js:116 · `loadProfile()` [insert] — onboarding.js:145 · `mountAutoAnnahme()` [update] — module/anfragen-auto-annahme.js:33 · `mountBrandingExtras()` [update] — module/branding-ui.js:27 · `nur()` [update] — module/datev-einstellungen.js:49 · `openEmpDetail()` [update] — dashboard.js:8880 · `openStripePortal()` [update] — dashboard.js:1675 · `renderDatevSettings()` [update] — module/datev-einstellungen.js:93 · `renderLegendeSettings()` [update] — module/fussbefund.js:1874 · `renderMeinProfil()` [update] — module/mein-profil.js:48 · `saveAusfallSettings()` [update] — module/ausfall-einstellungen.js:76 · `saveStepProgress()` [update] — onboarding.js:311 · `speichere()` [update] — module/anfragen-auto-annahme.js:47 · `speichere()` [update] — module/extern-abgerechnet.js:211 · `speichereKonten()` [update] — module/buchungskonten.js:323 · `speichereSchalter()` [update] — module/terminerinnerung-einstellung.js:29 · `speichereStufen()` [update] — module/selbstzahler-stufen.js:287 · `speichern()` [update] — module/fax-einstellungen.js:112 · `speichern()` [update] — module/praxis-rechtslinks-einstellungen.js:102 · `stempelEntfernen()` [update] — module/stempel.js:70 · `stempelHochladen()` [update] — module/stempel.js:55 · `tabelleHtml()` [update] — module/extern-abgerechnet.js:39 · `verbindeMailSignaturen()` [update] — module/mail-signatur-anbindung.js:3 · `wireAbrechnungSettings()` [update] — module/abrechnung-einstellungen.js:302 · `zaehlerAbgleichen()` [update] — api-backend/merkez-istemci/lizenz-zaehler.js:54
+**Schreibt (38):** `bindBilling()` [update] — onboarding.js:499 · `bindBusiness()` [update] — onboarding.js:434 · `bindHours()` [update] — onboarding.js:866 · `bindOwner()` [update] — onboarding.js:562 · `bindPlan()` [update] — onboarding.js:923 · `clientFuerToken()` [update] — api-backend/server.js:736 · `createCockpitPraxenRouter()` [update] — api-backend/routes/cockpit-praxen.js:340 · `createCockpitSalesRouter()` [update/upsert] — api-backend/routes/cockpit-sales.js:355 · `createMailversandRouter()` [update] — api-backend/routes/mailversand.js:141 · `ensureBookingSlug()` [update] — dashboard.js:10350 · `ensureClinicLocation()` [update] — dashboard.js:4360 · `ensureCompanyCode()` [update] — dashboard.js:10333 · `handleSave()` [update] — onboarding.js:503 · `kontoLoeschenIntern()` [update] — api-backend/dsgvo/loeschen.js:116 · `loadProfile()` [insert] — onboarding.js:145 · `mountAutoAnnahme()` [update] — module/anfragen-auto-annahme.js:33 · `mountBrandingExtras()` [update] — module/branding-ui.js:27 · `nur()` [update] — module/datev-einstellungen.js:49 · `openEmpDetail()` [update] — dashboard.js:8580 · `openStripePortal()` [update] — dashboard.js:1679 · `renderDatevSettings()` [update] — module/datev-einstellungen.js:93 · `renderLegendeSettings()` [update] — module/fussbefund.js:1874 · `renderMeinProfil()` [update] — module/mein-profil.js:48 · `saveAusfallSettings()` [update] — module/ausfall-einstellungen.js:76 · `saveStepProgress()` [update] — onboarding.js:311 · `speichere()` [update] — module/anfragen-auto-annahme.js:47 · `speichere()` [update] — module/extern-abgerechnet.js:211 · `speichereKonten()` [update] — module/buchungskonten.js:323 · `speichereSchalter()` [update] — module/terminerinnerung-einstellung.js:29 · `speichereStufen()` [update] — module/selbstzahler-stufen.js:287 · `speichern()` [update] — module/fax-einstellungen.js:112 · `speichern()` [update] — module/praxis-rechtslinks-einstellungen.js:102 · `stempelEntfernen()` [update] — module/stempel.js:70 · `stempelHochladen()` [update] — module/stempel.js:55 · `tabelleHtml()` [update] — module/extern-abgerechnet.js:39 · `verbindeMailSignaturen()` [update] — module/mail-signatur-anbindung.js:3 · `wireAbrechnungSettings()` [update] — module/abrechnung-einstellungen.js:302 · `zaehlerAbgleichen()` [update] — api-backend/merkez-istemci/lizenz-zaehler.js:54
 
-**Liest (85):** `_speichereBetriebsart()`, `ablehnen()`, `aktiv()`, `anwesenheitZiel()`, `behandlerZahl()`, `bereichFuerAbrechnung()`, `createAusfallMeldenRouter()`, `createDatevRouter()`, `createDokumentMailRouter()`, `createEntitlementsRouter()`, `createExternGate()`, `createMailSendenRouter()`, `createManifestRouter()`, `createPaket302Gate()`, `createZuzahlungsforderungRouter()`, `erinnerungsLauf()`, `erzeugeLizenzDienst()`, `fetchBusinesses()`, `fetchOwnerProfiles()`, `fuelleTherapeuten()` … +65
+**Liest (97):** `_speichereBetriebsart()`, `ablehnen()`, `aktiv()`, `anwesenheitZiel()`, `behandlerZahl()`, `bereichFuerAbrechnung()`, `createAusfallMeldenRouter()`, `createDatevRouter()`, `createDokumentMailRouter()`, `createEntitlementsRouter()`, `createExternAbgerechnetRouter()`, `createExternGate()`, `createMailSendenRouter()`, `createManifestRouter()`, `createPaket302Gate()`, `createZuzahlungsforderungRouter()`, `erinnerungsLauf()`, `ersatzBereichLaden()`, `erzeugeLizenzDienst()`, `fetchBusinesses()` … +77
 
-**Dateien:** `api-backend/ai/auth.js`, `api-backend/ai/ki-woerterbuch.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/podo-empfangsnachweis.routes.js`, `api-backend/billing/api/rechnung-zahlung-security.test.js`, `api-backend/billing/api/rechnung-zahlung.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/statistik/therapeuten.js`, `api-backend/billing/utils/extern-betrieb.js`, `api-backend/booking/auth-guards.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/public-guards.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/fix_db.js`, `api-backend/lib/anwesenheit-ziel.js`, `api-backend/lib/gmail-senden.js`, `api-backend/lib/nur-lesen.js`, `api-backend/lib/paket302.js`, `api-backend/lib/praxis-nutzung.js`, `api-backend/lib/status.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/lib/therapiebericht.js`, `api-backend/merkez-istemci/lizenz-zaehler.js`, `api-backend/merkez-istemci/lizenz.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/cockpit-praxen.js`, `api-backend/routes/cockpit-sales.js`, `api-backend/routes/cockpit.js`, `api-backend/routes/dokument-mail.js`, `api-backend/routes/entitlements.js`, `api-backend/routes/mail-senden.js`, `api-backend/routes/mailversand.js`, `api-backend/routes/manifest.js`, `api-backend/routes/mitarbeiter-zugang.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/routes/support.js`, `api-backend/server.js`, `api-backend/setup/owner-passwort-reset.mjs`, `api-backend/setup/pruefungen.js`, `api-backend/setup/router.js`, `api-backend/test_schema.js`, `api/admin/data.js`, `api/onboarding/check-email.js`, `api/stripe/create-checkout-session.js`, `api/stripe/portal-session.js`, `api/stripe/webhook.js`, `attendance.js`, `dashboard.js`, `login.js`, `module/abrechnung-einstellungen.js`, `module/abwesenheit-termine.js`, `module/anamnese.js`, `module/anfrage-bearbeiten.js`, `module/anfrage-nachricht.js`, `module/anfragen-auto-annahme.js`, `module/ausfall-einstellungen.js`, `module/behandlungsdoku-daten.js`, `module/beleg-druck.js`, `module/branding-ui.js`, `module/buchungskonten.js`, `module/datev-einstellungen.js`, `module/ehemalige-mitarbeiter.js`, `module/extern-abgerechnet.js`, `module/fahrtenbuch-ansicht.js`, `module/fahrtenbuch-export.js`, `module/fax-einstellungen.js`, `module/fussbefund.js`, `module/mail-signatur-anbindung.js`, `module/mein-profil.js`, `module/praxis-rechtslinks-einstellungen.js`, `module/selbstzahler-stufen.js`, `module/stempel.js`, `module/tagesplan-druck.js`, `module/terminerinnerung-einstellung.js`, `module/ueberblick-ansicht.js`, `module/verfuegbarkeit-ansicht.js`, `module/verordnung-detail.js`, `onboarding.js`, `tools/ops-praxen-ansicht.test.js`, `tools/stripe-url-contract.test.js`
+**Dateien:** `api-backend/ai/auth.js`, `api-backend/ai/ki-woerterbuch.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/ausfall.routes.js`, `api-backend/billing/api/begleitzettel-neu.routes.js`, `api-backend/billing/api/datev.routes.js`, `api-backend/billing/api/extern-abgerechnet.routes.js`, `api-backend/billing/api/mahnwesen.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/podo-empfangsnachweis.routes.js`, `api-backend/billing/api/rechnung-zahlung-security.test.js`, `api-backend/billing/api/rechnung-zahlung.routes.js`, `api-backend/billing/api/statistik.routes.js`, `api-backend/billing/api/verordnung-status.routes.js`, `api-backend/billing/api/warteliste.routes.js`, `api-backend/billing/api/zuzahlung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `api-backend/billing/offene-posten/offene-posten.js`, `api-backend/billing/statistik/therapeuten.js`, `api-backend/billing/utils/extern-betrieb.js`, `api-backend/booking/auth-guards.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/public-guards.js`, `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/loeschen.js`, `api-backend/fix_db.js`, `api-backend/lib/anwesenheit-ziel.js`, `api-backend/lib/gmail-senden.js`, `api-backend/lib/logo-bericht.js`, `api-backend/lib/logo-gruppe.js`, `api-backend/lib/nur-lesen.js`, `api-backend/lib/paket302.js`, `api-backend/lib/praxis-nutzung.js`, `api-backend/lib/rezept-felder.js`, `api-backend/lib/status.js`, `api-backend/lib/terminerinnerung-job.js`, `api-backend/lib/therapiebericht.js`, `api-backend/merkez-istemci/lizenz-zaehler.js`, `api-backend/merkez-istemci/lizenz.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/cockpit-praxen.js`, `api-backend/routes/cockpit-sales.js`, `api-backend/routes/cockpit.js`, `api-backend/routes/dokument-mail.js`, `api-backend/routes/entitlements.js`, `api-backend/routes/mail-senden.js`, `api-backend/routes/mailversand.js`, `api-backend/routes/manifest.js`, `api-backend/routes/mitarbeiter-zugang.js`, `api-backend/routes/sondertag-mitteilung.js`, `api-backend/routes/support.js`, `api-backend/server.js`, `api-backend/setup/owner-passwort-reset.mjs`, `api-backend/setup/pruefungen.js`, `api-backend/setup/router.js`, `api-backend/test_schema.js`, `api/admin/data.js`, `api/onboarding/check-email.js`, `api/stripe/create-checkout-session.js`, `api/stripe/portal-session.js`, `api/stripe/webhook.js`, `attendance.js`, `dashboard.js`, `login.js`, `module/abrechnung-einstellungen.js`, `module/abwesenheit-termine.js`, `module/anamnese.js`, `module/anfrage-bearbeiten.js`, `module/anfrage-nachricht.js`, `module/anfragen-auto-annahme.js`, `module/ausfall-einstellungen.js`, `module/behandlungsdoku-daten.js`, `module/beleg-druck.js`, `module/branding-ui.js`, `module/buchungskonten.js`, `module/datev-einstellungen.js`, `module/ehemalige-mitarbeiter.js`, `module/extern-abgerechnet.js`, `module/fahrtenbuch-ansicht.js`, `module/fahrtenbuch-export.js`, `module/fax-einstellungen.js`, `module/fussbefund.js`, `module/logo-leistungsnachweis.js`, `module/mail-signatur-anbindung.js`, `module/mein-profil.js`, `module/praxis-rechtslinks-einstellungen.js`, `module/selbstzahler-stufen.js`, `module/stempel.js`, `module/tagesplan-druck.js`, `module/terminerinnerung-einstellung.js`, `module/ueberblick-ansicht.js`, `module/verfuegbarkeit-ansicht.js`, `module/verordnung-detail.js`, `onboarding.js`, `tools/ops-praxen-ansicht.test.js`, `tools/stripe-url-contract.test.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `rechnung_zahlungen`
 
 13 Spalten · Status: aktiv
 Warum: Eine Privatrechnung wird nicht immer in einem Zug bezahlt — Teilzahlung, Nachzahlung, Ausbuchung eines Restbetrags, Storno einer Fehlbuchung. Vorher trug `invoices.payment_status` allein die Antwort und konnte genau eine davon abbilden: bezahlt oder nicht. Wer zweimal kassierte, überschrieb die erste Buchung; nach einer Korrektur war nicht mehr feststellbar, was wann tatsächlich geflossen war. Diese Tabelle ist die Zahlungshistorie als Hauptbuch — jede Bewegung eine eigene Zeile. Gleiches Muster und gleicher Grund wie `zuzahlung_korrekturen` und `belegliste`.
 
-**Liest (1):** `ladeOffenePosten()`
+**Liest (2):** `gezahltJeRechnung()`, `ladeOffenePosten()`
 
 **Dateien:** `api-backend/billing/api/rechnung-zahlung-security.test.js`, `api-backend/billing/api/rechnung-zahlung.routes.js`, `api-backend/billing/mahnwesen/rechnung-forderung.js`, `api-backend/billing/offene-posten/offene-posten.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `referral_drafts`
 
@@ -1093,7 +1103,7 @@ Warum: Physio-Praxen planen Räume mit. Erste Frage des Pilotkunden: „Welcher 
 
 **Dateien:** `api-backend/booking/termin-planung.js`, `api-backend/lib/raum-automatik.js`, `api-backend/lib/raum-zuordnung.js`, `module/leistungs-raum.js`, `module/raum-auswahl.js`, `module/raum-verwaltung.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `scraper_data`
 
@@ -1105,13 +1115,13 @@ Warum: Ergebnisse der Apify-Suche (Google-Maps-Praxen) als Akquiseliste — die 
 21 Spalten · Status: aktiv
 Warum: Was die Praxis anbietet, mit Dauer und Preis. Grundlage für Slot-Berechnung und Abrechnung.
 
-**Schreibt (8):** `autoSeedGkvServices()` [insert] — dashboard.js:7673 · `ensureBlankoBonusServices()` [insert/update] — dashboard.js:6112 · `loescheLeistung()` [delete] — module/leistungen-feinschliff.js:51 · `migratePodologieLegacyServices()` [update] — dashboard.js:7827 · `migrierePhysioAltlast()` [update] — module/physio-katalog-migration.js:99 · `normName()` [delete/insert/update] — onboarding.js:652 · `syncServices()` [delete/insert/update] — onboarding.js:671 · `wireBusinessModal()` [insert] — dashboard.js:12480
+**Schreibt (9):** `anlegen()` [insert/update] — module/kalender-blocker.js:79 · `autoSeedGkvServices()` [insert] — dashboard.js:7374 · `ensureBlankoBonusServices()` [insert/update] — dashboard.js:5860 · `loescheLeistung()` [delete] — module/leistungen-feinschliff.js:51 · `migratePodologieLegacyServices()` [update] — dashboard.js:7528 · `migrierePhysioAltlast()` [update] — module/physio-katalog-migration.js:99 · `normName()` [delete/insert/update] — onboarding.js:652 · `syncServices()` [delete/insert/update] — onboarding.js:671 · `wireBusinessModal()` [insert] — dashboard.js:12161
 
-**Liest (20):** `anfrageKorrekturenPruefen()`, `createBookingsFromRequestFactory()`, `findMatchingServiceId()`, `hydrateTenantLinks()`, `ladeStornoVorschau()`, `leistungen()`, `leseLeistungsStandort()`, `loadEmpServices()`, `loadProfile()`, `loadServices()`, `oeffneLeistungsRaum()`, `onlineSpalteVorhanden()`, `planungLaden()`, `scope()`, `service()`, `sondiere()`, `stammdatenLaden()`, `updateBkDuration()`, `validateAuthenticatedService()`, `validateService()`
+**Liest (22):** `anfrageKorrekturenPruefen()`, `createBookingsFromRequestFactory()`, `findMatchingServiceId()`, `hydrateTenantLinks()`, `ladeStornoVorschau()`, `leistungen()`, `lese()`, `leseLeistungsStandort()`, `loadEmpServices()`, `loadProfile()`, `loadServices()`, `oeffneLeistungsRaum()`, `onlineSpalteVorhanden()`, `planungLaden()`, `scope()`, `service()`, `slotsHandler()`, `sondiere()`, `stammdatenLaden()`, `updateBkDuration()` … +2
 
-**Dateien:** `api-backend/billing/api/warteliste.routes.js`, `api-backend/booking/auth-guards.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/from-request.js`, `api-backend/booking/public-guards.js`, `api-backend/booking/termin-planung.js`, `api-backend/check_db.js`, `api-backend/server.js`, `api/stripe/webhook.js`, `dashboard.js`, `module/anfrage-bearbeiten.js`, `module/kostentraeger-spalte.js`, `module/kostentraeger-spalte.test.js`, `module/leistung-beschreibung.js`, `module/leistungen-feinschliff.js`, `module/leistungs-raum.js`, `module/physio-katalog-migration.js`, `module/warteliste-einbuchen.js`, `onboarding.js`
+**Dateien:** `api-backend/billing/api/warteliste.routes.js`, `api-backend/booking/auth-guards.js`, `api-backend/booking/cancel-request.js`, `api-backend/booking/from-request.js`, `api-backend/booking/public-guards.js`, `api-backend/booking/termin-planung.js`, `api-backend/check_db.js`, `api-backend/server.js`, `api/stripe/webhook.js`, `dashboard.js`, `module/anfrage-bearbeiten.js`, `module/kalender-blocker.js`, `module/kostentraeger-spalte.js`, `module/kostentraeger-spalte.test.js`, `module/leistung-beschreibung.js`, `module/leistungen-feinschliff.js`, `module/leistungs-raum.js`, `module/physio-katalog-migration.js`, `module/warteliste-einbuchen.js`, `onboarding.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `spatial_ref_sys`
 
@@ -1134,63 +1144,63 @@ Warum: Das **Signaturzertifikat** für die §302-Einreichung (PKCS#7). Ohne gül
 
 **Schreibt (2):** `_speichereBetriebsart()` [upsert] — module/abrechnung-einstellungen.js:541 · `wireAbrechnungSettings()` [upsert] — module/abrechnung-einstellungen.js:302
 
-**Liest (6):** `createZuzahlungsforderungRouter()`, `ikVorbelegen()`, `renderAbrechnungSettings()`, `renderOverview()`, `renderOwnerCertExpiryBanner()`, `sammleAbrechnungStand()`
+**Liest (10):** `createZuzahlungsforderungRouter()`, `erstelle()`, `ikVorbelegen()`, `istFreigegeben()`, `mountBegleitzettelNeuRoutes()`, `registriereNachforderung()`, `renderAbrechnungSettings()`, `renderOverview()`, `renderOwnerCertExpiryBanner()`, `sammleAbrechnungStand()`
 
-**Dateien:** `api-backend/billing/api/abrechnung-stand.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `dashboard.js`, `module/abrechnung-einstellungen.js`, `module/abrechnung-empfaenger.js`, `module/verordnung-podo.js`
+**Dateien:** `api-backend/billing/api/abrechnung-stand.js`, `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/begleitzettel-neu.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/billing/api/zuzahlungsforderung.routes.js`, `dashboard.js`, `module/abrechnung-einstellungen.js`, `module/abrechnung-empfaenger.js`, `module/verordnung-podo.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `termin_mitteilungen`
 
 11 Spalten · Status: aktiv · Mail nur an Patienten mit Datenschutz-Einwilligung ab v6 (`datenschutz-v6-2026-11-02`, Kemal 02.11.), alle anderen Anrufliste
 Warum: Protokoll versandter Terminabsagen per E-Mail bei geschlossenem Sondertag (Physio-Pilot M6b/S8). Dient dem Doppelversand-Schutz und dem Nachweis, wer wann freigegeben hat. Anlass `sondertag_geschlossen`: nie automatisch (Vorschau → Praxis gibt frei → Versand). Anlass `erinnerung_vortag` (0110, Terminerinnerung O-206 Phase A): automatisch durch den Zeitjob, `freigegeben_von` bleibt NULL.
 
-**Schreibt (2):** `abschliessen()` [update] — api-backend/routes/sondertag-mitteilung.js:97 · `sendeLauf()` [insert/update] — api-backend/routes/sondertag-mitteilung.js:81
+**Schreibt (2):** `abschliessen()` [update] — api-backend/routes/sondertag-mitteilung.js:98 · `sendeLauf()` [insert/update] — api-backend/routes/sondertag-mitteilung.js:82
 
 **Liest (2):** `ladeLage()`, `mandantLauf()`
 
 **Dateien:** `api-backend/lib/terminerinnerung-job.js`, `api-backend/routes/sondertag-mitteilung.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `therapieberichte`
 
 19 Spalten · Status: aktiv
 Warum: Der Therapiebericht an den verordnenden Arzt — so, wie er hinausging (Mail/Fax/Druck). Vorher gab es nur das Flag `prescriptions.bericht_angefordert`/`bericht_status`, aber keinen Ort für den Bericht selbst. Eigene Tabelle statt Spalten in `prescriptions`, weil es je VO mehrere Berichte geben kann (Zwischen-/Abschlussbericht). `prescription_documents` passt nicht: Datei-Anhang mit `storage_path NOT NULL`, ohne Text, Empfänger, Versandweg und Festschreibung.
 
-**Schreibt (1):** `createDokumentMailRouter()` [insert/update] — api-backend/routes/dokument-mail.js:126
+**Schreibt (2):** `createDokumentMailRouter()` [insert/update] — api-backend/routes/dokument-mail.js:128 · `SCHON_GESPEICHERT()` [insert/update] — api-backend/routes/dokument-mail.js:146
 
-**Liest (1):** `zeichneListe()`
+**Liest (2):** `nachher()`, `zeichneListe()`
 
-**Dateien:** `api-backend/routes/dokument-mail.js`, `module/therapiebericht.js`
+**Dateien:** `api-backend/dsgvo/export-mitarbeiter.test.js`, `api-backend/routes/dokument-mail.js`, `module/therapiebericht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `therapist_certificates`
 
 5 Spalten · Status: aktiv
 Warum: Fachliche Qualifikationen des Therapeuten (MT, MLD, KGG, seit 0090 KG-ZNS je Methode). Bestimmte Leistungen darf nur abrechnen, wer die Qualifikation nachweist.
 
-**Schreibt (1):** `loadEmpCertificates()` [delete/insert] — dashboard.js:9309
+**Schreibt (1):** `speichereZertifikate()` [delete/insert] — module/zertifikate-speichern.js:8
 
-**Liest (5):** `ladeAbrechnungAuswahl()`, `loadEmpServices()`, `oeffneAbwesenheitAssistent()`, `planungLaden()`, `scope()`
+**Liest (9):** `istFreigegeben()`, `ladeAbrechnungAuswahl()`, `ladeVerordnung()`, `loadEmpCertificates()`, `loadEmpServices()`, `oeffneAbwesenheitAssistent()`, `planungLaden()`, `registriereNachforderung()`, `scope()`
 
-**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/booking/termin-planung.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/abwesenheit-termine.js`
+**Dateien:** `api-backend/billing/api/abrechnung.routes.js`, `api-backend/billing/api/nachforderung.js`, `api-backend/booking/termin-planung.js`, `dashboard.js`, `module/abrechnung-auswahl.js`, `module/abwesenheit-termine.js`, `module/zertifikate-speichern.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `time_offs`
 
 14 Spalten · Status: aktiv
 Warum: Urlaub, Krankheit, Fortbildung. Anders als `custom_days` personenbezogen und mehrtägig.
 
-**Schreibt (5):** `createAusfallMeldenRouter()` [update] — api-backend/routes/ausfall-melden.js:189 · `loadTeam()` [insert] — dashboard.js:8355 · `loescheAbwesenheit()` [delete] — module/abwesenheit-team.js:67 · `mountEhemalige()` [delete] — module/ehemalige-mitarbeiter.js:102 · `openEmpDetail()` [insert] — dashboard.js:8880
+**Schreibt (5):** `createAusfallMeldenRouter()` [update] — api-backend/routes/ausfall-melden.js:190 · `loadTeam()` [insert] — dashboard.js:8055 · `loescheAbwesenheit()` [delete] — module/abwesenheit-team.js:66 · `mountEhemalige()` [delete] — module/ehemalige-mitarbeiter.js:102 · `openEmpDetail()` [insert] — dashboard.js:8580
 
 **Liest (12):** `aktuell()`, `ausTabelle()`, `bereinigeAusfallMelder()`, `horizonDays()`, `ladeAbwesenheitenMitStatus()`, `ladeAbwesenheitenUndTeam()`, `laden()`, `loadEmpUrlaubSection()`, `mountMeinUrlaub()`, `planungLaden()`, `scope()`, `zeigeAnstellungImInfo()`
 
 **Dateien:** `api-backend/booking/termin-planung.js`, `api-backend/dsgvo/fristen.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/server.js`, `dashboard.js`, `module/abwesenheit-team.js`, `module/abwesenheit.js`, `module/ehemalige-mitarbeiter.js`, `module/mein-urlaub.js`, `module/planung-bruecke.js`, `module/ueberblick-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `trip_history`
 
@@ -1213,7 +1223,7 @@ Warum: Überweisung an einen anderen Behandler, dokumentiert an der Akte.
 
 **Dateien:** `dashboard.js`, `module/patient-ueberweisung-upload.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `user_credits`
 
@@ -1225,52 +1235,52 @@ Warum: Fremdprojekt (Guthabenmodell). Praxura rechnet über Stripe ab, nicht üb
 5 Spalten · Status: aktiv
 Warum: Pro Nutzer merkbare Oberflächen-Zustände (gewählter Standort, Kalenderansicht, Mitarbeiterfilter) gehören nicht in `profiles` — das ist die fachliche Stammdatentabelle.
 
-**Schreibt (2):** `saveUserPref()` [upsert] — dashboard.js:10915 · `switchBusiness()` [upsert] — dashboard.js:12641
+**Schreibt (2):** `saveUserPref()` [upsert] — dashboard.js:10595 · `switchBusiness()` [upsert] — dashboard.js:12322
 
 **Liest (2):** `bootBusinessSwitcher()`, `bootScheduleViewToggle()`
 
 **Dateien:** `api-backend/server.js`, `api/stripe/webhook.js`, `dashboard.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `vehicles`
 
 11 Spalten · Status: aktiv
 Warum: Fahrzeugstamm zum Fahrtenbuch; Kilometerstände und Kennzeichen gehören nicht an die einzelne Fahrt.
 
-**Schreibt (2):** `loescheFahrzeug()` [delete] — dashboard.js:13626 · `saveVehicleEditCore()` [insert/update] — dashboard.js:13688
+**Schreibt (2):** `loescheFahrzeug()` [delete] — dashboard.js:13307 · `saveVehicleEditCore()` [insert/update] — dashboard.js:13369
 
 **Liest (3):** `loadVehiclesForPicker()`, `saveFahrtEndHandler()`, `saveFahrtStartHandler()`
 
 **Dateien:** `dashboard.js`, `module/fahrtenbuch-ansicht.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `warteliste`
 
 19 Spalten · Status: aktiv
 Warum: Wenn nichts frei ist, soll der Wunsch nicht verlorengehen. Wird beim Freiwerden eines Slots gegen die Wunschzeiten gematcht.
 
-**Schreibt (2):** `initWlModal()` [insert/update] — dashboard.js:14361 · `loescheWlEintrag()` [delete] — dashboard.js:14397
+**Schreibt (2):** `initWlModal()` [insert/update] — dashboard.js:14042 · `loescheWlEintrag()` [delete] — dashboard.js:14078
 
 **Liest (4):** `ladeUeberblickAnsicht()`, `loadWarteliste()`, `lueckeAbgleichen()`, `scope()`
 
 **Dateien:** `api-backend/billing/api/warteliste.routes.js`, `dashboard.js`, `module/ueberblick-ansicht.js`, `module/warteliste-nachruecker.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `working_hours`
 
 9 Spalten · Status: aktiv
 Warum: Regelarbeitszeit je Mitarbeiter und Standort — die Grundlage jeder Slot-Berechnung.
 
-**Schreibt (3):** `bindHours()` [delete/insert] — onboarding.js:866 · `loadEmpHours()` [upsert] — dashboard.js:9117 · `speichere()` [upsert] — module/verfuegbarkeit-ansicht.js:163
+**Schreibt (3):** `bindHours()` [delete/insert] — onboarding.js:866 · `loadEmpHours()` [upsert] — dashboard.js:8817 · `speichere()` [upsert] — module/verfuegbarkeit-ansicht.js:163
 
 **Liest (23):** `berechneTage()`, `entferneBreite()`, `entferneModalBreite()`, `ersatz()`, `formularHtml()`, `horizonDays()`, `inArbeitszeit()`, `initTerminModalPicker()`, `ladeArbeitstage()`, `ladeMonat()`, `ladeMonatsTage()`, `ladeMonatsTage()`, `ladeVerfuegbarkeit()`, `ladeWoche()`, `oeffneAbwesenheitAssistent()`, `oeffneAnfrageBearbeiten()`, `oeffneVerfuegbarkeit()`, `oeffneWartelisteEinbuchen()`, `planungLaden()`, `renderBookingCalendar()` … +3
 
 **Dateien:** `api-backend/booking/termin-planung.js`, `api-backend/routes/ausfall-melden.js`, `api-backend/routes/mitarbeiter-zugang.js`, `api-backend/server.js`, `api/stripe/webhook.js`, `booking.js`, `dashboard.js`, `module/abwesenheit-termine.js`, `module/anfrage-bearbeiten.js`, `module/anstellung.js`, `module/kalender-verfuegbarkeit.js`, `module/termin-folge.js`, `module/termin-modal-picker.js`, `module/verfuegbarkeit-ansicht.js`, `module/warteliste-einbuchen.js`, `onboarding.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `zaa_fehler`
 
@@ -1281,7 +1291,7 @@ Warum: Absetzungen und Fehlermeldungen der Kasse aus der ZAA-Rückmeldung, samt 
 
 **Dateien:** `module/zaa-fehler.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `zaa_import`
 
@@ -1299,7 +1309,7 @@ Warum: Befreiungsausweise. Ob ein Patient zuzahlungsfrei ist, entscheidet über 
 
 **Dateien:** `api-backend/billing/zuzahlung/tagesstatus.js`, `dashboard.js`, `module/zuzahlung-befreiung.js`
 
-**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
+**Module:** abrechnung, anamnese, anfragen, b2b, b2c, bkActionArrivedBtn, bkActionFahrtEndBtn, bkActionFahrtStartBtn, bkActionHbCopyBtn, doctors, fahrtenbuch, fbFahrtenExportCsv, fbFahrtenExportProt, fbFahrtenExportVerz, fbVehicleAddBtn, feSaveBtn, feedback, fsAddVehicleBtn, fsSaveBtn, fussstatus, hours, kunden, mahnwesen, notizen, overview, patientDetailModal, podologie-billing, rechnungen, rezeptModal, services, settings, statistik, team, vehEditSaveBtn, verordnungen, vorlagen, warteliste
 
 ### `zuzahlung_befreiung_historie`
 

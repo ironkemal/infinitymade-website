@@ -114,7 +114,7 @@ try {
       await knopf.click(); await dialog.getByText(t, { exact: true }).last().click();
       await dialog.waitFor({ state: 'hidden', timeout: 2000 });
       pruefe(await page.locator('.einst-schublade-text strong').textContent() === t, `einst-${breite}: „${t}“ nicht geöffnet`);
-      pruefe(await page.locator('.settings-group:not([data-einst-leer])').count() > 0, `einst-${breite}: „${t}“ ist leer`);
+      pruefe((t === 'Übersicht' ? await page.locator('.einst-start .ga-start-zeile').count() : await page.locator('.settings-group:not([data-einst-leer])').count()) > 0, `einst-${breite}: „${t}“ ist leer`);
     }
     await knopf.click(); await page.setViewportSize({ width: 1280, height: 900 }); await dialog.waitFor({ state: 'hidden', timeout: 2000 });
     pruefe(await page.locator('.einst-nav > .einst-nav-liste').isVisible(), `einst-${breite}: Liste fehlt nach Verbreitern`);

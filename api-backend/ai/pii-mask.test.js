@@ -512,6 +512,21 @@ test('B2 ICD-10-Codes (inkl. U-Kapitel & Doppelzusatz) und GKV/PKV-Krankenkassen
   assert.equal(maskPII(klinik).masked, klinik);
 });
 
+test('Ortsregel: "in Kürze" ist kein Ort, echte Orte und Namen bleiben gesperrt', () => {
+  const tok = `⟦NAME_${'a'.repeat(32)}_1⟧`;
+  /** @param {string} wendung @param {string[]} [dictionary] */
+  const sicher = (wendung, dictionary = []) => scanOutputPII(
+    JSON.stringify({ body: `Sehr geehrte Frau ${tok},\n\nIhr Termin entfällt. Wir melden uns ${wendung}.` }), { [tok]: 'Musterfrau' }, { dictionary }
+  ).safe;
+  for (const w of ['Kürze', 'Absprache', 'Rücksprache', 'Behandlung', 'Ordnung', 'Zukunft', 'Verbindung', 'Kontakt', 'Anspruch', 'Bearbeitung']) {
+    assert.equal(sicher(`in ${w}`), true, w);
+  }
+  for (const w of ['in Siegburg', 'in Behandlung in Siegburg', 'in Behandlung-Siegburg', 'aus Ordnung', 'wohnhaft in Ordnung', 'in KÜRZE', 'aus Kürze']) {
+    assert.equal(sicher(w), false, w);
+  }
+  assert.equal(sicher('in Kontakt', ['Erika Kontakt']), false);
+});
+
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

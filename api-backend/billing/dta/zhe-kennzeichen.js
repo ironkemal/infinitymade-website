@@ -124,12 +124,12 @@ export function therapiefrequenzFuer(sector, frequenz) {
 }
 
 /**
- * Hält an, wenn die Verordnung mehrere Behandlungen am Tag nennt (Ergo und Logo).
+ * Hält an, wenn die Verordnung mehrere Behandlungen am Tag nennt (Physio, Ergo und Logo).
  *
  * Warum: „2x täglich“ ging bis 26.12.2026 als „9“ in die Kassendatei. Das Feld hat eine Stelle, gemeint sind 10 bis 14 je
  * Woche, und ein Schlüssel dafür ist nicht belegt (gkv-302, E53). Der Text sagt der Praxis, wen sie fragt. Er fordert
  * nicht zum Umschreiben der Frequenz auf, anders als THERAPIEFREQUENZ_UNLESBAR.
- * Zuerst benutzt: therapiefrequenzErgoLogo(), dazu die Zuzahlungsforderung, die Feld 17 aus der Ursprungsdatei übernimmt.
+ * Zuerst benutzt: therapiefrequenzAusText(), dazu die Zuzahlungsforderung, die Feld 17 aus der Ursprungsdatei übernimmt.
  *
  * @param {string | null | undefined} freq
  */
@@ -139,19 +139,20 @@ export function haltBeiMehrmalsTaeglich(freq) {
 }
 
 /**
- * Therapiefrequenz (ZHE Feld 17, n1) für Ergotherapie und Logopädie aus dem Freitext der Verordnung.
+ * Therapiefrequenz (ZHE Feld 17, n1) für Physio, Ergo und Logo aus dem Freitext der Verordnung.
  *
  * Anlage 1 TP5 V21 und V22, Kap. 5.5.3.3: bei einer Spanne der höchste Wert („1-3x“ = 3), ohne
  * Frequenzangabe „0“. Für „1x alle N Wochen“, „Flex (1–8 Wochen)“ und „monatlich“ nennt die Anlage keinen Wert; dort bleibt
- * es bei „1“ wie in der Physiotherapie. Was sich nicht lesen lässt, hält an: eine geratene Zahl nimmt
+ * es bei „1“ (Annahme). Was sich nicht lesen lässt, hält an: eine geratene Zahl nimmt
  * die Kasse an, und niemand merkt den Fehler. „Täglich“ als „7“ ist eine Annahme, bis der GKV-Spitzenverband antwortet (E53).
  *
- * Physio und Podologie benutzen diese Funktion nicht.
+ * Bis 27.12.2026 las die Physio lockerer: „1x alle 4–6 Wochen“ ging als „6“ hinaus, Unlesbares still als „1“ (gkv-302).
+ * Podologie braucht sie nicht, dort steht immer „0“ (therapiefrequenzFuer).
  *
  * @param {string | null | undefined} freq
  * @returns {string} '0' bis '9'
  */
-export function therapiefrequenzErgoLogo(freq) {
+export function therapiefrequenzAusText(freq) {
   const text = String(freq ?? '').trim();
   if (!text) return '0';
   if (/^\d$/.test(text)) return text;

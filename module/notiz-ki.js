@@ -5,7 +5,7 @@
  * jede Änderung markiert → ausdrückliches Übernehmen. Gespeichert wird nie automatisch.
  * Wird nur geladen, wenn der Server `capabilities.notizKorrektur` meldet (Testkonten, ki-notiz-freigabe.js).
  */
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261227m1';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261228zm';
 
 export const NOTIZ_KI_HINWEIS = 'Korrigiert Rechtschreibung, Grammatik und Satzbau. Der Text wird dafür maskiert an Microsoft Azure (EU) übermittelt. Diagnosen und Beschwerden bleiben lesbar.';
 export const NOTIZ_KI_PRUEFEN = 'KI-Vorschlag. Bitte mit dem Original vergleichen, besonders Diagnosen, Seitenangaben, Zahlen und Verneinungen. Gespeichert wird erst, wenn Sie übernehmen und speichern.';

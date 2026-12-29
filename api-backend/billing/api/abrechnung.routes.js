@@ -23,7 +23,7 @@ import { aktualisiereAuftragsdateiFuerVerschluesselung } from '../dta/auftragsda
 import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
-import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzErgoLogo, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
+import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzAusText, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
 import { ergoSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
@@ -268,24 +268,6 @@ function nameParts(lead) {
 // nur diese beiden lokalen Wrapper fielen mit ihrem einzigen Aufrufer.
 
 // Map a DB prescription row → buildDtaFile prescription shape.
-// DTA ZHE-Feld 17 Therapiefrequenz ist n1 (einstellig, Behandlungen pro Woche).
-// UI liefert Freitext wie "2x pro Woche", "1–3x pro Woche", "1x alle 4 Wochen".
-function frequenzToDigit(freq) {
-  const f = (freq || '').trim();
-  if (!f) return '';
-  if (/^\d$/.test(f)) return f;
-  if (/2\s*x\s*t[äa]gl/i.test(f)) return '9';
-  if (/t[äa]gl/i.test(f)) return '7';
-  // "1x alle N Wochen" / "monatlich" → weniger als 1x pro Woche → 1
-  if (/alle\s*\d+\s*Wochen|pro\s*Monat|monatlich/i.test(f)) return '1';
-  // Frequenzspanne "1–3x" → obere Grenze
-  const range = f.match(/(\d+)\s*[-–]\s*(\d+)\s*x?/);
-  if (range) return String(Math.min(9, parseInt(range[2], 10)));
-  const single = f.match(/(\d+)\s*x/i) || f.match(/^(\d+)/);
-  if (single) return String(Math.min(9, parseInt(single[1], 10)));
-  return '1';
-}
-
 // ---------------------------------------------------------------------------
 // Praxis-Stammdaten für gedruckte Belege — Konsey 2026-08-12
 //
@@ -599,6 +581,10 @@ function buildBelegnummer(row, patientennummer) {
 // O-96) — resolvePreis() liest nur noch den Katalog, siehe dessen Kopfkommentar.
 // `praxisSektor` gilt nur, wenn die Verordnung keinen Bereich trägt. `legsOpts` siehe legsFuerSector().
 function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, praxisSektor = 'physiotherapy', legsOpts = {}) {
+  // Riegel für ALLE Wege (Erstrechnung, Vorprüfung, Korrektur VKZ 04): Privat/Selbstzahler/BG nie in die Kassendatei
+  // (gkv-302, 27.12.2026). Vorher prüfte ihn nur /abrechnung/create.
+  const artMeldung = nichtGkvAbrechenbarMeldung(rx);
+  if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
   if (!rx.kostentraeger_ik) {
     const err = new Error('Privat-Patienten können nicht über §302 DTA abgerechnet werden.');
     err.status = 422;
@@ -625,12 +611,6 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   if (bereich === 'podo') {
     const e = new Error(`Verordnung ${rx.id.slice(0, 8)} ist eine podologische Verordnung. Bitte über die Podologie-Abrechnung einreichen.`);
     e.status = 422; e.code = 'PODOLOGIE_FALSCHER_ABRECHNUNGSWEG'; throw e;
-  }
-  // Privat, Selbstzahler und BG/DGUV nie in eine Kassendatei. /abrechnung/create prüft das schon in der Route;
-  // hier hält es auch Vorprüfung und Korrekturrechnung (VKZ 04) an. Physio läuft dort unverändert.
-  if (bereich !== 'physio') {
-    const artMeldung = nichtGkvAbrechenbarMeldung(rx);
-    if (artMeldung) throw Object.assign(new Error(artMeldung), { status: 422, code: 'NICHT_GKV_ABRECHENBAR' });
   }
   // Vor Position und Sitzungen: eine Blankoverordnung ist auch ohne beides gesperrt, eine fremde Nummer braucht eine neue Auswahl.
   const ergoGesperrt = ergoGeldsperre(rx, sector);
@@ -813,9 +793,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       patLeitsymptomatik:       rx.pat_leitsymptomatik || '',
       dringend:                 !!rx.is_dringend,
       heilmittelBereich:        heilmittelBereichFuer(sector),
-      therapiefrequenz:         bereich === 'physio'
-                                  ? therapiefrequenzFuer(sector, frequenzToDigit(rx.frequenz))
-                                  : therapiefrequenzErgoLogo(rx.frequenz),
+      therapiefrequenz:         therapiefrequenzFuer(sector, therapiefrequenzAusText(rx.frequenz)),
       // O-101 (onprem/REGISTER.md, gkv-302-Review 14.09.2026): '0' bedeutete hier
       // "zuzahlungspflichtig" — Anlage 3 TP5 §8.1.3 sagt '0' = "keine gesetzliche
       // Zuzahlung" (ein eigener Rechtsbegriff), der Wert für den Normalfall ist '3'
@@ -2906,7 +2884,7 @@ router.post('/abrechnung/:id/mark-sent', async (req, res) => {
 });
 
 // F8: Fehlerfreie Eingangsquittung manuell bestätigen („Annahme bestätigt“) —
-// setzt Status auf 'accepted' und startet die 21-Tage-Zahlungsfrist ab Bestätigung.
+// setzt Status auf 'accepted'; die Zahlungsfrist läuft ab `eingangAm` (Dialog in module/abrechnung-detail.js).
 router.post('/abrechnung/:id/annahme-bestaetigen', async (req, res) => {
   try {
     const wer = await nurInhaber(req, res);
@@ -3045,10 +3023,6 @@ function geldstand(abrechnung, zeilen, zahlungen) {
   return {
     eingereicht, abgesetzt, bezahlt,
     offen: r2(eingereicht - abgesetzt - bezahlt),
-    // F9: 21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio).
-    faelligAm: abrechnung.zaa_uploaded_at
-      ? new Date(new Date(abrechnung.zaa_uploaded_at).getTime() + 21 * 864e5).toISOString().slice(0, 10)
-      : null,
   };
 }
 
@@ -4779,7 +4753,7 @@ function mapVerordnungToDtaShape(vord, lead, arzt, behandlungen) {
       // Immer '0' — Anlage 1 TP5 V21, Kap. 5.5.3.3 S. 72. Die echte Frequenz
       // aus dem Freitext stand hier bis zum 19.09.2026 und war eine Angabe,
       // die es in der Podologie fachlich nicht gibt.
-      therapiefrequenz:      therapiefrequenzFuer('podologie', frequenzToDigit(vord.frequenz)),
+      therapiefrequenz:      therapiefrequenzFuer('podologie', ''),
       // O-101 / H1 — Werte wie im physio-Mapper oben begründet.
       zuzahlungskennzeichen: zuz.kennzeichen,
       pauschaleFrei:         zuz.pauschaleFrei,

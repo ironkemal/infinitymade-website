@@ -75,6 +75,39 @@ test('Task failures and unknown paths never reflect internal sentinel',async()=>
  assert.equal((await request(r,{method:'POST',path:'/constructor',body:{}})).status,404);
  const unknown=await request(r,{method:'POST',path:'/PATIENT_SENTINEL',body:{}});assert.equal(unknown.status,404);assert.ok(!JSON.stringify(unknown.body).includes('SENTINEL'));
 });
+test('Grund einer verworfenen KI-Antwort steht nur im Protokoll, Unbekanntes nie', async () => {
+  for (const [grund, imProtokoll] of [['KI_ANTWORT_PLATZHALTER_ERFUNDEN', 'KI_ANTWORT_PLATZHALTER_ERFUNDEN'], ['PATIENT_SENTINEL', 'KI_ANTWORT_UNGUELTIG'], ['AI_TIMEOUT', 'KI_ANTWORT_UNGUELTIG'], [undefined, 'KI_ANTWORT_UNGUELTIG']]) {
+    /** @type {any} */
+    let row;
+    const db = { from: () => ({ insert: async (/** @type {any} */ value) => { row = value; return { error: null }; } }) };
+    const r = router({ supabase: db, tasks: { fixture: async () => { throw Object.assign(new Error('PATIENT_SENTINEL'), { code: 'KI_ANTWORT_UNGUELTIG', status: 502, grund }); } } });
+    const res = await request(r, { method: 'POST', path: '/fixture', body: {} });
+    assert.deepEqual([res.status, res.body.code], [502, 'KI_ANTWORT_UNGUELTIG']);
+    assert.equal(row.error, imProtokoll);
+    assert.ok(!JSON.stringify([row, res.body]).includes('SENTINEL'));
+    assert.equal(JSON.stringify(res.body).includes('PLATZHALTER'), false);
+  }
+});
+test('Zweiter Versuch: je KI-Aufruf eine Protokollzeile, auch verworfene mit Verbrauch', async () => {
+  for (const zweiterGut of [true, false]) {
+    /** @type {any[]} */
+    const zeilen = [];
+    const db = { from: () => ({ insert: async (/** @type {any} */ value) => { zeilen.push(value); return { error: null }; } }) };
+    const aufruf = (/** @type {number} */ n) => ({ model: 'm', deployment: 'd', usage: { prompt_tokens: n, completion_tokens: n, total_tokens: 2 * n }, latency_ms: n, dry_run: false });
+    const r = router({ supabase: db, tasks: { fixture: async (/** @type {any} */ _p, /** @type {any} */ context) => {
+      await context.dependencies.antwortVerworfen({ grund: 'KI_ANTWORT_KLARTEXT_NAME', aufruf: aufruf(3) });
+      if (zweiterGut) return { draft: {}, _meta: aufruf(4) };
+      throw Object.assign(new Error('x'), { code: 'KI_ANTWORT_UNGUELTIG', grund: 'KI_ANTWORT_KLARTEXT_AEHNLICH', aufruf: aufruf(5) });
+    } } });
+    const res = await request(r, { method: 'POST', path: '/fixture', body: {} });
+    assert.equal(res.status, zweiterGut ? 200 : 502);
+    assert.ok(!JSON.stringify(res.body).includes('KLARTEXT'));
+    assert.deepEqual(zeilen.map((z) => [z.status, z.error, z.total_tokens]), [
+      ['error', 'KI_ANTWORT_KLARTEXT_NAME', 6],
+      zweiterGut ? ['ok', null, 8] : ['error', 'KI_ANTWORT_KLARTEXT_AEHNLICH', 10]
+    ]);
+  }
+});
 test('Only bounded fresh complete challenge receives 409 candidate response',async()=>{
  const expiresAt=Date.now()+60000;const challengeId='a'.repeat(64)+'.'+expiresAt;
  const good={code:'KI_RUECKFRAGE',challengeId,expiresAt,candidates:[{id:'c_1',text:'Synthetische Rückfrage',type:'NAME'}]};

@@ -10,8 +10,8 @@ import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261228za';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228za';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261228za';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228zm';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261228zm';
 
 const FELDER = 'id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, therapie_bereich, doppelbehandlung, hausbesuch';
 

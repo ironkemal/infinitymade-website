@@ -8,9 +8,9 @@
  * Ihre Knöpfe bleiben im DOM: Heute, Abwesenheit und Buchungslink werden hier nur ausgelöst.
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { zeigeZeichenBlatt } from './kalender-status.js?v=20261226s3';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261228zm';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
-import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261228sg';
+import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261228zm';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -124,10 +124,15 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
     });
     zeile(g, { text: 'Farben und Zeichen', symbol: SYMBOL.zeichen, tun: zeigeZeichenBlatt });
     const abwesend = [el('calAddLeaveBtn'), el('calAusfallMeldenBtn')].find((b) => b && !b.hidden && b.style.display !== 'none');
+    const rezepte = el('calRezepteBtn');
+    const mitRezepte = !!rezepte && !rezepte.hidden;
+    const blocker = el('calBlockerBtn');
     const buchung = el('myBookingLink');
     const mitLink = !!buchung && buchung.style.display !== 'none';
-    if (!abwesend && !mitLink) return;
+    if (!abwesend && !mitRezepte && !blocker && !mitLink) return;
     const m = gruppe('Mehr');
+    if (mitRezepte) zeile(m, { text: 'Zu planende Rezepte', zusatz: rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim() ? `${rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim()} offen` : undefined, symbol: SYMBOL.woche, tun: () => rezepte.click() });
+    if (blocker) zeile(m, { text: 'Blocker / Intern', zusatz: 'Teamsitzung, Fahrtzeit, Verwaltung', symbol: SYMBOL.tag, tun: () => blocker.click() });
     if (abwesend) zeile(m, { text: abwesend.textContent?.trim() || 'Abwesenheit eintragen', symbol: SYMBOL.frei, tun: () => abwesend.click() });
     if (mitLink) zeile(m, { text: 'Buchungslink kopieren', zusatz: 'Für Patienten, die online buchen', symbol: SYMBOL.link, tun: () => el('myBookingCopy')?.click() });
   } }));

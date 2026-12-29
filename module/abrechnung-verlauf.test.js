@@ -8,8 +8,7 @@
 //   · sortiereVerlauf() entscheidet, was der Podologe zuerst sieht. Eine
 //                    abgesetzte Datei, die unter zwanzig bezahlten steht, wird
 //                    nicht korrigiert — und das Geld nie geholt.
-//   · istUeberfaellig() ist die 4-Wochen-Frist aus den Richtlinien
-//                    (Text 20.11.2006 § 7 Abs. 2).
+//   · istUeberfaellig() ist die Zahlungsfrist aus abrechnung-frist.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dringlichkeit, sortiereVerlauf, reichereAn, istUeberfaellig, verlaufZusammenfassung, zeileVon, DRINGLICHKEIT }

@@ -278,7 +278,7 @@ test('Auswahlliste: Ergo ohne gesperrte Positionen, Physio und Logopädie unver�
   }
 });
 
-test('Therapiefrequenz: Ergo und Logo „0“ ohne Angabe und 422 bei unlesbarer; Physio wie bisher', () => {
+test('Therapiefrequenz: Ergo, Logo und Physio „0“ ohne Angabe und 422 bei unlesbarer', () => {
   const frequenz = (/** @type {string} */ bereich, /** @type {string} */ position, /** @type {any} */ wert) => {
     const rx = verordnung(position, { therapie_bereich: bereich, frequenz: wert });
     return /** @type {any} */ (mapPrescriptionToDtaShape({ ...rx, icd10: 'M54.5', diagnosegruppe: bereich === 'stimme' ? 'SP1' : 'WS', entlassmanagement: false }, rx.leads, null, null, 'physiotherapy')).verordnung.therapiefrequenz;
@@ -289,10 +289,12 @@ test('Therapiefrequenz: Ergo und Logo „0“ ohne Angabe und 422 bei unlesbarer
     }
     assert.throws(() => frequenz(bereich, position, 'nach Bedarf'), { status: 422, code: 'THERAPIEFREQUENZ_UNLESBAR' }, bereich);
   }
-  // Feste Werte aus dem Stand vor diesem Umbau (e4bbd4c9): Physio darf sich nicht bewegen, auch nicht dort, wo der Wert fragwürdig ist.
-  for (const [wert, soll] of [['', ''], [null, ''], ['1-3x wöchentlich', '3'], ['nach Bedarf', '1'], ['1x alle 4–6 Wochen', '6'], ['Flex (1–8 Wochen)', '8'], ['2x täglich', '9'], ['Täglich', '7']]) {
+  // Physio liest seit c73b0280 (main, 27.12.2026) genauso streng: keine Angabe „0“, Abstand in Wochen „1“, Unlesbares und „2x täglich“ halten an.
+  for (const [wert, soll] of [['', '0'], [null, '0'], ['1-3x wöchentlich', '3'], ['1x alle 4–6 Wochen', '1'], ['Flex (1–8 Wochen)', '1'], ['Täglich', '7']]) {
     assert.equal(frequenz('physio', 'X0501', wert), soll, `physio ${wert}`);
   }
+  assert.throws(() => frequenz('physio', 'X0501', 'nach Bedarf'), { status: 422, code: 'THERAPIEFREQUENZ_UNLESBAR' });
+  assert.throws(() => frequenz('physio', 'X0501', '2x täglich'), { status: 422, code: 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH' });
 });
 
 test('Soll: gesperrte Verordnung hält auch ohne erbrachte Sitzung an, eine alte Korrektur gibt keinen Betrag frei', async () => {

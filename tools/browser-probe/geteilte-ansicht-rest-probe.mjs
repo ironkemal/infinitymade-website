@@ -33,6 +33,8 @@ async function notizenInhaber(page) {
   const zeilen = page.locator('#notesPatientList .ga-e'), titel = page.locator('#notizenPatientenTitel');
   await zeilen.first().waitFor();
   assert.equal(await titel.isVisible(), false, 'beim Öffnen ist niemand gewählt');
+  assert.equal(await page.locator('#notesPatientWrap .ga-start h2').innerText(), 'Notizen');
+  assert.equal(await page.locator('#notesDetail').isVisible(), false);
   await page.locator('#notesPatientList .ga-e-unten', { hasText: 'Keine Notiz' }).first().waitFor();
   const vorher = (await log(page)).reads.filter((/** @type {string} */ t) => t === 'patient_notes').length;
   await zeilen.first().focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
@@ -55,6 +57,10 @@ async function notizenInhaber(page) {
   assert.equal(await page.locator('#notesTherapist').inputValue(), '');
   ok('Notizen: ungespeicherter Text wird erst nach Rückfrage verworfen');
 
+  await page.locator('#notesDetail [data-ga-start]').click();
+  await page.locator('#notesPatientWrap .ga-start').waitFor();
+  assert.equal(await page.locator('#notesPatientList [aria-current="true"]').count(), 0);
+  await ohne.click(); await page.locator('#notesDetail').waitFor();
   await page.locator('#notizenMehr, .ga-kopf .ga-mehr').locator('visible=true').first().click();
   await page.getByText('Formulare und Legende').click();
   assert.ok(await page.locator('#notizenDokumentation #settingsFormulareSection').isVisible());
@@ -141,6 +147,8 @@ async function vorlagen(page) {
   await wechsle(page, 'vorlagen');
   const zeilen = page.locator('#vorlagenPanelGrid .ga-e');
   await zeilen.nth(9).waitFor();
+  assert.equal(await page.locator('#vorlagenPanelGrid [aria-current="true"]').count(), 0, 'keine Vorlage vorgeschlagen');
+  assert.match(await page.locator('#vorlagenGeteilt .ga-start').innerText(), /Jede Dokumentart hat eine Standardvorlage/);
   await zeilen.filter({ hasText: 'Rechnung BG lang' }).click();
   assert.equal(await page.locator('#vorlagenDetail h2').innerText(), 'Rechnung BG lang');
   await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.va-vorschau iframe'))?.contentDocument?.body?.innerText.length > 50);
@@ -206,6 +214,8 @@ async function leistungen(page) {
   await zeilen.first().waitFor();
   const alle = await zeilen.count();
   assert.ok(alle >= 13, `Katalog vollständig in der Liste (${alle})`);
+  assert.equal(await page.locator('#panel-services [aria-current="true"]').count(), 0, 'keine Leistung vorgeschlagen');
+  assert.equal(await page.locator('#leistungenGeteilt .ga-start h2').innerText(), 'Leistungen');
   await page.locator('#leistungenSuche').fill('78010');
   assert.equal(await zeilen.count(), 1);
   await zeilen.first().click();
@@ -261,6 +271,10 @@ async function fahrtenbuch(page) {
   assert.equal(await zeilen.count(), 3);
   assert.doesNotMatch(await page.locator('#panel-fahrtenbuch').innerText(), /Geheim/, 'kein Patientenname, keine Anschrift');
   assert.match(await zeilen.nth(1).innerText(), /Fahrt nicht beendet/);
+  assert.equal(await page.locator('#panel-fahrtenbuch [aria-current="true"]:visible').count(), 0, 'keine Fahrt vorgeschlagen');
+  await page.locator('#fahrtenbuchGeteilt .ga-start [data-ga-filter="offen"]').click();
+  assert.equal(await zeilen.count(), 1);
+  await page.locator('#fahrtenbuchGeteilt [data-ga-filter-aus]').click();
   await zeilen.nth(2).click();
   await page.locator('#fbDetail [data-ga-akt="fahrt"]').click();
   assert.equal(await page.locator('#fbEditFahrtId').inputValue(), 'f3');
@@ -277,8 +291,12 @@ async function fahrtenbuch(page) {
   await page.locator('[data-fb-tab="vehicles"]').click();
   await zeilen.nth(1).waitFor();
   assert.ok(await page.locator('#fbVehicleAddBtn').isVisible());
+  assert.match(await page.locator('#fahrtenbuchGeteilt .ga-start').innerText(), /1 von 2/);
+  await zeilen.first().click();
   assert.match(await page.locator('#fbDetail').innerText(), /Praxiswagen/);
   await page.locator('[data-fb-tab="reports"]').click();
+  await page.locator('#fahrtenbuchGeteilt .ga-start h2', { hasText: 'Zwölf Monate' }).waitFor();
+  await zeilen.first().click();
   await page.locator('#fbMonat').waitFor();
   assert.match(await page.locator('#fbMonat').innerText(), /Oktober 2026[\s\S]*24 km, 2 Fahrten, 70 Min[\s\S]*M-PX 12/);
   ok('Fahrtenbuch: Fahrzeuge und Monate');
@@ -290,6 +308,7 @@ const alsPhysio = (f) => (typeof f === 'string' ? f.replace("sector: 'podologie'
 /** Der Ablauf selbst steht in anamnese-ablauf-probe.mjs; hier nur, was der geteilte Aufbau neu mitbringt. */
 async function anamnese(page) {
   await wechsle(page, 'anamnese');
+  assert.equal(await page.locator('#anamGeteilt .ga-start h2').innerText(), 'Anamnese');
   const feld = page.locator('#anamPatientSuche');
   await feld.fill('e');
   await page.locator('.patient-search-list li[data-id]:visible').first().click();
@@ -361,6 +380,7 @@ async function abrechnung(page) {
   await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
   assert.deepEqual(await page.locator('#abMehr [role="menuitem"]').allInnerTexts(), ['E-Mail-Versand', 'Dateiversionen']);
   await page.keyboard.press('Escape');
+  assert.match(await detail.innerText(), /Zahlungsfrist ab\s+20\.9\.2026/);
   ok('Abrechnung: Zahlung ist Hauptknopf nach der Annahme, Rest unter „Mehr“');
 
   await page.selectOption('#abVerlaufSort', 'datum');
@@ -377,15 +397,34 @@ async function abrechnung(page) {
 async function abrechnungAnnahme(page) {
   await abrechnungsDaten(page, { status: 'heruntergeladen' });
   const gesendet = /** @type {string[]} */ ([]);
-  await page.route('**/annahme-bestaetigen', async (/** @type {any} */ r) => { gesendet.push(r.request().url().split('/').at(-2)); await r.fulfill({ json: { ok: true } }); });
+  await page.route('**/annahme-bestaetigen', async (/** @type {any} */ r) => { gesendet.push(`${r.request().url().split('/').at(-2)} ${r.request().postData()}`); await r.fulfill({ json: { ok: true } }); });
   await wechsle(page, 'abrechnung');
   await page.locator('[data-ga-id="a1"]').click(); await page.locator('#abDetailContent').getByText('ESOL0001').first().waitFor();
   assert.equal(await page.locator('#abDetailContent .ga-btn-haupt').innerText(), 'Signieren');
   await page.locator('#abMehr').evaluate((/** @type {any} */ e) => e.previousElementSibling.click());
   await page.locator('#abMehr [role="menuitem"]', { hasText: 'Annahme bestätigt' }).click();
-  await page.waitForTimeout(500);
-  assert.deepEqual(gesendet, ['a1']);
-  ok('Abrechnung: „Annahme bestätigt“ aus „Mehr“ wird gesendet');
+  const feld = page.locator('#abEingangAm'), bestaetigen = page.locator('#htmlModalOk');
+  await feld.waitFor(); assert.equal(await feld.inputValue(), '', 'nichts vorbelegt');
+  await bestaetigen.click(); await page.waitForTimeout(300);
+  assert.deepEqual(gesendet, []); assert.ok(await feld.isVisible(), 'ohne Datum bleibt der Dialog offen');
+  await feld.fill('2026-10-10'); await bestaetigen.click(); await page.waitForTimeout(300);
+  assert.deepEqual(gesendet, [], 'vor dem Erstelltag 11.10. wird nichts gesendet');
+  await feld.fill('2026-10-12'); await bestaetigen.click(); await feld.waitFor({ state: 'hidden' });
+  assert.deepEqual(gesendet, ['a1 {"eingangAm":"2026-10-12"}']);
+  ok('Abrechnung: „Annahme bestätigt“ fragt nach dem Eingangsdatum und sendet es');
+}
+
+async function abrechnungViele(page) {
+  await abrechnungsDaten(page);
+  await page.evaluate(() => {
+    const alle = Array.from({ length: 130 }, (_, i) => ({ id: `v${i}`, kostentraeger_ik: '109905003', dateiname: `ESOL${i}`, rechnungsnummer: `R${i}`, betriebsart: 'echt', status: 'gesendet', total_eur: 10, zuzahlung_total: 0, prescription_count: 1, rejected_count: 0, created_at: '2026-10-01T08:00:00Z' }));
+    /** @type {any} */ (window).__rsAntwort = (/** @type {any} */ q) => (!q.schreib && q.tabelle === 'abrechnung' ? { data: alle.slice(q.ab, q.ab + (q.max ?? 1000)), error: null } : !q.schreib && /^abrechnung_z/.test(q.tabelle) ? { data: [], error: null } : undefined);
+  });
+  await wechsle(page, 'abrechnung');
+  await page.locator('[data-ga-id="v129"]').waitFor();
+  assert.equal(await page.locator('#abVerlaufTbody .ab-verlauf-row').count(), 130);
+  assert.match(await page.locator('#abEinstiegAltInfo').innerText(), /130 Dateien · 130 offen · 1\.300,00/);
+  ok('Abrechnung: 130 Dateien stehen alle in der Liste und in der Summe');
 }
 
 async function postVorEinrichtung(page) {
@@ -426,6 +465,7 @@ try {
     [{ breite: 1440, fixtureAnpassen: alsPhysio }, anamnese],
     [{ breite: 1440 }, abrechnung],
     [{ breite: 1440 }, abrechnungAnnahme],
+    [{ breite: 390, design: 'neu' }, abrechnungViele],
     [{ breite: 1440 }, postVorEinrichtung],
     [{ breite: 390, design: 'neu' }, abrechnungHandy],
     [{ breite: 1440, design: 'neu', fixtureAnpassen: mitPostfach }, zuweiser],

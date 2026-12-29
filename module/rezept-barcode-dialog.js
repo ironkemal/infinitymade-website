@@ -1,6 +1,6 @@
 import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261228za';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261228za';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261228za';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261228zm';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261228zm';
 import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261228za';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';

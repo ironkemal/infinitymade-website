@@ -1,5 +1,5 @@
-import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261227m1';
-import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261227m1';
+import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261228zm';
+import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261228zm';
 import { mountKiNutzung } from './ki-nutzung.js?v=20261227nk2';
 
 /**

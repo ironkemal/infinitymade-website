@@ -7,6 +7,7 @@
 
 'use strict';
 
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261228zm';
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { logoContent } from './vorlagen-logo.js?v=20261227s11';
@@ -19,7 +20,7 @@ let ctx = null;
 let vorlagen = [];
 /** @type {ReturnType<typeof mehrMenue> | null} */
 let mehr = null;
-let gewaehlt = '', lauf = 0;
+let gewaehlt = '', lauf = 0, filter = '';
 
 const el = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 
@@ -28,6 +29,9 @@ export function sortiere(liste, typen) {
   const rang = (/** @type {Vorlage} */ v) => { const i = typen.indexOf(v.vorlage_type); return i < 0 ? typen.length : i; };
   return [...liste].sort((a, b) => rang(a) - rang(b) || Number(b.is_default) - Number(a.is_default) || a.name.localeCompare(b.name, 'de'));
 }
+
+/** Vorlagen, deren Art keinen Standard hat; dort nimmt der Druck eine beliebige Fassung. @param {Vorlage[]} liste */
+export const ohneStandard = (liste) => liste.filter((v) => !liste.some((x) => x.vorlage_type === v.vorlage_type && x.is_default));
 
 /** Graue Zeile: Art nur, wenn der Name sie nicht schon sagt. @param {Vorlage} v @param {Record<string, string>} namen */
 export function satzVon(v, namen) {
@@ -51,18 +55,39 @@ export async function oeffneVorlagen(c) {
   const fehlend = error ? [] : c.typen.filter((t) => !(data || []).some((/** @type {Vorlage} */ v) => v.vorlage_type === t));
   if (fehlend.length && meiner === lauf) { await c.ergaenze(fehlend); ({ data, error } = await lade()); }
   if (meiner !== lauf) return;
-  if (error) { vorlagen = []; el('vorlagenPanelGrid').innerHTML = fehlerHtml('Die Vorlagen konnten nicht geladen werden. Bitte Verbindung prüfen.'); el('vorlagenDetail').innerHTML = ''; return; }
+  if (error) { vorlagen = []; el('vorlagenPanelGrid').innerHTML = fehlerHtml('Die Vorlagen konnten nicht geladen werden. Bitte Verbindung prüfen.'); zeigeStart(el('vorlagenGeteilt'), { titel: 'Dokument-Vorlagen', unter: 'Nicht geladen' }); el('vorlagenDetail').innerHTML = ''; return; }
   vorlagen = sortiere(data || [], c.typen).map((v) => ({ ...v, content_json: logoContent(v.vorlage_type, v.content_json, c.sektor) }));
-  if (!vorlagen.some((v) => v.id === gewaehlt)) { gewaehlt = vorlagen[0]?.id || ''; zeigePerson(el('vorlagenGeteilt'), false); }
-  el('vorlagenPanelGrid').innerHTML = vorlagen.map((v) => eintragHtml({ id: v.id, name: v.name, unten: satzVon(v, c.namen), aktiv: v.id === gewaehlt })).join('')
-    || '<p class="ga-leer">Noch keine Vorlagen.</p>';
+  if (!vorlagen.some((v) => v.id === gewaehlt)) { gewaehlt = ''; zeigePerson(el('vorlagenGeteilt'), false); }
+  zeichneListe();
   zeichneDetail();
+}
+
+function zeichneListe() {
+  const c = ctx, offen = ohneStandard(vorlagen);
+  if (!offen.length) filter = '';
+  zeigeFilter(el('vorlagenGeteilt'), filter ? 'Ohne Standardvorlage' : '', offen.length);
+  el('vorlagenPanelGrid').innerHTML = (filter ? offen : vorlagen).map((v) => eintragHtml({ id: v.id, name: v.name, unten: satzVon(v, c.namen), aktiv: v.id === gewaehlt })).join('')
+    || '<p class="ga-leer">Noch keine Vorlagen.</p>';
+}
+
+/** Anzahlen, solange keine Vorlage gewählt ist. */
+function zeichneStart() {
+  const n = vorlagen.length, offen = ohneStandard(vorlagen);
+  zeigeStart(el('vorlagenGeteilt'), {
+    titel: 'Dokument-Vorlagen', unter: 'Links eine Vorlage wählen: Vorschau und Bearbeiten stehen dann hier.',
+    zeilen: n ? [{ schluessel: 'standard', titel: 'Ohne Standardvorlage', text: 'Unter „Mehr“ als Standard setzen', zahl: offen.length }] : [],
+    fakten: n ? [['Vorlagen', n], ['Dokumentarten', new Set(vorlagen.map((v) => v.vorlage_type)).size]] : [],
+    aktiv: filter, ruhig: 'Jede Dokumentart hat eine Standardvorlage.', aktion: { akt: 'neu', text: 'Neue Vorlage' },
+    hinweis: 'Bankdaten, Logo und Steuerangaben kommen aus Ihrem Profil und gelten für alle Vorlagen.',
+  });
 }
 
 function zeichneDetail() {
   const ziel = el('vorlagenDetail'), v = vorlagen.find((x) => x.id === gewaehlt);
-  if (!v) { ziel.innerHTML = ''; return; }
-  ziel.innerHTML = zurueckHtml('Vorlagen') + `<h2>${esc(v.name)}</h2><p class="ga-unter ga-abstand">${esc(satzVon(v, ctx.namen))}</p>`
+  ziel.hidden = !v;
+  if (!v) { ziel.innerHTML = ''; zeichneStart(); return; }
+  zeigeStart(el('vorlagenGeteilt'), null);
+  ziel.innerHTML = zurStartHtml() + zurueckHtml('Vorlagen') + `<h2>${esc(v.name)}</h2><p class="ga-unter ga-abstand">${esc(satzVon(v, ctx.namen))}</p>`
     + knoepfeHtml({ haupt: { akt: 'bearbeiten', text: 'Bearbeiten' }, neben: [{ akt: 'dokument', text: 'Im Dokument ändern' }, { akt: 'kopieren', text: 'Kopieren' }] })
     + '<div class="va-vorschau" data-ga-akt="gross"><iframe title="Vorschau der Vorlage" tabindex="-1"></iframe></div>'
     + '<p class="ga-block-text">Beispiel. Der Druck kann abweichen: Bankdaten, Logo und Steuerangaben kommen aus Ihrem Profil.</p>';
@@ -107,6 +132,9 @@ function verdrahten() {
   const huelle = el('vorlagenGeteilt');
   if (huelle.dataset.gaVerdrahtet) return;
   verdrahteListe(huelle, { waehle: (zeile) => { gewaehlt = zeile.dataset.gaId || ''; markiere(el('vorlagenPanelGrid'), gewaehlt); zeichneDetail(); requestAnimationFrame(passeVorschauAn); } });
+  verdrahteStart(huelle, { panel: 'vorlagen', tun: { neu: () => ctx.neu() },
+    filtere: (k) => { filter = k; zeichneListe(); zeichneDetail(); },
+    zurStart: () => { gewaehlt = ''; filter = ''; if (vorlagen.length) { zeichneListe(); zeichneDetail(); } } });
   const v = () => /** @type {Vorlage} */ (vorlagen.find((x) => x.id === gewaehlt));
   mehr = mehrMenue('vorlagenMehr', () => [
     ...(v()?.is_default ? [] : [{ text: 'Als Standard setzen', tun: async () => {

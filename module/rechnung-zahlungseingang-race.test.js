@@ -851,3 +851,31 @@ test('Storage-Schreibfehler verhindert POST', async () => {
     assert.equal(await pending, false);
   } finally { dom.restore(); }
 });
+
+test('Voll bezahlte Rechnung: Dialog öffnet ohne Fehlermeldung, Buchen bleibt verborgen (Live-Test 19.12.2026)', async () => {
+  const dom = initFakeDom();
+  try {
+    let aufrufe = 0;
+    globalThis.fetch = async () => { aufrufe++; return { ok: true, status: 200, json: async () => ({}) }; };
+    const pending = oeffneZahlungseingang({
+      rechnung: { id: 'inv-voll-bezahlt', total_patient: 59.26, invoice_type: 'privat', prescription_id: 'rx-1' },
+      bereitsGebucht: 59.26,
+      zahlungen: [
+        { id: 'z1', art: 'zahlung', betrag_eur: 50, zahlungsdatum: '2026-12-19', gegenkonto_code: '1000', gegenkonto_label: 'Kasse' },
+        { id: 'z2', art: 'ausbuchung', betrag_eur: 9.26, zahlungsdatum: '2026-12-19', gegenkonto_code: '8700', gegenkonto_label: 'Erlösschmälerung' },
+      ],
+      konten: standardKonten,
+      apiBasis: 'https://test.api',
+      token: async () => 'jwt',
+      showToast: () => {},
+    });
+    const fehler = globalThis.document.getElementById('_zeFehler');
+    assert.equal(fehler.textContent, '', 'keine Fehlermeldung beim Öffnen');
+    assert.notEqual(fehler.style.display, '', 'Fehlerfeld nicht eingeblendet');
+    globalThis.document.getElementById('_zeAbbrechen').click();
+    assert.equal(await pending, false);
+    assert.equal(aufrufe, 0);
+  } finally {
+    dom.restore();
+  }
+});

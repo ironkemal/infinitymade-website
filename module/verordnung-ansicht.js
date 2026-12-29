@@ -9,7 +9,8 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
-import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261225m1';
+import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261228zm';
+import { zurStartHtml } from './start-ansicht.js?v=20261228zm';
 import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 /** Ab so vielen Tagen vor Fristende wird der Beginn rot. */
@@ -108,6 +109,27 @@ export function lageVon(v, { heute, darf = () => true }) {
   return { satz: 'Kein weiterer Termin geplant', zuTun: true, haupt: { akt: 'oeffnen', text: 'Verordnung öffnen' } };
 }
 
+/**
+ * Zeilen der Startansicht. Titel und Zählweise nach gkv-302 (27.12.2026): Die Frist zählt eigenständig, weil `lageVon`
+ * Prüfbefunde vor einer eilenden Frist nennt; eine Verordnung kann darum in mehreren Zeilen stehen.
+ */
+export const VERORDNUNG_LAGEN = /** @type {Record<string, { titel: string, text: string }>} */ ({
+  frist: { titel: 'Beginnfrist kritisch', text: `Abgelaufen, erster Termin zu spät oder höchstens ${FRIST_EILT_TAGE} Tage ohne Termin` },
+  pruefen: { titel: 'Angaben prüfen', text: 'Entwürfe und Auffälligkeiten vor der Abrechnung klären' },
+  termine: { titel: 'Termine fehlen noch', text: 'Verordnungen mit noch offenen Terminen' },
+});
+
+/** Zu welchen Zeilen gehört die Verordnung? `bereit` und `kasse` sind Angaben, keine Zeilen. @param {Zeile} v @param {string} heute @returns {string[]} */
+export function lagenVon(v, heute) {
+  const podo = v.quelle === 'podologie';
+  if (v.status === 'extern_abgerechnet' || (podo ? RUHT_PODO : RUHT_PHYSIO).includes(v.status)) return [];
+  if (v.entwurf) return ['pruefen'];
+  if (v.status === 'abgesetzt' || v.status === 'teilabsetzung') return ['kasse'];
+  const frist = offeneBeginnFrist(v), pruefen = !!v.pruefung?.bittePruefen, bereit = v.status === (podo ? 'abrechenbar' : 'completed');
+  const eilt = !!frist && (frist < heute || (v.naechsterTermin ? alsBerlinDatum(v.naechsterTermin) > frist : v.offen > 0 && tage(heute, frist) <= FRIST_EILT_TAGE));
+  return [eilt && 'frist', pruefen && 'pruefen', !bereit && v.offen > 0 && 'termine', bereit && !pruefen && !(frist && frist < heute) && 'bereit'].filter((x) => typeof x === 'string');
+}
+
 /** @param {Zeile} v */
 export const nameVon = (v) => [v.vorname, v.nachname].filter(Boolean).join(' ') || 'Ohne Namen';
 /** Suchtext einer Zeile: Name (beide Reihenfolgen), Datum, Nummer, Stand, Verordnetes und was zu tun ist. @param {Zeile} v @param {Lage} [lage] */
@@ -129,7 +151,7 @@ export function kurzHtml(v, lage, { darf = () => true } = {}) {
     lage.haupt?.akt !== 'oeffnen' && { akt: 'oeffnen', text: 'Verordnung öffnen' },
     v.leadId && darf('kunden') && { akt: 'akte', text: 'Akte öffnen' },
   ].filter(Boolean);
-  return `${zurueckHtml('Verordnungen')}<h2>${esc(nameVon(v))}</h2><p class="ga-unter">${esc([
+  return `${zurStartHtml()}${zurueckHtml('Verordnungen')}<h2>${esc(nameVon(v))}</h2><p class="ga-unter">${esc([
     `Verordnung ${v.nummerText || 'ohne Patientenakte'}`, v.datum && `vom ${datumDe(v.datum)}`].filter(Boolean).join(' '))}, ${esc(bereichInfo(v.quelle)?.label || '')}</p>${paareHtml([
     ['Bitte prüfen', [...gruende.slice(0, 4), gruende.length > 4 ? `und ${gruende.length - 4} weitere` : ''].filter(Boolean).join('\n'), true],
     ['Behandlung', v.behandlung || v.titel],

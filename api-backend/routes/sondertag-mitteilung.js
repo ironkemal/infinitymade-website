@@ -14,6 +14,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../ai/auth.js';
 import { istKutu } from '../lib/dagitim.js';
+import { istInternerBlocker } from '../lib/kalender-blocker.js';
 import { createSMTPTransport, getMailFrom, mailKanal, transportFabrikFuer, meldeVerbindungsfehler } from '../lib/mail.js';
 import { sendeUeberGmail } from '../lib/gmail-senden.js';
 import { versandWeg } from './dokument-mail.js';
@@ -43,10 +44,10 @@ export async function ladeLage(supabase, tenantId, von, bis, { env = process.env
   vonIso.setUTCHours(vonIso.getUTCHours() - 3); // Berliner Mitternacht liegt vor 00:00 UTC
   const bisIso = new Date(`${tage[tage.length - 1]}T23:59:59Z`);
   const { data: termine, error: e2 } = await supabase.from('bookings')
-    .select('id,start_time,status,group_parent_id,is_group,business_id,lead_id,customer_name,customer_phone')
+    .select('id,start_time,status,group_parent_id,is_group,business_id,lead_id,customer_name,customer_phone,services(code)')
     .eq('owner_id', tenantId).gte('start_time', vonIso.toISOString()).lte('start_time', bisIso.toISOString());
   if (e2) throw e2;
-  const liste = betroffene(termine, sondertage, jetzt);
+  const liste = betroffene((termine || []).filter((/** @type {any} */ t) => !istInternerBlocker(t)), sondertage, jetzt);
   const leadIds = [...new Set(liste.map(x => x.termin.lead_id).filter(Boolean))];
   const bookingIds = liste.map(x => x.termin.id);
   const [leadsR, einwR, protR, profR] = await Promise.all([

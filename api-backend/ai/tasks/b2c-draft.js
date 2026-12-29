@@ -11,6 +11,7 @@ import { executeKiTask } from '../ki-gateway.js';
 
 const SYSTEM = `Du bist ein hilfreicher Assistent für eine deutsche Heilmittelpraxis.
 Du verfasst kurze, höfliche, professionelle E-Mail-Entwürfe auf Deutsch (Sie-Form).
+Übernimm Platzhalter in Doppelklammern exakt und vollständig, auch in Anrede und Gruß. Erfinde keine eigenen Platzhalter, auch nicht [Name]. Nenne keine E-Mail-Adresse, Telefonnummer oder Anschrift, die nicht vorgegeben ist.
 Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
 {
   "to_name": string|null,
@@ -19,6 +20,11 @@ Antworte AUSSCHLIESSLICH als JSON mit den Feldern:
   "body": string
 }
 Keine Erklärungen, keine Code-Fences, nur das JSON-Objekt.`;
+
+const KOPF_AUFTRAG = 'Auftrag des Nutzers:';
+const KOPF_KONTAKTE = 'Verfügbare Kunden (max. 30):';
+const OHNE_KONTAKTE = 'Keine Kundenliste mitgegeben.';
+const SCHLUSS = 'Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.';
 
 const TERMINREGEL_MIT_SLOTS = 'Terminregel: Im Auftrag steht eine Liste geprüfter freier Termine. Wenn du Termine anbietest, verwende nur Einträge aus dieser Liste und übernimm sie wörtlich und biete höchstens vier davon an. Andere Tage oder Uhrzeiten nennst du nicht.';
 const TERMINREGEL_OHNE_SLOTS = 'Terminregel: Es liegen keine geprüften freien Termine vor. Nenne keinen konkreten Tag und keine Uhrzeit, bitte stattdessen um Rückmeldung, welche Zeiten passen.';
@@ -34,24 +40,27 @@ function systemFuer(slots) {
 }
 
 /**
- * Feste Vorlagentexte dieser Aufgabe (Terminregel, Überschrift, geprüfte Slot-Labels). Nie Nutzerdaten:
- * Die Labels sind in ki-schema.js strikt auf "Wochentag, TT.MM., HH:MM Uhr" geprüft.
+ * Feste Vorlagentexte dieser Aufgabe (Systemprompt, Überschriften, Schlusssatz, Terminregel, geprüfte Slot-Labels).
+ * Nie Nutzerdaten: Die Labels sind in ki-schema.js strikt auf "Wochentag, TT.MM., HH:MM Uhr" geprüft.
+ * Ohne sie sperrt ein Patient namens "Kasse" den Satz "sonst lasse to_name ..." und damit jeden Entwurf (403).
+ * Das Gateway nimmt höchstens 20 Einträge, deshalb nur die Sätze des Systemprompts, nicht die JSON-Feldzeilen.
  * @param {unknown} slots
  * @returns {string[]}
  */
 function vertrauteTexte(slots) {
-  if (!Array.isArray(slots)) return [];
+  const fest = [...SYSTEM.split('\n').filter(z => /^[A-ZÄÖÜ]/.test(z)), KOPF_AUFTRAG, KOPF_KONTAKTE, OHNE_KONTAKTE, SCHLUSS];
+  if (!Array.isArray(slots)) return fest;
   const labels = slots.map(s => /** @type {{label?: unknown}} */ (s)?.label).filter(l => typeof l === 'string');
-  return [TERMINREGEL_MIT_SLOTS, TERMINREGEL_OHNE_SLOTS, 'Geprüfte freie Termine:', ...labels];
+  return [...fest, slots.length ? TERMINREGEL_MIT_SLOTS : TERMINREGEL_OHNE_SLOTS, 'Geprüfte freie Termine:', ...labels];
 }
 
 /** @param {import('../ki-gateway.js').GatewayPayload} payload */
 function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
   const contactsBlock = Array.isArray(contacts) && contacts.length
-    ? `Verfügbare Kunden (max. 30):\n${contacts.slice(0, 30).map(c =>
+    ? `${KOPF_KONTAKTE}\n${contacts.slice(0, 30).map(c =>
         `- id=${c.id} name="${c.name || c.contact_name || ''}" email="${c.email || ''}" notizen="${c.notes || ''}"`
       ).join('\n')}`
-    : 'Keine Kundenliste mitgegeben.';
+    : OHNE_KONTAKTE;
 
   const ownerBlock = [
     owner_info?.business_name && `Praxis: ${owner_info.business_name}`,
@@ -68,14 +77,14 @@ function buildUserMessage({ intent, contacts = [], owner_info = {}, slots }) {
     slotsBlock = `\nGeprüfte freie Termine:\n${slots.map(s => `- ${s.label}`).join('\n')}\n`;
   }
 
-  return `Auftrag des Nutzers:
+  return `${KOPF_AUFTRAG}
 """${intent}"""
 
 ${ownerBlock}
 ${slotsBlock}
 ${contactsBlock}
 
-Wähle ggf. den passenden Kunden aus der Liste (id, name, email). Falls die Anfrage einen einzelnen Empfänger meint, gib dessen Daten zurück; sonst lasse to_name/to_email leer und entwirf eine Vorlage.`;
+${SCHLUSS}`;
 }
 
 /** @param {unknown} parsed @returns {boolean} */

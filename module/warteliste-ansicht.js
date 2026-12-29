@@ -28,6 +28,7 @@
 
 import { istAbgelaufen, teamName } from './warteliste-zusatzfelder.js?v=20261209d1';
 import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261228zm';
 import { zeitenWahl } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { datumDe } from './datum.js?v=20261001a';
@@ -85,6 +86,13 @@ export function satzVon(e, heute = heuteBerlin()) {
   return { text: [dringend && 'Dringend', ...(wunsch.length ? wunsch : ['Jede Zeit passt'])].filter(Boolean).join(', '), rot: dringend };
 }
 
+/** Zeilen der Startansicht: wen kann man anrufen? Abgelaufenes ist Aufräumen und zählt nur dort (physio, 27.12.2026). */
+export const WARTE_LAGEN = /** @type {Record<string, { titel: string, text: string, trifft: (e: Eintrag, heute: string) => boolean }>} */ ({
+  dringend: { titel: 'Dringend', text: 'Zuerst anrufen, wenn etwas frei wird', trifft: (e, heute) => Number(e.priority) === 3 && !istAbgelaufen(e, heute) },
+  flexibel: { titel: 'Zeitlich flexibel', text: 'Ohne Wunschzeit, passt in jede Lücke', trifft: (e, heute) => !tageText(e) && !uhrzeitText(e) && !istAbgelaufen(e, heute) },
+  abgelaufen: { titel: 'Wunschzeitraum vorbei', text: 'Nachfragen oder von der Liste nehmen', trifft: (e, heute) => !!istAbgelaufen(e, heute) },
+});
+
 /** Behauptet nur dann „passt zum Wunsch", wenn es einen Wunsch gibt und jede Kachel ihn trifft. @param {Eintrag} e @param {FreieZeit[]} drei @param {string} person */
 export function zeitenFrage(e, drei, person) {
   const bei = person ? ` bei ${person}` : '';
@@ -132,6 +140,7 @@ let zeilen = [];
 let teamListe = [];
 /** @type {string | null} */
 let gewaehlt = null;
+let filter = '', fehlt = false;
 /** @type {ReturnType<typeof mehrMenue> | null} */
 let mehr = null;
 /** Bei wem die gezeigten Zeiten frei sind. @type {Map<string, { behandlerId: string, person: string }>} */
@@ -160,10 +169,12 @@ export function wartelisteStatus() {
 export function setzeWartelisteStatus(status) {
   document.querySelectorAll('#wlStatusTabs [data-wl-status]').forEach((b) => b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.wlStatus === status)));
   zeiten.stoppe(true);
-  zeilen = []; gewaehlt = null;
+  zeilen = []; gewaehlt = null; filter = '';
   const liste = el('wlTableBody'), detail = el('wlDetail');
   if (liste) liste.innerHTML = hinweisHtml('Lädt …');
   if (detail) detail.innerHTML = '';
+  zeigeFilter(el('wlGeteilt'), '');
+  zeigeStart(el('wlGeteilt'), { titel: status === 'matched' ? 'Vermittelt' : TITEL, unter: 'Wird geladen …' });
   meldung('', '');
 }
 
@@ -179,6 +190,9 @@ function verdrahten() {
   const huelle = el('wlGeteilt');
   if (!huelle || huelle.dataset.gaVerdrahtet) return;
   verdrahteListe(huelle, { waehle: (/** @type {HTMLElement} */ z) => { gewaehlt = z.dataset.gaId || null; markiere(el('wlTableBody'), gewaehlt); zeichneDetail(); } });
+  verdrahteStart(huelle, { panel: 'warteliste', tun: { neu: () => el('wlAddBtn')?.click() },
+    filtere: (/** @type {string} */ k) => { filter = k; zeichneListe(); zeichneDetail(); },
+    zurStart: () => { gewaehlt = null; filter = ''; zeichneListe(); zeichneDetail(); } });
   mehr = mehrMenue('wlMehr', () => {
     const e = aktueller();
     return e && weg.aufEntfernen ? [{ text: 'Von der Warteliste entfernen', tun: () => weg.aufEntfernen?.(e.id) }] : [];
@@ -218,21 +232,47 @@ export function rendereWarteliste({ rows = [], status = 'waiting', team = [], fe
   weg = wege; teamListe = team;
   verdrahten();
   zeiten.stoppe(true);
+  fehlt = fehler;
   zeilen = fehler ? [] : rows.map((r) => ({ ...r, status: r.status || status }));
-  if (!aktueller()) { gewaehlt = zeilen[0]?.id || null; if (el('wlGeteilt')?.classList.contains('ga--auf')) zeigePerson(el('wlGeteilt'), false); }
+  if (!aktueller()) { gewaehlt = null; if (el('wlGeteilt')?.classList.contains('ga--auf')) zeigePerson(el('wlGeteilt'), false); }
+  zeichneListe();
+  zeichneDetail();
+}
 
-  const vermittelt = status === 'matched', heute = heuteBerlin();
-  liste.innerHTML = fehler ? fehlerHtml('Die Warteliste konnte nicht geladen werden. Bitte Verbindung prüfen.')
-    : zeilen.map((e) => {
+function zeichneListe() {
+  const liste = el('wlTableBody');
+  if (!liste) return;
+  const vermittelt = wartelisteStatus() === 'matched', heute = heuteBerlin(), lage = vermittelt ? undefined : WARTE_LAGEN[filter];
+  let treffer = lage ? zeilen.filter((e) => lage.trifft(e, heute)) : zeilen;
+  if (lage && !treffer.length) { filter = ''; treffer = zeilen; }   // der letzte ist erledigt
+  zeigeFilter(el('wlGeteilt'), lage && filter ? lage.titel : '', treffer.length);
+  liste.innerHTML = fehlt ? fehlerHtml('Die Warteliste konnte nicht geladen werden. Bitte Verbindung prüfen.')
+    : treffer.map((e) => {
       const satz = satzVon(e, heute);
       // Vermittelt: es zählt, WANN vermittelt wurde, nicht wann eingetragen.
       const rechts = vermittelt ? datumDe(alsBerlinDatum(e.notified_at || e.created_at)) : wartezeit(e.created_at, heute);
       return eintragHtml({ id: e.id, name: patientName(e), rechts, unten: satz.text, rot: satz.rot, aktiv: e.id === gewaehlt });
     }).join('');
   const n = zeilen.length;
-  meldung(n > 1 ? (vermittelt ? `${n} vermittelt` : `${n} Personen warten`) : '',
-    n || fehler ? '' : vermittelt ? 'Noch niemand aus der Warteliste vermittelt.' : 'Niemand wartet auf einen Termin.');
-  zeichneDetail();
+  meldung(n > 1 && !(lage && filter) ? (vermittelt ? `${n} vermittelt` : `${n} Personen warten`) : '',
+    n || fehlt ? '' : vermittelt ? 'Noch niemand aus der Warteliste vermittelt.' : 'Niemand wartet auf einen Termin.');
+}
+
+/** Anzahlen statt Namen, solange niemand gewählt ist. */
+function zeichneStart() {
+  const huelle = el('wlGeteilt'), n = zeilen.length, heute = heuteBerlin();
+  if (wartelisteStatus() === 'matched') {
+    zeigeStart(huelle, { titel: 'Vermittelt', unter: fehlt ? 'Nicht geladen' : n === 1 ? '1 Person' : `${n} Personen`, hinweis: 'Sagt jemand wieder ab, setzen Sie die Person hier zurück auf die Warteliste.' });
+    return;
+  }
+  const seit = zeilen.map((e) => String(e.created_at || '')).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  zeigeStart(huelle, {
+    titel: TITEL, unter: fehlt ? '' : !n ? 'Wer früher kommen möchte, steht hier, bis ein Termin frei wird.' : n === 1 ? '1 Person wartet' : `${n} Personen warten`,
+    zeilen: !n && !fehlt ? [] : Object.entries(WARTE_LAGEN).map(([k, l]) => ({ schluessel: k, titel: l.titel, text: l.text, rot: k === 'dringend', zahl: fehlt ? null : zeilen.filter((e) => l.trifft(e, heute)).length })),
+    fakten: n ? [['Längste Wartezeit', wartezeit(seit, heute)]] : [],
+    aktiv: filter, ruhig: 'Niemand ist dringend, alle haben eine Wunschzeit.', aktion: { akt: 'neu', text: 'Auf die Warteliste setzen' },
+    hinweis: 'Wenn Sie eine Person wählen, stehen rechts die freien Zeiten, die zum Wunsch passen.',
+  });
 }
 
 function zeichneDetail() {
@@ -240,11 +280,13 @@ function zeichneDetail() {
   if (!box) return;
   zeiten.stoppe();
   const e = aktueller();
-  if (!e) { box.innerHTML = ''; return; }
+  box.hidden = !e;
+  if (!e) { box.innerHTML = ''; zeichneStart(); return; }
+  zeigeStart(el('wlGeteilt'), null);
   const vermittelt = e.status === 'matched', heute = heuteBerlin();
   const tel = String(e.leads?.phone || '').trim();
   const kopf = [tel && `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>`, esc(e.leads?.email)].filter(Boolean).join(', ');
-  box.innerHTML = `${zurueckHtml(TITEL)}<h2>${esc(patientName(e))}</h2><p class="ga-unter">${kopf || 'Keine Kontaktdaten hinterlegt'}</p>${
+  box.innerHTML = `${zurStartHtml()}${zurueckHtml(TITEL)}<h2>${esc(patientName(e))}</h2><p class="ga-unter">${kopf || 'Keine Kontaktdaten hinterlegt'}</p>${
     paareHtml(angaben(e, teamListe, heute))}<div id="wlZeiten"></div>${knoepfeHtml(vermittelt
     ? { haupt: weg.aufZurueck ? { akt: 'zurueck', text: 'Zurück auf die Warteliste' } : null }
     : { haupt: weg.aufEinbuchen ? { akt: 'festlegen', text: 'Termin festlegen' } : null, neben: [{ akt: 'bearbeiten', text: 'Bearbeiten' }] })}`;

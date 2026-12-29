@@ -9,6 +9,8 @@
  * Abschnitt; der gerade sichtbare Abschnitt wird markiert. Inhalte und Speichern bleiben unverändert.
  */
 
+import { einrichtungFortschritt } from './einrichtung-fortschritt.js?v=20261123sp1';
+
 /** Reine Hilfe (testbar): Einträge aus { gruppe, id, titel, sichtbar }-Zeilen; leere Gruppen fallen weg. */
 export function navEintraege(zeilen) {
   const out = [];
@@ -143,7 +145,9 @@ export function abschnittFuerRolle(schluessel, istOwner) {
 const abschnittSchluessel = (sec) => sec.id || ('i18n:' + (sec.querySelector('.settings-section-title')?.getAttribute('data-i18n') || ''));
 
 const HASH = '#settings/'; // Panel-Routing (panel-verlauf.js) nutzt den Teil vor „/“
-const SPEICHER = 'praxura.einstellungen.bereich';
+/** Kein Bereich gewählt: die Startseite mit allen Bereichen und dem, was noch fehlt (Melih, 27.12.2026). Sie kommt beim
+ *  ersten Öffnen; danach bleibt bis zum Neuladen der zuletzt offene Bereich stehen, damit eine Unterbrechung nichts kostet. */
+export const START = '';
 
 /** Reine Hilfe: sichtbare Bereiche aus { slug, titel, sichtbareAbschnitte }-Zeilen. */
 export function bereicheAus(zeilen) {
@@ -243,8 +247,16 @@ export function einstellungenKategorienAufbauen(o = {}) {
     nav.append(schublade.knopf, suche, liste, schublade.dialog);
     inhalt.before(layout); layout.append(nav, inhalt); inhalt.before(leer);
     inhalt.classList.add('einst-filter-aktiv');
-    let gemerkt = null; try { gemerkt = globalThis.localStorage?.getItem(SPEICHER) || null; } catch { /* privater Modus */ }
-    kat = { istOwner: o.istOwner || (() => true), confirm: o.confirm || null, doc, inhalt, liste, schublade, suche, leer, aktiv: bereichAusHash(globalThis.location?.hash) || bereichNormal(gemerkt), signatur: '', geplant: false, dirty: false };
+    const start = doc.createElement('div'); start.className = 'einst-start'; start.hidden = true;
+    inhalt.prepend(start);
+    start.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-einst-ziel],[data-einst-feld]');
+      if (!b) return;
+      if (b.dataset.einstZiel) zeigeBereich(b.dataset.einstZiel, { fokus: true });
+      else void globalThis.gehZuEinstellung?.(b.dataset.einstAbschnitt, b.dataset.einstFeld || undefined);
+    });
+    doc.addEventListener?.('praxis-profil:geaendert', () => anwenden());
+    kat = { istOwner: o.istOwner || (() => true), confirm: o.confirm || null, doc, inhalt, liste, schublade, suche, leer, start, profil: o.profil || (() => null), aktiv: bereichAusHash(globalThis.location?.hash) || START, signatur: '', geplant: false, dirty: false };
     // Q-01 / K-6 (#419): ungespeicherte Änderungen im aktiven Einstellungsbereich erkennen
     const markiereDirty = (e) => {
       const t = e.target;
@@ -270,6 +282,7 @@ export function einstellungenKategorienAufbauen(o = {}) {
   }
   // Rolle bei jedem Aufruf übernehmen (erster Aufruf ohne Argumente darf Mitarbeitern nicht dauerhaft alles zeigen).
   if (typeof o.istOwner === 'function') kat.istOwner = o.istOwner;
+  if (typeof o.profil === 'function') kat.profil = o.profil;
   anwenden();
   nachAufbau?.();
   return kat;
@@ -346,7 +359,7 @@ function anwenden() {
     return { g, slug: g.dataset.einst, ober: g.dataset.einstOber || '', titel: g.querySelector('.settings-group-label')?.textContent, secs, sichtbareAbschnitte: secs.filter(modulSichtbar).length };
   });
   const bereiche = bereicheAus(zeilen);
-  kat.aktiv = bereichWaehlen(kat.aktiv, bereiche);
+  if (kat.aktiv !== START) kat.aktiv = bereiche.some((b) => b.slug === kat.aktiv) ? kat.aktiv : START;
   let treffer = 0;
   for (const z of zeilen) {
     let zeigt = 0;
@@ -370,10 +383,15 @@ function anwenden() {
     // der Beobachter ruft anwenden() erneut → Endlosschleife, Seite friert ein (Review 23.11.2026, Box ohne Löschknopf).
     zone.toggleAttribute('hidden', ![...zone.querySelectorAll('button')].some((b) => !b.hidden && b.style.display !== 'none'));
   }
+  zeichneStartseite(bereiche, !q.trim() && kat.aktiv === START, owner);
   const sig = bereiche.map((b) => b.slug).join(',') + '|' + kat.aktiv + '|' + (q.trim() ? 's' : '');
   if (sig === kat.signatur) return;
   kat.signatur = sig;
-  const knoten = [];
+  const uebersicht = kat.doc.createElement('a');
+  uebersicht.className = 'einst-nav-eintrag'; uebersicht.href = '#settings'; uebersicht.dataset.bereich = START; uebersicht.textContent = 'Übersicht';
+  if (!q.trim() && kat.aktiv === START) uebersicht.setAttribute('aria-current', 'page');
+  uebersicht.addEventListener('click', (e) => e.preventDefault());
+  const knoten = [uebersicht];
   for (const [ober, liste] of nachOber(bereiche)) {
     if (ober) { const h = kat.doc.createElement('div'); h.className = 'einst-nav-ober'; h.textContent = ober; knoten.push(h); }
     for (const b of liste) {
@@ -392,13 +410,44 @@ function anwenden() {
     if (oben < kat.liste.scrollTop) kat.liste.scrollTop = Math.max(0, oben - 8);
     else if (oben + aktivEl.offsetHeight > kat.liste.scrollTop + kat.liste.clientHeight) kat.liste.scrollTop = oben + aktivEl.offsetHeight - kat.liste.clientHeight + 8;
   }
-  kat.schublade.titel.textContent = q.trim() ? 'Suche' : (bereiche.find((b) => b.slug === kat.aktiv)?.titel || '');
+  kat.schublade.titel.textContent = q.trim() ? 'Suche' : (bereiche.find((b) => b.slug === kat.aktiv)?.titel || 'Übersicht');
+}
+
+const h = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ZEILENPFEIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>';
+const startZeile = (daten, titel, text) => `<button type="button" class="ga-start-zeile" ${daten}><span class="ga-start-text"><b>${h(titel)}</b>${text ? `<span>${h(text)}</span>` : ''}</span>${ZEILENPFEIL}</button>`;
+
+/**
+ * Reine Hilfe (testbar): Startseite aus Bereichen mit je einem Satz und den offenen Aufgaben der Einrichtung.
+ * @param {Array<{ slug: string, titel: string, ober?: string, satz?: string }>} bereiche
+ * @param {Array<{ label: string, zielAnsicht: string, feld: string, stufe: string }>} fehlend
+ */
+export function startseiteHtml(bereiche, fehlend) {
+  return `<div class="ga-start"><h2 tabindex="-1">Einstellungen</h2><p class="einst-start-unter">Wählen Sie einen Bereich oder suchen Sie nach einem Wort, zum Beispiel „IBAN“.</p>${
+    fehlend.length ? `<h3 class="ga-frage">Was noch fehlt</h3><div class="ga-start-liste">${fehlend.map((x) => startZeile(`data-einst-feld="${h(x.feld)}" data-einst-abschnitt="${h(x.zielAnsicht)}"`, x.label, x.stufe === 'pflicht' ? 'Für Rechnungen nötig' : 'Empfohlen')).join('')}</div>` : ''}${
+    nachOber(bereiche).map(([ober, liste]) => `<h3 class="ga-frage">${h(ober ? ober.toLocaleLowerCase('de-DE').replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('de-DE')) : 'Bereiche')}</h3><div class="ga-start-liste">${
+      liste.map((b) => startZeile(`data-einst-ziel="${h(b.slug)}"`, b.titel, b.satz)).join('')}</div>`).join('')}</div>`;
+}
+
+/** @param {any[]} bereiche @param {boolean} an @param {boolean} owner */
+function zeichneStartseite(bereiche, an, owner) {
+  if (kat.start.hidden === an) kat.start.hidden = !an;
+  if (!an) return;
+  const profil = owner ? kat.profil() : null;   // Mitarbeiter können dort nichts nachtragen
+  const html = startseiteHtml(bereiche.map((b) => {
+    const g = kat.inhalt.querySelector(`.settings-group[data-einst="${b.slug}"]`);
+    const titel = [...(g?.querySelectorAll(':scope > .settings-section > .settings-section-title') || [])].filter((t) => modulSichtbar(t.parentElement)).map((t) => t.textContent.trim()).slice(0, 3).join(', ');
+    return { ...b, satz: g?.querySelector('.settings-group-hint')?.textContent.trim() || titel };
+  }), profil?.id ? einrichtungFortschritt(profil).fehlend : []);
+  if (kat.start.dataset.stand === html) return;   // sonst weckt jede Zeichnung den Beobachter erneut
+  kat.start.innerHTML = html;
+  kat.start.dataset.stand = html;
 }
 
 /** @param {string} slug @param {{ fokus?: boolean, erzwingen?: boolean }} [o] */
 function zeigeBereich(slug, o = {}) {
   if (!kat) return;
-  if (!o.erzwingen && kat.dirty && slug && slug !== kat.aktiv) {
+  if (!o.erzwingen && kat.dirty && slug !== kat.aktiv) {
     const bestaetigen = kat.confirm || globalThis.confirm;
     const ok = typeof bestaetigen === 'function'
       ? bestaetigen('Sie haben ungespeicherte Änderungen in diesem Bereich. Trotzdem wechseln?')
@@ -407,11 +456,10 @@ function zeigeBereich(slug, o = {}) {
   }
   kat.dirty = false;
   kat.aktiv = slug; kat.suche.value = ''; kat.signatur = '';
-  try { globalThis.localStorage?.setItem(SPEICHER, slug); } catch { /* privater Modus */ }
   // Am Handy bleibt die Adresse stehen: Die Zurück-Taste führt dort über module/mobil-zurueck.js, ein zweiter Eintrag öffnete den Bereich erneut.
-  try { if (!kat.doc.documentElement?.dataset?.pxMobil && globalThis.location && globalThis.history && globalThis.location.hash !== HASH + slug) globalThis.history.replaceState(null, '', HASH + slug); } catch { /* file:// o. ä. */ }
+  try { if (!kat.doc.documentElement?.dataset?.pxMobil && globalThis.location && globalThis.history && globalThis.location.hash !== (slug ? HASH + slug : '#settings')) globalThis.history.replaceState(null, '', slug ? HASH + slug : '#settings'); } catch { /* file:// o. ä. */ }
   anwenden();
-  nachBereich?.(slug);
+  if (slug) nachBereich?.(slug); else if (o.fokus) kat.start.querySelector('h2')?.focus({ preventScroll: true });
   if (o.fokus) kat.inhalt.querySelector(`.settings-group[data-einst="${slug}"] .settings-section:not([data-einst-aus]) .settings-section-title`)?.scrollIntoView?.({ block: 'nearest' });
 }
 

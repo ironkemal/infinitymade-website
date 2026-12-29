@@ -7,6 +7,7 @@
  */
 
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228zm';
 
 const TZ = 'Europe/Berlin';
 
@@ -298,6 +299,7 @@ export function buchungenFuerTagAufbereiten(bookings, opts = {}) {
 
       return {
         id: b.id,
+        intern: istInternerBlocker(b),
         raw: b,
         leadId: b.lead_id || null,
         behandlerId,
@@ -323,18 +325,20 @@ export function buchungenFuerTagAufbereiten(bookings, opts = {}) {
     })
     .sort((a, b) => a.startMs - b.startMs);
 
-  const gesamt = eintraege.length;
-  const erledigt = eintraege.filter((e) => e.vorbei).length;
+  // Interne Einträge stehen im Plan, zählen aber nie als Patiententermin und sind nie „aktuell/nächster Patient“.
+  const patienten = eintraege.filter((e) => !e.intern);
+  const gesamt = patienten.length;
+  const erledigt = patienten.filter((e) => e.vorbei).length;
   const offen = Math.max(0, gesamt - erledigt);
-  const hausbesuche = eintraege.filter((e) => e.hausbesuch).length;
+  const hausbesuche = patienten.filter((e) => e.hausbesuch).length;
   const prozent = gesamt > 0 ? Math.round((erledigt / gesamt) * 100) : 0;
 
-  const aktuell = eintraege.find((e) => e.laeuft) || null;
-  const naechster = eintraege.find((e) => !e.vorbei && !e.laeuft) || null;
+  const aktuell = patienten.find((e) => e.laeuft) || null;
+  const naechster = patienten.find((e) => !e.vorbei && !e.laeuft) || null;
 
   /** @type {Map<string, { id: string, name: string, count: number }>} */
   const chipMap = new Map();
-  for (const e of eintraege) {
+  for (const e of patienten) {
     if (!e.behandlerId || !e.behandler) continue;
     const cur = chipMap.get(e.behandlerId) || { id: e.behandlerId, name: e.behandler, count: 0 };
     cur.count += 1;

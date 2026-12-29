@@ -5,7 +5,7 @@
  * Ordnet nur um: Rechte, module_visibility und Plan haben vorher entschieden (renderSidebar), kein Eintrag
  * kommt dazu, keiner fällt weg.
  *
- * Behandelnd = Recht „Anamnese“. Der Empfang (Gruppe „Sekreter“) hat es nicht und behält das gruppierte Menü,
+ * Behandelnd = Recht „Anamnese“. Der Empfang (Gruppe „Empfang“) hat es nicht und behält das gruppierte Menü,
  * weil er Rechnungen und Patientenpost täglich braucht. Inhaber:innen ebenso.
  */
 import { hatRecht } from './mitarbeiter-rechte.js?v=20261227s11';

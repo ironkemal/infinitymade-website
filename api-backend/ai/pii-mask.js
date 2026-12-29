@@ -37,6 +37,12 @@ const KURZWORT_KEIN_NAME = new Set([
 ]);
 
 // Capitalised words that follow "Am/Im/Zum …" or "Hausbesuch" without being a street or place.
+// "in Kürze", "in Absprache": feste Wendungen, keine Orte. Gilt nur nach "in" und in genau dieser Schreibweise.
+// Erweitern nur nach neuem Befund und Rückfrage bei guvenlik (28.12.2026).
+const IN_WENDUNG_KEIN_ORT = new Set([
+  'Kürze', 'Absprache', 'Rücksprache', 'Behandlung', 'Ordnung', 'Zukunft', 'Verbindung', 'Kontakt', 'Anspruch', 'Bearbeitung'
+]);
+
 const KALENDER_WORTE = new Set([
   'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonnabend', 'sonntag',
   'januar', 'februar', 'märz', 'maerz', 'april', 'mai', 'juni', 'juli', 'august', 'september',
@@ -144,7 +150,7 @@ function extrahierePersonennamePraefix(phrase, minWords = 1) {
  * @typedef {{ value: string, type: string }} PiiEntity
  * @typedef {{ start: number, end: number, type: string, isExplicit?: boolean, isContextual?: boolean }} PiiSpan
  * @typedef {{ start: number, end: number, isProtected?: boolean, trusted?: boolean }} ProtectedSpan
- * @typedef {{ art: string, text: string, ausschnitt: string }} ResteBefund
+ * @typedef {{ art: string, text: string, ausschnitt: string, genau?: boolean }} ResteBefund
  * @typedef {{
  *   ctx?: MaskingContext,
  *   nonce?: string,
@@ -697,6 +703,7 @@ function findPiiSpans(text, entities = [], mandantNamen = [], preserveAppointmen
     const prefix = text.slice(Math.max(0, m.index - 100), m.index);
     if (/^(?:aus|in)\s/.test(m[0]) && !/(?:\bDr\.|\b(?:Herr|Herrn|Frau|Hausarzt|Hausärztin|Facharzt|Fachärztin|Patient|Patientin|Bewohner|Bewohnerin|Ehefrau|Ehemann|wohnt|Wohnung|Hausbesuch|Adresse|Anschrift)\b|(?:[Ss]tr\.?|[Ss]tra(?:ß|ss)e|weg|platz|allee|gasse|ring)\s+\d)/.test(prefix)) return null;
     const location = m[1];
+    if (/^in\s/.test(m[0]) && IN_WENDUNG_KEIN_ORT.has(location)) return null;
     if (/^(?:Ihr|Ihre|Ihrer|Ihrem|Ihren|Unser|Unsere|Unserer|Unserem|Unseren|Der|Die|Das|Den|Dem|Ein|Eine|Einer|Einem|Einen)$/i.test(location)) return null;
     return { start: m.index + m[0].lastIndexOf(location), end: m.index + m[0].length, type: 'LOCATION' };
   });
@@ -839,7 +846,7 @@ export function scanneReste(maskedText, mandantNamen = []) {
     const tokLower = tok.toLowerCase();
     // Exakter Mandantenname (dist === 0) wird IMMER gemeldet (auch wenn er wie "Kunde" im Alltag vorkommt).
     if (exactNameParts.has(tokLower)) {
-      befunde.push({ art: 'FUZZY_NAME_REST', text: tok, ausschnitt: maskSnippet(tok) });
+      befunde.push({ art: 'FUZZY_NAME_REST', text: tok, ausschnitt: maskSnippet(tok), genau: true });
       continue;
     }
     // Unscharfe 1-Edit-Treffer (dist === 1) werden auf normalem Praxisvokabular ("Kunden", "dieser", "Termine") nicht ausgelöst.
@@ -916,25 +923,39 @@ export function unmaskValues(val, unmaskFn) {
   return val;
 }
 
+/** Regel -> Kurzname fürs Protokoll. Unbekanntes heißt KONTAKT. @type {Record<string, string>} */
+const SCAN_ART = Object.freeze({
+  EMAIL: 'EMAIL', EMAIL_REST: 'EMAIL',
+  PHONE: 'NUMMER', NUMBER: 'NUMMER', ZIFFERNFOLGE: 'NUMMER',
+  ADDRESS: 'ADRESSE', LOCATION: 'ADRESSE', PLZ_REST: 'ADRESSE',
+  ANREDE_REST: 'ANREDE'
+});
+
 /**
  * @param {string} text
  * @param {Map<string, string> | Record<string, string>} [knownMap=new Map()]
  * @param {{ dictionary?: string[], nameIndex?: NameIndex | null }} [opts={}]
- * @returns {{ safe: boolean, violations: string[] }}
+ * @returns {{ safe: boolean, violations: string[], arten: string[] }} arten: welche Regel anschlug (EMAIL, NUMMER, ADRESSE, KONTAKT, NAME, ANREDE, AEHNLICH), nie der Text
  */
 export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nameIndex = null } = {}) {
   /** @type {string[]} */
   const violations = [];
-  if (typeof text !== 'string') return { safe: true, violations };
+  /** @type {string[]} */
+  const arten = [];
+  if (typeof text !== 'string') return { safe: true, violations, arten };
   const entries = knownMap instanceof Map ? [...knownMap.entries()] : Object.entries(knownMap);
   /** @param {string} key */
   const has = key => knownMap instanceof Map ? knownMap.has(key) : Object.hasOwn(knownMap, key);
   const tokens = text.match(/⟦[^⟧\r\n]*⟧|<<[^>\r\n]*>>/g) || [];
   for (const token of tokens) if (!/^⟦[A-Z_]+_[a-f0-9]{32}_[1-9][0-9]*⟧$/.test(token) || !has(token)) violations.push('Unbekannter Platzhalter');
   const clean = text.replace(/⟦[^⟧\r\n]*⟧|<<[^>\r\n]*>>/g, ' ');
-  if (/\b[A-Za-z]\d{9}\b/.test(clean)) violations.push('KVNR');
+  if (/\b[A-Za-z]\d{9}\b/.test(clean)) { violations.push('KVNR'); arten.push('KONTAKT'); }
   if (/[⟦⟧]|<<|>>/.test(clean)) violations.push('MALFORMED_PLACEHOLDER');
-  if (findPiiSpans(clean, [], dictionary, true, null, false, false, nameIndex).length > 0 || scanneReste(clean, dictionary).length > 0) violations.push('RAW_PII');
+  const stellen = findPiiSpans(clean, [], dictionary, true, null, false, false, nameIndex);
+  const reste = scanneReste(clean, dictionary);
+  if (stellen.length > 0 || reste.length > 0) violations.push('RAW_PII');
+  for (const s of stellen) arten.push(s.type !== 'NAME' ? SCAN_ART[s.type] || 'KONTAKT' : s.isContextual ? 'ANREDE' : 'NAME');
+  for (const b of reste) arten.push(b.art === 'FUZZY_NAME_REST' ? (b.genau ? 'NAME' : 'AEHNLICH') : SCAN_ART[b.art] || 'KONTAKT');
 
   // O(1)-Lookup für einfache Wörterbuchwerte (skaliert auf 20.000+ Namen) + Regex-Fallback für Sonderzeichenwerte (E-Mail, Telefon etc.)
   /** @type {Set<string>} */
@@ -976,6 +997,7 @@ export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nam
         const sliceLower = clean.slice(cleanToks[i].start, cleanToks[i + k - 1].end).replace(/\s+/g, ' ').toLowerCase();
         if (simpleKnownLower.has(sliceLower)) {
           violations.push('RAW_KNOWN_VALUE');
+          arten.push('NAME');
           hitKnown = true;
           break;
         }
@@ -986,10 +1008,11 @@ export function scanOutputPII(text, knownMap = new Map(), { dictionary = [], nam
     const escape = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (new RegExp('(?<![\\p{L}\\p{M}\\p{N}])' + escape + '(?![\\p{L}\\p{M}\\p{N}])', 'iu').test(clean)) {
       violations.push('RAW_KNOWN_VALUE');
+      arten.push('NAME');
       break;
     }
   }
-  return { safe: violations.length === 0, violations: [...new Set(violations)] };
+  return { safe: violations.length === 0, violations: [...new Set(violations)], arten: [...new Set(arten)] };
 }
 
 // Unify context

@@ -336,10 +336,13 @@ h1 em, h2 em, h3 em { font-style: normal; font-weight: inherit; color: var(--pri
 
 #sidebarNav .nav-group-header,
 #sidebarNav > .sidebar-item[data-panel] {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--text-main);
 }
+#sidebarNav > .sidebar-item[data-panel] .icon { color: var(--text-main); }
 #sidebarNav > .nav-group + .sidebar-item { margin-top: 6px; }
 
 .nav-badge { background: var(--primary); color: var(--bg-card-solid); }

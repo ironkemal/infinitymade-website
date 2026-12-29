@@ -13,7 +13,11 @@
  * - Im Alt-Design ([data-design="alt"]) bleibt das Panel vollständig unberührt.
  */
 // @ts-ignore TS2307: tsc löst ?v=-Query nicht auf (Cache-Busting)
-import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261227s11';
+import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261228zm';
+// @ts-ignore TS2307
+import { startHtml, zurStartHtml } from './start-ansicht.js?v=20261228zm';
+// @ts-ignore TS2307
+import { pruefLagen, SRV_LAGEN } from './leistungen-lagen.js?v=20261228zm';
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"']/g, c => /** @type {string} */ (({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -149,6 +153,7 @@ export function filtereLeistungenAnsicht(leistungen = [], {
   return (leistungen || []).filter(l => {
     if (f === 'mine' && !istFuerMitarbeiterFreigegeben(l, mitarbeiterId)) return false;
     if (f === 'online' && l.online_buchbar !== true) return false;
+    if (SRV_LAGEN[f] && !pruefLagen(l).includes(f)) return false;
     if (f === 'check' && (!istInhaber || !pruefbedarfFuerLeistung(l).length)) return false;
     if (['gkv', 'privat', 'selbstzahler', 'bg', 'intern'].includes(f) && kostentraegerTyp(l) !== f) return false;
     if (!q) return true;
@@ -165,6 +170,10 @@ export function filtereLeistungenAnsicht(leistungen = [], {
 }
 
 /* ── Zustand & DOM-Steuerung (nur Browser, nur [data-design="neu"]) ─────────── */
+
+/** @type {any} */
+let letzteOpts = null;
+let menueVerdrahtet = false;
 
 const zustand = {
   tab: 'praxis',
@@ -297,6 +306,16 @@ export function zeigeLeistungenFehlerNeu(neuLaden) {
  * }} opts
  */
 export function renderLeistungenAnsicht(opts) {
+  letzteOpts = opts;
+  if (!menueVerdrahtet) {
+    menueVerdrahtet = true;
+    // Öffnen über die Menüleiste schlägt keine Leistung vor, wie auf den übrigen Seiten (verdrahteStart).
+    document.addEventListener('click', (e) => {
+      if (!(/** @type {HTMLElement} */ (e.target)).closest?.('.sidebar-item[data-panel="services"]')) return;
+      Object.assign(zustand, { gewaehltId: null, mobilDetail: false, filter: 'alle' });
+      if (document.getElementById('pxLeistungenAnsicht') && letzteOpts) renderLeistungenAnsicht(letzteOpts);
+    }, true);
+  }
   zustand.letzterAufruf = opts;
   bindeFormulareUndDesign();
 
@@ -444,6 +463,9 @@ export function renderLeistungenAnsicht(opts) {
   } else if (istInhaber && pruefAnzahl > 0) {
     pillListe.push({ id: 'check', label: `Prüfbedarf (${pruefAnzahl})`, warn: true });
   }
+  // Zeile der Startansicht: steht als eigener Knopf da, solange sie gilt.
+  const lage = istInhaber ? SRV_LAGEN[zustand.filter] : undefined, lageZahl = lage ? leistungen.filter(l => pruefLagen(l).includes(zustand.filter)).length : 0;
+  if (lage && lageZahl) pillListe.push({ id: zustand.filter, label: `${lage.titel} (${lageZahl})`, warn: !!lage.rot });
   if (!pillListe.some(p => p.id === zustand.filter)) zustand.filter = 'alle';
 
   const gefiltert = filtereLeistungenAnsicht(leistungen, {
@@ -454,9 +476,6 @@ export function renderLeistungenAnsicht(opts) {
     istInhaber,
   });
 
-  if (gefiltert.length && !gefiltert.some(l => String(l.id) === String(zustand.gewaehltId))) {
-    zustand.gewaehltId = String(gefiltert[0].id);
-  }
   const gewaehlt = gefiltert.find(l => String(l.id) === String(zustand.gewaehltId)) || null;
 
   // Linke Liste
@@ -511,13 +530,19 @@ export function renderLeistungenAnsicht(opts) {
 
   // Rechter Praxis-Steckbrief
   const detailHtml = gewaehlt
-    ? baueSteckbriefHtml(gewaehlt, {
+    ? zurStartHtml() + baueSteckbriefHtml(gewaehlt, {
         kat: gewaehlt.gkv_position_nr ? katalogNachCode.get(String(gewaehlt.gkv_position_nr)) : null,
         teamMembers,
         formatEur,
         istInhaber,
       })
-    : `<div class="px-srv-empty"><h3>Leistung auswählen</h3><p>Wählen Sie links eine Behandlung aus, um Preis, Dauer, Team, Raum und Hinweise zu sehen.</p></div>`;
+    : `<div class="ga-start">${startHtml({
+        titel: 'Leistungen im Überblick',
+        unter: !leistungen.length ? 'Aus den Leistungen entstehen Termine, Online-Anfragen und Rechnungen.' : 'Links eine Behandlung wählen: Preis, Dauer, Team, Raum und Hinweise stehen dann hier.',
+        zeilen: istInhaber && leistungen.length ? Object.entries(SRV_LAGEN).map(([k, s]) => ({ schluessel: k, titel: s.titel, text: s.text, rot: s.rot, zahl: leistungen.filter(l => pruefLagen(l).includes(k)).length })) : [],
+        fakten: PRAXIS_GRUPPEN.map(g => [g.full, leistungen.filter(l => kostentraegerTyp(l) === g.key).length || null]),
+        faktenTitel: 'Eingerichtet', aktiv: zustand.filter, ruhig: 'Alle Leistungen haben Dauer und Preis.',
+      })}</div>`;
 
   host.innerHTML = `
     ${headerHtml}
@@ -534,7 +559,7 @@ export function renderLeistungenAnsicht(opts) {
           </button>`).join('')}
       </div>
     </div>
-    <div class="px-srv-workspace ${zustand.mobilDetail ? 'px-srv-mobile-detail ga--auf' : ''}">
+    <div class="px-srv-workspace ${zustand.mobilDetail && gewaehlt ? 'px-srv-mobile-detail ga--auf' : ''}">
       <div class="px-srv-list" role="region" aria-label="Leistungsliste">${listeHtml}</div>
       <div class="px-srv-detail" role="region" aria-label="Leistungsdetails" aria-live="polite">${detailHtml}</div>
     </div>
@@ -721,6 +746,21 @@ function bindeBasisEvents(host, opts) {
     });
   });
 
+  host.querySelectorAll('[data-ga-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      zustand.filter = /** @type {HTMLElement} */ (btn).dataset.gaFilter || 'alle';
+      zustand.suche = '';
+      renderLeistungenAnsicht(opts);
+      /** @type {HTMLElement | null} */ (document.querySelector('#pxLeistungenAnsicht [data-px-srv-id]'))?.focus({ preventScroll: true });
+    });
+  });
+  host.querySelector('[data-ga-start]')?.addEventListener('click', () => {
+    zustand.gewaehltId = null;
+    zustand.mobilDetail = false;
+    renderLeistungenAnsicht(opts);
+    /** @type {HTMLElement | null} */ (document.querySelector('#pxLeistungenAnsicht .ga-start h2'))?.focus({ preventScroll: true });
+  });
+
   const zeilen = /** @type {HTMLElement[]} */ ([...host.querySelectorAll('[data-px-srv-id]')]);
   zeilen.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
@@ -782,6 +822,7 @@ function bindeBasisEvents(host, opts) {
     btn.addEventListener('click', () => {
       zustand.tab = 'praxis';
       zustand.gewaehltId = /** @type {HTMLElement} */ (btn).dataset.katOpen || null;
+      zustand.filter = 'alle'; zustand.suche = '';   // sonst kann der Filter das Ziel verstecken
       zustand.mobilDetail = true;
       renderLeistungenAnsicht(opts);
     });

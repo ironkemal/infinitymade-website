@@ -1,5 +1,5 @@
 /**
- * „Täglich“ und „2x täglich“ bei Ergotherapie und Logopädie: eine Regel für die Kassendatei und die Abrechnungsauswahl.
+ * „Täglich“ und „2x täglich“ bei Physiotherapie, Ergotherapie und Logopädie: eine Regel für die Kassendatei und die Abrechnungsauswahl.
  *
  * module/taeglich-regel.js ist eine Kopie dieser Datei: nur hier ändern, dann `node tools/ergo-regeln-erzeugen.mjs`.
  */
@@ -27,7 +27,7 @@ export function mehrmalsTaeglichText(freq) {
 
 /**
  * „Täglich“ geht als „7“ in Feld 17. Annahme, bis der GKV-Spitzenverband antwortet (E53).
- * Zuerst benutzt: therapiefrequenzErgoLogo() und die Abrechnungsauswahl.
+ * Zuerst benutzt: therapiefrequenzAusText() und die Abrechnungsauswahl.
  * @param {unknown} freq
  */
 export const istTaeglich = (freq) => TAEGLICH.test(lies(freq));

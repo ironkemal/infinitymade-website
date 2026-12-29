@@ -33,18 +33,20 @@
  * nicht (Konsey 2026-08-13).
  */
 
+import { blockerKlasse, istInternerBlocker } from './kalender-blocker-regel.js?v=20261228zm';
 import { WV_SLOT_PX, rasterStunden } from './kalender-raster.js?v=20261021p';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20261226ks1';
-import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
-import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261228sg';
+import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261228zm';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261228zm';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261226s3';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { zeigeAbsagen } from './kalender-status.js?v=20261226s3';
+import { zeigeAbsagen } from './kalender-status.js?v=20261228zm';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
+import { statusTriggerHtml } from './kalender-block.js?v=20261228zm';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -448,9 +450,10 @@ export async function renderWoche({
       const flaeche = farben.flaeche || 'var(--primary)';
       const rand = farben.rand || flaeche;
 
-      const block = document.createElement('button');
-      block.type = 'button';
-      block.className = 'wv-booking-block';
+      const block = document.createElement('div');
+      block.setAttribute('role', 'button');
+      block.tabIndex = 0;
+      block.className = 'wv-booking-block' + blockerKlasse(b);
       // Das Kontextmenü (module/kalender-kontextmenue.js) liest den Termin vom
       // Element. Über eine Id müsste es ihn erst wieder suchen — die Liste
       // steht aber nur hier, im Rumpf dieses Zeichenlaufs.
@@ -468,14 +471,14 @@ export async function renderWoche({
       const zeit = start.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
       const leistung = b.services?.title || 'Termin';
       const name = parseNameMitGeburt(b.customer_name).name || leistung;
-      const kuerzel = kuerzelAusKatalog(b.services?.code) || leistung;
+      const kuerzel = istInternerBlocker(b) ? 'Intern' : kuerzelAusKatalog(b.services?.code) || leistung;
       const status = b.status === 'no_show' ? '<span class="kb-status">Nicht erschienen</span>' : '';
       // Mehrere Personen in einer Spalte: das Kürzel sagt, bei wem (die Kante zeigt den Stand des Termins).
       const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
       const wer = mitarbeiterKuerzel(person);
       block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}${person ? `\n${person}` : ''}`;
       block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
-        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>`;
+        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b)}`;
 
       // Ohne stopPropagation zählt der Klick zusätzlich als Klick auf das
       // Rasterfeld darunter — im Verschieben-Modus würde der Termin dabei auf

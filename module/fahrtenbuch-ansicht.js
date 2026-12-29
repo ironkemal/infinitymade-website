@@ -8,9 +8,10 @@
 
 'use strict';
 
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261228zm';
 import { fahrtAnzeigeText, fahrtZeilenReferenz } from './fahrtenbuch-regeln.js?v=20261210team1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261228zm';
 import { eintragHtml, esc, hinweisHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const ART = /** @type {Record<string, string>} */ ({ gewerblich: 'Gewerblich', privat: 'Privat' });
@@ -24,7 +25,7 @@ const LISTE = /** @type {Record<string, string>} */ ({ fahrten: 'fbFahrtenTbody'
 
 /** @type {any} */
 let ctx = null;
-let reiter = 'fahrten';
+let reiter = 'fahrten', filter = '', fehler = false, laedt = false;
 let laeuft = 0;   // nur die jüngste Abfrage darf zeichnen
 /** @type {Record<string, any[]>} */
 const zeilen = { fahrten: [], vehicles: [], reports: [] };
@@ -42,6 +43,12 @@ const anzahl = (/** @type {number} */ n) => (n === 1 ? '1 Fahrt' : `${n} Fahrten
 const uhr = (/** @type {any} */ iso, /** @type {any} */ form) => (iso ? new Date(iso).toLocaleString('de-DE', form) : '');
 const monatsName = (/** @type {string} */ m) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
 const tag = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Zeilen der Startansicht; dieselben Fälle, die in der Liste rot stehen. */
+export const FAHRT_LAGEN = /** @type {Record<string, { titel: string, text: string, trifft: (f: any, heute: string) => boolean }>} */ ({
+  offen: { titel: 'Fahrt nicht beendet', text: 'Ende und Kilometer nachtragen', trifft: (f, heute) => !f.fahrt_ended_at && !(f.fahrt_started_at && tag(new Date(f.fahrt_started_at)) === heute) },
+  km: { titel: 'End-Kilometer fehlen', text: 'Zählt in der Monatssumme nicht mit', trifft: (f) => !!f.fahrt_ended_at && f.end_km == null },
+});
 
 /** @param {any} f */
 const minuten = (f) => (f.fahrt_started_at && f.fahrt_ended_at ? Math.round((new Date(f.fahrt_ended_at).getTime() - new Date(f.fahrt_started_at).getTime()) / 60000) : null);
@@ -84,6 +91,7 @@ export async function oeffneFahrtenbuch(c) {
     el('fbReportMonth').value = tag(heute).slice(0, 7);
   }
   zeigePerson(el('fahrtenbuchGeteilt'), false);
+  for (const r of Object.keys(gewaehlt)) gewaehlt[r] = '';
   zeigeReiter('fahrten');
   if (ctx.istInhaber && !el('fbFahrtenUser').dataset.populated) await fuelleTherapeuten();
 }
@@ -99,6 +107,7 @@ async function fuelleTherapeuten() {
 /** @param {string} neu */
 function zeigeReiter(neu) {
   reiter = neu;
+  filter = '';
   for (const [r, id] of Object.entries(REITER)) el(id).hidden = r !== neu;
   for (const b of /** @type {any} */ (el('fahrtenbuchGeteilt').querySelectorAll('[data-fb-tab]'))) b.setAttribute('aria-pressed', String(b.dataset.fbTab === neu));
   el('fbVehicleAddBtn').hidden = neu !== 'vehicles';
@@ -139,6 +148,7 @@ export async function ladeFahrtenbuch() {
   if (!ctx) return;
   const jetzt = ++laeuft, r = reiter, liste = el(LISTE[r]);
   zeilen[r] = [];
+  fehler = false; laedt = true;
   if (r === 'fahrten') /** @type {any} */ (window)._fbFahrtenCache = [];   // sonst exportiert ein leerer Zeitraum die Fahrten davor
   if (!liste.firstElementChild) liste.innerHTML = hinweisHtml('Wird geladen …');
   let antwort;
@@ -149,12 +159,14 @@ export async function ladeFahrtenbuch() {
   } catch (e) {
     if (jetzt !== laeuft) return;
     console.error(`[fahrtenbuch ${r}]`, e);
+    fehler = true; laedt = false;
     liste.innerHTML = fehlerHtml('Fahrtenbuch konnte nicht geladen werden. Bitte Verbindung prüfen.');
     zeichneAngaben();
     return;
   }
   if (jetzt !== laeuft) return;
   zeilen[r] = antwort.data || [];
+  laedt = false;
   if (r === 'fahrten') /** @type {any} */ (window)._fbFahrtenCache = zeilen.fahrten.map((f) => ({ ...f, _therapist: namen[f.user_id] || '', _zielort: fahrtAnzeigeText(f).zielort }));
   zeichne();
 }
@@ -171,24 +183,54 @@ function satz(z) {
 }
 
 function zeichne() {
-  if (!aktuell()) gewaehlt[reiter] = zeilen[reiter][0]?.id || '';
+  if (!aktuell()) gewaehlt[reiter] = '';
+  const heute = tag(new Date()), lage = reiter === 'fahrten' ? FAHRT_LAGEN[filter] : undefined;
+  let treffer = lage ? zeilen.fahrten.filter((f) => lage.trifft(f, heute)) : zeilen[reiter];
+  if (lage && !treffer.length) { filter = ''; treffer = zeilen.fahrten; }   // die letzte ist erledigt
+  zeigeFilter(el('fahrtenbuchGeteilt'), lage && filter ? lage.titel : '', treffer.length);
   const leer = reiter === 'fahrten' ? el('fbFahrtenEmpty') : reiter === 'vehicles' ? el('fbVehiclesEmpty') : el('fbReportEmpty');
   leer.hidden = zeilen[reiter].length > 0;
-  el(LISTE[reiter]).innerHTML = zeilen[reiter].map((z) => {
+  el(LISTE[reiter]).innerHTML = treffer.map((z) => {
     const [name, rechts, unten, rot] = satz(z);
     return eintragHtml({ id: z.id, name, rechts, unten, rot, aktiv: z.id === gewaehlt[reiter] });
   }).join('');
   zeichneAngaben();
 }
 
+/** Summen statt einer Fahrt, solange nichts gewählt ist. */
+function zeichneStart() {
+  const huelle = el('fahrtenbuchGeteilt'), z = zeilen[reiter], n = z.length, unter = laedt ? 'Wird geladen …' : fehler ? 'Nicht geladen' : '';
+  if (reiter === 'vehicles') {
+    const aktive = z.filter((v) => v.is_active).length;
+    zeigeStart(huelle, { titel: 'Fahrzeuge', unter: unter || (n ? '' : 'Jede Fahrt gehört zu einem Fahrzeug.'),
+      fakten: n ? [['Aktiv', `${aktive} von ${n}`], ['Standard', z.find((v) => v.is_default)?.kennzeichen || 'Keins festgelegt']] : [], aktion: { akt: 'fahrzeug-neu', text: 'Neues Fahrzeug' } });
+    return;
+  }
+  if (reiter === 'reports') {
+    const summe = (/** @type {string} */ f) => z.reduce((s, m) => s + Number(m[f] || 0), 0);
+    zeigeStart(huelle, { titel: 'Zwölf Monate', unter: unter || (n ? 'Links einen Monat wählen: Summen je Person und Fahrzeug stehen dann hier.' : 'Keine beendeten Fahrten in diesen zwölf Monaten.'),
+      fakten: n ? [['Kilometer', km(summe('km'))], ['Fahrten', summe('trips')]] : [], hinweis: n ? 'Fahrten ohne End-Kilometer zählen nicht mit.' : '' });
+    return;
+  }
+  const heute = tag(new Date());
+  zeigeStart(huelle, {
+    titel: 'Fahrtenbuch', unter: laedt ? unter : fehler ? '' : n ? 'Fahrten im gewählten Zeitraum' : 'Keine Fahrten im gewählten Zeitraum.',
+    zeilen: n || fehler ? Object.entries(FAHRT_LAGEN).map(([k, l]) => ({ schluessel: k, titel: l.titel, text: l.text, rot: true, zahl: fehler ? null : z.filter((f) => l.trifft(f, heute)).length })) : [],
+    fakten: n ? [['Kilometer', km(z.reduce((s, f) => s + Number(f.distance_km || 0), 0))], ['Fahrten', n]] : [],
+    aktiv: filter, ruhig: 'Alle Fahrten sind vollständig.', aktion: n ? { akt: 'export', text: 'Fahrten als CSV' } : null,
+    hinweis: 'Änderungsprotokoll und Patientenverzeichnis für das Finanzamt: links unter „Exportieren und aktualisieren“.',
+  });
+}
+
 /** @param {any} v */
 const darfFahrzeug = (v) => ctx.istInhaber || (v.kind === 'privat' && v.created_by === ctx.uid);
 
 function zeichneAngaben() {
-  const ziel = el('fbDetail'), z = aktuell(), zurueck = zurueckHtml('Fahrtenbuch');
-  ziel.hidden = reiter === 'reports';
+  const ziel = el('fbDetail'), z = aktuell(), zurueck = zurStartHtml() + zurueckHtml('Fahrtenbuch');
+  ziel.hidden = reiter === 'reports' || !z;
   el('fbMonat').hidden = reiter !== 'reports' || !z;
-  if (!z) { ziel.innerHTML = ''; zeigePerson(el('fahrtenbuchGeteilt'), false); return; }
+  if (!z) { ziel.innerHTML = ''; zeigePerson(el('fahrtenbuchGeteilt'), false); zeichneStart(); return; }
+  zeigeStart(el('fahrtenbuchGeteilt'), null);
   if (reiter === 'fahrten') {
     const text = fahrtAnzeigeText(z), dauer = minuten(z), zeit = /** @type {const} */ ({ hour: '2-digit', minute: '2-digit' });
     ziel.innerHTML = `${zurueck}<h2>${esc(uhr(z.fahrt_started_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) || 'Fahrt ohne Datum')}</h2><p class="ga-unter">${
@@ -218,6 +260,13 @@ function verdrahten() {
   const huelle = el('fahrtenbuchGeteilt');
   if (huelle.dataset.gaVerdrahtet) return;
   verdrahteListe(huelle, { waehle: (zeile) => { gewaehlt[reiter] = zeile.dataset.gaId || ''; markiere(huelle, gewaehlt[reiter]); zeichneAngaben(); } });
+  el('fbMonat').insertAdjacentHTML('afterbegin', zurStartHtml());
+  // Ohne `panel`: Die Auswahl hebt oeffneFahrtenbuch bei jedem Öffnen auf.
+  verdrahteStart(huelle, {
+    tun: { export: () => el('fbFahrtenExportCsv').click(), 'fahrzeug-neu': () => el('fbVehicleAddBtn').click() },
+    filtere: (k) => { filter = k; zeichne(); },
+    zurStart: () => { gewaehlt[reiter] = ''; zeichne(); },
+  });
   mehr = mehrMenue('fbMehr', () => [{ text: 'Löschen', tun: () => ctx.loescheFahrzeug(aktuell()) }]);
   huelle.addEventListener('click', (/** @type {Event} */ e) => {
     const t = /** @type {HTMLElement} */ (e.target), tab = /** @type {HTMLElement | null} */ (t.closest('[data-fb-tab]'));

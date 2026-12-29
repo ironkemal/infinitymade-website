@@ -844,7 +844,21 @@ export function createAiRouter({
         supabase: supabase || getAiSupabaseClient(),
         configProvider,
         ownerDecisionStore: store,
-        aufgabenSperreStore: aufgabenStore
+        aufgabenSperreStore: aufgabenStore,
+        // Eine Protokollzeile je KI-Aufruf: sonst verdeckt ein gelungener zweiter Versuch den ersten Ablehnungsgrund.
+        antwortVerworfen: (/** @type {{ grund?: string, aufruf: typeof meta }} */ { grund, aufruf }) => logCall({
+          tenantId: req.auth?.tenantId,
+          userId: req.auth?.userId,
+          task,
+          model: aufruf.model,
+          deployment: aufruf.deployment,
+          usage: aufruf.usage || {},
+          latencyMs: aufruf.latency_ms ?? (Date.now() - t0),
+          status: 'error',
+          error: grund || 'KI_ANTWORT_UNGUELTIG',
+          dryRun: !!aufruf.dry_run,
+          requestHash
+        }, supabase)
       }
     };
 
@@ -856,7 +870,7 @@ export function createAiRouter({
 
       res.json({ success: true, ...result });
     } catch (err) {
-      const errObj = /** @type {{ code?: string, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
+      const errObj = /** @type {{ code?: string, grund?: unknown, aufruf?: typeof meta, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
         err && typeof err === 'object' ? err : {}
       );
       if (errObj.code === 'KI_VORSCHAU_ERFORDERLICH' && validVorschau(err)) {
@@ -909,7 +923,10 @@ export function createAiRouter({
 
       status = 'error';
       const safe = safeAiError(err);
-      errorMsg = safe.code;
+      // Ins Protokoll der genaue Grund, falls bekannt; der Browser bekommt nur den allgemeinen Code.
+      const grund = safe.code === 'KI_ANTWORT_UNGUELTIG' && typeof errObj.grund === 'string' ? safeAiError(errObj.grund).code : '';
+      errorMsg = grund.startsWith('KI_ANTWORT_') ? grund : safe.code;
+      if (errObj.aufruf) meta = errObj.aufruf; // auch eine verworfene Antwort hat Token verbraucht
       res.status(safe.status || 500).json({
         success: false,
         code: safe.code,

@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228za';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228zm';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -73,7 +73,7 @@ import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=202
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261225m1';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261228zm';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -94,7 +94,7 @@ import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20261226s3';
 import { planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261226s3';
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261228zm';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228za';
 
@@ -291,7 +291,7 @@ export async function ladeAktiveVerordnungen(
     'id, patient_id, ausstellungsdatum, gueltig_bis, diagnosegruppe, icd10, heilmittel, ' +
     'anzahl_einheiten, frequenz, status, is_dringend, hausbesuch, ' +
     'belegnummer, verordnungsnummer, ' +
-    (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, booking_id, bookings(start_time, status)), ' : 'prescription_sessions(id, status), ') +
+    (mitTerminen ? 'doppelbehandlung, prescription_sessions(id, status, booking_id, session_number, heilmittel_index, bookings(start_time, status)), ' : 'prescription_sessions(id, status), ') +
     'therapie_bereich, icd10_2, leitsymptomatik, pat_leitsymptomatik, ' +
     'heilmittel_position, heilmittel_items, behandlungsbeginn, ' +
     'versichertennummer, krankenkasse_ik, kostentraeger_ik, doctor_lanr, doctor_bsnr, rezeptart, extern_abgerechnet_am, bericht_angefordert, bericht_status, ' +
@@ -456,7 +456,7 @@ export async function ladeAktiveVerordnungen(
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
       bereich: rx.therapie_bereich || null,
-      ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '',
+      ...(mitTerminen ? { ...physioTermine(rx, jetztIso), termineZiel: terminZielToplam(rx), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '',
         ergaenzend: [rx.ergaenzend_einheiten && `${rx.ergaenzend_einheiten}×`, rx.ergaenzendes_heilmittel].filter(Boolean).join(' '),
         berichtOffen: !!rx.bericht_angefordert && rx.bericht_status !== 'erledigt' } : {}),
       dringend: !!rx.is_dringend,

@@ -55,11 +55,11 @@ function anamneseFixture({ read, insert, aerzte = [{}], loadAerzte, frage, leads
     'anamNeuBtn', 'anamKorrekturBtn', 'anamAbgleich',
     'anamNeuLeerBtn', 'anamZurueckBtn', 'anamBogen', 'anamPrintFields', 'panel-anamnese', 'kioskOverlay',
     'pdAnamContent', 'pdAnamBestaetigenBtn', 'anamListe', 'anamBeschwerdeKarte', 'anamGeteilt']) nodes.set(id, element());
-  globalThis.document = { getElementById: id => nodes.get(id) || null, querySelector: () => null,
+  globalThis.document = { getElementById: id => nodes.get(id) || null, querySelector: () => null, createElement: () => ({ ...element(), contains: () => false, remove() {} }),
     querySelectorAll: () => [], addEventListener(art, fn) { dokument[art] = fn; } };
   nodes.get('kioskOverlay').hidden = true;
   nodes.get('anamListe').addEventListener = (art, fn) => { akte.liste = fn; };
-  Object.assign(nodes.get('anamGeteilt'), { classList: { contains: () => false, toggle() {} }, addEventListener(art, fn) { akte[art] = fn; } });
+  Object.assign(nodes.get('anamGeteilt'), { classList: { contains: () => false, toggle() {} }, querySelector: () => null, addEventListener(art, fn) { akte[art] = fn; } });
   nodes.get('pdAnamBestaetigenBtn').addEventListener = (art, fn) => { akte.bestaetigen = fn; };
   nodes.get('anamBogen').addEventListener = (art, fn) => { bogenEreignis[art] = fn; };
   const headCallbacks = {};

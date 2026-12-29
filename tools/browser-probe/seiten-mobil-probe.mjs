@@ -1,8 +1,8 @@
 /** Übrige Seiten am Handy (Kemal 26.12.2026): Einstellungen als Liste und Seite, Seltenes nur zur Ansicht, Listen statt Tabellen.
  *  Synthetische App ohne Login. Eine JSON-Zeile, Exit 1 bei Abweichung. */
 import assert from 'node:assert/strict';
-import { konsoleBeobachten } from './konsole.mjs';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18767';
 const server = await starteServer(), browser = await starteBrowser(), erg = [];
 const sichtbar = (p, s) => p.locator(s).first().isVisible();
@@ -13,14 +13,14 @@ async function auf(rolle, breite, hoehe, theme) {
   const n = await oeffneDashboard(browser, { basis: server.basis, theme, szenario: 'voll', breite, hoehe, rolle, design: 'neu' }), p = n.page;
   const konsole = konsoleBeobachten(p);
   if (breite < 1000) await p.evaluate(() => { Object.defineProperty(screen.orientation, 'type', { get: () => 'portrait-primary' }); dispatchEvent(new Event('resize')); });
-  return { n, p, name: `${rolle}-${breite}`, ende: async (w) => { assert.deepEqual(n.protokoll.seitenfehler, [], w); assert.deepEqual([...n.protokoll.konsole, ...konsole.fehler], [], w); erg.push(w); await n.kontext.close(); } };
+  return { n, p, name: `${rolle}-${breite}`, ende: async (w) => { assert.deepEqual([...n.protokoll.seitenfehler, ...n.protokoll.konsole, ...konsole.fehler], [], w); erg.push(w); await n.kontext.close(); } };
 }
 async function einstellungen(rolle, breite, hoehe, theme) {
   const { p, name, ende } = await auf(rolle, breite, hoehe, theme), telefon = breite < 600;
   await wechsle(p, 'settings'); await ruhe(p, 600);
   const zeilen = p.locator('.em-liste .px-blatt-zeile'), zeile = (t) => zeilen.filter({ hasText: t }).first();
   assert.ok(await sichtbar(p, '.em-liste'), `${name}: Liste`); assert.equal(await p.locator('#panel-settings .settings-section').filter({ visible: true }).count(), 0, `${name}: kein Bereich offen`);
-  assert.equal(await zeilen.count(), await p.locator('.einst-nav-eintrag').count(), `${name}: gleiche Bereiche wie am Rechner`);
+  assert.equal(await zeilen.count(), await p.locator('.einst-nav-eintrag:not([data-bereich=""])').count(), `${name}: gleiche Bereiche wie am Rechner`);
   await zeile('Mein Konto').click(); await ruhe(p, 300);
   assert.equal(await titel(p), 'Mein Konto'); assert.equal(await sichtbar(p, '.em-liste'), false); assert.equal(await sichtbar(p, '.em-hinweis'), false, `${name}: Konto immer bearbeitbar`);
   await passt(p, name); await zurueck(p); assert.ok(await sichtbar(p, '.em-liste'), `${name}: Pfeil führt zur Liste`); assert.equal(await titel(p), 'Einstellungen');

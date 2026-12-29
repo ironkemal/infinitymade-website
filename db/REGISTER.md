@@ -136,6 +136,7 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Seit:** 22.05.2026 · `v25_rbac_employee_groups`
 - **Status:** aktiv
 - **Wer:** Team-Verwaltung; gelesen, aus dem Frontend nicht geschrieben (Seed per Trigger `v25c_auto_seed_groups_on_business_insert`).
+- **0195 (live 27.12.2026):** Vorgabegruppe „Sekreter“ heißt „Empfang“, Rechte unverändert (GO Melih).
 
 ### `group_scopes`
 - **Warum:** Was eine Gruppe darf. Trennt die Rechtematrix von der Gruppendefinition, damit Rechte änderbar sind ohne Gruppen anzufassen.

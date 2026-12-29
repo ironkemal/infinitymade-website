@@ -62,11 +62,11 @@ for (const bereich of ['ergo', 'stimme']) {
   });
 }
 
-test('Fall 29 Vergleich: Physio schreibt „2x täglich“ weiter als „9“ in die Datei (G63 offen)', async () => {
+test('Fall 29: Physio hält bei „2x täglich“ genauso an wie Ergo und Logo (G63, main 27.12.2026)', async () => {
   stelle([vo('physio', 'v1', '2x täglich', OFFEN)], []);
   const r = await create(['v1']);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(feld17(), ['9']);
+  assert.deepEqual([r.status, r.body.code], [422, CODE], JSON.stringify(r.body));
+  nichtsPassiert('physio');
 });
 
 test('Fall 31 Vergleich: Podologie schreibt auch bei „2x täglich“ weiter „0“ in die Datei', async () => {

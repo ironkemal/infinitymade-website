@@ -3,8 +3,8 @@
  *  Synthetische App ohne Login. Eine JSON-Zeile, Exit 1 bei Abweichung. TEIL=<n> läuft nur einen Teil. */
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { konsoleBeobachten } from './konsole.mjs';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18763';
 const server = await starteServer(), browser = await starteBrowser(), erg = [], bilder = process.env.BILDER || '';
 if (bilder) mkdirSync(bilder, { recursive: true });
@@ -12,14 +12,15 @@ const bild = async (p, name) => { if (bilder) await p.screenshot({ path: `${bild
 const KANTE = { confirmed: 'rgb(100, 116, 139)', completed: 'rgb(22, 163, 74)', cancelled: 'rgb(234, 88, 12)' };
 const oeffne = async (o) => {
   const n = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 1440, hoehe: 900, rolle: 'owner', design: 'neu', ...o });
+  n.konsole = konsoleBeobachten(n.page);
   if (o.breite) await n.page.evaluate(() => { Object.defineProperty(screen.orientation, 'type', { get: () => 'portrait-primary' }); dispatchEvent(new Event('resize')); });
   await wechsle(n.page, 'calendar'); await ruhe(n.page, 500);
-  return { ...n, konsole: konsoleBeobachten(n.page) };
+  return n;
 };
 const kanten = (p, sel) => p.evaluate((s) => Object.fromEntries([...document.querySelectorAll(s)].map((b) => [b._termin.status, getComputedStyle(b).borderLeftColor])), sel);
 /** Was trifft ein Tipp in die rechte Hälfte der Absage? */
 const daneben = (p) => p.locator('.kal-absage').filter({ visible: true }).first().evaluate((k) => { k.scrollIntoView({ block: 'center' }); const r = k.getBoundingClientRect(), s = k.parentElement.getBoundingClientRect(); return { breite: r.width / s.width, hoehe: r.height, ziel: document.elementFromPoint(s.left + s.width * 0.75, r.top + r.height / 2)?.className }; });
-const fertig = async (n, name) => { assert.deepEqual(n.protokoll.seitenfehler, [], name); assert.deepEqual([...n.protokoll.konsole, ...n.konsole.fehler], [], name); erg.push(name); await n.kontext.close(); };
+const fertig = async (n, name) => { assert.deepEqual([...n.protokoll.seitenfehler, ...n.protokoll.konsole, ...n.konsole.fehler], [], name); erg.push(name); await n.kontext.close(); };
 
 const rechner = async (/** @type {string} */ theme) => { // Tag, Woche, Monat
     {

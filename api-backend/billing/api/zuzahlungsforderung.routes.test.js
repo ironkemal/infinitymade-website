@@ -2715,7 +2715,7 @@ test('52 Fachbereich und Abrechnungscode kommen aus der Ursprungsdatei, nie 41/3
   }
 });
 
-test('53 E53: Zuzahlungsforderung übernimmt keine „9“ aus „2x täglich“ (Ergo, Logo); Physio und Wochenangaben laufen', async () => {
+test('53 E53: Zuzahlungsforderung übernimmt keine „9“ aus „2x täglich“ (Physio, Ergo, Logo); Wochenangaben laufen', async () => {
   const lauf = async (/** @type {string} */ heilmittelBereich, /** @type {string} */ abrechnungscode, /** @type {string} */ frequenz, therapiefrequenz = '9') => {
     const testData = erstelleTestDta({ claim20: true, abrechnungscode, verordnung: { heilmittelBereich, therapiefrequenz } });
     const mock = erstelleSupabaseMock({ testData, rxRowOverride: { id: testData.rxId, patient_id: testData.patientId, zuzahlung_kassiert_am: null, zuzahlung_eur: 20, frequenz } });
@@ -2725,7 +2725,7 @@ test('53 E53: Zuzahlungsforderung übernimmt keine „9“ aus „2x täglich“
     });
     return { res, angelegt: mock.state.insertCalls.map(i => i.table).filter(t => t.startsWith('abrechnung')) };
   };
-  for (const [bereich, code] of [['4', '26'], ['3', '23']]) {
+  for (const [bereich, code] of [['4', '26'], ['3', '23'], ['1', '22']]) {
     const { res, angelegt } = await lauf(bereich, code, '2x täglich');
     assert.deepEqual([res.status, res.body.code], [422, 'THERAPIEFREQUENZ_MEHRMALS_TAEGLICH'], `${bereich}: ${JSON.stringify(res.body)}`);
     assert.match(res.body.error, /^Für ‚2x täglich‘ ist in der Kassendatei kein Wert festgelegt\./);
@@ -2735,6 +2735,4 @@ test('53 E53: Zuzahlungsforderung übernimmt keine „9“ aus „2x täglich“
       assert.equal(frei.res.status, 200, `${bereich} ${frequenz}: ${JSON.stringify(frei.res.body)}`);
     }
   }
-  const physio = await lauf('1', '22', '2x täglich');
-  assert.equal(physio.res.status, 200, JSON.stringify(physio.res.body));
 });

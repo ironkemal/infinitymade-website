@@ -3,8 +3,8 @@
  *  Aufruf: node tools/browser-probe/verordnung-kamera-probe.mjs [--bilder ORDNER]. Eine JSON-Zeile, Exit 1 bei Abweichung. */
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { konsoleBeobachten } from './konsole.mjs';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18791';
 const bi = process.argv.indexOf('--bilder'), bilder = bi > 0 ? process.argv[bi + 1] : null;
 const server = await starteServer(), browser = await starteBrowser(), erg = [];
@@ -45,8 +45,7 @@ async function mit(name, o, fn) {
   if (!o.rechner) await p.evaluate(() => { Object.defineProperty(screen.orientation, 'type', { get: () => (innerHeight > innerWidth ? 'portrait-primary' : 'landscape-primary') }); dispatchEvent(new Event('resize')); });
   await ruhe(p, 300);
   await fn(p, async (s) => { if (bilder) await p.screenshot({ path: join(bilder, `${name}-${s}.png`) }); });
-  assert.deepEqual(n.protokoll.seitenfehler, [], name);
-  assert.deepEqual([...n.protokoll.konsole, ...konsole.fehler], [], name);
+  assert.deepEqual([...n.protokoll.seitenfehler, ...n.protokoll.konsole, ...konsole.fehler], [], name);
   await n.kontext.close(); erg.push(name);
 }
 const stufe = (p, s) => p.waitForSelector(`.px-kam[data-stufe="${s}"]`, { timeout: 15000 });

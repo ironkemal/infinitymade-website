@@ -18,6 +18,7 @@
  * - Jede Eingabe im HTML wird konsequent escaped.
  */
 
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228zm';
 import { alsBerlinDatum } from './berlin-datum.js';
 
 /**
@@ -517,7 +518,7 @@ export async function ladeBetroffene({ supabase, ownerId, von, bis } = {}) {
 
     let query = supabase
       .from("bookings")
-      .select("id,start_time,customer_name,customer_phone,status,group_parent_id,is_group,lead_id")
+      .select("id,start_time,customer_name,customer_phone,status,group_parent_id,is_group,lead_id,services(code)")
       .eq("owner_id", ownerId);
 
     if (startIso) query = query.gte("start_time", startIso);
@@ -525,7 +526,7 @@ export async function ladeBetroffene({ supabase, ownerId, von, bis } = {}) {
 
     const { data, error } = await query;
     if (error || !Array.isArray(data)) return [];
-    return data;
+    return data.filter((b) => !istInternerBlocker(b));   // Anrufliste: nur Termine mit Patient
   } catch {
     return [];
   }

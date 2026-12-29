@@ -29,8 +29,8 @@
  * derselben Ereignisse.
  */
 
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228za';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261228za';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228zm';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261228zm';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>

@@ -1,3 +1,4 @@
+import { bereitePlanungsListeAuf, verplantText } from './kalender-rezepte.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -478,4 +479,33 @@ test('C2 Listenabfrage lädt alle Prüffelder des Mappers (beide Töpfe)', async
       assert.ok(new RegExp(`(^|[ ,])${feld}([ ,]|$)`).test(s), `${feld} fehlt in: ${s.slice(0, 60)}…`);
     }
   }
+});
+
+test('Logopädie: „verplant“ zählt Termine, auch bei Doppelbehandlung und zwei Zeilen mit Mengendeckel', async () => {
+  const lead = { first_name: 'Erika', last_name: 'Probe', patientennummer: 1 };
+  const zeile = (/** @type {number} */ n, /** @type {number} */ i, geplant = false) => ({ id: `s${n}`, session_number: n, heilmittel_index: i, status: 'planned',
+    booking_id: geplant ? `b${n}` : null, bookings: geplant ? { start_time: '2027-01-11T09:00:00Z', status: 'confirmed' } : null });
+  const rx = (/** @type {string} */ id, /** @type {any} */ extra) => ({ id, owner_id: 'o1', patient_id: 'p1', therapie_bereich: 'stimme', status: 'confirmed', rezeptart: 'kassen',
+    ausstellungsdatum: '2026-12-20', anzahl_einheiten: 10, leads: lead, prescription_sessions: [], ...extra });
+  const zwei = [{ code: 'X3010', einheiten: 6, einheiten_zulaessig: 6 }, { code: 'X3103', einheiten: 4 }];
+  const daten = [
+    rx('doppel-leer', { doppelbehandlung: true }),
+    rx('doppel-zwei', { doppelbehandlung: true, prescription_sessions: [1, 2, 3, 4, 5].map((n) => zeile(n, 0, n < 3)) }),
+    rx('doppel-voll', { doppelbehandlung: true, prescription_sessions: [1, 2, 3, 4, 5].map((n) => zeile(n, 0, true)) }),
+    rx('zwei-zeilen', { heilmittel_items: zwei, prescription_sessions: [...Array(10)].map((_, k) => zeile(k + 1, k < 6 ? 0 : 1)) }),
+    rx('einfach', { prescription_sessions: [zeile(1, 0, true)] }),
+  ];
+  let select = '';
+  const sb = { from: () => {
+    /** @type {any} */ let zeilen = daten;
+    const q = /** @type {any} */ ({ select(/** @type {string} */ s) { if (/doppelbehandlung/.test(s)) select = s; return q; }, eq(/** @type {string} */ k, /** @type {any} */ w) { if (k === 'therapie_bereich' && w === 'podo') zeilen = []; return q; },
+      then: (/** @type {any} */ ok) => Promise.resolve({ data: zeilen, error: null }).then(ok) });
+    for (const m of ['or', 'not', 'is', 'in', 'order', 'range', 'limit', 'gt', 'gte', 'lt', 'neq']) q[m] = (/** @type {string} */ k, /** @type {any} */ v) => { if (m === 'gt' || (m === 'range' && Number(k) > 0) || (m === 'or' && /id\.gt/.test(k))) zeilen = []; return q; };
+    return q;
+  } };
+  const { eintraege } = bereitePlanungsListeAuf(await ladeAktiveVerordnungen(sb, { ownerId: 'o1', mitTerminen: true }), { heute: '2026-12-28' });
+  assert.deepEqual(Object.fromEntries(eintraege.map((e) => [e.id, verplantText(e)])), {
+    'doppel-leer': '0/5 verplant', 'doppel-zwei': '2/5 verplant', 'zwei-zeilen': '0/10 verplant', einfach: '1/10 verplant',
+  });
+  assert.match(select, /prescription_sessions\([^)]*heilmittel_index/, 'ohne Zeilenindex zählte der Deckel alle Sitzungen zur ersten Zeile');
 });

@@ -28,7 +28,7 @@
   }
   [data-design="neu"] #panel-calendar :is(#dayViewPrev, #dayViewNext):hover { background: var(--bg-hover); color: var(--text-main); }
 
-  [data-design="neu"] #panel-calendar :is(#calTodayBtn, #myBookingCopy, #calAddLeaveBtn, #calAddBookingBtn) {
+  [data-design="neu"] #panel-calendar :is(#calTodayBtn, #myBookingCopy, #calAddLeaveBtn, #calBlockerBtn, #calAddBookingBtn) {
     height: 44px;
     padding: 0 14px;
     border-radius: var(--radius-sm);
@@ -37,7 +37,7 @@
   }
   [data-design="neu"] #panel-calendar #calAddBookingBtn { font-weight: 600; }
   /* dashboard.css setzt .btn-sm mit !important auf 11 px; hier gleich groß wie die Nachbarn. */
-  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn) { font-size: 14px !important; }
+  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calBlockerBtn) { font-size: 14px !important; }
 
   /* Tag | Woche | Monat: ein Segment auf grauem Track, ohne Trennstriche. */
   [data-design="neu"] #panel-calendar .cal-view-toggle {
@@ -125,6 +125,15 @@
    Leistungsfarben (kalender-farben.js, inline) bleiben; nur Rundung und Auswahl. */
 @media screen {
   [data-design="neu"] #panel-calendar :is(.dv-booking-block, .wv-booking-block) { border-radius: var(--radius-xxs); }
+  [data-design="neu"] #panel-calendar .kb-status-trigger { border-radius: var(--radius-xxs); color: var(--text-main); }
+  [data-design="neu"] #panel-calendar .kb-status-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--bg-hover);
+    opacity: 1;
+  }
+  [data-design="neu"] #panel-calendar .kb-status-trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+  }
 
   /* Kontextmenü (module/kalender-kontextmenue.js): Fokus innen statt eines Rings, der über den
      Menürand ragt. Gegen den globalen Fokusring mit !important (praxura-design.css Fokus-Block). */
@@ -158,11 +167,11 @@
     [data-design="neu"] #panel-calendar .cal-view-toggle .cal-view-btn { padding: 0 10px; }
     [data-design="neu"] #panel-calendar .cal-view-toggle { margin-left: 0; }
     /* Schmaler Knopf, damit die Chips daneben sichtbar bleiben (mobil-ui V5.05). */
-    [data-design="neu"] #panel-calendar #calAddLeaveBtn { font-size: 13px !important; padding: 0 10px; } /* gegen eigene 14px !important oben */
+    [data-design="neu"] #panel-calendar :is(#calAddLeaveBtn, #calBlockerBtn) { font-size: 13px !important; padding: 0 10px; } /* gegen eigene 14px !important oben */
   }
 }
 @media screen and (max-width: 480px) {
-  [data-design="neu"] #panel-calendar #calAddLeaveBtn { font-size: 13px !important; padding: 0 10px; } /* gegen eigene 14px !important oben */
+  [data-design="neu"] #panel-calendar :is(#calAddLeaveBtn, #calBlockerBtn) { font-size: 13px !important; padding: 0 10px; } /* gegen eigene 14px !important oben */
 }
 
 /* ── V5.04 Monat, Woche, Mitarbeiter-Chips ────────────────────────────────────
@@ -290,7 +299,7 @@
   }
   [data-design="neu"] #panel-calendar .month-event-pill { color: var(--text-main); font-size: 12px; line-height: 16px; padding: 1px 6px; }
 
-  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calAusfallMeldenBtn) { border-radius: var(--radius-sm) !important; } /* gegen .btn-sm !important; so rund wie die 44-px-Nachbarn */
+  [data-design="neu"] #panel-calendar :is(#myBookingCopy, #calAddLeaveBtn, #calBlockerBtn, #calAusfallMeldenBtn) { border-radius: var(--radius-sm) !important; } /* gegen .btn-sm !important; so rund wie die 44-px-Nachbarn */
 }
 /* Drücken: kurze, kleine Rückmeldung. Ohne Bewegung, wenn das im System so eingestellt ist. */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -318,6 +327,21 @@
 @media screen {
   [data-design="neu"] #weekViewGrid .wv-booking-block { padding-block: 1px; line-height: 1; }
   [data-design="neu"] #dayViewGrid .kb-zeile1 .kb-leistung { line-height: 14px; } /* gleiche Ursache im Tag */
+  [data-design="neu"] #panel-calendar .kb-inhalt--intern .kb-name { line-height: 16px; } /* gleiche Ursache: „Teamsitzung“ */
   [data-design="neu"] #weekViewGrid .wv-booking-name { flex: none; line-height: 14px; }
   [data-design="neu"] #weekViewGrid .wv-booking-meta { flex: none; margin-top: 0; font-size: 11px; line-height: 12px; }
+  [data-design="neu"] #panel-calendar #calRezepteBtn {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  [data-design="neu"] #panel-calendar #calRezeptePanel {
+    border-left-color: var(--border);
+    box-shadow: var(--shadow-e2, -8px 0 28px rgba(15, 23, 42, 0.14));
+  }
+  [data-design="neu"] #panel-calendar .cal-rezepte-suche {
+    background: var(--bg-card-solid);
+  }
 }

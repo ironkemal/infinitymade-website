@@ -35,15 +35,16 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261228za';
-import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261225s46';
-import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
+} from './ueberblick-listen.js?v=20261228zm';
+import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261228zm';
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228zm';
+import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261228zm';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226l1';
 import { on } from './signal.js?v=20260813';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261228sg';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228zm';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261228zm';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1642,7 +1643,7 @@ export async function ladeUeberblickAnsicht(ctx) {
   // bei getrennten Standorten nur der aktive (Zeilen ohne Standort immer), bei „gemeinsam“ owner-weit.
   const wochePromise = scope(supabase
     .from('bookings')
-    .select('id, user_id, start_time, status, hausbesuch, group_parent_id')
+    .select('id, user_id, start_time, status, hausbesuch, group_parent_id, lead_id, services(code)')
     .eq('owner_id', ownerId)
     .gte('start_time', startGrenze)
     .lt('start_time', endGrenze)
@@ -1731,7 +1732,7 @@ export async function ladeUeberblickAnsicht(ctx) {
   if (meineNr !== laufNr) return;
 
   if (wocheRes.status === 'fulfilled' && !wocheRes.value?.error) {
-    state.wocheRoh = wocheRes.value?.data || [];
+    state.wocheRoh = (wocheRes.value?.data || []).filter((b) => !istInternerBlocker(b));   // nur Patiententermine zählen
     state.wocheFehler = false;
   } else {
     state.wocheRoh = [];

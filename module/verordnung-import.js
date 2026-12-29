@@ -33,11 +33,11 @@ import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261225s46';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261228za';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226s3';
-import { sendeAnServer } from './verordnung-maske.js?v=20261228za';
+import { sendeAnServer } from './verordnung-maske.js?v=20261228zm';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261226s3';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort, ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228tc';
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261228zm';
 import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228za';
 import { icdMitPunkt, logoZeile, LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261228za';
 

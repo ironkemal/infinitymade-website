@@ -111,8 +111,38 @@ for (const abrechnung_status of ['in_abrechnung', 'gesendet', 'accepted', 'paid'
   const sb = client({ prescriptions: [rx(10, { abrechnung_status })] });
   assert.equal(calc(await load(sb)).entwarnung, true); assert.equal(sb.calls.length, 2);
 });
-for (const extra of [{ status: 'parsed' }, { status: 'wild' }, { status: 'constructor' }, { abrechnung_status: 'wild' }, { therapie_bereich: null }, { rezeptart: 'wild' }, { rezept_typ: 'blanko' }, { is_blanko: true }, { is_lhb_bvb: true }, { is_lhb_bvb: null }]) test(`unproven applicability cannot imply all-clear ${JSON.stringify(extra)}`, async () => {
+for (const extra of [{ status: 'wild' }, { status: 'constructor' }, { abrechnung_status: 'wild' }, { therapie_bereich: 'wild' }, { rezeptart: 'wild' }, { rezept_typ: 'privat' }, { rezept_typ: 'kassen' }]) test(`unproven applicability cannot imply all-clear ${JSON.stringify(extra)}`, async () => {
   const r = await load(client({ prescriptions: [rx(10, extra)] })); assert.equal(calc(r).entwarnung, false); assert.equal(r.verordnungen.vollstaendig, false);
+});
+// Fristen-Fix 28.12.2026 (gkv-302: HeilM-RL § 13a, § 15): Beginnfrist gilt auch hier, eine solche VO macht die übrigen nicht mehr unbekannt.
+const NUR_BEGINN = [{ status: 'parsed' }, { therapie_bereich: null }, { rezept_typ: 'blanko' }, { rezept_typ: 'lhb_bvb' }, { is_blanko: true }, { is_blanko: null }, { is_lhb_bvb: true }, { is_lhb_bvb: null }];
+for (const extra of NUR_BEGINN) test(`nur Beginnfrist: ${JSON.stringify(extra)} warnt, entwarnt nie und lässt andere VO bekannt`, async () => {
+  const r = await load(client({ prescriptions: [rx(10, extra), rx(11, { therapie_bereich: 'physio' })] }), { heute: '2026-10-30' });
+  assert.equal(r.verordnungen.vollstaendig, true); assert.equal(r.verordnungen.daten[0].nurBeginn, true); assert.equal(r.verordnungen.daten[1].nurBeginn, false);
+  const c = calc(r); assert.deepEqual(c.kategorien.beginnVerpasst.ids, [id(10), id(11)]); assert.equal(c.kategorien.beginnVerpasst.anzahl, 2);
+  assert.equal(c.kategorien.beginnBald.anzahl, 0); assert.equal(c.kategorien.ohneFolgetermin.anzahl, null); assert.equal(c.ungeprueft, 1);
+  const frueh = calc(await load(client({ prescriptions: [rx(10, extra)] }), { heute: '2026-10-05' }));
+  assert.equal(frueh.kategorien.beginnVerpasst.anzahl, 0); assert.equal(frueh.entwarnung, false);
+});
+test('nur Beginnfrist: ohne Ausstellungsdatum bleibt die Frist unbekannt', async () => {
+  const c = calc(await load(client({ prescriptions: [rx(10, { status: 'parsed', ausstellungsdatum: null })] })));
+  assert.equal(c.kategorien.beginnVerpasst.anzahl, null); assert.equal(c.kategorien.beginnBald.anzahl, null);
+});
+test('ohne Bereich zählt der Beginn aus beiden Nachweisquellen', async () => {
+  const ohne = { therapie_bereich: null };
+  for (const tables of [{ podologie_behandlungen: [beh(20, { behandlungsdatum: '2026-10-05' })] }, { prescription_sessions: [session(40, { status: 'done', done_at: '2026-10-05T09:00:00Z' })] }]) {
+    const c = calc(await load(client({ prescriptions: [rx(10, ohne)], ...tables }), { heute: '2026-11-20' }));
+    assert.equal(c.kategorien.beginnVerpasst.anzahl, 0); assert.equal(c.kategorien.pauseVerpasst.anzahl, null);
+  }
+  for (const tables of [{ bookings: [booking()] }, { prescription_sessions: [session(40, { booking_id: id(30) })], bookings: [booking(30, { verordnung_id: null })] }]) {
+    assert.equal(calc(await load(client({ prescriptions: [rx(10, ohne)], ...tables }))).kategorien.beginnBald.anzahl, 0);
+  }
+});
+test('ohne Bereich: scheitert eine der beiden Quellen, bleibt der Beginn unbekannt', async () => {
+  for (const kaputt of ['podologie_behandlungen', 'prescription_sessions']) {
+    const c = calc(await load(client({ prescriptions: [rx(10, { therapie_bereich: null })] }, { respond: (x) => (x.table === kaputt ? { data: null, error: {} } : undefined) }), { heute: '2026-11-20' }));
+    assert.equal(c.kategorien.beginnVerpasst.anzahl, null, kaputt); assert.equal(c.kategorien.beginnVerpasst.bekanntAnzahl, 0, kaputt);
+  }
 });
 test('known non-GKV/unsupported nutrition excluded, legacy NULL payer remains GKV', async () => {
   const sb = client({ prescriptions: [rx(10, { rezeptart: null }), rx(11, { rezeptart: 'privat' }), rx(12, { rezeptart: 'selbstzahler' }), rx(13, { rezeptart: 'bg' }), rx(14, { therapie_bereich: 'ernaehrung' })] });
@@ -251,4 +281,16 @@ test('real Supabase builder emits Owner/parent/ID/keyset filters through closed 
   assert.equal(r.verordnungen.vollstaendig, true);
   assert.equal(r.verordnungen.daten[0].termine.vollstaendig, true);
   assert.equal(r.verordnungen.daten[0].termine.daten.length, 1);
+});
+
+test('Logopädie nach Entlassung: 7-Tage-Frist gilt auch für Entwurf und Blanko und verdeckt andere Verordnungen nicht', async () => {
+  const logo = { therapie_bereich: 'stimme', ausstellungsdatum: '2026-10-20', entlassmanagement: true, entlassungsdatum: '2026-10-19' };
+  for (const extra of [{}, { status: 'parsed' }, { is_blanko: true }]) {
+    const r = await load(client({ prescriptions: [rx(10, { ...logo, ...extra }), rx(11, { therapie_bereich: 'physio', ausstellungsdatum: '2026-10-20' })] }), { heute: '2026-10-27' });
+    assert.equal(r.verordnungen.daten[0].beginnBis, '2026-10-26', JSON.stringify(extra));
+    assert.equal(r.verordnungen.daten[1].beginnBis, undefined);
+    const c = calc(r);
+    assert.deepEqual(c.kategorien.beginnVerpasst.ids, [id(10)], JSON.stringify(extra));
+    assert.equal(c.kategorien.beginnVerpasst.anzahl, 1);
+  }
 });

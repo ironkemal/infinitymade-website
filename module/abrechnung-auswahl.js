@@ -68,14 +68,14 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261228za';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261224sp1';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261228za';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261228za';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261228zm';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261228zm';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227sk2';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { istTaeglich, mehrmalsTaeglichText, TAEGLICH_HINWEIS } from './taeglich-regel.js?v=20261226s3';
+import { istTaeglich, mehrmalsTaeglichText, TAEGLICH_HINWEIS } from './taeglich-regel.js?v=20261228zm';
 import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261228za';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228za';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261226s3';
@@ -83,11 +83,11 @@ import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261225m1';
-import { waehle } from './abrechnung-verlauf.js?v=20261228n2';
+import { waehle } from './abrechnung-verlauf.js?v=20261228zm';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227m1';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228sg';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228zm';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228zm';
 
 /** Fachliche Halte des Solls, deren Satz die Praxis statt eines Betrags lesen muss. */
 const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL', 'LOGO_GEBURTSDATUM_FEHLT']);
@@ -881,15 +881,15 @@ export function positionenOhnePreis(rx, sektor, positionen) {
 }
 
 /**
- * Ergo und Logo: Frequenz vor dem Erstellen prüfen. Warum: „2x täglich“ weist der Server ab, das soll nicht erst nach dem
- * Klick auffallen; „täglich“ läuft durch, der Wert ist aber noch nicht amtlich. Physio und Podologie: immer leer.
+ * Physio, Ergo und Logo: Frequenz vor dem Erstellen prüfen. Warum: „2x täglich“ weist der Server ab, das soll nicht erst nach dem
+ * Klick auffallen; „täglich“ läuft durch, der Wert ist aber noch nicht amtlich. Podologie: immer leer.
  * Zuerst benutzt: ladeAbrechnungAuswahl().
  * @param {any} rx prescriptions-Zeile
  * @param {string|null|undefined} sektor profiles.sector der Praxis
  * @returns {{ art: 'stop'|'warn', text: string } | null}
  */
 export function frequenzHinweis(rx, sektor) {
-  if (!['ergo', 'logo'].includes(normalizeBereich(rx?.therapie_bereich || sektor))) return null;
+  if (normalizeBereich(rx?.therapie_bereich || sektor) === 'podo') return null;
   const halt = mehrmalsTaeglichText(rx.frequenz);
   if (halt) return { art: 'stop', text: halt };
   return istTaeglich(rx.frequenz) ? { art: 'warn', text: TAEGLICH_HINWEIS } : null;

@@ -37,13 +37,14 @@
  * nichts — auch nicht mit demselben Wert.
  */
 'use strict';
+import { blockerTyp } from './kalender-blocker-regel.js?v=20261228zm';
 import { sitzungBeendet, MELDUNG_SITZUNG_BEENDET } from './api-sitzung.js?v=20261118s1';
 import { starteAnfragePruefung } from './anfrage-pruefung.js?v=20261210b02';
 import { starteSerieAuswahl } from './anfrage-serie.js?v=20261206t3';
 import { tageszeitAus, zeitwunschHinweis, naechsterWunschtag } from './serien-vorschlag.js?v=20261220p2';
 import { erstelleTerminPickerKarte, heuteBerlinIso, parseDatumIso, datumIso, formatDauer } from './termin-picker-karte.js?v=20261127tpk1';
 import { mailStatusText } from './mail-entwurf.js?v=20261223ha2';
-import { mountMailKi } from './mail-ki.js?v=20261227m1';
+import { mountMailKi } from './mail-ki.js?v=20261228zm';
 
 /** @type {object|null} Von `initAnfrageBearbeiten` gesetzter Zugang zur Dashboard-Umgebung. */
 let ctx = null;
@@ -92,7 +93,7 @@ async function stammdatenLaden(ownerId) {
     // `services.owner_id` ist nicht immer gefuellt — aeltere Leistungen haengen nur
     // an `user_id`. Alle fuenf anderen Leser im Dashboard fragen deshalb beide
     // Spalten ab; nur `owner_id` zu pruefen liesse Leistungen aus der Liste fallen.
-    supabase.from('services').select('id, title, duration_minutes')
+    supabase.from('services').select('id, title, duration_minutes, code')
       .or(`owner_id.eq.${ownerId},user_id.eq.${ownerId}`).order('title'),
     supabase.from('employee_services').select('employee_id, service_id'),
   ]);
@@ -108,7 +109,7 @@ async function stammdatenLaden(ownerId) {
   return {
     team: [{ id: profil.id, name: `${personName(profil)} (Sie)` },
            ...(team || []).map(p => ({ id: p.id, name: personName(p) }))],
-    leistungen: leistungen || [],
+    leistungen: (leistungen || []).filter((/** @type {any} */ l) => !blockerTyp(l.code)),
     serviceMitarbeiter,
   };
 }

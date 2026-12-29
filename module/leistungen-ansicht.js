@@ -10,7 +10,9 @@
 
 'use strict';
 
-import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261227s11';
+import { kostentraegerTyp, istOhneKasse } from './leistungen-liste.js?v=20261228zm';
+import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261228zm';
+import { pruefLagen, SRV_LAGEN } from './leistungen-lagen.js?v=20261228zm';
 import { esc, eintragHtml, knoepfeHtml, markiere, mehrMenue, paareHtml, verdrahteListe, zeigePerson, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 
 const ART = /** @type {Record<string, string>} */ ({ gkv: 'GKV', privat: 'Privat', selbstzahler: 'Selbstzahler', bg: 'BG', intern: 'Intern' });
@@ -50,7 +52,7 @@ let ctx = null;
 let zeilen = [];
 /** @type {ReturnType<typeof mehrMenue> | null} */
 let mehr = null;
-let gewaehlt = '', suche = '';
+let gewaehlt = '', suche = '', filter = '';
 /** @type {{ form: any, neu: boolean, vorher: string } | null} */
 let offen = null;
 
@@ -81,29 +83,44 @@ export function zeichneLeistungen(c) {
   const { eigene, gkv } = zeilenVon(c.leistungen, c.katalog);
   zeilen = [...eigene, ...gkv];
   if (offen?.form.hidden) { if (offen.neu) zeigePerson(el('leistungenGeteilt'), false); offen = null; }   // gespeichert
-  if (!aktuell()) gewaehlt = zeilen[0]?.id || '';
+  if (!aktuell()) gewaehlt = '';
   const q = suche.trim().toLowerCase();
-  const html = (/** @type {Zeile[]} */ liste) => liste.filter((z) => !q || passt(z, q)).map((z) => {
+  if (filter && !zeilen.some((z) => pruefLagen(z.l).includes(filter))) filter = '';   // die letzte ist erledigt
+  const inLage = (/** @type {Zeile} */ z) => !filter || !!q || pruefLagen(z.l).includes(filter);
+  zeigeFilter(el('leistungenGeteilt'), filter && !q ? SRV_LAGEN[filter].titel : '', zeilen.filter(inLage).length);
+  const html = (/** @type {Zeile[]} */ liste) => liste.filter((z) => inLage(z) && (!q || passt(z, q))).map((z) => {
     const [rechts, unten, rot] = satz(z);
     return eintragHtml({ id: z.id, name: z.name, rechts, unten, rot, aktiv: z.id === gewaehlt });
   }).join('');
   const eigeneHtml = html(eigene), gkvHtml = html(gkv);
-  el('servicesGrid').innerHTML = eigeneHtml || (q ? '' : '<p class="ga-info">Noch keine eigenen Leistungen.</p>');
+  el('servicesGrid').innerHTML = eigeneHtml || (q || filter ? '' : '<p class="ga-info">Noch keine eigenen Leistungen.</p>');
   el('gkvCatalogSection').innerHTML = gkvHtml;
   el('privatSrvDivider').hidden = !gkvHtml;
   el('leistungenLeer').hidden = !q || !!eigeneHtml || !!gkvHtml;
   zeichneAngaben();
 }
 
+/** Anzahlen, solange keine Leistung gewählt und kein Formular offen ist. */
+function zeichneStart() {
+  const eigene = zeilen.filter((z) => z.l), gkv = zeilen.filter((z) => z.art === 'gkv' && z.k);
+  zeigeStart(el('leistungenGeteilt'), {
+    titel: 'Leistungen', unter: !eigene.length ? 'Aus den Leistungen entstehen Termine, Online-Anfragen und Rechnungen.' : eigene.length === 1 ? '1 eingerichtet' : `${eigene.length} eingerichtet`,
+    zeilen: eigene.length ? Object.entries(SRV_LAGEN).map(([k, s]) => ({ schluessel: k, titel: s.titel, text: s.text, rot: s.rot, zahl: eigene.filter((z) => pruefLagen(z.l).includes(k)).length })) : [],
+    fakten: gkv.length ? [['GKV-Leistungen', `${gkv.filter((z) => z.l).length} von ${gkv.length} eingerichtet`]] : [],
+    aktiv: filter, ruhig: 'Alle Leistungen haben Dauer und Preis.', aktion: { akt: 'neu', text: 'Neue Leistung' },
+  });
+}
+
 function zeichneAngaben() {
   const ziel = el('leistungDetail'), z = aktuell();
-  if (!z) { ziel.innerHTML = ''; return; }
+  if (!z) { ziel.innerHTML = ''; if (offen && !offen.form.hidden) zeigeStart(el('leistungenGeteilt'), null); else zeichneStart(); return; }
+  zeigeStart(el('leistungenGeteilt'), null);
   const { l, k } = z, code = l?.gkv_position_nr || k?.code, namen = (l?.employee_services || [])
     .map((/** @type {any} */ e) => ctx.team.find((/** @type {any} */ m) => m.id === e.employee_id)).filter(Boolean).map((/** @type {any} */ m) => m.business_name || m.email?.split('@')[0]);
   const zeit = k ? (k.duration == null ? null : `${k.duration_label || k.duration} Min${k.therapiezeit ? `, davon ${k.therapiezeit} Min am Patienten` : ''}`) : null;
   const preis = k && z.art === 'gkv' ? `${ctx.formatEur(l ? parseFloat(l.price || k.price) : k.price)}${k.price_min === k.price_max ? ', bundesweit gleich' : ''}` : null;
   const eigen = z.art === 'gkv' && k ? null : z.dauern.map((d) => `${d.min || '–'} Min${d.preis != null && d.preis !== '' ? `, ${ctx.formatEur(d.preis)}` : ''}`).join('\n') || 'Keine Dauer aktiv';
-  ziel.innerHTML = `${zurueckHtml('Leistungen')}<h2>${esc(z.name)}</h2><p class="ga-unter">${esc([ART[z.art], code && !istOhneKasse(z.art) && `Position ${code}`, l?.code || k?.kuerzel].filter(Boolean).join(', '))}</p>`
+  ziel.innerHTML = `${zurStartHtml()}${zurueckHtml('Leistungen')}<h2>${esc(z.name)}</h2><p class="ga-unter">${esc([ART[z.art], code && !istOhneKasse(z.art) && `Position ${code}`, l?.code || k?.kuerzel].filter(Boolean).join(', '))}</p>`
     + paareHtml([
       ['Dauer', zeit], ['Vergütung', preis], ['Dauer und Preis', eigen, eigen === 'Keine Dauer aktiv'],
       ['Mitarbeiter', l ? namen.join(', ') || 'Alle' : null],
@@ -125,6 +142,7 @@ export function zeigeFormular(form) {
   for (const f of [el('gkvServiceForm'), el('addServiceForm')]) f.hidden = f !== form;
   const neu = form.id === 'addServiceForm' && form.dataset.mode === 'add';
   offen = { form, neu, vorher: '' };
+  zeigeStart(el('leistungenGeteilt'), null);
   zeigePerson(el('leistungenGeteilt'), true);
   el('leistungenGeteilt').querySelector('.ga-rechts').scrollTo(0, 0);
   offen.vorher = werte(form);
@@ -140,6 +158,7 @@ async function schliesse() {
   offen.form.hidden = true;
   if (offen.neu) zeigePerson(el('leistungenGeteilt'), false);
   offen = null;
+  zeichneAngaben();
   return true;
 }
 
@@ -156,6 +175,14 @@ function verdrahten() {
     },
     zurueck: async () => { if (offen && !offen.form.hidden) await schliesse(); else zeigePerson(huelle, false); },
   });
+  verdrahteStart(huelle, { panel: 'services', tun: { neu: () => ctx.neu() },
+    filtere: (k) => { filter = k; suche = ''; el('leistungenSuche').value = ''; zeichneLeistungen(ctx); },
+    zurStart: async (ausMenue) => {
+      if (ausMenue ? offen && !offen.form.hidden : !await schliesse()) return false;
+      gewaehlt = ''; filter = '';
+      if (ctx) zeichneLeistungen(ctx);
+      return true;
+    } });
   mehr = mehrMenue('leistungenMehr', () => [{ text: 'Löschen', tun: () => ctx.loesche(gewaehlt) }]);
   huelle.addEventListener('click', (/** @type {Event} */ e) => {
     const z = aktuell();

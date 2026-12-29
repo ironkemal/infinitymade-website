@@ -49,7 +49,7 @@ import { renderMonat } from '../../module/kalender-monat.js';
 import { alsISODatum } from '../../module/datum.js';
 import { renderLeistungenListe, renderGkvKatalog } from '../../module/leistungen-liste.js';
 import { terminFarben } from '../../module/kalender-farben.js';
-import { verdrahteKontextmenue } from '../../module/kalender-kontextmenue.js?v=20261228tc';
+import { verdrahteKontextmenue } from '../../module/kalender-kontextmenue.js?v=20261228zm';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus } from '../../module/warteliste-ansicht.js';
 import { zeigeNachrueckerModal } from '../../module/warteliste-nachruecker.js';
 import { attachPatientSearch } from '../../patient-suche.js';
@@ -159,6 +159,7 @@ const WARTEND = [
 ];
 
 rendereWarteliste({ rows: WARTEND, status: 'waiting' });
+document.querySelector('#wlTableBody .ga-e')?.click();   // seit 27.12.2026 ist beim Öffnen niemand gewählt
 window.__wlWartend = {
   zeilen: document.querySelectorAll('#wlTableBody .ga-e').length,
   zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,
@@ -172,6 +173,7 @@ rendereWarteliste({
   rows: [WARTEND[1]], status: 'matched',
   aufZurueck: (id) => ereignisse.push({ was: 'wl-zurueck', id }),
 });
+document.querySelector('#wlTableBody .ga-e')?.click();   // seit 27.12.2026 ist beim Öffnen niemand gewählt
 window.__wlVermittelt = {
   status: wartelisteStatus(),
   zurueckKnoepfe: document.querySelectorAll('#wlDetail [data-ga-akt="zurueck"]').length,

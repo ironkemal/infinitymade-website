@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { eintraegeFuer, TERMIN_SELEKTOR } from './kalender-kontextmenue.js';
+import { eintraegeFuer, TERMIN_SELEKTOR, AUSLOESER_SELEKTOR } from './kalender-kontextmenue.js';
 
 const ids = (termin) => eintraegeFuer(termin).map(e => e.id);
 const eintrag = (termin, id) => eintraegeFuer(termin).find(e => e.id === id);
@@ -70,4 +70,25 @@ test('Chrome1911: zukünftige Sitzung zeigt Sperrgrund, Verschieben bleibt mögl
   assert.equal(eintrag(termin, 'wahrgenommen').label, 'Termin liegt in der Zukunft');
   assert.equal(eintrag(termin, 'wahrgenommen').deaktiviert, true);
   assert.equal(eintrag(termin, 'verschieben').deaktiviert, false);
+});
+
+test('AUSLOESER_SELEKTOR zeigt auf den 1-Tipp-Knopf', () => {
+  assert.equal(AUSLOESER_SELEKTOR, '[data-cal-status-btn]');
+});
+
+test('Ein-Tipp-Status: kein eigener Weg, Logo-Gruppe und Zukunft bleiben gesperrt', async () => {
+  const { statusTriggerHtml } = await import('./kalender-block.js');
+  const { readFileSync } = await import('node:fs');
+  const quelle = readFileSync(new URL('./kalender-kontextmenue.js', import.meta.url), 'utf8');
+  // Der Knopf öffnet dasselbe Menü mit denselben Handlungen wie der Rechtsklick; geschrieben wird hier nichts.
+  assert.match(quelle, /oeffneAmAusloeser\(termin, knopf, aktionen\)/);
+  assert.doesNotMatch(quelle, /\bsupabase\b\s*\.|fetch\(/);
+  const dash = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  assert.match(dash, /wahrgenommen: mitTermin\(\(b\) => \{ bkActionBookingCache = b; return handleTerminStarten\(\); \}\)/, 'Abschluss nur über das Fenster mit Bestätigung');
+  const logo = { status: 'confirmed', start_time: '2020-01-01T09:00:00Z', prescription_sessions: [{ prescriptions: { therapie_bereich: 'stimme' } }, { prescriptions: { therapie_bereich: 'stimme' } }] };
+  assert.match(statusTriggerHtml(logo), /data-cal-status-btn/);
+  assert.equal(eintrag(logo, 'wahrgenommen').deaktiviert, false);
+  assert.equal(eintrag({ ...logo, start_time: '2999-01-01T09:00:00Z' }, 'wahrgenommen').deaktiviert, true);
+  assert.equal(statusTriggerHtml({ ...logo, is_group: true }), '', 'Gruppenkopf: Abschluss je Teilnehmer');
+  assert.deepEqual(ids({ ...logo, is_group: true }), ['oeffnen']);
 });

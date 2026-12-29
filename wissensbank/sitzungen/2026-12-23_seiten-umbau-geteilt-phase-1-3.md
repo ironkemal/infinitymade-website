@@ -19,7 +19,7 @@ tags: [sitzung, dashboard, design, geteilte-ansicht, abrechnung-302, anamnese, p
 - **Melih lehnt ab:** Tabelle mit Filterchips und Seitenpanel, drei Spalten, Papierblatt, Brief, Zeitstrahl, Kacheln als Seitenaufbau. Im Zweifel weniger zeigen.
 
 ## Was dabei weggefallen ist
-- Status-Knöpfe über der Patienten- und der Verordnungsliste → Suche nach demselben Wort („Bereit“, „Teilabsetzung“). Melih wurde am 23.12. gefragt, eine ausdrückliche Antwort dazu steht aus.
+- Status-Knöpfe über der Patienten- und der Verordnungsliste → Suche nach demselben Wort („Bereit“, „Teilabsetzung“). Von Melih am 27.12.2026 bestätigt: Die Suche bleibt, die Knöpfe kommen nicht zurück.
 - §302: klickbare Spaltenköpfe → Auswahl „Sortieren“ mit Richtungspfeil. Leistungen: Gruppenchips → Suche.
 - Abgesetzte Belege sind für die Korrekturrechnung nicht mehr vorausgewählt (Abrechnungsrelevantes wird nie vorausgewählt).
 
@@ -29,8 +29,8 @@ tags: [sitzung, dashboard, design, geteilte-ansicht, abrechnung-302, anamnese, p
 - **Nicht geprüft:** echtes iPhone/iPad, echtes Speichern im angemeldeten Konto, §302 mit echter Datei (Signieren, ZAA, Zahlung), Druck, Mailversand.
 
 ## Für später: was gemeint ist
-1. **„Annahme bestätigt“ fragt nicht nach dem Eingangsdatum.** Die 21 Tage Zahlungsfrist (Podologie-Vertrag § 18 Abs. 14, Physio § 18 Abs. 12) zählen ab Eingang der vollständigen Unterlagen bei der Kasse. Praxura nimmt den Tag des Klicks. Wer drei Tage später klickt, sieht „überfällig“ drei Tage zu spät. Der Server nimmt das Datum schon an (`eingangAm` in `POST /billing/abrechnung/:id/annahme-bestaetigen`), es fehlt nur das Datumsfeld. Klein.
-2. **Die §302-Liste lädt nur die 50 neuesten Dateien.** Ältere sind gespeichert, aber auf der Seite nicht erreichbar; die Summe „offen“ über der Liste zählt sie nicht mit. Wichtig, sobald eine Praxis mehr als 50 Dateien hat. Lösung: seitenweise laden (`module/alle-seiten.js`).
+1. ✅ **Erledigt 27.12.2026: „Annahme bestätigt“ fragt nach dem Eingangsdatum.** Pflichtfeld, nicht vorbelegt; einzutragen ist der Tag, an dem Daten **und** Papierunterlagen vollständig vorlagen. Frist an einer Stelle: `module/abrechnung-frist.js` (21 Kalendertage, am Wochenende oder bundesweiten Feiertag der nächste Arbeitstag, überfällig ab dem Tag danach). Offen: Landesfeiertage zählen nicht mit, weil die Verträge kein Bundesland nennen; ein bestätigtes Datum lässt sich nicht mehr ändern.
+2. ✅ **Erledigt 27.12.2026: Die §302-Liste lädt alle Dateien**, auch für die Summe „offen“.
 3. **Kein Weg „Anfrage auf die Warteliste“.** Im Entwurf vorgesehen, es gibt dafür noch keine Funktion. Eine Anfrage ohne passenden Termin muss von Hand auf die Warteliste.
 4. **28-Tage-Frist auch bei Privat und BG.** Der Prüfmotor meldet die GKV-Beginnfrist auch dort, wo sie nicht gilt. Für BG fehlt das Original in der Wissensbank.
 5. **Physio-Absetzung erscheint in der Verordnungsübersicht als „Abgerechnet“.** Man sieht dort nicht, dass die Kasse gekürzt hat.

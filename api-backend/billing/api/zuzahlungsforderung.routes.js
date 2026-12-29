@@ -953,9 +953,9 @@ export function createZuzahlungsforderungRouter(deps) {
         }
       }
 
-      // Feld 17 kommt aus der Ursprungsdatei. Eine alte „9“ aus „2x täglich“ geht bei Logo (3) und Ergo (4) nicht noch einmal hinaus (E53).
+      // Feld 17 kommt aus der Ursprungsdatei. Eine alte „9“ aus „2x täglich“ geht bei Physio (1), Logo (3) und Ergo (4) nicht noch einmal hinaus (E53).
       const { heilmittelBereich, therapiefrequenz } = dtaPrescription.verordnung;
-      if (['3', '4'].includes(heilmittelBereich) && therapiefrequenz === '9') {
+      if (['1', '3', '4'].includes(heilmittelBereich) && therapiefrequenz === '9') {
         try { haltBeiMehrmalsTaeglich(rxRes.data.frequenz); }
         catch (e) { return res.status(e.status || 500).json({ error: e.message, code: e.code }); }
       }

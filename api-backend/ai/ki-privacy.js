@@ -86,6 +86,55 @@ export const KNOWN_AI_CODES = Object.freeze({
     status: 502,
     message: 'KI-Antwort ungültig oder unsicher'
   },
+  // Gründe einer verworfenen Antwort: nur für ai_audit_log, der Browser bekommt immer KI_ANTWORT_UNGUELTIG.
+  KI_ANTWORT_KEIN_JSON: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_SCHEMA: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_PLATZHALTER_ERFUNDEN: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_PLATZHALTER_VERAENDERT: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_EMAIL: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_NUMMER: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_ADRESSE: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_KONTAKT: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_NAME: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_ANREDE: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
+  KI_ANTWORT_KLARTEXT_AEHNLICH: {
+    status: 502,
+    message: 'KI-Antwort ungültig oder unsicher'
+  },
   AI_MODE_AUS: {
     status: 503,
     message: 'KI-Dienst ist deaktiviert'

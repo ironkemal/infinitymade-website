@@ -118,7 +118,22 @@
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active { font-weight: 600; }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active::before { background: var(--nav-active); }
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .sidebar-item.active .icon { color: var(--primary); }
-  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item[data-panel] { font-weight: 700; }
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-group-header,
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item[data-panel] {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+  }
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item:where([data-panel]) .icon {
+    color: var(--text-main);
+  }
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item:where([data-panel]) .icon,
+  [data-design="neu"][data-px-shell="v2"] #sidebarNav > .sidebar-item:where([data-panel]) .icon svg {
+    width: 19px;
+    height: 19px;
+  }
 
   /* Zählerplakette (heute nur Anfragen): rechtsbündig, schwarz, eckig-rund wie Zähler-Chips. */
   [data-design="neu"][data-px-shell="v2"] #sidebarNav .nav-badge {
