@@ -1,10 +1,10 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261227e6e';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261227e6e';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261227e6e';
-import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261227e6e';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261228m3';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261228m3';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261228m3';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261228m3';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261226e11';
+import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261228m3';
 
 export function initBarcodeDialog(deps) {
   const g=id=>document.getElementById(id);

@@ -323,7 +323,7 @@ function kontoDb(u) {
     return alt(n, a);
   };
   const loese = () => { const a = stelleAufgabe({ geheimnis: GEHEIM, max: 200, jetzt: u.stand.jetzt.getTime() }); let n = 0; while (createHash('sha256').update(a.salt + n).digest('hex') !== a.challenge) n++; return Buffer.from(JSON.stringify({ ...a, number: n })).toString('base64'); };
-  const anlegen = async (/** @type {any} */ b = {}, kopf = {}) => { const r = await u.ruf('POST', '/api/kunden/konto', { kopf, body: { name: 'Eva Linde', praxis: 'Podologie Linde', email: 'eva@linde.de', passwort: 'ein-langes-passwort', unternehmer: true, pow: loese(), ...b } }); await new Promise((ok) => setTimeout(ok, 400)); return r; };
+  const anlegen = async (/** @type {any} */ b = {}, kopf = {}) => { const r = await u.ruf('POST', '/api/kunden/konto', { kopf, body: { name: 'Eva Linde', praxis: 'Podologie Linde', email: 'eva@linde.de', passwort: 'ein-langes-passwort', unternehmer: true, pow: loese(), ...b } }); await new Promise((ok) => setTimeout(ok, 400)); for (let i = 0; i < 60 && r.status === 200 && !u.mails.length; i++) await new Promise((ok) => setTimeout(ok, 50)); /* Passwort-Hash dauert unter Last länger */ return r; };
   const token = (i = u.mails.length - 1) => u.mails[i].aktion.href.split('#bestaetigen=')[1];
   const bestaetige = (/** @type {string} */ t, passwort = 'ein-langes-passwort') => u.ruf('POST', '/api/kunden/konto-bestaetigen', { body: { token: t, passwort } });
   return { reg, anlegen, token, bestaetige };

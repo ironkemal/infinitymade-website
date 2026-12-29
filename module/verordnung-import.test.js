@@ -20,8 +20,8 @@ import {
 import { PHYSIO_POSITIONS } from '../api-backend/billing/codes/physio_positions.js';
 import { FACHBEREICHE } from '../api-backend/billing/codes/fachbereich.js';
 import { heilmittelPositionAufloesen, therapieBereichAusRezept } from '../api-backend/lib/rezept-felder.js';
-import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226e11';
-import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225m1';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261228m3';
+import { LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228m3';
 
 setzeDefaultPhysioKatalog(PHYSIO_POSITIONS);
 

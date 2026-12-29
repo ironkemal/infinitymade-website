@@ -26,9 +26,9 @@
 // nicht abgerechnet.
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228m3';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?

@@ -20,8 +20,9 @@
  * Dialog & Supabase-Verdrahtung unten.
  */
 
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { berlinTagesgrenzen, alsBerlinDatum } from './berlin-datum.js';
-import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261214e1';
+import { istAbwesend, ladeAbwesenheiten } from './abwesenheit.js?v=20261228m3';
 import { anzeigeName } from './team-ansicht.js?v=20261209team1';
 import { imZeitfenster } from './standort-plan-regel.js?v=20261104zeit';
 import { emit } from './signal.js?v=20260813';
@@ -342,7 +343,7 @@ export async function oeffneAbwesenheitAssistent({
   const [betrRes, alleRes, teamRes] = await Promise.all([
     supabase
       .from('bookings')
-      .select('id, user_id, business_id, service_id, start_time, end_time, status, customer_name, customer_phone, leads!lead_id(first_name, last_name, phone, handy), services(title, required_certificate)')
+      .select('id, user_id, business_id, service_id, start_time, end_time, status, customer_name, customer_phone, lead_id, leads!lead_id(first_name, last_name, phone, handy), services(title, code, required_certificate)')
       .eq('owner_id', ownerId)
       .eq('user_id', empId)
       .in('status', ['confirmed', 'pending'])
@@ -369,7 +370,7 @@ export async function oeffneAbwesenheitAssistent({
     showToast('Betroffene Termine konnten nicht geladen werden.', 'error');
     return;
   }
-  const betroffene = Array.isArray(betrRes.data) ? betrRes.data : [];
+  const betroffene = (Array.isArray(betrRes.data) ? betrRes.data : []).filter((b) => !istInternerBlocker(b));   // dort ist niemand anzurufen
   if (!betroffene.length) return;
 
   const team = (Array.isArray(teamRes.data) ? teamRes.data : [])

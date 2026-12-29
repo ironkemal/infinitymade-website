@@ -581,6 +581,11 @@ export function attachDiktatToMailInputs(deps = {}) {
   }
 }
 
+/** Weitere Funktion an denselben Notizfeldern (notiz-ki.js), gesetzt von ki-client.js. @type {null | ((feld: any, zielSchluessel?: () => string) => void)} */
+let notizHaken = null;
+/** @param {typeof notizHaken} haken */
+export function setzeNotizHaken(haken) { notizHaken = haken; }
+
 /** Zuletzt gemeldeter Stand des lokalen Diktats; Notizfelder entstehen teils erst mit ihrem Fenster. @type {any} */
 let lokalStand = null;
 
@@ -603,6 +608,7 @@ export function setzeDiktatLokal(deps = {}) {
 export function verdrahteNotizDiktat(id, zielSchluessel) {
   const feld = /** @type {any} */ ((lokalStand?.document || globalThis.document)?.getElementById(id));
   if (!feld || feld.tagName !== 'TEXTAREA') return;
+  if (notizHaken) notizHaken(feld, zielSchluessel); else feld._notizKi?.dispose();
   if (lokalStand?.diktat_lokal !== true) { feld._diktatController?.dispose(); return; }
   attachDiktat(feld, { ...lokalStand, diktat_verfuegbar: true, zielSchluessel });
 }

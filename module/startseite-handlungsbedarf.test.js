@@ -98,3 +98,14 @@ test('Ungültiger Stornovermerk kann Historie nicht still leeren',()=>{
 for (const [ausstellungsdatum,heute,dringend] of [['2026-03-01','2026-03-29',false],['2026-10-01','2026-10-29',false],['2028-02-01','2028-02-29',false],['2026-12-18','2027-01-01',true]]) test(`Kalendergrenze ${ausstellungsdatum} → ${heute}`,()=>{
   const r=rechnen(rezept({ausstellungsdatum,dringend}),heute);assert.equal(k(r,'beginnBald').anzahl,1);assert.equal(k(r,'beginnVerpasst').anzahl,0);
 });
+
+test('nurBeginn: Pause offen nur bei Podologie oder ohne Bereich, Bereich null nur mit Merkmal',()=>{
+  for(const [bereich,pause] of [['podologie',null],[null,null],['physiotherapie',0]]) assert.equal(k(rechnen(rezept({bereich,nurBeginn:true,behandlungsbeginn:'2026-10-02'})),'pauseDroht').anzahl,pause);
+  assert.equal(k(rechnen(rezept({bereich:null})),'beginnBald').anzahl,null);
+});
+test('ungeprueft zählt jede VO einmal, den bekannten Verzicht nicht, unvollständige Quelle als null',()=>{
+  const physio=rezept({id:'vo-2',bereich:'physiotherapie',behandlungsbeginn:'2026-10-20',restbedarf:null});
+  assert.equal(rechnen([physio]).ungeprueft,0);assert.equal(rechnen([physio,rezept({nurBeginn:true})]).ungeprueft,1);
+  assert.equal(rechnen(physio,'2026-10-27',{vollstaendig:false}).ungeprueft,null);
+  assert.deepEqual(k(rechnen(rezept({behandlungsbeginn:'2026-10-20',restbedarf:null})),'ohneFolgetermin').gruende,['EINHEITEN_UNBEKANNT']);
+});

@@ -27,8 +27,8 @@
 
 'use strict';
 
-import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261225m1';
-import { positionText } from './module/heilmittel-anzeige.js?v=20261225m1';
+import { ergoSuchwort } from './module/ergo-logo-gkv-katalog.js?v=20261228m3';
+import { positionText } from './module/heilmittel-anzeige.js?v=20261228m3';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Fachbereiche

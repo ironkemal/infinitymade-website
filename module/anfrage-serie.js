@@ -5,7 +5,7 @@
  */
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { schlageFolgetermine, wunschTageAus, proWocheAus, tageszeitAus, zeitwunschHinweis } from './serien-vorschlag.js?v=20261220p2';
 import { pruefeZeitpunkt, FARBE } from './anfrage-pruefung.js?v=20261210b02';
 

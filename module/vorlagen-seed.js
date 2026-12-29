@@ -4,7 +4,7 @@
 // (rechnung_ausfall, ab 12.08.) liess so ALLE Vorlagen eines neuen Kontos ausfallen.
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 
 export const DEFAULT_VORLAGE_SEEDS = [
   { name: 'Quittung Zuzahlung', vorlage_type: 'quittung_zuzahlung', is_default: true, content_json: { hinweis: 'Zuzahlung gemäß §32 Abs. 2 SGB V erhalten.', fusszeile: '' } },

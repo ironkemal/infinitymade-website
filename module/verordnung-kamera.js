@@ -9,8 +9,8 @@
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261227e6e';
-import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226m2';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261228m3';
+import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */

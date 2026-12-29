@@ -20,6 +20,7 @@ export const AUFGABEN_GRUPPEN = Object.freeze({
   serie: Object.freeze({ label: 'Serientermine vorschlagen', aufgaben: Object.freeze(['series-scheduler']) }),
   diktat: Object.freeze({ label: 'Sprachdiktat (Ausnahme ohne vorherige Text-Vorschau)', aufgaben: Object.freeze(['transkribieren']) }),
   rezept: Object.freeze({ label: 'Verordnung aufbereiten (KI)', aufgaben: Object.freeze(['rezept-normalize', 'rezept-ocr']) }),
+  notiz: Object.freeze({ label: 'Behandlungsnotizen sprachlich überarbeiten (mit Pflichtvorschau)', aufgaben: Object.freeze(['notiz-korrektur']) }),
 });
 
 /** @param {string} task @returns {string|null} */
@@ -97,7 +98,10 @@ export function getAufgabenSperreStore() {
   return _standard;
 }
 
-/** Für GET /_config: Liste für die Oberfläche. @param {{ alleGesperrt: boolean, gesperrt: string[] }} sperre */
-export function aufgabenListe(sperre) {
-  return Object.entries(AUFGABEN_GRUPPEN).map(([id, g]) => ({ id, label: g.label, gesperrt: sperre.alleGesperrt === true || sperre.gesperrt.includes(id) }));
+/**
+ * Für GET /_config: Liste für die Oberfläche. Die Notiz-Gruppe erscheint nur bei Betreiber-Freigabe (ki-notiz-freigabe.js).
+ * @param {{ alleGesperrt: boolean, gesperrt: string[] }} sperre @param {{ notiz?: boolean }} [o]
+ */
+export function aufgabenListe(sperre, { notiz = false } = {}) {
+  return Object.entries(AUFGABEN_GRUPPEN).filter(([id]) => id !== 'notiz' || notiz).map(([id, g]) => ({ id, label: g.label, gesperrt: sperre.alleGesperrt === true || sperre.gesperrt.includes(id) }));
 }

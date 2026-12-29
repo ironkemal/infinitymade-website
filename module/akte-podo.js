@@ -145,6 +145,7 @@ export function setzeAkteReiter(f, doc = document) {
  * @param {(leadId:string)=>any} deps.anamnese
  * @param {(leadId:string)=>any} deps.fussbefund
  * @param {(leadId:string)=>any} deps.notizen
+ * @param {(leadId:string)=>any} [deps.mail]   Mailfenster liegt über der Akte, sie bleibt offen
  * @param {{fuehreAus:(leadId:string,name:string,tun:()=>unknown)=>Promise<void>}} [deps.rueckweg]  module/akte-rueckweg.js
  * @param {()=>string} [deps.name]   Name für „Zurück zur Akte“
  * @param {Document} [doc]
@@ -168,6 +169,7 @@ export function erstelleAkteOeffner(deps, doc = document) {
   };
   /** @type {Record<string, (id:string)=>any>} */
   const inAkte = {
+    mail: (id) => deps.mail?.(id),
     doku: () => { zeigeReiter('notes'); return sobaldDa('#pdDokuHost [data-doku="neu"]', (el) => el.click()); },
     dokument: () => { zeigeReiter('dokumente'); return sobaldDa('#pdDokKategorie', (el) => { el.scrollIntoView?.({ block: 'center' }); el.focus({ preventScroll: true }); }); },
     ueberweisung: () => { zeigeReiter('ueberweisung'); doc.getElementById('pdUeberAddBtn')?.click(); },

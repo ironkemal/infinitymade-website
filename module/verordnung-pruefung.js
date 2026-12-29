@@ -40,21 +40,21 @@
  *   (EU-MDR: keine klinische Bewertung).
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261227e6e';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261228m3';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261227e6e';
-import { befundArt } from './befund-art.js?v=20261226m2';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261227e6e';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261228m3';
+import { befundArt } from './befund-art.js?v=20261228m3';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261228m3';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
   bereichsRegeln, lhbAnspruch, mengeFuerHoechstmenge, ueberHoechstmengeText, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO,
-} from './katalog-regeln.js?v=20261227e6e';
+} from './katalog-regeln.js?v=20261228m3';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };

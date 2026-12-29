@@ -1,4 +1,4 @@
-// E53 (S3, Teil 1): „2x täglich“ geht bei Ergo und Logo nie als „9“ in die Kassendatei. Jeder Weg zur Datei hält vorher an:
+// E53 (S3, Teil 1): „2x täglich“ geht bei Physio, Ergo und Logo nie als „9“ in die Kassendatei. Jeder Weg zur Datei hält vorher an:
 // Erst- und Sammelabrechnung, Korrekturrechnung, Vorschau. Die Zuzahlungsforderung prüft zuzahlungsforderung.routes.test.js.
 // Echte Router, siehe Harness. Alle Daten sind erfunden.
 import { test, after } from 'node:test';
@@ -25,7 +25,7 @@ const feld17 = () => {
 };
 const nichtsPassiert = (/** @type {string} */ fall) => assert.deepEqual([lage.nummern, lage.geschrieben.filter(g => /abrechnung|storage/.test(g)), Object.keys(lage.dateien)], [0, [], []], `${fall}: keine Nummer, kein Beleg, keine Datei`);
 
-for (const bereich of ['ergo', 'stimme']) {
+for (const bereich of ['ergo', 'stimme', 'physio']) {
   test(`E53 ${bereich}: Sammelabrechnung hält an und nennt nur die betroffene Verordnung, ohne sie läuft der Rest`, async () => {
     const alle = [vo(bereich, 'v1', '3x pro Woche', OFFEN), vo(bereich, 'v2', '2x täglich', OFFEN), vo(bereich, 'v3', 'Täglich', OFFEN)];
     stelle(alle, []);
@@ -61,13 +61,6 @@ for (const bereich of ['ergo', 'stimme']) {
     assert.deepEqual(feld17(), ['3']);
   });
 }
-
-test('Fall 29 Vergleich: Physio schreibt „2x täglich“ weiter als „9“ in die Datei (G63 offen)', async () => {
-  stelle([vo('physio', 'v1', '2x täglich', OFFEN)], []);
-  const r = await create(['v1']);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(feld17(), ['9']);
-});
 
 test('Fall 31 Vergleich: Podologie schreibt auch bei „2x täglich“ weiter „0“ in die Datei', async () => {
   stelle([{ ...podoVerordnung('v1'), ...OFFEN, frequenz: '2x täglich' }], []);

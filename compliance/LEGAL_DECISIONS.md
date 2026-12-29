@@ -1019,3 +1019,14 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Entscheidung: **so lassen, nicht neu nummerieren.** Entwürfe lassen sich drucken und übergeben (Eintrag vom 09.10.2026); eine neue Nummer hieße zwei Nummern für denselben Beleg, das schadet der Nachvollziehbarkeit nach GoBD. Entwürfe echter Praxen schließt Praxura nicht selbst ab (Art. 28 Abs. 3 lit. a DSGVO), nur eigene Test- und QA-Konten. Der Fall läuft mit dem Altbestand aus.
 - Kosten 0 €. Offen: § 34a UStDV (Kleinunternehmer) nicht neu geprüft; in die Steuerberater-Durchsicht aufnehmen (≈0,5 h).
 
+## 2026-12-27 — KI überarbeitet Behandlungsnotizen sprachlich: nur Test mit erfundenen Patienten (legal-de, guvenlik S-109)
+- Sachverhalt: Notiztext wird maskiert (Namen, Kontaktdaten, ICD-Codes, Kasse) an Azure OpenAI gesendet; Diagnosen in Worten bleiben lesbar. Auch ohne Namen bleiben es personenbezogene Gesundheitsdaten (Art. 4 Nr. 5, Art. 9 DSGVO), weil die Praxis sie zuordnen kann.
+- Entscheidung: **Live-Test nur im eigenen Testkonto mit erfundenen Patienten, keine umbenannten echten Fälle.** Technisch erzwungen durch die Server-Liste `AI_NOTIZ_MANDANTEN`; leer = für alle zu, Lizenz und Freitext-Schalter öffnen sie nicht.
+- **Echte Patienten: gesperrt.** SaaS: Veto (kein C5-Nachweis für die Datenbank). Box: erst nach neuer ausdrücklicher Risikoentscheidung des Gründers (die vom 30.10.2026 nennt Mail und Sprache, nicht Behandlungsnotizen), unterschriebenem AVV „KI-Zusatzmodul“, neuer Patienten- und Inhaber-Information.
+- Bei Freigabe nachzuziehen: VVT, DSFA, TOM, AVV/`dpa.html`, UNTERAUFTRAGSVERARBEITER, ROLLENMATRIX-SAAS-BOX, `module/einwilligung-texte.js`. Langfristziel ist ein lokales Modell in der Box; dann entfällt die Übermittlung.
+
+## 2026-12-28 — KI-Vorschau: zweiter Versuch nach verworfener Antwort (legal-de, kein Veto)
+- Sachverhalt: Verwirft die Ausgabeprüfung die Antwort, geht der bestätigte Text unverändert ein weiteres Mal an denselben Empfänger (`596bee90`).
+- Entscheidung: **vom Hinweistext gedeckt, auch bei `notiz-korrektur`.** Text, Zweck und Empfänger gleich (Art. 5 Abs. 1, Art. 28 Abs. 3 lit. a DSGVO, § 203 Abs. 3 StGB).
+- Keine feste Höchstzahl zusagen (technische Wiederholungen bei 401/429). VVT Nr. 10 ergänzt; Sperre vom 27.12.2026 bleibt.
+- Neu prüfen bei: anderem Empfänger, geändertem Text, mehr Versuchen. Kosten 0 €.

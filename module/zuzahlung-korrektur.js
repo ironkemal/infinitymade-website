@@ -31,9 +31,9 @@
  * — wer, wann, alter Wert, neuer Wert, Grund. Das ist Geld und GoBD.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261227e6e';
-import { altsystemEinheiten, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261228m3';
+import { altsystemEinheiten, altsystemSumme, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261228m3';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],

@@ -51,7 +51,7 @@ import { TOPF, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=202609
 // O-01, 11.09.2026: import statt eigenem Literal — top-level await in
 // supabase-config.js haelt diese Datei an, bis /api/config zurueck ist.
 import { API_BASE } from '../supabase-config.js';
-import { betragRueckfrage } from './absetzung-klaeren.js?v=20261225m1';
+import { betragRueckfrage } from './absetzung-klaeren.js?v=20261228m3';
 
 const API = API_BASE;
 

@@ -11,7 +11,7 @@
 
 'use strict';
 
-import { schuetzeBereich } from './bereich-verlassen.js?v=20261226m2';
+import { schuetzeBereich } from './bereich-verlassen.js?v=20261228m3';
 import { wochenStundenZusammenfassung } from './arbeitszeiten-kalender.js?v=20261127tpk1';
 import { datumDe } from './datum.js?v=20261001a';
 import { eintragHtml, esc, markiere, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';

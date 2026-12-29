@@ -5,12 +5,12 @@
  * Welche Fachbereiche das betrifft, steht nur in `bereichsRegeln()` (katalog-regeln.js). Wie viele Einheiten
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
-import { gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261227e6e';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e6e';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261227e6e';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261228m3';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261228m3';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261228m3';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });

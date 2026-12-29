@@ -17,6 +17,7 @@ import { standortFuerName, standortFuerZuordnung } from '../ausfall/standort.js'
 import { ZAHLARTEN } from '../belegliste/helper.js';
 import { ausfallAusstellerSnapshot, ausfallEmpfaengerSnapshot, ausfallRechnungstext, vereinbarungGiltFuerTermin } from '../ausfall/snapshot.js';
 import { ausfallFaelligAm, gespeicherteAusfallFaelligkeit } from '../ausfall/faelligkeit.js';
+import { istInternerBlocker } from '../../lib/kalender-blocker.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { praxenFuerPruefung } from './verordnung-status.routes.js';
 
@@ -226,7 +227,7 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
       .from('bookings')
       .select(`
         id, owner_id, user_id, business_id, lead_id, customer_name, start_time, status,
-        services:service_id (title),
+        services:service_id (title, code),
         leads:lead_id (id, first_name, last_name, street, plz, city, geburtsdatum, metadata, ausfallvereinbarung_am)
       `)
       .eq('id', bookingId)
@@ -237,6 +238,9 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
 
     const bookingOwner = booking.owner_id || booking.user_id;
     if (bookingOwner !== tenantId) return res.status(403).json({ error: 'Forbidden' });
+    if (istInternerBlocker(booking)) {
+      return res.status(422).json({ error: 'Interne Kalendereinträge haben keinen Patienten und werden nicht berechnet.', grund: 'interner_eintrag', uebersteuerbar: false });
+    }
 
     // 1b. Darf für diesen Termin überhaupt abgerechnet werden? (Lücke L1)
     // Bis hierher lief die Prüfung nur im Browser — direkt abgesetzte Aufrufe

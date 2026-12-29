@@ -14,7 +14,7 @@
  */
 
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { normalisiere as normalisiereText } from './textbausteine.js?v=20261209f2';
 

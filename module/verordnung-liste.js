@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261227e6e';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261228m3';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -13,17 +13,18 @@ import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261227e6e
  * DTA-Datensatz (Feld INV-4); mit ihr spricht man mit der Kasse. Regel: module/belegnummer.js.
  */
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
-import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
+import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261228m3';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261227e6e';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261227e6e';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261226m2';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228m3';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261228m3';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261228m3';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261228m3';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
-import { lageVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel } from './verordnung-ansicht.js?v=20261227e6e';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261227e6e';
+import { verdrahteStart, zeigeFilter, zeigeStart } from './start-ansicht.js?v=20261227st5';
+import { lageVon, lagenVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel, VERORDNUNG_LAGEN } from './verordnung-ansicht.js?v=20261228m3';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261228m3';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.
@@ -33,8 +34,9 @@ let _auswahl = null;
 /** Steht rechts das volle Detail (Maske) statt der Kurzansicht? */
 let _voll = false;
 let _suche = '';
-/** @type {'zutun' | 'alle' | null} null = noch nicht gewählt */
+/** 'zutun', 'alle' oder eine Zeile der Startansicht (VERORDNUNG_LAGEN). @type {string | null} null = noch nicht gewählt */
 let _filter = null;
+let _fehler = false;
 /** @type {any[]} */
 let _liste = [];
 /** @type {any} */
@@ -97,6 +99,7 @@ export async function verordnungenListeLaden(ctx) {
 function zeichne(ladefehler) {
   const tbody = el('vordTbody'), empty = el('vordListEmpty');
   if (!tbody || !empty) return;
+  _fehler = ladefehler;
   const zuTun = _liste.filter((v) => lage(v).zuTun).length;
   if (_filter === null && _liste.length) _filter = zuTun ? 'zutun' : 'alle';
 
@@ -108,20 +111,24 @@ function zeichne(ladefehler) {
 
   // Nur eine Auswahl aus der Suche/dem Speichern bleibt auch dann stehen, wenn sie (noch) nicht in der Liste ist.
   if (!_voll && !aktuelle()) _auswahl = null;
-  zeichneZeilen(true);
+  zeichneZeilen();
 }
 
-/** Zeilen nach Umschalter bzw. Suche. Die Suche geht über alle Verordnungen. @param {boolean} [mitAuswahl] erste Zeile wählen, wenn nichts gewählt ist */
-function zeichneZeilen(mitAuswahl = false) {
+/** Zeilen nach Umschalter, Zeile der Startansicht oder Suche. Die Suche geht über alle Verordnungen. */
+function zeichneZeilen() {
   const tbody = el('vordTbody');
   if (!tbody) return;
   const worte = _suche.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const heute = heuteBerlin(), inLage = (/** @type {any} */ v) => lagenVon(v, heute).includes(String(_filter));
+  if (_filter && VERORDNUNG_LAGEN[_filter] && !_liste.some(inLage)) _filter = 'alle';   // die letzte ist erledigt
+  const art = _filter ? VERORDNUNG_LAGEN[_filter] : undefined;
   const zeilen = _liste.filter((v) => {
+    if (!worte.length && art) return inLage(v);
     if (!worte.length) return _filter !== 'zutun' || lage(v).zuTun || gleich(v);
     const text = suchtextVon(v, lage(v));
     return worte.every((w) => text.includes(w));
   });
-  if (mitAuswahl && !_auswahl && zeilen[0]) _auswahl = { quelle: zeilen[0].quelle, id: zeilen[0].id };
+  zeigeFilter(el('vordGeteilt'), art && !worte.length ? art.titel : '', zeilen.length);
   tbody.innerHTML = zeilen.map((v) => zeileHtml(v, lage(v), gleich(v))).join('');
   document.querySelectorAll('#vordFilter button').forEach((b) => b.setAttribute('aria-pressed', String(!worte.length && /** @type {HTMLElement} */ (b).dataset.filter === _filter)));
   const info = el('vordSucheInfo');
@@ -137,11 +144,31 @@ function zeichneKurz() {
   const box = el('vordKurz');
   if (!box) return;
   box.hidden = _voll;
-  if (_voll) return;
+  if (_voll) { zeigeStart(el('vordGeteilt'), null); return; }
   const v = aktuelle();
-  if (!v) { box.innerHTML = hinweisHtml(_liste.length ? 'Wählen Sie links eine Verordnung aus.' : ''); return; }
+  if (!v) { box.innerHTML = ''; box.hidden = true; zeichneStart(); return; }
+  zeigeStart(el('vordGeteilt'), null);
   box.innerHTML = kurzHtml(v, lage(v), { darf });
   _mehr?.einsetzen(box);
+}
+
+/** Anzahlen statt Namen, solange keine Verordnung gewählt ist. */
+function zeichneStart() {
+  const huelle = el('vordGeteilt'), n = _liste.length, heute = heuteBerlin(), anlegen = _ctx?.onNeu ? { akt: 'neu', text: 'Verordnung erfassen' } : null;
+  if (!n && !_fehler) {
+    zeigeStart(huelle, { titel: 'Verordnungen', unter: 'Hier steht später, was jede Verordnung gerade braucht.', schritte: ['Verordnung erfassen', 'Angaben prüfen', 'Termine buchen'] });
+    return;
+  }
+  const lagen = _liste.map((v) => ({ v, l: lagenVon(v, heute) })), zaehle = (/** @type {string} */ k) => lagen.filter((x) => x.l.includes(k)).length;
+  const bereit = lagen.filter((x) => x.l.includes('bereit') && darf(abrechnungsPanel(x.v))).length, kasse = lagen.filter((x) => x.l.includes('kasse') && darf(abrechnungsPanel(x.v))).length;
+  zeigeStart(huelle, {
+    titel: 'Verordnungen', unter: _fehler ? '' : n === 1 ? '1 Verordnung' : `${n} Verordnungen`,
+    // Unvollständig geladen: keine Zahl, sonst läse man „nichts eilt".
+    zeilen: Object.entries(VERORDNUNG_LAGEN).map(([k, l]) => ({ schluessel: k, titel: l.titel, text: l.text, rot: k !== 'termine', zahl: _fehler ? null : zaehle(k) })),
+    fakten: _fehler ? [] : [['Bereit zur Abrechnung', bereit || null], ['Von der Kasse abgesetzt oder gekürzt', kasse || null]],
+    aktiv: _filter || '', ruhig: 'Keine Frist eilt, alle Termine sind gebucht.', aktion: anlegen,
+    hinweis: 'Die Suche findet auch Patient, Nummer und Stand, zum Beispiel „Bereit“.',
+  });
 }
 
 /** Einmal verdrahten — sonst sammeln sich mit jedem Laden Zuhörer an. @param {any} ctx */
@@ -154,6 +181,14 @@ function verdrahten(ctx) {
       waehle: (zeile, tastatur) => waehle(zeile, tastatur),
       zurueck: () => zeigePerson(huelle, false),
     });
+    verdrahteStart(huelle, { panel: 'verordnungen', tun: { neu: () => _ctx?.onNeu?.() },
+      filtere: (k) => {
+        const feld = /** @type {HTMLInputElement | null} */ (el('vordSuche'));
+        _suche = ''; if (feld) feld.value = '';
+        _filter = k || 'alle';
+        zeichneZeilen();
+      },
+      zurStart: () => { if (_voll) return false; _auswahl = null; if (_filter && VERORDNUNG_LAGEN[_filter]) _filter = 'alle'; zeichneZeilen(); return true; } });
     _mehr = mehrMenue('vordMehr', () => {
       const v = aktuelle();
       return v ? mehrVon(v, lage(v), { darf }).map((e) => ({ text: e.text, tun: () => { ausfuehren(e.akt); } })) : [];
@@ -258,7 +293,7 @@ function schliesseVoll() {
   if (inhalt) { inhalt.innerHTML = ''; delete inhalt.dataset.geladen; }
   if (panel) panel.hidden = true;
   el('vordGeteilt')?.classList.remove('ga--voll');
-  zeichneZeilen(true);
+  zeichneZeilen();
   if (!aktuelle()) zeigePerson(el('vordGeteilt'), false);
   /** @type {HTMLElement | null} */ (el('vordKurz')?.querySelector('[data-ga-akt="oeffnen"]'))?.focus({ preventScroll: true });
 }

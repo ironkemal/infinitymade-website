@@ -13,8 +13,8 @@
  */
 
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ERGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261225m1';
-import { positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { ERGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js?v=20261228m3';
+import { positionText } from './heilmittel-anzeige.js?v=20261228m3';
 
 /** Sektor → Muster-13-Therapiebereich (einzige Quelle). */
 export const M13_SECTOR_THERAPY = Object.freeze({
@@ -169,6 +169,8 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['Die Sitzungsdaten fehlen. Bitte die Verordnung öffnen und erneut speichern.', 'Die Angaben zu den Einheiten fehlen. Bitte die Verordnung öffnen und erneut speichern.'],
   ['Sitzungen (abgeschlossen)', 'Behandlungen (abgeschlossen)'],
   ['Rezept-Fristen', 'Verordnungs-Fristen'],
+  ['Zu planende Rezepte', 'Zu planende Verordnungen'],
+  ['Zu planende Rezepte durchsuchen', 'Zu planende Verordnungen durchsuchen'],
   ['Rezept-Fristen konnten gerade nicht geladen werden.', 'Verordnungs-Fristen konnten gerade nicht geladen werden.'],
   ['Keine Rezept-Fristen passend zur Suche.', 'Keine Verordnungs-Fristen passend zur Suche.'],
   ['Rezept-Scan bestätigen', 'Verordnungs-Scan bestätigen'],
@@ -209,7 +211,6 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['Die Packung wird auf die betroffene Stelle gelegt und wirkt eine Zeit lang ein. Häufig folgt danach eine Massage oder Krankengymnastik.', 'Die Packung wird auf die betroffene Stelle gelegt und wirkt eine Zeit lang ein. Häufig folgt danach die weitere Behandlung.'],
   ['Behandlung bei Schmerzen, die verschiedene physiotherapeutische Verfahren kombiniert.', 'Behandlung bei Schmerzen, die verschiedene Verfahren kombiniert.'],
   ['Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Fußbefund, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.', 'Zu diesem Patienten gibt es Behandlungsdokumentation oder Belege (z. B. Notizen, Anamnese, Verordnung). Diese müssen aufbewahrt werden, deshalb kann der Patient nicht gelöscht werden.'],
-  ['21 Kalendertage ab Eingang der vollständigen Unterlagen (§ 18 Vertrag Podologie/Physio)', '21 Kalendertage ab Eingang der vollständigen Unterlagen'],
   ['Rezeptprüfung (Barcode + Regelprüfung)', 'Verordnungsprüfung (Barcode + Regelprüfung)'],
   ['z.B. WS2', 'z.B. SB1'],
   ['z. B. Tagesform, Hinweise für die nächste Sitzung', 'z. B. Tagesform, Hinweise für die nächste Behandlung'],

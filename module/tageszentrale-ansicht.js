@@ -11,7 +11,7 @@
  * - Keine Emojis; 1-Klick-Lückenbuchung via prefillBookingModal, Feierabend-Vorschau auf morgen.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import {
   berlinIsoTag,
   terminStartFuerTag,
@@ -23,10 +23,10 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-} from './tageszentrale-logik.js?v=20261227e6e';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261227e6e';
+} from './tageszentrale-logik.js?v=20261228m3';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261228m3';
 import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261225sa2';
-import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261227e6e';
+import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261228m3';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
 
@@ -248,7 +248,7 @@ export function montiereTageszentrale(k) {
       const morgenIso = addiereTageIso(heuteIso, 1);
       const { data, error } = await k.supabase
         .from('bookings')
-        .select('id,user_id,start_time,end_time,customer_name,status,hausbesuch,lead_id,group_parent_id,services(title)')
+        .select('id,user_id,start_time,end_time,customer_name,status,hausbesuch,lead_id,group_parent_id,services(title,code)')
         .eq('owner_id', ownerId)
         .gte('start_time', `${morgenIso}T00:00:00`)
         .lte('start_time', `${morgenIso}T23:59:59`)
@@ -262,7 +262,7 @@ export function montiereTageszentrale(k) {
         teamMap: teamMap(),
         istOwner: true,
       });
-      state.morgenDaten = { iso: morgenIso, anzahl: auf.gesamt, erster: auf.alle[0] || null };
+      state.morgenDaten = { iso: morgenIso, anzahl: auf.gesamt, erster: auf.alle.find((e) => !e.intern) || null };
       if (state.zielIso !== heuteIso) return;
       renderHead();
       renderHero();

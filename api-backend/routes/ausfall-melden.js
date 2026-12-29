@@ -23,11 +23,12 @@ import {
   FEHLER_UNKLAR,
 } from '../lib/ausfall-melden.js';
 import { alleSeiten, inBloecken } from '../lib/praxis-nutzung.js';
+import { istInternerBlocker } from '../lib/kalender-blocker.js';
 import { berlinTagesgrenzen } from '../lib/berlin-tag.js';
 
 /** So lange gilt das Ergebnis der Freischaltungs-Probe (ms). */
 const AKTIV_MS = 60 * 1000;
-const TERMIN_FELDER = 'id, start_time, end_time, status, is_group, customer_name, customer_phone, leads!lead_id(owner_id, first_name, last_name, phone, handy), services(title)';
+const TERMIN_FELDER = 'id, lead_id, start_time, end_time, status, is_group, customer_name, customer_phone, leads!lead_id(owner_id, first_name, last_name, phone, handy), services(title, code)';
 
 /**
  * Lädt Mandantendaten für Berechtigungs- und Tagesprüfung frisch aus der DB.
@@ -171,7 +172,7 @@ async function ladeAnrufliste(supabase, { tenantId, zielId, datum, jetzt }) {
     .order('id')
     .range(von, bis));
   return filtereAnruflisteAbJetzt(
-    [...termine.filter((/** @type {any} */ t) => t?.is_group !== true), ...teilnehmer]
+    [...termine.filter((/** @type {any} */ t) => t?.is_group !== true && !istInternerBlocker(t)), ...teilnehmer]
       .map((/** @type {any} */ t) => ({ ...t, leads: t?.leads && String(t.leads.owner_id) === tenantId ? t.leads : null })),
     jetzt
   );

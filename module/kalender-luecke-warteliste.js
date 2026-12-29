@@ -14,6 +14,7 @@
  * Lücke kürzer, kommt kein Vorschlag. Treffer stehen als Hinweis oben in der Maske; „Anzeigen“ öffnet den bekannten
  * Nachrücker-Dialog, „Diesen Termin geben“ bucht über den vorhandenen atomaren Weg (`uebernimmSlot`: erst Eintrag
  * beanspruchen, dann Termin anlegen). Zeiten in Europe/Berlin; Standort ist der aktive Standort der Maske.
+ * „Nachricht mit KI“ kommt als `nachrueckerKi` von dashboard.js (derselbe Knopf wie nach einer Absage).
  *
  * Erste Verwendung: module/planung-bruecke.js (`planungVerdrahten`). Auslöser: `change` an #bkEmployee/#bkStart —
  * die Kalenderklicks in dashboard.js setzen die Person und lösen `change` aus.
@@ -93,7 +94,8 @@ const lueckeText = (iso) => 'Freie Lücke: ' + new Date(iso).toLocaleString('de-
 /**
  * Einmal beim Start (planung-bruecke.js).
  * @param {{ supabase: any, apiBase: string, getToken: () => Promise<string|undefined>, getOwnerId: () => string,
- *   getBusinessId?: () => string|null, showToast?: (text: string, art?: string) => void }} deps
+ *   getBusinessId?: () => string|null, showToast?: (text: string, art?: string) => void,
+ *   nachrueckerKi?: (candidates: any[], slot: { start_time: string }) => void }} deps
  */
 export function mountLueckeWarteliste(deps) {
   const feld = (/** @type {string} */ id) => document.getElementById(id);
@@ -175,5 +177,6 @@ export function mountLueckeWarteliste(deps) {
     });
     const zeile = feld('wlMatchSlot');
     if (zeile) zeile.textContent = lueckeText(luecke.start_time);
+    deps.nachrueckerKi?.(candidates, { start_time: luecke.start_time });
   });
 }

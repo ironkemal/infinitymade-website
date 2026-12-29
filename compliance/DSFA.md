@@ -7,7 +7,7 @@ Eine DSFA ist erforderlich, weil InfinityMade besondere Kategorien personenbezog
 | | |
 |---|---|
 | Verantwortlicher | InfinityMade |
-| Stand | 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| Stand | 2026-12-28, Version 1.4 (Addendum R25–R26, KI-Überarbeitung von Behandlungsnotizen); davor 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
 | Bezug | VVT.md Verarbeitung 2 + 3 + 5 |
 
 ---
@@ -20,6 +20,7 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 - OCR-Erkennung handschriftlich/digital ausgestellter Verordnungen
 - Erstellung der § 302 SGB V Abrechnungsdateien (EDIFACT) für DMRZ
 - Ablage einer Bildkopie der Verordnung in der Patientenakte (seit 25.12.2026): Lesen lokal im Browser ohne KI-Dienst, Upload erst nach Bestätigung, vorher abwählbar, nur die gelesene Seite. Kein neuer Speicherort (`patient-documents`), Zugriff über den Mandanten; die Papierverordnung bleibt maßgeblich
+- Sprachliche KI-Überarbeitung von Behandlungsnotizen (`notiz-korrektur`, seit 27.12.2026, **für echte Patient*innen gesperrt**, nur Testkonten mit erfundenen Patient*innen): korrigiert auf Knopfdruck Rechtschreibung, Zeichensetzung, Grammatik und Satzbau, keine Deutung, Diagnose oder Therapieempfehlung. Der maskierte Text geht an Microsoft Azure OpenAI (Ressource Germany West Central, Data Zone: Verarbeitung in Deutschland oder einem anderen EU-Staat); Diagnosen und Beschwerden in Worten bleiben lesbar. Risiken R25 und R26
 
 **Datenarten:** Name, Geburtsdatum, Adresse, Kontaktdaten, **KVNR**, **Versichertenstatus**, **ICD-10-Diagnose**, **Diagnosetext**, Heilmittel-Positionen, Behandlungssitzungen, ggf. Notizen aus Therapieberichten.
 
@@ -71,6 +72,8 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 | R22 | Online-Termin mit Google Meet überträgt Patientenbezug an Google (Drittland) | 2 | 4 | 8 | **mitigiert lokal (Audit B-03):** Titel/Beschreibung ohne Name, Kontakt, Leistung; offen: Entscheidung, Meet nicht für GKV-Videotherapie anzubieten |
 | R23 | **Entwurf (13.12.2026, Teil B — `AI_MAIL_READY=0`):** Sprachdiktat (`transkribieren`) überträgt gesprochene Inhalte als ausdrückliche Ausnahme **ohne** vorherige Text-Vorschau und ohne Textmaskierung direkt an Microsoft Azure (EU, Schweden) — Risiko versehentlich diktierter Patientennamen oder Diagnosen | 2 | 4 | 8 | **teilweise mitigiert (Entwurf):** gesonderte K4-Freigaben + eigener Aufgabenschalter `diktat`, keine Speicherung bei Praxura, EU-Region Schweden, permanenter und nicht dauerhaft unterdrückbarer Hinweis vor/während jeder Aufnahme + differenzierte Information in den KI-Einstellungen (`2026-12-13-v2`); **Restrisiko organisatorisch bei der Praxis** (keine Namen/Diagnosen diktieren) |
 | R24 | **Lokales Sprachdiktat auf der Box (24.12.2026, optional, Standard aus):** falsch erkannte Wörter (Diagnosen, Seitenangaben, Zahlen) gelangen ungeprüft in die Behandlungsdokumentation; Sprache mit Gesundheitsdaten liegt kurzzeitig im Arbeitsspeicher des Praxisservers | 2 | 3 | 6 | **mitigiert:** Text erscheint im Eingabefeld und wird nie selbsttätig gespeichert; Hinweis auf Prüfpflicht; Fachwort-Korrekturen werden angezeigt und ändern nur Schreibweisen, nie Zahlen, Seiten, Verneinungen, Dosierungen oder Abkürzungen; Aufnahme nur nach Knopfdruck, höchstens 3 Minuten; Dienst ohne Internetzugang, ohne Schreibrecht, ohne Inhalt im Protokoll; kein Ausweichen auf einen Cloud-Dienst. **Restrisiko bei der Praxis:** Text vor dem Speichern lesen |
+| R25 | **KI-Überarbeitung von Behandlungsnotizen (28.12.2026, für echte Patient*innen gesperrt):** Gesundheitsangaben gehen an Microsoft Azure OpenAI. Diagnosen und Beschwerden bleiben absichtlich lesbar, die Maskierung kann Namen oder besondere Umstände übersehen; auch ohne Namen bleiben es personenbezogene Gesundheitsdaten, weil die Praxis sie zuordnen kann (Art. 4 Nr. 5, Art. 9 DSGVO) | 3 | 4 | 12 | **offen, deshalb gesperrt** — bewertet für den Fall einer Freigabe, die unten genannten Maßnahmen eingerechnet; nach der Vorgabe vom 27.12.2026 werden heute keine echten Patientendaten so verarbeitet. Freigabebedingungen siehe unten |
+| R26 | **KI-Überarbeitung von Behandlungsnotizen:** Der Vorschlag verändert den Inhalt (links/rechts, Verneinung, Zahl, ähnlich geschriebenes Fachwort) und gelangt unbemerkt in die Behandlungsdokumentation (§ 630f BGB, Art. 5 Abs. 1 lit. d DSGVO) | 2 | 4 | 8 | **teilweise mitigiert** (automatische Inhaltsprüfung, jede Änderung markiert, nie automatisch gespeichert; Einheiten seit 28.12.2026 vollständig geprüft); ebenfalls gesperrt, solange R25 offen ist. **Restrisiko bei der Praxis:** Vorschlag vor dem Übernehmen mit dem Original vergleichen |
 
 Score-Skala: 1-4 niedrig · 5-9 mittel · 10-14 hoch · 15-25 sehr hoch.
 
@@ -113,6 +116,18 @@ Standorttrennung ist keine RLS-Zusicherung, siehe TOM.md §1.3), oder wenn die R
 
   *Rechtlicher Nebenaspekt:* Das Nachladen aus fremden CDN übermittelte zugleich die IP-Adresse der Praxis an Dritte (Analogie LG München I, 20 O 14368/19 — Google Fonts). Mit der Umstellung entfällt dieser Übermittlungsvorgang für die betroffenen Bibliotheken; ein Vertrag nach Art. 28 bzw. Garantien nach Art. 44 ff. werden für sie damit gegenstandslos.
 
+- **R25 / R26 — KI-Überarbeitung von Behandlungsnotizen** (neu 28.12.2026, Entscheidungen vom 27. und 28.12.2026 in `compliance/LEGAL_DECISIONS.md`):
+
+  *Sperre:* Der Server lässt die Aufgabe nur für Mandanten der Betreiberliste `AI_NOTIZ_MANDANTEN` zu. Ist die Liste leer oder enthält sie einen ungültigen Eintrag, ist sie für alle gesperrt; Lizenz und Freitext-Schalter öffnen sie nicht. In den Testkonten sind nur erfundene Patient*innen erlaubt, keine umbenannten echten Fälle.
+
+  *Vertraulichkeit (R25):* Namen, Kontaktdaten, ICD-Codes und Kassenangaben werden, soweit erkannt, vor der Übermittlung maskiert. Die Praxis sieht den maskierten Text in einer Pflichtvorschau, kann weitere Wörter schwärzen und gibt ihn ausdrücklich frei; bei Abbruch wird nichts an den KI-Dienst übermittelt. Die Freigabe der Inhaber*in wird vor jeder Übermittlung geprüft. Verwirft die Ausgabeprüfung eine Antwort, geht derselbe freigegebene Text unverändert erneut an denselben Empfänger. `ai_audit_log` enthält Nutzer, Aufgabe, Modell, Verbrauch, Status und festen Fehlercode, keinen Notiztext.
+
+  *Richtigkeit (R26):* Der Server verwirft einen Vorschlag, wenn Zahlen, Einheiten, Seiten- und Lageangaben oder Verneinungen abweichen oder ein Inhaltswort dazukommt oder fehlt. Die Oberfläche zeigt Original und Vorschlag nebeneinander und markiert jede Änderung. Übernehmen und Speichern sind zwei getrennte Schritte. Seit 28.12.2026 gilt das auch für Einheiten nach ausgeschriebenen Zahlen und ohne Zahl („drei Wochen“ → „drei Tage“, „pro Woche“ → „pro Tag“); vorher kamen solche Änderungen durch. Grenze: Ähnlich geschriebene Wörter mit anderer Bedeutung kann die Prüfung übersehen.
+
+  *Offen:* Microsoft kann auffällige Anfragen in der Region der Ressource speichern und durch eigenes Personal prüfen lassen; eine Speicherdauer ist nicht amtlich bestätigt (`MEMO-2026-09-28-onprem-ai-azure-modell.md`).
+
+  **Vor einer Freigabe für echte Patient*innen nötig:** im SaaS ein C5-Nachweis für die Datenbank (bis dahin Veto von `legal-de`); in der Box eine neue ausdrückliche Risikoentscheidung des Inhabers von Praxura, ein unterschriebener AVV „KI-Zusatzmodul“ und eine neue Information für Patient*innen und Inhaber*in; außerdem die Neubewertung von R25 und R26. Anzupassen sind VVT, TOM, AVV, `dpa.html`, Unterauftragsverarbeiter-Liste, Rollenmatrix und `module/einwilligung-texte.js`; die Pflicht zur Benennung einer oder eines Datenschutzbeauftragten ist zu klären (§ 38 Abs. 1 S. 2 BDSG). Bleibt R25 oder R26 trotz Maßnahmen hoch (ab 10), konsultiert die Praxis vorher die Aufsichtsbehörde (Art. 36 DSGVO); Praxura unterstützt sie dabei (Art. 28 Abs. 3 lit. f DSGVO). Langfristziel ist ein lokales Modell in der Box, dann entfällt die Übermittlung.
+
 ---
 
 ## 4. Konsultation des / der Betroffenen
@@ -132,6 +147,7 @@ Eine erneute DSFA ist erforderlich, wenn:
 - KI-Modelle ausgetauscht werden (z. B. Anbieterwechsel von Azure auf US-only Provider)
 - Neue Datenkategorien eingeführt werden (z. B. genetische Daten, biometrische Auth, Signaturdynamik statt Rasterbild)
 - Geschäftsmodell sich grundlegend ändert (z. B. Anbindung an gesetzliche Krankenkassen direkt)
+- Die KI-Überarbeitung von Behandlungsnotizen für echte Patient*innen freigegeben werden soll (R25, R26)
 
 | Verantwortlicher | Unterschrift | Datum |
 |---|---|---|

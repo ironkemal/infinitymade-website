@@ -11,10 +11,10 @@
  */
 'use strict';
 
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261227e6e';
-import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261228m3';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261228m3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { personName } from './fahrtenbuch-ansicht.js?v=20261225bt2';
+import { personName } from './fahrtenbuch-ansicht.js?v=20261227st5';
 
 /** Wert in der Datenbank → Beschriftung, in Anzeigereihenfolge. */
 export const KATEGORIEN = Object.freeze({
@@ -28,6 +28,8 @@ export const KATEGORIEN = Object.freeze({
 
 /** Was in den Therapiebericht darf. Absprachen, Besonderheiten und Eigenübungen erscheinen nicht im Arztbericht, gehören aber zur Akte. */
 const BERICHT_KATEGORIEN = ['behandlung', 'befund', 'ziel'];
+/** @param {Eintrag} e */
+export const darfInBericht = (e) => !e.storno && BERICHT_KATEGORIEN.includes(e.kategorie);
 
 export const MAX_TEXT = 8000;
 export const DOKU_OFFEN_TAGE = 90;
@@ -110,6 +112,11 @@ export function terminTitel(sitzungen) {
   return [...new Set(teile.filter(Boolean))].join(' + ');
 }
 
+/** Alte Sitzungsnotiz als Eintrag, nur zum Lesen. @param {any} s @param {string} datum @returns {Eintrag} */
+const altEintrag = (s, datum) => ({ id: `alt:${s.id}`, eintragId: `alt:${s.id}`, version: 1, kategorie: 'behandlung', text: s.notes.trim(), wichtig: false,
+  bookingId: s.booking_id || null, prescriptionId: s.prescription_id || null, datum, verfasser: null, angelegt: s.done_at || s.bookings?.start_time || '',
+  geaendertVon: null, geaendertAm: null, storno: null, fassungen: [], anhaenge: [], alt: true });
+
 /**
  * Zeitleiste: je Termin eine Gruppe, neueste zuerst; Einträge ohne Termin je Tag. Alte Sitzungsnotizen stehen beim Termin.
  * @param {{ eintraege: Eintrag[], sitzungen?: any[], termine?: any[] }} daten
@@ -144,9 +151,7 @@ export function gruppiere({ eintraege, sitzungen = [], termine = [] }) {
     const g = gruppe(s.booking_id || null, alsBerlinDatum(datum || new Date().toISOString()));
     // Zwei Verordnungen im selben Termin tragen dieselbe Notiz doppelt.
     if (g.eintraege.some((e) => e.alt && e.text === text)) continue;
-    g.eintraege.push({ id: `alt:${s.id}`, eintragId: `alt:${s.id}`, version: 1, kategorie: 'behandlung', text, wichtig: false,
-      bookingId: s.booking_id || null, prescriptionId: s.prescription_id || null, datum: g.datum, verfasser: null, angelegt: datum || '',
-      geaendertVon: null, geaendertAm: null, storno: null, fassungen: [], anhaenge: [], alt: true });
+    g.eintraege.push(altEintrag(s, g.datum));
   }
   for (const g of gruppen.values()) g.eintraege.sort((a, b) => String(a.angelegt).localeCompare(String(b.angelegt)));
   return [...gruppen.values()].sort((a, b) => b.datum.localeCompare(a.datum) || String(b.beginn || '').localeCompare(String(a.beginn || '')));
@@ -154,34 +159,58 @@ export function gruppiere({ eintraege, sitzungen = [], termine = [] }) {
 
 /**
  * @param {Gruppe[]} gruppen
- * @param {{ filter?: string, suche?: string }} [f]  filter: 'alle' | 'wichtig' | 'anhang' | Kategorie
+ * @param {{ filter?: string, suche?: string, von?: string, bis?: string }} [f]  filter: 'alle' | 'wichtig' | 'anhang' | Kategorie;
+ *   von/bis: JJJJ-MM-TT, beide Tage zählen mit, leer = offen. Einträge ohne Datum passen zu keinem Zeitraum.
  * @returns {Gruppe[]}
  */
-export function filtere(gruppen, { filter = 'alle', suche = '' } = {}) {
+export function filtere(gruppen, { filter = 'alle', suche = '', von = '', bis = '' } = {}) {
   const wort = suche.trim().toLocaleLowerCase('de');
   const passt = (/** @type {Eintrag} */ e) => (filter === 'alle' || (filter === 'wichtig' ? e.wichtig && !e.storno : filter === 'anhang' ? e.anhaenge.length > 0 : e.kategorie === filter))
     && (!wort || e.text.toLocaleLowerCase('de').includes(wort));
-  return gruppen.map((g) => ({ ...g, eintraege: g.eintraege.filter(passt) })).filter((g) => g.eintraege.length);
+  return gruppen.filter((g) => (!von && !bis) || (g.datum && (!von || g.datum >= von) && (!bis || g.datum <= bis)))
+    .map((g) => ({ ...g, eintraege: g.eintraege.filter(passt) })).filter((g) => g.eintraege.length);
 }
 
 /** Zeilen „09.11.2026: Text“ für den Therapiebericht, älteste zuerst. @param {Gruppe[]} gruppen */
 export function berichtText(gruppen) {
-  return [...gruppen].reverse().flatMap((g) => g.eintraege
-    .filter((e) => !e.storno && BERICHT_KATEGORIEN.includes(e.kategorie))
-    .map((e) => `${g.datum.split('-').reverse().join('.')}: ${e.kategorie === 'behandlung' ? '' : `${KATEGORIEN[/** @type {keyof typeof KATEGORIEN} */ (e.kategorie)]}: `}${e.text.trim().replace(/\s*\n\s*/g, ' ')}`)).join('\n');
+  return [...gruppen].reverse().flatMap((g) => g.eintraege.filter(darfInBericht)
+    .map((e) => [g.datum.split('-').reverse().join('.'), e.kategorie === 'behandlung' ? '' : KATEGORIEN[/** @type {keyof typeof KATEGORIEN} */ (e.kategorie)], e.text.trim().replace(/\s*\n\s*/g, ' ')]
+      .filter(Boolean).join(': '))).join('\n');
 }
 
 /**
- * Text für den Therapiebericht einer Verordnung: Einträge ihrer Termine, neue wie alte. Leer, wenn nichts da ist oder der
- * Stand unbekannt ist.
- * @param {any} sb @param {string} rxId @returns {Promise<string>}
+ * Dokumentation einer Verordnung zum Nachlesen neben dem Therapiebericht: Einträge ihrer Termine, neue wie alte, ohne Storniertes.
+ * Fehlt die Tabelle noch (Box vor 0190), kommen die alten Sitzungsnotizen; solche ohne Datum stehen immer am Ende.
+ * `fehler=true`: Stand unbekannt — nie „nichts dokumentiert“ anzeigen.
+ * @param {any} sb @param {string} rxId
+ * @returns {Promise<{ fehler: boolean, gruppen: Gruppe[], namen: Record<string, string> }>}
  */
-export async function berichtTextFuer(sb, rxId) {
-  const { data: rx } = await sb.from('prescriptions').select('owner_id, patient_id').eq('id', rxId).maybeSingle();
-  if (!rx?.patient_id) return '';
-  const { gruppen, sitzungen } = await ladeDoku(sb, { ownerId: rx.owner_id, leadId: rx.patient_id });
-  const termine = new Set(sitzungen.filter((s) => s.prescription_id === rxId && s.booking_id).map((s) => s.booking_id));
-  return berichtText(gruppen.map((g) => ({ ...g, eintraege: g.eintraege.filter((e) => e.prescriptionId === rxId || (e.bookingId && termine.has(e.bookingId))) })));
+export async function ladeBerichtDoku(sb, rxId) {
+  const unbekannt = { fehler: true, gruppen: [], namen: {} };
+  try {
+    const [rx, alt] = await Promise.all([
+      sb.from('prescriptions').select('owner_id, patient_id').eq('id', rxId).maybeSingle(),
+      sb.from('prescription_sessions').select('id, prescription_id, booking_id, session_number, status, done_at, notes, heilmittel_index, bookings(id, start_time)')
+        .eq('prescription_id', rxId).not('notes', 'is', null).order('session_number', { ascending: true }),
+    ]);
+    if (rx.error || alt.error) return unbekannt;
+    const doku = rx.data?.patient_id ? await ladeDoku(sb, { ownerId: rx.data.owner_id, leadId: rx.data.patient_id }) : null;
+    if (doku?.fehler) return unbekannt;
+    const notizen = (alt.data || []).filter((/** @type {any} */ s) => s.notes?.trim());
+    // Weder Abschluss noch Termin bekannt: ohne Datum zeigen, nicht mit dem heutigen.
+    const datiert = (/** @type {any} */ s) => !!(s.done_at || s.bookings?.start_time);
+    const ohneDatum = notizen.filter((/** @type {any} */ s) => !datiert(s)).map((/** @type {any} */ s) => altEintrag(s, ''));
+    const termine = new Set((doku?.sitzungen || []).filter((s) => s.prescription_id === rxId && s.booking_id).map((s) => s.booking_id));
+    // Erst auf die Verordnung eingrenzen, dann gruppieren: Beim Gruppieren fällt eine gleichlautende Notiz am selben Tag weg,
+    // auch wenn sie zu einer anderen Verordnung gehört.
+    const gruppen = gruppiere({
+      eintraege: (doku?.gruppen || []).flatMap((g) => g.eintraege).filter((e) => !e.alt && !e.storno && (e.prescriptionId === rxId || termine.has(e.bookingId))),
+      sitzungen: (doku?.verfuegbar ? doku.sitzungen.filter((s) => s.prescription_id === rxId || termine.has(s.booking_id)) : notizen).filter(datiert),
+      termine: doku?.termine || [],
+    });
+    return { fehler: false, namen: doku?.namen || {},
+      gruppen: [...gruppen, ...(ohneDatum.length ? [{ schluessel: 'ohne-datum', datum: '', beginn: null, titel: 'Ohne Datum', bookingId: null, eintraege: ohneDatum }] : [])] };
+  } catch { return unbekannt; }
 }
 
 /** Für die Terminkarte: erst Wichtiges, dann die zwei neuesten. @param {Gruppe[]} gruppen */

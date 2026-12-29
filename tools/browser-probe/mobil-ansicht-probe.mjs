@@ -2,16 +2,17 @@
  *  Leiste, Blätter, Menü, Kalender (Streifen, Wischen, Ansichten), Gerät-Zurück, Standortwahl, Tablet, Rechner unverändert.
  *  Synthetische App ohne Login. Eine JSON-Zeile, Exit 1 bei Abweichung. TEIL=<n> läuft nur einen Teil. */
 import assert from 'node:assert/strict';
-import { konsoleBeobachten } from './konsole.mjs';
 import { oeffneDashboard, starteBrowser, starteServer, ruhe, wechsle } from '../redesign-harness.mjs';
+import { konsoleBeobachten } from './konsole.mjs';
 process.env.REDESIGN_PORT ||= '18761';
 const server = await starteServer(); const browser = await starteBrowser(); const erg = [];
 const oeffne = async (/** @type {any} */ o) => {
   const n = await oeffneDashboard(browser, { basis: server.basis, theme: 'hell', szenario: 'voll', breite: 390, hoehe: 844, rolle: 'owner', design: 'neu', ...o });
+  n.konsole = konsoleBeobachten(n.page);
   // Der kopflose Browser meldet immer „quer“; echte Geräte melden ihre Haltung.
   await n.page.evaluate((hoch) => { Object.defineProperty(screen.orientation, 'type', { get: () => (hoch ? 'portrait-primary' : 'landscape-primary') }); dispatchEvent(new Event('resize')); }, (o?.hoehe || 844) > (o?.breite || 390));
   await ruhe(n.page, 300);
-  return { ...n, konsole: konsoleBeobachten(n.page) };
+  return n;
 };
 const art = (p) => p.evaluate(() => document.documentElement.dataset.pxMobil || null);
 const aktiv = (p) => p.evaluate(() => document.querySelector('.panel.active')?.id);
@@ -28,7 +29,7 @@ const wisch = (p, sel, dx) => p.evaluate(([s, d]) => {
   el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(x)], targetTouches: [t(x)], changedTouches: [t(x)] }));
   el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], targetTouches: [], changedTouches: [t(x + d)] }));
 }, [sel, dx]);
-const fertig = async (n, name) => { assert.deepEqual(n.protokoll.seitenfehler, [], name); assert.deepEqual([...n.protokoll.konsole, ...n.konsole.fehler], [], name); erg.push(name); await n.kontext.close(); };
+const fertig = async (n, name) => { assert.deepEqual([...n.protokoll.seitenfehler, ...n.protokoll.konsole, ...n.konsole.fehler], [], name); erg.push(name); await n.kontext.close(); };
 
 const TEILE = [
   async () => { // Leiste, Blatt, Menü

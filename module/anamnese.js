@@ -30,37 +30,38 @@
  *   Laden/Speichern hier fehl. Siehe anamnese-daten.js.
  */
 
-import { altsystemSumme, gesamtMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { altsystemSumme, gesamtMenge } from './sitzung-abgleich.js?v=20261228m3';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
   validiere, antwortAusForm, baueInsert, vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel,
   fuerArt, formularartVon, vorschlagFormularart, hebeAn, darfWarnzeichen, hatKrisenhinweis,
-} from './anamnese-formulare.js?v=20261225m1';
+} from './anamnese-formulare.js?v=20261228m3';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261225m1';
-import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
+} from './anamnese-daten.js?v=20261228m3';
+import { rozetHtml } from './anamnese-rozet.js?v=20261228m3';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261226m2';
+} from './anamnese-verlauf.js?v=20261228m3';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
   MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261226m2';
+} from './anamnese-beschwerden.js?v=20261228m3';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261226m2';
+} from './anamnese-beschwerden-ansicht.js?v=20261228m3';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
+import { verdrahteStart, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261226m2';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261228m3';
 export { darfWarnzeichen };
 import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
-import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
+import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261228m3';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 
 let d = {};   // Abhängigkeiten aus dashboard.js
@@ -863,8 +864,18 @@ function schliesseBogen() {
 
 function zeige(id, an) { const el = $(id); if (el) el.hidden = !an; }
 
+/** Solange kein Patient gewählt ist: der Ablauf in drei Schritten. Am Tablet des Patienten nie. @param {boolean} an */
+function zeichneStart(an) {
+  zeigeStart($('anamGeteilt'), an ? {
+    titel: 'Anamnese', unter: 'Aufnahmebogen und früherer Stand je Patient',
+    schritte: ['Links den Patienten wählen', 'Letzten Stand prüfen oder neu erheben', 'Selbst ausfüllen oder das Tablet an den Patienten übergeben'],
+  } : null);
+}
+
 function aktualisiereAnsicht() {
   const kiosk = istKiosk();
+  zeichneStart(ansicht === 'leer' && !kiosk);
+  zeige('anamZurStart', ansicht === 'uebersicht' && !kiosk);
   const gesamt = ansicht === 'uebersicht' && !kiosk; const formularAn = ansicht === 'formular';
   const liste = einzeln();
   const sitzungen = $('anamRezeptSitzungen');
@@ -1551,6 +1562,13 @@ async function druckeInline() {
 }
 
 export function bindAnamneseEvents() {
+  $('anamDetail')?.insertAdjacentHTML?.('afterbegin', zurStartHtml().replace('<button', '<button id="anamZurStart" hidden'));
+  verdrahteStart($('anamGeteilt'), { zurStart: async () => {
+    if (istKiosk() || speicherLauf || !(await darfVerwerfen())) return false;
+    ++panelNr;
+    leereAuswahl();
+    return true;
+  } });
   const sel = $('anamPatientSelect'); if (sel) sel.onchange = (e) => patientGewaehlt(e.target.value);
   const feld = $('anamPatientSuche');
   if (feld) {

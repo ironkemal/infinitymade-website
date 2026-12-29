@@ -18,9 +18,9 @@
  * Abwesenheiten (Urlaub, Krank) zeichnen die Ansichten weiter selbst (module/abwesenheit.js).
  * Erste Verwendung: dashboard.js renderDayView, danach kalender-woche.js und kalender-monat.js.
  */
-import { ladeSondertage } from './sondertag.js?v=20261119physio';
-import { STATUS_NAME } from './kalender-farben.js?v=20261226m2';
-import { LEGENDE_STATUS, statusZeichen } from './kalender-status.js?v=20261227e6e';
+import { ladeSondertage } from './sondertag.js?v=20261228bi1';
+import { STATUS_NAME } from './kalender-farben.js?v=20261226ks1';
+import { LEGENDE_STATUS, statusZeichen } from './kalender-status.js?v=20261228m3';
 import { zeitInMinuten } from './standort-plan-regel.js?v=20261104zeit';
 
 /** @typedef {{ user_id: string, day_of_week: number, start_time: string, end_time: string, is_active?: boolean }} Zeile */

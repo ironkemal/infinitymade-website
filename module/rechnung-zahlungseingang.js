@@ -47,7 +47,7 @@
  * Dropdown vorbehalten.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import {
   aktiveKonten, kontoAnzeige, istZahlungskategorie,
   AUSBUCHUNGSKONTO_STANDARD,
@@ -1054,7 +1054,9 @@ export function oeffneZahlungseingang(opts) {
 
     if (rechnungId && istZahlungUnklar(rechnungId)) {
       wechsleZuUnbestaetigt(unbestaetigteRechnungen.get(rechnungId));
-    } else {
+    } else if (!vollBezahlt) {
+      // Voll bezahlt: Eingabefelder sind ausgeblendet, es gibt nichts zu prüfen.
+      // Sonst stünde beim Öffnen „Betrag muss über 0 € liegen“ (Live-Test 19.12.2026).
       aktualisiere();
       if (typeof betragEl?.focus === 'function') betragEl.focus();
       if (typeof betragEl?.select === 'function') betragEl.select();

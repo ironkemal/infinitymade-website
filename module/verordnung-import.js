@@ -21,27 +21,27 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261226e11';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261228m3';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
-import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261226e11';
-import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261226e6f';
+import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261228m3';
+import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261228m3';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
-import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261227e6e';
+import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261228m3';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
-import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261226e11';
-import { sendeAnServer } from './verordnung-maske.js?v=20261227e6e';
-import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261227e6e';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261228m3';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261228m3';
+import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261228m3';
+import { sendeAnServer } from './verordnung-maske.js?v=20261228m3';
+import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261228m3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261225m1';
-import { ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261227e6e';
-import { csvZelle, echteZeilennummern, ergoFelder, ergoSpalten, leseErgoZeile, VORLAGE_DATEI_ERGO, VO_VORLAGE_CSV_ERGO } from './verordnung-import-ergo.js?v=20261227e6e';
-import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
+import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261228m3';
+import { ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261228m3';
+import { csvZelle, echteZeilennummern, ergoFelder, ergoSpalten, leseErgoZeile, VORLAGE_DATEI_ERGO, VO_VORLAGE_CSV_ERGO } from './verordnung-import-ergo.js?v=20261228m3';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 

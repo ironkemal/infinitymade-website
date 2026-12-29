@@ -87,9 +87,15 @@ function aufbauen() {
     anfragen.push(JSON.parse(opt.body));
     return new Response(JSON.stringify(antwort), { status: 200 });
   });
-  mountLueckeWarteliste({ supabase: {}, apiBase: '/api', getToken: async () => 'tok', getOwnerId: () => 'owner', getBusinessId: () => BIZ });
+  /** @type {any[]} */
+  const kiAufrufe = [];
+  mountLueckeWarteliste({
+    supabase: {}, apiBase: '/api', getToken: async () => 'tok', getOwnerId: () => 'owner', getBusinessId: () => BIZ,
+    // Hält fest, ob die Karten beim Einhängen des KI-Knopfs schon im Dialog stehen.
+    nachrueckerKi: (candidates, slot) => { kiAufrufe.push({ ids: candidates.map(c => c.id), slot, karten: el.wlMatchList.innerHTML.includes('wl-candidate-card') }); },
+  });
   return {
-    el, anfragen, setzeAntwort: (/** @type {any} */ a) => { antwort = a; },
+    el, anfragen, kiAufrufe, setzeAntwort: (/** @type {any} */ a) => { antwort = a; },
     schliessen: () => { el.bookingModal.hidden = true; beobachter.forEach(fn => fn()); },
     aufraeumen: () => { globalThis.fetch = altFetch; delete (/** @type {any} */ (globalThis)).document; delete (/** @type {any} */ (globalThis)).MutationObserver; },
   };
@@ -108,6 +114,8 @@ test('Maske: Kalenderklick (change an Person) zeigt Treffer, Anzeigen öffnet de
     assert.match(t.el.wlMatchList.innerHTML, /Synthetisch/);
     assert.match(t.el.wlMatchList.innerHTML, /Diesen Termin geben/);
     assert.equal(t.el.wlMatchSlot.textContent, 'Freie Lücke: Dienstag, 09.02., 09:00 Uhr');
+    assert.deepEqual(t.kiAufrufe, [{ ids: ['w1'], slot: { start_time: '2027-02-09T08:00:00.000Z' }, karten: true }],
+      'KI-Knopf wird nach dem Aufbau der Karten mit der Lücke eingehängt');
     // Maske schließen räumt den Hinweis weg.
     t.schliessen();
     assert.equal(t.el.bkLueckeHinweis.hidden, true);

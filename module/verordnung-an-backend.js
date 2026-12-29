@@ -25,7 +25,7 @@
  * ein Test daneben und keine Browserprobe.
  */
 
-import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261226e11';
+import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 
 const text = (w) => {
   const t = String(w ?? '').trim();

@@ -3,8 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0194_rechnung_zahlungsziel
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026)
+-- LAST MIGRATION:     0195_vorgabegruppe_empfang
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
@@ -9993,9 +9993,9 @@ CREATE OR REPLACE FUNCTION public.seed_default_groups_for_business()
 AS $function$
 DECLARE
   v_mit_id UUID;
-  v_sek_id UUID;
+  v_emp_id UUID;
   modules_mit TEXT[] := ARRAY['dashboard','calendar','customers','services','hours','notes','anamnese','prescriptions','team'];
-  modules_sek TEXT[] := ARRAY['dashboard','calendar','customers','services','hours','b2c','team'];
+  modules_emp TEXT[] := ARRAY['dashboard','calendar','customers','services','hours','b2c','team'];
   m TEXT;
 BEGIN
   INSERT INTO public.employee_groups (business_id, name, is_default)
@@ -10012,15 +10012,15 @@ BEGIN
   END LOOP;
 
   INSERT INTO public.employee_groups (business_id, name, is_default)
-  VALUES (NEW.id, 'Sekreter', TRUE)
+  VALUES (NEW.id, 'Empfang', TRUE)
   ON CONFLICT (business_id, name) DO NOTHING
-  RETURNING id INTO v_sek_id;
-  IF v_sek_id IS NULL THEN
-    SELECT id INTO v_sek_id FROM public.employee_groups WHERE business_id = NEW.id AND name = 'Sekreter';
+  RETURNING id INTO v_emp_id;
+  IF v_emp_id IS NULL THEN
+    SELECT id INTO v_emp_id FROM public.employee_groups WHERE business_id = NEW.id AND name = 'Empfang';
   END IF;
-  FOREACH m IN ARRAY modules_sek LOOP
+  FOREACH m IN ARRAY modules_emp LOOP
     INSERT INTO public.group_scopes (group_id, module, has_access)
-    VALUES (v_sek_id, m, TRUE)
+    VALUES (v_emp_id, m, TRUE)
     ON CONFLICT (group_id, module) DO NOTHING;
   END LOOP;
 

@@ -11,6 +11,7 @@
      #gkvServiceForm und #addServiceForm bleiben als Seitenpanel rechts voll funktionsfähig. */
   [data-design="neu"] #panel-services.px-srv-neu-aktiv > #leistungenGeteilt {
     display: block;
+    flex: 0 0 auto;
     height: auto;
     min-height: 0;
     margin: 0;
@@ -20,6 +21,7 @@
   }
 
   [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungenGeteilt > .ga-links,
+  [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungenGeteilt > .ga-rechts > .ga-start,
   [data-design="neu"] #panel-services.px-srv-neu-aktiv #leistungDetail {
     display: none;
   }
@@ -32,6 +34,7 @@
 
   /* geteilte-ansicht.css entfernt das Panel-Padding für .ga; im Neu-Design braucht die Praxisansicht Luft. */
   [data-design="neu"] #panel-services .px-srv-root {
+    flex: 1 1 auto;   /* sonst schrumpft die Karte auf ihren Inhalt, solange nichts gewählt ist */
     min-width: 0;
     padding: 28px 32px 40px;
   }
@@ -217,13 +220,14 @@
     box-shadow: var(--shadow-e1);
     display: grid;
     grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
-    min-height: 540px;
+    /* gleiche Höhe wie die Liste: nach einem Filter mit wenigen Treffern schrumpft die Karte nicht */
+    min-height: max(540px, calc(100vh - 316px));
     overflow: hidden;
   }
 
   [data-design="neu"] #panel-services .px-srv-list {
     border-right: 1px solid var(--border);
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh - 316px);
     min-height: 460px;
     overflow-y: auto;
   }
@@ -352,7 +356,7 @@
   /* ── Rechte Spalte: Praxis-Steckbrief ── */
   [data-design="neu"] #panel-services .px-srv-detail {
     padding: 26px 30px;
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh - 316px);
     overflow-y: auto;
     min-width: 0;
     display: flex;
@@ -691,6 +695,11 @@
   [data-design="neu"] #panel-services :is(#addServiceForm, #gkvServiceForm) :is(.form-input, .form-select, button) {
     min-height: 44px;
   }
+}
+
+/* Liste so breit wie auf den anderen geteilten Seiten (design/geteilte-praxis.css) */
+@media screen and (min-width: 1280px) {
+  [data-design="neu"] #panel-services .px-srv-workspace { grid-template-columns: clamp(320px, 46%, 720px) minmax(0, 1fr); }
 }
 
 /* ── Tablet & Mobil (< 1025 px) ── */

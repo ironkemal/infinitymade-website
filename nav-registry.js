@@ -18,7 +18,7 @@
 // jeder Aenderung brav hochgezaehlt — und von niemandem gelesen. Sie KONNTE
 // auch nichts bewirken: der Cache-Buster steht im Import-Pfad
 //
-//     import { NAV_REGISTRY } from './nav-registry.js?v=20261226e3';
+//     import { NAV_REGISTRY } from './nav-registry.js?v=20261228m3';
 //
 // und ein Import-Pfad ist ein statischer String. Er kann unmoeglich eine
 // Konstante aus genau der Datei benutzen, die er erst laedt.

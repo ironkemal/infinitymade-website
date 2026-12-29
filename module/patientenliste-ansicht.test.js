@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { laufende, naechsterVon, nochOffen, trifft } from './patientenliste.js';
+import { karteiZahlen, laufende, LUECKEN, naechsterVon, nochOffen, trifft } from './patientenliste.js';
 
 const JETZT = new Date('2026-10-23T08:15:00Z');
 
@@ -33,4 +33,21 @@ test('Suche: Ort, Patientennummer und Abrechnungsstatus als Wort', () => {
   assert.equal(trifft(r, 'Teilabsetzung', nie, 'teilabsetzung'), true);
   assert.equal(trifft(r, 'bereit', nie, 'abrechenbar'), true);
   assert.equal(trifft(r, 'zzz', nie, 'aktiv'), false);
+});
+
+test('Startansicht: Lücken zählen Festnetz oder Handy, leere Texte gelten als fehlend', () => {
+  assert.equal(LUECKEN.telefon.trifft({ id: '1', phone: ' ', handy: '0170' }, ''), false);
+  assert.equal(LUECKEN.telefon.trifft({ id: '1', phone: ' ', handy: null }, ''), true);
+  assert.equal(LUECKEN.email.trifft({ id: '1', email: ' ' }, ''), true);
+  assert.equal(LUECKEN.termin.trifft({ id: '1' }, '2026-10-27T06:00:00Z'), false);
+  assert.equal(LUECKEN.termin.trifft({ id: '1' }, ''), true);
+});
+
+test('Kartei-Zahlen: Termine nur, wenn sicher bekannt; ohne Termin zählt nicht mit', () => {
+  const rows = [
+    { id: '1', created_at: '2026-10-20T08:00:00Z', insurance_type: 'gkv', t: '2026-10-25T08:00:00Z' },
+    { id: '2', created_at: '2026-01-20T08:00:00Z', insurance_type: 'pkv', t: '2026-11-25T08:00:00Z' },
+    { id: '3', created_at: null, insurance_type: null, t: '' }];
+  assert.deepEqual(karteiZahlen(rows, (r) => r.t, JETZT), [['Termin in 7 Tagen', 1], ['Neu in 30 Tagen', 1], ['Versicherung', '1 gesetzlich, 1 privat']]);
+  assert.equal(karteiZahlen(rows, null, JETZT).some(([k]) => k === 'Termin in 7 Tagen'), false);
 });

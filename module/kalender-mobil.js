@@ -7,10 +7,11 @@
  * bekommt nur Zustand und Handlungen übergeben (`k`) und blendet per design/mobil.css die alten Leisten aus.
  * Ihre Knöpfe bleiben im DOM: Heute, Abwesenheit und Buchungslink werden hier nur ausgelöst.
  */
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { zeigeZeichenBlatt } from './kalender-status.js?v=20261227e6e';
-import { oeffneBlatt } from './mobil-blatt.js?v=20261226m2';
-import { wochenTage } from './kalender-woche.js?v=20261227e6e';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261228m3';
+import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
+import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261228m3';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
@@ -115,12 +116,24 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
   q('.px-kal-ansicht').addEventListener('click', () => oeffneBlatt({ titel: 'Kalender', fuellen: ({ gruppe, zeile }) => {
     const g = gruppe('Ansicht'), jetzt = k.ansicht();
     for (const [id, text] of ANSICHTEN) zeile(g, { text, symbol: SYMBOL[id === 'day' ? 'tag' : id === 'week' ? 'woche' : 'monat'], gewaehlt: jetzt === id, tun: () => k.geheZu(k.tag(), id) });
+    const umfang = leseWochenUmfang();
+    zeile(g, {
+      text: umfang === 5 ? 'Ganze Woche (Mo–So)' : 'Arbeitswoche (Mo–Fr)',
+      zusatz: umfang === 5 ? 'Samstag und Sonntag wieder einblenden' : 'Nur Montag bis Freitag anzeigen',
+      symbol: SYMBOL.woche,
+      tun: () => { speichereWochenUmfang(umfang === 5 ? 7 : 5); k.geheZu(k.tag(), 'week'); },
+    });
     zeile(g, { text: 'Farben und Zeichen', symbol: SYMBOL.zeichen, tun: zeigeZeichenBlatt });
     const abwesend = [el('calAddLeaveBtn'), el('calAusfallMeldenBtn')].find((b) => b && !b.hidden && b.style.display !== 'none');
+    const rezepte = el('calRezepteBtn');
+    const mitRezepte = !!rezepte && !rezepte.hidden;
+    const blocker = el('calBlockerBtn');
     const buchung = el('myBookingLink');
     const mitLink = !!buchung && buchung.style.display !== 'none';
-    if (!abwesend && !mitLink) return;
+    if (!abwesend && !mitRezepte && !blocker && !mitLink) return;
     const m = gruppe('Mehr');
+    if (mitRezepte) zeile(m, { text: fb('Zu planende Rezepte'), zusatz: rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim() ? `${rezepte.querySelector('.cal-rezepte-badge')?.textContent?.trim()} offen` : undefined, symbol: SYMBOL.woche, tun: () => rezepte.click() });
+    if (blocker) zeile(m, { text: 'Blocker / Intern', zusatz: 'Teamsitzung, Fahrtzeit, Verwaltung', symbol: SYMBOL.tag, tun: () => blocker.click() });
     if (abwesend) zeile(m, { text: abwesend.textContent?.trim() || 'Abwesenheit eintragen', symbol: SYMBOL.frei, tun: () => abwesend.click() });
     if (mitLink) zeile(m, { text: 'Buchungslink kopieren', zusatz: 'Für Patienten, die online buchen', symbol: SYMBOL.link, tun: () => el('myBookingCopy')?.click() });
   } }));
@@ -185,8 +198,8 @@ export function montiereKalenderMobil(k, { uid, rolle }) {
   const woche = el('weekViewGrid'), wochenSpalten = el('wvColsWrap');
   let wocheVon = '';
   if (woche && wochenSpalten) new MutationObserver(() => {
-    if (!mobilJetzt() || k.ansicht() !== 'week' || wochenSpalten.children.length < 7) return;
-    const tage = [...wochenSpalten.querySelectorAll('.dv-col-header')].map((h) => /** @type {HTMLElement} */ (h).dataset.datum || ''), schluessel = tage[0];
+    if (!mobilJetzt() || k.ansicht() !== 'week' || wochenSpalten.children.length < 5) return;
+    const tage = [...wochenSpalten.querySelectorAll('.dv-col-header')].map((h) => /** @type {HTMLElement} */ (h).dataset.datum || ''), schluessel = `${tage[0]}|${tage.length}`;
     if (schluessel === wocheVon) return;   // nur beim Wechsel der Woche, nicht bei jedem Auffrischen
     wocheVon = schluessel;
     const spalte = /** @type {HTMLElement | undefined} */ (wochenSpalten.children[Math.max(0, tage.indexOf(tage.includes(heuteBerlinIso()) ? heuteBerlinIso() : k.tag()))]);

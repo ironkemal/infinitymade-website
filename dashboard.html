@@ -23,25 +23,25 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261226m2" />
-  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261226m2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261228m3" />
+  <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261228sh1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
-  <link rel="stylesheet" href="design/shell.css?v=20261225zt4">
-  <link rel="stylesheet" href="design/kalender.css?v=20261226m2">
+  <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
+  <link rel="stylesheet" href="design/kalender.css?v=20261228bi1">
   <link rel="stylesheet" href="design/formulare.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/startseite.css?v=20261226m2">
-  <link rel="stylesheet" href="design/seiten.css?v=20261226m2">
-  <link rel="stylesheet" href="design/leistungen.css?v=20261225bt3">
-  <link rel="stylesheet" href="design/praxis-seiten.css?v=20261224px1">
+  <link rel="stylesheet" href="design/startseite.css?v=20261228m3">
+  <link rel="stylesheet" href="design/seiten.css?v=20261226mo1">
+  <link rel="stylesheet" href="design/leistungen.css?v=20261227st7">
+  <link rel="stylesheet" href="design/praxis-seiten.css?v=20261227st7">
   <link rel="stylesheet" href="design/verwaltung.css?v=20261225nd2">
   <link rel="stylesheet" href="dashboard-ueberblick.css?v=20261221sf1">
   <link rel="stylesheet" href="dashboard-start.css?v=20261221sf1">
   <link rel="stylesheet" href="praxura-handwerk.css?v=20261225bt3">
-  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261225bt3">
-  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261225bt3">
+  <link rel="stylesheet" href="geteilte-ansicht.css?v=20261227st6">
+  <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261227st7">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/mobil.css?v=20261226e11">
-  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261226m2">
+  <link rel="stylesheet" href="design/mobil.css?v=20261228m3">
+  <link rel="stylesheet" href="design/mobil-seiten.css?v=20261228m3">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
        Pruefsumme gegen unpkg verglichen. Grund: dies ist die eingeloggte App, in der
@@ -49,8 +49,8 @@
        (Lieferketten-Risiko) und die Praxis-IP ging an Cloudflare, das in keiner
        Datenschutzerklaerung genannt ist. Gleiches Vorgehen wie beim esm.sh/jsDelivr-Sweep
        am 14.08. — siehe vendor/README.md. -->
-  <link rel="stylesheet" href="vendor/cropperjs/cropper.min.css?v=20260827" />
-  <script src="vendor/cropperjs/cropper.min.js?v=20260827"></script>
+  <link rel="stylesheet" href="vendor/cropperjs/cropper.min.css?v=20261228m3" />
+  <script src="vendor/cropperjs/cropper.min.js?v=20261228m3"></script>
 </head>
 
 <body>
@@ -4605,6 +4605,7 @@
           <button class="copy-btn" id="copySubjectBtn" title="Betreff kopieren">⎘</button>
         </div>
       </div>
+      <p class="compose-hinweis" id="composePatientHinweis" hidden>Nur Organisatorisches – keine Angaben zu Gesundheit oder Behandlung.</p>
       <div class="compose-body-wrap">
         <textarea class="compose-body" id="composeBody" placeholder="E-Mail-Inhalt..."></textarea>
         <button class="copy-btn copy-body-btn" id="copyBodyBtn" title="Text kopieren">⎘ Text kopieren</button>
@@ -5829,7 +5830,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261227p2"></script>
+  <script type="module" src="dashboard.js?v=20261228m3"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

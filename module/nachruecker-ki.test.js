@@ -41,3 +41,9 @@ test('Dashboard-Verdrahtung: Nachrücker-KI nach dem Öffnen des Dialogs, dashbo
   assert.match(d, /ergaenzeNachrueckerKi\(\{ candidates: treffer\.candidates, slot: abgesagt/);
   assert.equal(d.split('\n').length - 1 <= 17090, true);
 });
+
+test('Dashboard-Verdrahtung: KI-Knopf auch beim Weg über die freie Lücke', () => {
+  const d = readFileSync(new URL('../dashboard.js', import.meta.url), 'utf8');
+  const zeile = d.split('\n').find(z => z.startsWith('planungVerdrahten({')) || '';
+  assert.match(zeile, /nachrueckerKi: \(candidates, slot\) => ergaenzeNachrueckerKi\(\{ candidates, slot, API, supabase, currentProfile, showToast \}\)/);
+});

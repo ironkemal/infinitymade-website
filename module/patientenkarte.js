@@ -30,16 +30,17 @@
 
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261227e6e';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261228m3';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
 import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228m3';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
+import { merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 const DE = (iso) => {
   if (!iso) return '—';
@@ -352,6 +353,7 @@ export function renderVerlauf(el, zeilen, onSprung, neuLaden = null) {
 
 /** Kopf + Verlauf in einem Aufruf — das ist die Schnittstelle für dashboard.js. */
 export async function renderPatientenkarte(lead, deps = {}) {
+  if (deps.ownerId && lead?.id) merkeZuletztPatient(deps.ownerId, lead.id);
   renderStammdaten(document.getElementById('pdInfoGrid'), lead, deps);
 
   const verlaufEl = document.getElementById('pdVerlaufContent');

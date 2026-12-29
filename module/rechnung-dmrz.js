@@ -17,7 +17,7 @@
  *    eigentliche DTA-Datei nie versendet hat.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { kasseExtern, TEXT_KASSE_EXTERN } from './extern-betrieb.js?v=20261214c1';
 
 function xmlEscape(s) {

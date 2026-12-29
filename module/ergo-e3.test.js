@@ -156,6 +156,8 @@ const ERLAUBT = {
   'module/patientenkarte.js': /^Fußbefund erhoben$/,                     // nur Podologie
   'module/physio-gkv-preise.js': /^X1906$/,
   'module/rechnung-dmrz.js': /DMRZExport|infinitymade\.de\/dmrz|^DMRZ-$/,   // Dateiformat
+  'module/kalender-blocker-regel.js': /^Teamsitzung( \/ Meeting)?$/,   // Besprechung im Team, keine Behandlung
+  'module/kalender-mobil.js': /^Teamsitzung, Fahrtzeit, Verwaltung$/,   // ebenso
   'module/zurueck-navigation.js': /^Anatomiekarten$/,                    // Seite für Ergo nicht erreichbar
 };
 /** Reine Kennungen (Selektoren, IDs, Schlüssel) sind kein Text. */

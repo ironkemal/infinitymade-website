@@ -12,10 +12,10 @@
  * Fehlt jemandem ein Bereich, steht er nicht in #sidebarNav und damit auch nicht unten; ein anderer rückt nach.
  */
 import { liesMobilArt, mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { oeffneBlatt, schliesseBlatt } from './mobil-blatt.js?v=20261226m2';
-import { verdrahteMobilZurueck } from './mobil-zurueck.js?v=20261226m2';
-import { neuAktionen } from './kopf-neu.js?v=20261226m2';
-import { panelName } from './zurueck-navigation.js?v=20261226m2';
+import { oeffneBlatt, schliesseBlatt } from './mobil-blatt.js?v=20261226tm1';
+import { verdrahteMobilZurueck } from './mobil-zurueck.js?v=20261226ss1';
+import { neuAktionen } from './kopf-neu.js?v=20261228m3';
+import { panelName } from './zurueck-navigation.js?v=20261226ss1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
 const SYMBOL = {

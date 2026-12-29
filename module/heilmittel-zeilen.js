@@ -6,7 +6,7 @@
  * nur für Physiotherapie und Ergotherapie.
  */
 
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
 
 export function normalizeBereich(bereich) {
   const b = String(bereich || '').trim().toLowerCase();

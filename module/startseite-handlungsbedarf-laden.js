@@ -1,10 +1,12 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228m3';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228m3';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BEREICHE = Object.freeze({ podo: 'podologie', physio: 'physiotherapie', ergo: 'ergotherapie', stimme: 'logopaedie' });
+// CHECK prescriptions_rezept_typ_check erlaubt auch die Altwerte 'kassen'/'privat': bleiben ungeklärt.
+const REZEPT_TYPEN = new Set(['standard', 'blanko', 'lhb_bvb']);
 const ABRECHNUNG = new Set(['', 'bereit', 'in_abrechnung', 'gesendet', 'accepted', 'paid', 'rejected', 'teilabsetzung', 'storniert', 'archiviert']);
 const RX_FELDER = 'id,owner_id,patient_id,status,abrechnung_status,rezeptart,rezept_typ,is_blanko,is_lhb_bvb,therapie_bereich,ausstellungsdatum,is_dringend,behandlungsbeginn,anzahl_einheiten,extern_abgerechnet_am,entlassmanagement,entlassungsdatum';
 const BEHANDLUNG_FELDER = 'id,owner_id,verordnung_id,behandlungsdatum,hpnr_codes,storniert_am';
@@ -99,8 +101,10 @@ function normalisiereTermin(row, q) {
  * heute ist ein gültiger Berliner Kalendertag. Mehrere Reads sind kein
  * Transaktionssnapshot. Jede Quelle/200er-ID-Gruppe liest per stabilem ID-Keyset
  * bis leer; Teilfehler behalten geprüfte Teilmengen mit vollstaendig:false.
- * Unbekannte Formen/Status/Bereiche verhindern globale Entwarnung. Nur eindeutig
- * geeignete aktive Standard-GKV-VO werden normalisiert. Restbedarf für
+ * Unbekannte Formen/Status/Bereiche verhindern globale Entwarnung. Entwurf, Blanko,
+ * LHB/BVB und fehlender Bereich gehen mit nurBeginn:true weiter: die Beginnfrist gilt
+ * auch dort (HeilM-RL § 13a, § 15), Pause und Folgetermin bleiben offen. Ohne Bereich
+ * zählen beide Nachweisquellen (Sitzungsbuch und Podo-Behandlungen). Restbedarf für
  * Physio/Ergo/Logo ist konservativ null (Kombi-/Mengenvertrag nicht belegt).
  * Podo nutzt dokumentierte Einheiten, keine undokumentierten Plantermine.
  *
@@ -140,13 +144,14 @@ export async function ladeHandlungsbedarfInput({ supabase, heute, scope: origina
       unvollstaendig(result.verordnungen, 'VERORDNUNG_EIGNUNG_UNGEKLAERT'); continue;
     }
     if (rxGeschlossen(r)) continue;
-    if (!['confirmed', 'in_therapy'].includes(r.status) ||
+    if (!['parsed', 'confirmed', 'in_therapy'].includes(r.status) ||
         !(r.rezeptart === null || r.rezeptart === 'kassen') ||
         !(r.abrechnung_status === null || ABRECHNUNG.has(r.abrechnung_status)) ||
-        !Object.hasOwn(BEREICHE, r.therapie_bereich) || r.rezept_typ !== 'standard' || r.is_blanko !== false || r.is_lhb_bvb !== false) {
+        !(r.therapie_bereich === null || Object.hasOwn(BEREICHE, r.therapie_bereich)) || !REZEPT_TYPEN.has(r.rezept_typ)) {
       unvollstaendig(result.verordnungen, 'VERORDNUNG_EIGNUNG_UNGEKLAERT'); continue;
     }
-    const v = { id: r.id, bereich: BEREICHE[r.therapie_bereich], ausstellungsdatum: r.ausstellungsdatum,
+    const nurBeginn = r.status === 'parsed' || r.therapie_bereich === null || r.rezept_typ !== 'standard' || r.is_blanko !== false || r.is_lhb_bvb !== false;
+    const v = { id: r.id, bereich: BEREICHE[r.therapie_bereich] ?? null, nurBeginn, ausstellungsdatum: r.ausstellungsdatum,
       dringend: r.is_dringend, behandlungsbeginn: r.behandlungsbeginn, restbedarf: null,
       behandlungen: quelle(), termine: quelle() };
     const beginn = beginnFrist(r);
@@ -161,7 +166,8 @@ export async function ladeHandlungsbedarfInput({ supabase, heute, scope: origina
       if (!r.ok) for (const refId of chunk) unvollstaendig(vo.get(refId).v[quelleName], r.code);
     }
   };
-  const podo = [...vo.keys()].filter(k => vo.get(k).v.bereich === 'podologie');
+  // Ohne Bereich ist der Nachweisort unbekannt: beide lesen, sonst gälte eine begonnene VO als nicht begonnen.
+  const podo = [...vo.keys()].filter(k => ['podologie', null].includes(vo.get(k).v.bereich));
   const andere = [...vo.keys()].filter(k => vo.get(k).v.bereich !== 'podologie');
   await verarbeite(podo, { tabelle: 'podologie_behandlungen', felder: BEHANDLUNG_FELDER, fk: 'verordnung_id',
     check: (r, ids) => r.owner_id === scope.ownerId && ids.has(r.verordnung_id) }, r => {
@@ -203,7 +209,7 @@ export async function ladeHandlungsbedarfInput({ supabase, heute, scope: origina
   }
   if (!aktuell(signal, istAktuell)) return unknown('ABFRAGE_UEBERHOLT');
   for (const { raw, v, einheiten } of vo.values()) {
-    if (v.bereich === 'podologie' && v.behandlungen.vollstaendig && Number.isSafeInteger(raw.anzahl_einheiten) && raw.anzahl_einheiten > 0) {
+    if (v.bereich === 'podologie' && !v.nurBeginn && v.behandlungen.vollstaendig && Number.isSafeInteger(raw.anzahl_einheiten) && raw.anzahl_einheiten > 0) {
       const erbracht = einheiten.filter(b => !b.storniert_am && istBehandlungseinheit(b)).length;
       v.restbedarf = erbracht < raw.anzahl_einheiten;
     }

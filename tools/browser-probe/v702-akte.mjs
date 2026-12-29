@@ -15,7 +15,7 @@ const akteOeffnen = async (page) => {
 };
 const menueAuf = async (page) => { await page.locator('.pd-hinzu').click(); await ruhe(page, 150); };
 const texte = (page) => page.locator('.pd-hinzu-eintrag').allTextContents();
-const PODO = ['Termin', 'Verordnung', 'Fußbefund', 'Anamnese', 'Notiz', 'Dokument hochladen', 'Überweisung fotografieren', 'Einwilligung einholen', 'Rechnung schreiben'];
+const PODO = ['Termin', 'Verordnung', 'Fußbefund', 'Anamnese', 'Notiz', 'Dokument hochladen', 'Überweisung fotografieren', 'Einwilligung einholen', 'Rechnung schreiben', 'E-Mail schreiben'];
 const erg = {};
 try {
   for (const design of ['neu', 'alt']) {

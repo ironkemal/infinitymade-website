@@ -29,9 +29,9 @@
  * derselben Ereignisse.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261227e6e';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228m3';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261228m3';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>

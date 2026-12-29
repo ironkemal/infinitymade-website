@@ -66,26 +66,26 @@
  * über `module/zuzahlung-korrektur.js`.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261228m3';
 // Ops-Kart #269 (05.09.2026): dasselbe Urteil wie in den Listen/Karten
 // (module/verordnung-uebersicht.js), hier auf die eine geöffnete Zeile
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227e6e';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261228m3';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261228m3';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261228m3';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e6e';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261227e6e';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261228m3';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261228m3';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261228m3';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine podologische Zeile in den Wortschatz, den `_felderPodo()` und die
@@ -94,15 +94,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227e6e';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227e6e';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227e6e';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227e6e';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261228m3';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261228m3';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261228m3';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261228m3';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, zeilenTermine } from './sitzung-abgleich.js?v=20261227e6e';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, zeilenTermine } from './sitzung-abgleich.js?v=20261228m3';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261227e6e';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261228m3';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -1413,7 +1413,7 @@ export async function zeigeVerordnungDetail(ctx) {
 
     // Nicht abwarten: die Berichtsliste ist ein Zusatz, die Verordnung steht schon.
     mountTherapiebericht(inhalt.querySelector('[data-therapiebericht]'), {
-      supabase, rxId: rx.id, arztId: rx.arzt_id || rxRoh?.arzt_id || null, frage: ctx.frage || null, mitNotizen: !!ctx.mitNotizen,
+      supabase, rxId: rx.id, arztId: rx.arzt_id || rxRoh?.arzt_id || null, frage: ctx.frage || null, mitNotizen: !!ctx.mitNotizen, podologie: rx.therapie_bereich === 'podo',
     }).catch(e => console.warn('[zeigeVerordnungDetail] Therapiebericht:', e?.message));
 
     // Die Maske einhängen und gleich prüfen. Das Prüfen ist hier NICHT

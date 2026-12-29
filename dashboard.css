@@ -1822,6 +1822,270 @@ textarea {
   color: var(--primary);
 }
 
+.wv-umfang-toggle {
+  display: flex;
+  gap: 0;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.wv-umfang-toggle[hidden] { display: none; }
+#panel-calendar:not(:has(.cal-view-btn[data-view="week"].active)) #wvUmfangToggle { display: none; }
+
+.wv-umfang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.wv-umfang-btn[aria-pressed="true"] {
+  background: var(--primary-dim);
+  color: var(--primary);
+}
+
+.wv-we-hinweis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--bg-card-solid);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kalendereinträge ohne Patient (module/kalender-blocker.js, Phase 2.2) */
+.cal-blocker-btn { white-space: nowrap; }
+.kal-intern { border-style: dashed; }
+.kb-intern {
+  flex: none;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.kal-blocker { width: min(520px, 100%); }
+.kal-blocker .kb-typen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.kal-blocker .kb-typ { position: relative; display: block; }
+.kal-blocker .kb-typ input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kal-blocker .kb-typ span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 14px;
+}
+.kal-blocker .kb-typ input:checked + span { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600; }
+.kal-blocker .kb-typ input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.kal-blocker .kb-zeiten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.modal.kal-blocker :is(.form-input, .form-select) { min-height: 44px; min-width: 0; width: 100%; }
+#kalenderBlockerModal :is(.modal-footer button, .modal-close) { min-height: 44px; }
+.kal-blocker .modal-close { min-width: 44px; }
+.kal-blocker .kb-loeschen { margin-right: auto; color: var(--danger); }
+.kal-blocker .kb-loeschen[hidden] { display: none; }
+.kal-blocker .kb-fehler { margin: 0; color: var(--danger); font-size: 14px; }
+.kal-blocker [aria-invalid="true"] { border-color: var(--danger); }
+@media (max-width: 480px) {
+  .kal-blocker .kb-zeiten { grid-template-columns: 1fr 1fr; }
+  .kal-blocker .kb-zeiten > :first-child { grid-column: 1 / -1; }
+}
+
+/* Zu planende Rezepte im Kalender (module/kalender-rezepte.js, Phase 2.1) */
+.cal-rezepte-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.cal-rezepte-btn[hidden] { display: none; }
+.cal-rezepte-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--bg-card-solid);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cal-rezepte-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  width: min(360px, 100vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+.cal-rezepte-panel[hidden] { display: none; }
+.cal-rezepte-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-rezepte-titel {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.cal-rezepte-titel-zahl {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cal-rezepte-zu {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  line-height: 1;
+}
+.cal-rezepte-suche {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+}
+.cal-rezepte-suche::placeholder { color: var(--text-muted); }
+.cal-rezepte-liste {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.cal-rezepte-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-rezepte-karte:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-strong, var(--border));
+}
+.cal-rezepte-karte:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--primary));
+  outline-offset: 2px;
+}
+.cal-rezepte-karte:disabled { opacity: 0.6; cursor: wait; }
+.cal-rezepte-zeile1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.cal-rezepte-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+.cal-rezepte-stand {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cal-rezepte-stand--null {
+  background: var(--primary-dim);
+  color: var(--primary);
+  font-weight: 600;
+}
+.cal-rezepte-heilmittel {
+  font-size: 13px;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+.cal-rezepte-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cal-rezepte-frist--eilig {
+  color: var(--danger, #dc2626);
+  font-weight: 500;
+}
+.cal-rezepte-hinweis {
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.cal-rezepte-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .cal-rezepte-panel { width: 100vw; border-left: 0; }
+  .cal-rezepte-suche { min-height: 44px; font-size: 16px; }
+  .cal-rezepte-karte { padding: 12px; }
+}
+
 /* Gleiche Groesse wie die Tag/Woche/Monat-Pillen daneben — .btn-ghost allein
    waere hier deutlich groesser (13px/8px 16px). */
 #calTodayBtn {
@@ -1863,7 +2127,7 @@ textarea {
   position: absolute;
   left: 2px;
   right: 2px;
-  padding: 2px 4px;
+  padding: 2px 20px 2px 4px;
   border-radius: 4px;
   border-left: 3px solid var(--primary);
   font-size: 10px;
@@ -6174,8 +6438,10 @@ textarea {
 /* Nur der Inhalt rollt: Speichern bleibt auch am Telefon sichtbar. */
 .doku-fenster { max-width: 620px; display: flex; flex-direction: column; overflow: hidden; }
 .doku-fenster .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.doku-fenster .modal-body > label, .doku-felder label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.doku-fenster .modal-body > label, .doku-felder label, .doku-textfeld > label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
 .doku-fenster .form-input { display: block; width: 100%; margin-top: 4px; font-size: 16px; }
+.doku-textfeld { margin-bottom: 12px; }
+.doku-textfeld > label { margin-bottom: 0; }
 .doku-felder { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .doku-felder label { flex: 1; min-width: 180px; }
 .doku-felder label[hidden] { display: none; }
@@ -6209,6 +6475,26 @@ textarea {
   #ublDokuOffen .doku-offen-btn, #dokuFenster:has(.doku-wirkung) :is(.modal-close, .modal-footer button, .doku-letzter button) { min-height: 44px !important; min-width: 44px; }
 }
 @media (pointer: coarse) { .doku-chip, .doku-eintrag .btn-sm, .doku-aktionen .btn-sm, .doku-frueher > summary { min-height: 44px; } }
+
+/* Therapiebericht (module/therapiebericht.js): Dokumentation zum Nachlesen neben dem Bericht, im schmalen Fenster darunter und eingeklappt. */
+.tb-doku { min-width: 0; margin-bottom: 12px; padding: 0 12px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.tb-doku:not([open]) { padding-bottom: 0; }
+.tb-doku > summary { padding: 12px 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+.tb-doku > summary .doku-meta { margin-left: 4px; font-weight: 400; }
+.tb-zeitraum { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.tb-zeitraum label { flex: 1 1 140px; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.tb-doku [data-tb-meldung] { min-height: 18px; margin: 6px 0; line-height: 18px; }
+.tb-liste { max-height: 50vh; overflow-y: auto; }
+.tb-liste .doku-eintrag:last-child { margin-bottom: 0; }
+.tb-leer { margin: 8px 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+@media (min-width: 900px) {
+  .doku-fenster.tb-mit-doku { max-width: 1040px; }
+  .tb-mit-doku .modal-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 20px; }
+  .tb-mit-doku [data-tb-verlauf] { min-height: 180px; }
+  .tb-mit-doku .tb-doku { grid-area: 1 / 2 / span 2; align-self: start; margin-bottom: 0; }
+}
+/* Vier Klassen: sonst gewinnt im alten Design praxura-handwerk.css mit 34 px. */
+@media (max-width: 1024px), (pointer: coarse) { .modal-overlay .modal.doku-fenster.tb-fenster :is(button, select, input) { min-height: 44px; } }
 
 /* Patientenakte: „+ Hinzufügen“ (module/akte-aktionen.js), eingezogene Reiter als Abschnitte (module/akte-podo.js). */
 #pdKopfAktionen:not([hidden]) { display: inline-flex; }
@@ -7047,6 +7333,77 @@ textarea {
 .dv-booking-block--compact .bk-icon-strip {
   top: 50% !important;
   transform: translateY(-50%) !important;
+}
+
+/* Ein-Tipp-Terminstatus (Phase 2.3a): rechter Kopfbereich mit Symbolen und Aktionsknopf */
+.kb-rechts-leiste {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dv-booking-block--compact .kb-rechts-leiste {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.kb-status-trigger {
+  pointer-events: auto;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  opacity: 0.78;
+  position: relative;
+}
+
+.kb-status-trigger:hover,
+.kb-status-trigger:focus-visible,
+.kb-status-trigger[aria-expanded="true"] {
+  background: var(--bg-hover, rgba(127, 127, 127, 0.2));
+  opacity: 1;
+}
+
+.kb-status-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.wv-booking-block .kb-status-trigger {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  .kb-status-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+}
+
+/* Kein Überlappen zwischen Text und rechtem Aktionsknopf */
+.kb-inhalt .kb-zeile1 {
+  padding-right: 26px;
 }
 
 /* ==========================================================================
@@ -9210,13 +9567,14 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .inv-titel { margin: 0; padding: 14px 16px 10px; font-size: 15px; }
 #invListBody .inv-view-btn + .inv-pay-btn { margin-left: 8px; }
 
-/* Handy-Teile (module/mobil-shell.js, kalender-mobil.js) stehen immer im Dokument; design/mobil.css zeigt sie nur in der Handy-Ansicht. Beide Designs. */
-@media screen { .px-mobil-titel, .px-mobil-leiste, .px-kal { display: none; } }
-@media screen { .ab-nur-computer, .px-srv-nur-computer { display: none; } }
-/* Abwesenheit eintragen (Reiter „Urlaub“), auf jedem Gerät beschriftet. Beide Designs. */
+/* Grundregeln beider Designs zu design/mobil.css und mobil-seiten.css (dort nur [data-design="neu"]): Abwesenheit eintragen
+   mit Beschriftung; Hinweise „nur am Computer“ zeigt erst die Handy-Ansicht. */
 @media screen {
   .emp-urlaub-formular { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .emp-urlaub-formular[hidden] { display: none; }
   .emp-urlaub-formular label { display: grid; flex: 1 1 140px; gap: 4px; font-size: 13px; color: var(--text-muted); }
   .emp-urlaub-formular :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+  .ab-nur-computer { display: none; }
+  .px-srv-nur-computer { display: none; }
+  .px-mobil-titel, .px-mobil-leiste, .px-kal { display: none; }
 }

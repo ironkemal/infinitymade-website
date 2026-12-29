@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { eintraegeFuer, TERMIN_SELEKTOR } from './kalender-kontextmenue.js';
+import { eintraegeFuer, TERMIN_SELEKTOR, AUSLOESER_SELEKTOR } from './kalender-kontextmenue.js';
 
 const ids = (termin) => eintraegeFuer(termin).map(e => e.id);
 const eintrag = (termin, id) => eintraegeFuer(termin).find(e => e.id === id);
@@ -70,4 +70,8 @@ test('Chrome1911: zukünftige Sitzung zeigt Sperrgrund, Verschieben bleibt mögl
   assert.equal(eintrag(termin, 'wahrgenommen').label, 'Termin liegt in der Zukunft');
   assert.equal(eintrag(termin, 'wahrgenommen').deaktiviert, true);
   assert.equal(eintrag(termin, 'verschieben').deaktiviert, false);
+});
+
+test('AUSLOESER_SELEKTOR zeigt auf den 1-Tipp-Knopf', () => {
+  assert.equal(AUSLOESER_SELEKTOR, '[data-cal-status-btn]');
 });

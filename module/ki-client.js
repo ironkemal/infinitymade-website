@@ -1,9 +1,9 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
-import { attachDiktatToMailInputs, setzeDiktatLokal } from './diktat.js?v=20261224dl1';
-import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261225bt4';
+import { attachDiktatToMailInputs, setzeDiktatLokal, setzeNotizHaken } from './diktat.js?v=20261227nk2';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261227cv2';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
-const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'series-rank', 'series_meta']);
+const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'notiz-korrektur', 'series-rank', 'series_meta']);
 const MAIL = new Set(['b2c-draft', 'b2b-draft', 'mail-assist']);
 const DEFAULT_AI_BASE = '/api/ai';
 const fail = (code, message, status = 400) => Object.assign(new Error(message), { code, status, kiClientError:true });
@@ -45,7 +45,8 @@ export async function getKiConfig(deps = {}) {
       freeText:effective && data.capabilities?.freeText === true,
       mailDraft:effective && data.capabilities?.freeText === true && data.capabilities?.mailDraft === true,
       mailAssist:effective && data.capabilities?.freeText === true && (data.capabilities?.mailAssist === true || data.capabilities?.mailDraft === true),
-      appointmentDraft:effective && data.capabilities?.appointmentDraft === true
+      appointmentDraft:effective && data.capabilities?.appointmentDraft === true,
+      ...(effective && data.capabilities?.freeText === true && data.capabilities?.notizKorrektur === true ? { notizKorrektur:true } : {})
     };
     const config = { ...offline(), mode,effective,operatorReady:data.operatorReady === true,ownerActive:data.ownerActive === true,
       neuzustimmungErforderlich:data.neuzustimmungErforderlich === true,
@@ -175,6 +176,8 @@ export async function requestKiTask(task, payload, deps = {}) {
     throw fail('AI_MAIL_NOT_READY','E-Mail-Assistent ist derzeit deaktiviert.',503);
   if (MAIL.has(task) && task !== 'mail-assist' && !(cfg.capabilities?.freeText === true && cfg.capabilities?.mailDraft === true))
     throw fail('AI_MAIL_NOT_READY','E-Mail-Assistent ist derzeit deaktiviert.',503);
+  if (task === 'notiz-korrektur' && cfg.capabilities?.notizKorrektur !== true)
+    throw fail('AI_NICHT_FREIGESCHALTET','Die Überarbeitung von Notizen ist für diese Praxis nicht freigeschaltet.',503);
   if (task === 'appointment-confirm-draft' && !(cfg.capabilities?.appointmentDraft === true && cfg.mailReady === true))
     throw fail('AI_MAIL_NOT_READY','Termin-E-Mail-Assistent ist derzeit deaktiviert.',503);
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
@@ -337,6 +340,9 @@ export async function refreshKiControls(deps = {}) {
       status.appendChild(button);
     }
   }
+  if (cfg.capabilities.notizKorrektur) {
+    try { const { haengeNotizKiAn } = await import('./notiz-ki.js?v=20261228m3'); setzeNotizHaken((feld, zielSchluessel) => haengeNotizKiAn(feld, { ...deps, zielSchluessel })); } catch { setzeNotizHaken(null); }
+  } else setzeNotizHaken(null);
   const diktat = { ...deps, diktat_verfuegbar: cfg.diktat_verfuegbar, diktat_lokal: cfg.diktat_lokal };
   try { attachDiktatToMailInputs(diktat); setzeDiktatLokal(diktat); } catch {}
   return cfg;

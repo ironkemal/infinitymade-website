@@ -10,9 +10,9 @@
  * „Hier bearbeiten“ hebt das für den offenen Bereich auf, damit niemand ohne Computer feststeckt. Das Tablet bleibt frei.
  */
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { baueSeitenzeile } from './mobil-blatt.js?v=20261226m2';
-import { setzeSeitentitel } from './mobil-shell.js?v=20261226m2';
-import { beiBereich, einstellungenDirtyZuruecksetzen } from './einstellungen-nav.js?v=20261226m2';
+import { baueSeitenzeile } from './mobil-blatt.js?v=20261226tm1';
+import { setzeSeitentitel } from './mobil-shell.js?v=20261228m3';
+import { beiBereich, einstellungenDirtyZuruecksetzen } from './einstellungen-nav.js?v=20261227st5';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
 /** @type {Record<string, string>} */
@@ -85,6 +85,7 @@ export function montiereEinstellungenMobil(k) {
     for (const el of eintraege()?.children || []) {
       if (!(el instanceof HTMLElement)) continue;
       const slug = el.dataset.bereich;
+      if (slug === '') continue;   // „Übersicht“: am Handy ist diese Liste selbst die Übersicht
       if (!slug) { ober = text(el); g = null; continue; }
       const bereich = gruppe(slug);
       if (q && bereich?.hasAttribute('data-einst-leer')) continue;

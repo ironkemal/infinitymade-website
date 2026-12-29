@@ -85,8 +85,8 @@ test('Physio LHB/BVB nach Liste: 12 Wochen mal Frequenz, auch ohne Kreuz; ohne F
   haelt(vo(37, { ...LISTE, frequenz: null }), /höchstens 36 .*weil die Frequenz fehlt/);
 });
 
-test('Physio LHB/BVB: unlesbare Frequenz und „täglich“ über 60 sind nur ein Hinweis', () => {
-  hinweis(vo(20, { ...LISTE, frequenz: 'nach Bedarf' }), /^Die Frequenz der Verordnung ist nicht lesbar/);
+test('Physio LHB/BVB: unlesbare Frequenz hält an, „täglich“ über 60 ist nur ein Hinweis', () => {
+  haelt(vo(20, { ...LISTE, frequenz: 'nach Bedarf' }), /^Die Therapiefrequenz „nach Bedarf“ ist für die Abrechnung nicht lesbar/, 'THERAPIEFREQUENZ_UNLESBAR');
   frei(vo(60, { ...LISTE, frequenz: 'täglich' }));
   hinweis(vo(61, { ...LISTE, frequenz: 'täglich' }), /„Täglich“ .*Sicher abrechenbar sind 60 /);
 });

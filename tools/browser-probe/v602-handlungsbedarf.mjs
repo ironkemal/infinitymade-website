@@ -49,7 +49,7 @@ try {
     }
   } else assert.match(neu.stand.voText, /Alles im Plan/);
   assert.equal(neu.stand.voAlt.sichtbar, false, 'a) #physioRezKpi im Neu-Design unsichtbar'); assert.equal(neu.stand.voAlt.inSlot, false, 'a) nicht im Slot');
-  assert.ok(neu.stand.kachel.some(k => k.zahl.startsWith('mind.')) ? /Nicht alle Verordnungen konnten geprüft werden/.test(neu.stand.voText) : true, 'a) Hinweis bei Unbekanntem');
+  assert.ok(neu.stand.kachel.some(k => k.zahl.startsWith('mind.')) ? /Nicht alle Verordnungen konnten geprüft werden|nicht vollständig geprüft werden|Folgetermine werden .* nicht geprüft/.test(neu.stand.voText) : true, 'a) Hinweis bei Unbekanntem');
   assert.ok(neu.stand.next && neu.stand.liste, 'a) andere Karten da');
   // d)
   assert.deepEqual({ eltern: neu.extra.eltern, ersetzt: neu.extra.ersetzt, start: neu.extra.start }, { eltern: 'panel-overview', ersetzt: false, start: true }, 'd) Altknoten an Originalstelle, Neu-Start aus');
@@ -98,7 +98,7 @@ try {
   // e)
   const klein = await lauf({ design: 'neu', rolle: 'owner', breite: 390 });
   assert.ok(klein.stand.ueberlauf <= 0, 'e) kein Dokument-Überlauf'); assert.equal(klein.stand.aussen, 0, 'e) Karte vollständig im Viewport');
-  assert.ok(klein.stand.karte ? klein.stand.kachel.length >= 1 : (klein.stand.alles || /konnten gerade nicht geprüft werden/.test(klein.stand.voText || '')), 'e) Kacheln mit Treffer, Alles im Plan oder Kompaktzeile');
+  assert.ok(klein.stand.karte ? klein.stand.kachel.length >= 1 : (klein.stand.alles || /konnten gerade nicht geprüft werden|nichts zu tun/.test(klein.stand.voText || '')), 'e) Kacheln mit Treffer, Alles im Plan oder Kompaktzeile');
   // f)
   for (const [n, l] of Object.entries({ neu, fehl, maNeu, klein })) { assert.deepEqual(l.fehler, [], `f) ${n}: 0 Seitenfehler`); assert.equal(l.writes, 0, `f) ${n}: 0 Schreibversuche`); }
   erg.ok = true; erg.kacheln = neu.stand.kachel.map(k => `${k.lbl}=${k.zahl}`); erg.ownerReads = neu.reads; erg.maReads = maNeu.reads; erg.maAltReads = maAlt.reads;

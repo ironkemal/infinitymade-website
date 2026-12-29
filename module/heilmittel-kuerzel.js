@@ -5,7 +5,7 @@
  * Unbekannte Codes bleiben als Code unverändert stehen.
  */
 
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
 
 const BEKANNTE_KUERZEL = {
   'X0501': 'KG',

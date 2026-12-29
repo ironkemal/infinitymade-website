@@ -2,13 +2,13 @@
 // Vorgänge/Eingänge, Nicht-Erscheiner, Team-Abwesenheiten, Geburtstage).
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { datumDe } from './datum.js?v=20261001a';
-import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
-import { altsystemLetzterTag, altsystemSumme, gesamtMenge, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228m3';
+import { altsystemLetzterTag, altsystemSumme, gesamtMenge, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261228m3';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261228m3';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):

@@ -33,6 +33,8 @@ import { run as rezeptOcr } from './tasks/rezept-ocr.js';
 import { run as rezeptValidate } from './tasks/rezept-validate.js';
 import { run as transkribieren } from './tasks/transkribieren.js';
 import { run as mailAssist } from './tasks/mail-assist.js';
+import { run as notizKorrektur } from './tasks/notiz-korrektur.js';
+import { NOTIZ_TASK, notizKorrekturFreigegeben } from './ki-notiz-freigabe.js';
 
 /**
  * Anbieter/Region für die Einstellungen (nur lesend). Bewusst ohne Endpunkt-Host oder Deployment-Namen.
@@ -62,7 +64,8 @@ export const TASKS = Object.freeze({
   'rezept-ocr': rezeptOcr,
   'rezept-validate': rezeptValidate,
   'transkribieren': transkribieren,
-  'mail-assist': mailAssist
+  'mail-assist': mailAssist,
+  'notiz-korrektur': notizKorrektur
 });
 
 const CHALLENGE_TYPES = new Set(['NAME','UNKNOWN','ANREDE_REST','ZIFFERNFOLGE','EMAIL_REST','PLZ_REST','QUASI_REIDENTIFIKATION','FUZZY_NAME_REST']);
@@ -294,7 +297,9 @@ export function createAiRouter({
       freeText: effectiveActive && cfg.allowFreeText === true,
       mailDraft: effectiveActive && mailReady && cfg.allowFreeText === true && mailErlaubt,
       mailAssist: effectiveActive && mailReady && cfg.allowFreeText === true && mailAssistErlaubt,
-      appointmentDraft: effectiveActive && mailReady && mailErlaubt
+      appointmentDraft: effectiveActive && mailReady && mailErlaubt,
+      // Nur für freigegebene Testmandanten überhaupt sichtbar (ki-notiz-freigabe.js)
+      ...(notizKorrekturFreigegeben(tenantId) ? { notizKorrektur: effectiveActive && cfg.allowFreeText === true && aufgabeErlaubt(NOTIZ_TASK, sperre) } : {})
     };
 
     const neuzustimmungErforderlich = !ownerActive && (decision.reason === 'INVALID_VERSION' || decision.reason === 'INVALID_INFO_VERSION');
@@ -434,7 +439,7 @@ export function createAiRouter({
         // Phase 7b KI-Stufe 1: nur lesende Anzeige von Anbieter + Region (kein Host, kein Schlüssel; guvenlik/legal-de 23.11.2026)
         anbieter: anbieterAnzeige(cfg),
         // Aufgaben einzeln an/aus (ki-aufgaben-sperre.js): Sperre frisch gelesen, kaputt = alles gesperrt
-        aufgaben: aufgabenListe(sperre).map((a) => (lokal && a.id === 'diktat' ? { ...a, label: LOKALES_DIKTAT_LABEL } : a)),
+        aufgaben: aufgabenListe(sperre, { notiz: notizKorrekturFreigegeben(req.auth.tenantId) }).map((a) => (lokal && a.id === 'diktat' ? { ...a, label: LOKALES_DIKTAT_LABEL } : a)),
         optIn: {
           enabled: Boolean(decision.enabled),
           informationVersion: decision.informationVersion || null,
@@ -517,7 +522,7 @@ export function createAiRouter({
     }
     try {
       const ergebnis = await aufgabenStore.set(/** @type {any} */ (req.auth), { gesperrt: body.gesperrt });
-      return res.json({ success: true, gesperrt: ergebnis.gesperrt, geaendertAm: ergebnis.geaendertAm, aufgaben: aufgabenListe({ alleGesperrt: false, gesperrt: ergebnis.gesperrt }) });
+      return res.json({ success: true, gesperrt: ergebnis.gesperrt, geaendertAm: ergebnis.geaendertAm, aufgaben: aufgabenListe({ alleGesperrt: false, gesperrt: ergebnis.gesperrt }, { notiz: notizKorrekturFreigegeben(req.auth?.tenantId) }) });
     } catch (err) {
       const e = /** @type {any} */ (err);
       if (e?.status === 400 || e?.status === 403) return res.status(e.status).json({ success: false, error: e.message });
@@ -839,7 +844,21 @@ export function createAiRouter({
         supabase: supabase || getAiSupabaseClient(),
         configProvider,
         ownerDecisionStore: store,
-        aufgabenSperreStore: aufgabenStore
+        aufgabenSperreStore: aufgabenStore,
+        // Eine Protokollzeile je KI-Aufruf: sonst verdeckt ein gelungener zweiter Versuch den ersten Ablehnungsgrund.
+        antwortVerworfen: (/** @type {{ grund?: string, aufruf: typeof meta }} */ { grund, aufruf }) => logCall({
+          tenantId: req.auth?.tenantId,
+          userId: req.auth?.userId,
+          task,
+          model: aufruf.model,
+          deployment: aufruf.deployment,
+          usage: aufruf.usage || {},
+          latencyMs: aufruf.latency_ms ?? (Date.now() - t0),
+          status: 'error',
+          error: grund || 'KI_ANTWORT_UNGUELTIG',
+          dryRun: !!aufruf.dry_run,
+          requestHash
+        }, supabase)
       }
     };
 
@@ -851,7 +870,7 @@ export function createAiRouter({
 
       res.json({ success: true, ...result });
     } catch (err) {
-      const errObj = /** @type {{ code?: string, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
+      const errObj = /** @type {{ code?: string, grund?: unknown, aufruf?: typeof meta, challengeId?: unknown, expiresAt?: unknown, candidates?: Array<{ id?: unknown, text?: unknown, type?: unknown }>, vorschau?: any }} */ (
         err && typeof err === 'object' ? err : {}
       );
       if (errObj.code === 'KI_VORSCHAU_ERFORDERLICH' && validVorschau(err)) {
@@ -904,7 +923,10 @@ export function createAiRouter({
 
       status = 'error';
       const safe = safeAiError(err);
-      errorMsg = safe.code;
+      // Ins Protokoll der genaue Grund, falls bekannt; der Browser bekommt nur den allgemeinen Code.
+      const grund = safe.code === 'KI_ANTWORT_UNGUELTIG' && typeof errObj.grund === 'string' ? safeAiError(errObj.grund).code : '';
+      errorMsg = grund.startsWith('KI_ANTWORT_') ? grund : safe.code;
+      if (errObj.aufruf) meta = errObj.aufruf; // auch eine verworfene Antwort hat Token verbraucht
       res.status(safe.status || 500).json({
         success: false,
         code: safe.code,

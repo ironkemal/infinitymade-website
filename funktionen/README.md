@@ -171,6 +171,7 @@ En yeni üstte. Satır numarası yazılmaz — harita onu tutar.
 ### 22.12.2026 · KI-Vorschau lesbar, Sende-Animation
 - Neu `module/sende-animation.js`: `sendeStil`, `sendeBuehneHtml`, `kiArbeitetText`. Niye: Aussehen des Vorschau-Dialogs und Animation während der KI-Übertragung (Brief, Umschlag, Stift, Häkchen); Knopf-Animation beim echten Mailversand. Nerede: `module/ki-vorschau-dialog.js`, `module/mail-ki.js`, `module/mail-entwurf.js`.
 - `module/ki-vorschau-dialog.js`: neu `leseVorschauFelder` (nur `mail-assist`, bei Unbekanntem `null` → ungekürzte Anzeige), `leseTerminFelder` (dasselbe für `appointment-confirm-draft`), `formatiereVorschauTextLesbar` („Name 1“ statt Rohplatzhalter), `zeigeKiVorschauErfolg`. Nutzt `fokusHinein` aus `fokus-falle.js`, damit Tab nicht „Senden“ der E-Mail dahinter erreicht. `schliesseKiVorschauDialog` gilt in der offenen Vorschau jetzt als Abbruch; vorher blieben Versprechen und Escape-Fänger hängen.
+- `module/ki-vorschau-dialog.js` (27.12.2026): neu `leseEntwurfFelder` und `entwurfHtml`. Grund: Mail-Entwürfe (`b2c-draft`, `b2b-draft`) zeigten in der Pflichtvorschau den ganzen Auftragstext. Zuerst genutzt im Mail-Assistenten (`runMailDraftInUi`) und im Nachrücker-Fenster (`erstelleAnfrageKiEntwurf`). Streng: Weicht der Servertext ab, bleibt der Rohtext; `api-backend/ai/ki-vorschau-lesbar.test.js` meldet das.
 - `module/ki-client.js` (`requestKiTask`): optionaler Rückruf `onKiGesendet` nach der Bestätigung; `fokusZurueck` reicht den Auslöser an den Dialog durch.
 
 ### 13.12.2026 · Mail-KI `mail-assist`, Pflichtvorschau-Modal, KI-Leiste & Diktat-Ausnahme (Teil B3, `O-284`)
@@ -1591,3 +1592,37 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `api-backend/lib/mail-protokoll.js`: `reserviereEingangsbestaetigung` für die atomare 24h-Cap-RPC `public.reserviere_eingangsbestaetigung`.
 - `api-backend/lib/system-mails.js`: `sendePraxisHinweis` (streng patientenfrei für `create`/`cancel`/`accept-offer`), `sendePatientTerminBestaetigung` (neutrale Anrede, O-155 Box-Schutz, `accept-offer` & `auto-approve`), `sendeEingangsbestaetigung` (Default AUS, Kill-Switch, `leads.email`-Bestandsabgleich mit `created_at < requestCreatedAt`, atomare 24h-Limits, Self-Loop-Guard), `stornoSchluesselZusatz`, `bereinigeAbsenderName`, `istGueltigeEinzelEmail`, `datumDe`.
   - Nerede: `api-backend/server.js` (`/booking-request/create`, `/booking-request/cancel`, `/booking-request/accept-offer`), nach `res.json(...)` entkoppelt.
+
+### 26.12.2026 · Phase 1 (Quick Wins): Mo–Fr-Wochenansicht & zuletzt geöffnete Patienten
+- `module/patient-zuletzt.js` (`speicherSchluessel`, `ladeZuletztPatienten`, `merkeZuletztPatient`, `loescheZuletztPatienten`, `loeseZuletztAuf`, `bindeAbmeldeLoeschung`): merkt max. 5 zuletzt geöffnete Patienten-UUIDs je `ownerId` lokal in `localStorage` (keine PHI, Löschen bei `SIGNED_OUT`).
+  - Nerede: erste Verwendung `module/patientenkarte.js` (Merken beim Öffnen einer Akte) und `module/patientenliste.js` (Anzeige/Auswahl als `#patZuletzt`-Streifen).
+- `module/kalender-woche.js`: `leseWochenUmfang`, `speichereWochenUmfang`, `zaehleWochenendTermine`, `zeigeUmfangUmschalter`, optionales `anzahlTage` in `wochenTage` und `renderWoche`.
+  - Nerede: `#wvUmfangToggle` (`Mo–Fr | Mo–So`) in der Kalender-Werkzeugleiste (mit Zähler für verborgene Wochenendtermine) und Wechsel im mobilen Ansichtsblatt in `module/kalender-mobil.js`.
+
+### 28.12.2026 · Phase 2.2: Kalendereinträge ohne Patient (Branch `melih061/kalender-blocker`)
+- `module/kalender-blocker-regel.js` (`BLOCKER_TYPEN`, `blockerTyp`, `istInternerBlocker`, `blockerTitel`, `blockerKlasse`): die eine Regel, was ein interner Eintrag ist (Code `INTERN_MEETING`/`INTERN_FAHRT`/`INTERN_VERWALTUNG`, ohne `lead_id` und `verordnung_id`). Serverseitig `api-backend/lib/kalender-blocker.js`; ein Test hält die Codes gleich.
+- `module/kalender-blocker.js` (`montiereKalenderBlocker`, `oeffneAlsBlocker`, `stelleBlockerLeistungenSicher`, `blockerLeistungsId`, `pruefeBlocker`, `blockerFelder`, `blockerFehlerText`): Knopf `#calBlockerBtn`, Maske zum Anlegen, Ändern und Entfernen, Anlage der drei Leistungen je Standort bei Bedarf.
+  - Niye: Teamsitzung, Fahrt und Büro ließen sich nur als erfundener Patiententermin sperren. `is_internal` allein genügt nicht, das tragen auch `BLANKO_PD`/`BLANKO_MA`. `is_online_meeting: true` nimmt die Leistungen vom Raumzwang aus (Trigger `booking_raum_automatisch`).
+  - Nerede: `dashboard.js` (Montage nach `verdrahteKontextmenue`; Abzweig in `openBookingActionModal` und `openBookingModal`), `kalender-block/-woche/-monat/-kontextmenue/-mobil.js`; Ausschluss in `tageszentrale-logik`, `ueberblick-ansicht`, `abwesenheit-termine`, `sondertag`, `rechnung-editor`, `anfrage-bearbeiten` sowie serverseitig Ausfallrechnung, Sondertag-Mitteilung, Ausfall-Anrufliste.
+
+### 27.12.2026 · Phase 2.1: Zu planende Rezepte neben dem Kalender (Branch `feat/kalender-rezepte`)
+- `module/kalender-rezepte.js` (`bereitePlanungsListeAuf`, `verplantText`, `fristHinweis`, `montiereKalenderRezepte`): einklappbares Panel `#calRezeptePanel` und Zähler-Knopf `#calRezepteBtn` in `.cal-view-toolbar` (nur mit Recht `prescriptions`, standardmäßig eingeklappt, keine Patientennamen vor Klick).
+  - Wiederverwendung: `ladeAktiveVerordnungen`, `zuschnittAufbereitet`, `offeneBeginnFrist`, `planeOffeneTermine`, `fehlerHtml`, `on('verordnungen:changed' | 'bookings:changed')`.
+  - Nerede: `dashboard.js` (`switchPanel('calendar')`), mobiler Einstieg in `module/kalender-mobil.js` (Ansichtsblatt → Mehr).
+
+### 28.12.2026 · Lokales Diktat an der Behandlungsdokumentation
+- `verdrahteNotizDiktat` (`module/diktat.js`, unverändert) hängt jetzt zusätzlich an `dokuEintragText` und `dokuAbschlussText` in `module/behandlungsdoku.js` (`oeffneEintrag`, `schliesseSitzungAb`). Mikrofon nur bei `diktat_lokal === true`.
+- Neu in `module/behandlungsdoku.js`: `diktatLaeuft` (Aufnahme oder Umschrift läuft) und `loeseDiktat` (Abbau beim Schließen).
+  - Niye: Speichern oder Schließen während eines Diktats hätte das Gesprochene still verloren.
+  - Nerede: `baueFenster` und die Speichern-Knöpfe beider Fenster.
+
+### 27.12.2026 · Therapiebericht: Behandlungsdokumentation daneben, Zeitraum Von/Bis
+- `module/behandlungsdoku-daten.js`: `ladeBerichtDoku` (ersetzt `berichtTextFuer`) lädt die Einträge einer Verordnung samt Lesefehler; `darfInBericht` ist die eine Regel, was an die Arztpraxis darf; `filtere` kennt zusätzlich `von`/`bis`; `altEintrag` macht aus einer alten Sitzungsnotiz einen Eintrag (vorher in `gruppiere`).
+- `module/therapiebericht.js`: `verdrahteDokuSpalte` (Spalte, Zeitraum, Zustände) und `haengeDokuAn` (anhängen ohne Doppel, ohne Abschneiden). `notizenText` entfällt, alte Notizen laufen jetzt durch `berichtText`.
+  - Niye: Beim Schreiben des Berichts fehlte der Blick in die Dokumentation; „Dokumentation einfügen“ nahm immer alles und schnitt bei 4000 Zeichen ab.
+  - Nerede: Dialog „Therapiebericht“ an der Verordnung (`module/verordnung-detail.js` → `mountTherapiebericht`), aus der Verordnungsliste und aus „Verordnungen als Tabelle“ bei den Patienten.
+
+### 28.12.2026 · Phase 2.3a: Ein-Tipp-Terminstatus im Kalender (Branch `feat/kalender-rezepte`)
+- `module/kalender-block.js` (`statusTriggerHtml`) und `module/kalender-kontextmenue.js` (`AUSLOESER_SELEKTOR`, `oeffneAmAusloeser`): direkter Aktionsknopf (`⋮`, `[data-cal-status-btn]`) auf normalen, nicht abgesagten Tages- und Wochenblöcken.
+  - Niye: Statusaktionen waren bisher nur über Rechtsklick oder langen Druck erreichbar. §302-Regel bleibt unverändert (ausschließlich bestehende Handler, niemals direkt `bookings.status = 'completed'`).
+  - Nerede: `module/kalender-block.js` (`.kb-rechts-leiste` bei `kalender: true`), `module/kalender-woche.js`, Capture-Listener in `module/kalender-kontextmenue.js`. Äußere Blöcke nutzen `div[role="button"]` statt verschachteltem `<button>`.

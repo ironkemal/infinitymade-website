@@ -24,7 +24,7 @@ function harness({ denied = false } = {}) {
       getElementById: id => id === 'bkActionModal' ? modal : id === 'mainArea' ? { style: { removeProperty: name => padding.delete(name) } } : { classList: { add() {} } },
     },
     clearInterval: id => cleared.push(id), renderSidebar: async () => {}, closeSidebar() {},
-    window: { _calRpInited: true }, showMyBookingLink() {}, renderCalEmpChips() {}, dayViewDate: new Date(), formatDateDE: () => 'Datum', setCalendarView() {},
+    window: { _calRpInited: true }, showMyBookingLink() {}, renderCalEmpChips() {}, montiereKalenderRezepte: () => null, supabase: {}, getOwnerId: () => '', dataSharing: {}, currentBusiness: null, openBookingFromRxPreset() {}, dayViewDate: new Date(), formatDateDE: () => 'Datum', setCalendarView() {},
     loadTeam() {}, loadTodayBookings: async () => {}, loadActivityFeed: async () => {}, loadVerordnungen() {},
   });
   vm.runInContext(functionSource('closeBkActionPanel') + '\nasync ' + functionSource('switchPanel') + '\nglobalThis.navigate = switchPanel;', context);

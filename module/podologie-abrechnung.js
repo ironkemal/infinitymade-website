@@ -63,18 +63,18 @@
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v'; import { pauseLage, pauseMeldung } from './podo-unterbrechung.js?v=20261021y'; import { montiereVorgeschichte } from './podo-vorgeschichte-form.js?v=20261021y';
 import { parseIcdList, matchIcdToDg } from '../icd-dg-match.js?v=20261001b';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
-import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261226e6f';
-import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261225m1';
+import { searchHeilmittel, heilmittelOptionsHtml } from '../katalog-suche.js?v=20261228m3';
+import { statusBadge as abrStatusBadge, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261228m3';
 import { rechnungButtonHtml } from './rechnung-bruecke.js?v=20261214n1';
 import { bgKostenzusageHinweis } from './bg-angaben.js?v=20261010zc';
 import { belegnummerRosette } from './belegnummer.js?v=20260817';
-import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261227e6e';
+import { loadDgIcdRules, getDgIcdRules } from './diagnosegruppen-regeln.js?v=20261228m3';
 import { leiteBehandlungsbeginnAb } from './behandlungsbeginn.js?v=20261222h1';
 import { standortZuschnitt, istPraxisweit } from './standort-zuschnitt.js?v=20261209i1';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 // Storno statt Löschen (Entscheidung K3, § 630f Abs. 1 S. 2 BGB) — siehe dort.
-import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261225m1';
+import { darfStornieren, behandlungStornieren } from './podo-storno.js?v=20261228m3';
 import { renderEmpfangsnachweisHost, mountEmpfangsnachweise } from './podo-empfangsnachweis.js?v=20261003m19';
 // 78030/78040: Regel und Begruendung liegen in eingangsbefundung-regel.js,
 // dort neben ihrem Test — diese Datei laesst sich in node nicht importieren.
@@ -95,7 +95,7 @@ import { podAbrechnetZaehler } from './podo-abrechnet-zaehler.js?v=20260920u';
 // Vorbelegung im Tagesbehandlungs-Formular. Zweite Kopie der rohen Positions-
 // Ermittlung wird NICHT geschrieben — die von `verordnung-pruefung.js`
 // wiederverwendet, dort für `heilmittelPosition` bereits export-fähig gemacht.
-import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261227e6e';
+import { erstePositionAusItems } from './verordnung-pruefung.js?v=20261228m3';
 import { tagesVorbelegungGrund, verordnetZeile } from './podo-vorbelegung-grund.js?v=20261001i';
 import { bestehenderBehandlungstag, zweiterBehandlungstagFrage, abrechenbareBehandlungstage } from './podo-behandlungstag-regel.js?v=20261003a';
 import { dokumentationsLage } from './podo-dokumentations-sperre.js?v=20261010a';
@@ -113,19 +113,19 @@ import { zeigeFahrtBeenden, fahrtBeendenHinweisHtml } from './fahrt-beenden.js?v
 import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, folgeAusgangstermin, frageFolgetermin,
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
-import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261227e6e';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261225m1';
-import { rozetHtml } from './anamnese-rozet.js?v=20261225m1';
+import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261228m3';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261228m3';
+import { rozetHtml } from './anamnese-rozet.js?v=20261228m3';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
-import { konsistenzHinweis } from './anamnese-formulare.js?v=20261225m1';
-import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261226m2';
-import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261226m2';
+import { konsistenzHinweis } from './anamnese-formulare.js?v=20261228m3';
+import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261228m3';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261228m3';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261227e6e';
-import { verdrahteNotizDiktat } from './diktat.js?v=20261224dl1';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261228m3';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */

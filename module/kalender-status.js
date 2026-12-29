@@ -10,11 +10,11 @@
  * machen oder verschieben. Eine Absage belegt nichts; deshalb tragen ihre Elemente auch nicht die Terminklassen.
  * In der Monatsansicht fehlt sie absichtlich, dort zählt jede Zeile.
  */
-import { STATUS_KANTE, STATUS_NAME } from './kalender-farben.js?v=20261226m2';
+import { STATUS_KANTE, STATUS_NAME } from './kalender-farben.js?v=20261226ks1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { anzeigeName } from './kalender-block.js?v=20261227e6e';
-import { oeffneBlatt } from './mobil-blatt.js?v=20261226m2';
+import { anzeigeName } from './kalender-block.js?v=20261228m3';
+import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
 
 /** @typedef {{ id: string, user_id: string, start_time: string, end_time: string, customer_name?: string, cancelled_at?: string | null, cancellation_reason?: string | null, services?: { title?: string } | null }} Absage */
 

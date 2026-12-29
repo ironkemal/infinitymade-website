@@ -23,10 +23,10 @@
  * Keine Wertung, kein Trend (MDR).
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { REGIONEN, SEITEN } from './physio-befund-katalog.js';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
-import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261225m1';
+import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261228m3';
 
 /** Angaben zu EINER Beschwerde. Gleichnamige Spalten in `anamnese` sind Altbestand. */
 export const FELDER = ['hauptbeschwerde', 'beschwerde_seit', 'beschwerde_verlauf', 'schmerz_skala', 'schmerz_art',

@@ -10,7 +10,7 @@
 // Nicht blockierend: scheitert der Insert, ist das Konto trotzdem angelegt; der Knopf
 // „＋ Neues Geschäft hinzufügen" (O-250) und der Hinweis standort_fehlt fangen den Rest auf.
 // Erst prüfen, dann einfügen; 23505 (uniq_businesses_default_per_owner) gilt als „schon da".
-// trg_seed_default_groups legt beim Insert die Gruppen „Mitarbeiter"/„Sekreter" an.
+// trg_seed_default_groups legt beim Insert die Gruppen „Mitarbeiter"/„Empfang" an.
 
 /**
  * @param {any} supabase  service_role-Client

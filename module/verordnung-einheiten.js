@@ -48,11 +48,11 @@
  * Sicherung. Gehört als eigene Aufgabe auf die Ops-Karte.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
-import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
-import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261227e6e';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261227e6e';
+import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
+import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261228m3';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261228m3';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 

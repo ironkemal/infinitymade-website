@@ -19,7 +19,7 @@
  * Mandanten- und Standort-Scope (`bizScope`) sowie strikte Rollen-/Sichtbarkeitsprüfung.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import {
   addiereTageIso,
   wochenAuslastungAufbereiten,
@@ -36,15 +36,16 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261227e6e';
-import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261227e6e';
-import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
+} from './ueberblick-listen.js?v=20261228m3';
+import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261228m3';
+import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
+import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261228bi1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
-import { ladeOffenePosten } from './offene-posten.js?v=20261226m2';
+import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
 import { on } from './signal.js?v=20260813';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261227e6e';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261227e6e';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228m3';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261228m3';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1643,7 +1644,7 @@ export async function ladeUeberblickAnsicht(ctx) {
   // bei getrennten Standorten nur der aktive (Zeilen ohne Standort immer), bei „gemeinsam“ owner-weit.
   const wochePromise = scope(supabase
     .from('bookings')
-    .select('id, user_id, start_time, status, hausbesuch, group_parent_id')
+    .select('id, user_id, start_time, status, hausbesuch, group_parent_id, lead_id, services(code)')
     .eq('owner_id', ownerId)
     .gte('start_time', startGrenze)
     .lt('start_time', endGrenze)
@@ -1732,7 +1733,7 @@ export async function ladeUeberblickAnsicht(ctx) {
   if (meineNr !== laufNr) return;
 
   if (wocheRes.status === 'fulfilled' && !wocheRes.value?.error) {
-    state.wocheRoh = wocheRes.value?.data || [];
+    state.wocheRoh = (wocheRes.value?.data || []).filter((b) => !istInternerBlocker(b));   // nur Patiententermine zählen
     state.wocheFehler = false;
   } else {
     state.wocheRoh = [];

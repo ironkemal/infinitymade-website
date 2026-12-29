@@ -63,7 +63,7 @@ test('admin: praxis_detail nur lesend, protokolliert zuerst, ohne Rohwerte sensi
     const gesetzt = teil.match(new RegExp(`set\\(row\\.${spalte}\\)`, 'g')) || [];
     assert.equal(treffer.length, gesetzt.length, `${spalte} wird als Rohwert verwendet`);
   }
-  assert.match(lies('admin.html'), /admin\.js\?v=20261226e3/);   // E3: nav-registry.js geändert, Importeur zieht mit
+  assert.match(lies('admin.html'), /admin\.js\?v=20261228m3/);   // nav-registry.js geändert, Importeur zieht mit
 });
 
 test('A5: Paketdialog zeigt Downgrade-Vorschau und sendet die Bestätigung nur per Häkchen', () => {

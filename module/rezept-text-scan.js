@@ -1,7 +1,7 @@
-import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261226e11';
+import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261227e6e';
-import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261228m3';
+import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
 
 const MAX_OCR_PIXELS = 3_200_000;
 const OCR_NICHT_VERFUEGBAR = 'Lokale Texterkennung nicht verfügbar. Bitte ein PDF mit Textschicht wählen oder von Hand erfassen.';

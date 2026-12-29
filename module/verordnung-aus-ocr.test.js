@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   alsDeutschesDatum, ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche,
   patientAbgleichAusOcr, alsIsoDatum,
-} from './verordnung-aus-ocr.js?v=20261226e11';
+} from './verordnung-aus-ocr.js?v=20261228m3';
 
 /** So sieht eine Antwort von /rezept/upload aus (gekuerzt, aber echt geformt). */
 const GELESEN = {

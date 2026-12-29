@@ -55,7 +55,7 @@
  * Verordnung gleichzeitig, gewinnt der erste und der zweite läuft ins Leere,
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
-import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261227e6e';
+import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261228m3';
 
 /**
  * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput

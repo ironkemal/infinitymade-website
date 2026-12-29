@@ -33,18 +33,20 @@
  * nicht (Konsey 2026-08-13).
  */
 
+import { blockerKlasse, istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { WV_SLOT_PX, rasterStunden } from './kalender-raster.js?v=20261021p';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
-import { mitDeckkraft } from './kalender-farben.js?v=20261226m2';
-import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261214e1';
-import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261227e6e';
+import { mitDeckkraft } from './kalender-farben.js?v=20261226ks1';
+import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261228m3';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261228m3';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261225m1';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { zeigeAbsagen } from './kalender-status.js?v=20261227e6e';
+import { zeigeAbsagen } from './kalender-status.js?v=20261228m3';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
+import { statusTriggerHtml } from './kalender-block.js?v=20261228m3';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -53,10 +55,90 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
 /** Rasteranfang, solange kein Termin der Woche früher liegt (`rasterStunden`, wie in der Tagesansicht). */
 const START_STUNDE = 8;
 const DAY_NAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+export const WOCHEN_UMFANG_SPEICHER = 'praxura_kalender_wochentage';
 
 // Schnelles Blättern: nur der neueste Zeichenlauf darf nach einer Antwort
 // Spalten einfügen (F8). Gilt auch für Filterwechsel innerhalb derselben Woche.
 let laufendeAbfrage = 0;
+let letzterNeuLaden = null;
+let umfangVerdrahtet = false;
+
+/** Liest den gewünschten Wochenumfang (5 = Mo–Fr, sonst 7 = Mo–So). */
+export function leseWochenUmfang(speicher) {
+  const s = speicher === undefined ? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })() : speicher;
+  try { return s?.getItem(WOCHEN_UMFANG_SPEICHER) === '5' ? 5 : 7; } catch { return 7; }
+}
+
+/** Speichert den gewünschten Wochenumfang ('5' oder '7'). */
+export function speichereWochenUmfang(anzahl, speicher) {
+  const wert = anzahl === 5 ? '5' : '7';
+  const s = speicher === undefined ? (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })() : speicher;
+  try { s?.setItem(WOCHEN_UMFANG_SPEICHER, wert); } catch { /* privater Modus */ }
+  return wert === '5' ? 5 : 7;
+}
+
+/** Zählt nicht abgesagte Termine am Samstag oder Sonntag der Woche ab `montagDate`. */
+export function zaehleWochenendTermine(termine, montagDate) {
+  if (!Array.isArray(termine) || !termine.length || !(montagDate instanceof Date)) return 0;
+  const sa = new Date(montagDate); sa.setDate(montagDate.getDate() + 5);
+  const so = new Date(montagDate); so.setDate(montagDate.getDate() + 6);
+  const wochenende = new Set([alsISODatum(sa), alsISODatum(so)]);
+  return termine.filter((b) => b && b.status !== 'cancelled' && b.start_time && wochenende.has(alsISODatum(new Date(b.start_time)))).length;
+}
+
+/** Hängt einmalig den Umschalter „Mo–Fr | Mo–So“ in die Kalender-Werkzeugleiste und aktualisiert den Zustand. */
+function zeigeUmfangUmschalter({ umfang, weAnzahl, neuLaden }) {
+  if (typeof neuLaden === 'function') letzterNeuLaden = neuLaden;
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  let toggle = document.getElementById('wvUmfangToggle');
+  if (!toggle) {
+    const toolbar = document.querySelector('#panel-calendar .cal-view-toolbar') || document.querySelector('.cal-view-toolbar');
+    const ansichtToggle = toolbar?.querySelector?.('.cal-view-toggle');
+    if (!toolbar || !ansichtToggle || typeof document.createElement !== 'function') return;
+    toggle = document.createElement('div');
+    toggle.id = 'wvUmfangToggle';
+    toggle.className = 'wv-umfang-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'Wochentage');
+    toggle.innerHTML = '<button type="button" class="wv-umfang-btn" data-umfang="5">Mo–Fr</button>'
+      + '<button type="button" class="wv-umfang-btn" data-umfang="7">Mo–So</button>';
+    ansichtToggle.after(toggle);
+    if (!umfangVerdrahtet) {
+      umfangVerdrahtet = true;
+      toggle.addEventListener('click', (ev) => {
+        const btn = ev.target instanceof Element ? ev.target.closest('[data-umfang]') : null;
+        if (!btn) return;
+        const ziel = Number(btn.getAttribute('data-umfang')) === 5 ? 5 : 7;
+        if (ziel === leseWochenUmfang()) return;
+        speichereWochenUmfang(ziel);
+        if (typeof letzterNeuLaden === 'function') letzterNeuLaden();
+      });
+      ansichtToggle.addEventListener('click', (ev) => {
+        const btn = ev.target instanceof Element ? ev.target.closest('.cal-view-btn') : null;
+        if (!btn) return;
+        const el = document.getElementById('wvUmfangToggle');
+        if (el) el.hidden = btn.getAttribute('data-view') !== 'week';
+      });
+    }
+  }
+  toggle.hidden = false;
+  const btn5 = toggle.querySelector('[data-umfang="5"]');
+  const btn7 = toggle.querySelector('[data-umfang="7"]');
+  if (btn5) btn5.setAttribute('aria-pressed', String(umfang === 5));
+  if (btn7) {
+    btn7.setAttribute('aria-pressed', String(umfang === 7));
+    if (umfang === 5 && weAnzahl > 0) {
+      const wort = weAnzahl === 1 ? 'Termin' : 'Termine';
+      btn7.innerHTML = `Mo–So <span class="wv-we-hinweis" aria-hidden="true">${weAnzahl}</span>`;
+      btn7.setAttribute('title', `${weAnzahl} ${wort} am Wochenende anzeigen`);
+      btn7.setAttribute('aria-label', `Mo–So (${weAnzahl} ${wort} am Wochenende)`);
+    } else {
+      btn7.textContent = 'Mo–So';
+      btn7.removeAttribute('title');
+      btn7.removeAttribute('aria-label');
+    }
+  }
+}
 
 /** Zweistellig — fuer die Uhrzeit-Beschriftung der Rasterfelder. */
 const zwei = (n) => String(n).padStart(2, '0');
@@ -87,10 +169,11 @@ export function montagDerWoche(dateStr) {
   return montag;
 }
 
-/** Die sieben Tage der Woche, Montag zuerst. */
-export function wochenTage(dateStr) {
+/** Die Tage der Woche (5 = Mo–Fr, sonst 7 = Mo–So), Montag zuerst. */
+export function wochenTage(dateStr, anzahlTage = 7) {
+  const anzahl = anzahlTage === 5 ? 5 : 7;
   const montag = montagDerWoche(dateStr);
-  return Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length: anzahl }, (_, i) => {
     const d = new Date(montag);
     d.setDate(montag.getDate() + i);
     return d;
@@ -152,6 +235,7 @@ export function verteileWochenkarten(termine, vonStunde = START_STUNDE) {
  * @param {function} o.onTerminKlick     (booking) => void
  * @param {function} [o.setzeDatumsLabel] (text) => void
  * @param {function} [o.neuLaden]         () => void, „Erneut laden" nach einem Ladefehler
+ * @param {number}   [o.anzahlTage]       5 (Mo–Fr) oder 7 (Mo–So); Standard aus localStorage
  */
 export async function renderWoche({
   supabase,
@@ -168,12 +252,16 @@ export async function renderWoche({
   onTerminKlick,
   setzeDatumsLabel,
   neuLaden = () => {},
+  anzahlTage = leseWochenUmfang(),
 }) {
   const meins = ++laufendeAbfrage;
-  const tage = wochenTage(dateStr);
+  const tageAlle = wochenTage(dateStr, 7);
+  const umfang = anzahlTage === 5 ? 5 : 7;
+  const tage = tageAlle.slice(0, umfang);
 
   const kurz = (d) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  if (setzeDatumsLabel) setzeDatumsLabel(`${kurz(tage[0])} – ${kurz(tage[6])}`);
+  if (setzeDatumsLabel) setzeDatumsLabel(`${kurz(tage[0])} – ${kurz(tage[tage.length - 1])}`);
+  zeigeUmfangUmschalter({ umfang, weAnzahl: 0, neuLaden });
 
   const timeCol = document.getElementById('wvTimeCol');
   const colsWrap = document.getElementById('wvColsWrap');
@@ -200,10 +288,10 @@ export async function renderWoche({
   const heuteISO = alsISODatum(jetzt);
   const jetztMinute = jetzt.getHours() * 60 + jetzt.getMinutes();
 
-  // ── Termine der Woche laden ──────────────────────────────────────────────
-  const vonDatum = new Date(tage[0]);
+  // ── Termine der Woche laden (immer Mo–So, damit Wochenend-Hinweis bei Mo–Fr stimmt) ──
+  const vonDatum = new Date(tageAlle[0]);
   vonDatum.setHours(0, 0, 0, 0);
-  const bisDatum = new Date(tage[6]);
+  const bisDatum = new Date(tageAlle[6]);
   bisDatum.setHours(23, 59, 59, 999);
 
   const mitarbeiter = calEmpFilter === 'all'
@@ -223,6 +311,10 @@ export async function renderWoche({
   if (error) { zeigeKalenderFehler(() => neuLaden()); return; }
   const bookings = termineDesStandorts(geladeneTermine || [], businessId);
   zeigeStandortHinweis(geladeneTermine, bookings);  // #372: ausgeblendete Termine nennen
+  const weAnzahl = zaehleWochenendTermine(bookings, tageAlle[0]);
+  zeigeUmfangUmschalter({ umfang, weAnzahl, neuLaden });
+  const sichtbareTage = new Set(tage.map(alsISODatum));
+  const sichtbareTermine = bookings.filter((b) => b.start_time && sichtbareTage.has(alsISODatum(new Date(b.start_time))));
 
   // Bei genau einem gewählten Mitarbeiter ist die Zuordnung eindeutig und der
   // Doppelklick kann ihn vorbelegen. Bei „Alle" bleibt das Feld in der Maske
@@ -230,8 +322,8 @@ export async function renderWoche({
   const eindeutigerEmp = calEmpFilter !== 'all' ? calEmpFilter : null;
 
   const [abwesenheiten, plan] = await Promise.all([
-    ladeAbwesenheiten(supabase, { empIds, vonISO: vonDatum.toISOString(), bisISO: bisDatum.toISOString() }),
-    ladeVerfuegbarkeit(supabase, { ownerId, empIds, von: alsISODatum(tage[0]), bis: alsISODatum(tage[6]), geschlossen: geschlosseneTage }),
+    ladeAbwesenheiten(supabase, { empIds, vonISO: vonDatum.toISOString(), bisISO: new Date(`${alsISODatum(tage[tage.length - 1])}T23:59:59.999`).toISOString() }),
+    ladeVerfuegbarkeit(supabase, { ownerId, empIds, von: alsISODatum(tage[0]), bis: alsISODatum(tage[tage.length - 1]), geschlossen: geschlosseneTage }),
   ]);
   if (meins !== laufendeAbfrage) return;
   zeigeLegende(plan);
@@ -239,7 +331,7 @@ export async function renderWoche({
   // ── Zeitleiste links ─────────────────────────────────────────────────────
   // Erst nach dem Laden: ein Termin um 07:00 lag sonst über dem Rasteranfang
   // und verschwand hinter dem Spaltenkopf (24.12.2026).
-  const { von, bis } = rasterStunden(bookings);
+  const { von, bis } = rasterStunden(sichtbareTermine);
   for (let h = von; h < bis; h++) {
     for (let m = 0; m < 60; m += 30) {
       const feld = document.createElement('div');
@@ -358,9 +450,10 @@ export async function renderWoche({
       const flaeche = farben.flaeche || 'var(--primary)';
       const rand = farben.rand || flaeche;
 
-      const block = document.createElement('button');
-      block.type = 'button';
-      block.className = 'wv-booking-block';
+      const block = document.createElement('div');
+      block.setAttribute('role', 'button');
+      block.tabIndex = 0;
+      block.className = 'wv-booking-block' + blockerKlasse(b);
       // Das Kontextmenü (module/kalender-kontextmenue.js) liest den Termin vom
       // Element. Über eine Id müsste es ihn erst wieder suchen — die Liste
       // steht aber nur hier, im Rumpf dieses Zeichenlaufs.
@@ -378,14 +471,14 @@ export async function renderWoche({
       const zeit = start.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
       const leistung = b.services?.title || 'Termin';
       const name = parseNameMitGeburt(b.customer_name).name || leistung;
-      const kuerzel = kuerzelAusKatalog(b.services?.code) || leistung;
+      const kuerzel = istInternerBlocker(b) ? 'Intern' : kuerzelAusKatalog(b.services?.code) || leistung;
       const status = b.status === 'no_show' ? '<span class="kb-status">Nicht erschienen</span>' : '';
       // Mehrere Personen in einer Spalte: das Kürzel sagt, bei wem (die Kante zeigt den Stand des Termins).
       const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
       const wer = mitarbeiterKuerzel(person);
       block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}${person ? `\n${person}` : ''}`;
       block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
-        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>`;
+        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b)}`;
 
       // Ohne stopPropagation zählt der Klick zusätzlich als Klick auf das
       // Rasterfeld darunter — im Verschieben-Modus würde der Termin dabei auf

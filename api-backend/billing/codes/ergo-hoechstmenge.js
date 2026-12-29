@@ -6,7 +6,7 @@
 import { getKatalogGruppe, icdFuerListe, lookupLhbBvb } from '../../ai/validators/catalog.js';
 import { heilmittelArt, mengenGrenze } from '../../ai/validators/katalogRules.js';
 import { mengenDeckel, vorrangigZulaessig } from '../../lib/mengendeckel.js';
-import { therapiefrequenzErgoLogo } from '../dta/zhe-kennzeichen.js';
+import { therapiefrequenzAusText } from '../dta/zhe-kennzeichen.js';
 
 /**
  * Zulässige Einheiten je Verordnung. `null` = keine Grenze bestimmbar: Gruppe unbekannt, Frequenz nicht lesbar oder mehr als „täglich“ sicher hergibt.
@@ -40,7 +40,7 @@ function haltJeHeilmittel(rx, zeilen, geburtsdatum, geschaetzt) {
   const zuViel = deckel.zeilen.flatMap((max, i) => (erbracht[i] > max ? [{ max, i }] : []));
   if (!zuViel.length) return;
   // Ist die Frequenz nicht lesbar, ist sie die Ursache: derselbe Satz wie beim Bau der Datei.
-  if (geschaetzt) therapiefrequenzErgoLogo(rx.frequenz);
+  if (geschaetzt) therapiefrequenzAusText(rx.frequenz);
   const items = Array.isArray(rx.heilmittel_items) ? rx.heilmittel_items : [];
   const saetze = zuViel.map(({ max, i }) => `Von „${items[i]?.bezeichnung || items[i]?.code || rx.heilmittel || 'Heilmittel'}“ sind ${erbracht[i]} Einheiten erbracht, abrechenbar sind höchstens ${max}.`);
   throw Object.assign(new Error(`${saetze.join(' ')} ${mehrere ? `Für ${rx.diagnosegruppe} sind zusammen ${vorrangigZulaessig(deckel, items)} Einheiten zulässig, der Vertrag kürzt jedes Heilmittel anteilig. ` : ''}`

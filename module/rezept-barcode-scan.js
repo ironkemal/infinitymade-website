@@ -1,11 +1,11 @@
 /** Read PDF417 and, on explicit capture, printed Muster-13 text locally.
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261227e6e';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261228m3';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
-import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226m2';
-import { findeBarcodeFelder } from './barcode-feld.js?v=20261226m2';
+import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226ks1';
+import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -190,7 +190,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal } = {}) {
   let ergebnis;
   if(texte.size) ergebnis={...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};
   else {
-    const textScan=await import('./rezept-text-scan.js?v=20261227e6e');
+    const textScan=await import('./rezept-text-scan.js?v=20261228m3');
     const parsed=await textScan.liesRezeptBildtext(seite,signal);
     if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed,quelle:'lokaltext'};
@@ -309,7 +309,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261227e6e');
+        const textScan=await import('./rezept-text-scan.js?v=20261228m3');
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -336,7 +336,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
     try {
       await lesen(canvas);
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261227e6e');
+        const textScan=await import('./rezept-text-scan.js?v=20261228m3');
         const parsed=await textScan.liesRezeptBildtext(canvas,signal);
         if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
         textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};

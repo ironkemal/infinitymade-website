@@ -23,16 +23,16 @@
  * wächst nicht mehr.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261226m2';
+import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { ladePodoTermine, loeseTermin, podoBelegung, ladeVerordnungsBehandlungen } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
+import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { altsystemSumme, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { altsystemSumme, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, zaehlerMenge } from './sitzung-abgleich.js?v=20261228m3';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
+import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 
 const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
 

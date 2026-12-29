@@ -13,6 +13,7 @@ declare module './praxura-app-bruecke.js?v=*';
 declare module './qr-svg.js?v=*';
 declare module './heilmittel-kuerzel.js?v=*';
 declare module './katalog-regeln.js?v=*';
+declare module './fachbereich-begriffe.js?v=*';
 declare module './verordnung-regeln-ergo.js?v=*';
 declare module './verordnung-regeln-logo.js?v=*';
 declare module './ergo-heilmittel-finden.js?v=*';
@@ -25,6 +26,7 @@ declare module './extern-betrieb.js?v=*';
 declare module './geld.js?v=*';
 declare module './liste-werkzeug.js?v=*';
 declare module './geteilte-ansicht.js?v=*';
+declare module './start-ansicht.js?v=*';
 declare module './freie-zeiten-wahl.js?v=*';
 declare module './oberste-ebene.js?v=*';
 declare module './kvnr.js?v=*';
@@ -45,7 +47,18 @@ declare module './liste-werkzeug.js?v=*';
 declare module './mitarbeiter-zugang.js?v=*';
 declare module './kopf-dokumente.js?v=*';
 declare module './warteliste-zusatzfelder.js?v=*';
+declare module './verordnung-uebersicht.js?v=*';
+declare module './standort-zuschnitt.js?v=*';
+declare module './verordnung-ansicht.js?v=*';
+declare module './verordnung-serie.js?v=*';
+declare module './anfrage-slots.js?v=*';
 declare module './team-ansicht.js?v=*';
+declare module './kalender-blocker-regel.js?v=*';
+declare module './kalender-team.js?v=*';
+declare module './fehler-klartext.js?v=*';
+declare module './loeschen-geprueft.js?v=*';
+declare module './raum-auswahl.js?v=*';
+declare module './raum-plan.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

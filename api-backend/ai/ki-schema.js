@@ -681,6 +681,13 @@ export function validateTaskPayload(task, rawPayload, options = {}) {
       validateMailAssistPayload(payload, { allowFreeText });
       break;
 
+    case 'notiz-korrektur':
+      checkUnknownKeys(payload, ['text', 'ki_vorschau']);
+      if (!allowFreeText) throw createSchemaError('Freitext ist ohne Betreiber-Freigabe (AI_ALLOW_FREETEXT=1) gesperrt', 'KI_FREITEXT_GESPERRT', 403);
+      if (typeof payload.text !== 'string' || !payload.text.trim()) throw createSchemaError('text muss ein nicht-leerer String sein');
+      if (payload.text.length > 4000) throw createSchemaError('text überschreitet Maximallänge von 4000 Zeichen');
+      break;
+
     case 'appointment-confirm-draft':
       validateAppointmentConfirmPayload(payload);
       break;
