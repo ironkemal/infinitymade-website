@@ -284,3 +284,15 @@ test('Quittung Physio: Alterswechsel ohne Buchung wie bisher, der errechnete Bet
   assert.ok(a.grund, 'auch die Physio-Datei hält an');
   assert.equal(a.quittung.status, 200, a.quittung.text.slice(0, 200));
 });
+
+// ── E8a: Die Pausenprüfung hält Privat- und BG-Verordnungen nicht an ──
+
+test('Privat und BG, drei Einheiten im alten Programm und acht hier bei zehn verordneten: die Zuzahlungsabfrage antwortet', async () => {
+  const hinweise = 'Aus Altsystem übernommen am 11.01.2027. Teilweise im Altsystem erbracht: 3 Einheit(en), zuletzt am 08.01.2027.';
+  for (const rezeptart of ['privat', 'bg']) {
+    lage.rx = verordnung('X4102', MFB, { rezeptart, hinweise, behandlungsbeginn: '2027-01-05', prescription_sessions: sitzungen(8) });
+    const r = await ruf(`/zuzahlung/soll/${ID}`);
+    assert.equal(r.status, 200, `${rezeptart}: ${r.text}`);
+    assert.deepEqual(JSON.parse(r.text).nicht_abrechenbar, [], rezeptart);
+  }
+});

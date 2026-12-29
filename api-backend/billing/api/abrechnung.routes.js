@@ -28,6 +28,7 @@ import { ergoSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
+import { sperrSatz } from '../../lib/ergo-gueltigkeit.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
 import { hoechstmengePodo } from '../codes/podo-hoechstmenge.js';
@@ -70,7 +71,7 @@ import { wortFuer } from '../../lib/fachbereich-wort.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
-import { abrechenbareTage, physioLeistungszeilen, teileLeistungen, verordneteLeistungszeilen } from '../codes/physio-leistungszeilen.js';
+import { abrechenbareTage, leistungszeilenVorDeckelErgo, physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
 import {
@@ -689,11 +690,14 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Je Sitzung: vorrangig (+ Doppelbehandlung als Anzahl 2), ggf. ergänzendes
   // Heilmittel und Hausbesuch-Pauschale — billing/codes/physio-leistungszeilen.js,
   // dieselbe Quelle wie der ZU-Beleg (27.10.2026, gkv-302).
-  // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei. Ergotherapie hält unten an.
+  // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei. Ergotherapie hält bei der Menge unten an;
+  // Termine nach einer Pause oder der Entlassfrist fallen heraus, die davor werden abgerechnet (lib/ergo-sperre.js).
   const { zeilen: leistungszeilen, nicht: nichtAbrechenbar } = teileLeistungen(mitLead, doneSessions, bereich);
   haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum: lead?.geburtsdatum });
-  if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: verordneteLeistungszeilen(mitLead, doneSessions, bereich), geburtsdatum: lead?.geburtsdatum });
+  if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilenVorDeckelErgo(mitLead, doneSessions), geburtsdatum: lead?.geburtsdatum });
   const mengenHinweise = bereich === 'physio' ? haltBeiHoechstmengePhysio({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum }) : [];
+  const verfallen = nichtAbrechenbar.filter(n => n.sperre);
+  const sperrHinweis = verfallen[0]?.sperre ? sperrSatz(verfallen[0].sperre) : null;
   const sessions = leistungszeilen.map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};
@@ -743,7 +747,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // wirft.
   if (sessions.length === 0) {
     const e = new Error(`Verordnung ${rx.id.slice(0, 8)}${rx.patient_name ? ` (${rx.patient_name})` : ''}: ` +
-      (nichtAbrechenbar.length ? 'keine erbrachte Sitzung ist mit der Kasse abrechenbar (nach Ablauf der Verordnung oder über der zulässigen Menge).'
+      (sperrHinweis ? `keine erbrachte Sitzung ist mit der Kasse abrechenbar. ${sperrHinweis}` : nichtAbrechenbar.length ? 'keine erbrachte Sitzung ist mit der Kasse abrechenbar (nach Ablauf der Verordnung oder über der zulässigen Menge).'
         : 'keine erbrachten Sitzungen dokumentiert. Es kann nur abgerechnet werden, was tatsächlich stattgefunden hat.'));
     e.status = 422; e.code = 'KEINE_ERBRACHTEN_SITZUNGEN'; throw e;
   }
@@ -753,6 +757,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   return {
     // Nur für die Vorprüfung, geht nicht in die Datei.
     ...(mengenHinweise.length ? { mengenHinweise } : {}),
+    ...(sperrHinweis ? { sperrHinweis: `${verfallen.length === 1 ? '1 erbrachter Termin steht' : `${verfallen.length} erbrachte Termine stehen`} nicht in der Kassendatei. ${sperrHinweis}` } : {}),
     patient: {
       kvnr:               lead?.versichertennummer || '',
       // Ersatzwert ist der 5-stellige '10000', nicht '1'. Das Feld ist n5
@@ -3902,7 +3907,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       catch (e) { console.error('[rechnung/print/kassenbuch]', e?.name || 'Fehler'); return res.status(500).type('text/plain').send(e.message); }
       // Ergo und Logo: Ohne Buchung stünde hier ein errechneter Betrag, den die Kassendatei selbst nicht kennt. Gebuchtes Geld wird quittiert.
       const offen = zahlung.ohneBuchung && ['ergo', 'logo'].includes(fachbereichAusSektor(sektorDerVerordnung(rx, tenantSector)))
-        ? alterswechselFehler(rx, rx.leads?.geburtsdatum, (rx.prescription_sessions || []).filter(s => s.status === 'done').map(s => s.done_at)) : null;
+        ? alterswechselFehler(rx, rx.leads?.geburtsdatum, abrechenbareTage(rx, (rx.prescription_sessions || []).filter(s => s.status === 'done'), fachbereichAusSektor(sektorDerVerordnung(rx, tenantSector)) === 'ergo' ? 'ergo' : 'physio')) : null;
       if (offen) return res.status(422).type('text/plain').send(offen.message);
       if (!(zahlung.erhalten > 0)) return res.status(422).type('text/plain').send(KEINE_QUITTUNG);
       const printSessions = sitzungenFuerDruck(rx, tenantSector, resolvedSessions.map(({ session: s, zuzahlung_eur, position_frei, tag_frei, label }) => ({
@@ -4208,7 +4213,7 @@ router.post('/belegliste', async (req, res) => {
       const pruefbar = zuSoll && (zuSoll.erbracht.podo || (zuSoll.volleMenge && !zuSoll.unbekannt));
       if (pruefbar && Math.round((ist + Number(amount_eur)) * 100) > Math.round(zuSoll.forderung * 100)) {
         const wovon = zuSoll.quelle === 'verordnet' ? 'dieser Verordnung' : 'der erbrachten Behandlungen';
-        return res.status(422).json({ error: `Mehr als die Zuzahlung ${wovon} (${zuSoll.forderung.toFixed(2).replace('.', ',')} €, bereits kassiert ${ist.toFixed(2).replace('.', ',')} €). Bitte Betrag prüfen.` });
+        return res.status(422).json({ error: `Mehr als die Zuzahlung ${wovon} (${zuSoll.forderung.toFixed(2).replace('.', ',')} €, bereits kassiert ${ist.toFixed(2).replace('.', ',')} €). ${zuSoll.sperreHinweis || 'Bitte Betrag prüfen.'}` });
       }
     }
 
@@ -4573,6 +4578,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         const abgebildet = mapPrescriptionToDtaShape(r, r.leads, r.aerzte, therapistCerts, rechnungsSektor);
         prescriptions.push(abgebildet);
         for (const text of abgebildet.mengenHinweise || []) mapFehler.push({ prescriptionId: r.id, severity: 'warn', code: 'HOECHSTMENGE_UNGEKLAERT', text });
+        if (abgebildet.sperrHinweis) mapFehler.push({ prescriptionId: r.id, severity: 'warn', code: 'TERMINE_VERFALLEN', text: abgebildet.sperrHinweis });
       } catch (e) {
         if (!e.status) throw e;
         mapFehler.push({ prescriptionId: r.id, severity: 'stop', code: e.code || 'MAPPING', text: e.message });

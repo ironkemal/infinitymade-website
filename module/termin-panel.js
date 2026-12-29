@@ -30,8 +30,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261227e6e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e8a';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261227e8a';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>
@@ -54,7 +54,7 @@ export const TERMIN_AKTIONEN = [
   'bkActionStartTerminGroup',  // „Termin Starten"
   'bkActionFahrtEndGroup',
   'bkActionDoneGroup',
-  'bkActionFolgeBtn',          // Folgetermin (nur Podologie: sonst von Anfang an zu)
+  'bkActionFolgeBtn',          // Folgetermin (nur Podologie und Ergotherapie: sonst von Anfang an zu)
   'bkActionEditBtn',           // Verschieben (früher „Bearbeiten")
   'bkActionNoShowGroup',       // „Nicht erschienen" + Ausfallrechnung / „Doch behandelt"
   'bkActionMehrBtn',           // „Weitere Aktionen …" (Absagen, Terminzettel, Adresse, Fußbefund)
@@ -87,15 +87,15 @@ export const PANEL_BLOECKE = [
  * pauschal alles geöffnet, stünde jede Fahrtenbuch-Stufe gleichzeitig da.
  *
  * @param {boolean} hatTermin
- * @param {boolean} [podologie]  false → „Folgetermin" bleibt zu (nur Podologie,
- *   Konsey 30.09.2026). Ohne Angabe gilt true: Aufrufer ohne Fachrichtung
+ * @param {boolean} [mitFolgetermin]  false → „Folgetermin" bleibt zu (offen für Podologie,
+ *   Konsey 30.09.2026, und Ergotherapie, E8a). Ohne Angabe gilt true: Aufrufer ohne Fachrichtung
  *   verhalten sich wie bisher.
  */
-export function setzeAktionsSichtbarkeit(hatTermin, podologie = true) {
+export function setzeAktionsSichtbarkeit(hatTermin, mitFolgetermin = true) {
   for (const id of TERMIN_AKTIONEN) {
     const node = el(id);
     if (!node) continue;
-    if (id === 'bkActionFolgeBtn' && !podologie) { node.hidden = true; continue; }
+    if (id === 'bkActionFolgeBtn' && !mitFolgetermin) { node.hidden = true; continue; }
     if (!hatTermin) {
       if (!node.hidden) { node.hidden = true; node.dataset.ohneTermin = '1'; }
     } else if (node.dataset.ohneTermin === '1' || (id === 'bkActionFolgeBtn' && node.hidden)) {

@@ -62,12 +62,13 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261227e6e';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261227e8a';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261225m1';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261214n1';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261227e8a';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261226m2';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
@@ -172,6 +173,22 @@ export async function ladeZuzahlungSoll({ sb, apiBase, rxId }) {
 }
 
 /**
+ * Betrag für einen Bezahlt-Knopf, der bisher den gespeicherten Betrag vorschlug. Ergotherapie: das Soll vom Server, denn nach
+ * einer zu langen Pause oder nach der Entlassung ist weniger fällig, und mehr nimmt er nicht an. Sonst unverändert.
+ * Zuerst benutzt: „Kassieren“ an der Verordnung in der Patientenakte (dashboard.js).
+ * @param {{ sb: any, apiBase: string, rx: { id: string, therapie_bereich?: string | null, zuzahlung_eur?: number | string | null }, melde: (text: string, art?: string) => void }} p
+ * @returns {Promise<number | null>}  null = nichts zu kassieren, die Meldung ist schon gezeigt
+ */
+export async function kassierbarerBetrag({ sb, apiBase, rx, melde }) {
+  if (!istErgoVerordnung(rx)) return Number(rx.zuzahlung_eur) || 0;
+  const soll = await ladeZuzahlungSoll({ sb, apiBase, rxId: rx.id });
+  if (soll.ladefehler || soll.unbekannt) { melde(soll.ladefehler?.message || 'Für diese Verordnung fehlt ein Vertragspreis. Bitte das Heilmittel in der Verordnung prüfen.', 'error'); return null; }
+  if (soll.forderung > 0) return soll.forderung;
+  melde(soll.sperre_hinweis || 'Für diese Verordnung ist keine Zuzahlung mehr offen.', 'warning');
+  return null;
+}
+
+/**
  * Privatbetrag: die erbrachten Sitzungen, bewertet mit dem Preis der Leistung,
  * die am jeweiligen Termin hing — also mit dem EIGENEN Preis der Praxis.
  *
@@ -257,7 +274,7 @@ export function ermittleGeldstand({ rx, erbracht = 0, zahler = 'unbekannt', posi
   if (soll && !soll.ladefehler) {
     return { zahler, einheiten: soll.einheiten, brutto: soll.brutto, prozent: soll.prozent, pauschale: soll.pauschale,
              befreit: soll.befreit, gesamtSoll: soll.soll, gesamt: soll.forderung, abzug: soll.abzug, guthaben: soll.guthaben,
-             quelle: soll.quelle, unbekannt: soll.unbekannt, offenePreise: 0 };
+             quelle: soll.quelle, unbekannt: soll.unbekannt, offenePreise: 0, sperreHinweis: soll.sperre_hinweis || null };
   }
 
   const resolvePos = (code) => {
@@ -357,7 +374,7 @@ export function euroZustand(rx, stand, lead) {
   // Ergotherapie, begonnen übernommen: Der im alten System kassierte Betrag kann über dem Soll liegen (Abbruch).
   // `forderung` ist dann 0, die Zeile sagte „fällt keine Zuzahlung an“.
   const gezahlt = Math.round(((stand.abzug || 0) + (stand.kassiert || 0)) * 100) / 100;
-  const zuVielAlt = rx.therapie_bereich === 'ergo' && !stand.unbekannt && !stand.vorlaeufig && stand.gesamtSoll != null
+  const zuVielAlt = istErgoVerordnung(rx) && !stand.unbekannt && !stand.vorlaeufig && stand.gesamtSoll != null
     && (stand.abzug || 0) > stand.gesamtSoll + 0.005 ? Math.round((gezahlt - stand.gesamtSoll) * 100) / 100 : 0;
   const befreit = stand.befreit ?? rx.zuzahlung_befreit;
   if (zuVielAlt > 0 && (stand.guthaben || 0) + 0.005 < zuVielAlt && !zuzahlungExtern()) {
@@ -417,7 +434,7 @@ export function euroZustand(rx, stand, lead) {
   }
   if (!(stand.gesamt > 0)) {
     return { ton: 'unbekannt', text: fmt(0), label: 'Zuzahlung', aktion: 'keine',
-             titel: 'Für diese Verordnung fällt keine Zuzahlung an' };
+             titel: stand.sperreHinweis || 'Für diese Verordnung fällt keine Zuzahlung an' };
   }
   // Physio/Ergo, Serverwert noch unterwegs: zeigen ja, kassieren nein — Hausbesuch, ergänzendes Heilmittel
   // und Korrekturen kennt nur der Server.
@@ -630,7 +647,7 @@ export function warnzeileStand({ rx, stand, lead = null, heute = kalendertag(new
   const heuteFrei = kennzeichen && befreitAm(rx)(heute);
   const befreit = bezahlt ? heuteFrei : !!(stand?.befreit ?? kennzeichen) && (heuteFrei || !kennzeichen);
   // Ergotherapie, übernommen: Der alte Betrag deckt alles, „offen · Kassieren“ stünde neben „nichts fällig“ in der Geldzeile.
-  const nichtsOffen = rx?.therapie_bereich === 'ergo' && !bezahlt && !befreit && !stand?.unbekannt && !stand?.vorlaeufig
+  const nichtsOffen = istErgoVerordnung(rx) && !bezahlt && !befreit && !stand?.unbekannt && !stand?.vorlaeufig
     && stand?.gesamtSoll != null && stand.abzug > 0 && !(stand.gesamt > 0);
   return { befreit, bezahlt, nurAusstellungFrei: kennzeichen && !befreit, ohneZuzahlung: !bezahlt && zahlerTyp(lead, rx) === 'privat', nichtsOffen };
 }

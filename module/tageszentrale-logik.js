@@ -7,7 +7,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e8a';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
 const TZ = 'Europe/Berlin';

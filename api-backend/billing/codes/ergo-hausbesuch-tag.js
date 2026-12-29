@@ -4,6 +4,7 @@
 // Innerhalb einer Verordnung entsteht je Tag nur eine Zeile (physio-leistungszeilen.js). Hier geht es um zwei
 // Verordnungen desselben Patienten: welcher der beiden Termine der Hausbesuch war, weiß nur die Praxis.
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { sperreErgo } from '../../lib/ergo-sperre.js';
 import { inBloecken } from '../../lib/praxis-nutzung.js';
 import { hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { fachbereichDerVerordnung } from './fachbereich.js';
@@ -11,8 +12,9 @@ import { fachbereichDerVerordnung } from './fachbereich.js';
 /** Tage, an denen diese Verordnung einen Hausbesuch abrechnet. @param {any} rx @returns {Set<string>} */
 function hausbesuchTage(rx) {
   if (!rx?.hausbesuch) return new Set();
-  return new Set((rx.prescription_sessions || [])
-    .filter((/** @type {any} */ s) => s.status === 'done' && s.done_at && s.bookings?.hausbesuch)
+  // Verfallene Termine (Pause, Entlassfrist) stehen in keiner Kassendatei.
+  return new Set(sperreErgo(rx, (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at), 'ergo').abrechenbar
+    .filter((/** @type {any} */ s) => s.bookings?.hausbesuch)
     .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))));
 }
 
@@ -31,7 +33,7 @@ export async function hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sekt
 
   const patienten = [...new Set(eigene.map((rx) => rx.patient_id))];
   const alle = (await inBloecken(patienten, (teil, von, bis) => supabase.from('prescriptions')
-    .select('id, patient_id, therapie_bereich, rezeptart, hausbesuch, prescription_sessions (status, done_at, bookings:booking_id (hausbesuch))')
+    .select('id, patient_id, therapie_bereich, rezeptart, hausbesuch, is_blanko, hinweise, entlassmanagement, entlassungsdatum, prescription_sessions (status, done_at, bookings:booking_id (hausbesuch))')
     .eq('owner_id', tenantId).eq('hausbesuch', true).in('patient_id', teil).order('id', { ascending: true }).range(von, bis)))
     .filter((/** @type {any} */ rx) => istErgo(rx) && hatGesetzlicheZuzahlung(rx));
 

@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e6e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261227e8a';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -86,17 +86,18 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e8a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
+import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261227e8a';
 import { on } from './signal.js?v=20260813';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261226m2';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { altsystemSumme, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261227e6e';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261227e8a';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e6e';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e8a';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];
@@ -143,7 +144,7 @@ function esc(s) {
  */
 export function physioZaehler(rx) {
   const sessions = Array.isArray(rx?.prescription_sessions) ? rx.prescription_sessions : [];
-  const erbracht = sessions.filter(s => PHYSIO_ERBRACHT.includes(s.status)).length + altsystemSumme(rx);
+  const erbracht = erbrachteTermine(rx) + altsystemSumme(rx);
   const verordnet = Number(gesamtMenge(rx)) || sessions.length || 0;
   return { erbracht, verordnet };
 }
@@ -405,6 +406,8 @@ export async function ladeAktiveVerordnungen(
   await Promise.all([...bereicheNoetig].map(async (b) => {
     regelsaetze.set(b, await regelsatzLaden(sb, b));
   }));
+  // Ergotherapie: Schließt eine verspätet begonnene Verordnung an die vorherige an? Lädt nur, wenn es eine solche gibt.
+  const folgeTermine = await ladeFolgeTermine(sb, rxs);
 
   /**
    * `null` = nicht geprüft (inaktiv oder ohne Regelsatz), sonst Kurzurteil.
@@ -419,7 +422,7 @@ export async function ladeAktiveVerordnungen(
   const pruefeZeile = (row, bereichRoh) => {
     const regelsatz = regelsaetze.get(bereichRoh || '');
     if (!regelsatz) return null;
-    const ergebnis = pruefeVerordnung(voAusGespeicherterVerordnung(row), regelsatz);
+    const ergebnis = pruefeVerordnung(voAusGespeicherterVerordnung({ ...row, folge_letzter_termin: folgeTermine.get(row.id) }), regelsatz);
     return {
       bittePruefen: !ergebnis.sauber,
       anzahl: zaehleBefunde(ergebnis),

@@ -5,12 +5,16 @@
  * Warum ein eigenes Modul: Akte, Überblick, Startseite, Verordnungsliste und Prüfung rechneten jede für sich ab dem
  * Ausstellungsdatum. In der Logopädie zählt bei einer Entlassverordnung aber der Entlasstag (7 Tage), und statt der
  * 90-Tage-Warnung gelten 7 oder 9 Monate ab Ausstellung (Vertrag nach § 125 Logopädie, § 7 (3) und (5)). Welcher Bereich
- * abweicht, steht allein in `bereichsRegeln()`; die übrigen Bereiche rechnen wie bisher.
+ * abweicht, steht allein in `bereichsRegeln()`; Physiotherapie und Podologie rechnen wie bisher.
+ * Ergotherapie: Entlasstag wie Logopädie (§ 7 Abs. 4), keine 90 Tage, dafür Pausen und Folgeverordnung (ergo-gueltigkeit.js).
  */
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261227e6e';
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261227e6e';
 import { datumDe } from './datum.js?v=20261001a';
+import { alsBerlinDatum } from './berlin-datum.js';
+import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261227e8a';
+import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261227e8a';
 
 const DAY = 86400000;
 /** Gleicher Wortlaut wie der Preflight vor der Kassendatei (api-backend/billing/dta/preflight.js, S:01010 Logopädie). */
@@ -27,10 +31,13 @@ const plusTage = (/** @type {string} */ iso, /** @type {number} */ n) => new Dat
  */
 export const regelnDerVerordnung = (rx) => bereichsRegeln(bereichSchluessel(rx?.therapie_bereich));
 
+/** @param {Record<string, any> | null | undefined} rx */
+const istErgo = (rx) => bereichSchluessel(rx?.therapie_bereich) === 'ergotherapie' || istErgoVerordnung(rx);
+
 /** @param {Record<string, any>} rx @returns {string | null} Entlasstag, wenn er die Fristen dieser Verordnung bestimmt */
 function entlasstag(rx) {
   const tag = String(rx.entlassungsdatum || '').slice(0, 10);
-  return rx.entlassmanagement === true && regelnDerVerordnung(rx).gueltigkeitAbAusstellung && !Number.isNaN(Date.parse(`${tag}T00:00:00Z`)) ? tag : null;
+  return rx.entlassmanagement === true && (regelnDerVerordnung(rx).gueltigkeitAbAusstellung || istErgo(rx)) && !Number.isNaN(Date.parse(`${tag}T00:00:00Z`)) ? tag : null;
 }
 
 /**
@@ -68,8 +75,38 @@ export function gueltigBis(rx) {
 }
 
 /**
+ * Ergotherapie, Kasse, begonnen: Was ist verfallen, bis wann zahlt die Kasse, läuft gerade eine Pause?
+ * Zuerst benutzt: `fristHinweise()`.
+ * @param {Record<string, any>} rx  mit SPERR_FELDER und prescription_sessions(status, done_at, bookings(start_time, status))
+ * @param {string} heute  JJJJ-MM-TT, Berlin
+ * @returns {{ level: 'danger' | 'warning', icon: string, msg: string }[]}
+ */
+function ergoHinweise(rx, heute) {
+  const verfallen = ergoSperre(rx);
+  if (verfallen) return [{ level: 'danger', icon: '🔴', msg: sperrSatz(verfallen.sperre) }];
+  const menge = Number(gesamtMenge(rx)) || 0;
+  if (menge && erbrachteTermine(rx) + altsystemSumme(rx) >= menge) return [];   // alles erbracht, nichts mehr offen
+  // Was seit heute niemand mehr rechtzeitig erbringen kann; dieselbe Regel, nach der die Zuzahlung sinkt.
+  const laufend = ergoSperre(rx, rx.prescription_sessions, heute);
+  if (laufend) return [{ level: 'danger', icon: '🔴', msg: sperrSatz(laufend.sperre) }];
+  const ende = entlassEnde(rx);
+  /** @type {{ level: 'danger' | 'warning', icon: string, msg: string }[]} */
+  const alerts = ende ? [{ level: 'warning', icon: '🟡', msg: `Entlassmanagement: Letzter Termin spätestens am ${datumDe(ende)} (${ENTLASS_ENDE} Tage nach der Entlassung). Der Rest verfällt.` }] : [];
+  if (rx.is_blanko) return alerts;
+  const sitzungen = rx.prescription_sessions || [];
+  const letzter = sitzungen.filter((/** @type {any} */ s) => s?.status === 'done' && s.done_at).map((/** @type {any} */ s) => alsBerlinDatum(new Date(s.done_at)))
+    .concat(altsystemLetzterTag(rx) || []).filter(Boolean).sort().pop();
+  if (!letzter) return alerts;
+  const naechster = sitzungen.filter((/** @type {any} */ s) => s?.status === 'planned' && s.bookings?.start_time && !['cancelled', 'no_show'].includes(s.bookings.status))
+    .map((/** @type {any} */ s) => alsBerlinDatum(new Date(s.bookings.start_time))).filter((/** @type {string} */ t) => t >= heute).sort()[0];
+  const pause = pausenHinweis(letzter, naechster || heute, !!naechster);
+  if (pause) alerts.push({ level: 'warning', icon: '🟡', msg: pause });
+  return alerts;
+}
+
+/**
  * Fristhinweise einer Verordnung in der Akte. Bis 25.12.2026 `computeRxDeadlineAlerts()` in dashboard.js; für
- * Physiotherapie, Ergotherapie und Podologie unverändert. Zuerst benutzt: dashboard.js `loadPatientDetailRezepte()`.
+ * Physiotherapie und Podologie unverändert. Zuerst benutzt: dashboard.js `loadPatientDetailRezepte()`.
  * @param {Record<string, any>} rx
  * @param {Date} [jetzt]
  * @returns {{ level: 'danger' | 'warning', icon: string, msg: string }[]}
@@ -93,7 +130,8 @@ export function fristHinweise(rx, jetzt = new Date()) {
     const { frist, nachEntlassung } = kasse ? beginnFrist(rx) : { frist: null, nachEntlassung: false };
     const daysLeft = frist ? Math.round((new Date(frist).getTime() - heute) / DAY) : null;
     if (daysLeft !== null && daysLeft < 0) {
-      alerts.push({ level: 'danger', icon: '🔴', msg: `Behandlungsbeginn-Frist abgelaufen (seit ${Math.abs(daysLeft)} Tagen)` });
+      const folge = istErgo(rx) && !rx.is_blanko && !nachEntlassung ? `. Als Folgeverordnung gilt sie weiter, wenn der erste Termin höchstens ${FOLGE_BEGINN} Tage nach dem letzten der vorherigen Verordnung liegt.` : '';
+      alerts.push({ level: 'danger', icon: '🔴', msg: `Behandlungsbeginn-Frist abgelaufen (seit ${Math.abs(daysLeft)} Tagen)${folge}` });
     } else if (daysLeft !== null && daysLeft <= 14) {
       alerts.push({ level: 'warning', icon: '🟡', msg: `Behandlungsbeginn-Frist: noch ${daysLeft} Tag${daysLeft !== 1 ? 'e' : ''}${nachEntlassung ? ' (7 Tage nach Entlassung)' : ''}` });
     }
@@ -112,8 +150,9 @@ export function fristHinweise(rx, jetzt = new Date()) {
     return alerts;
   }
 
-  // 3 Monate ab Beginn (6 Monate bei LHB/BVB: hier vereinfacht 3).
-  const rest3m = Math.round((started.getTime() + 90 * DAY - heute) / DAY);
+  // 3 Monate ab Beginn (6 Monate bei LHB/BVB: hier vereinfacht 3). Nicht in der Ergotherapie: Der Vertrag kennt keine 90 Tage.
+  if (istErgo(rx)) alerts.push(...(istKassenVerordnung(rx) ? ergoHinweise(rx, alsBerlinDatum(jetzt)) : []));
+  const rest3m = istErgo(rx) ? 0 : Math.round((started.getTime() + 90 * DAY - heute) / DAY);
   if (rest3m < 0) alerts.push({ level: 'warning', icon: '🟡', msg: `Therapie-Frist abgelaufen (um ${Math.abs(rest3m)} ${rest3m === -1 ? 'Tag' : 'Tage'} überschritten)` });
 
   // 9 Monate Abrechnungsfrist

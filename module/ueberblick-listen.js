@@ -5,10 +5,11 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
-import { altsystemLetzterTag, altsystemSumme, gesamtMenge, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e8a';
+import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261227e8a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261227e8a';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):
@@ -844,7 +845,7 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
       : 0;
     const sollEinheiten = rx.is_blanko
       ? 0
-      : rx.therapie_bereich === 'ergo' && istGedeckelt(rx) ? Number(gesamtMenge(rx)) || 0
+      : istErgoVerordnung(rx) && istGedeckelt(rx) ? Number(gesamtMenge(rx)) || 0
         : istGedeckelt(rx) ? rx.heilmittel_items.reduce((/** @type {number} */ n, /** @type {any} */ it) => n + (Number(zeilenMenge(it)) || 0), 0)
         : (Number(rx.anzahl_einheiten) || Number(rx.vorrangig_einheiten) || itemEinheiten || 0);
     const offeneEinheiten = sollEinheiten > 0 ? Math.max(0, sollEinheiten - absolviert) : null;
@@ -852,8 +853,21 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
 
     let treffer = null;
 
+    // 0) Ergotherapie: Der Rest ist verfallen, nach einer zu langen Pause oder nach der Frist im Entlassmanagement (§ 7 Abs. 3a und 4)
+    const istErgo = istErgoVerordnung(rx);
+    const verfallen = ergoSperre(rx, rxSitzungen, offeneEinheiten === 0 ? null : heuteIso);
+    if (verfallen) {
+      treffer = {
+        art: 'unterbrechung',
+        schwere: 'danger',
+        etikett: 'Rest verfallen',
+        hinweis: `${['entlassung', 'entlassbeginn'].includes(verfallen.sperre.grund) ? 'Frist nach Entlassung vorbei' : verfallen.sperre.grund === 'pausensumme' ? 'Pausen über 70 T.' : 'Pause über 14 T.'} — neue Verordnung anfordern`,
+      };
+    }
+    const ohnePause = istErgo && (!!rx.is_blanko || !istKassenVerordnung(rx));   // keine Pausengrenze
+
     // 1) 14-Tage-Unterbrechung (§ 16 Abs. 4 HeilM-RL) — bewusst NICHT für Podologie
-    if (!istPodo && (offeneEinheiten === null || offeneEinheiten > 0) && letzterTag) {
+    if (!treffer && !istPodo && !ohnePause && (offeneEinheiten === null || offeneEinheiten > 0) && letzterTag) {
       const tageSeit = tageDifferenzIso(letzterTag, heuteIso);
       const nurWarnung = regelnDerVerordnung(rx).pauseNurWarnung;   // Logopädie: Grund festhalten, kein Verlust der Verordnung
       if (nurWarnung && !naechsterTag && tageSeit !== null && tageSeit >= 14) {
@@ -862,6 +876,13 @@ export function umsatzRetterAufbereiten(rezepte, termine, sitzungen, heuteIso) {
           schwere: 'warning',
           etikett: tageSeit > 14 ? 'Unterbrechung >14 T.' : 'Unterbrechung droht',
           hinweis: tageSeit > 14 ? `Seit ${tageSeit} T. ohne Termin, Grund festhalten` : 'Heute ist der 14. Tag ohne Termin',
+        };
+      } else if (istErgo && !naechsterTag && tageSeit !== null && tageSeit >= 14) {
+        treffer = {
+          art: 'unterbrechung',
+          schwere: tageSeit > 14 ? 'danger' : 'warning',
+          etikett: tageSeit > 14 ? 'Unterbrechung >14 T.' : 'Unterbrechung droht',
+          hinweis: tageSeit > 14 ? `Seit ${tageSeit} T. ohne Termin — Grund auf der Verordnung nötig` : 'Heute ist der 14. Tag ohne Termin',
         };
       } else if (!naechsterTag && tageSeit !== null && tageSeit >= 14) {
         treffer = {

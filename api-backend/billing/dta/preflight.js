@@ -31,6 +31,7 @@ import { calcSessionZuzahlung, blattgebuehrFuer, ersterBehandlungstagAus } from 
 import { pruefeAusgabeStruktur } from './output-validator.js';
 import { isValidTwoDecimalPrecision } from './builder.js';
 import { istStichtag } from '../../lib/berlin-tag.js';
+import { sperrSatz, teileErgoTermine } from '../../lib/ergo-gueltigkeit.js';
 import { hasKvnrChecksum, isDtaDecimal } from './strict-fields.js';
 import { DIAGNOSEGRUPPEN } from '../../ai/catalogs/rezept-optionen.js';
 import { bereichsRegeln } from '../../ai/validators/katalogRules.js';
@@ -897,7 +898,15 @@ export function preflight(input) {
       const maxPause = istPodo ? 84 : 14;
       const kanon = fachbereichAusAbrechnungscode(p.tarif?.abrechnungscode);
       const pauseNurWarnung = !!kanon && bereichsRegeln(FACHBEREICHE[kanon].sektor).pauseNurWarnung;
-      if (p.sessions.length > 1) {
+      if (kanon === 'ergo') {
+        // Ergotherapie: eigene Regel (lib/ergo-gueltigkeit.js). Der Abbilder nimmt verfallene Termine vorher heraus; hier hält nur,
+        // was auf anderem Weg hereinkommt.
+        const { sperre } = teileErgoTermine({
+          termine: p.sessions.map(s => ({ tag: parseDate(s.datumLeistung)?.toISOString().slice(0, 10) ?? null })),
+          unterbrechungen: /** @type {any[] | undefined} */ (p.verordnung?.unterbrechungen), blanko: p.verordnung?.verordnungsart === '05',
+        });
+        if (sperre) E(errors, 'S:01010', `${at}.sessions`, sperrSatz(sperre));
+      } else if (p.sessions.length > 1) {
         const sorted = [...p.sessions].sort((a, b) => {
           const da = parseDate(a.datumLeistung);
           const db = parseDate(b.datumLeistung);

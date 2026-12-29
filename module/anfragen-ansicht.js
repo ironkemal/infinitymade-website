@@ -16,7 +16,7 @@ import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml, hinweisHtml, meh
 import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anfrageLeistungText } from './ueberblick-listen.js?v=20261227e6e';
+import { anfrageLeistungText } from './ueberblick-listen.js?v=20261227e8a';
 import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261226m2';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';

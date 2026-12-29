@@ -56,6 +56,8 @@
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
 import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261227e6e';
+import { sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261227e8a';
+import { istErgo } from './fachbereich-begriffe.js?v=20261226m2';
 
 /**
  * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput
@@ -66,11 +68,17 @@ import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=202
  *   therapie_bereich?: string | null,
  *   hinweise?: string | null,
  *   behandlungsbeginn?: string | null,
+ *   rezeptart?: string | null,
+ *   is_blanko?: boolean | null,
+ *   entlassmanagement?: boolean | null,
+ *   entlassungsdatum?: string | null,
+ *   prescription_sessions?: any[] | null,
  * }} RxTerminZielInput
  * @typedef {{
  *   session_number: number,
  *   status?: string | null,
  *   heilmittel_index?: number | null,
+ *   done_at?: string | null,
  * }} VorhandeneSitzung
  * @typedef {{
  *   prescription_id: string,
@@ -85,6 +93,16 @@ import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=202
  *   }
  * }} SitzungSupabase
  */
+
+/**
+ * Ist das eine Ergo-Verordnung? Trägt sie keinen Fachbereich (Altbestand), gilt der der Praxis, wie auf dem Server
+ * (`fachbereichDerVerordnung`). Warum: Sonst zählte der Browser sechs Termine, wo die Kassendatei vier enthält.
+ * Zuerst benutzt: `ergoSperre()`.
+ * @param {{ therapie_bereich?: string | null } | null | undefined} rx
+ */
+export const istErgoVerordnung = (rx) => (rx?.therapie_bereich ? rx.therapie_bereich === 'ergo' : !!rx && istErgo());
+/** Fachbereich für die Terminrechnung, siehe `istErgoVerordnung()`. @param {{ therapie_bereich?: string | null } | null | undefined} rx */
+export const bereichVon = (rx) => (istErgoVerordnung(rx) ? 'ergo' : rx?.therapie_bereich);
 
 /**
  * Welche Sitzungsnummern fehlen? Rein rechnerisch, ohne Datenbank — damit
@@ -268,6 +286,58 @@ export const altsystemSumme = (rx) => altsystemEinheiten(rx).reduce((a, b) => a 
 /** Letzter Behandlungstag im alten System (JJJJ-MM-TT) oder null. @param {RxTerminZielInput | null | undefined} rx */
 export const altsystemLetzterTag = (rx) => (altsystemSumme(rx) ? leseImportVermerk(rx)?.letzterTag ?? null : null);
 
+/** Spalten, die `ergoSperre()` aus `prescriptions` braucht. Zuerst benutzt: `gleicheSitzungenAb()`. */
+export const SPERR_FELDER = 'therapie_bereich, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, behandlungsbeginn';
+
+/**
+ * Sind Termine dieser Ergo-Verordnung verfallen, weil die Pause zu lang war, weil sie nach dem 12. Tag im
+ * Entlassmanagement lagen oder weil der erste dort nach dem 7. Tag kam? Die Regel steht in ergo-gueltigkeit.js; der Server rechnet damit Kassendatei und Zuzahlung
+ * (api-backend/lib/ergo-sperre.js). Warum hier: Zähler, Planung und Betrag im Browser nennen so dieselben Termine.
+ * Fehlt `is_blanko`, hat der Aufrufer die Spalten nicht geladen: Dann wird nichts gesperrt statt falsch gesperrt.
+ * Zuerst benutzt: `planbareSitzungen()`.
+ * @param {any} rx  mit SPERR_FELDER @param {any[] | null | undefined} [sitzungen]  mit status und done_at
+ * @param {string | null} [heute]  JJJJ-MM-TT, nur für Beträge: Dann sperrt auch, was niemand mehr rechtzeitig erbringen kann.
+ *   Planung und Zähler lassen es weg, sonst ließe sich ein vergessener Termin nicht mehr nachtragen.
+ * @returns {{ abrechenbar: any[], gesperrt: any[], sperre: import('./ergo-gueltigkeit.js').Sperre } | null}  null = nichts verfallen
+ */
+export function ergoSperre(rx, sitzungen = rx?.prescription_sessions, heute = null) {
+  if (!istErgoVerordnung(rx) || rx.is_blanko === undefined || !Array.isArray(sitzungen)) return null;
+  const { abrechenbar, gesperrt, sperre } = teileErbrachte(rx, sitzungen.filter((s) => s?.status === 'done'), {
+    tagVon: (/** @type {string} */ z) => (Number.isNaN(Date.parse(z)) ? null : BERLIN_TAG.format(new Date(z))), letzterTagDavor: altsystemLetzterTag(rx), heute,
+    ersterTagDavor: altsystemSumme(rx) ? String(rx.behandlungsbeginn || '').slice(0, 10) : null,
+  });
+  return sperre ? { abrechenbar, gesperrt, sperre } : null;
+}
+
+/**
+ * Kurzer Satz, wenn Termine verfallen sind, sonst leer. Zuerst benutzt: `ladeFreieSitzungen()` und Terminfenster.
+ * @param {any} rx @param {any[] | null | undefined} [sitzungen]
+ */
+export const verfallenText = (rx, sitzungen = rx?.prescription_sessions) => {
+  const t = ergoSperre(rx, sitzungen);
+  return t ? sperrKurz(t.sperre) : '';
+};
+
+/**
+ * Zahl der erbrachten Termine, die zählen: ohne die verfallenen. Warum: Neben „4 abrechenbar“ darf kein Zähler „10 von 4“
+ * zeigen. Zuerst benutzt: Zähler in Akte, Panel und Listen, immer zusammen mit `gesamtMenge()`.
+ * @param {any} rx @param {any[] | null | undefined} [sitzungen]
+ */
+export const erbrachteTermine = (rx, sitzungen = rx?.prescription_sessions) => (ergoSperre(rx, sitzungen)?.abrechenbar
+  ?? (sitzungen || []).filter((/** @type {any} */ s) => ['done', 'completed'].includes(s?.status))).length;
+
+/** Verordnung ohne die verfallenen Termine und ohne den Rest der Menge, den sie mitnehmen. @param {any} rx @param {NonNullable<ReturnType<typeof ergoSperre>>} t */
+function ohneVerfallene(rx, t) {
+  const alt = t.sperre.grund === 'entlassbeginn' ? [] : altsystemEinheiten(rx), items = istMehrfachItems(rx.heilmittel_items) ? rx.heilmittel_items : null;
+  const kuerze = (/** @type {any} */ zeile, /** @type {any} */ menge, /** @type {number} */ i) => Math.min(Number(menge) || 0, (alt[i] || 0)
+    + (zeile?.doppelbehandlung ? 2 : 1) * t.abrechenbar.filter((s) => !items || items.length < 2 || (s.heilmittel_index ?? 0) === i).length);
+  const neu = items?.map((/** @type {any} */ it, /** @type {number} */ i) => (it && typeof it === 'object' ? { ...it, einheiten: kuerze(it, it.einheiten, i) } : it));
+  return {
+    ...rx, prescription_sessions: t.abrechenbar, ergo_sperre: t.sperre, ...(neu ? { heilmittel_items: neu } : {}),
+    anzahl_einheiten: neu ? neu.reduce((/** @type {number} */ n, /** @type {any} */ it) => n + (Number(it?.einheiten) || 0), 0) : kuerze(rx, rx.anzahl_einheiten, 0),
+  };
+}
+
 /**
  * Dieselbe Verordnung nur mit den Einheiten, die in Praxura noch zu planen sind. Warum: Die Verordnung behält ihre
  * volle Menge (danach richten sich Zuzahlung und Höchstmenge), Termine gibt es aber nur für den Rest — sonst würden
@@ -311,7 +381,7 @@ export const MENGE_VERALTET_TEXT = 'Die abrechenbare Menge ist nach der Änderun
  */
 export function mengeVeraltet(rx) {
   const items = /** @type {any[]} */ (rx?.heilmittel_items);
-  if (rx?.therapie_bereich !== 'ergo' || !istGedeckelt(rx) || items.length < 2) return false;
+  if (!istErgoVerordnung(rx) || !istGedeckelt(rx) || items.length < 2) return false;
   const zulaessig = items.map((it) => it?.einheiten_zulaessig);
   return !aufteilungGilt(items, items.map((it) => Number(it?.einheiten) || 0), zulaessig.reduce((a, b) => a + (Number(b) || 0), 0), zulaessig);
 }
@@ -326,14 +396,14 @@ export function restEinheitSatz(rx) {
   if (!istGedeckelt(rx) || mengeVeraltet(rx)) return '';
   const items = /** @type {any[]} */ (ohneAltsystem(rx)?.heilmittel_items);
   const erbracht = (/** @type {number} */ i) => (rx?.prescription_sessions || []).filter((s) => ['done', 'completed'].includes(s?.status) && (items.length < 2 || (s.heilmittel_index ?? 0) === i)).length;
-  const n = items.filter((it, i) => gekuerztDoppelt(it, rx?.therapie_bereich) && Number(zeilenMenge(it)) % 2 === 1 && erbracht(i) <= zeilenTermine(it, 'ergo')).length;
+  const n = items.filter((it, i) => gekuerztDoppelt(it, bereichVon(rx)) && Number(zeilenMenge(it)) % 2 === 1 && erbracht(i) <= zeilenTermine(it, 'ergo')).length;
   if (!n) return '';
   return n === 1 ? '1 Einheit bleibt übrig, sie ergibt keinen ganzen Doppeltermin.'
     : `${n} Einheiten bleiben übrig, je Heilmittel eine. Sie ergeben keinen ganzen Doppeltermin.`;
 }
 
 /** Zählt der Zähler hier Termine statt Einheiten? Ergotherapie mit Deckel und Doppelbehandlung. @param {RxTerminZielInput | null | undefined} rx */
-const zaehltTermine = (rx) => rx?.therapie_bereich === 'ergo' && istGedeckelt(rx) && !!rx.heilmittel_items?.some((it) => typeof it === 'object' && it?.doppelbehandlung);
+const zaehltTermine = (rx) => istErgoVerordnung(rx) && istGedeckelt(rx) && !!rx?.heilmittel_items?.some((it) => typeof it === 'object' && it?.doppelbehandlung);
 
 /**
  * Verordnete und abrechenbare Einheiten, die zur Höchstmenge zählen: 12 Behandlungen und 1 Bedarfsanalyse sind 12, nicht 13.
@@ -375,14 +445,16 @@ export function mengenAngabe(rx) {
  * Einheiten der ganzen Verordnung für „9 von … erbracht“: bei Ergo höchstens die zulässige Menge, alte Einheiten eingeschlossen.
  * Warum: Bei 12 verordneten und 10 zulässigen stand nach der letzten Behandlung „noch 2 offen“ (E6e). Logopädie zeigt
  * weiter die verordnete Zahl. Mit Doppelbehandlung ist es die Zahl der planbaren Termine, denn gezählt werden Sitzungen: Sonst
- * wartete der Zähler nach 2 + 5 Terminen auf eine zehnte Einheit, die es nicht geben kann. Zuerst benutzt: termin-aktionen.js.
+ * wartete der Zähler nach 2 + 5 Terminen auf eine zehnte Einheit, die es nicht geben kann. Sind Termine verfallen, kommt
+ * keiner mehr dazu: Dann ist es die Zahl der gültigen. Zuerst benutzt: termin-aktionen.js.
  * @param {RxTerminZielInput | null | undefined} rx
  * @returns {number | string | null | undefined}
  */
 export function gesamtMenge(rx) {
-  if (rx?.therapie_bereich !== 'ergo' || !istGedeckelt(rx)) return rx?.anzahl_einheiten;
+  if (ergoSperre(rx)) return terminZielToplam(rx) + altsystemSumme(rx);
+  if (!istErgoVerordnung(rx) || !istGedeckelt(rx)) return rx?.anzahl_einheiten;
   if (zaehltTermine(rx)) return terminZielToplam(rx) + altsystemSumme(rx);
-  return rx.heilmittel_items?.reduce((n, it) => n + (typeof it === 'object' ? Number(zeilenMenge(it)) || 0 : 0), 0);
+  return rx?.heilmittel_items?.reduce((n, it) => n + (typeof it === 'object' ? Number(zeilenMenge(it)) || 0 : 0), 0);
 }
 
 /**
@@ -390,23 +462,25 @@ export function gesamtMenge(rx) {
  * Zuerst benutzt: kalender-block.js.
  * @param {RxTerminZielInput | null | undefined} rx
  */
-export const zaehlerMenge = (rx) => (zaehltTermine(rx) ? terminZielToplam(rx) : gesamtMenge(ohneAltsystem(rx)));
+export const zaehlerMenge = (rx) => (zaehltTermine(rx) || ergoSperre(rx) ? terminZielToplam(rx) : gesamtMenge(ohneAltsystem(rx)));
 
 /**
  * Verordnung so, wie die Kasse sie bezahlt: Menge je Zeile höchstens die zulässige, dazu nur so viele erbrachte
  * Sitzungen, die frühesten zuerst. Warum: Die Zuzahlung im Browser rechnete sonst 14 statt 10 Einheiten.
  * Eine Einheit, die keinen ganzen Doppeltermin ergibt, zählt nicht (Ergotherapie), außer sie ist schon erbracht.
- * Ohne Deckel kommt dieselbe Verordnung zurück. Zuerst benutzt: zuzahlung-rechnen.js `zuzahlungFuerRezept()`.
- * @param {any} rx
+ * Verfallene Termine (`ergoSperre`) fallen vorher weg, wie auf dem Server. Ohne Deckel und ohne Sperre kommt dieselbe
+ * Verordnung zurück. Zuerst benutzt: zuzahlung-rechnen.js `zuzahlungFuerRezept()`.
+ * @param {any} verordnung @param {string | null} [heute]  siehe `ergoSperre()`
  * @returns {any}
  */
-export function aufZulaessigeMenge(rx) {
+export function aufZulaessigeMenge(verordnung, heute = null) {
+  const verfallen = ergoSperre(verordnung, verordnung?.prescription_sessions, heute), rx = verfallen ? ohneVerfallene(verordnung, verfallen) : verordnung;
   if (!istGedeckelt(rx)) return rx;
   const alt = altsystemEinheiten(rx);
   const fertig = (/** @type {number} */ i) => (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s?.status === 'done' && (rx.heilmittel_items.length < 2 || (s.heilmittel_index ?? 0) === i)).length;
   const items = rx.heilmittel_items.map((/** @type {any} */ it, /** @type {number} */ i) => {
     const max = Number(zeilenMenge(it)) || 0, weg = alt[i] || 0;
-    if (!gekuerztDoppelt(it, rx.therapie_bereich)) return { ...it, einheiten: max };
+    if (!gekuerztDoppelt(it, bereichVon(rx))) return { ...it, einheiten: max };
     return { ...it, einheiten: Math.min(max, weg + 2 * Math.max(Math.floor(Math.max(0, max - weg) / 2), fertig(i))) };
   });
   const frei = items.map((/** @type {any} */ zeile, /** @type {number} */ i) => ({ ...zeile, einheiten: Math.max(0, zeile.einheiten - (alt[i] || 0)) }))
@@ -423,19 +497,21 @@ export function aufZulaessigeMenge(rx) {
 /**
  * Aktive Sitzungen ohne die freien Zeilen über der zulässigen Menge. Solche Zeilen gibt es, wenn die Verordnung
  * angelegt wurde, bevor der Deckel galt oder bevor die Menge sank; gelöscht wird nie. Ohne Deckel unverändert.
+ * Sind schon Termine verfallen (`ergoSperre`), ist gar keine Zeile mehr frei.
  * Zuerst benutzt: Terminmaske (termin-verordnung.js), Seitenbereich im Kalender, Terminserie.
  * @template {{ status?: string | null, booking_id?: string | null, heilmittel_index?: number | null, session_number?: number }} S
  * @param {RxTerminZielInput | null | undefined} rx @param {S[]} aktive
  * @returns {S[]}
  */
 export function planbareSitzungen(rx, aktive) {
+  const belegt = (/** @type {S} */ s) => !!s.booking_id || ['done', 'completed'].includes(s.status || '');
+  if (ergoSperre(rx, aktive)) return aktive.filter(belegt);
   if (!istGedeckelt(rx)) return aktive;
   const zeilen = ohneAltsystem(rx)?.heilmittel_items || [];
   const zeile = (/** @type {S} */ s) => (zeilen.length > 1 ? s.heilmittel_index ?? 0 : 0);
-  const belegt = (/** @type {S} */ s) => !!s.booking_id || ['done', 'completed'].includes(s.status || '');
   const frei = zeilen.map((roh, i) => {
     const it = typeof roh === 'object' ? roh : null;
-    return Math.max(0, zeilenTermine(it, rx?.therapie_bereich) - aktive.filter((s) => zeile(s) === i && belegt(s)).length);
+    return Math.max(0, zeilenTermine(it, bereichVon(rx)) - aktive.filter((s) => zeile(s) === i && belegt(s)).length);
   });
   const behalten = new Set([...aktive].sort((a, b) => (a.session_number || 0) - (b.session_number || 0)).filter((s) => belegt(s) || frei[zeile(s)]-- > 0));
   return aktive.filter((s) => behalten.has(s));
@@ -447,13 +523,15 @@ export function planbareSitzungen(rx, aktive) {
  * Zuerst benutzt: dashboard.js `linkBookingsToPrescriptionSessions()`.
  * @param {any} supabase @param {string} prescriptionId @param {RxTerminZielInput | null | undefined} rx
  * @returns {Promise<{ id: string, session_number: number }[]>}
- * @throws wenn die Sitzungen nicht lesbar sind
+ * @throws wenn die Sitzungen nicht lesbar sind oder Termine verfallen sind; dann steht der Satz für die Praxis in `verfallen`
  */
 export async function ladeFreieSitzungen(supabase, prescriptionId, rx) {
-  const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id')
+  const { data, error } = await supabase.from('prescription_sessions').select('id, session_number, heilmittel_index, status, booking_id, done_at')
     .eq('prescription_id', prescriptionId).order('session_number', { ascending: true });
   if (error) throw error;
   const aktive = /** @type {any[]} */ (data || []).filter((s) => s.status !== 'cancelled');
+  const verfallen = verfallenText(rx, aktive);
+  if (verfallen) throw Object.assign(new Error(verfallen), { verfallen });
   return planbareSitzungen(rx, aktive)
     .filter((s) => !s.booking_id && s.status === 'planned');
 }
@@ -461,19 +539,22 @@ export async function ladeFreieSitzungen(supabase, prescriptionId, rx) {
 /**
  * Gesamt-Terminziel einer Verordnung (bei mehreren Heilmittel-Items: Summe
  * der Terminziele je Item; sonst: terminZiel(anzahl_einheiten, doppelbehandlung)).
- * Ergotherapie: ohne die Einheiten, die schon das alte System erbracht hat (braucht `hinweise` und `therapie_bereich`).
+ * Ergotherapie: ohne die Einheiten, die schon das alte System erbracht hat (braucht `hinweise` und `therapie_bereich`), und
+ * nach verfallenen Terminen nur die gültigen (`ergoSperre`, braucht die Sitzungen).
  *
  * @param {RxTerminZielInput | null | undefined} verordnung
  * @returns {number}
  */
 export function terminZielToplam(verordnung) {
+  const verfallen = ergoSperre(verordnung);
+  if (verfallen) return Math.min(verfallen.abrechenbar.length, terminZielToplam({ ...verordnung, prescription_sessions: null }));
   const rx = ohneAltsystem(verordnung);
   if (!rx) return 0;
   if (istMehrfachItems(rx.heilmittel_items)) {
     let sum = 0;
     for (const rawIt of rx.heilmittel_items || []) {
       const it = rawIt && typeof rawIt === 'object' ? rawIt : null;
-      sum += zeilenTermine(it, rx.therapie_bereich);
+      sum += zeilenTermine(it, bereichVon(rx));
     }
     return sum;
   }
@@ -498,25 +579,27 @@ export function terminZielToplam(verordnung) {
 export async function gleicheSitzungenAb(params) {
   const { supabase, prescriptionId } = params;
   if (mengeVeraltet(params.rx ? { ...params.rx, heilmittel_items: params.items } : null)) return { ergaenzt: 0, fehler: MENGE_VERALTET_TEXT };
-  const ergebnis = await fehlendeZeilen({ ...params, bereich: params.rx?.therapie_bereich });
+  const ergebnis = await fehlendeZeilen({ ...params, bereich: bereichVon(params.rx) });
   if (!supabase || !prescriptionId || !ergebnis.zeilen.length) return { ergaenzt: 0, fehler: ergebnis.fehler };
 
   // Aus dem alten System übernommen? Dann fehlt nur der Rest. Kennt der Aufrufer den Vermerk nicht, wird er hier
   // nachgelesen, aber nur wenn wirklich Zeilen fehlen: Zu viele Termine wären doppelt behandelte Einheiten.
   let vermerk = params.rx;
-  if (!vermerk?.therapie_bereich || (vermerk.therapie_bereich === 'ergo' && (vermerk.hinweise === undefined || vermerk.behandlungsbeginn === undefined))) {
+  if (!vermerk?.therapie_bereich || (vermerk.therapie_bereich === 'ergo' && [vermerk.hinweise, vermerk.behandlungsbeginn, vermerk.is_blanko].includes(undefined))) {
     /** @type {{ data: any, error: { message: string } | null }} */
-    const { data, error } = await /** @type {any} */ (supabase).from('prescriptions').select('id, therapie_bereich, hinweise, behandlungsbeginn').eq('id', prescriptionId);
+    const { data, error } = await /** @type {any} */ (supabase).from('prescriptions').select(`id, ${SPERR_FELDER}`).eq('id', prescriptionId);
     if (error) return { ergaenzt: 0, fehler: error.message };
     vermerk = { ...vermerk, ...(Array.isArray(data) ? data.find((/** @type {any} */ r) => r?.id === prescriptionId) : data) };
   }
+  // Verfallene Termine werden nicht nachgeplant: Auch der Ersatz würde nicht bezahlt.
+  if (ergoSperre(vermerk, ergebnis.vorhandene)) return { ergaenzt: 0, fehler: null };
   let zeilen = ergebnis.zeilen;
   const wirksam = vermerk ? { ...vermerk, anzahl_einheiten: params.anzahlEinheiten, heilmittel_items: params.items } : null;
   if (mengeVeraltet(wirksam)) return { ergaenzt: 0, fehler: MENGE_VERALTET_TEXT };
   const rest = ohneAltsystem(wirksam);
   // Den Fachbereich kennt erst die nachgelesene Verordnung: Der erste Durchlauf plant ohne ihn höchstens zu viel.
   if (rest && (rest !== wirksam || zaehltTermine(rest))) {
-    zeilen = (await fehlendeZeilen({ ...params, anzahlEinheiten: rest.anzahl_einheiten, items: rest.heilmittel_items, bereich: rest.therapie_bereich }, ergebnis.vorhandene)).zeilen;
+    zeilen = (await fehlendeZeilen({ ...params, anzahlEinheiten: rest.anzahl_einheiten, items: rest.heilmittel_items, bereich: bereichVon(rest) }, ergebnis.vorhandene)).zeilen;
   }
   if (!zeilen.length) return { ergaenzt: 0, fehler: null };
 
@@ -540,7 +623,7 @@ async function fehlendeZeilen({ supabase, prescriptionId, anzahlEinheiten, statu
 
   const { data: vorhandene, error: leseFehler } = bekannte ? { data: bekannte, error: null } : await supabase
     .from('prescription_sessions')
-    .select('session_number, status, heilmittel_index')
+    .select('session_number, status, heilmittel_index, done_at')
     .eq('prescription_id', prescriptionId);
   if (leseFehler) return { zeilen: [], vorhandene: null, fehler: leseFehler.message };
 

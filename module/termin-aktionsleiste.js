@@ -22,7 +22,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261227e6e';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261227e8a';
 import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261226m2';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */
@@ -149,8 +149,8 @@ export function verdrahteAktionsleiste(deps) {
   if (!leiste || leiste.dataset.verdrahtet === '1') return;
   leiste.dataset.verdrahtet = '1';
 
-  // Folgetermin gibt es nur in der Podologie (Konsey-Beschluss S0). Ob der
-  // Knopf steht, entscheidet `setzeAktionsSichtbarkeit(hatTermin, podologie)`
+  // Folgetermin gibt es in der Podologie (Konsey-Beschluss S0) und in der Ergotherapie (E8a). Ob der
+  // Knopf steht, entscheidet `setzeAktionsSichtbarkeit(hatTermin, mitFolgetermin)`
   // in module/termin-panel.js — die Fachrichtung steht beim Laden dieses Moduls
   // noch nicht fest.
   const folgeBtn = el('bkActionFolgeBtn');

@@ -25,11 +25,11 @@
  */
 
 import { alsDatetimeLocal } from './datum.js?v=20261001a';
-import { sollAbstand } from './frequenz-pruefung.js?v=20261227e6e';
+import { sollAbstand } from './frequenz-pruefung.js?v=20261227e8a';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { POD_EINGANGSBEFUNDUNG } from './eingangsbefundung-regel.js?v=20261003a';
 import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261225m1';
-import { RX_FELDER } from './termin-laden.js?v=20261214c1';
+import { RX_FELDER } from './termin-laden.js?v=20261227e8a';
 
 /** Ohne lesbare Frequenz: eine Woche — die Zeile, die die Serienplanung auch nimmt. */
 export const STANDARD_ABSTAND_TAGE = 7;
@@ -159,6 +159,9 @@ export async function oeffneFolgetermin(booking, deps) {
     return false;
   }
 
+  // Ergotherapie hängt den Termin über die Sitzung an die Verordnung, Podologie direkt (RX_JOIN in termin-laden.js).
+  const verordnungId = booking.verordnung_id || (booking.prescription_sessions || []).map((s) => s?.prescriptions?.id).find(Boolean) || null;
+
   // Verordnung und Leistungen des Ausgangstermins holen, BEVOR die Maske
   // aufgeht: die Frequenz bestimmt das Datum.
   const [{ data: leistungen }, { data: rx }] = await Promise.all([
@@ -167,10 +170,10 @@ export async function oeffneFolgetermin(booking, deps) {
         .select('service_id, anzahl, sort_order').eq('booking_id', booking.id)
         .order('sort_order', { ascending: true })
       : Promise.resolve({ data: [] }),
-    booking.verordnung_id
+    verordnungId
       ? supabase.from('prescriptions')
         .select(`${RX_FELDER},prescription_sessions(id,session_number,status,booking_id)`)
-        .eq('id', booking.verordnung_id).maybeSingle()
+        .eq('id', verordnungId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -203,7 +206,7 @@ export async function oeffneFolgetermin(booking, deps) {
   // `_bkUrspruenglicheVordId` leeren — das ist die Bindung eines BESTEHENDEN
   // Termins, ein neuer Termin hat noch keine.
   await deps.zeigeVerordnungenFuerTermin(supabase, {
-    leadId: booking.lead_id, bookingId: null, bekannteVerordnungId: booking.verordnung_id || null,
+    leadId: booking.lead_id, bookingId: null, bekannteVerordnungId: verordnungId,
   }, {
     veroSection: document.getElementById('bkVerordnungSection'),
     veroCards: document.getElementById('bkVeroCards'),
@@ -229,7 +232,7 @@ export async function oeffneFolgetermin(booking, deps) {
   setzeLeistungen(serviceIds.length ? serviceIds : [hauptId]);
   // canli-test P2 30.09: der Befundungsvorschlag (78030, unangekreuzt) kam erst nach erneutem
   // Kartenklick — nach dem Setzen der Leistungen einmal anstossen (wie termin-leistungen.js selbst, mit Verzug).
-  setTimeout(() => { schlageBefundungVor(); }, 80);
+  if (rx?.therapie_bereich !== 'ergo') setTimeout(() => { schlageBefundungVor(); }, 80);   // 78030 gibt es nur in der Podologie
 
   const nachGeplantem = basis !== booking.start_time ? ' (nach dem schon geplanten Termin)' : '';
   toast?.(ausFrequenz

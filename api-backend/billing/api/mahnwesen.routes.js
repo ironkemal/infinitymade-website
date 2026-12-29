@@ -9,7 +9,9 @@ import { createClient } from '@supabase/supabase-js';
 import { kontoZugangSelect, leseBearerToken, pruefeKontoZugang } from '../../lib/konto-zugang.js';
 import { renderMahnung } from '../pdf/mahnung.template.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
+import { fachbereichDerVerordnung } from '../codes/fachbereich.js';
 import { SALDO_BELEGARTEN, offeneZuzahlung, saldoJeRezept } from '../zuzahlung/bezahlt.js';
+import { mahnStaendeNachSoll } from '../zuzahlung/mahn-stand.js';
 import { ladeExternBetrieb } from '../utils/extern-betrieb.js';
 import { pruefeStufe, LEVEL_DAYS } from '../mahnwesen/stufe.js';
 import { gespeicherteAusfallFaelligkeit, ausfallIstFaellig } from '../ausfall/faelligkeit.js';
@@ -50,6 +52,19 @@ async function resolveAuth(req, res) {
   if (!zugang.ok) { res.status(zugang.status).json({ error: zugang.error }); return null; }
 
   return { user: u.user, profile, tenantId: zugang.tenantId };
+}
+
+/**
+ * Fachbereich der Praxis, nur wenn eine Verordnung keinen eigenen trägt. Warum: Kassendatei und Soll nehmen dann den der
+ * Praxis, die Mahnung muss es auch. Zuerst benutzt: GET /mahnwesen/offene.
+ * @param {string} tenantId @param {Array<{ therapie_bereich?: string | null }>} rxs
+ * @returns {Promise<string | null>}
+ */
+async function praxisSektor(tenantId, rxs) {
+  if (rxs.every((r) => r.therapie_bereich)) return null;
+  const { data, error } = await supabase.from('profiles').select('sector').eq('id', tenantId).maybeSingle();
+  if (error) throw new Error('profiles: ' + error.message);
+  return data?.sector || null;
 }
 
 // ---------- neue_faelligkeit helper ----------
@@ -178,8 +193,9 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
 
     const saldoByRx = saldoJeRezept(paidEntries);
     const korrekturen = await ladeKorrekturen(tenantId, rxIds);
-    const standByRx = new Map(rxRows.map(rx => [rx.id, offeneZuzahlung({
-      rx, saldo: saldoByRx.get(rx.id) || 0, korrekturen: korrekturen.filter((/** @type {any} */ k) => k.prescription_id === rx.id) })]));
+    const sector = await praxisSektor(tenantId, rxRows);
+    const standByRx = await mahnStaendeNachSoll({ supabase, tenantId, sector, rxs: rxRows, saldoByRx, staende: new Map(rxRows.map(rx => [rx.id, offeneZuzahlung({
+      rx, saldo: saldoByRx.get(rx.id) || 0, korrekturen: korrekturen.filter((/** @type {any} */ k) => k.prescription_id === rx.id) })])) });
 
     // 3. Offene Ausfallrechnungen, deren Zahlungsziel überschritten ist.
     //    Ausfallhonorar ist eine Privatforderung — sie darf genauso gemahnt
@@ -251,7 +267,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         // Betrag verlangt, tauchen Teilzahler wieder in dieser Liste auf — mit
         // rx.zuzahlung_eur wuerde die Mahnung Geld fordern, das schon da ist.
         zuzahlung_eur:    stand.rest,
-        zuzahlung_gesamt: rx.zuzahlung_eur,
+        zuzahlung_gesamt: fachbereichDerVerordnung(rx, sector) === 'ergo' ? stand.gesamt : rx.zuzahlung_eur,
         bereits_gezahlt:  stand.gezahlt,
         abrechnung_id:    rx.abrechnung_id,
         ausstellungsdatum: rx.ausstellungsdatum,
@@ -469,7 +485,9 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         .in('prescription_id', [rx.id]);
       if (belegErr) return res.status(500).json({ error: 'belegliste: ' + belegErr.message });
       const saldo = saldoJeRezept(belege || []).get(rx.id) || 0;
-      const stand = offeneZuzahlung({ rx: aktuell, saldo, korrekturen: await ladeKorrekturen(tenantId, [rx.id]) });
+      const stand = /** @type {import('../zuzahlung/mahn-stand.js').MahnStand} */ ((await mahnStaendeNachSoll({ supabase, tenantId, sector: await praxisSektor(tenantId, [aktuell]), rxs: [aktuell], saldoByRx: new Map([[rx.id, saldo]]),
+        staende: new Map([[rx.id, offeneZuzahlung({ rx: aktuell, saldo, korrekturen: await ladeKorrekturen(tenantId, [rx.id]) })]]) })).get(rx.id));
+      if (stand.unklar) return res.status(409).json({ error: 'Der Zuzahlungsbetrag dieser Verordnung ist nicht bestimmbar. Bitte zuerst die Behandlungstage und Heilmittel in der Verordnung prüfen.' });
       if (stand.bezahlt) {
         return res.status(400).json({ error: 'Diese Zuzahlung ist bereits bezahlt.' });
       }

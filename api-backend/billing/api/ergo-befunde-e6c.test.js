@@ -2,7 +2,7 @@
 // statt „X4102“ (B6), Beträge der Vorschau = Kassendatei (B2), Begleitzettel speichern und neu erzeugen (B4).
 // Fall A und B gegen die Handrechnung: 74,30/518,40 und 93,00/686,80. Echter Router und echtes Supabase-SDK,
 // HTTP nur synthetisch (wie gemischte-praxis.test.js).
-import test, { after } from 'node:test';
+import test, { after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
@@ -235,7 +235,10 @@ test('Entlassfrage offen: Zuzahlung am Empfang bleibt möglich, nur die Kassenda
   assert.throws(() => mapPrescriptionToDtaShape(structuredClone(/** @type {any} */ (offen)), offen.leads, null, null, 'ergotherapie'), { status: 422, code: 'ERGO_ENTLASSMERKMAL_UNGEKLAERT' });
 });
 
-test('B2 unvollständig oder von Hand korrigiert: `datei` folgt der Kassendatei, `soll` bleibt der Anspruch', async () => {
+test('B2 unvollständig oder von Hand korrigiert: `datei` folgt der Kassendatei, `soll` bleibt der Anspruch', async (t) => {
+  // Feste Uhr: Ab dem 71. Tag Pause gäbe es keinen vollen Anspruch mehr (E8a).
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-02-22T11:00:00Z') });
+  t.after(() => mock.timers.reset());
   const korrekturen = [{ id: 'k', prescription_id: ID, alt_betrag_eur: 74.3, neu_betrag_eur: 40, grund_code: 'sonstiges', erfasst_am: '2027-03-20T10:00:00Z' }];
   for (const [rx, extra] of /** @type {Array<[any, any]>} */ ([[{ ...FALL_A, prescription_sessions: sitzungen(4) }, {}], [FALL_A, { korrekturen }]])) {
     setze({ rx, ...extra });

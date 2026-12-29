@@ -387,7 +387,10 @@ test('Physio interruption needs exact documented T/K/F evidence; other areas ret
     i.prescriptions[0].verordnung.unterbrechungen[0].dokumentiert = false;
     assert.equal(hasErr(preflight(i), 'S:01010'), true);
     i.prescriptions[0].verordnung.unterbrechungen[0].dokumentiert = true;
+    // Ergotherapie (Vertrag § 7 Abs. 3a): Mit Grund auf der Verordnung zulässig, ohne nicht. Bis E8a galt der Grund dort nie.
     i.prescriptions[0].tarif.abrechnungscode = '26';
+    assert.equal(hasErr(preflight(i), 'S:01010'), false);
+    i.prescriptions[0].verordnung.unterbrechungen = [];
     assert.equal(hasErr(preflight(i), 'S:01010'), true);
   }
 });

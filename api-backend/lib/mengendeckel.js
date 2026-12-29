@@ -158,7 +158,8 @@ function ohneDeckelzeile(items, rx, bereich) {
 }
 
 /**
- * @typedef {{ sessionId: string, done_at: string | null, einheiten: number, grund: 'menge' | 'gueltigkeit' }} NichtAbrechenbar
+ * @typedef {{ sessionId: string, done_at: string | null, einheiten: number, grund: 'menge' | 'gueltigkeit' | import('./ergo-gueltigkeit.js').Sperre['grund'],
+ *   sperre?: import('./ergo-gueltigkeit.js').Sperre }} NichtAbrechenbar  sperre: nur Ergotherapie nach Pause oder Entlassfrist
  */
 
 /**

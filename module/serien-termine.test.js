@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, terminZielToplam } from './sitzung-abgleich.js';
+import { istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, SPERR_FELDER, terminZielToplam } from './sitzung-abgleich.js';
 import { serienDaten, serienAnzahl, serienKnopfText, anzahlHinweisText } from './serien-termine.js';
 
 // 2026-09-16 ist ein Mittwoch (Wochentag 3).
@@ -129,7 +129,7 @@ test('Serienzuordnung behält parallel vergebene Sitzungen und meldet Teilfehler
     meldePodoSerienBindung: async () => false,
     getOwnerId: () => 'praxis',
     gleicheSitzungenAb: async () => ({}),
-    terminZielToplam: () => 6, istGedeckelt: () => false, ladeFreieSitzungen, MENGE_VERALTET_TEXT,
+    terminZielToplam: () => 6, istGedeckelt: () => false, ladeFreieSitzungen, MENGE_VERALTET_TEXT, SPERR_FELDER,
     emit: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     showToast: (/** @type {string} */ meldung) => gemeldet.push(meldung),
     console,
@@ -163,7 +163,7 @@ test('Logopädie: Serie bindet nur bis zur zulässigen Menge, der elfte Termin b
     };
     const binde = runInNewContext(`${dashboard.slice(start, ende)}\nlinkBookingsToPrescriptionSessions`, {
       supabase: { from }, meldePodoSerienBindung: async () => false, getOwnerId: () => 'praxis', gleicheSitzungenAb: async () => ({}),
-      terminZielToplam, istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
+      terminZielToplam, istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, SPERR_FELDER, emit: () => {}, showToast: (/** @type {string} */ m) => meldungen.push(m), console,
     });
     await binde('rx', [{ id: 't10' }, { id: 't11' }, { id: 't12' }]);
     return { gebunden, meldungen };

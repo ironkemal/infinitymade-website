@@ -34,13 +34,13 @@
 // Beide Werte gehören zusammen; wird einer geändert, muss der andere mit.
 export const BK_PANEL_OFFSET = '456px';
 
-import { altsystemSumme, gesamtMenge } from './sitzung-abgleich.js?v=20261227e6e';
-import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261214c1';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261227e6e';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfallenText } from './sitzung-abgleich.js?v=20261227e8a';
+import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261227e8a';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261227e8a';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
-import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261227e6e';
+import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261227e8a';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -303,7 +303,13 @@ export async function waehleVerordnungFuerPanel({ supabase, booking, verknuepfte
   // Regel wie in module/sitzungsfortschritt.js — beide Sichten müssen dieselbe
   // Zahl nennen, sonst widersprechen sich Panel und Abrechnungsreife.
   let aktuelleSitzung = 0;
-  if (gewaehlt?.id) {
+  if (istErgoVerordnung(gewaehlt)) {
+    // Ergotherapie: Nach einer zu langen Pause zählen spätere Termine nicht mehr, deshalb mit Datum (`ergoSperre`).
+    const { data } = await supabase.from('prescription_sessions')
+      .select('id, status, done_at, heilmittel_index').eq('prescription_id', gewaehlt.id).eq('status', 'done');
+    gewaehlt = { ...gewaehlt, prescription_sessions: data || [] };
+    aktuelleSitzung = erbrachteTermine(gewaehlt);
+  } else if (gewaehlt?.id) {
     const { count } = await supabase.from('prescription_sessions')
       .select('id', { count: 'exact', head: true })
       .eq('prescription_id', gewaehlt.id)
@@ -351,7 +357,9 @@ export function zeichneRezeptFortschritt({ rx, total, current }) {
   const fill = document.getElementById('bkRxRemainingFill');
   if (fill) fill.style.width = pct + '%';
   const text = document.getElementById('bkRxRemainingText');
-  if (text) {
+  const verfallen = verfallenText(rx);
+  if (text && verfallen) text.textContent = `${current} Behandlungen zählen. ${verfallen}`;
+  else if (text) {
     text.textContent = remaining > 0
       ? `${current} von ${total} Behandlungen erbracht — noch ${remaining} offen`
       : `${current} von ${total} Behandlungen erbracht — Verordnung aufgebraucht, Folgeverordnung nötig`;

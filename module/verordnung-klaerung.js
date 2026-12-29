@@ -6,11 +6,12 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e6e';
-import { gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261227e6e';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e6e';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261227e6e';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261227e6e';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { entlassEnde, FOLGE_BEGINN, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261227e8a';
+import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261227e8a';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e8a';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261227e8a';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261227e8a';
 import { emit } from './signal.js?v=20260813';
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -85,7 +86,7 @@ export function mengeVeraltetHtml(rx) {
 
 /**
  * Sätze zu Erbrachtem, das nicht in Kassendatei und Zuzahlung geht. Zuerst benutzt: `mountKlaerung()`.
- * @param {{ done_at?: string | null, einheiten: number, grund: string }[] | null | undefined} nicht  vom Server (GET /zuzahlung/soll/:id)
+ * @param {{ done_at?: string | null, einheiten: number, grund: string, sperre?: import('./ergo-gueltigkeit.js').Sperre }[] | null | undefined} nicht  vom Server (GET /zuzahlung/soll/:id)
  * @returns {string[]}
  */
 export function nichtAbrechenbarSaetze(nicht) {
@@ -96,7 +97,14 @@ export function nichtAbrechenbarSaetze(nicht) {
     const tage = [...new Set(liste.filter((n) => n.done_at).map((n) => deDatum(n.done_at)))].join(', ');
     return `${einheiten} erbrachte ${einheiten === 1 ? 'Einheit ist' : 'Einheiten sind'} nicht mit der Kasse abrechenbar, ${warum}${tage ? `: ${tage}` : ''}.`;
   };
-  return [satz('menge', 'weil die zulässige Menge erreicht ist'), satz('gueltigkeit', 'weil die Verordnung nicht mehr gültig war')].filter(Boolean);
+  // Ergotherapie: Pause oder Entlassfrist. Eine Verordnung hat höchstens eine solche Sperre, der Satz nennt Tage und nächsten Schritt.
+  const sperre = (Array.isArray(nicht) ? nicht : []).find((n) => n.sperre)?.sperre;
+  const warum = sperre?.grund === 'entlassbeginn' ? 'weil der erste Termin nach der Entlassung zu spät war'
+    : sperre?.grund === 'entlassung' ? 'weil sie nach der Frist im Entlassmanagement liegen' : 'weil die Pause davor zu lang war';
+  return [
+    sperre ? `${satz(sperre.grund, warum)} ${sperrSatz(sperre)}` : '',
+    satz('menge', 'weil die zulässige Menge erreicht ist'), satz('gueltigkeit', 'weil die Verordnung nicht mehr gültig war'),
+  ].filter(Boolean);
 }
 
 /**
@@ -113,8 +121,51 @@ export function zweiteVerordnungSaetze(dg, andere) {
     + 'Behandlungen während eines Krankenhausaufenthalts sind nicht abrechenbar, außer am Aufnahme- und Entlasstag.'];
 }
 
+/**
+ * Ergotherapie: Es läuft noch eine Verordnung mit derselben Diagnose und Diagnosegruppe (Vertrag § 7 Abs. 5).
+ * Zuerst benutzt: `mountKlaerung()`.
+ * @param {Record<string, any>} rx @param {Record<string, any>[] | null | undefined} andere  Ergo-Verordnungen desselben Patienten
+ * @param {string} [heute]  JJJJ-MM-TT
+ * @returns {string[]}
+ */
+export function doppelteErgoSaetze(rx, andere, heute = heuteIso()) {
+  const laeuft = (/** @type {Record<string, any>} */ a) => istAusgestellt(a) && !rxGeschlossen(a) && istKassenVerordnung(a) && !ergoSperre(a) && !((entlassEnde(a) || '9999') < heute);
+  if (!istKassenVerordnung(rx)) return [];
+  const treffer = (andere || []).filter((a) => a.id !== rx.id && gleicheDiagnose(rx, a) && laeuft(a));
+  if (!treffer.length) return [];
+  const blanko = [rx, ...treffer].some((a) => a.is_blanko === true);   // keine Folgeregel (Vertrag § 125a § 2 Abs. 7)
+  const vom = treffer.filter((a) => a.ausstellungsdatum).map((a) => deDatum(a.ausstellungsdatum)).join(', ');
+  return [`Es läuft noch eine Verordnung mit derselben Diagnose und der Diagnosegruppe ${rx.diagnosegruppe}${vom ? ` (ausgestellt am ${vom})` : ''}. `
+    + 'Bitte zuerst alle Termine der älteren Verordnung beenden und erst dann mit der neueren beginnen. '
+    + (blanko ? 'Weil eine davon eine Blankoverordnung ist, muss die neuere ihre eigene Frist für den ersten Termin einhalten.'
+      : `Die neuere bleibt gültig, wenn ihr erster Termin höchstens ${FOLGE_BEGINN} Tage nach dem letzten der älteren liegt.`)];
+}
+
+/**
+ * Ergotherapie: der laufende Verordnungsfall (Heilmittel-Richtlinie § 7), erst ab der zweiten Verordnung. Reine Auskunft.
+ * Zuerst benutzt: `mountKlaerung()`.
+ * @param {Record<string, any>} rx @param {Record<string, any>[] | null | undefined} andere  Ergo-Verordnungen desselben Patienten
+ * @returns {string[]}
+ */
+export function verordnungsfallSaetze(rx, andere) {
+  const fall = istKassenVerordnung(rx) ? verordnungsfall(rx, (andere || []).filter(istKassenVerordnung)) : null;
+  if (!fall) return [];
+  const { seit, nummer, unklar } = fall;
+  return [
+    nummer > 1 ? `${nummer}. Verordnung derselben Ärztin oder desselben Arztes im laufenden Verordnungsfall, die erste ist vom ${deDatum(seit)}.` : '',
+    unklar ? `${unklar === 1 ? 'Eine weitere Verordnung passt' : `${unklar} weitere Verordnungen passen`} zu Diagnose und Diagnosegruppe, ${unklar === 1 ? 'zählt' : 'zählen'} aber nicht mit: Es fehlt der Arzt. Bitte in den Verordnungen ergänzen.` : '',
+  ].filter(Boolean);
+}
+
 /** @param {any} supabase @param {Record<string, any>} rx @returns {Promise<string[]>} */
 async function zweiteVerordnung(supabase, rx) {
+  if (istErgoVerordnung(rx) && rx.patient_id && rx.diagnosegruppe && !rxGeschlossen(rx)) {
+    const { data, error } = await supabase.from('prescriptions')
+      .select(`id, ausstellungsdatum, status, abrechnung_status, extern_abgerechnet_am, icd10, icd10_2, diagnosegruppe, arzt_id, ${SPERR_FELDER}, prescription_sessions(status, done_at)`)
+      .eq('patient_id', rx.patient_id).eq('therapie_bereich', 'ergo').eq('diagnosegruppe', rx.diagnosegruppe).neq('id', rx.id);
+    if (error) throw new Error(error.message);
+    return [...doppelteErgoSaetze(rx, data), ...verordnungsfallSaetze(rx, data)];
+  }
   if (!regelnDerVerordnung(rx).vertragsHinweise || !rx.patient_id || !rx.diagnosegruppe || rxGeschlossen(rx)) return [];
   const { data, error } = await supabase.from('prescriptions').select('id, ausstellungsdatum, status, abrechnung_status, extern_abgerechnet_am')
     .eq('patient_id', rx.patient_id).eq('therapie_bereich', rx.therapie_bereich).eq('diagnosegruppe', rx.diagnosegruppe).neq('id', rx.id);

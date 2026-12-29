@@ -29,12 +29,12 @@ import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
-import { RX_FELDER } from './termin-laden.js?v=20261214c1';
-import { altsystemSumme, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e6e';
+import { RX_FELDER } from './termin-laden.js?v=20261227e8a';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, verfallenText, zaehlerMenge } from './sitzung-abgleich.js?v=20261227e8a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261225m1';
 
-const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id';
+const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id,done_at';
 
 // ── Frequenz ─────────────────────────────────────────────────────────────
 
@@ -165,7 +165,7 @@ export function rendereVeroKarten({ container, rxs, onSelect, onAnlegen = null, 
     const istPodo = rx.therapie_bereich === 'podo';
     // Podologie: `sessions` ist strukturell leer (kein Hauptbuch) — der Platz
     // wird unten asynchron nachgefüllt, statt hier fälschlich 0 zu behaupten.
-    const done = istPodo ? 0 : sessions.filter(s => s.status === 'done' || s.status === 'completed').length + altsystemSumme(rx);
+    const done = istPodo ? 0 : erbrachteTermine(rx) + altsystemSumme(rx);
     const planned = istPodo ? 0 : sessions.filter(s => !!s.booking_id && s.status !== 'done' && s.status !== 'completed' && s.status !== 'cancelled').length;
     const total = gesamtMenge(rx) || sessions.length || 0;
     const zaehlerText = veroZaehlerText({ erbracht: done, geplant: planned, verordnet: total });
@@ -399,7 +399,8 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     }
   } else {
     const currentBookingId = deps?.bookingId || (typeof document !== 'undefined' ? document.getElementById('bk-id')?.value : null) || null;
-    const sitzungsZiel = terminZielToplam(rx);
+    const verfallen = verfallenText(rx, sessions);
+    const sitzungsZiel = verfallen ? 0 : terminZielToplam(rx);
     // Abgesagte belegen keinen Platz: sie verhindern den Ersatz nicht und sind nicht wählbar.
     sessions = planbareSitzungen(rx, aktiveSitzungszeilen(sessions || []));
     let sitzungenFehlen = sessions.length < sitzungsZiel;
@@ -499,6 +500,7 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
     } else {
       if (infoEl) {
         if (rx.status === 'parsed') infoEl.textContent = 'Die Verordnung ist noch ein Entwurf.';
+        else if (verfallen) infoEl.textContent = verfallen;
         else if (sitzungenFehlen || !sessions?.length) infoEl.textContent = fb('Die Sitzungsdaten fehlen. Bitte die Verordnung öffnen und erneut speichern.');
         else infoEl.textContent = fb('Alle Sitzungen bereits vergeben.');
       }

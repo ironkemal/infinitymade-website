@@ -11,7 +11,10 @@
  *   damit auch Praxen mit >150 bzw. >200 offenen Verordnungen exakte Zähler sehen.
  */
 
-import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261227e6e';
+import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261227e8a';
+import { kalendertag } from './zuzahlung-rechnen.js?v=20261227e8a';
+import { bereichSchluessel } from './verordnung-regeln.js?v=20261227e6e';
+import { letzterTerminDerVorherigen, mitFolgeregel, tagPlus } from './ergo-gueltigkeit.js?v=20261227e8a';
 
 export const RX_FRISTEN_SELECT_VOLL =
   'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,is_lhb_bvb,entlassmanagement,entlassungsdatum,rezeptart,icd10,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,hinweise,leads!patient_id(id,first_name,last_name,phone,handy,geburtsdatum)';
@@ -116,3 +119,42 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
   } catch { return new Map(); }
   return erste;
 }
+
+/**
+ * Ergotherapie: letzter Termin der vorherigen Verordnung im selben Fall, je Verordnung. Liegt der eigene erste Termin
+ * höchstens 28 Tage danach, bleibt eine verspätet begonnene Folgeverordnung gültig (Vertrag § 7 Abs. 5). Gelesen wird
+ * nur, wenn der Beginn nach der kürzesten Frist liegt. Spiegel: api-backend/lib/behandlungsbeginn.js `letzterTerminDavor`.
+ * Fehler beim Laden: leere Karte. Die Meldung bleibt dann stehen und nennt die Ausnahme selbst.
+ * Zuerst benutzt: verordnung-uebersicht.js `ladeVerordnungen()`.
+ * @param {any} supabase
+ * @param {Array<Record<string, any>>} rezepte  id, patient_id, therapie_bereich, ausstellungsdatum, icd10, icd10_2, diagnosegruppe,
+ *   is_blanko, rezeptart, prescription_sessions(status, done_at). Für Blanko, Privat und BG gilt die Ausnahme nicht, dort bleibt die Karte leer.
+ * @returns {Promise<Map<string, string>>}  Verordnung → JJJJ-MM-TT
+ */
+export async function ladeFolgeTermine(supabase, rezepte) {
+  /** @type {Map<string, string>} */
+  const treffer = new Map();
+  const spaet = (rezepte || []).filter((r) => r?.patient_id && mitFolgeregel(r) && bereichSchluessel(r.therapie_bereich) === 'ergotherapie').flatMap((r) => {
+    const ausstellung = kalendertag(r.ausstellungsdatum), beginn = kalendertag(behandlungsbeginnFuerPruefung(r, r.prescription_sessions));
+    return ausstellung && beginn && beginn > tagPlus(ausstellung, 14) ? [{ rx: { ...r, ausstellungsdatum: ausstellung }, beginn }] : [];
+  });
+  const patienten = [...new Set(spaet.map((s) => s.rx.patient_id))];
+  try {
+    for (let i = 0; i < patienten.length; i += 100) {
+      const { data, error } = await supabase.from('prescriptions')
+        .select('id, patient_id, status, is_blanko, rezeptart, ausstellungsdatum, icd10, icd10_2, diagnosegruppe, prescription_sessions(status, done_at)')
+        .eq('therapie_bereich', 'ergo').in('patient_id', patienten.slice(i, i + 100));
+      if (error) throw new Error(error.message);
+      const alle = (data || []).map((/** @type {any} */ a) => ({ ...a, tage: (a.prescription_sessions || [])
+        .filter((/** @type {any} */ s) => s?.status === 'done' && s.done_at).map((/** @type {any} */ s) => kalendertag(s.done_at)) }));
+      for (const { rx, beginn } of spaet) {
+        const tag = letzterTerminDerVorherigen(rx, alle.filter((/** @type {any} */ a) => a.patient_id === rx.patient_id), beginn);
+        if (tag) treffer.set(String(rx.id), tag);
+      }
+    }
+  } catch (e) { console.warn('[verordnung-fristen-laden/folge]', e instanceof Error ? e.message : e); }
+  return treffer;
+}
+
+/** Dasselbe für eine Verordnung; '' = keine vorherige. Zuerst benutzt: `bereitschaftsFehler()`. @param {any} supabase @param {Record<string, any>} rx */
+export const ladeFolgeTermin = async (supabase, rx) => (await ladeFolgeTermine(supabase, [rx])).get(String(rx?.id)) || '';

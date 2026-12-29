@@ -21,6 +21,7 @@
 //     Umfeld, X9953 in der sozialen Einrichtung, höchstens einer je Tag. Ohne Ort wird angehalten, nicht geraten.
 
 import { berlinHeute } from '../../lib/berlin-tag.js';
+import { sperreErgo } from '../../lib/ergo-sperre.js';
 import { kuerzeAufDeckel, mengenDeckel } from '../../lib/mengendeckel.js';
 
 export const HAUSBESUCH_POSITION = Object.freeze({
@@ -108,31 +109,63 @@ export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
 
 /**
  * Leistungszeilen und daneben das Erbrachte, das die Kasse nicht bezahlt (Logopädie und Ergotherapie: über der zulässigen
- * Menge, Logopädie auch nach Ablauf der Verordnung). Warum: Es darf weder in Datei und Zuzahlung landen noch still verschwinden.
+ * Menge, Logopädie auch nach Ablauf der Verordnung, Ergotherapie nach einer Pause oder dem Ende im Entlassmanagement). Warum: Es darf weder in Datei und Zuzahlung landen noch still verschwinden.
  * Zuerst benutzt: GET /zuzahlung/soll/:id (Anzeige „nicht mit der Kasse abrechenbar“) und der §302-Mapper.
  * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions @param {string} [bereich]
  * @returns {{ zeilen: ReturnType<typeof verordneteLeistungszeilen>, nicht: import('../../lib/mengendeckel.js').NichtAbrechenbar[] }}
  */
 export function teileLeistungen(rx, sessions, bereich = 'physio') {
-  const zeilen = verordneteLeistungszeilen(rx, sessions, bereich);
+  const { abrechenbar, gesperrt, sperre } = sperreErgo(rx, sessions, bereich);
+  const zeilen = verordneteLeistungszeilen(rx, abrechenbar, bereich);
   const deckel = mengenDeckel(rx, bereich);
-  return deckel ? kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))) : { zeilen, nicht: [] };
+  const geteilt = deckel ? kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))) : { zeilen, nicht: [] };
+  return sperre ? { zeilen: geteilt.zeilen, nicht: [...geteilt.nicht, ...verfalleneEinheiten(rx, zeilen, gesperrt, sperre)] } : geteilt;
 }
 
 /**
- * Zeitstempel der Sitzungen, die in der Kassendatei stehen. Ohne Mengendeckel sind das alle, gerechnet wird dann nichts.
+ * Erbrachte Termine nach einer Sperre als Einträge für `nicht`. Eine Doppelbehandlung zählt zwei Einheiten, höchstens
+ * den Rest der verordneten Menge.
+ * @param {PhysioRxInput} rx @param {ReturnType<typeof verordneteLeistungszeilen>} zeilen  was abrechenbar ist
+ * @param {PhysioSessionInput[]} gesperrt @param {import('../../lib/ergo-gueltigkeit.js').Sperre} sperre
+ * @returns {import('../../lib/mengendeckel.js').NichtAbrechenbar[]}
+ */
+function verfalleneEinheiten(rx, zeilen, gesperrt, sperre) {
+  const items = Array.isArray(rx?.heilmittel_items) && rx.heilmittel_items.some((it) => it?.einheiten != null) ? rx.heilmittel_items : null;
+  const index = (/** @type {PhysioSessionInput} */ s) => (items ? Number(s.heilmittel_index ?? 0) : 0);
+  const rest = (items || [{ einheiten: rx?.vorrangig_einheiten || rx?.anzahl_einheiten }]).map((it) => Number(it?.einheiten) || 0);
+  for (const z of zeilen) if (z.art === 'vorrangig') rest[index(z.session)] -= z.anzahl;
+  return gesperrt.map((s) => {
+    const i = index(s);
+    const je = (items ? items[i]?.doppelbehandlung : rx?.doppelbehandlung) ? 2 : 1;
+    const einheiten = Math.max(1, Math.min(je, rest[i] ?? 1));
+    if (i in rest) rest[i] -= einheiten;
+    return { sessionId: s.id, done_at: s.done_at || null, einheiten, grund: sperre.grund, sperre };
+  });
+}
+
+/**
+ * Zeitstempel der Sitzungen, die in der Kassendatei stehen. Ohne Mengendeckel und ohne Sperre sind das alle, gerechnet wird dann nichts.
  * Zuerst benutzt: § 302-Mapper und `betraegeDerKassendatei`, beide für die Zuzahlung je Leistungstag.
  * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions @param {string} bereich
  * @returns {(string | null | undefined)[]}
  */
 export function abrechenbareTage(rx, sessions, bereich) {
-  if (!mengenDeckel(rx, bereich)) return sessions.map((s) => s.done_at);
+  if (!mengenDeckel(rx, bereich) && !sperreErgo(rx, sessions, bereich).sperre) return sessions.map((s) => s.done_at);
   const inDatei = new Set(teileLeistungen(rx, sessions, bereich).zeilen.map((z) => z.sessionId));
   return sessions.filter((s) => inDatei.has(String(s.id))).map((s) => s.done_at);
 }
 
 /**
- * Alles Erbrachte, ohne den Mengendeckel. Außerhalb dieser Datei nur für `haltBeiHoechstmengeErgo` und `haltBeiHoechstmengePhysio`, die wissen müssen, ob zu viel erbracht wurde.
+ * Zeilen für `haltBeiHoechstmengeErgo`: alles Erbrachte ohne Mengendeckel, aber ohne Termine, die nach einer Pause oder
+ * dem Ende im Entlassmanagement verfallen sind. Die kommen nicht in die Datei und dürfen sie nicht anhalten.
+ * @param {PhysioRxInput} rx @param {PhysioSessionInput[]} sessions
+ */
+export function leistungszeilenVorDeckelErgo(rx, sessions) {
+  return verordneteLeistungszeilen(rx, sperreErgo(rx, sessions, 'ergo').abrechenbar, 'ergo');
+}
+
+/**
+ * Alles Erbrachte, ohne den Mengendeckel. Außerhalb dieser Datei nur für `haltBeiHoechstmengePhysio`, die wissen muss, ob zu viel erbracht wurde.
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)

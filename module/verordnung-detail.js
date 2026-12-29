@@ -76,13 +76,14 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e6e';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261227e8a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261227e6e';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227e6e';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261227e8a';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261227e8a';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e6e';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261227e6e';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e8a';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261227e8a';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
@@ -94,15 +95,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227e6e';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227e6e';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227e6e';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227e6e';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261227e8a';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261227e8a';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261227e8a';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261227e8a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, zeilenTermine } from './sitzung-abgleich.js?v=20261227e6e';
+import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261227e8a';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261225m1';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261227e6e';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261227e8a';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -524,7 +525,8 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
     .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
   if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? fb('Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.') : fb('Keine Sitzungszeilen angelegt.'), esc), esc);
 
-  const rest = restEinheitSatz(verordnung);
+  const verfallen = ergoSperre(verordnung), gesperrt = new Set(verfallen?.gesperrt);
+  const rest = verfallen ? verfallenText(verordnung) : restEinheitSatz(verordnung);
 
   // F3 (14.12.2026): Liste und Nummer folgen dem Termindatum, nicht der Anlegereihenfolge.
   const { vergeben, unvergeben, nr: nummer } = _nummernNachDatum(sitzungen);
@@ -540,8 +542,9 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
     // Überzählige Sitzung: hängt an Termin, liegt aber über der verordneten Menge
     let istUeberzaehlig = false;
     if (s.booking_id && !istErledigt) {
-      if (multiItems && it) {
-        const itemZiel = zeilenTermine(it, rx.therapie_bereich);
+      if (verfallen) istUeberzaehlig = true;
+      else if (multiItems && it) {
+        const itemZiel = zeilenTermine(it, bereichVon(rx));
         const bisherigeItemSitzungen = sitzungen.filter(prev => (prev.heilmittel_index ?? 0) === itIdx && (prev.session_number || 0) <= (s.session_number || 0));
         if (bisherigeItemSitzungen.length > itemZiel) istUeberzaehlig = true;
       } else {
@@ -566,7 +569,9 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
       hmWidget = `<span style="font-size:11px;padding:1px 6px;border-radius:4px;background:var(--bg-hover,#2d3748);color:var(--text-main);">${esc(itName)}</span>`;
     }
 
-    const datumOderWarnung = istUeberzaehlig
+    const datumOderWarnung = gesperrt.has(s)
+      ? `<span data-verfallen style="font-size:11px;color:var(--text-muted);">${mitDatum ? esc(_datumZeit(s.bookings?.start_time)) : 'ohne Termin'} · nicht abrechenbar</span>`
+      : istUeberzaehlig
       ? `<span class="badge-ueberzaehlig" style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:var(--danger,#ef4444);font-weight:600;" title="Termin absagen oder verschieben">überzählig – Termin absagen oder verschieben</span>`
       : `<span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${mitDatum ? esc(_datumZeit(s.bookings?.start_time)) : 'ohne Termin'}</span>`;
 
@@ -603,8 +608,8 @@ function _felderPhysio(rx, esc, opt = {}) {
   const nummer = belegnummerText(rx, { patientennummer: p.patientennummer });
 
   const sitzungen = aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : []);
-  // CHECK status IN (planned, done, cancelled, no_show) — nur `done` zählt.
-  const erledigt = sitzungen.filter(s => s.status === 'done' || s.status === 'completed').length;
+  // CHECK status IN (planned, done, cancelled, no_show) — nur `done` zählt, ohne verfallene Termine (Ergotherapie).
+  const erledigt = erbrachteTermine(rx, sitzungen);
   const gesamt = sitzungZielZahl(rx);
   const sitzungText = gesamt ? `${erledigt} von ${gesamt} erledigt` : '—';
 
@@ -861,7 +866,7 @@ function _nichtAufDemPapier(rx, esc, quelle, opt = {}) {
       _feld('Behandlungsbeginn', _datum(rx.behandlungsbeginn), esc),
       _feld(fb('Rezept-Typ'), rx.rezept_typ, esc),
       _feldEinheiten(rx, esc, erledigt, { quelle: 'physio', rolle: opt.rolle }),
-      _feld(fb('Sitzungen'), gesamt ? `${erledigt} von ${gesamt} erledigt` : '', esc),
+      _feld(fb('Sitzungen'), gesamt ? `${erbrachteTermine(rx, sitzungen)} von ${gesamt} erledigt` : '', esc),
       _feld('Zuzahlung kassiert am', _datum(rx.zuzahlung_kassiert_am), esc),
       _feld('Quelle', rx.quelle, esc),
       _feld('Angelegt am', _datum(rx.created_at), esc),
@@ -912,7 +917,8 @@ export function verordnungDetailHtml(rx, opt = {}) {
   const multiItems = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.length > 1 ? rx.heilmittel_items : null;
   let kalemSayaclariHtml = '';
   if (multiItems) {
-    const sitzungen = Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [];
+    const alle = Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [];
+    const sitzungen = ergoSperre(rx, alle)?.abrechenbar ?? alle;   // verfallene Termine zählen nicht
     const texte = multiItems.map((item, idx) => {
       const erledigt = sitzungen.filter(s => (s.heilmittel_index ?? 0) === idx && (s.status === 'done' || s.status === 'completed')).length;
       const kuerzel = kuerzelAusKatalog(item, opt.katalog);
@@ -1324,10 +1330,11 @@ export async function zeigeVerordnungDetail(ctx) {
       : !PHYSIO_ABGESCHLOSSEN.includes(rx.status);
     let pruefung = null;
     if (istAktiv) {
-      const regelsatz = await regelsatzLaden(supabase, quelle === 'podologie' ? 'podologie' : rx.therapie_bereich);
+      const [regelsatz, folge] = await Promise.all([
+        regelsatzLaden(supabase, quelle === 'podologie' ? 'podologie' : rx.therapie_bereich), ladeFolgeTermin(supabase, rx)]);
       if (istVeraltet()) return null;
       if (regelsatz) {
-        const ergebnis = pruefeVerordnung(voAusGespeicherterVerordnung(rx), regelsatz);
+        const ergebnis = pruefeVerordnung(voAusGespeicherterVerordnung({ ...rx, folge_letzter_termin: folge }), regelsatz);
         pruefung = { bittePruefen: !ergebnis.sauber, anzahl: zaehleBefunde(ergebnis) };
       }
     }
