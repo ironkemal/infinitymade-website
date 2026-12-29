@@ -2,15 +2,15 @@
 // Vorgänge/Eingänge, Nicht-Erscheiner, Team-Abwesenheiten, Geburtstage).
 //
 // Reine Funktionen ohne DOM- oder Supabase-Abhängigkeit, vollständig unit-testbar.
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229m5';
-import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261229m5';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e13';
+import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261229e13';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261229e9a';
-import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261229m5';
+import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261229e13';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261229m5';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261229e13';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):

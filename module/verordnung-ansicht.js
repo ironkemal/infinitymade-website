@@ -9,7 +9,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
-import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261228m3';
+import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261229e13';
 import { zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { esc, eintragHtml, paareHtml, knoepfeHtml, zurueckHtml } from './geteilte-ansicht.js?v=20261223kd1';
 

@@ -157,6 +157,7 @@ async function lauf({ breite, theme, name }) {
   await oeffneVo(VO.standard);
   await page.locator('#vordDetailContent [data-tb-neu]').click();
   await page.locator('#ebTitel').waitFor();
+  await page.getByText('Angaben werden geladen').waitFor({ state: 'detached' });
   const modalText = await page.locator('.modal-overlay').last().innerText();
   assert.match(modalText, /Brot selbst schmieren/);
   assert.match(modalText, /teilweise/);

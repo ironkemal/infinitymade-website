@@ -67,6 +67,7 @@ export const ERGO_TEXTE = new Map(/** @type {[string, string][]} */ ([
   ['Sitzung abschließen', 'Behandlung abschließen'],
   ['Sitzung wieder öffnen, zum Beispiel nach einem Fehlklick', 'Behandlung wieder öffnen, zum Beispiel nach einem Fehlklick'],
   ['Rezeptinfo', 'Verordnungsinfo'],
+  ['Bitte das Datum des Behandlungsabbruchs auf der Rückseite der Verordnung vermerken.', 'Bitte das Datum des Behandlungsabbruchs auf der Rückseite der Verordnung vermerken. Bricht die Praxis die Therapie ab, bitte auch die verordnende Arztpraxis informieren.'],
   ['Sitzungen & Einheiten', 'Behandlungen & Einheiten'],
   ['Rezeptvorderseite', 'Verordnungsvorderseite'],
   ['Arzt & Rezept', 'Arzt & Verordnung'],

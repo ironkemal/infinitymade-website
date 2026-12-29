@@ -7,6 +7,8 @@
  * Migration 0112; `entlassMaskeAktualisieren` erkennt das selbst (Spalten-Abfrage, 42703 = Schema fehlt)
  * und bleibt dann unsichtbar und sendet nichts. Solange `schemaAktiv` false ist, liefert alles leer.
  * Server-Validierung: api-backend/lib/rezept-felder.js entlassFelderAusRezept (gleiche Regeln).
+ * Ergotherapie zusätzlich: wer verordnet hat (`verordner_art`, Migration 0196), mit Hinweis zu zahnärztlichen und
+ * psychotherapeutischen Verordnungen (E11b). Der Server lehnt die zahnärztliche Kassenverordnung ab.
  * NULL = ungeprüft und wird nie zu false gemacht (PHYSIO_ENTLASSMERKMAL_UNGEKLAERT bleibt sperrend).
  */
 
@@ -14,6 +16,24 @@ const STICHTAG = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Schreibweisen der Maske und der Praxis-Sektoren → Bereiche mit Entlassfrage. */
 const MIT_ENTLASS = new Set(['physio', 'physiotherapy', 'ergo', 'ergotherapie', 'stimme', 'logo', 'logopaedie']);
+
+const istErgoBereich = (/** @type {unknown} */ b) => b === 'ergo' || b === 'ergotherapie';
+
+/**
+ * Hinweis zur verordnenden Praxis. Zahnärztlich: HeilM-RL Zahnärzte § 2 Abs. 1 und 3. Psychotherapeutisch: Praxisinformation
+ * der KBV (Juli 2025) nennt PS1 bis PS4 und EN1, bei EN1 ohne die motorisch-funktionelle Behandlung. Nur Zahnärzte sperren.
+ * @param {string} art @param {{ diagnosegruppe?: string, heilmittel?: string, kasse?: boolean }} [rx]
+ * @returns {string} '' = nichts zu sagen
+ */
+export function verordnerHinweis(art, { diagnosegruppe = '', heilmittel = '', kasse = true } = {}) {
+  if (!kasse) return '';
+  if (art === 'zahnarzt') return 'Zahnärztliche Praxen dürfen zulasten der Krankenkasse keine Ergotherapie verordnen. Bitte eine ärztliche Verordnung anfordern.';
+  if (art !== 'psychotherapeut') return '';
+  const dg = diagnosegruppe.trim().toUpperCase();
+  if (dg && !['PS1', 'PS2', 'PS3', 'PS4', 'EN1'].includes(dg)) return `Psychotherapeutische Praxen verordnen Ergotherapie bei PS1 bis PS4 und EN1. Bitte ${dg} mit der verordnenden Praxis klären.`;
+  if (dg === 'EN1' && /motorisch-funktion/i.test(heilmittel)) return 'Bei EN1 ist die motorisch-funktionelle Behandlung für psychotherapeutische Praxen nicht vorgesehen. Bitte mit der verordnenden Praxis klären.';
+  return '';
+}
 
 const HILFE = 'Ja, wenn „Entlassmanagement“ aufgedruckt ist oder im Statusfeld am Ende 04 oder 14 steht. Sonst Nein. Vor der Abrechnung ist eine Antwort Pflicht.';
 
@@ -63,13 +83,14 @@ export function entlassFelderAusFormular(werte = {}, { schemaAktiv = false, istB
 
 /**
  * HTML-Block für die Verordnungsmaske; leer, solange das Schema nicht aktiv ist.
- * @param {{ entlassmanagement?: boolean | null, entlassungsdatum?: string | null }} [werte]
- * @param {{ schemaAktiv?: boolean }} [opt]
+ * @param {{ entlassmanagement?: boolean | null, entlassungsdatum?: string | null, verordner_art?: string | null }} [werte]
+ * @param {{ schemaAktiv?: boolean, ergo?: boolean }} [opt]  `ergo` = Frage „Verordnet von“ sichtbar
  */
-export function entlassFeldHtml({ entlassmanagement = null, entlassungsdatum = null } = {}, { schemaAktiv = false } = {}) {
+export function entlassFeldHtml({ entlassmanagement = null, entlassungsdatum = null, verordner_art = null } = {}, { schemaAktiv = false, ergo = false } = {}) {
   if (!schemaAktiv) return '';
   const a = merkmalZuAuswahl(entlassmanagement);
   const opt = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${v}"${a === v ? ' selected' : ''}>${t}</option>`;
+  const von = (/** @type {string} */ v, /** @type {string} */ t) => `<option value="${v}"${(verordner_art || '') === v ? ' selected' : ''}>${t}</option>`;
   const datum = a === 'ja' && entlassungsdatum ? String(entlassungsdatum).slice(0, 10) : '';
   const leise = 'font-size:12px;color:var(--text-muted);margin-top:4px;';
   return `<div class="form-group"><label for="rzEntlass">Entlassmanagement?</label>
@@ -77,7 +98,10 @@ export function entlassFeldHtml({ entlassmanagement = null, entlassungsdatum = n
 <div id="rzEntlassHilfe" style="${leise}">${HILFE}</div></div>
 <div class="form-group"><label for="rzEntlassDatum">Entlassdatum</label>
 <input type="date" id="rzEntlassDatum" value="${datum}"${a === 'ja' ? '' : ' disabled'}>
-<div id="rzEntlassFristen" aria-live="polite" style="${leise}">${entlassFristenText(datum)}</div></div>`;
+<div id="rzEntlassFristen" aria-live="polite" style="${leise}">${entlassFristenText(datum)}</div></div>
+<div class="form-group" id="rzVerordnerGruppe"${ergo ? '' : ' hidden'}><label for="rzVerordner">Verordnet von</label>
+<select id="rzVerordner" data-gesetzt="${verordner_art ? '1' : ''}" aria-describedby="rzVerordnerHinweis">${von('', 'Nicht angegeben')}${von('arzt', 'Ärztliche Praxis')}${von('psychotherapeut', 'Psychotherapeutische Praxis')}${von('zahnarzt', 'Zahnärztliche Praxis')}</select>
+<div id="rzVerordnerHinweis" role="status" style="font-size:13px;font-weight:600;color:inherit;margin-top:4px;"></div></div>`;
 }
 
 const CONTAINER = 'rzEntlassWrap';
@@ -102,7 +126,7 @@ export async function entlassMaskeAktualisieren(doc, db, { rxId = null, bereich 
   if (!MIT_ENTLASS.has(bereich) || typeof db?.from !== 'function') return aus();
   let zeile = {};
   try {
-    const q = db.from('prescriptions').select('entlassmanagement, entlassungsdatum');
+    const q = db.from('prescriptions').select('entlassmanagement, entlassungsdatum, verordner_art');
     const { data, error } = rxId && !alsVorlage ? await q.eq('id', rxId).maybeSingle() : await q.limit(1);
     if (meine !== _folge) return false;
     if (error) return aus();
@@ -110,7 +134,8 @@ export async function entlassMaskeAktualisieren(doc, db, { rxId = null, bereich 
     zeile = rxId && !alsVorlage ? (roh || {}) : {};
   } catch { return aus(); }
   if (meine !== _folge) return false;
-  wrap.innerHTML = entlassFeldHtml(zeile, { schemaAktiv: true });
+  // Der Bereich kann während des Ladens gewechselt haben: der Stand der Maske zählt.
+  wrap.innerHTML = entlassFeldHtml(zeile, { schemaAktiv: true, ergo: istErgoBereich(doc.getElementById('rzTherapieBereich')?.value || bereich) });
   wrap.hidden = false;
   wrap.dataset.entlassAktiv = '1';
   const sel = /** @type {HTMLSelectElement | null} */ (doc.getElementById('rzEntlass'));
@@ -127,6 +152,18 @@ export async function entlassMaskeAktualisieren(doc, db, { rxId = null, bereich 
     fristen();
   });
   dat?.addEventListener?.('input', fristen);
+  const hinweisZeigen = () => {
+    const el = doc.getElementById('rzVerordnerHinweis');
+    if (!el) return;
+    el.textContent = verordnerHinweis(doc.getElementById('rzVerordner')?.value || '', {
+      diagnosegruppe: doc.getElementById('rzDg')?.value || '', heilmittel: doc.getElementById('rzHm')?.value || '',
+      kasse: (doc.getElementById('rzMaskeWrap')?.dataset?.rezeptart || 'kassen') === 'kassen',
+    });
+  };
+  const von = doc.getElementById('rzVerordner');
+  von?.addEventListener('change', hinweisZeigen);
+  von?.addEventListener('focus', hinweisZeigen);   // Diagnosegruppe oder Art inzwischen geändert
+  hinweisZeigen();
   return true;
 }
 
@@ -146,6 +183,8 @@ function chipWechselBeobachten(doc, wrap) {
     const b = doc.getElementById('rzTherapieBereich')?.value || '';
     if (!b) return;
     if (!MIT_ENTLASS.has(b)) { ++_folge; wrap.innerHTML = ''; wrap.hidden = true; delete wrap.dataset.entlassAktiv; return; }
+    const gruppe = doc.getElementById('rzVerordnerGruppe');
+    if (gruppe) gruppe.hidden = !istErgoBereich(b);
     if (wrap.dataset.entlassAktiv !== '1') entlassMaskeAktualisieren(_ctx.doc, _ctx.db, { rxId: _ctx.rxId, alsVorlage: _ctx.alsVorlage, bereich: b });
   });
 }
@@ -163,6 +202,10 @@ export function entlassNutzlastAusMaske(doc, { istBlanko = false } = {}) {
   if (bereich && !MIT_ENTLASS.has(bereich)) return {};
   const werte = { auswahl: doc.getElementById('rzEntlass')?.value || '', datum: doc.getElementById('rzEntlassDatum')?.value || '' };
   const r = entlassFelderAusFormular(werte, { schemaAktiv: true, istBlanko });
-  if (r.ok) return r.felder;
-  return { entlassmanagement: true, entlassungsdatum: werte.datum || null, ...(istBlanko ? { is_blanko: true } : {}) };
+  const von = doc.getElementById('rzVerordner');
+  // Leer nur mitschicken, wenn es einen gespeicherten Wert löscht: So speichern Maske, Barcode, Text und Import dieselbe Zeile.
+  const verordner = von && istErgoBereich(bereich) && (von.value || von.dataset?.gesetzt) ? { verordner_art: von.value || null } : {};
+  if (von?.value && von.dataset) von.dataset.gesetzt = '1';
+  if (r.ok) return { ...r.felder, ...verordner };
+  return { ...verordner, entlassmanagement: true, entlassungsdatum: werte.datum || null, ...(istBlanko ? { is_blanko: true } : {}) };
 }

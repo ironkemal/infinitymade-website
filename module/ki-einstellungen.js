@@ -1,7 +1,7 @@
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { getKiConfig, updateOwnerOptIn, setzeKiAufgaben, testeKiVerbindung, verbindungstestText, CURRENT_EINWILLIGUNG_VERSION, refreshKiControls } from './ki-client.js?v=20261228m3';
 import { DIKTAT_LOKAL_HINWEIS } from './diktat.js?v=20261227nk2';
-import { mountKiNutzung } from './ki-nutzung.js?v=20261229m5';
+import { mountKiNutzung } from './ki-nutzung.js?v=20261229e13';
 
 /**
  * URL für POST /api/lizenz/aktualisieren aus der KI-Basis (`API + '/ai'`) ableiten.

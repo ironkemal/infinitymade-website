@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229m5';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229e13';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -73,7 +73,7 @@ import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=202
 'use strict';
 
 import { belegnummerRosette, belegnummerText } from './belegnummer.js?v=20260817';
-import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261228m3';
+import { bereichFarbe, bereichBadge, BITTE_PRUEFEN_FARBE } from './abrechnungsstatus.js?v=20261229e13';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine Zeile davon in genau den podologischen Wortschatz, den `ausPodo()`
 // unten schon immer erwartet hat (lead_id, behandlungseinheiten,
@@ -86,18 +86,19 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // der Eingabemaske (`verordnung-pruefen-knopf.js`) — `voAusGespeicherterVerordnung`
 // ist der fehlende Weg, dieselbe Prüfung auch auf eine gespeicherte Zeile
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261229m5';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261229e13';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261229e9a';
-import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261229m5';
+import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261229e13';
 import { on } from './signal.js?v=20260813';
-import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261229m5';
+import { hatBeiblatt } from './ergo-beiblatt.js?v=20261229e13';
+import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261229e13';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { altsystemSumme, erbrachteTermine, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261229m5';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261229e13';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229m5';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e13';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];
@@ -459,6 +460,7 @@ export async function ladeAktiveVerordnungen(
       status: anzeigeStatus(rx, rx.status),
       entwurf: rx.status === 'parsed',
       rezeptart: rx.rezeptart || null,
+      druckRx: { therapie_bereich: rx.therapie_bereich, rezeptart: rx.rezeptart, is_blanko: rx.is_blanko },
       ...(mitTerminen ? { ...physioTermine(rx, jetztIso), begonnen: !!rx.behandlungsbeginn, behandlung: null, arztName: rx.aerzte?.arzt_name || '',
         ergaenzend: [rx.ergaenzend_einheiten && `${rx.ergaenzend_einheiten}×`, rx.ergaenzendes_heilmittel].filter(Boolean).join(' '),
         berichtOffen: !!rx.bericht_angefordert && rx.bericht_status !== 'erledigt' } : {}),
@@ -683,7 +685,7 @@ function karteHtml(v, mitMenue = false) {
   // den Beleg an die falsche Verordnung zu hängen. Text nach Kostenträger.
   const rahmen = `border-radius:10px;border:1px solid var(--border);border-left:3px solid ${farbe};background:var(--bg-card);`;
   const menue = mitMenue
-    ? `<div style="display:flex;justify-content:flex-end;padding:0 10px 8px;">${druckenMenueHtml({ id: v.id, rezeptart: v.rezeptart, touch: true, label: istKasse(v.rezeptart) ? 'Zuzahlung' : 'Rechnung' })}</div>`
+    ? `<div style="display:flex;justify-content:flex-end;padding:0 10px 8px;">${druckenMenueHtml({ id: v.id, rezeptart: v.rezeptart, rx: v.druckRx, touch: true, label: hatBeiblatt(v.druckRx) ? 'Drucken' : istKasse(v.rezeptart) ? 'Zuzahlung' : 'Rechnung' })}</div>`
     : '';
   const artBadge = mitMenue
     ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--text-muted);">${esc(istKasse(v.rezeptart) ? 'GKV' : (rezeptartLabel(v.rezeptart) || '').split(' ')[0])}</span>`

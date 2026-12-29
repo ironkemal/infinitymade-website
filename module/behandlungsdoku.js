@@ -12,17 +12,17 @@
  */
 'use strict';
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261229m5';
+} from './behandlungsdoku-daten.js?v=20261229e13';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
-import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229m5';
+import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229e13';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */

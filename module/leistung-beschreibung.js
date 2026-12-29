@@ -15,7 +15,7 @@
  * gespeichert; sonst bräche das ganze Speichern mit 42703 ab (onprem B3).
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
-import { leistungInfo } from './leistung-info.js?v=20261229m5';
+import { leistungInfo } from './leistung-info.js?v=20261229e13';
 
 export const BESCHREIBUNG_MAX = 500;
 

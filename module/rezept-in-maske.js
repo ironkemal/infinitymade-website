@@ -31,14 +31,14 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261229e13';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261229m5';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261229m5';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261229e13';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261229e13';
 
 const g = (id) => document.getElementById(id);
 

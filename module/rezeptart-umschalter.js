@@ -12,7 +12,7 @@
  * `m13-gkv-zu`, die alle `.m13-gkv`-Elemente ausblendet; der Knopf
  * `#rzGkvToggle` holt sie zurück (`data-gkv-offen`).
  */
-import { zeigeKostenHinweis } from './fachbereich-begriffe.js?v=20261229m5';
+import { zeigeKostenHinweis } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   normalisiereRezeptart, brauchtGkvAngaben, rezeptartLabel, istBg, umschaltSperre,
 } from './rezeptart.js?v=20261006a';

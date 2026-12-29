@@ -44,10 +44,10 @@
  * das Nullsetzen des Betrags für die Rezepte, die der Trigger tatsächlich als
  * befreit markiert hat.
  */
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { dateiEndung } from './datei-endung.js?v=20261224sp1';
-import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261229m5';
+import { loeschFehlerText, NICHT_GEAENDERT } from './loeschen-geprueft.js?v=20261229e13';
 
 const HEUTE = () => alsISODatum(new Date());
 

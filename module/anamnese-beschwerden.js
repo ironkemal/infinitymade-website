@@ -23,7 +23,7 @@
  * Keine Wertung, kein Trend (MDR).
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { REGIONEN, SEITEN } from './physio-befund-katalog.js';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import { anzeigeZeilen, warnzeichenFuerKarte } from './anamnese-formulare.js?v=20261229e4b';

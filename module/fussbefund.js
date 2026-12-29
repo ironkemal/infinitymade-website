@@ -98,7 +98,7 @@ import { ladeAktuelle } from './anamnese-daten.js?v=20261229e4b';
 import { risikoKopie, risikoZeilen, befundRisikoHinweis } from './anamnese-formulare.js?v=20261229e4b';
 import { WAGNER_OPTIONEN, WAGNER_TEXT, wagnerWert } from './podo-wagner.js?v=20261209f1';
 import { emit } from './signal.js?v=20260813';
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';

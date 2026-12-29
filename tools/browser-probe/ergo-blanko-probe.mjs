@@ -188,6 +188,20 @@ async function lauf({ breite, theme, name }) {
   await bild(page, `${name}-3-ps3-ohne-wort`);
   ok(`${name}: PS3 ohne Wort (Rücksprache-Klartext)`);
 
+  // 4. Verordnet von (E11b), zuletzt: danach fragt die Maske nach ungespeicherten Änderungen
+  const von = detail.getByLabel('Verordnet von');
+  const vonHinweis = detail.locator('#rzVerordnerHinweis');
+  await von.selectOption('zahnarzt');
+  assert.match(await vonHinweis.innerText(), /keine Ergotherapie verordnen/);
+  await lesbar(page, vonHinweis, `${name}/verordner`);
+  await lesbar(page, von, `${name}/verordner-feld`);
+  await bild(page, `${name}-4-verordner`);
+  await von.selectOption('psychotherapeut');
+  assert.equal(await vonHinweis.innerText(), '', `${name}: PS3 ist psychotherapeutisch zulässig`);
+  await von.selectOption('arzt');
+  assert.equal(await vonHinweis.innerText(), '');
+  ok(`${name}: Verordnet von mit Hinweisen`);
+
   assert.deepEqual(app.protokoll.seitenfehler, [], `${name}: Seitenfehler`);
   assert.deepEqual(beobachtung.fehler, [], `${name}: Konsolenfehler`);
   await app.kontext.close();

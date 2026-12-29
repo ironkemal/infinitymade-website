@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entlassFelderAusFormular, entlassFeldHtml, merkmalZuAuswahl, entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-entlass.js';
+import { entlassFelderAusFormular, entlassFeldHtml, merkmalZuAuswahl, entlassMaskeAktualisieren, verordnerHinweis, entlassNutzlastAusMaske } from './rezept-entlass.js';
 import { entlassFelderAusRezept } from '../api-backend/lib/rezept-felder.js';
 
 const an = { schemaAktiv: true };
@@ -161,4 +161,32 @@ test('Hilfetext, kein stilles Nein, Entlassdatum vorbelegt, beide Fristen', asyn
   hoerer.change();
   assert.equal(d.els.rzEntlassDatum.value, '');
   assert.equal(fristen.textContent, '');
+});
+
+test('Verordnet von: Hinweise nur bei Kasse, zahnärztlich immer, psychotherapeutisch je Diagnosegruppe (E11b)', () => {
+  assert.match(verordnerHinweis('zahnarzt'), /keine Ergotherapie/);
+  assert.equal(verordnerHinweis('zahnarzt', { kasse: false }), '');
+  for (const dg of ['PS1', 'PS4', 'EN1', '']) assert.equal(verordnerHinweis('psychotherapeut', { diagnosegruppe: dg, heilmittel: 'Hirnleistungstraining' }), '', dg);
+  for (const dg of ['SB1', 'EN2', 'en3']) assert.match(verordnerHinweis('psychotherapeut', { diagnosegruppe: dg }), /PS1 bis PS4 und EN1/, dg);
+  assert.match(verordnerHinweis('psychotherapeut', { diagnosegruppe: 'EN1', heilmittel: 'Motorisch-funktionelle Behandlung' }), /motorisch-funktionelle/);
+  assert.equal(verordnerHinweis('arzt', { diagnosegruppe: 'SB1' }), '');
+});
+
+test('Verordnet von: sichtbar und in der Nutzlast nur bei Ergotherapie, gespeicherter Wert ist gewählt', async () => {
+  const d = fakeDoc();
+  d.els.rzVerordner = { value: 'psychotherapeut', dataset: {}, addEventListener() {} };
+  await entlassMaskeAktualisieren(d, fakeDb({ data: { verordner_art: 'psychotherapeut' }, error: null }), { rxId: 'r1', bereich: 'ergo' });
+  assert.match(d.els.rzEntlassWrap.innerHTML, /<option value="psychotherapeut" selected>/);
+  assert.doesNotMatch(d.els.rzEntlassWrap.innerHTML, /rzVerordnerGruppe" hidden/);
+  d.els.rzTherapieBereich = { value: 'ergo' };
+  assert.equal(entlassNutzlastAusMaske(d).verordner_art, 'psychotherapeut');
+  assert.match(d.els.rzEntlassWrap.innerHTML, /data-gesetzt="1"/);
+  d.els.rzVerordner.value = '';
+  assert.equal(entlassNutzlastAusMaske(d).verordner_art, null, 'gespeicherter Wert wird gelöscht');
+  d.els.rzVerordner = { value: '', dataset: { gesetzt: '' }, addEventListener() {} };
+  assert.equal('verordner_art' in entlassNutzlastAusMaske(d), false, 'nie angegeben: Feld bleibt unberührt');
+  d.els.rzTherapieBereich.value = 'physio';
+  assert.equal('verordner_art' in entlassNutzlastAusMaske(d), false);
+  await entlassMaskeAktualisieren(d, fakeDb({ data: [{}], error: null }), { bereich: 'physio' });
+  assert.match(d.els.rzEntlassWrap.innerHTML, /rzVerordnerGruppe" hidden/);
 });

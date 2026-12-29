@@ -12,7 +12,8 @@
  * mehr angeboten. rechnung_sonder entfällt ersatzlos.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
+import { hatBeiblatt } from './ergo-beiblatt.js?v=20261229e13';
 import { istKasse, istBg, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { bgFehltFuerRechnung, bgAusZeile } from './bg-angaben.js?v=20261229m5';
 
@@ -54,12 +55,13 @@ export function zuzahlungMenueEintraege(rezeptart) {
  * in dashboard.js und war in der Podologie unsichtbar, weil die Rezeptliste
  * dort ausgeblendet ist (podoloji 10.10.2026: 4 statt 2 Tippen bis zum Beleg).
  *
- * @param {{ id: string, rezeptart?: string|null, icon?: string, touch?: boolean, label?: string }} param0
+ * @param {{ id: string, rezeptart?: string|null, icon?: string, touch?: boolean, label?: string, rx?: any }} param0
+ *   `rx` = die Verordnung; daraus der Eintrag „Beiblatt“ der Ergotherapie (module/ergo-beiblatt.js).
  *   `label` = Knopftext (Akte-Karte: „Zuzahlung"/„Rechnung" je Kostenträger, podoloji 10.10.2026).
  *   `touch` = Knopf mit 44 px Mindesthöhe (Karte in der Akte, Telefon).
  * @returns {string} HTML-String
  */
-export function druckenMenueHtml({ id, rezeptart, icon = '', touch = false, label = 'Drucken' } = {}) {
+export function druckenMenueHtml({ id, rezeptart, icon = '', touch = false, label = 'Drucken', rx = null } = {}) {
   const rxId = String(id ?? '').replace(/[^0-9a-zA-Z-]/g, '');
   const stil = 'padding:7px 14px;cursor:pointer;font-size:12px;color:var(--text-main,#e2e8f0);white-space:nowrap;';
   return `<div class="rx-drucken-wrap" style="position:relative;display:inline-block;" data-id="${rxId}">
@@ -71,7 +73,8 @@ export function druckenMenueHtml({ id, rezeptart, icon = '', touch = false, labe
               ${zuzahlungMenueEintraege(rezeptart)}
               ${rechnungMenueEintrag(rezeptart)}
               <div style="border-top:1px solid var(--border,#2d3a4a);margin:3px 0;"></div>
-              <div class="rx-drucken-item" data-type="rezeptvorderseite" style="${stil}">🗒 ${fb('Rezeptvorderseite')}</div>
+              <div class="rx-drucken-item" data-type="rezeptvorderseite" style="${stil}">🗒 ${fb('Rezeptvorderseite')}</div>${hatBeiblatt(rx) ? `
+              <div class="rx-drucken-item" data-type="beiblatt" style="${stil}">✍️ Beiblatt für Unterschriften</div>` : ''}
             </div>
           </div>`;
 }

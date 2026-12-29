@@ -10,7 +10,7 @@
 // dieselbe Garantie, die auch die anderen Frontend-Dateien nutzen. Vorher hatte
 // diese Datei GAR KEINEN Import und ein eigenes Literal; in der Kundenbox waere
 // das die Cloud-VPS statt der eigenen Box gewesen (G1).
-import { fb, setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261229m5';
+import { fb, setzeFachbereich, uebersetzeFest } from './module/fachbereich-begriffe.js?v=20261229e13';
 import { API_BASE, IST_KUTU } from './supabase-config.js';
 import { getPublicClient } from './module/public-supabase.js?v=20261009k15';
 import { ladeKennung } from './module/public-owner.js?v=20261102w7';
@@ -18,8 +18,8 @@ import { apiFehlertext, fehlertextAus } from './module/api-sitzung.js?v=20261118
 import { powVorrat, sendeMitPow } from './module/anfrage-pow.js?v=20261209pw1';
 import { praxisRechtstexteAnbringen, NICHT_EINGERICHTET } from './module/termin-rechtstexte.js?v=20261210b04';
 import { anliegenFuerBereich, zahlungsartenFuer, hausbesuchFrageNoetig, anliegenNotiz, findAnliegen, WUNDE_HINWEIS, heilmittelFrage, behandlungsartFuer, patientenLeistungen } from './module/anfrage-anliegen.js?v=20261225bt2';
-import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261229m5';
-import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261229m5';
+import { behandlungsartOptionsHtml, normalisiereFachbereich } from './module/anfrage-behandlungsart.js?v=20261229e13';
+import { leistungInfo, leistungenFiltern, leistungenGruppieren, SUCHE_AB } from './module/leistung-info.js?v=20261229e13';
 import { macheDreiteilig, datumHinweis } from './module/datum-dreiteilig.js?v=20261210pd2';
 
 // ─── Constants ──────────────────────────────────────────────────────────────

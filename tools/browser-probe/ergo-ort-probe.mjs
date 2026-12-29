@@ -26,12 +26,22 @@ const browser = await starteBrowser();
 const BILD = process.env.PROBE_BILD;
 const LEAD = '20000000-0000-4000-8000-000000000001';
 
+/** Mehr-Menü öffnen und „Angaben bearbeiten“ wählen. Kommen die Akten-Daten erst danach an, zeichnet die Seite neu und das
+ *  Menü ist wieder zu: dann noch einmal öffnen, wie es auch ein Mensch täte. Höchstens viermal. */
+async function mehrBearbeiten(page) {
+  const punkt = page.getByText('Angaben bearbeiten', { exact: true });
+  for (let i = 0; ; i++) {
+    await ruhe(page, 300);
+    await page.locator('#patDetail').getByRole('button', { name: 'Mehr' }).click();
+    try { await punkt.click({ timeout: 2000 }); return; } catch (e) { if (i === 3) throw e; }
+  }
+}
+
 /** Bearbeiten-Dialog der Person über Patientenliste und Mehr-Menü öffnen, wie in der Praxis. */
 async function bearbeiten(page) {
   await wechsle(page, 'kunden');
   await page.locator(`[data-ga-id="${LEAD}"]`).first().click();
-  await page.locator('#patDetail').getByRole('button', { name: 'Mehr' }).click();
-  await page.getByText('Angaben bearbeiten', { exact: true }).click();
+  await mehrBearbeiten(page);
   await page.locator('#leadModal').waitFor();
   await ruhe(page, 300);
 }
@@ -77,8 +87,7 @@ async function leeren(page) {
   await bearbeiten(page);
   await page.fill('#lead-behandlungsort', ORT);
   await speichern(page);
-  await page.locator('#patDetail').getByRole('button', { name: 'Mehr' }).click();
-  await page.getByText('Angaben bearbeiten', { exact: true }).click();
+  await mehrBearbeiten(page);
   assert.equal(await page.inputValue('#lead-behandlungsort'), ORT);
   await page.fill('#lead-behandlungsort', '');
   await speichern(page);

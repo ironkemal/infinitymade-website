@@ -371,3 +371,23 @@ test('Speichern, Ergo: Passt keine Aufteilung zum Erbrachten, nennt die Antwort 
   assert.deepEqual(zulaessigeZeilen(r), [2, 8]);
   assert.match(r.res.hinweis, /sind 3 Einheiten erbracht und höchstens 2 abrechenbar: Die Kassendatei wird anhalten/);
 });
+
+for (const method of /** @type {const} */ (['post', 'patch'])) {
+  const opts = method === 'patch' ? { ...ERGO_OPTS } : { geburtsdatum: ALT_60, ausstellungsdatum: '2026-01-04' };
+  test(`${method.toUpperCase()} Ergo: zahnärztliche Kassenverordnung wird abgelehnt, nichts gespeichert (E11b)`, async () => {
+    const { res, zeile } = await speichere(method, { ...ERGO, verordner_art: 'zahnarzt' }, { ...opts, erwartet: 422 });
+    assert.equal(res.code, 'VERORDNER_NICHT_ZULAESSIG');
+    assert.equal(zeile, undefined);
+  });
+  test(`${method.toUpperCase()}: psychotherapeutisch und privat bleiben frei, andere Fachbereiche auch; Unbekanntes wird abgelehnt`, async () => {
+    assert.equal((await speichere(method, { ...ERGO, verordner_art: 'psychotherapeut' }, opts)).zeile.verordner_art, 'psychotherapeut');
+    assert.equal((await speichere(method, { ...ERGO, rezeptart: 'privat', verordner_art: 'zahnarzt' }, opts)).zeile.verordner_art, 'zahnarzt');
+    assert.equal((await speichere(method, { verordner_art: 'zahnarzt' }, {})).zeile.verordner_art, 'zahnarzt');
+    assert.equal('verordner_art' in (await speichere(method, {}, {})).zeile, false);
+    assert.equal((await speichere(method, { ...ERGO, verordner_art: 'heilpraktiker' }, { ...opts, erwartet: 400 })).zeile, undefined);
+  });
+}
+test('PATCH Ergo: gespeicherte zahnärztliche Angabe sperrt auch, wenn der Aufrufer sie nicht mitschickt', async () => {
+  const { res } = await speichere('patch', ERGO, { ...ERGO_OPTS, bestehend: { therapie_bereich: 'ergo', verordner_art: 'zahnarzt' }, erwartet: 422 });
+  assert.equal(res.code, 'VERORDNER_NICHT_ZULAESSIG');
+});

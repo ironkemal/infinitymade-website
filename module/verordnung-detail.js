@@ -66,28 +66,28 @@
  * über `module/zuzahlung-korrektur.js`.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { anzeigeStatus } from './extern-betrieb.js?v=20261214c1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { belegnummerText } from './belegnummer.js?v=20260817';
-import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261228m3';
+import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261229e13';
 // Ops-Kart #269 (05.09.2026): dasselbe Urteil wie in den Listen/Karten
 // (module/verordnung-uebersicht.js), hier auf die eine geöffnete Zeile
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261229m5';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261229e13';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261229e9a';
-import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261229m5';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261229m5';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261229e13';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
-import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229m5';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229m5';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261229m5';
+import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e13';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261229e13';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
-import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261229m5';
+import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261229e13';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e9a';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
@@ -97,15 +97,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261229m5';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261229m5';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261229m5';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261229m5';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261229e13';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261229e13';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261229e13';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261229e13';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261229m5';
+import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261229e13';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261229m5';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261229e13';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 

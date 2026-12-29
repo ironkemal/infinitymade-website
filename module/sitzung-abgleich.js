@@ -57,7 +57,7 @@
  */
 import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261229e9a';
 import { sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261229e9a';
-import { istErgo } from './fachbereich-begriffe.js?v=20261229m5';
+import { istErgo } from './fachbereich-begriffe.js?v=20261229e13';
 
 /**
  * @typedef {{ einheiten?: number | string | null, einheiten_zulaessig?: number | null, doppelbehandlung?: boolean | null, code?: string, bezeichnung?: string }} HeilmittelItemInput

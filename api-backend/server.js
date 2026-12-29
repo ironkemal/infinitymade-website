@@ -2867,7 +2867,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // --- Requirement 2 zuerst: existiert die Zeile, gehört sie diesem Mandanten? ---
     const { data: bestehend, error: findErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, behandlungsbeginn, rezeptart, rezept_typ, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am')
+      .select('id, owner_id, therapie_bereich, status, updated_at, computed, abrechnung_status, belegnummer, hinweise, behandlungsbeginn, rezeptart, rezept_typ, entlassmanagement, entlassungsdatum, heilmittel_position, ergaenzend_position, heilmittel_items, is_blanko, bg_traeger_name, bg_traeger_anschrift, bg_unfalltag, bg_aktenzeichen, bg_kostenzusage_datum, bg_kostenzusage_zeichen, bg_einverstaendnis_am, verordner_art')
       .eq('id', id)
       .maybeSingle();
     if (findErr) return res.status(500).json({ error: findErr.message });
@@ -2988,6 +2988,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
       heilmittel: rezept.heilmittel, heilmittel_feld_text: rezept.heilmittel_feld_text, rezept_typ: rezept.rezept_typ,
       rezeptart: artFelder.rezeptart ?? bestehend.rezeptart,
+      verordner_art: 'verordner_art' in artFelder ? artFelder.verordner_art : bestehend.verordner_art,
     } });
     if (ergoGesperrt) return res.status(422).json({ error: ergoGesperrt.message, code: ergoGesperrt.code });
     const neuerStand = {

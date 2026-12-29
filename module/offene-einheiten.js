@@ -14,6 +14,7 @@
  */
 
 import { alsISODatum } from './datum.js?v=20261001a';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 
 /**
  * @param {?number|string} verordnet  `prescriptions.behandlungseinheiten`
@@ -148,7 +149,7 @@ export function bestaetigungsText(eintraege, heute = new Date()) {
     title: 'Verordnung vorzeitig abrechnen?',
     message: kopf + koerper
       + 'Mit der Abrechnung wird die Verordnung beendet – die offenen Einheiten können auf dieser Verordnung nicht mehr erbracht oder abgerechnet werden. '
-      + 'Bitte das Datum des Behandlungsabbruchs auf der Rückseite der Verordnung vermerken.'
+      + fb('Bitte das Datum des Behandlungsabbruchs auf der Rückseite der Verordnung vermerken.')
       + '\n\nBereits erbrachte, aber noch nicht dokumentierte Einheiten bitte vorher nachtragen.'
       + (grund.length ? '\n\n' + grund.join('\n') : ''),
     confirmText: 'Trotzdem abrechnen',

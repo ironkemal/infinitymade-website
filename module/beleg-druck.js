@@ -36,6 +36,8 @@
  * Server ihn zulässt (der lädt sie über `owner_id` nach).
  */
 
+import { druckeBeiblatt } from './ergo-beiblatt.js?v=20261229e13';
+
 /**
  * Nur noch die Zuzahlungsrechnung (quittung_zuzahlung) unterliegt der Vorprüfung;
  * die alten RE-<uuid>-Rechnungsarten (rechnung_*) wurden stillgelegt (gkv-302, 09.10.2026).
@@ -152,6 +154,7 @@ export async function oeffneBelegDruck(
   deps
 ) {
   const { supabase, api, ownerId, showHtmlModal, showToast, gehZuEinstellung, popupFehlerText } = deps;
+  if (typ === 'beiblatt') return druckeBeiblatt({ supabase, rxId, toast: showToast });
 
   if (istRechnungsartig(typ)) {
     const profil = await ladePraxisAbrechnungsProfil({ supabase, ownerId });

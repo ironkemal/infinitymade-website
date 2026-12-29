@@ -6,7 +6,7 @@
  * Jeder Bereich meldet hier einmal an, woran er offene Eingaben erkennt; `switchPanel` und das Schließen
  * des Fensters fragen an EINER Stelle. Bereiche, die ihren Entwurf behalten (Anamnese), melden nichts an.
  */
-import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229m5';
+import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 
 /** @typedef {{ geaendert: () => boolean, was: string, verworfen?: () => void, geblieben?: () => void }} Wache */
 /** @type {Map<string, Wache>} */

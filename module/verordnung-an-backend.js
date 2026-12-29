@@ -140,6 +140,8 @@ function geparstAusMaske({ nutzlast, patientFelder }) {
       ...('behandlungsanlass' in n ? { behandlungsanlass: n.behandlungsanlass ?? null } : {}),
       // Entlassmerkmal (Migration 0112): Paar nur, wenn die Maske es aktiv fuehrt; Fehlen = Spalten unberuehrt.
       ...('entlassmanagement' in n ? { entlassmanagement: n.entlassmanagement ?? null, entlassungsdatum: n.entlassungsdatum ?? null } : {}),
+      // Wer verordnet hat: nur in der Ergotherapie geführt (module/rezept-entlass.js); Fehlen = Spalte unberührt.
+      ...('verordner_art' in n ? { verordner_art: n.verordner_art ?? null } : {}),
     },
   };
 }

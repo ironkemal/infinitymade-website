@@ -114,6 +114,12 @@ export async function geldsperreZurVerordnung(supabase, { prescriptionId, tenant
   return sperre && { status: 422, error: sperre.message, code: sperre.code };
 }
 
+/** Heilmittel-Richtlinie Zahnärzte § 2 Abs. 1 und 3: nur Physiotherapie und Sprech-, Sprach- und Schlucktherapie. */
+const ZAHNARZT_ERGO_SPERRE = {
+  code: 'VERORDNER_NICHT_ZULAESSIG',
+  message: 'Zahnärztliche Praxen dürfen zulasten der Krankenkasse keine Ergotherapie verordnen. Bitte eine ärztliche Verordnung anfordern.',
+};
+
 /**
  * Tragen beide Stände dieselben Positionen und denselben Blanko-Haken? '54122' und 'X4122' sind dieselbe.
  * @param {any} a @param {any} b
@@ -131,11 +137,17 @@ function gleicheErgoPositionen(a, b) {
  *
  * Beim Ändern ist `rezept` der Stand, der danach in der Datenbank steht, und `vorher` der gespeicherte.
  * Tragen beide dieselben Positionen und denselben Blanko-Haken, blockiert ein Altbestand die Änderung nicht.
+ * Kassenverordnung einer zahnärztlichen Praxis: für Ergotherapie nie zulässig, auch beim Ändern.
  * @param {{ from: (table: string) => any }} supabase
  * @param {{ tenantId: string, rezept?: any, gespeichert?: string | null, vorher?: any }} opts
  * @returns {Promise<{ code: string, message: string } | null>}
  */
 export async function ergoSperreBeimSpeichern(supabase, { tenantId, rezept, gespeichert = null, vorher = null }) {
+  if (rezept?.verordner_art === 'zahnarzt' && hatGesetzlicheZuzahlung(rezept)) {
+    const bereich = rezept.therapiebereich || rezept.therapie_bereich
+      || await ersatzBereichLaden(supabase, { tenantId, gespeichert, rezept: { heilmittel: 'Verordnung' } });
+    if (fachbereichKanon(bereich) === 'ergo') return ZAHNARZT_ERGO_SPERRE;
+  }
   if (traegtBlanko(rezept) && hatGesetzlicheZuzahlung(rezept)) {
     const codes = positionscodes(rezept);
     // Den Praxissektor nur lesen, wenn es überhaupt Logopädie sein kann.
@@ -378,12 +390,14 @@ const textOderNull = (w) => { const t = String(w ?? '').trim(); return t || null
  * - `behandlungsanlass`/`nagel`: nur wenn der Schlüssel im Rumpf steht.
  * - `wagner_grad` wird nie geschrieben (Festschreibung 0020, Maske sendet es nicht).
  *
- * @param {{ rezeptart?: unknown, behandlungsanlass?: unknown, nagel?: unknown }} [rezept]  `parsed.rezept` des Rumpfes
+ * - `verordner_art`: arzt | zahnarzt | psychotherapeut | null (nicht erfasst); nur wenn der Schlüssel im Rumpf steht.
+ *
+ * @param {{ rezeptart?: unknown, behandlungsanlass?: unknown, nagel?: unknown, verordner_art?: unknown }} [rezept]  `parsed.rezept` des Rumpfes
  * @param {{neu?: boolean}} [opt]
- * @returns {{rezeptart?:string, behandlungsanlass?:?string, nagel?:?string}}
+ * @returns {{rezeptart?:string, behandlungsanlass?:?string, nagel?:?string, verordner_art?:?string}}
  */
 export function artFelderAusRezept(rezept = {}, { neu = false } = {}) {
-  /** @type {{rezeptart?:string, behandlungsanlass?:?string, nagel?:?string}} */
+  /** @type {{rezeptart?:string, behandlungsanlass?:?string, nagel?:?string, verordner_art?:?string}} */
   const out = {};
   const roh = rezept?.rezeptart;
   if (roh !== undefined && roh !== null && String(roh).trim() !== '') {
@@ -395,6 +409,10 @@ export function artFelderAusRezept(rezept = {}, { neu = false } = {}) {
   }
   if (rezept && rezept.behandlungsanlass !== undefined) out.behandlungsanlass = textOderNull(rezept.behandlungsanlass);
   if (rezept && rezept.nagel !== undefined) out.nagel = textOderNull(rezept.nagel);
+  if (rezept && rezept.verordner_art !== undefined) {
+    out.verordner_art = textOderNull(rezept.verordner_art);
+    if (out.verordner_art && !['arzt', 'zahnarzt', 'psychotherapeut'].includes(out.verordner_art)) throw new Error('Angabe, wer verordnet hat, ist ungültig.');
+  }
   return out;
 }
 

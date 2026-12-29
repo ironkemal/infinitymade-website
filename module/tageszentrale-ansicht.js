@@ -11,7 +11,7 @@
  * - Keine Emojis; 1-Klick-Lückenbuchung via prefillBookingModal, Feierabend-Vorschau auf morgen.
  */
 
-import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   berlinIsoTag,
   terminStartFuerTag,
@@ -23,10 +23,10 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-} from './tageszentrale-logik.js?v=20261229m5';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261229m5';
+} from './tageszentrale-logik.js?v=20261229e13';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261229e13';
 import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261225sa2';
-import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261229m5';
+import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261229e13';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
 

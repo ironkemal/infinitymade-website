@@ -8,7 +8,7 @@
  * Behandelnd = Recht „Anamnese“. Der Empfang (Gruppe „Empfang“) hat es nicht und behält das gruppierte Menü,
  * weil er Rechnungen und Patientenpost täglich braucht. Inhaber:innen ebenso.
  */
-import { hatRecht } from './mitarbeiter-rechte.js?v=20261229m5';
+import { hatRecht } from './mitarbeiter-rechte.js?v=20261229e13';
 
 /** Direkt sichtbar, in dieser Reihenfolge. Fahrtenbuch hat nur, wem es eigens freigegeben wurde. */
 const DIREKT = ['overview', 'calendar', 'warteliste', 'kunden', 'verordnungen', 'fussstatus', 'fahrtenbuch'];

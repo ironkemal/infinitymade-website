@@ -5,16 +5,16 @@
  */
 import { verdrahteFlyout, kopfRollen, schliesseFlyout } from './leiste-flyout.js?v=20261110p01shell3';
 import { verdrahteProfil, profilAuffrischen } from './kopf-profil.js?v=20261110p01shell3';
-import { verdrahteNeu } from './kopf-neu.js?v=20261229m5';
+import { verdrahteNeu } from './kopf-neu.js?v=20261229e13';
 import { verdrahteSchublade } from './schublade-neu.js?v=20261225mo1';
-import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261229m5';
+import { montierePatientensuche } from './kopf-suche-ansicht.js?v=20261229e13';
 import { emojisAus } from './ohne-emoji.js?v=20261123hw1';
 import { planeUmzug } from './leiste-zuordnung.js?v=20261201nav1';
 import { montiereFormularAbschnitte } from './formular-abschnitte.js?v=20261114v402';
-import { montiereMobil } from './mobil-shell.js?v=20261229m5';
-import { montiereEinstellungenMobil } from './einstellungen-mobil.js?v=20261229m5';
-import { montiereTeamMobil } from './team-mobil.js?v=20261229m5';
-import { montiereKalenderMobil } from './kalender-mobil.js?v=20261229m5';
+import { montiereMobil } from './mobil-shell.js?v=20261229e13';
+import { montiereEinstellungenMobil } from './einstellungen-mobil.js?v=20261229e13';
+import { montiereTeamMobil } from './team-mobil.js?v=20261229e13';
+import { montiereKalenderMobil } from './kalender-mobil.js?v=20261229e13';
 import { wacheNeueVersion } from './neue-version.js?v=20261227nk2';
 
 const KURZ = { termine: 'Termine', patienten: 'Patienten', abrechnung: 'Abrechn.', team: 'Praxis', einstellungen: 'Verwalt.' };
