@@ -42,20 +42,21 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229m4';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261228m3';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e9a';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261229e9a';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229m4';
-import { befundArt } from './befund-art.js?v=20261228m3';
-import { beginnAuswege, folgeBeginnGilt } from './ergo-gueltigkeit.js?v=20261229m4';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229m4';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229e9a';
+import { befundArt } from './befund-art.js?v=20261229e9a';
+import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e9a';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229e9a';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
+  istErgoBlankoDg, blankoZusatzangabenVorhanden, ERGO_BLANKO_TEXTE,
   bereichsRegeln, lhbAnspruch, mengeFuerHoechstmenge, ueberHoechstmengeText, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO,
-} from './katalog-regeln.js?v=20261228m3';
+} from './katalog-regeln.js?v=20261229e9a';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };
@@ -178,10 +179,13 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   const istGkv = ['gkv', 'kassen', ''].includes(String(vo?.rezeptart ?? '').trim().toLowerCase());
 
   const dg = dgWurzel(vo?.diagnosegruppe);
-  const blankoGesperrt = !!profil?.blankoMeldung && (vo?.blanko === true || istBlankoText(vo?.heilmittel));
-  const katalogGruppe = blankoGesperrt ? null : profil?.katalog?.[dg] || null;
+  const istErgo = bereich === 'ergotherapie';
+  const hatBlankoText = istBlankoText(vo?.heilmittel);
+  const ergoBlanko = istErgo && (vo?.blanko === true || hatBlankoText);
+  const blankoGesperrt = !!profil?.blankoMeldung && (vo?.blanko === true || hatBlankoText);
+  const katalogGruppe = (blankoGesperrt || ergoBlanko) ? null : profil?.katalog?.[dg] || null;
   // Kreuz „LHB / BVB“ ohne Anspruch: derselbe Grund wie auf dem Server und in der Kassendatei (gkv-302 25.4).
-  const kreuzHindernis = istGkv && vo?.lhbKreuz && profil?.lhbNachweis && vo.blanko !== true && !istBlankoText(vo.heilmittel) && !hatGueltigeLhbGenehmigung(vo)
+  const kreuzHindernis = istGkv && vo?.lhbKreuz && profil?.lhbNachweis && vo.blanko !== true && !hatBlankoText && !hatGueltigeLhbGenehmigung(vo)
     ? lhbKreuzHindernis(profil.lhbNachweis, { icd10: vo.icdErst ?? vo.icd, icd10_2: [vo.icd, ...parseIcdList(vo.icd)].join(','), diagnosegruppe: katalogGruppe ? dg : vo.diagnosegruppe, ausstellungsdatum: vo.ausstellungsdatum, geburtsdatum: vo.geburtsdatum })
     : null;
 
@@ -189,6 +193,8 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   geprueft.push('Pflichtangaben');
   for (const p of PFLICHTFELDER) {
     if (p.nurGkv && !istGkv) continue;
+    // Ergo-Blanko (§ 125a Anlage 3): Heilmittel, Frequenz und Anzahl entfallen; fehlende DG hat eigenen Klartext.
+    if (ergoBlanko && (p.feld === 'heilmittel' || p.feld === 'frequenz' || p.feld === 'diagnosegruppe')) continue;
     // Mit Katalogspanne ist die fehlende Frequenz nur ein Hinweis (pruefeKatalog, unten).
     if (p.feld === 'frequenz' && katalogGruppe?.frequency_hint) continue;
     if (leer(vo?.[p.feld])) {
@@ -196,8 +202,46 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     }
   }
   const anzahl = Number(vo?.anzahl);
-  if (!Number.isFinite(anzahl) || anzahl <= 0) {
+  if (!ergoBlanko && (!Number.isFinite(anzahl) || anzahl <= 0)) {
     melde(SCHWERE.blocker, 'PFLICHT_ANZAHL', 'Anzahl der Behandlungseinheiten fehlt oder ist ungültig.', 'anzahl', QUELLE_PFLICHT);
+  }
+
+  // ── 1b. Blankoverordnung Ergotherapie (§ 125a SGB V, Anlage 1 & 3) ──────
+  if (ergoBlanko && istGkv) {
+    geprueft.push('Blankoverordnung (§ 125a)');
+    const Q_BLANKO = 'Vertrag § 125a SGB V Ergotherapie, Anlage 1 und 3';
+    if (vo?.entlassmanagement === true) {
+      melde(SCHWERE.blocker, 'BLANKO_ENTLASSMANAGEMENT_VERBOTEN', ERGO_BLANKO_TEXTE.entlassVerboten, 'entlassmanagement', Q_BLANKO);
+    }
+    if (!dg) {
+      melde(SCHWERE.blocker, 'BLANKO_DG_FEHLT', ERGO_BLANKO_TEXTE.dgFehlt, 'diagnosegruppe', Q_BLANKO);
+    } else if (!istErgoBlankoDg(dg)) {
+      melde(SCHWERE.blocker, 'BLANKO_DG_NICHT_ZUGELASSEN',
+        ERGO_BLANKO_TEXTE.dgNichtZugelassen(String(vo?.diagnosegruppe || dg).trim()), 'diagnosegruppe', Q_BLANKO);
+    }
+    if (vo?.blanko === true && !hatBlankoText) {
+      melde(SCHWERE.warnung, 'BLANKO_HAKEN_OHNE_TEXT', ERGO_BLANKO_TEXTE.hakenOhneText, 'heilmittel', Q_BLANKO);
+    } else if (vo?.blanko === false && hatBlankoText) {
+      melde(SCHWERE.warnung, 'BLANKO_TEXT_OHNE_HAKEN', ERGO_BLANKO_TEXTE.textOhneHaken, 'blanko', Q_BLANKO);
+    }
+    if (dg && istErgoBlankoDg(dg) && blankoZusatzangabenVorhanden({
+      heilmittel: vo?.heilmittel,
+      heilmittel_position: vo?.heilmittelPosition,
+      heilmittel_items: vo?.heilmittelItems,
+      ergaenzendes_heilmittel: vo?.ergaenzendesHeilmittel,
+      ergaenzend_einheiten: vo?.ergaenzendEinheiten,
+      anzahl: vo?.anzahl,
+      frequenz: vo?.frequenz,
+    })) {
+      melde(SCHWERE.hinweis, 'BLANKO_ZUSATZANGABEN_IGNORIERT', ERGO_BLANKO_TEXTE.zusatzIgnoriert, 'heilmittel', Q_BLANKO, { nur_hinweis: true });
+    }
+  } else if (istErgo && !ergoBlanko && istGkv && dg && istErgoBlankoDg(dg)) {
+    const Q_BLANKO = 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 3–4';
+    if (leer(vo?.heilmittel) || !Number.isFinite(anzahl) || anzahl <= 0) {
+      melde(SCHWERE.warnung, 'BLANKO_WORT_UND_ANGABEN_FEHLEN', ERGO_BLANKO_TEXTE.wortUndAngabenFehlen(dg), 'heilmittel', Q_BLANKO);
+    } else {
+      melde(SCHWERE.hinweis, 'ERGO_NORMALE_VERORDNUNG_STATT_BLANKO', ERGO_BLANKO_TEXTE.normaleVoStattBlanko(dg), 'heilmittel', Q_BLANKO, { nur_hinweis: true });
+    }
   }
 
   // Prüfziffern von LANR und Versichertennummer — nur Warnung (TA V21 fordert
@@ -234,7 +278,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     }
   }
 
-  if (leer(vo?.heilmittelPosition) && istGkv) {
+  if (!ergoBlanko && leer(vo?.heilmittelPosition) && istGkv) {
     melde(SCHWERE.warnung, 'POSITION_FEHLT',
       'Dem Heilmittel ist keine Positionsnummer zugeordnet. Zuzahlung und Abrechnungspreis lassen sich damit nicht exakt ermitteln.',
       'heilmittelPosition', QUELLE_PFLICHT);
@@ -244,7 +288,7 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
     melde(SCHWERE.blocker, 'BLANKO_NICHT_VERFUEGBAR', profil.blankoMeldung, 'heilmittel', '§125a SGB V');
   }
 
-  if (Array.isArray(vo?.heilmittelItems) && vo.heilmittelItems.length > 1) {
+  if (!ergoBlanko && Array.isArray(vo?.heilmittelItems) && vo.heilmittelItems.length > 1) {
     geprueft.push('Mehrere Heilmittelzeilen');
     const hmCheck = pruefeHeilmittelZeilen({
       bereich,
@@ -362,9 +406,9 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
   // LHB/BVB (HeilM-RL § 7 Abs. 5): mit passender Gruppe bindet die Höchstmenge nicht,
   // es gilt die Menge für 12 Wochen. Verlangt die Liste ein Alter oder einen zweiten
   // ICD-Kode, entscheidet das wie auf dem Server (lhbBvbRules.js).
-  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt && kreuzHindernis?.code !== 'LHB_ICD_FEHLT'
+  const lhb = profil?.lhb && vo?.diagnosegruppe && !blankoGesperrt && !ergoBlanko && kreuzHindernis?.code !== 'LHB_ICD_FEHLT'
     ? lhbEintrag(profil.lhb, icdCodes[0], vo?.ausstellungsdatum) : null;
-  const hoechstmenge = regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null;
+  const hoechstmenge = ergoBlanko ? null : (regel?.hoechstmenge ?? katalogGruppe?.hoechstmenge ?? null);
   // Schiene und Bedarfsanalyse der Ergotherapie zählen nicht zur Höchstmenge.
   const menge = mengeFuerHoechstmenge(anzahl, vo?.heilmittelItems);
   const ueberHoechstmenge = hoechstmenge != null && menge > hoechstmenge;
@@ -548,24 +592,39 @@ export function pruefeVerordnung(vo, regelsatz, opt = {}) {
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt vor dem Ausstellungsdatum (${deDatum(ausst)}).`,
           'behandlungsbeginn', QUELLE_FRIST);
       } else if (frist && beginn > frist
-        && !(bereich === 'ergotherapie' && !vo?.blanko && !spaetestens.nachEntlassung && folgeBeginnGilt(beginn, vo?.folgeLetzterTermin))) {
+        && !(bereich === 'ergotherapie' && !ergoBlanko && !spaetestens.nachEntlassung && folgeBeginnGilt(beginn, vo?.folgeLetzterTermin))) {
         // Ergotherapie: Eine Folgeverordnung bleibt gültig, wenn sie rechtzeitig an die vorherige anschließt (Vertrag § 7 Abs. 5).
         melde(SCHWERE.warnung, 'FRIST_VERSAEUMT',
           `Der Behandlungsbeginn (${deDatum(beginn)}) liegt nach dem spätesten Beginn ${deDatum(frist)} `
           + `(${fristText}${dringlichText}). `
-          + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(vo?.blanko === true)
+          + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko)
             : 'Damit hat die Verordnung ihre Gültigkeit verloren — bitte mit der verordnenden Praxis klären.'),
           'behandlungsbeginn', QUELLE_FRIST);
       }
     } else if (frist && frist < heute) {
       melde(SCHWERE.warnung, 'FRIST_ABGELAUFEN',
         `Der späteste Behandlungsbeginn war der ${deDatum(frist)} (${fristText}). `
-        + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(vo?.blanko === true) : 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.'),
+        + (bereich === 'ergotherapie' && !spaetestens.nachEntlassung ? beginnAuswege(ergoBlanko) : 'Ohne begonnene Behandlung ist die Verordnung nicht mehr gültig.'),
         'ausstellungsdatum', QUELLE_FRIST);
     } else if (frist) {
       melde(SCHWERE.hinweis, 'FRIST_LAEUFT',
         `Behandlungsbeginn spätestens am ${deDatum(frist)} (${fristText}${dringlichText}).`,
         'ausstellungsdatum', QUELLE_FRIST);
+    }
+
+    if (ergoBlanko && !ohneFrist && istErgoBlankoDg(dg)) {
+      const gBis = blankoGueltigBis(ausst);
+      if (gBis) {
+        if (heute > gBis) {
+          melde(SCHWERE.warnung, 'BLANKO_ABGELAUFEN',
+            `Die Blankoverordnung ist seit dem ${deDatum(gBis)} abgelaufen (höchstens 16 Wochen ab dem Tag nach der Ausstellung). Behandlungen danach zahlt die Kasse nicht.`,
+            'ausstellungsdatum', 'Vertrag § 125a SGB V Ergotherapie, § 2 Abs. 2');
+        } else {
+          melde(SCHWERE.hinweis, 'BLANKO_GUELTIG_BIS',
+            `Blankoverordnung gültig bis ${deDatum(gBis)} (16 Wochen ab dem Tag nach der Ausstellung).`,
+            'ausstellungsdatum', 'Vertrag § 125a SGB V Ergotherapie, § 2 Abs. 2', { nur_hinweis: true });
+        }
+      }
     }
   }
 

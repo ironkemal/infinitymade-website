@@ -153,7 +153,7 @@ for (const f of FAELLE) {
       assert.deepEqual(meldungen[weg], meldungen.hand, weg);
     }
     if (f.meldet || f.name === 'SB1') assert.deepEqual(meldungen.hand, f.meldet || []);
-    if (f.blanko) assert.ok(meldungen.hand.includes('BLANKO_NICHT_VERFUEGBAR'));
+    if (f.blanko) assert.deepEqual(meldungen.hand, []);
     if (f.lhb) assert.equal(zeilen.hand.is_lhb_bvb, true);
     // 14 verordnet bleiben 14, zulässig sind 10; auf jedem Weg gleich, weil der Server rechnet (E6e).
     if (f.n === 14) for (const weg of Object.keys(WEGE)) assert.deepEqual(zeilen[weg].heilmittel_items.map((/** @type {any} */ it) => [it.einheiten, it.einheiten_zulaessig]), [[14, 10]], weg);

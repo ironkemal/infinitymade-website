@@ -182,12 +182,11 @@ test('Entlassmanagement braucht das Entlassdatum und verträgt sich nicht mit Bl
   assert.match(eine({ Entlassmanagement: 'ja', Entlassungsdatum: '01.10.2026', Blanko: 'ja', 'Heilmittel 1': '', 'Einheiten 1': '' }).fehler.join(' '), /Blanko/);
 });
 
-test('Blanko: ohne Heilmittel und Menge, als Entwurf mit dem Grund aus der Regelprüfung', () => {
+test('Blanko: ohne Heilmittel und Menge für PS3 angenommen; SB2 bleibt Entwurf (E9a)', () => {
   for (const abw of [{ Blanko: 'ja', 'Heilmittel 1': '' }, { Blanko: '', 'Heilmittel 1': 'Blankoverordnung' }]) {
     const z = eine({ Diagnosegruppe: 'PS3', 'ICD-10': 'F20.0', 'Einheiten 1': '', ...abw });
     assert.deepEqual(z.fehler, []);
-    assert.equal(z.istEntwurf, true);
-    assert.match(z.entwurfGrund, /Blankoverordnung Ergotherapie/);
+    assert.equal(z.istEntwurf, false);
     const r = rezept(z);
     assert.equal(r.is_blanko, true);
     assert.equal(r.heilmittel, 'Blankoverordnung');
@@ -195,6 +194,10 @@ test('Blanko: ohne Heilmittel und Menge, als Entwurf mit dem Grund aus der Regel
     assert.equal(r.anzahl_einheiten, null);
     assert.equal(r.heilmittel_items, null);
   }
+  const sb2 = eine({ Diagnosegruppe: 'SB2', 'ICD-10': 'M15.0', Blanko: 'ja', 'Heilmittel 1': '', 'Einheiten 1': '' });
+  assert.deepEqual(sb2.fehler, []);
+  assert.equal(sb2.istEntwurf, true);
+  assert.match(sb2.entwurfGrund, /SB1, PS3 und PS4/);
   assert.match(eine({ Blanko: 'ja' }).fehler.join(' '), /Blanko/);
   assert.match(eine({ Blanko: 'nein', 'Heilmittel 1': 'Blankoverordnung', 'Einheiten 1': '' }).fehler.join(' '), /Blanko/);
 });

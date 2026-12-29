@@ -34,13 +34,13 @@
 // Beide Werte gehören zusammen; wird einer geändert, muss der andere mit.
 export const BK_PANEL_OFFSET = '456px';
 
-import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfallenText } from './sitzung-abgleich.js?v=20261229m4';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfallenText } from './sitzung-abgleich.js?v=20261229e9a';
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261229m4';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261229m4';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261229e9a';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
-import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261229m4';
+import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261229e9a';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

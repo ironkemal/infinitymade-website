@@ -107,7 +107,8 @@ test('Begonnene Verordnung: Vorschau zeigt den Rest, geplant werden nur 7 Termin
 test('Blankoverordnung: übernommen ohne geplante Einheiten', async (t) => {
   const r = await lauf(t, { csv: csvAus({ Diagnosegruppe: 'PS3', 'ICD-10': 'F20.0', Blanko: 'ja', 'Heilmittel 1': '', 'Einheiten 1': '', Frequenz: '' }) });
   assert.equal(r.gesendet[0].is_blanko, true);
-  assert.match(r.vorschau, /Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden/);
+  assert.match(r.vorschau, /PS3 · Blankoverordnung/);
+  assert.match(r.vorschau, /übernehmen/);
   assert.doesNotMatch(r.vorschau, /[Ff]requenz/, 'die Frequenz bestimmt bei Blanko die Praxis (§ 125a SGB V)');
   assert.equal(sitzungen(r).length, 0);
 });

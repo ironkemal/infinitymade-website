@@ -17,7 +17,8 @@
 import { heilmittelCatalog, lookupBlankoShoulder, BLANKO_AMPEL, blankoVerguetungFuer } from './catalog.js';
 import { parseIsoDatum, addDays, pruefeBehandlungsbeginn } from './fristen.js';
 import { blattgebuehrFuer } from '../../billing/zuzahlung/calculator.js';
-import { istBlankoText } from './katalogRules.js';
+import { istBlankoText, istErgoBlankoDg, normErgoDg, blankoZusatzangabenVorhanden, ERGO_BLANKO_TEXTE } from './katalogRules.js';
+import { BLANKO_WOCHEN, blankoGueltigBis, beginnAuswege } from '../../lib/ergo-gueltigkeit.js';
 
 const GUELTIG_WOCHEN = 16;
 const ROTE_AMPEL_ABSCHLAG_PERCENT = 9;
@@ -164,6 +165,133 @@ export function validateBlanko(rezept) {
       zuzahlung_percent: 10,
       zuzahlung_eur_per_blatt: blattgebuehrFuer(rezept.behandlungsbeginn),
       regulation_source: '§§ 73 Abs. 10, 125a SGB V — Blankoverordnung Physiotherapie (seit 1.11.2024)'
+    }
+  };
+}
+
+/**
+ * Blankoverordnung Ergotherapie (§ 125a SGB V, ab 01.04.2024; Scheibe E9a).
+ *
+ * Zugelassen: SB1, PS3, PS4 ohne ICD-/Leitsymptomatik-Einschränkung.
+ * Anzahl, Heilmittel, ergänzendes Heilmittel und Frequenz sind leer erlaubt; trotzdem eingetragene
+ * Werte werden mit Hinweis ignoriert, nicht gelöscht.
+ * Fristen: Beginn ≤ 28 Tage (dringlich ≤ 14 Tage), gültig höchstens 16 Wochen ab dem Tag nach
+ * der Ausstellung (Tag 112 ja, Tag 113 nein). Kein Entlassmanagement.
+ *
+ * @param {RezeptEingabe} rezept
+ */
+export function validateErgoBlanko(rezept) {
+  /** @type {ValidatorBefund[]} */
+  const warnings = [];
+  /** @type {ValidatorBefund[]} */
+  const blockers = [];
+  /** @type {ValidatorBefund[]} */
+  const hinweise = [];
+
+  const dg = normErgoDg(rezept.diagnosegruppe);
+  const hatText = istBlankoText(rezept.heilmittel_feld_text, rezept.heilmittel);
+
+  if (rezept.entlassmanagement === true) {
+    blockers.push({
+      code: 'BLANKO_ENTLASSMANAGEMENT_VERBOTEN',
+      msg: ERGO_BLANKO_TEXTE.entlassVerboten,
+      field: 'entlassmanagement',
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, § 1 Abs. 5'
+    });
+  }
+
+  if (!dg) {
+    blockers.push({
+      code: 'BLANKO_DG_FEHLT',
+      msg: ERGO_BLANKO_TEXTE.dgFehlt,
+      field: 'diagnosegruppe',
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 j)'
+    });
+  } else if (!istErgoBlankoDg(dg)) {
+    blockers.push({
+      code: 'BLANKO_DG_NICHT_ZUGELASSEN',
+      msg: ERGO_BLANKO_TEXTE.dgNichtZugelassen(String(rezept.diagnosegruppe || dg).trim()),
+      field: 'diagnosegruppe',
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 1 B und Anlage 3 Nr. 1 Abs. 5, j)'
+    });
+  }
+
+  // Häkchen ↔ Text Abgleich (nur wenn Widerspruch besteht; undefined/null bei is_blanko ist kein Widerspruch)
+  if (rezept.is_blanko === true && !hatText) {
+    warnings.push({
+      code: 'BLANKO_HAKEN_OHNE_TEXT',
+      msg: ERGO_BLANKO_TEXTE.hakenOhneText,
+      field: 'heilmittel_feld_text',
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 1b'
+    });
+  } else if (rezept.is_blanko === false && hatText) {
+    warnings.push({
+      code: 'BLANKO_TEXT_OHNE_HAKEN',
+      msg: ERGO_BLANKO_TEXTE.textOhneHaken,
+      field: 'is_blanko',
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 2'
+    });
+  }
+
+  const ausstellung = parseIsoDatum(rezept.ausstellungsdatum);
+  if (!ausstellung) {
+    blockers.push({
+      code: 'AUSSTELLUNGSDATUM_INVALID',
+      msg: 'Ausstellungsdatum fehlt oder ist ungültig.',
+      field: 'ausstellungsdatum'
+    });
+  }
+
+  const gueltigBisIso = ausstellung ? blankoGueltigBis(ausstellung.toISOString().slice(0, 10)) : null;
+  const fristPruefung = pruefeBehandlungsbeginn({
+    ausstellungsdatum: ausstellung,
+    behandlungsbeginn: rezept.behandlungsbeginn,
+    isDringend: !!rezept.is_dringend,
+    afterDeadlineCode: 'BLANKO_BEGIN_AFTER_28D',
+    afterDeadlineBlocker: true,
+    afterMessage: ({ beginIso, latestStartIso, tage }) =>
+      `Bei Blankoverordnung muss die Behandlung innerhalb von ${tage} Tagen nach Ausstellung beginnen. Geplant: ${beginIso}, Frist: ${latestStartIso}. ${beginnAuswege(true)}`,
+    afterExtra: { regulation: 'Vertrag § 125a SGB V Ergotherapie, BFAK Nr. 4' }
+  });
+  blockers.push(.../** @type {ValidatorBefund[]} */ (fristPruefung.blockers));
+  warnings.push(.../** @type {ValidatorBefund[]} */ (fristPruefung.warnings));
+
+  // Trotzdem eingetragene Werte werden mit Hinweis ignoriert, nicht gelöscht (Anlage 3 Nr. 1 Abs. 2, BFAK Nr. 3).
+  if (dg && istErgoBlankoDg(dg) && blankoZusatzangabenVorhanden({
+    heilmittel: rezept.heilmittel,
+    heilmittel_feld_text: rezept.heilmittel_feld_text,
+    heilmittel_position: rezept.heilmittel_position,
+    heilmittel_items: rezept.heilmittel_items,
+    ergaenzendes_heilmittel: rezept.ergaenzendes_heilmittel,
+    ergaenzend_einheiten: rezept.ergaenzend_einheiten,
+    anzahl: rezept.anzahl_einheiten,
+    frequenz: rezept.frequenz,
+  })) {
+    hinweise.push({
+      code: 'BLANKO_ZUSATZANGABEN_IGNORIERT',
+      msg: ERGO_BLANKO_TEXTE.zusatzIgnoriert,
+      field: 'heilmittel',
+      nur_hinweis: true,
+      regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 2'
+    });
+  }
+
+  return {
+    ok: blockers.length === 0,
+    warnings,
+    blockers,
+    hinweise,
+    computed: {
+      verordnung_typ: 'blanko_ergo',
+      diagnosegruppe: dg || null,
+      gueltig_bis: gueltigBisIso,
+      gueltig_wochen: BLANKO_WOCHEN,
+      behandlungsbeginn_spaetestens: fristPruefung.latestStartIso,
+      latest_start_date: fristPruefung.latestStartIso,
+      zuzahlung_required: true,
+      zuzahlung_percent: 10,
+      zuzahlung_eur_per_blatt: blattgebuehrFuer(rezept.behandlungsbeginn),
+      regulation_source: '§§ 73 Abs. 11, 125a SGB V — Blankoverordnung Ergotherapie (seit 01.04.2024)'
     }
   };
 }

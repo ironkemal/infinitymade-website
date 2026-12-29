@@ -15,11 +15,11 @@
 
 import { validateStandard } from './standardRules.js';
 import { validateLhbBvb } from './lhbBvbRules.js';
-import { validateBlanko } from './blankoRules.js';
+import { validateBlanko, validateErgoBlanko } from './blankoRules.js';
 import { fristNachBereich } from './fristen.js';
 import { mitBefundArt } from './befund-art.js';
 import { lookupLhbBvb, lookupBlankoShoulder, getIcdDgRules, getKatalogGruppe, heilmittelCatalog, sektorDerGruppe, icdFuerListe, istPhysioOderErgo } from './catalog.js';
-import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, lhbDgPasst, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO, BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalogRules.js';
+import { pruefeKatalog, pruefeErgoPositionen, istBlankoText, istErgoBlankoDg, normErgoDg, ERGO_BLANKO_TEXTE, lhbDgPasst, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO, BLANKO_LOGO_MELDUNG } from './katalogRules.js';
 
 /**
  * @typedef {object} RezeptEingabe
@@ -166,13 +166,23 @@ function inferRezeptTyp(rezept) {
 // Ratsbeschluss 2026-08-05 (konsey/tutanak/2026-08-05-blanko-fachbereich.md).
 /**
  * @param {RezeptEingabe} rezept
+ * @returns {boolean}
+ */
+function istErgoRezept(rezept) {
+  // Ein genannter Bereich geht vor: Physio mit Diagnosegruppe SB1 ist ein Fehler, keine Ergo-Verordnung.
+  if (rezept.therapie_bereich) return /^ergo/i.test(rezept.therapie_bereich);
+  return sektorDerGruppe(rezept.diagnosegruppe) === 'ergotherapie';
+}
+
+/**
+ * @param {RezeptEingabe} rezept
  * @returns {ValidatorResult | null}
  */
 function blankoScopeGuard(rezept) {
+  if (istErgoRezept(rezept)) return null;
   const sektor = sektorDerGruppe(rezept.diagnosegruppe);
   const bereich = rezept.therapie_bereich || '';
-  const msg = /^ergo/i.test(bereich) || sektor === 'ergotherapie' ? BLANKO_ERGO_MELDUNG
-    : /^(?:stimme|logo)/i.test(bereich) || sektor === 'logopaedie' ? BLANKO_LOGO_MELDUNG : null;
+  const msg = /^(?:stimme|logo)/i.test(bereich) || sektor === 'logopaedie' ? BLANKO_LOGO_MELDUNG : null;
   if (msg) {
     return {
       ok: false,
@@ -189,7 +199,7 @@ function blankoScopeGuard(rezept) {
     warnings: [],
     blockers: [{
       code: 'BLANKO_NICHT_VERFUEGBAR',
-      msg: 'Blankoverordnung ist derzeit nur für Physiotherapie mit Schulter-Diagnosen (Diagnosegruppe EX) vorgesehen — für andere Fachbereiche wie Podologie besteht kein Vertrag nach §125a SGB V. Bitte ICD-10 und Diagnosegruppe prüfen oder als Standardverordnung (Muster 13) ausstellen.',
+      msg: 'Blankoverordnung ist nach § 125a SGB V nur für Physiotherapie (Schulter-Diagnosen, Diagnosegruppe EX) und Ergotherapie (SB1, PS3, PS4) vertraglich vereinbart — für andere Fachbereiche wie Podologie besteht kein Vertrag nach § 125a SGB V. Bitte ICD-10 und Diagnosegruppe prüfen oder als Standardverordnung (Muster 13) ausstellen.',
       field: 'rezept_typ',
       regulation: '§125a SGB V — Blankoverordnung nur Ergotherapie (ab 01.04.2024) und Physiotherapie (ab 01.11.2024)'
     }],
@@ -212,7 +222,8 @@ export function validateRezept(rezept) {
     };
   }
 
-  const typ = inferRezeptTyp(rezept);
+  // Ergo: Das Wort im Text zählt auch, wenn die Maske „standard“ mitschickt; sonst liefe sie als normale Verordnung durch.
+  const typ = istErgoRezept(rezept) && istBlankoText(rezept.heilmittel_feld_text, rezept.heilmittel) ? 'blanko' : inferRezeptTyp(rezept);
   const katalog = typ === 'blanko' ? null : getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich);
   // Mit Katalogeintrag meldet pruefeKatalog() die Positionen, sonst diese Zeile.
   const positionen = !katalog && /^ergo/i.test(rezept.therapie_bereich || '')
@@ -228,7 +239,7 @@ export function validateRezept(rezept) {
   let result;
   switch (typ) {
     case 'blanko':
-      result = validateBlanko(rezept);
+      result = istErgoRezept(rezept) ? validateErgoBlanko(rezept) : validateBlanko(rezept);
       break;
     case 'lhb_bvb':
       result = validateLhbBvb(rezept);
@@ -290,7 +301,36 @@ export function validateRezept(rezept) {
       lhb: !!lhb && lhbDgPasst(lhb.diagnosegruppen, katalog.code),
     });
     result.warnings.push(...k.warnungen);
-    result.hinweise = k.hinweise;
+    result.hinweise = [...(result.hinweise || []), ...k.hinweise];
+  }
+
+  // Ergotherapie § 125a Anlage 3 Nr. 1 Abs. 3–4 (B-20): SB1/PS3/PS4 ohne Wort „BLANKOVERORDNUNG“.
+  if (typ !== 'blanko' && istErgoRezept(rezept) && istErgoBlankoDg(rezept.diagnosegruppe)) {
+    const dg = normErgoDg(rezept.diagnosegruppe);
+    const anzahlOk = Number(rezept.anzahl_einheiten) > 0;
+    const hmExplizitLeer = Object.hasOwn(rezept, 'heilmittel')
+      && !String(rezept.heilmittel || '').trim()
+      && !String(rezept.heilmittel_position || '').trim()
+      && !(Array.isArray(rezept.heilmittel_items) && rezept.heilmittel_items.length);
+    if (!anzahlOk || hmExplizitLeer) {
+      result.warnings.push({
+        code: 'BLANKO_WORT_UND_ANGABEN_FEHLEN',
+        msg: ERGO_BLANKO_TEXTE.wortUndAngabenFehlen(dg),
+        field: 'heilmittel_feld_text',
+        regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 4'
+      });
+    } else {
+      result.hinweise = [
+        ...(result.hinweise || []),
+        {
+          code: 'ERGO_NORMALE_VERORDNUNG_STATT_BLANKO',
+          msg: ERGO_BLANKO_TEXTE.normaleVoStattBlanko(dg),
+          field: 'heilmittel_feld_text',
+          nur_hinweis: true,
+          regulation: 'Vertrag § 125a SGB V Ergotherapie, Anlage 3 Nr. 1 Abs. 3'
+        }
+      ];
+    }
   }
 
   fristNachBereich(result, rezept);

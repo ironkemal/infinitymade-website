@@ -6,12 +6,12 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229m4';
-import { entlassEnde, FOLGE_BEGINN, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261229m4';
-import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261229m4';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229m4';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261229m4';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261229m4';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e9a';
+import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261229e9a';
+import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261229e9a';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229e9a';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261229e9a';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261229e9a';
 import { emit } from './signal.js?v=20260813';
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -129,16 +129,31 @@ export function zweiteVerordnungSaetze(dg, andere) {
  * @returns {string[]}
  */
 export function doppelteErgoSaetze(rx, andere, heute = heuteIso()) {
-  const laeuft = (/** @type {Record<string, any>} */ a) => istAusgestellt(a) && !rxGeschlossen(a) && istKassenVerordnung(a) && !ergoSperre(a) && !((entlassEnde(a) || '9999') < heute);
+  const laeuft = (/** @type {Record<string, any>} */ a) => {
+    if (!istAusgestellt(a) || rxGeschlossen(a) || !istKassenVerordnung(a) || ergoSperre(a)) return false;
+    if ((entlassEnde(a) || '9999') < heute) return false;
+    if (a.is_blanko === true) {
+      const ende = (typeof a.gueltig_bis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.gueltig_bis) ? a.gueltig_bis : null)
+        || blankoGueltigBis(a.ausstellungsdatum);
+      if (ende && ende < heute) return false;
+    }
+    return true;
+  };
   if (!istKassenVerordnung(rx)) return [];
-  const treffer = (andere || []).filter((a) => a.id !== rx.id && gleicheDiagnose(rx, a) && laeuft(a));
+  const treffer = (andere || []).filter((a) => {
+    if (a.id === rx.id || !laeuft(a)) return false;
+    return (rx.is_blanko === true || a.is_blanko === true) ? gleicheBlankoDiagnose(rx, a) : gleicheDiagnose(rx, a);
+  });
   if (!treffer.length) return [];
   const blanko = [rx, ...treffer].some((a) => a.is_blanko === true);   // keine Folgeregel (Vertrag § 125a § 2 Abs. 7)
   const vom = treffer.filter((a) => a.ausstellungsdatum).map((a) => deDatum(a.ausstellungsdatum)).join(', ');
+  if (blanko) {
+    return [`Während einer laufenden Blankoverordnung darf keine zweite Verordnung (§ 125 oder § 125a) mit derselben Diagnose und der Diagnosegruppe ${rx.diagnosegruppe}${vom ? ` (ausgestellt am ${vom})` : ''} durchgeführt werden. `
+      + 'Erst nach Ende der vorigen Verordnung beginnen; die neuere Verordnung muss trotzdem ihre eigene Frist für den ersten Termin einhalten.'];
+  }
   return [`Es läuft noch eine Verordnung mit derselben Diagnose und der Diagnosegruppe ${rx.diagnosegruppe}${vom ? ` (ausgestellt am ${vom})` : ''}. `
     + 'Bitte zuerst alle Termine der älteren Verordnung beenden und erst dann mit der neueren beginnen. '
-    + (blanko ? 'Weil eine davon eine Blankoverordnung ist, muss die neuere ihre eigene Frist für den ersten Termin einhalten.'
-      : `Die neuere bleibt gültig, wenn ihr erster Termin höchstens ${FOLGE_BEGINN} Tage nach dem letzten der älteren liegt.`)];
+    + `Die neuere bleibt gültig, wenn ihr erster Termin höchstens ${FOLGE_BEGINN} Tage nach dem letzten der älteren liegt.`];
 }
 
 /**

@@ -25,6 +25,8 @@ export const ENTLASS_BEGINN = 7;
 export const ENTLASS_ENDE = 12;
 export const FOLGE_BEGINN = 28;
 export const VERORDNUNGSFALL_MONATE = 6;
+export const BLANKO_WOCHEN = 16;
+export const BLANKO_TAGE = 112;
 const GRUENDE = ['T', 'K', 'F', 'U'];
 const MS_TAG = 86400000;
 
@@ -248,9 +250,46 @@ export function gleicherFall(a, b) {
   return diagnosen(b).some((i) => kern.includes(i.slice(0, 3)));
 }
 
+/**
+ * Letzter Gültigkeitstag einer Blankoverordnung (§ 125a § 2 Abs. 2, BFAK Nr. 5):
+ * 16 Wochen (= 112 Kalendertage), gezählt ab dem Tag nach der Ausstellung (Tag 112 ja, Tag 113 nein).
+ * @param {string | null | undefined} ausstellungsdatum
+ * @returns {string | null}
+ */
+export function blankoGueltigBis(ausstellungsdatum) {
+  const tag = String(ausstellungsdatum ?? '').slice(0, 10);
+  return istTag(tag) ? tagPlus(tag, BLANKO_TAGE) : null;
+}
+
+/**
+ * Liegt ein Behandlungstag innerhalb der 16-Wochen-Gültigkeit einer Blankoverordnung?
+ * Ausstellungstag (Tag 0) bis Tag 112 = ja, ab Tag 113 = nein.
+ * @param {string | null | undefined} ausstellungsdatum
+ * @param {string | null | undefined} datum
+ * @returns {boolean}
+ */
+export function istInBlankoGueltigkeit(ausstellungsdatum, datum) {
+  const aus = String(ausstellungsdatum ?? '').slice(0, 10);
+  const tag = String(datum ?? '').slice(0, 10);
+  if (!istTag(aus) || !istTag(tag)) return false;
+  const bis = tagPlus(aus, BLANKO_TAGE);
+  return tag >= aus && tag <= bis;
+}
+
 /** Doppelte Verordnung: gleiche Diagnosegruppe und derselbe endstellige ICD-10. @param {any} a @param {any} b */
 export function gleicheDiagnose(a, b) {
   return !!gruppe(a) && gruppe(a) === gruppe(b) && diagnosen(a).some((i) => diagnosen(b).includes(i));
+}
+
+/**
+ * Parallele Blankoverordnung (§ 125a § 2 Abs. 4, BFAK Nr. 6): gleiche Diagnosegruppe und gleicher
+ * zweistelliger ICD-10 (z. B. F3, F6, F7, M1).
+ * @param {any} a @param {any} b
+ */
+export function gleicheBlankoDiagnose(a, b) {
+  if (!gruppe(a) || gruppe(a) !== gruppe(b)) return false;
+  const zwei = diagnosen(a).map((i) => i.slice(0, 2)).filter((k) => k.length === 2);
+  return diagnosen(b).some((i) => i.length >= 2 && zwei.includes(i.slice(0, 2)));
 }
 
 /** Entwürfe und stornierte Verordnungen zählen nicht als vorherige oder weitere Verordnung. @param {any} a  status */

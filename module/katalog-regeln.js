@@ -6,6 +6,8 @@
 
 export const BLANKO_ERGO_MELDUNG = 'Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.';
 export const BLANKO_LOGO_MELDUNG = 'Für Logopädie gibt es keinen Blankovertrag, bitte eine Verordnung mit Heilmittel und Menge anfordern.';
+/** Zugelassene Diagnosegruppen für Ergo-Blankoverordnung (§ 125a Anlage 1, Abschnitt B). */
+export const ERGO_BLANKO_DGS = Object.freeze(['SB1', 'PS3', 'PS4']);
 
 /**
  * @typedef {object} Bereichsregeln
@@ -69,10 +71,76 @@ const LHB_WOCHEN = 12;
 
 const text = (/** @type {unknown} */ v) => String(v ?? '').trim();
 
-/** @param {...unknown} texte */
+const BLANKO_TEXT_MUSTER = /\bBLANKO(?:[\s-]*(?:VO|VERORD(?:N(?:UNG)?)?))?\.?(?=$|[\s,;:/()\-])/i;
+
+/**
+ * Erkennt das Wort „BLANKOVERORDNUNG“ sowie verständliche Abkürzungen (z. B. „Blanko“, „Blanko-VO“,
+ * „BlankoVO“, „Blankoverord.“) im Feld Heilmittel (§ 125a Anlage 3 Nr. 1 Abs. 1b, BFAK Nr. 2).
+ * @param {...unknown} texte
+ */
 export function istBlankoText(...texte) {
-  return texte.some(t => String(t || '').toUpperCase().includes('BLANKOVERORDNUNG'));
+  // Das volle Wort zählt in jeder Schreibweise („BLANKOVERORDNUNG+Wärme“): Daran hängen auch Geldsperren.
+  return texte.some(t => /BLANKOVERORDNUNG/i.test(String(t || '')) || BLANKO_TEXT_MUSTER.test(String(t || '')));
 }
+
+/** Normalisiert eine Ergo-Diagnosegruppe (z. B. „SB 1-a“ → „SB1“, „ ps4 - b “ → „PS4“). @param {unknown} dg */
+export function normErgoDg(dg) {
+  return String(dg ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/-?[A-D]$/, '');
+}
+
+/** Ist die Diagnosegruppe für Ergo-Blankoverordnung (§ 125a) zugelassen (SB1, PS3, PS4)? @param {unknown} dg */
+export function istErgoBlankoDg(dg) {
+  return ERGO_BLANKO_DGS.includes(normErgoDg(dg));
+}
+
+/**
+ * Prüft, ob bei einer Ergo-Blankoverordnung trotzdem Angaben zu Anzahl, Heilmittel, ergänzendem Heilmittel
+ * oder Frequenz eingetragen sind (§ 125a Anlage 3 Nr. 1 Abs. 2, BFAK Nr. 3).
+ * Die Angaben werden nicht gelöscht, sondern mit Hinweis ignoriert.
+ * @param {{ heilmittel?: unknown, heilmittel_feld_text?: unknown, heilmittel_position?: unknown, heilmittel_items?: ReadonlyArray<any> | null, ergaenzendes_heilmittel?: unknown, ergaenzend_einheiten?: unknown, anzahl?: unknown, frequenz?: unknown }} p
+ */
+export function blankoZusatzangabenVorhanden({
+  heilmittel, heilmittel_feld_text, heilmittel_position, heilmittel_items,
+  ergaenzendes_heilmittel, ergaenzend_einheiten, anzahl, frequenz,
+} = {}) {
+  const hatAnzahl = anzahl !== null && anzahl !== undefined && String(anzahl).trim() !== '';
+  const hatFreq = !!text(frequenz);
+  const hatErg = !!text(ergaenzendes_heilmittel) || (ergaenzend_einheiten !== null && ergaenzend_einheiten !== undefined && String(ergaenzend_einheiten).trim() !== '');
+  const hatPos = !!text(heilmittel_position);
+  const hatItems = Array.isArray(heilmittel_items) && heilmittel_items.some(i => {
+    const label = typeof i === 'string' ? i : (i?.bezeichnung || i?.code || '');
+    return (text(label) && !istBlankoText(label)) || (i && typeof i === 'object' && i.einheiten != null && String(i.einheiten).trim() !== '');
+  });
+  const restText = (/** @type {unknown} */ s) => text(s).replace(BLANKO_TEXT_MUSTER, '').replace(/^[\s,;:/()\-–—.]+|[\s,;:/()\-–—.]+$/g, '');
+  const hatAnderesHm = (!!text(heilmittel) && !istBlankoText(heilmittel))
+    || (!!text(heilmittel) && istBlankoText(heilmittel) && !!restText(heilmittel))
+    || (!!text(heilmittel_feld_text) && istBlankoText(heilmittel_feld_text) && !!restText(heilmittel_feld_text));
+  return hatAnzahl || hatFreq || hatErg || hatPos || hatItems || hatAnderesHm;
+}
+
+/** Einheitliche Klartexte für Ergo-Blankoverordnung (Server und Browser, § 125a Anlage 3). */
+export const ERGO_BLANKO_TEXTE = Object.freeze({
+  dgNichtZugelassen: (/** @type {string} */ dg) =>
+    `Blankoverordnung ist in der Ergotherapie nur für die Diagnosegruppen SB1, PS3 und PS4 zugelassen (hier: ${dg}). `
+    + 'Diese Verordnung gilt als normale Verordnung nach § 125 SGB V: Die Arztpraxis muss die fehlenden Angaben (Heilmittel, Anzahl, Frequenz) ergänzen und „BLANKOVERORDNUNG“ streichen — oder eine neue Verordnung ausstellen. '
+    + 'Die Diagnosegruppe darf nur die Arztpraxis mit erneuter Unterschrift und Datum vor der Abrechnung ändern.',
+  dgFehlt: 'Diagnosegruppe fehlt. Eine Blankoverordnung in der Ergotherapie ist nur für SB1, PS3 und PS4 zulässig. '
+    + 'Die Diagnosegruppe muss durch die Arztpraxis mit erneuter Unterschrift und Datum vor der Abrechnung ergänzt werden.',
+  hakenOhneText: 'Häkchen „Blankoverordnung“ ist gesetzt, aber im Feld Heilmittel fehlt das Wort „BLANKOVERORDNUNG“. '
+    + 'Steht das Wort (oder eine verständliche Abkürzung) auf der Verordnung? Bitte prüfen und im Feld Heilmittel eintragen oder das Häkchen entfernen.',
+  textOhneHaken: 'Im Feld Heilmittel steht „BLANKOVERORDNUNG“, aber das Häkchen „Blankoverordnung“ ist nicht gesetzt. '
+    + 'Ist es laut Verordnung eine Blankoverordnung? Bitte das Häkchen setzen oder den Text im Feld Heilmittel prüfen.',
+  entlassVerboten: 'Blankoverordnung und Entlassmanagement dürfen nicht kombiniert werden (§ 125a SGB V, § 1 Abs. 5). '
+    + 'Bitte Entlassmanagement prüfen oder eine reguläre Verordnung von der Arztpraxis anfordern.',
+  zusatzIgnoriert: 'Bei einer Blankoverordnung sind Angaben zu Anzahl, Heilmittel, ergänzendem Heilmittel und Frequenz unverbindlich. '
+    + 'Die eingetragenen Werte bleiben gespeichert, werden aber nicht berücksichtigt (§ 125a SGB V, Anlage 3 Nr. 1 Abs. 2).',
+  wortUndAngabenFehlen: (/** @type {string} */ dg) =>
+    `Bei Diagnosegruppe ${dg} fehlen das Wort „BLANKOVERORDNUNG“ und Pflichtangaben (Heilmittel oder Anzahl). `
+    + 'Vor Behandlungsbeginn Rücksprache mit der Arztpraxis halten: Für eine Blankoverordnung ergänzt die Arztpraxis „BLANKOVERORDNUNG“ mit Unterschrift und Datum; für eine normale Verordnung (§ 125) ergänzt sie die fehlenden Angaben.',
+  normaleVoStattBlanko: (/** @type {string} */ dg) =>
+    `Diagnosegruppe ${dg} ohne das Wort „BLANKOVERORDNUNG“, aber mit vollständigen Angaben: Dies ist eine normale Verordnung nach § 125 SGB V und wird regulär behandelt.`,
+  abrechnungSperre: 'Abrechnung folgt nach Freischaltung',
+});
 
 /**
  * Angekreuzte Leitsymptomatik auf eine Buchstabenliste bringen. Erlaubt sind

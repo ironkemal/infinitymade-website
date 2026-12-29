@@ -73,7 +73,7 @@ export function ergoGeldsperre(rx, sector = null) {
   const bereich = fachbereichKanon(rx?.therapie_bereich || sector);
   if (bereich === 'logo' && traegtBlanko(rx)) return BLANKO_LOGO_SPERRE;
   if (bereich !== 'ergo') return null;
-  const blanko = !!rx.is_blanko;
+  const blanko = traegtBlanko(rx);
   const ohnePosition = ergoSperre({ position: null, blanko });
   if (ohnePosition) return ohnePosition;
   for (const code of positionscodes(rx)) {
@@ -99,7 +99,7 @@ export function ergoGeldsperre(rx, sector = null) {
 export async function geldsperreZurVerordnung(supabase, { prescriptionId, tenantId }) {
   const ungeprueft = { status: 503, error: 'Die Verordnung konnte gerade nicht geprüft werden. Es wurde nichts gebucht, bitte erneut versuchen.' };
   const { data: rx, error } = await supabase.from('prescriptions')
-    .select('id, therapie_bereich, rezeptart, is_blanko, heilmittel_position, ergaenzend_position, heilmittel_items')
+    .select('id, therapie_bereich, rezeptart, is_blanko, rezept_typ, heilmittel, heilmittel_feld_text, heilmittel_position, ergaenzend_position, heilmittel_items')
     .eq('id', prescriptionId).eq('owner_id', tenantId).maybeSingle();
   if (error) return ungeprueft;
   if (!rx) return { status: 404, error: 'Verordnung nicht gefunden.' };

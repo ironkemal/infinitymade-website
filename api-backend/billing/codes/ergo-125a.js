@@ -62,6 +62,60 @@ export const ERGO_125A_PREISFENSTER = Object.freeze([
   //    vor dieser Zeile, eingefügt. Zeile/Kommentar nicht verschieben oder umbenennen.
 ]);
 
+// ── Heilmittelwahl je Diagnosegruppe (§ 125a Anlage 1, Abschnitt B) ──────────
+
+/**
+ * Zulässige Blankoverordnungs-Diagnosegruppen und erlaubte Heilmittelarten.
+ * Die konkrete Positionsliste wird immer direkt aus `ERGO_125A_POSITIONS_2026` abgeleitet (keine zweite Tabelle).
+ * Enthält bewusst keine Empfehlung zu Maßnahme, Dauer, Menge oder Frequenz.
+ */
+export const ERGO_125A_DIAGNOSEGRUPPEN = Object.freeze({
+  SB1: Object.freeze({ vorrangig: Object.freeze(['MFB']), thermo: true, schiene: true }),
+  PS3: Object.freeze({ vorrangig: Object.freeze(['PFB', 'HLT']), thermo: false, schiene: false }),
+  PS4: Object.freeze({ vorrangig: Object.freeze(['HLT', 'PFB']), thermo: false, schiene: false }),
+});
+
+/** @param {unknown} dg */
+const normBlankoDg = (dg) => String(dg ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/-?[A-D]$/, '');
+
+/**
+ * Leitet die vertraglich zulässigen Heilmittel-Positionen für eine Ergo-Blankoverordnung direkt aus
+ * `ERGO_125A_POSITIONS_2026` ab. Gibt `[]` zurück, wenn die Diagnosegruppe nicht für § 125a zugelassen ist.
+ *
+ * @param {unknown} diagnosegruppe  z. B. 'SB1', 'PS3', 'PS4'
+ * @param {{ mitTelemed?: boolean, mitUebergreifend?: boolean }} [opt]
+ */
+export function blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed = false, mitUebergreifend = false } = {}) {
+  const regel = ERGO_125A_DIAGNOSEGRUPPEN[/** @type {'SB1' | 'PS3' | 'PS4'} */ (normBlankoDg(diagnosegruppe))];
+  if (!regel) return [];
+  return ERGO_125A_POSITIONS_2026.filter((p) => {
+    if (p.hpnr === '54503') return false;
+    if (!mitTelemed && p.telemed) return false;
+    if (p.heilmittel && regel.vorrangig.includes(p.heilmittel)) return true;
+    if (regel.thermo && p.kat === 'Thermische Anwendung') return true;
+    if (regel.schiene && p.kat === 'Schiene') return true;
+    if (mitUebergreifend && ['Diagnostik', 'Bericht', 'Hausbesuch'].includes(p.kat)) return true;
+    return false;
+  });
+}
+
+/**
+ * Prüft, ob ein Heilmittel (Art wie 'MFB'/'PFB'/'HLT'/'THERMO'/'SCHIENE' oder HPNR/X-Nummer)
+ * für die angegebene Blankoverordnungs-Diagnosegruppe zulässig ist.
+ *
+ * @param {unknown} diagnosegruppe
+ * @param {unknown} positionOderArt
+ */
+export function istBlankoHeilmittelZulaessig(diagnosegruppe, positionOderArt) {
+  const wert = String(positionOderArt ?? '').trim().toUpperCase();
+  if (!wert) return false;
+  const liste = blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed: true, mitUebergreifend: false });
+  if (!liste.length) return false;
+  if (wert === 'THERMO') return liste.some((p) => p.kat === 'Thermische Anwendung');
+  if (wert === 'SCHIENE') return liste.some((p) => p.kat === 'Schiene');
+  return liste.some((p) => p.heilmittel === wert || p.hpnr === wert || p.x === wert);
+}
+
 // ── Abrechnungssperren ───────────────────────────────────────────────────────
 
 /**

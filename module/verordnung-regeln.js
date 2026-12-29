@@ -51,7 +51,7 @@
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
 import { LOGO_KATALOG } from './verordnung-regeln-logo.js?v=20261228m3';
 import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261228m3';
-import { BLANKO_ERGO_MELDUNG, BLANKO_LOGO_MELDUNG } from './katalog-regeln.js?v=20261228m3';
+import { BLANKO_LOGO_MELDUNG } from './katalog-regeln.js?v=20261229e9a';
 
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",
@@ -182,7 +182,6 @@ export const BEREICHE = {
     katalog: ERGO_KATALOG,
     lhb: LHB_LISTE,
     lhbNachweis: LHB_LISTE,
-    blankoMeldung: BLANKO_ERGO_MELDUNG,
     hoechstmengeRueckfall: Object.fromEntries(Object.entries(ERGO_KATALOG).map(([code, g]) => [code, g.hoechstmenge])),
     rueckfallQuelle: Q_ERGO,
     orientierendeMenge: null,      // altersabhängig, steht als Hinweis im Katalog

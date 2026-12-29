@@ -116,8 +116,6 @@ Keine offenen `befund`-Fälle (0 Stück; mit Paket D wurden `LHB-006`, `PHY-STD-
 
 | id | Regel (Soll laut Quelle) | Warum gewollt / was der Validator tut | Quelle und Zitat |
 |---|---|---|---|
-| BLK-012 | Blanko: Ergotherapie SB1 mit Blanko-Kennzeichnung ist seit 01.04.2024 zulässig | Ergo-Blankoverordnung (seit 01.04.2024) ist im Validator bewusst nicht abgebildet (validate.js:33-39, Ratsbeschluss 2026-08-05; Ops-Dashboard → Teknik). | Abschnitt 2, Ergotherapie ab 1. April 2024 (Z. 1487) — „SB1 Erkrankungen der Wirbelsäule, Gelenke und Extremitäten" |
-| BLK-013 | Blanko: Ergotherapie PS4 mit Blanko-Kennzeichnung ist seit 01.04.2024 zulässig | Ergo-Blankoverordnung (seit 01.04.2024) ist im Validator bewusst nicht abgebildet (validate.js:33-39, Ratsbeschluss 2026-08-05; Ops-Dashboard → Teknik). | Abschnitt 2, Ergotherapie ab 1. April 2024 (Z. 1492) — „PS4 Dementielle Syndrome" |
 | POD-STD-039 | Podologie: DF ganz ohne Diagnose (weder ICD-10-Kode noch Klartext) | ICD ist im Validator bewusst optional (diagnosegruppen.json → _global.ICD_OPTIONAL; vgl. Minimal-Konvention ohne `diagnosetext` in `validators.test.js`); ohne Kode läuft keine Diagnoseprüfung. Laut Anlage 3 muss eine fehlende Diagnose ärztlich ergänzt werden. Anm. (`gkv-302` 2026-11-14): `POD-STD-039.erwartet` führt historisch `ICD_DG_MISMATCH_STRENG`, obwohl kein ICD-Kode vorliegt. | Buchst. k Diagnose, Korrekturmöglichkeit (Z. 563–566) — „Fehlt die Angabe der Diagnose oder ist diese erkennbar nicht therapierelevant, ist diese mit einer erneuten Arztunterschrift und Datumsangabe zu ergänzen oder zu korrigieren." |
 
 ## Unsicher / offen

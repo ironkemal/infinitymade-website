@@ -21,6 +21,7 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/_lib/access-log.js",
+    "api-backend/ai/validators/__tests__/ergo-blanko.test.js",
     "api-backend/billing/api/absetzung-sperre-k3.route.test.js",
     "api-backend/billing/api/absetzung-sperre-vkz01.route.test.js",
     "api-backend/billing/api/absetzung-sperre-wege.route.test.js",
@@ -1410,7 +1411,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -4275,7 +4276,7 @@
     {
      "name": "anfragenMitBehandlung",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 960,
+     "start": 961,
      "module": [],
      "uiPfad": []
     },
@@ -4600,7 +4601,7 @@
     {
      "name": "_terminBearbeiten",
      "file": "module/verordnung-detail.js",
-     "start": 1085,
+     "start": 1093,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4694,7 +4695,7 @@
     {
      "name": "anfragenMitBehandlung",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 960,
+     "start": 961,
      "module": [],
      "uiPfad": []
     },
@@ -7064,7 +7065,7 @@
     {
      "name": "termineVon",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 968,
+     "start": 969,
      "module": [],
      "uiPfad": []
     },
@@ -14981,6 +14982,13 @@
      "uiPfad": []
     },
     {
+     "name": "druckeErgoBefund",
+     "file": "module/physio-befund.js",
+     "start": 757,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "erstelle",
      "file": "module/patient-dublette.js",
      "start": 68,
@@ -15852,7 +15860,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -17691,152 +17699,72 @@
    "ungeklaert": false,
    "leser": [
     {
+     "name": "ladeBefundStand",
+     "file": "module/physio-befund.js",
+     "start": 224,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
     {
-     "name": "starteFormular",
+     "name": "physioStartZustand",
      "file": "module/physio-befund.js",
-     "start": 662,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "feedback",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 37 modülden çağrılıyor"
-     ]
+     "start": 836,
+     "module": [],
+     "uiPfad": []
     },
     {
      "name": "zeigeLesemodus",
      "file": "module/physio-befund.js",
-     "start": 422,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "feedback",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 37 modülden çağrılıyor"
-     ]
-    },
-    {
-     "name": "zeigeUebersicht",
-     "file": "module/physio-befund.js",
-     "start": 234,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "feedback",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 37 modülden çağrılıyor"
-     ]
+     "start": 484,
+     "module": [],
+     "uiPfad": []
     }
    ],
    "schreiber": [
@@ -17893,7 +17821,7 @@
     {
      "name": "renderFormular",
      "file": "module/physio-befund.js",
-     "start": 734,
+     "start": 1068,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17993,7 +17921,7 @@
     {
      "name": "speichern",
      "file": "module/physio-befund.js",
-     "start": 986,
+     "start": 1210,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18043,7 +17971,7 @@
     {
      "name": "zeigeWiederholenDialog",
      "file": "module/physio-befund.js",
-     "start": 1095,
+     "start": 1313,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18722,7 +18650,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -20129,16 +20057,9 @@
    "ungeklaert": false,
    "leser": [
     {
-     "name": "ladeSnapshot",
-     "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
-     "module": [],
-     "uiPfad": []
-    },
-    {
-     "name": "zeigeUebersicht",
+     "name": "ladeBefundStand",
      "file": "module/physio-befund.js",
-     "start": 234,
+     "start": 224,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20181,13 +20102,20 @@
      "uiPfad": [
       "ortak yardımcı — 37 modülden çağrılıyor"
      ]
+    },
+    {
+     "name": "ladeSnapshot",
+     "file": "api-backend/lib/therapiebericht.js",
+     "start": 256,
+     "module": [],
+     "uiPfad": []
     }
    ],
    "schreiber": [
     {
      "name": "renderFormular",
      "file": "module/physio-befund.js",
-     "start": 734,
+     "start": 1068,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20237,7 +20165,7 @@
     {
      "name": "speichern",
      "file": "module/physio-befund.js",
-     "start": 986,
+     "start": 1210,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20797,7 +20725,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -22950,7 +22878,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -23377,7 +23305,7 @@
     {
      "name": "_verdrahteSitzungsHeilmittelTausch",
      "file": "module/verordnung-detail.js",
-     "start": 1171,
+     "start": 1179,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24661,6 +24589,53 @@
      ]
     },
     {
+     "name": "ladeBefundStand",
+     "file": "module/physio-befund.js",
+     "start": 224,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ]
+    },
+    {
      "name": "ladeBehandlungen",
      "file": "module/podo-einheiten.js",
      "start": 424,
@@ -25100,7 +25075,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -25162,6 +25137,53 @@
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
      "start": 185,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ]
+    },
+    {
+     "name": "ladeVerordnung",
+     "file": "module/physio-befund.js",
+     "start": 715,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26164,7 +26186,7 @@
     {
      "name": "starteFormular",
      "file": "module/physio-befund.js",
-     "start": 662,
+     "start": 794,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26512,56 +26534,9 @@
      "uiPfad": []
     },
     {
-     "name": "zeigeLesemodus",
-     "file": "module/physio-befund.js",
-     "start": 422,
-     "module": [
-      "abrechnung",
-      "anamnese",
-      "anfragen",
-      "b2b",
-      "b2c",
-      "bkActionArrivedBtn",
-      "bkActionFahrtEndBtn",
-      "bkActionFahrtStartBtn",
-      "bkActionHbCopyBtn",
-      "doctors",
-      "fahrtenbuch",
-      "fbFahrtenExportCsv",
-      "fbFahrtenExportProt",
-      "fbFahrtenExportVerz",
-      "fbVehicleAddBtn",
-      "feSaveBtn",
-      "feedback",
-      "fsAddVehicleBtn",
-      "fsSaveBtn",
-      "fussstatus",
-      "hours",
-      "kunden",
-      "mahnwesen",
-      "notizen",
-      "overview",
-      "patientDetailModal",
-      "podologie-billing",
-      "rechnungen",
-      "rezeptModal",
-      "services",
-      "settings",
-      "statistik",
-      "team",
-      "vehEditSaveBtn",
-      "verordnungen",
-      "vorlagen",
-      "warteliste"
-     ],
-     "uiPfad": [
-      "ortak yardımcı — 37 modülden çağrılıyor"
-     ]
-    },
-    {
      "name": "zeigeVerordnungDetail",
      "file": "module/verordnung-detail.js",
-     "start": 1261,
+     "start": 1269,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26608,7 +26583,7 @@
     {
      "name": "zweiteVerordnung",
      "file": "module/verordnung-klaerung.js",
-     "start": 161,
+     "start": 176,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27519,6 +27494,13 @@
      "uiPfad": []
     },
     {
+     "name": "druckeErgoBefund",
+     "file": "module/physio-befund.js",
+     "start": 757,
+     "module": [],
+     "uiPfad": []
+    },
+    {
      "name": "erinnerungsLauf",
      "file": "api-backend/lib/terminerinnerung-job.js",
      "start": 155,
@@ -28034,7 +28016,7 @@
     {
      "name": "ladeSnapshot",
      "file": "api-backend/lib/therapiebericht.js",
-     "start": 242,
+     "start": 256,
      "module": [],
      "uiPfad": []
     },
@@ -28796,7 +28778,7 @@
     {
      "name": "zeigeVerordnungDetail",
      "file": "module/verordnung-detail.js",
-     "start": 1261,
+     "start": 1269,
      "module": [
       "abrechnung",
       "anamnese",

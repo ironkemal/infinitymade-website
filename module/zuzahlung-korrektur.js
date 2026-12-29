@@ -32,8 +32,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261228m3';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261229m4';
-import { altsystemEinheiten, altsystemSumme, erbrachteTermine, ergoSperre, istErgoVerordnung, istGedeckelt, verfallenText, zeilenMenge } from './sitzung-abgleich.js?v=20261229m4';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261229e9a';
+import { altsystemEinheiten, altsystemSumme, erbrachteTermine, ergoSperre, istErgoVerordnung, istGedeckelt, verfallenText, zeilenMenge } from './sitzung-abgleich.js?v=20261229e9a';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],

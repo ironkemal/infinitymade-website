@@ -20,6 +20,8 @@ export const BEFUND_ART = Object.freeze({
   LHB_HINT: 'hinweis',
   ICD_DG_MISMATCH: 'hinweis',
   BLANKO_RED_AMPEL: 'hinweis',
+  BLANKO_ZUSATZANGABEN_IGNORIERT: 'hinweis',
+  ERGO_NORMALE_VERORDNUNG_STATT_BLANKO: 'hinweis',
 
   // Ohne Angaben ist vor Beginn Rücksprache mit der Arztpraxis nötig.
   BLANKO_HINT: (_befund, rezept) =>
@@ -51,9 +53,15 @@ export const BEFUND_ART = Object.freeze({
   ANZAHL_REQUIRED: 'klaerung',
   AUSSTELLUNGSDATUM_INVALID: 'klaerung',
   BLANKO_BEGIN_AFTER_28D: 'klaerung',
+  BLANKO_DG_FEHLT: 'klaerung',
+  BLANKO_DG_NICHT_ZUGELASSEN: 'klaerung',
   BLANKO_DG_NOT_EX: 'klaerung',
+  BLANKO_ENTLASSMANAGEMENT_VERBOTEN: 'klaerung',
+  BLANKO_HAKEN_OHNE_TEXT: 'klaerung',
   BLANKO_MARKER_MISSING: 'klaerung',
   BLANKO_NICHT_VERFUEGBAR: 'klaerung',
+  BLANKO_TEXT_OHNE_HAKEN: 'klaerung',
+  BLANKO_WORT_UND_ANGABEN_FEHLEN: 'klaerung',
   DG_UNKNOWN: 'klaerung',
   INVALID_INPUT: 'klaerung',
   NOT_ON_BLANKO_LIST: 'klaerung',

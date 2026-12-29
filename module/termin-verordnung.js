@@ -30,7 +30,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261229m4';
-import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, verfallenText, zaehlerMenge } from './sitzung-abgleich.js?v=20261229m4';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, verfallenText, zaehlerMenge } from './sitzung-abgleich.js?v=20261229e9a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 

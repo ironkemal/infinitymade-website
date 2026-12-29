@@ -6,7 +6,6 @@ test('unbestätigte Blanko-Grundlagen erzeugen niemals eine positive Vergütungs
   for (const rx of [
     { rezept_typ: 'blanko' },
     { is_blanko: true, heilmittel_typ_blanko: 'unbekannt', vorrangig_einheiten: null },
-    { is_blanko: true, therapie_bereich: 'ergotherapie', vorrangig_einheiten: 0 },
     { is_blanko: true, heilmittel_typ_blanko: 'fraktur', vorrangig_einheiten: 3, ergaenzend_einheiten: 1 },
     { is_blanko: true, heilmittel_typ_blanko: 'fraktur', vorrangig_einheiten: 99 },
   ]) {
@@ -15,6 +14,11 @@ test('unbestätigte Blanko-Grundlagen erzeugen niemals eine positive Vergütungs
     assert.match(html, /2 Sitzungen dokumentiert/);
     assert.doesNotMatch(html, /GRÜNE ZONE|ROTE ZONE|ampel-gruen|ampel-rot|9 %|blanko-bar/);
   }
+  const ergoRx = { is_blanko: true, therapie_bereich: 'ergotherapie', vorrangig_einheiten: 0 };
+  const ergoHtml = renderBlankoHinweis(ergoRx, 2);
+  assert.match(ergoHtml, /Abrechnung folgt nach Freischaltung/);
+  assert.match(ergoHtml, /2 Sitzungen dokumentiert/);
+  assert.doesNotMatch(ergoHtml, /GRÜNE ZONE|ROTE ZONE|ampel-gruen|ampel-rot|9 %|blanko-bar/);
 });
 
 test('andere Rezeptarten erhalten keinen Blanko-Hinweis', () => {

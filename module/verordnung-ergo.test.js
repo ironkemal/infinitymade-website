@@ -352,17 +352,24 @@ test('Alter und zweiter ICD-10-Code: Physio, Podologie und Logopädie bleiben in
   }
 });
 
-test('Blanko Ergo: Haken oder Text → klare Meldung statt der Physio-Meldung', () => {
-  for (const ueber of [{ blanko: true }, { heilmittel: 'BLANKOVERORDNUNG', heilmittelPosition: '' }]) {
+test('Blanko Ergo: SB1 mit Haken und Text wird angenommen; Widerspruch Haken ↔ Text erzeugt Klärung (E9a)', () => {
+  const sauber = fall('SB1', { blanko: true, heilmittel: 'BLANKOVERORDNUNG', heilmittelPosition: '', anzahl: '', frequenz: '' });
+  const serverOk = validateRezept({ ...serverEingabe(sauber), heilmittel_feld_text: 'BLANKOVERORDNUNG' });
+  const browserOk = pruefeVerordnung(sauber, ERGO_REGELN, { heute: '2026-12-02' });
+  assert.equal(serverOk.engine, 'blanko');
+  assert.equal(serverOk.ok, true, JSON.stringify(serverOk.blockers));
+  assert.equal(browserOk.ok, true, JSON.stringify(browserOk.befunde));
+
+  for (const [ueber, code] of /** @type {[Record<string, any>, string][]} */ ([
+    [{ blanko: true, heilmittel: '', heilmittelPosition: '' }, 'BLANKO_HAKEN_OHNE_TEXT'],
+    [{ blanko: false, heilmittel: 'BLANKOVERORDNUNG', heilmittelPosition: '' }, 'BLANKO_TEXT_OHNE_HAKEN'],
+  ])) {
     const vo = fall('SB1', ueber);
     const server = validateRezept({ ...serverEingabe(vo), heilmittel_feld_text: vo.blanko ? '' : vo.heilmittel });
     const browser = pruefeVerordnung(vo, ERGO_REGELN, { heute: '2026-12-02' });
-    for (const liste of [server.blockers, browser.befunde.filter(b => b.schwere === 'blocker')]) {
-      assert.deepEqual(liste.map(b => b.code), ['BLANKO_NICHT_VERFUEGBAR']);
-    }
-    assert.equal(server.blockers[0].msg, 'Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.');
-    assert.equal(browser.befunde.find(b => b.code === 'BLANKO_NICHT_VERFUEGBAR').text, server.blockers[0].msg);
     assert.equal(server.engine, 'blanko');
+    assert.ok(server.warnings.some(w => w.code === code), code);
+    assert.ok(browser.befunde.some(b => b.code === code), code);
   }
 });
 
@@ -452,11 +459,14 @@ test('Frequenz fehlt: bei Ergo nur Hinweis mit Katalogspanne, sonst weiter Warnu
   }
 });
 
-test('Blanko Ergo ohne Fachbereich: DG mit Leitsymptomatik-Zusatz wird erkannt', () => {
-  for (const diagnosegruppe of ['SB1-a', 'sb1 a', 'SB 1-A', 'en1b', ' ps4 - b ']) {
-    const res = validateRezept({ diagnosegruppe, is_blanko: true, ausstellungsdatum: '2026-12-01' });
-    assert.deepEqual(res.blockers.map(b => b.msg), ['Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.'], diagnosegruppe);
+test('Blanko Ergo ohne Fachbereich: DG mit Leitsymptomatik-Zusatz wird normalisiert (SB1/PS4 erlaubt, EN1 gesperrt)', () => {
+  for (const diagnosegruppe of ['SB1-a', 'sb1 a', 'SB 1-A', ' ps4 - b ']) {
+    const res = validateRezept({ diagnosegruppe, heilmittel_feld_text: 'BLANKOVERORDNUNG', ausstellungsdatum: '2026-12-01' });
+    assert.equal(res.engine, 'blanko', diagnosegruppe);
+    assert.equal(res.ok, true, `${diagnosegruppe}: ${JSON.stringify(res.blockers)}`);
   }
+  const en1 = validateRezept({ diagnosegruppe: 'en1b', is_blanko: true, ausstellungsdatum: '2026-12-01' });
+  assert.deepEqual(en1.blockers.map(b => b.code), ['BLANKO_DG_NICHT_ZUGELASSEN']);
 });
 
 const IMPORT_KOPF = 'Nachname;Vorname;Geburtsdatum;Versichertennummer;Krankenkasse_IK;Ausstellungsdatum;LANR;BSNR;Diagnosegruppe;ICD10;Leitsymptomatik;Heilmittel;Anzahl;Unterschrift;Frequenz\n';

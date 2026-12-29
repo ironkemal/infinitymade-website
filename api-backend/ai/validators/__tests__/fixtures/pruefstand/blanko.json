@@ -308,8 +308,7 @@
       "version": "KBV-Diagnoseliste, Stand 01.01.2026",
       "zitat": "SB1 Erkrankungen der Wirbelsäule, Gelenke und Extremitäten"
     },
-    "status": "bewusst",
-    "grund": "Ergo-Blankoverordnung (seit 01.04.2024) ist im Validator bewusst nicht abgebildet (validate.js:33-39, Ratsbeschluss 2026-08-05; Ops-Dashboard → Teknik)."
+    "status": "aktiv"
   },
   {
     "id": "BLK-013",
@@ -334,8 +333,7 @@
       "version": "KBV-Diagnoseliste, Stand 01.01.2026",
       "zitat": "PS4 Dementielle Syndrome"
     },
-    "status": "bewusst",
-    "grund": "Ergo-Blankoverordnung (seit 01.04.2024) ist im Validator bewusst nicht abgebildet (validate.js:33-39, Ratsbeschluss 2026-08-05; Ops-Dashboard → Teknik)."
+    "status": "aktiv"
   },
   {
     "id": "BLK-014",
