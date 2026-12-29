@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { oeffneDashboard, ruhe, starteBrowser, starteServer, wechsle } from '../redesign-harness.mjs';
 import { konsoleBeobachten } from './konsole.mjs';
 
-process.env.REDESIGN_PORT = '8191';
+process.env.REDESIGN_PORT ||= '8207';
 const PATIENT = '20000000-0000-4000-8000-000000000002';
 const einschub = `Object.assign(tabellen.leads.find((x) => x.id === '${PATIENT}'), { first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1950-02-01', birth_date: '1950-02-01',
   versichertennummer: 'A123456780', krankenkasse: 'AOK', krankenkasse_ik: '104212505', versichertenstatus: '10000' });`;

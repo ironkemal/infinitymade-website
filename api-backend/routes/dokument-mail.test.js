@@ -91,9 +91,9 @@ test('Rechnung per Mail: Inhaber ja; Mitarbeiter nur mit Modulrecht abrechnung d
 });
 
 
-/** @param {{ env?: any, kutu?: boolean, sendMailImpl?: (...a: any[]) => Promise<any>, gmailImpl?: (...a: any[]) => Promise<any> }} [opts] */
+/** @param {{ befundFehler?: boolean, env?: any, kutu?: boolean, sendMailImpl?: (...a: any[]) => Promise<any>, gmailImpl?: (...a: any[]) => Promise<any> }} [opts] */
 function berichtFixture(opts = {}) {
-  const { env = {}, kutu = false, sendMailImpl = async () => ({}), gmailImpl } = opts;
+  const { befundFehler = false, env = {}, kutu = false, sendMailImpl = async () => ({}), gmailImpl } = opts;
   /** @type {any[]} */ const berichteInserts = [];
   /** @type {any[]} */ const rxUpdates = [];
   let closed = 0;
@@ -120,7 +120,7 @@ function berichtFixture(opts = {}) {
           if (t === 'praxis_mailversand') return { data: null, error: null };
           return { data: null, error: null };
         },
-        then: (/** @type {any} */ res, /** @type {any} */ rej) => Promise.resolve({ data: upd ? [] : [], error: null }).then(res, rej),
+        then: (/** @type {any} */ res, /** @type {any} */ rej) => Promise.resolve(befundFehler && t === 'pat_fussbefund' ? { data: null, error: { code: '57014' } } : { data: upd ? [] : [], error: null }).then(res, rej),
       };
       return b;
     },
@@ -239,4 +239,13 @@ test('A2 Rechnung-Mail: mail_status gesetzt, SMTP-Timeout und Gmail AbortError (
   assert.equal(rGm.body.mail_status, 'unklar');
   assert.equal(rGm.body.mail_fehler_code, 'AbortError');
   assert.ok(rGm.body.passwort && rGm.body.pdf_base64);
+});
+
+test('Therapiebericht: Befund nicht ladbar → 503 mit klarer Meldung, kein Vermerk', async () => {
+  const f = berichtFixture({ befundFehler: true });
+  const r = await f.post('/dokument/therapiebericht', { aktion: 'vorschau', prescription_id: RX });
+  assert.equal(r.code, 503);
+  assert.match(r.body.error, /Befund konnte nicht geladen werden/);
+  assert.equal(r.body.code, 'BEFUND_LADEFEHLER');
+  assert.equal(f.berichteInserts.length, 0);
 });

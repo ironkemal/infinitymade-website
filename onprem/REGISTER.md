@@ -7696,3 +7696,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Kommt mit dem Image. Ohne KI-Freigabe 503, Notiz bleibt von Hand bearbeitbar. Altes Merkez + neue Box: KI läuft, der ganze Tagesbericht wird aber verworfen (`tasks`). Box nach Rückfall auf altes Image: Tageszähler bricht an der unbekannten Aufgabe ab (`ai/audit.js:286`), kein Bericht. Neues Merkez + alte Box: ohne Folgen. |
 | **Auflagen** | (1) Vor Code: `legal-de` + `guvenlik` zur Datenklasse. `module/diktat.js:598` hält fest, dass an Notizen keine Diagnosen über die Cloud laufen; die Risikoübernahme vom 30.10.2026 nennt Mail-Assistent und Sprache, nicht Behandlungsnotizen. (2) Merkez vor der ersten Jeton-Box aktualisieren. (3) Keine Migration. (4) Fällt das lokale Diktat aus, kein Ausweichen auf Azure-Ton. (5) Wechsel auf ein lokales Modell später nur an der Transportstelle im Gateway; Modellname `lokal` zählt schon heute nicht in den Merkez-Bericht. |
 | **Durum** | `gebaut, nur SaaS-Testkonto und Kemals WSL-Testbox` — 27.12.2026 als `notiz-korrektur`. Testbox: Env über eine lokale `docker-compose.override.yml`, nur erfundene Patienten; Kette Diktat → `jeton` → Speichern dort geprüft. Merkez am 27.12.2026 auf `710215d7` aktualisiert, Tagesbericht der Testbox angenommen (Auflage 2 erfüllt). Kundenboxen unverändert zu. Env `AI_NOTIZ_MANDANTEN` (Mandanten-IDs, leer = zu) steht bewusst **nicht** in `onprem/docker-compose.yml`: In jeder Box bleibt die Aufgabe 503, also auch kein Bericht, den ein altes Merkez verwerfen könnte. Vor dem Öffnen in einer Box: legal-de/guvenlik-Veto (S-109) aufgehoben, Env durchreichen, Merkez vorher aktualisieren (Auflage 2). |
+
+### O-300 — Befund je Fachbereich, Schiene, Behandlungsort, Unterschrift (0196, Ön kontrol Kette r3d/r3e, 29.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Acht neue Spalten an `physio_befunde`, `prescriptions`, `leads`, `prescription_sessions`, eine Triggerfunktion, geänderte `physio_befunde_versionieren()`. |
+| **Nerede** | `api-backend/db/migrations/0196_ergo_befund_schiene_ort.sql` |
+| **Tip** | D (şema) |
+| **Kutuda ne olur** | Kommt mit dem Image, läuft beim Start. Kein Dienst, keine Env, kein Job. Nur ergänzend: Altzeilen bleiben, ein Rückfall auf das alte Image läuft weiter (Vorgabe `physio`). |
+| **Auflagen (umgesetzt)** | Zähler nachgezogen, Test 0196 (26 Fälle), gemessen mit `vollkette-pg17.sh` (Ledger 193|0196). Neuinstallation gleich Update auf dem Box-Image: Lauf r3e. |
+| **Durum** | Offen; Abschluss nach Update auf einer echten Box. |

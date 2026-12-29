@@ -112,3 +112,12 @@ test('Akte-Öffner: Überweisung bleibt in der Akte und löst den vorhandenen Fo
   assert.deepEqual(klicks, ['dokumente', 'pdUeberAddBtn']);
   assert.deepEqual(log, []);
 });
+
+test('Ergo: keine Messreihen; Physio, Logo und gemischte Praxis unverändert', () => {
+  const ergo = akteReiterPlan({ isPhysio: true, isPodo: false, sector: 'ergotherapie' });
+  const physio = akteReiterPlan({ isPhysio: true, isPodo: false, sector: 'physiotherapy' });
+  assert.equal(ergo.sichtbar.messreihen, false);
+  assert.equal(ergo.sichtbar.befund, true);
+  assert.deepEqual(sichtbarListe(ergo), sichtbarListe(physio).filter((t) => t !== 'messreihen'));
+  assert.deepEqual(physio, akteReiterPlan({ isPhysio: true, isPodo: false }));
+});

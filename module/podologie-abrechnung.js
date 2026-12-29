@@ -114,14 +114,14 @@ import { FOLGE_FRAGE, fussbefundBoxHtml, ladeLetzterBefund, ladeTagesTermin, fol
   hatAnamnese, anamneseFehltNotizHtml, frageAnamnese78040, ANAMNESE_78040_FRAGE, kassierAngebot } from './podo-tag-zusatz.js?v=20261209f1';
 // V7.03p (Melih 15.11.2026): „Zuzahlung kassieren" in der Folgetermin-Frage — Stand wie die Geldzeile.
 import { ladeKassierstand, ladeZahlerLead } from './rezeptinfo-geld.js?v=20261229m4';
-import { ladeAktuelle } from './anamnese-daten.js?v=20261228m3';
-import { rozetHtml } from './anamnese-rozet.js?v=20261228m3';
+import { ladeAktuelle } from './anamnese-daten.js?v=20261229e4b';
+import { rozetHtml } from './anamnese-rozet.js?v=20261229e4b';
 // Konsey S0 2a/2b (30.09.2026): Wagner-Rozet (salt-okunur) + Therapiezeit bei c) Komplexbehandlung.
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
-import { konsistenzHinweis } from './anamnese-formulare.js?v=20261228m3';
+import { konsistenzHinweis } from './anamnese-formulare.js?v=20261229e4b';
 import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261228m3';
-import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261228m3';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261229e4b';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261229m4';

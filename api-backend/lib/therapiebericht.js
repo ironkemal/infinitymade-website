@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
 import { findPodologiePosition } from '../billing/codes/podologie_positions.js';
 import { altsystemEinheiten } from './altsystem-vermerk.js';
-import { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo } from './physio-befund-bericht.js';
+import { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo, befundBereich } from './physio-befund-bericht.js';
 
 export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
 
@@ -39,6 +39,7 @@ export { baueBefundBlock, befundBlockZeilen, filtereBefundeFuerVo };
  *   phone?: string | null,
  *   email?: string | null,
  *   fax?: string | null,
+ *   sector?: string | null,
  * }} TherapieberichtProfilInput
  *
  * @typedef {{
@@ -110,6 +111,19 @@ export function istSchemaFehler(err) {
   return code === '42P01' || code === 'PGRST205' || code === '42703' || code === 'PGRST204';
 }
 
+/**
+ * Ein Befund, der sich nicht laden lässt, hält den Bericht an: sonst ginge er ohne Befund und ohne
+ * Meldung an die verordnende Person.
+ * @param {unknown} err
+ */
+function befundLadefehler(err) {
+  const grund = istSchemaFehler(err)
+    ? 'Die Datenbank ist noch nicht auf dem Stand dieser Programmversion.'
+    : 'Bitte erneut versuchen.';
+  return Object.assign(new Error(`Der Befund konnte nicht geladen werden, der Bericht wurde nicht erstellt. ${grund}`),
+    { status: 503, code: 'BEFUND_LADEFEHLER' });
+}
+
 export const EMPFEHLUNG_CODES = Object.freeze({
   fortsetzung: 'Fortsetzung der Behandlung empfohlen.',
   ziel_erreicht: 'Das Therapieziel ist erreicht.',
@@ -157,7 +171,7 @@ export function erzeugePasswort(laenge = 10) {
  *   physioBefunde?: PhysioBefundRow[],
  *   physioMessungen?: PhysioMessungRow[],
  *   prescriptionId?: string | null,
- * }} [daten]
+ * }} [daten]  `profil.sector` entscheidet den Befundbereich, wenn die Verordnung keinen trägt.
  * @returns {TherapieberichtSnapshot}
  */
 export function baueSnapshot({
@@ -194,7 +208,7 @@ export function baueSnapshot({
 
   const pId = prescriptionId || rx?.id || null;
   const physioBefund = !istPodo && physioBefunde && physioBefunde.length > 0
-    ? baueBefundBlock({ befunde: physioBefunde, messungen: physioMessungen, prescriptionId: pId })
+    ? baueBefundBlock({ befunde: physioBefunde, messungen: physioMessungen, prescriptionId: pId, fachbereich: befundBereich(rx, profil.sector) })
     : null;
 
   return {
@@ -251,10 +265,14 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
 
   const istPodo = rx.therapie_bereich === 'podo';
 
-  const [profilR, leadR, arztR, behR, befR, physioBefR] = await Promise.all([
-    supabase.from('profiles')
-      .select('business_name, praxis_inhaber, owner_first_name, owner_last_name, street, house_number, plz, zip, city, phone, email')
-      .eq('id', tenantId).maybeSingle(),
+  // Erst das Profil: ohne Bereich an der Verordnung entscheidet der Sektor der Praxis über den Befund.
+  const profilR = await supabase.from('profiles')
+    .select('business_name, praxis_inhaber, owner_first_name, owner_last_name, street, house_number, plz, zip, city, phone, email, sector')
+    .eq('id', tenantId).maybeSingle();
+  if (profilR.error) throw profilR.error;
+  const bereich = befundBereich(rx, profilR.data?.sector);
+
+  const [leadR, arztR, behR, befR, physioBefR] = await Promise.all([
     rx.patient_id
       ? supabase.from('leads').select('first_name, last_name, title, geburtsdatum').eq('id', rx.patient_id).eq('owner_id', tenantId).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -271,40 +289,29 @@ export async function ladeSnapshot(supabase, tenantId, prescriptionId) {
       : Promise.resolve({ data: [] }),
     !istPodo && rx.patient_id
       ? supabase.from('physio_befunde')
-          .select('id, prescription_id, befundart, befund_datum, ist_aktuell, daten, created_at')
+          .select('id, prescription_id, fachbereich, befundart, befund_datum, ist_aktuell, daten, created_at')
           .eq('lead_id', rx.patient_id)
           .eq('owner_id', tenantId)
+          .eq('fachbereich', bereich)
           .eq('ist_aktuell', true)
           .order('befund_datum', { ascending: true })
       : Promise.resolve({ data: [] }),
   ]);
-  for (const r of [profilR, leadR, arztR, behR, befR]) if ('error' in r && r.error) throw r.error;
-  if ('error' in physioBefR && physioBefR.error && !istSchemaFehler(physioBefR.error)) {
-    throw physioBefR.error;
-  }
+  for (const r of [leadR, arztR, behR]) if ('error' in r && r.error) throw r.error;
+  for (const r of [befR, physioBefR]) if ('error' in r && r.error) throw befundLadefehler(r.error);
 
-  const rohePhysioBefunde = physioBefR.data || [];
-  const physioBefunde = filtereBefundeFuerVo(rohePhysioBefunde, rx.id);
+  const physioBefunde = filtereBefundeFuerVo(physioBefR.data || [], rx.id, bereich);
   /** @type {PhysioMessungRow[]} */
   let physioMessungen = [];
   const physioIds = physioBefunde.map(b => b.id).filter(Boolean);
   if (!istPodo && physioIds.length) {
-    try {
-      const messR = await supabase.from('messreihen')
-        .select('id, befund_id, typ, koerperteil, wert, einheit, seite, notiz')
-        .in('befund_id', physioIds)
-        .eq('owner_id', tenantId)
-        .is('storniert_am', null);   // stornierte Messungen nicht in den Bericht (0166)
-      if (messR.error) {
-        if (!istSchemaFehler(messR.error)) {
-          throw messR.error;
-        }
-      } else {
-        physioMessungen = messR.data || [];
-      }
-    } catch (err) {
-      if (!istSchemaFehler(err)) throw err;
-    }
+    const messR = await supabase.from('messreihen')
+      .select('id, befund_id, typ, koerperteil, wert, einheit, seite, notiz')
+      .in('befund_id', physioIds)
+      .eq('owner_id', tenantId)
+      .is('storniert_am', null);   // stornierte Messungen nicht in den Bericht (0166)
+    if (messR.error) throw befundLadefehler(messR.error);
+    physioMessungen = messR.data || [];
   }
 
   return {

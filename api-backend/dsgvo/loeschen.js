@@ -712,6 +712,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
           total_score: null,
           reviews_count: null,
           hausbesuch: null,
+          behandlungsort: null,
         }).eq('id', lead.id);
 
         if (lmErr) {

@@ -226,54 +226,80 @@ test('istSchemaFehler: fängt fehlende Tabellen (42P01, PGRST205) und Spalten (4
   assert.equal(istSchemaFehler(null), false);
 });
 
-test('ladeSnapshot: Fehlertoleranz bei Postgres 42703 und PostgREST PGRST204 (kein Abbruch)', async () => {
-  const mockRx = {
-    id: 'rx-1',
-    owner_id: 'tenant-1',
-    patient_id: 'pat-1',
-    therapie_bereich: 'physio',
-  };
-
-  /**
-   * @param {string} errorCode
-   * @returns {Parameters<typeof ladeSnapshot>[0]}
-   */
-  const erstelleMock = (errorCode) => /** @type {Parameters<typeof ladeSnapshot>[0]} */ (/** @type {unknown} */ ({
+/**
+ * Attrappe mit echten eq-Filtern: was die Abfrage nicht ausschließt, kommt zurück.
+ * @param {Record<string, any[]>} tabellen
+ * @param {Record<string, { code: string, message: string }>} [fehler]
+ */
+function filterMock(tabellen, fehler = {}) {
+  /** @type {Array<{ table: string, filter: Array<[string, unknown]> }>} */
+  const abfragen = [];
+  const supabase = {
     /** @param {string} table */
     from(table) {
-      return {
-        select() { return this; },
-        eq() { return this; },
-        order() { return this; },
-        in() { return this; },
-        async maybeSingle() {
-          if (table === 'prescriptions') return { data: mockRx, error: null };
-          if (table === 'profiles') return { data: { business_name: 'Test Praxis' }, error: null };
-          if (table === 'leads') return { data: { first_name: 'Max', last_name: 'Mustermann' }, error: null };
-          return { data: null, error: null };
-        },
-        /** @param {(val: unknown) => unknown} resolve */
-        then(resolve) {
-          if (table === 'physio_befunde') {
-            return resolve({ data: null, error: { code: errorCode, message: 'schema error' } });
-          }
-          if (table === 'prescription_sessions') {
-            return resolve({ data: [], error: null });
-          }
-          return resolve({ data: [], error: null });
-        },
-        catch() { return this; },
+      /** @type {Array<[string, unknown]>} */
+      const filter = [];
+      abfragen.push({ table, filter });
+      const treffer = () => (tabellen[table] || []).filter((z) => filter.every(([k, v]) => !(k in z) || z[k] === v));
+      /** @type {any} */
+      const q = {
+        select: () => q, order: () => q, in: () => q, is: () => q,
+        eq: (/** @type {string} */ k, /** @type {unknown} */ v) => { filter.push([k, v]); return q; },
+        maybeSingle: async () => ({ data: treffer()[0] || null, error: null }),
+        then: (/** @type {(v: unknown) => unknown} */ ok, /** @type {(e: unknown) => unknown} */ nein) =>
+          Promise.resolve(fehler[table] ? { data: null, error: fehler[table] } : { data: treffer(), error: null }).then(ok, nein),
       };
+      return q;
     },
-  }));
+  };
+  return { supabase: /** @type {Parameters<typeof ladeSnapshot>[0]} */ (/** @type {unknown} */ (supabase)), abfragen };
+}
 
-  const res1 = await ladeSnapshot(erstelleMock('42703'), 'tenant-1', 'rx-1');
-  assert.ok(res1.snapshot);
-  assert.equal(res1.snapshot.befund, null);
+/** @param {string} bereich @param {string} [sector] */
+const tabellenFuer = (bereich, sector = 'praxis') => ({
+  prescriptions: [{ id: 'rx-1', owner_id: 'tenant-1', patient_id: 'pat-1', therapie_bereich: bereich }],
+  profiles: [{ id: 'tenant-1', business_name: 'Test Praxis', sector }],
+  leads: [{ id: 'pat-1', owner_id: 'tenant-1', first_name: 'Max', last_name: 'Mustermann' }],
+  physio_befunde: ['physio', 'ergo'].map((f) => ({
+    id: `b-${f}`, owner_id: 'tenant-1', lead_id: 'pat-1', fachbereich: f, befundart: 'erst', befund_datum: '2026-10-01',
+    ist_aktuell: true, prescription_id: null, daten: { bericht: { ziele: [`Ziel ${f}`] } },
+  })),
+});
 
-  const res2 = await ladeSnapshot(erstelleMock('PGRST204'), 'tenant-1', 'rx-1');
-  assert.ok(res2.snapshot);
-  assert.equal(res2.snapshot.befund, null);
+/** @param {Awaited<ReturnType<typeof ladeSnapshot>>} r */
+const zieleIm = (r) => JSON.stringify(r.snapshot.befund);
+
+test('ladeSnapshot: je Fachbereich nur die eigenen Befunde, jede Abfrage mit Mandant', async () => {
+  for (const [bereich, sector, eigen, fremd] of [
+    ['physio', 'praxis', 'physio', 'ergo'], ['ergo', 'praxis', 'ergo', 'physio'],
+    ['', 'ergotherapie', 'ergo', 'physio'], ['stimme', 'logopaedie', 'physio', 'ergo'],
+  ]) {
+    const m = filterMock(tabellenFuer(bereich, sector));
+    const r = await ladeSnapshot(m.supabase, 'tenant-1', 'rx-1');
+    assert.match(zieleIm(r), new RegExp(`Ziel ${eigen}`), `${bereich}/${sector}`);
+    assert.doesNotMatch(zieleIm(r), new RegExp(`Ziel ${fremd}`), `${bereich}/${sector}`);
+    for (const a of m.abfragen.filter((x) => ['physio_befunde', 'messreihen', 'leads'].includes(x.table))) {
+      assert.ok(a.filter.some(([k, v]) => k === 'owner_id' && v === 'tenant-1'), `${a.table} ohne owner_id`);
+    }
+  }
+});
+
+test('ladeSnapshot: ein Abfragefehler beim Befund hält den Bericht an, für alle Fachbereiche', async () => {
+  for (const [bereich, table] of [
+    ['physio', 'physio_befunde'], ['ergo', 'physio_befunde'], ['stimme', 'physio_befunde'],
+    ['physio', 'messreihen'], ['podo', 'pat_fussbefund'],
+  ]) {
+    for (const code of ['42703', 'PGRST204', '57014']) {
+      const m = filterMock(tabellenFuer(bereich), { [table]: { code, message: 'intern' } });
+      await assert.rejects(ladeSnapshot(m.supabase, 'tenant-1', 'rx-1'), (/** @type {any} */ e) => {
+        assert.equal(e.status, 503, `${bereich}/${table}/${code}`);
+        assert.equal(e.code, 'BEFUND_LADEFEHLER');
+        assert.match(e.message, /Befund.*nicht erstellt/);
+        assert.doesNotMatch(e.message, /intern/);
+        return true;
+      });
+    }
+  }
 });
 
 test('Ergo, 3 Einheiten im alten System erbracht: der Bericht nennt sie, Physio und Podologie bleiben gleich', async () => {

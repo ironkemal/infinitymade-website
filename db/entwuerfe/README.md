@@ -20,7 +20,7 @@ Dieser Ordner enthält historische oder vorgemerkte SQL- und Konzept-Entwürfe. 
 | `rechnungsrechte-teil2-modulrecht.sql` | Rechnungsrechte Teil 2 (Modulrecht `abrechnung`) | ✅ **erledigt & live** | `api-backend/db/migrations/0121_rechnungen_modulrecht.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
 | `zaa-import-idempotenz.sql` | Idempotenz für ZAA-Import | ✅ **erledigt & live** | `api-backend/db/migrations/0114_zaa_import_idempotenz.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
 | `0190_seed_heilmittel_katalog_ergo_logo.sql` | 59 Katalogzeilen Ergotherapie/Logopädie für `heilmittel_katalog` (nur Daten) | 🟡 **OFFEN (Stand 23.12.2026)** | Wartet auf GO für die Live-Anwendung; Nummer `0190` ist dafür reserviert. | In Wegwerf-PostgreSQL zweimal angewandt (Kette bis 0190 grün). Übernahmeschritte im Dateikopf. |
-| `0193_ergo_befund_schiene_ort.sql` | Befund-Bereich (`physio_befunde.fachbereich`), Ergo-Angaben an Verordnung, Patient und Sitzung | 🟡 **OFFEN (Stand 24.12.2026)** | Wartet auf GO für die Live-Anwendung; Nummer beim Einsortieren neu vergeben. Texte und Reihenfolge unten. | ⛔ **Code der Scheibe E4b erst pushen, wenn 0193 live ist** (die Leser filtern auf `fachbereich`). |
+| `0193_ergo_befund_schiene_ort.sql` | Befund-Bereich (`physio_befunde.fachbereich`), Ergo-Angaben an Verordnung, Patient und Sitzung | ✅ **erledigt & live (29.12.2026)** | `api-backend/db/migrations/0196_ergo_befund_schiene_ort.sql` | Nicht erneut anwenden; Löschen/Archivieren nur nach GO. |
 
 ## 0193: beim Einsortieren mitnehmen
 

@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0195_vorgabegruppe_empfang
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026, 0195 live 27.12.2026 — nur Funktion und Daten, siehe SCHEMA-RLS.sql)
+-- LAST MIGRATION:     0196_ergo_befund_schiene_ort
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026, 0195 live 27.12.2026 — nur Funktion und Daten, siehe SCHEMA-RLS.sql; 0196 live 29.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       120
---   table_columns:       1740
+--   table_columns:       1748
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        208
---   functions:           219
---   triggers:            291
+--   functions:           220
+--   triggers:            292
 --   indexes:             414
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -2513,7 +2513,8 @@ CREATE TABLE public.leads (
   podo_vorgeschichte_78040_am date,
   podo_vorgeschichte_78100_am date,
   podo_vorgeschichte_naegel jsonb,
-  podo_vorgeschichte_erfasst_am timestamp with time zone
+  podo_vorgeschichte_erfasst_am timestamp with time zone,
+  behandlungsort text
 );
 --   FK arzt_id -> aerzte(id)
 --   FK business_id -> businesses(id)
@@ -2533,9 +2534,13 @@ COMMENT ON COLUMN public.leads.podo_vorgeschichte_78040_am IS 'Eingangsbefundung
 COMMENT ON COLUMN public.leads.podo_vorgeschichte_78100_am IS 'Letzte 78100 im Altsystem (einmal je Patient und Kalenderjahr, Anlage 1c Teil 1 Nr. 5 I.1).';
 COMMENT ON COLUMN public.leads.podo_vorgeschichte_naegel IS 'Je Nagel (Schlüssel wie prescriptions.nagel): {"erstbefundung":{"code":"78100|78110","am":"YYYY-MM-DD"},"abschluss_78520_am":"YYYY-MM-DD"} (§ 3b lit. a).';
 COMMENT ON COLUMN public.leads.podo_vorgeschichte_erfasst_am IS 'Wann die Vorgeschichte erfasst wurde (Beleg).';
+COMMENT ON COLUMN public.leads.behandlungsort IS 'Abweichender Ort (Heim, Kita, Schule) als Freitext. NULL = Praxis oder Wohnadresse. Keine Personen, kein Telefon.';
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_arzt_id_fkey FOREIGN KEY (arzt_id) REFERENCES aerzte(id);
+
+ALTER TABLE ONLY public.leads
+  ADD CONSTRAINT leads_behandlungsort_check CHECK (length(behandlungsort) <= 300);
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE;
@@ -3097,7 +3102,8 @@ CREATE TABLE public.physio_befunde (
   daten jsonb DEFAULT '{}'::jsonb NOT NULL,
   form_version smallint DEFAULT 1 NOT NULL,
   created_by uuid,
-  created_at timestamp with time zone DEFAULT now() NOT NULL
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  fachbereich text DEFAULT 'physio'::text NOT NULL
 );
 --   FK business_id -> businesses(id)
 --   FK created_by -> profiles(id)
@@ -3106,6 +3112,7 @@ CREATE TABLE public.physio_befunde (
 --   FK prescription_id -> prescriptions(id)
 --   FK therapeut_id -> profiles(id)
 ALTER TABLE ONLY public.physio_befunde OWNER TO postgres;
+COMMENT ON COLUMN public.physio_befunde.fachbereich IS 'physio | ergo | logo. Der Tabellenname ist historisch. Jeder Leser filtert hierauf.';
 
 ALTER TABLE ONLY public.physio_befunde
   ADD CONSTRAINT physio_befunde_befundart_check CHECK (befundart = ANY (ARRAY['erst'::text, 'zwischen'::text, 'abschluss'::text]));
@@ -3121,6 +3128,9 @@ ALTER TABLE ONLY public.physio_befunde
 
 ALTER TABLE ONLY public.physio_befunde
   ADD CONSTRAINT physio_befunde_eintrag_version_uq UNIQUE (owner_id, eintrag_id, version);
+
+ALTER TABLE ONLY public.physio_befunde
+  ADD CONSTRAINT physio_befunde_fachbereich_check CHECK (fachbereich = ANY (ARRAY['physio'::text, 'ergo'::text, 'logo'::text]));
 
 ALTER TABLE ONLY public.physio_befunde
   ADD CONSTRAINT physio_befunde_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE RESTRICT;
@@ -3569,13 +3579,16 @@ CREATE TABLE public.prescription_sessions (
   created_at timestamp with time zone DEFAULT now(),
   notes text,
   heilmittel_index integer DEFAULT 0,
-  ergaenzend_erbracht boolean DEFAULT false NOT NULL
+  ergaenzend_erbracht boolean DEFAULT false NOT NULL,
+  unterschrift_durch text,
+  unterschrift_name text
 );
 --   FK booking_id -> bookings(id)
 --   FK prescription_id -> prescriptions(id)
 ALTER TABLE ONLY public.prescription_sessions OWNER TO postgres;
 COMMENT ON COLUMN public.prescription_sessions.notes IS 'Per-session therapist notes entered when marking session done';
 COMMENT ON COLUMN public.prescription_sessions.ergaenzend_erbracht IS 'An dieser Sitzung wurde zusätzlich das ergänzende Heilmittel (prescriptions.ergaenzend_position) erbracht → eigene EHE am selben Tag.';
+COMMENT ON COLUMN public.prescription_sessions.unterschrift_durch IS 'Vermerk zur Papierunterschrift: patient | vertretung (gesetzlich) | betreuungsperson. NULL = nicht erfasst. Praxis ist bewusst nicht wählbar.';
 
 ALTER TABLE ONLY public.prescription_sessions
   ADD CONSTRAINT prescription_sessions_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL;
@@ -3591,6 +3604,12 @@ ALTER TABLE ONLY public.prescription_sessions
 
 ALTER TABLE ONLY public.prescription_sessions
   ADD CONSTRAINT prescription_sessions_status_check CHECK (status = ANY (ARRAY['planned'::text, 'done'::text, 'cancelled'::text, 'no_show'::text]));
+
+ALTER TABLE ONLY public.prescription_sessions
+  ADD CONSTRAINT prescription_sessions_unterschrift_durch_check CHECK (unterschrift_durch = ANY (ARRAY['patient'::text, 'vertretung'::text, 'betreuungsperson'::text]));
+
+ALTER TABLE ONLY public.prescription_sessions
+  ADD CONSTRAINT prescription_sessions_unterschrift_name_check CHECK (length(unterschrift_name) <= 120);
 
 CREATE TABLE public.prescription_validations (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -3722,7 +3741,11 @@ CREATE TABLE public.prescriptions (
   entlassmanagement boolean,
   entlassungsdatum date,
   extern_abgerechnet_am date,
-  extern_abgerechnet_von uuid
+  extern_abgerechnet_von uuid,
+  therapieplan jsonb,
+  schienen jsonb,
+  verordner_art text,
+  vorbehandlung_extern boolean
 );
 --   FK abrechnung_id -> abrechnung(id)
 --   FK abrechnung_status_manuell_von -> auth.users(id)
@@ -3765,6 +3788,10 @@ COMMENT ON COLUMN public.prescriptions.entlassmanagement IS 'Bestaetigtes Entlas
 COMMENT ON COLUMN public.prescriptions.entlassungsdatum IS 'Bestaetigtes Entlassungsdatum; genau bei entlassmanagement=true erforderlich. Fristen prueft die versionierte Fachlogik. Ab belegnummer festgeschrieben (0112).';
 COMMENT ON COLUMN public.prescriptions.extern_abgerechnet_am IS 'In einem anderen System (z. B. THEORG) mit der Kasse abgerechnet am. Setzt nur POST /api/billing/extern-abgerechnet (Inhaber); umkehrbar.';
 COMMENT ON COLUMN public.prescriptions.extern_abgerechnet_von IS 'Wer die externe Abrechnung markiert hat.';
+COMMENT ON COLUMN public.prescriptions.therapieplan IS 'Nur Blanko: {am, frequenz, zeilen:[{heilmittel_index, termine, intervalle_je_termin}]}. Geplant, nie Abrechnungsmenge.';
+COMMENT ON COLUMN public.prescriptions.schienen IS 'Je Schiene {art, koerperteil, seite, material, minuten, betrag_cent, abgegeben_am}. Rechnungsgrundlage. Produktangaben (Charge, CE, Kontrolle) stehen im Ergo-Befund.';
+COMMENT ON COLUMN public.prescriptions.verordner_art IS 'arzt | zahnarzt | psychotherapeut. NULL = nicht erfasst. Zulässigkeit je Bereich prüft das Backend.';
+COMMENT ON COLUMN public.prescriptions.vorbehandlung_extern IS 'Antwort auf „Schon Behandlungen erbracht?“. true = Abrechnung hier gestoppt, NULL = nicht gefragt.';
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_abrechnung_id_fkey FOREIGN KEY (abrechnung_id) REFERENCES abrechnung(id) ON DELETE SET NULL;
@@ -3845,6 +3872,13 @@ ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_rezeptart_check CHECK (rezeptart IS NULL OR (rezeptart = ANY (ARRAY['kassen'::text, 'privat'::text, 'selbstzahler'::text, 'bg'::text])));
 
 ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_schienen_check CHECK (schienen IS NULL OR
+CASE
+    WHEN jsonb_typeof(schienen) = 'array'::text THEN jsonb_array_length(schienen) <= 5 AND length(schienen::text) <= 20000 AND NOT jsonb_path_exists(schienen, '$[*]?(@.type() != "object")'::jsonpath) AND NOT jsonb_path_exists(schienen, '$[*]."betrag_cent"?(@.type() != "number")'::jsonpath) AND NOT jsonb_path_exists(schienen, '$[*]."betrag_cent"?((@ < 1 || @ > 1000000) || @ != @.floor())'::jsonpath)
+    ELSE false
+END);
+
+ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_signature_confidence_check CHECK (signature_confidence = ANY (ARRAY['high'::text, 'medium'::text, 'low'::text]));
 
 ALTER TABLE ONLY public.prescriptions
@@ -3852,6 +3886,12 @@ ALTER TABLE ONLY public.prescriptions
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_teilabsetzung_braucht_betrag CHECK (abrechnung_status IS DISTINCT FROM 'teilabsetzung'::text OR absetzung_betrag IS NOT NULL);
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_therapieplan_check CHECK (therapieplan IS NULL OR jsonb_typeof(therapieplan) = 'object'::text AND length(therapieplan::text) <= 10000);
+
+ALTER TABLE ONLY public.prescriptions
+  ADD CONSTRAINT prescriptions_verordner_art_check CHECK (verordner_art = ANY (ARRAY['arzt'::text, 'zahnarzt'::text, 'psychotherapeut'::text]));
 
 ALTER TABLE ONLY public.prescriptions
   ADD CONSTRAINT prescriptions_wagner_grad_check CHECK (wagner_grad IS NULL OR wagner_grad >= 0 AND wagner_grad <= 5);

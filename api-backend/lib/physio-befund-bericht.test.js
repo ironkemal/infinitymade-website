@@ -232,3 +232,26 @@ test('filtereBefundeFuerVo / Bevorzugung aktueller Verordnung', () => {
   assert.deepEqual(block.erst.regionen, ['HWS']);
   assert.deepEqual(block.erst.nrs, { HWS: 6 });
 });
+
+const bef = (/** @type {string} */ id, /** @type {string|undefined} */ fachbereich, /** @type {any} */ bericht) => ({
+  id, fachbereich, befundart: 'erst', befund_datum: '2026-10-01', ist_aktuell: true, prescription_id: null, daten: { bericht },
+});
+
+test('Bereichsfilter: Ergo-Befund nie im Physio-Block und umgekehrt, ohne Kennzeichen ist Physio', () => {
+  const befunde = [bef('alt', undefined, { ziele: ['Physio alt'] }), bef('p', 'physio', { ziele: ['Physio neu'] }), bef('e', 'ergo', { ziele: ['Ergo-Ziel'] })];
+  assert.deepEqual(filtereBefundeFuerVo(befunde, null).map((b) => b.id), ['alt', 'p']);
+  assert.deepEqual(filtereBefundeFuerVo(befunde, null, 'ergo').map((b) => b.id), ['e']);
+  assert.doesNotMatch(befundBlockZeilen(baueBefundBlock({ befunde })).join('\n'), /Ergo-Ziel/);
+  const ergo = befundBlockZeilen(baueBefundBlock({ befunde, fachbereich: 'ergo' })).join('\n');
+  assert.match(ergo, /Ergo-Ziel/);
+  assert.doesNotMatch(ergo, /Physio/);
+});
+
+test('Ergo-Block: Betätigungsprobleme stehen im Bericht; Physio-Zeilen unverändert', () => {
+  const ergo = befundBlockZeilen(baueBefundBlock({
+    befunde: [bef('e', 'ergo', { betaetigungsprobleme: ['Brot schmieren', 'Anziehen'], ziele: [{ text: 'selbst frühstücken', erreicht: null }], massnahmen: ['MFB'] })],
+    fachbereich: 'ergo',
+  }));
+  assert.deepEqual(ergo, ['Betätigungsprobleme: Brot schmieren; Anziehen', 'Ziele: selbst frühstücken']);
+  assert.deepEqual(befundBlockZeilen(baueBefundBlock({ befunde: [bef('p', 'physio', { ziele: ['x'] })] })), ['Ziele: x']);
+});

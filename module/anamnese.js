@@ -36,28 +36,28 @@ import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
   validiere, antwortAusForm, baueInsert, vorschlaegeAusRisiken, kioskHinweis, kioskOptionLabel,
   fuerArt, formularartVon, vorschlagFormularart, hebeAn, darfWarnzeichen, hatKrisenhinweis,
-} from './anamnese-formulare.js?v=20261228m3';
+} from './anamnese-formulare.js?v=20261229e4b';
 import {
   ladeAktuelle, ladeAlleAktuellen, ladeVersionen, speichereNeu, bestaetige, markiereGeprueft, ladeAltrisiken,
-} from './anamnese-daten.js?v=20261228m3';
-import { rozetHtml } from './anamnese-rozet.js?v=20261228m3';
+} from './anamnese-daten.js?v=20261229e4b';
+import { rozetHtml } from './anamnese-rozet.js?v=20261229e4b';
 import {
   datumsGrenzen, pruefeDatum, tagVon, vorlageFuerNeu, mitPraxisWerten, hatPraxisWerte, herkunftText, leisteHtml, standHtml, alleHtml, vergleichHtml,
   ladeVerlauf, ladeFassung,
-} from './anamnese-verlauf.js?v=20261228m3';
+} from './anamnese-verlauf.js?v=20261229e4b';
 import {
   FELDER as BESCHWERDE_FELDER, zustand, titel as beschwerdeTitel, sortiere, findeGleiche, pruefeZuordnung, pruefeEintrag, hatAngaben,
   nurFelder, neueId, EINZELN_FORM_VERSION, alleZeilen, ladeBeschwerden, speichereEintraege, markiereEintragGeprueft,
   MAX_BESCHWERDE_REZEPT_SITZUNGEN,
-} from './anamnese-beschwerden.js?v=20261228m3';
+} from './anamnese-beschwerden.js?v=20261229e4b';
 import {
   ALLGEMEIN, auswahlHtml, detailHtml, bogenHtml, findeEintrag, herkunft, aktualisiereZuordnung, liesZuordnung, liesAngaben,
-} from './anamnese-beschwerden-ansicht.js?v=20261228m3';
+} from './anamnese-beschwerden-ansicht.js?v=20261229e4b';
 import { springeZu, zeichneAbschnitte } from './anamnese-abschnitte.js?v=20261223kd1';
 import { verdrahteStart, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=20261223kd1';
 
-export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261228m3';
+export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261229e4b';
 export { darfWarnzeichen };
 import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { oeffneDashboard, ruhe, starteBrowser, starteServer, wechsle } from '../redesign-harness.mjs';
 import { konsoleAuswerten, konsoleBeobachten } from './konsole.mjs';
 
-process.env.REDESIGN_PORT = '8192';
+process.env.REDESIGN_PORT ||= '8192';
 
 const FREMD = /Rezept(?!ion)|DMRZ|[Ss]itzung|Krankengymnastik|[Pp]hysiotherap|Manuelle Therapie|Lymphdrain|Anatomie|Messreihe|Fußpflege|Fußbefund/;
 

@@ -11,7 +11,7 @@ import { betraegeDerKassendatei } from '../../api-backend/billing/zuzahlung/vero
 import { ERGO_GKV_KATALOG } from '../../module/ergo-logo-gkv-katalog.js';
 import { konsoleBeobachten } from './konsole.mjs';
 
-process.env.REDESIGN_PORT = '8192';
+process.env.REDESIGN_PORT ||= '8209';
 const UHR = '2026-11-20T10:15:00+01:00', HEUTE = '2026-11-20';
 const OWNER = '10000000-0000-4000-8000-000000000001';
 const pat = (/** @type {number} */ n) => `20000000-0000-4000-8000-00000000000${n}`;

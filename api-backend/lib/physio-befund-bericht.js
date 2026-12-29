@@ -1,7 +1,26 @@
-// Physio-Befund im Therapiebericht (K8 Teil C, rein ohne I/O).
+// Befund im Therapiebericht (K8 Teil C, rein ohne I/O).
 //
 // Formt physio_befunde- und messreihen-Zeilen in einen strukturierten Befund-Block um
 // und erzeugt die kompakten Textzeilen fuer das PDF des Therapieberichts.
+// Die Tabelle heisst historisch „physio“; `fachbereich` trennt die Bereiche, jeder Leser filtert darauf.
+
+import { fachbereichKanon } from '../billing/codes/fachbereich.js';
+
+/** Bereiche mit eigener Befund-Vorlage (im Browser: VORLAGEN in module/physio-befund.js). */
+const MIT_EIGENER_VORLAGE = new Set(['ergo']);
+
+/**
+ * Unter welchem `fachbereich` die Befunde zu einer Verordnung stehen. Der Bereich der Verordnung geht
+ * vor, fehlt er, gilt der Sektor der Praxis. Bereiche ohne eigene Vorlage schreiben als 'physio'.
+ *
+ * @param {{ therapie_bereich?: unknown } | null | undefined} rx
+ * @param {unknown} [sector]
+ * @returns {string}
+ */
+export function befundBereich(rx, sector) {
+  const kanon = fachbereichKanon(rx?.therapie_bereich) ?? fachbereichKanon(sector) ?? 'physio';
+  return MIT_EIGENER_VORLAGE.has(kanon) ? kanon : 'physio';
+}
 
 /**
  * @typedef {{
@@ -12,6 +31,7 @@
  *   verlauf?: string | null,
  *   massnahmen?: Array<string | { label?: string }>,
  *   empfehlung?: string | { folge_vo?: string, eigentraining?: boolean, text?: string } | null,
+ *   betaetigungsprobleme?: string[],
  * }} PhysioBefundDaten
  *
  * @typedef {{
@@ -20,6 +40,7 @@
  *   befundart?: string | null,
  *   befund_datum?: string | null,
  *   ist_aktuell?: boolean | null,
+ *   fachbereich?: string | null,
  *   created_at?: string | null,
  *   daten?: (PhysioBefundDaten & { bericht?: PhysioBefundDaten | null }) | null,
  * }} PhysioBefundRow
@@ -48,6 +69,7 @@
  *   verlauf?: string | null,
  *   massnahmen?: Array<string | { label?: string }>,
  *   empfehlung?: string | { folge_vo?: string, eigentraining?: boolean, text?: string } | null,
+ *   betaetigungsprobleme?: string[],
  * }} EinzelBefund
  *
  * @typedef {{
@@ -169,6 +191,10 @@ function baueEinzelBefund(b, bMessungen, istAktuell = false) {
     adl,
     ziele,
   };
+  // Nur Ergo liefert das; Physio-Blöcke bleiben unverändert.
+  if (Array.isArray(bericht.betaetigungsprobleme) && bericht.betaetigungsprobleme.length) {
+    out.betaetigungsprobleme = bericht.betaetigungsprobleme;
+  }
 
   if (istAktuell) {
     out.verlauf = bericht.verlauf ?? null;
@@ -181,16 +207,18 @@ function baueEinzelBefund(b, bMessungen, istAktuell = false) {
 
 /**
  * Filtert Befunde bevorzugt fuer die uebergebene Verordnungs-ID.
+ * 0. Nur der angefragte Fachbereich; Zeilen ohne Kennzeichen sind Physio.
  * 1. Gibt es Befunde mit prescription_id === prescriptionId -> nimm nur diese.
  * 2. Sonst Fallback auf Befunde mit prescription_id == null.
  * 3. Befunde mit anderer prescription_id nie.
  *
  * @param {PhysioBefundRow[]} befunde
  * @param {string|null} [prescriptionId]
+ * @param {string} [fachbereich]
  * @returns {PhysioBefundRow[]}
  */
-export function filtereBefundeFuerVo(befunde = [], prescriptionId = null) {
-  const list = (befunde || []).filter(b => b && b.ist_aktuell !== false);
+export function filtereBefundeFuerVo(befunde = [], prescriptionId = null, fachbereich = 'physio') {
+  const list = (befunde || []).filter(b => b && b.ist_aktuell !== false && (b.fachbereich || 'physio') === fachbereich);
   if (!prescriptionId) {
     return list.filter(b => b.prescription_id == null);
   }
@@ -208,10 +236,11 @@ export function filtereBefundeFuerVo(befunde = [], prescriptionId = null) {
  * @param {PhysioBefundRow[]} [params.befunde] - Liste der physio_befunde des Patienten (nur ist_aktuell)
  * @param {PhysioMessungRow[]} [params.messungen] - messreihen-Zeilen aller dieser Befunde (nach befund_id)
  * @param {string|null} [params.prescriptionId=null] - Verordnungs-ID zur Bevorzugung
+ * @param {string} [params.fachbereich='physio']
  * @returns {PhysioBefundBlock|null}
  */
-export function baueBefundBlock({ befunde = [], messungen = [], prescriptionId = null } = {}) {
-  const gefiltert = filtereBefundeFuerVo(befunde, prescriptionId);
+export function baueBefundBlock({ befunde = [], messungen = [], prescriptionId = null, fachbereich = 'physio' } = {}) {
+  const gefiltert = filtereBefundeFuerVo(befunde, prescriptionId, fachbereich);
   if (!gefiltert.length) return null;
 
   const sortiert = [...gefiltert].sort(sortChronologisch);
@@ -423,6 +452,11 @@ export function befundBlockZeilen(block) {
     }
   }
 
+  const probleme = (block.aktuell?.betaetigungsprobleme?.length ? block.aktuell.betaetigungsprobleme : block.erst?.betaetigungsprobleme) || [];
+  if (probleme.length) {
+    zeilen.push(`Betätigungsprobleme: ${probleme.join('; ')}`);
+  }
+
   const ziele = (block.aktuell?.ziele?.length ? block.aktuell.ziele : block.erst?.ziele) || [];
   if (ziele.length) {
     const formatted = ziele.map(z => {
@@ -443,7 +477,7 @@ export function befundBlockZeilen(block) {
   }
 
   const massnahmen = block.massnahmen || block.aktuell?.massnahmen || block.erst?.massnahmen || [];
-  if (Array.isArray(massnahmen) && massnahmen.length) {
+  if (!probleme.length && Array.isArray(massnahmen) && massnahmen.length) {
     const formatted = massnahmen.map(m => typeof m === 'string' ? m : (m?.label || String(m))).filter(Boolean);
     if (formatted.length) {
       zeilen.push(`Massnahmen: ${formatted.join(', ')}`);

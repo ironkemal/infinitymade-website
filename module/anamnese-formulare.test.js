@@ -17,6 +17,10 @@ test('Sektor → Fachbereich', () => {
   assert.equal(fachbereichAusSektor('physiotherapy'), 'physio');
   assert.equal(fachbereichAusSektor('praxis'), 'physio');
   assert.equal(fachbereichAusSektor(undefined), 'physio');
+  // Schreibweisen aus prescriptions.therapie_bereich (Befund).
+  assert.equal(fachbereichAusSektor('ergo'), 'ergo');
+  assert.equal(fachbereichAusSektor('stimme'), 'logo');
+  assert.equal(fachbereichAusSektor('podo'), 'podo');
   assert.equal(formular('quatsch').fachbereich, 'physio');
 });
 

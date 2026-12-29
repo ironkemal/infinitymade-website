@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0195_vorgabegruppe_empfang
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026)
+-- LAST MIGRATION:     0196_ergo_befund_schiene_ort
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026; 0196 live 29.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       120
---   table_columns:       1740
+--   table_columns:       1748
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        208
---   functions:           219
---   triggers:            291
+--   functions:           220
+--   triggers:            292
 --   indexes:             414
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -6898,16 +6898,19 @@ AS $function$
 DECLARE
   v_max integer;
 BEGIN
+  -- Zuerst sperren, dann prüfen, Schlüssel nur eintrag_id: sonst sehen zwei gleichzeitige erste
+  -- Fassungen einander nicht und kommen beide durch.
+  PERFORM pg_advisory_xact_lock(hashtext('physio_befunde'), hashtext(NEW.eintrag_id::text));
   IF EXISTS (
     SELECT 1 FROM public.physio_befunde
      WHERE eintrag_id = NEW.eintrag_id
-       AND (owner_id IS DISTINCT FROM NEW.owner_id OR lead_id IS DISTINCT FROM NEW.lead_id)
+       AND (owner_id IS DISTINCT FROM NEW.owner_id OR lead_id IS DISTINCT FROM NEW.lead_id
+            OR fachbereich IS DISTINCT FROM NEW.fachbereich)
   ) THEN
-    RAISE EXCEPTION 'physio_befunde: eintrag_id gehoert bereits zu anderem Mandanten oder Patienten'
+    RAISE EXCEPTION 'physio_befunde: eintrag_id gehoert bereits zu anderem Mandanten, Patienten oder Fachbereich'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtext('physio_befunde'), hashtext(NEW.owner_id::text || '/' || NEW.eintrag_id::text));
   SELECT max(version) INTO v_max FROM public.physio_befunde
    WHERE owner_id = NEW.owner_id AND eintrag_id = NEW.eintrag_id;
   NEW.version := coalesce(v_max, 0) + 1;
@@ -7828,6 +7831,23 @@ END;
 $function$
 ;
 ALTER FUNCTION public.prescriptions_mandant_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.prescriptions_zusatz_festschreibung()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF (OLD.belegnummer IS NOT NULL OR OLD.extern_abgerechnet_am IS NOT NULL)
+     AND (NEW.therapieplan, NEW.schienen, NEW.verordner_art, NEW.vorbehandlung_extern)
+         IS DISTINCT FROM (OLD.therapieplan, OLD.schienen, OLD.verordner_art, OLD.vorbehandlung_extern) THEN
+    RAISE EXCEPTION 'Abgerechnete Verordnung ist festgeschrieben (GoBD, § 302 SGB V).';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.prescriptions_zusatz_festschreibung() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.prevent_abrechnung_zahlung_mod()
  RETURNS trigger
@@ -11852,6 +11872,8 @@ CREATE TRIGGER physio_v1_source_statement BEFORE INSERT OR DELETE OR UPDATE ON p
 CREATE TRIGGER prescriptions_mandant_pruefen BEFORE INSERT OR UPDATE OF owner_id, patient_id, arzt_id ON prescriptions FOR EACH ROW EXECUTE FUNCTION prescriptions_mandant_pruefen();
 
 CREATE TRIGGER prescriptions_updated_at BEFORE UPDATE ON prescriptions FOR EACH ROW EXECUTE FUNCTION trg_prescriptions_updated_at();
+
+CREATE TRIGGER prescriptions_zusatz_festschreibung_trg BEFORE UPDATE OF therapieplan, schienen, verordner_art, vorbehandlung_extern ON prescriptions FOR EACH ROW EXECUTE FUNCTION prescriptions_zusatz_festschreibung();
 
 CREATE TRIGGER trg_a_prescriptions_clientrechte BEFORE INSERT OR DELETE OR UPDATE ON prescriptions FOR EACH ROW EXECUTE FUNCTION pruefe_prescriptions_clientrechte();
 
@@ -16344,6 +16366,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=prescriptions_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_mandant_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prescriptions_mandant_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescriptions_zusatz_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=prescriptions_zusatz_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prevent_abrechnung_zahlung_mod() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prevent_abrechnung_zahlung_mod() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=prevent_belegliste_mod() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

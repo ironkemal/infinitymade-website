@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { oeffneDashboard, ruhe, starteBrowser, starteServer, wechsle } from '../redesign-harness.mjs';
 import { konsoleBeobachten } from './konsole.mjs';
 
-process.env.REDESIGN_PORT = '8191';
+process.env.REDESIGN_PORT ||= '8191';
 const OWNER = '10000000-0000-4000-8000-000000000001';
 const pat = (/** @type {number} */ n) => `20000000-0000-4000-8000-00000000000${n}`;
 const [KIND, ERW, OHNE, ALT] = [pat(1), pat(2), pat(3), pat(4)];

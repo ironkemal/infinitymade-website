@@ -361,6 +361,7 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
     } catch (e) {
       if ((/** @type {any} */ (e))?.status === 404) return res.status(404).json({ error: (/** @type {any} */ (e)).message });
       console.error('[dokument/therapiebericht]', (/** @type {any} */ (e))?.code || 'Fehler');
+      if ((/** @type {any} */ (e))?.code === 'BEFUND_LADEFEHLER') return res.status(503).json({ error: (/** @type {any} */ (e)).message, code: 'BEFUND_LADEFEHLER' });
       return res.status(500).json({ error: 'Der Bericht konnte nicht erstellt werden.' });
     }
   });

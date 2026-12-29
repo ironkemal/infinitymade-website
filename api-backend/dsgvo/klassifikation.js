@@ -118,7 +118,7 @@ export const TABELLEN = [
     export: { filter: 'owner_id' },
     mitarbeiterFilter: 'therapeut_id',
     mitarbeiterUmfang: { inhalt: 'anzahl', datum: 'befund_datum', praxis: 'pflicht', bezeichnung: 'Ihnen zugeordnete Befunde' },
-    anmerkung: 'Physio-Befund (Erst/Zwischen/Abschluss), versioniert und unveraenderlich; Messwerte liegen in messreihen',
+    anmerkung: 'Befund (Erst/Zwischen/Abschluss) der Bereiche Physio, Ergo und Logo (Spalte fachbereich; der Tabellenname ist historisch), versioniert und unveraenderlich; Ergo-Befunde enthalten Anliegen, Betaetigungsprobleme, Ziele und ggf. Angaben zur Psyche als Freitext; Physio-Messwerte liegen in messreihen',
   },
   {
     table: 'behandlungsnotizen',

@@ -4,6 +4,10 @@
  * Verwaltet Erstbefund, Zwischenbefund und Abschlussbefund (Listen-, Lese- und Formularmodus).
  * Schreibt Datensaetze nach `physio_befunde` und Messwerte nach `messreihen`.
  *
+ * Der Rahmen (Liste, Fassungen, Ungespeichert-Wache, Speichern, Behandlerwahl) gilt für alle
+ * Fachbereiche; je Bereich liefert ein Eintrag in VORLAGEN das Fachliche. Die Tabelle heisst
+ * historisch „physio“, `fachbereich` trennt die Bereiche (ohne Kennzeichen = Physio).
+ *
  * Touch-optimiert fuer Tablet (Touch-Ziele >= 44px, Chips statt Dropdowns).
  * Reines Vanilla JS, keine Fremdbibliotheken, Farbwahl ueber CSS-Variablen.
  */
@@ -40,9 +44,16 @@ import {
   standardVerordnungId,
 } from './physio-befund-logik.js?v=20261213p2c';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { anzeigeName } from './team-ansicht.js?v=20261209team1';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261228m3';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
+import { fachbereichAusVerordnung } from './anamnese-formulare.js?v=20261229e4b';
+import { ERGO_FORM_VERSION } from './ergo-befund-katalog.js?v=20261229e4b';
+import {
+  neuerErgoZustand, uebernehmeVonErgoVorbefund, validiereErgo, baueErgoDaten, wendeVerordnungAn,
+} from './ergo-befund-logik.js?v=20261229e4b';
+import { zeichneErgoFormular, ergoLeseHtml, ergoDruckHtml } from './ergo-befund-ansicht.js?v=20261229e4b';
 
 /**
  * HTML-Escaping fuer sichere Textausgabe.
@@ -152,9 +163,16 @@ export const BEFUND_UNGESPEICHERT = 'Der Befund mit seinen Messwerten';
 /**
  * Das gerade offene Formular (es gibt genau einen Befund-Reiter). B-16: Reiterwechsel, Esc und X
  * verwarfen es ohne Rückfrage.
- * @type {{ leadId: string, aktuellerLead: () => string|null, geaendert: () => boolean, host: HTMLElement }|null}
+ * @type {{ leadId: string, aktuellerLead: () => string|null, geaendert: () => boolean, host: HTMLElement, was: string }|null}
  */
 let offenesFormular = null;
+
+/** Für den Verwerfen-Schutz: `was` nennt, was im offenen Formular verloren ginge. */
+export const BEFUND_WAECHTER = {
+  geaendert: () => befundUngespeichert(),
+  verwerfen: () => verwerfeBefund(),
+  get was() { return offenesFormular?.was || BEFUND_UNGESPEICHERT; },
+};
 
 /** Steht in der geöffneten Akte ein Befund mit ungespeicherten Eingaben? */
 export function befundUngespeichert() {
@@ -176,6 +194,76 @@ export function verordnungText(v) {
 
 /** Merkt sich die letzte leadId modulweit zur Erkennung von Patientenwechseln. */
 let letzteLeadId = null;
+/** Zuletzt angezeigte Vorlage je Patient: nach dem Speichern bleibt man im selben Bereich. */
+let bereichsWahl = { leadId: null, bereich: null };
+
+const sektorVon = (deps) => (typeof deps?.getSektor === 'function' ? deps.getSektor() : '') || '';
+
+/** Vorlage zu einer Verordnung bzw. zur Praxis. Ohne eigene Vorlage (Logo, Podo): Physio. */
+export function befundBereich(rx, sektor) {
+  const bereich = fachbereichAusVerordnung(rx, sektor);
+  return Object.hasOwn(VORLAGEN, bereich) ? bereich : 'physio';
+}
+
+/**
+ * Jedem Befund die Ansicht zuordnen. Ein Befund mit Physio-Vorlage an einer Ergo-Verordnung (oder
+ * ohne Verordnung in der Ergo-Praxis) stammt von vor der Umstellung: er bleibt in der Ergo-Ansicht
+ * lesbar, als `alt` gekennzeichnet.
+ */
+export function ordneBefunde(befunde, verordnungen, sektor) {
+  return (befunde || []).map((b) => {
+    const eigen = b.fachbereich || 'physio';
+    if (eigen !== 'physio') return { ...b, ansicht: eigen, alt: false };
+    const rx = (verordnungen || []).find((v) => v.id === b.prescription_id);
+    const ansicht = befundBereich(rx, sektor);
+    return { ...b, ansicht, alt: ansicht !== 'physio' };
+  });
+}
+
+/** Befunde, Kurz-NRS und Verordnungen eines Patienten. Fehler werden geworfen. */
+export async function ladeBefundStand(supabase, { ownerId, leadId }) {
+  const { data: befunde, error } = await supabase
+    .from('physio_befunde')
+    .select('id, owner_id, business_id, lead_id, prescription_id, fachbereich, eintrag_id, version, ist_aktuell, befundart, befund_datum, therapeut_id, daten, form_version, created_by, created_at')
+    .eq('owner_id', ownerId)
+    .eq('lead_id', leadId)
+    .eq('ist_aktuell', true)
+    .order('befund_datum', { ascending: false });
+  if (error) throw error;
+
+  const { data: verordnungen, error: rxError } = await supabase
+    .from('prescriptions')
+    .select('id, therapie_bereich, status, created_at')
+    .eq('owner_id', ownerId)
+    .eq('patient_id', leadId)
+    .order('created_at', { ascending: false });
+  if (rxError) throw rxError;
+
+  // Messwerte (VAS fuer Kurz-NRS) laden
+  const befundIds = (befunde || []).map(b => b.id);
+  const vasMap = {};
+  if (befundIds.length > 0) {
+    const { data: messRows, error: messFehler } = await supabase
+      .from('messreihen')
+      .select('befund_id, wert, koerperteil, typ')
+      .eq('owner_id', ownerId)
+      .eq('lead_id', leadId)
+      .in('befund_id', befundIds)
+      .is('storniert_am', null)   // stornierte Messungen zählen nicht (0166)
+      .eq('typ', 'VAS');
+    if (messFehler) throw messFehler;
+    for (const r of messRows || []) (vasMap[r.befund_id] ||= []).push(r);
+  }
+
+  return {
+    verordnungen: verordnungen || [],
+    befunde: (befunde || []).map(b => {
+      const messungen = vasMap[b.id] || [];
+      const vasRow = messungen.find(m => m.typ === 'VAS');
+      return { ...b, messungen, kurzNrs: vasRow ? vasRow.wert : null };
+    }),
+  };
+}
 
 /**
  * Verdrahtet den Befund-Reiter in der Patientenakte.
@@ -241,48 +329,24 @@ async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
   `;
 
   try {
-    const { data: befunde, error } = await deps.supabase
-      .from('physio_befunde')
-      .select('id, owner_id, business_id, lead_id, prescription_id, eintrag_id, version, ist_aktuell, befundart, befund_datum, therapeut_id, daten, form_version, created_by, created_at')
-      .eq('owner_id', ownerId)
-      .eq('lead_id', leadId)
-      .eq('ist_aktuell', true)
-      .order('befund_datum', { ascending: false });
+    const stand = await ladeBefundStand(deps.supabase, { ownerId, leadId });
+    const sektor = sektorVon(deps);
+    const alle = ordneBefunde(stand.befunde, stand.verordnungen, sektor);
+    const offene = stand.verordnungen.filter(v => v.status !== 'cancelled');
+    const bereiche = [...new Set([...offene.map(v => befundBereich(v, sektor)), ...alle.map(b => b.ansicht)])];
+    if (!bereiche.length) bereiche.push(befundBereich(null, sektor));
 
-    if (error) throw error;
+    // Vorauswahl: zuletzt gezeigt, sonst die laufende Verordnung, sonst der jüngste Befund.
+    const laufend = stand.verordnungen.find(v => v.id === standardVerordnungId(stand.verordnungen));
+    const wunsch = bereichsWahl.leadId === leadId ? bereichsWahl.bereich : null;
+    const bereich = [wunsch, laufend && befundBereich(laufend, sektor), alle[0]?.ansicht, bereiche[0]]
+      .find(x => x && bereiche.includes(x) && Object.hasOwn(VORLAGEN, x)) || befundBereich(null, sektor);
+    bereichsWahl = { leadId, bereich };
 
-    // Messwerte (VAS fuer Kurz-NRS) laden
-    const befundIds = (befunde || []).map(b => b.id);
-    const vasMap = {};
-    if (befundIds.length > 0) {
-      const { data: messRows, error: messFehler } = await deps.supabase
-        .from('messreihen')
-        .select('befund_id, wert, koerperteil, typ')
-        .eq('owner_id', ownerId)
-        .eq('lead_id', leadId)
-        .in('befund_id', befundIds)
-        .is('storniert_am', null)   // stornierte Messungen zählen nicht (0166)
-        .eq('typ', 'VAS');
-      if (messFehler) throw messFehler;
-      if (messRows) {
-        for (const r of messRows) {
-          if (!vasMap[r.befund_id]) vasMap[r.befund_id] = [];
-          vasMap[r.befund_id].push(r);
-        }
-      }
-    }
-
-    const befundeMitMessung = (befunde || []).map(b => {
-      const messungen = vasMap[b.id] || [];
-      const vasRow = messungen.find(m => m.typ === 'VAS');
-      return {
-        ...b,
-        messungen,
-        kurzNrs: vasRow ? vasRow.wert : null,
-      };
+    renderListenAnsicht(host, deps, {
+      ownerId, leadId, bereich, bereiche: bereiche.filter(x => Object.hasOwn(VORLAGEN, x)),
+      befunde: alle.filter(b => b.ansicht === bereich),
     });
-
-    renderListenAnsicht(host, deps, { ownerId, leadId, befunde: befundeMitMessung });
   } catch (err) {
     host.innerHTML = `
       <div style="padding:20px;color:var(--danger);background:var(--danger-dim);border:1px solid var(--danger);border-radius:8px;">
@@ -295,16 +359,25 @@ async function zeigeUebersicht(host, deps, { ownerId, leadId }) {
 /**
  * Rendert die Listenansicht (mit Knoepfen fuer Neu/Zwischen/Abschluss).
  */
-function renderListenAnsicht(host, deps, { ownerId, leadId, befunde }) {
-  const hatBefunde = befunde.length > 0;
-  const hatErst = befunde.some(b => b.befundart === 'erst');
-  const juengster = hatBefunde ? befunde[0] : null;
+function renderListenAnsicht(host, deps, { ownerId, leadId, befunde, bereich, bereiche }) {
+  const vorlage = VORLAGEN[bereich];
+  // Alte Befunde sind lesbar, aber nie Grundlage für Zwischen- oder Abschlussbefund.
+  const eigene = befunde.filter(b => !b.alt);
+  const hatBefunde = eigene.length > 0;
+  const hatErst = eigene.some(b => b.befundart === 'erst');
+  const juengster = hatBefunde ? eigene[0] : null;
+  const start = (befundart, vorBefund) => starteFormular(host, deps, { ownerId, leadId, bereich, befundart, vorBefund });
 
   host.innerHTML = `
+    ${bereiche.length > 1 ? `
+      <div role="group" aria-label="Befundvorlage" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        ${bereiche.map(x => `<button type="button" class="btn ${x === bereich ? 'btn-primary' : 'btn-secondary'}" data-bereich="${x}" aria-pressed="${x === bereich}" style="min-height:44px;padding:0 16px;">${VORLAGEN[x].label}</button>`).join('')}
+      </div>
+    ` : ''}
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
       <div>
-        <h3 style="margin:0;font-size:17px;font-weight:600;color:var(--text-main);">Physiotherapeutische Befunde</h3>
-        <p style="margin:2px 0 0;font-size:13px;color:var(--text-muted);">Erfassung nach Neutral-Null-ROM, MFT-Kraft und klinischen Tests</p>
+        <h3 style="margin:0;font-size:17px;font-weight:600;color:var(--text-main);">${vorlage.titel}</h3>
+        <p style="margin:2px 0 0;font-size:13px;color:var(--text-muted);">${vorlage.unterzeile}</p>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         ${!hatErst ? `
@@ -325,56 +398,42 @@ function renderListenAnsicht(host, deps, { ownerId, leadId, befunde }) {
     <div id="pdBefundListeContainer"></div>
   `;
 
-  const btnErst = host.querySelector('#btnNeuerErstbefund');
-  if (btnErst) {
-    btnErst.addEventListener('click', () => {
-      starteFormular(host, deps, { ownerId, leadId, befundart: 'erst', vorBefund: null });
+  for (const knopf of host.querySelectorAll('[data-bereich]')) {
+    knopf.addEventListener('click', () => {
+      bereichsWahl = { leadId, bereich: knopf.dataset.bereich };
+      zeigeUebersicht(host, deps, { ownerId, leadId });
     });
   }
-
-  const btnZwischen = host.querySelector('#btnNeuerZwischenbefund');
-  if (btnZwischen) {
-    btnZwischen.addEventListener('click', () => {
-      starteFormular(host, deps, { ownerId, leadId, befundart: 'zwischen', vorBefund: juengster });
-    });
-  }
-
-  const btnAbschluss = host.querySelector('#btnNeuerAbschlussbefund');
-  if (btnAbschluss) {
-    btnAbschluss.addEventListener('click', () => {
-      starteFormular(host, deps, { ownerId, leadId, befundart: 'abschluss', vorBefund: juengster });
-    });
-  }
+  host.querySelector('#btnNeuerErstbefund')?.addEventListener('click', () => start('erst', null));
+  host.querySelector('#btnNeuerZwischenbefund')?.addEventListener('click', () => start('zwischen', juengster));
+  host.querySelector('#btnNeuerAbschlussbefund')?.addEventListener('click', () => start('abschluss', juengster));
 
   const container = host.querySelector('#pdBefundListeContainer');
 
-  if (!hatBefunde) {
+  if (!befunde.length) {
     container.innerHTML = `
       <div style="border:1px dashed var(--border);border-radius:12px;padding:36px 20px;text-align:center;background:var(--bg-card-solid);color:var(--text-muted);">
         <p style="margin:0 0 16px 0;font-size:15px;color:var(--text-main);font-weight:500;">
           Noch kein Befund für diesen Patienten erfasst.
         </p>
         <p style="margin:0 0 20px 0;font-size:13px;color:var(--text-muted);">
-          Legen Sie einen Erstbefund an, um Regionen, Schmerzskala (NRS), Beweglichkeit und Behandlungsziele zu dokumentieren.
+          ${vorlage.leerText}
         </p>
         <button type="button" class="btn btn-primary" id="btnErstEmpty" style="min-height:44px;padding:0 24px;font-weight:600;">
           Erstbefund erfassen
         </button>
       </div>
     `;
-    const btnEmpty = container.querySelector('#btnErstEmpty');
-    if (btnEmpty) {
-      btnEmpty.addEventListener('click', () => {
-        starteFormular(host, deps, { ownerId, leadId, befundart: 'erst', vorBefund: null });
-      });
-    }
+    container.querySelector('#btnErstEmpty')?.addEventListener('click', () => start('erst', null));
     return;
   }
 
   // Liste der vorhandenen Befunde
   container.innerHTML = '';
   for (const b of befunde) {
-    const info = befundListenZeile(b);
+    const info = b.alt
+      ? { ...befundListenZeile(b), zusatz: 'alter Befund (Physio-Vorlage)' }
+      : vorlage.listenZeile(b);
     const card = document.createElement('div');
     card.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);margin-bottom:10px;cursor:pointer;transition:border-color 0.15s ease;';
 
@@ -395,6 +454,9 @@ function renderListenAnsicht(host, deps, { ownerId, leadId, befunde }) {
             Regionen: <strong style="color:var(--text-main);font-weight:500;">${escapeHtml(info.regionenStr)}</strong>
           </span>
         ` : ''}
+        ${info.zusatz ? `
+          <span style="color:var(--text-muted);font-size:13px;overflow-wrap:anywhere;">${escapeHtml(info.zusatz)}</span>
+        ` : ''}
         ${info.nrsStr ? `
           <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);">
             ${escapeHtml(info.nrsStr)}
@@ -409,7 +471,7 @@ function renderListenAnsicht(host, deps, { ownerId, leadId, befunde }) {
     `;
 
     card.addEventListener('click', () => {
-      zeigeLesemodus(host, deps, { ownerId, leadId, befund: b, juengsterId: juengster ? juengster.id : null });
+      (b.alt ? zeigeLesemodus : vorlage.lesemodus)(host, deps, { ownerId, leadId, bereich, befund: b, juengsterId: juengster ? juengster.id : null });
     });
 
     container.appendChild(card);
@@ -419,7 +481,7 @@ function renderListenAnsicht(host, deps, { ownerId, leadId, befunde }) {
 /**
  * Rendert die Detail-/Zusammenfassungsansicht eines Befunds (Lesemodus).
  */
-async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId }) {
+async function zeigeLesemodus(host, deps, { ownerId, leadId, bereich, befund, juengsterId }) {
   host.innerHTML = `
     <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:14px;">
       <div class="spinner-sm" style="display:inline-block;vertical-align:middle;margin-right:8px;"></div>
@@ -441,16 +503,7 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
     messungen = mRows || [];
   } catch (e) { console.error('[physio-befund] Messwerte laden', e); messFehler = true; }
 
-  // M-33: Datum und Heilmittel statt der technischen Kennung.
-  let verordnung = null;
-  if (befund.prescription_id) {
-    try {
-      const { data } = await deps.supabase.from('prescriptions')
-        .select('id, ausstellungsdatum, heilmittel, diagnosegruppe')
-        .eq('owner_id', ownerId).eq('id', befund.prescription_id).maybeSingle();
-      verordnung = data || null;
-    } catch (_) {}
-  }
+  const verordnung = await ladeVerordnung(deps, ownerId, befund.prescription_id);
 
   const info = befundListenZeile(befund);
   const daten = befund.daten || {};
@@ -472,6 +525,8 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
         ` : ''}
       </div>
     </div>
+
+    ${befund.alt ? '<p role="note" style="margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);color:var(--text-main);font-size:13px;">alter Befund (Physio-Vorlage)</p>' : ''}
 
     <!-- Stammdaten Karte -->
     <div style="border:1px solid var(--border);border-radius:8px;padding:16px;background:var(--bg-card-solid);margin-bottom:12px;">
@@ -644,22 +699,101 @@ async function zeigeLesemodus(host, deps, { ownerId, leadId, befund, juengsterId
   const btnZw = host.querySelector('#btnLeseZwischen');
   if (btnZw) {
     btnZw.addEventListener('click', () => {
-      starteFormular(host, deps, { ownerId, leadId, befundart: 'zwischen', vorBefund: befund });
+      starteFormular(host, deps, { ownerId, leadId, bereich, befundart: 'zwischen', vorBefund: befund });
     });
   }
 
   const btnAb = host.querySelector('#btnLeseAbschluss');
   if (btnAb) {
     btnAb.addEventListener('click', () => {
-      starteFormular(host, deps, { ownerId, leadId, befundart: 'abschluss', vorBefund: befund });
+      starteFormular(host, deps, { ownerId, leadId, bereich, befundart: 'abschluss', vorBefund: befund });
     });
   }
+}
+
+/** M-33: Datum und Heilmittel statt der technischen Kennung. */
+async function ladeVerordnung(deps, ownerId, id) {
+  if (!id) return null;
+  try {
+    const { data } = await deps.supabase.from('prescriptions')
+      .select('id, ausstellungsdatum, heilmittel, diagnosegruppe')
+      .eq('owner_id', ownerId).eq('id', id).maybeSingle();
+    return data || null;
+  } catch (_) { return null; }
+}
+
+/** Gespeicherter Ergo-Befund, mit Druck. */
+async function zeigeErgoLesemodus(host, deps, { ownerId, leadId, bereich, befund, juengsterId }) {
+  const verordnung = await ladeVerordnung(deps, ownerId, befund.prescription_id);
+  const info = VORLAGEN.ergo.listenZeile(befund);
+  const rxText = !befund.prescription_id ? 'Keine Verordnung verknüpft'
+    : `Verordnung: ${verordnung ? verordnungText(verordnung) : 'verknüpft'}`;
+  host.innerHTML = `
+    <div class="ergo-bf-kopf">
+      <button type="button" class="btn btn-secondary ergo-bf-knopf" id="btnZurueckZurListe">&larr; Zurück zur Übersicht</button>
+      <div class="ergo-bf-aktionen">
+        <button type="button" class="btn btn-secondary ergo-bf-knopf" id="btnBefundDrucken">Drucken</button>
+        ${befund.id === juengsterId ? `
+          <button type="button" class="btn btn-primary ergo-bf-knopf" id="btnLeseZwischen">+ Zwischenbefund aus diesem</button>
+          <button type="button" class="btn btn-secondary ergo-bf-knopf" id="btnLeseAbschluss">+ Abschlussbefund aus diesem</button>
+        ` : ''}
+      </div>
+    </div>
+    <div class="pd-befund-karte ergo-bf-karte">
+      <h4>${escapeHtml(info.artLabel)} · ${escapeHtml(info.datumStr)}</h4>
+      <p class="ergo-bf-hinweis">${escapeHtml(rxText)} · Version ${escapeHtml(befund.version || 1)}</p>
+      ${ergoLeseHtml(befund.daten)}
+    </div>
+  `;
+  host.querySelector('#btnZurueckZurListe').addEventListener('click', () => zeigeUebersicht(host, deps, { ownerId, leadId }));
+  host.querySelector('#btnBefundDrucken').addEventListener('click', () => druckeErgoBefund(host, deps, {
+    ownerId, leadId, befund, titel: `Ergotherapeutischer Befund · ${info.artLabel} vom ${info.datumStr}`, rxText,
+  }));
+  for (const [id, befundart] of [['#btnLeseZwischen', 'zwischen'], ['#btnLeseAbschluss', 'abschluss']]) {
+    host.querySelector(id)?.addEventListener('click', () => starteFormular(host, deps, { ownerId, leadId, bereich, befundart, vorBefund: befund }));
+  }
+}
+
+async function druckeErgoBefund(host, deps, { ownerId, leadId, befund, titel, rxText }) {
+  // Fenster sofort öffnen: nach dem Warten auf die Datenbank blockiert es der Browser.
+  const fenster = host.ownerDocument.defaultView?.open('', '_blank');
+  if (!fenster) { deps.showToast('Das Druckfenster wurde blockiert.', 'error'); return; }
+  const [{ data: lead, error }, wer] = await Promise.all([
+    deps.supabase.from('leads').select('first_name, last_name, geburtsdatum')
+      .eq('owner_id', ownerId).eq('id', leadId).maybeSingle(),
+    // Aus der Datenbank, nicht aus der Teamliste: dort fehlen Ausgeschiedene.
+    befund.therapeut_id
+      ? deps.supabase.from('profiles').select('role, owner_first_name, owner_last_name, business_name')
+        .or(`id.eq.${ownerId},owner_id.eq.${ownerId}`).eq('id', befund.therapeut_id).maybeSingle()
+      : { data: null, error: null },
+  ]);
+  if (error || wer.error || !lead) {
+    fenster.close();
+    deps.showToast('Der Druck konnte nicht vorbereitet werden.', 'error');
+    return;
+  }
+  const geboren = lead.geburtsdatum ? `geb. ${new Date(lead.geburtsdatum).toLocaleDateString('de-DE')}` : '';
+  const behandler = wer.data ? anzeigeName(wer.data) : '';
+  fenster.document.write(ergoDruckHtml({
+    daten: befund.daten, titel,
+    praxis: deps.getPraxis?.() || {},
+    befundDatum: befund.befund_datum,
+    behandler: behandler === '—' || behandler.includes('@') ? '' : behandler,
+    gedrucktAm: alsBerlinDatum(new Date()),
+    patient: [`${lead.first_name || ''} ${lead.last_name || ''}`.trim(), geboren].filter(Boolean).join(', '),
+    kopf: [rxText],
+  }));
+  fenster.document.close();
+  fenster.focus();
+  fenster.print();
 }
 
 /**
  * Initialisiert den Formularzustand und startet die Formularansicht.
  */
-async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefund }) {
+async function starteFormular(host, deps, { ownerId, leadId, bereich, befundart, vorBefund }) {
+  const vorlage = VORLAGEN[bereich];
+  bereichsWahl = { leadId, bereich };
   host.innerHTML = `
     <div style="padding:24px;text-align:center;color:var(--text-muted);font-size:14px;">
       <div class="spinner-sm" style="display:inline-block;vertical-align:middle;margin-right:8px;"></div>
@@ -670,10 +804,38 @@ async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefun
   const uid = typeof deps.userId === 'function' ? deps.userId() : deps.userId;
   const todayStr = alsBerlinDatum(new Date());
 
-  let state;
-  let vorMessungen = [];
+  // Verordnungen des Patienten laden, nur die des gewählten Bereichs
+  let verordnungen = [];
+  try {
+    const { data: rxData, error } = await deps.supabase
+      .from('prescriptions')
+      .select('id, rezept_typ, therapie_bereich, status, icd10, diagnosegruppe, heilmittel, frequenz, ausstellungsdatum, created_at')
+      .eq('owner_id', ownerId)
+      .eq('patient_id', leadId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    verordnungen = (rxData || []).filter(v => befundBereich(v, sektorVon(deps)) === bereich);
+  } catch (e) {
+    console.error('[physio-befund] Verordnungen laden', e);
+    deps.showToast?.('Die Verordnungen konnten nicht geladen werden. Bitte das Formular neu öffnen, bevor Sie speichern.', 'error');
+  }
 
+  // Standard-Verordnung: falls vorBefund vorhanden dessen prescription_id, sonst juengste laufende
+  let selectedRxId = vorBefund?.prescription_id || null;
+  if (!selectedRxId) selectedRxId = standardVerordnungId(verordnungen);
+
+  const state = await vorlage.startZustand(deps, {
+    ownerId, leadId, befundart, datum: todayStr, therapeutId: uid || null, vorBefund,
+    verordnung: verordnungen.find(v => v.id === selectedRxId) || null,
+  });
+
+  renderFormular(host, deps, { ownerId, leadId, bereich, state, verordnungen, selectedRxId, vorBefund });
+}
+
+/** Physio: neuer Zustand oder Übernahme samt Messwerten des Vorbefunds. */
+async function physioStartZustand(deps, { ownerId, leadId, befundart, datum, therapeutId, vorBefund }) {
   if (vorBefund && (befundart === 'zwischen' || befundart === 'abschluss')) {
+    let vorMessungen = [];
     try {
       const { data: mRows, error } = await deps.supabase
         .from('messreihen')
@@ -689,117 +851,20 @@ async function starteFormular(host, deps, { ownerId, leadId, befundart, vorBefun
       deps.showToast?.('Die Messwerte des letzten Befunds konnten nicht geladen werden. Der Vergleich fehlt in diesem Formular.', 'error');
     }
 
-    state = uebernehmeVonVorbefund({
-      befundart,
-      datum: todayStr,
-      therapeutId: uid || null,
+    return uebernehmeVonVorbefund({
+      befundart, datum, therapeutId,
       vorDaten: vorBefund.daten || {},
       vorMessungen,
     });
-  } else {
-    state = neuerBefundZustand({
-      befundart: 'erst',
-      datum: todayStr,
-      therapeutId: uid || null,
-    });
-    state.vorher = {};
   }
-
-  // Verordnungen des Patienten laden
-  let verordnungen = [];
-  try {
-    const { data: rxData, error } = await deps.supabase
-      .from('prescriptions')
-      .select('id, rezept_typ, status, icd10, diagnosegruppe, heilmittel, ausstellungsdatum, created_at')
-      .eq('owner_id', ownerId)
-      .eq('patient_id', leadId)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    verordnungen = rxData || [];
-  } catch (e) {
-    console.error('[physio-befund] Verordnungen laden', e);
-    deps.showToast?.('Die Verordnungen konnten nicht geladen werden. Bitte das Formular neu öffnen, bevor Sie speichern.', 'error');
-  }
-
-  // Standard-Verordnung: falls vorBefund vorhanden dessen prescription_id, sonst juengste laufende
-  let selectedRxId = vorBefund?.prescription_id || null;
-  if (!selectedRxId) selectedRxId = standardVerordnungId(verordnungen);
-
-  renderFormular(host, deps, { ownerId, leadId, state, verordnungen, selectedRxId, vorBefund });
+  const state = neuerBefundZustand({ befundart: 'erst', datum, therapeutId });
+  state.vorher = {};
+  return state;
 }
 
-/**
- * Rendert das Befund-Formular mit allen Abschnitten als scrollbaren Bereich.
- */
-function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, selectedRxId, vorBefund }) {
-  let prescriptionId = selectedRxId;
-  const artLabelObj = BEFUNDARTEN.find(b => b.id === state.befundart);
-  const titel = artLabelObj ? artLabelObj.label : 'Befund';
-  const uid = typeof deps.userId === 'function' ? deps.userId() : deps.userId;
-  const thName = typeof deps.getTherapeutName === 'function' ? deps.getTherapeutName() : (uid ? 'Angemeldeter Therapeut' : '—');
-  // O-33: Behandler:innen tragen sich selbst ein; Empfangskonten müssen eine behandelnde Person wählen.
-  const bvE = behandeltVonErmitteln({
-    sessionId: uid || null,
-    selbstBehandler: typeof deps.istBehandler === 'function' ? deps.istBehandler() : undefined,
-    members: typeof deps.behandlerListe === 'function' ? deps.behandlerListe() : [],
-  });
-
-  host.innerHTML = `
-    <!-- Kopfzeile mit Aktionen -->
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-      <button type="button" class="btn btn-secondary" id="btnFormAbbrechen" style="min-height:44px;padding:0 18px;">
-        &larr; Abbrechen
-      </button>
-      <h3 style="margin:0;font-size:18px;font-weight:600;color:var(--text-main);">
-        ${escapeHtml(titel)} erfassen
-      </h3>
-      <button type="button" class="btn btn-primary" id="btnFormSpeichern" style="min-height:44px;padding:0 22px;font-weight:600;">
-        Befund speichern
-      </button>
-    </div>
-
-    <!-- Fehleranzeige -->
-    <div id="pdBefundFehlerBox" style="display:none;margin-bottom:16px;padding:12px 16px;border:1px solid var(--danger);background:var(--danger-dim);color:var(--text-main);border-radius:8px;font-size:13px;">
-      <strong style="color:var(--danger);display:block;margin-bottom:4px;">Bitte prüfen Sie folgende Angaben:</strong>
-      <ul id="pdBefundFehlerListe" style="margin:0;padding-left:18px;"></ul>
-    </div>
-
-    <!-- Scrollbarer Formularinhalt -->
-    <div id="pdBefundFormScroll" style="display:flex;flex-direction:column;gap:14px;">
-
-      <!-- 1. Basisdaten -->
-      <div class="pd-befund-karte" style="padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);">
-        <h4 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:var(--text-main);">1. Basisdaten</h4>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;align-items:end;">
-          <div>
-            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Befundart</label>
-            <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;font-size:14px;font-weight:600;color:var(--text-main);">
-              ${escapeHtml(titel)}
-            </div>
-          </div>
-          <div>
-            <label for="pdInpDatum" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Datum *</label>
-            <input type="date" id="pdInpDatum" class="form-input" value="${escapeHtml(state.datum)}" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:14px;">
-          </div>
-          ${bvE.brauchtAuswahl ? behandeltVonFeldHtml({ entscheidung: bvE, id: 'pdInpTherapeut', label: 'Therapeut *' }) : `<div>
-            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Therapeut</label>
-            <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text-main);">
-              ${escapeHtml(thName)}
-            </div>
-          </div>`}
-          <div>
-            <label for="pdInpPrescription" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Zugehörige Verordnung</label>
-            <select id="pdInpPrescription" class="form-input" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;">
-              <option value="">-- Keine Verordnung zuordnen --</option>
-              ${verordnungen.map(v => {
-                const sel = v.id === prescriptionId ? 'selected' : '';
-                return `<option value="${escapeHtml(v.id)}" ${sel}>${escapeHtml(verordnungText(v))}</option>`;
-              }).join('')}
-            </select>
-          </div>
-        </div>
-      </div>
-
+/** Abschnitte 2–8 der Physio-Vorlage. */
+function physioAbschnitte(state) {
+  return `
       <!-- 2. Regionen-Auswahl -->
       <div class="pd-befund-karte" style="padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);">
         <div style="margin-bottom:10px;">
@@ -898,29 +963,10 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
       <div class="pd-befund-karte" style="padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);">
         <h4 style="margin:0 0 8px 0;font-size:15px;font-weight:600;color:var(--text-main);">8. Zusätzliche Befundnotiz</h4>
         <textarea id="pdInpNotiz" class="form-input" rows="3" placeholder="Freitext-Bemerkungen..." style="width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;resize:vertical;">${escapeHtml(state.notiz || '')}</textarea>
-      </div>
+      </div>`;
+}
 
-      <!-- Speichern-Button unten -->
-      <div style="margin-top:10px;margin-bottom:20px;display:flex;justify-content:flex-end;gap:10px;">
-        <button type="button" class="btn btn-secondary" id="btnFormAbbrechenUnten" style="min-height:48px;padding:0 20px;">
-          Abbrechen
-        </button>
-        <button type="button" class="btn btn-primary" id="btnFormSpeichernUnten" style="min-height:48px;padding:0 28px;font-weight:600;font-size:15px;">
-          Befund speichern
-        </button>
-      </div>
-
-    </div>
-  `;
-
-  // Listener Basisdaten
-  host.querySelector('#pdInpDatum').addEventListener('change', (e) => {
-    state.datum = e.target.value;
-  });
-  host.querySelector('#pdInpPrescription').addEventListener('change', (e) => {
-    prescriptionId = e.target.value || null;
-  });
-
+function physioVerdrahte(host, state) {
   // Listener ADL
   host.querySelector('#pdInpGehstrecke').addEventListener('input', (e) => {
     const val = e.target.value.trim();
@@ -964,48 +1010,215 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
   zeichneZieleBereich(host, state);
   zeichneMassnahmenChips(host, state);
   zeichneVerlaufChips(host, state);
+}
+
+/**
+ * Das Fachliche je Bereich. Logo bekommt hier einen eigenen Eintrag (und in
+ * api-backend/lib/physio-befund-bericht.js MIT_EIGENER_VORLAGE).
+ */
+const VORLAGEN = {
+  physio: {
+    label: 'Physio',
+    was: BEFUND_UNGESPEICHERT,
+    titel: 'Physiotherapeutische Befunde',
+    unterzeile: 'Erfassung nach Neutral-Null-ROM, MFT-Kraft und klinischen Tests',
+    leerText: 'Legen Sie einen Erstbefund an, um Regionen, Schmerzskala (NRS), Beweglichkeit und Behandlungsziele zu dokumentieren.',
+    formVersion: FORM_VERSION,
+    listenZeile: befundListenZeile,
+    lesemodus: zeigeLesemodus,
+    startZustand: physioStartZustand,
+    abschnitte: physioAbschnitte,
+    verdrahte: physioVerdrahte,
+    pruefe: validiere,
+    fehlerFeld: (host, pruefung) => fehlerFeld(host, pruefung.fehler[0]),
+    baueDaten,
+    messZeilen: baueMessreihenZeilen,
+  },
+  ergo: {
+    label: 'Ergo',
+    was: 'Der Befund',
+    titel: 'Ergotherapeutische Befunde',
+    unterzeile: 'Anliegen, Betätigungsprobleme, Ziele und Therapieplan',
+    leerText: 'Legen Sie einen Erstbefund an, um Anliegen, Betätigungsprobleme, Ziele und Therapieplan festzuhalten.',
+    formVersion: ERGO_FORM_VERSION,
+    listenZeile: (b) => {
+      const { artLabel, datumStr } = befundListenZeile(b);
+      const problem = b.daten?.probleme?.[0]?.betaetigung;
+      return { artLabel, datumStr, regionenStr: '', nrsStr: '', zusatz: problem ? `Problem: ${problem}` : '' };
+    },
+    lesemodus: zeigeErgoLesemodus,
+    startZustand: (deps, { befundart, datum, therapeutId, vorBefund, verordnung }) => (vorBefund
+      ? uebernehmeVonErgoVorbefund({ befundart, datum, therapeutId, verordnung, vorDaten: vorBefund.daten || {} })
+      : neuerErgoZustand({ befundart, datum, therapeutId, verordnung })),
+    abschnitte: () => '<div id="pdErgoFormHost"></div>',
+    verdrahte: (host, state) => {
+      const neuZeichnen = zeichneErgoFormular(host.querySelector('#pdErgoFormHost'), state);
+      return (rx) => { wendeVerordnungAn(state, rx); neuZeichnen(); };
+    },
+    pruefe: validiereErgo,
+    fehlerFeld: (host, pruefung) => host.querySelector(pruefung.ziel),
+    baueDaten: baueErgoDaten,
+    messZeilen: () => [],
+  },
+};
+
+/**
+ * Rendert das Befund-Formular mit allen Abschnitten als scrollbaren Bereich.
+ */
+function renderFormular(host, deps, { ownerId, leadId, bereich, state, verordnungen, selectedRxId, vorBefund }) {
+  const vorlage = VORLAGEN[bereich];
+  let prescriptionId = selectedRxId;
+  const artLabelObj = BEFUNDARTEN.find(b => b.id === state.befundart);
+  const titel = artLabelObj ? artLabelObj.label : 'Befund';
+  const uid = typeof deps.userId === 'function' ? deps.userId() : deps.userId;
+  const thName = typeof deps.getTherapeutName === 'function' ? deps.getTherapeutName() : (uid ? 'Angemeldeter Therapeut' : '—');
+  // O-33: Behandler:innen tragen sich selbst ein; Empfangskonten müssen eine behandelnde Person wählen.
+  const bvE = behandeltVonErmitteln({
+    sessionId: uid || null,
+    selbstBehandler: typeof deps.istBehandler === 'function' ? deps.istBehandler() : undefined,
+    members: typeof deps.behandlerListe === 'function' ? deps.behandlerListe() : [],
+  });
+
+  host.innerHTML = `
+    <!-- Kopfzeile mit Aktionen -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+      <button type="button" class="btn btn-secondary" id="btnFormAbbrechen" style="min-height:44px;padding:0 18px;">
+        &larr; Abbrechen
+      </button>
+      <h3 style="margin:0;font-size:18px;font-weight:600;color:var(--text-main);">
+        ${escapeHtml(titel)} erfassen
+      </h3>
+      <button type="button" class="btn btn-primary" id="btnFormSpeichern" style="min-height:44px;padding:0 22px;font-weight:600;">
+        Befund speichern
+      </button>
+    </div>
+
+    <!-- Fehleranzeige -->
+    <div id="pdBefundFehlerBox" role="alert" style="display:none;position:sticky;top:0;z-index:3;max-height:30vh;overflow-y:auto;margin-bottom:16px;padding:12px 16px;border:1px solid var(--danger);background:linear-gradient(var(--danger-dim),var(--danger-dim)),var(--bg-card-solid);color:var(--text-main);border-radius:8px;font-size:13px;">
+      <strong id="pdBefundFehlerKopf" style="color:var(--danger);display:block;margin-bottom:4px;"></strong>
+      <ul id="pdBefundFehlerListe" style="margin:0;padding-left:18px;"></ul>
+    </div>
+
+    <!-- Scrollbarer Formularinhalt -->
+    <div id="pdBefundFormScroll" style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- 1. Basisdaten -->
+      <div class="pd-befund-karte" style="padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card-solid);">
+        <h4 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:var(--text-main);">1. Basisdaten</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Befundart</label>
+            <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;font-size:14px;font-weight:600;color:var(--text-main);">
+              ${escapeHtml(titel)}
+            </div>
+          </div>
+          <div>
+            <label for="pdInpDatum" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Datum *</label>
+            <input type="date" id="pdInpDatum" class="form-input" value="${escapeHtml(state.datum)}" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:14px;">
+          </div>
+          ${bvE.brauchtAuswahl ? behandeltVonFeldHtml({ entscheidung: bvE, id: 'pdInpTherapeut', label: 'Therapeut *' }) : `<div>
+            <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Therapeut</label>
+            <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text-main);">
+              ${escapeHtml(thName)}
+            </div>
+          </div>`}
+          <div>
+            <label for="pdInpPrescription" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">Zugehörige Verordnung</label>
+            <select id="pdInpPrescription" class="form-input" style="min-height:44px;width:100%;box-sizing:border-box;background:var(--bg-card-solid);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;">
+              <option value="">-- Keine Verordnung zuordnen --</option>
+              ${verordnungen.map(v => {
+                const sel = v.id === prescriptionId ? 'selected' : '';
+                return `<option value="${escapeHtml(v.id)}" ${sel}>${escapeHtml(verordnungText(v))}</option>`;
+              }).join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      ${vorlage.abschnitte(state)}
+
+      <!-- Speichern-Button unten -->
+      <div style="margin-top:10px;margin-bottom:20px;display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-secondary" id="btnFormAbbrechenUnten" style="min-height:48px;padding:0 20px;">
+          Abbrechen
+        </button>
+        <button type="button" class="btn btn-primary" id="btnFormSpeichernUnten" style="min-height:48px;padding:0 28px;font-weight:600;font-size:15px;">
+          Befund speichern
+        </button>
+      </div>
+
+    </div>
+  `;
+
+  // Listener Basisdaten
+  host.querySelector('#pdInpDatum').addEventListener('change', (e) => {
+    state.datum = e.target.value;
+  });
+  host.querySelector('#pdInpPrescription').addEventListener('change', (e) => {
+    prescriptionId = e.target.value || null;
+    nachVerordnung?.(verordnungen.find(v => v.id === prescriptionId) || null);
+  });
+
+  const nachVerordnung = vorlage.verdrahte(host, state);
 
   // Vergleichsstand erst nach dem Zeichnen: die Bausteine ergänzen dabei leere Vorgaben im Zustand.
   const stand = () => JSON.stringify([state, prescriptionId, host.querySelector('#pdInpTherapeut')?.value ?? null]);
   const anfang = stand();
   offenesFormular = {
-    leadId, host,
+    leadId, host, was: vorlage.was,
     aktuellerLead: () => (typeof deps.getLeadId === 'function' ? deps.getLeadId() : deps.getLeadId),
     geaendert: () => stand() !== anfang,
   };
 
   // Abbruch
   const abbrechen = async () => {
-    if (stand() !== anfang && !await darfVerwerfen(deps.frage, BEFUND_UNGESPEICHERT)) return;
+    if (stand() !== anfang && !await darfVerwerfen(deps.frage, vorlage.was)) return;
     zeigeUebersicht(host, deps, { ownerId, leadId });
   };
   host.querySelector('#btnFormAbbrechen').addEventListener('click', abbrechen);
   host.querySelector('#btnFormAbbrechenUnten').addEventListener('click', abbrechen);
 
+  // Fehlerliste oben statt Meldung unten rechts: die läge bei 390 px über „Befund speichern“.
+  const fehlerBox = host.querySelector('#pdBefundFehlerBox');
+  const zeigeFehler = (meldungen, kopf = 'Bitte prüfen Sie folgende Angaben:') => {
+    host.querySelector('#pdBefundFehlerKopf').textContent = kopf;
+    host.querySelector('#pdBefundFehlerListe').replaceChildren(...meldungen.map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+    fehlerBox.style.display = meldungen.length ? 'block' : 'none';
+  };
+  const bvLesen = () => behandeltVonLesen(bvE, host.querySelector('#pdInpTherapeut'));
+  const pruefen = () => {
+    const pruefung = vorlage.pruefe(state);
+    return { pruefung, fehler: [...(pruefung.ok ? [] : pruefung.fehler), ...(bvLesen().fehlt ? [BEHANDELT_VON_PFLICHT_TEXT] : [])] };
+  };
+  // Behobenes verschwindet beim Bearbeiten; Neues kommt erst beim nächsten Speichern dazu.
+  let offen = [];
+  const nachpruefen = () => {
+    if (!offen.length) return;
+    const jetzt = pruefen().fehler;
+    const rest = offen.filter((f) => jetzt.includes(f));
+    if (rest.length !== offen.length) { offen = rest; zeigeFehler(offen); }
+  };
+  for (const art of ['input', 'change', 'click', 'keyup']) {
+    host.querySelector('#pdBefundFormScroll').addEventListener(art, nachpruefen);
+  }
+
   // Speichern
   const speichern = async () => {
-    const fehlerBox = host.querySelector('#pdBefundFehlerBox');
-    const fehlerListe = host.querySelector('#pdBefundFehlerListe');
-    fehlerBox.style.display = 'none';
-    fehlerListe.innerHTML = '';
-
-    const pruefung = validiere(state);
-    if (!pruefung.ok) {
-      for (const f of pruefung.fehler) {
-        const li = document.createElement('li');
-        li.textContent = f;
-        fehlerListe.appendChild(li);
-      }
-      fehlerBox.style.display = 'block';
-      const feld = fehlerFeld(host, pruefung.fehler[0]);   // M-15: Box oben, Feld oft weit unten
+    const { pruefung, fehler } = pruefen();
+    offen = fehler;
+    zeigeFehler(offen);
+    if (offen.length) {
+      // M-15: Box oben, Feld oft weit unten
+      const feld = pruefung.ok ? host.querySelector('#pdInpTherapeut') : vorlage.fehlerFeld(host, pruefung);
       if (feld) { feld.scrollIntoView({ behavior: 'smooth', block: 'center' }); feld.focus?.({ preventScroll: true }); }
       else fehlerBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      deps.showToast(pruefung.fehler[0], 'error');
       return;
     }
-
-    const bvWahl = behandeltVonLesen(bvE, host.querySelector('#pdInpTherapeut'));
-    if (bvWahl.fehlt) { deps.showToast(BEHANDELT_VON_PFLICHT_TEXT, 'error'); return; }
+    const bvWahl = bvLesen();
 
     const btnOben = host.querySelector('#btnFormSpeichern');
     const btnUnten = host.querySelector('#btnFormSpeichernUnten');
@@ -1015,7 +1228,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
     btnUnten.textContent = 'Speichert...';
 
     try {
-      const datenPayload = baueDaten(state);
+      const datenPayload = vorlage.baueDaten(state);
       const bId = (typeof deps?.getBusinessId === 'function' ? deps.getBusinessId() : deps?.getBusinessId) || null;
 
       // Sicherstellen, dass das Datum fuer messreihen valide ist
@@ -1037,11 +1250,12 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
           business_id: bId,
           lead_id: leadId,
           prescription_id: prescriptionId || null,
+          fachbereich: bereich,
           befundart: state.befundart,
           befund_datum: state.datum,
           therapeut_id: bvE.brauchtAuswahl ? bvWahl.id : (state.therapeutId || uid || null),
           daten: datenPayload,
-          form_version: FORM_VERSION,
+          form_version: vorlage.formVersion,
           created_by: uid || null,
         })
         .select('id, eintrag_id')
@@ -1053,7 +1267,7 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
       const befundId = befundData.id;
 
       // (2) messreihen Insert
-      const messZeilen = baueMessreihenZeilen(state, {
+      const messZeilen = vorlage.messZeilen(state, {
         ownerId,
         leadId,
         prescriptionId: prescriptionId || null,
@@ -1077,7 +1291,11 @@ function renderFormular(host, deps, { ownerId, leadId, state, verordnungen, sele
       deps.showToast('Befund erfolgreich gespeichert.');
       await zeigeUebersicht(host, deps, { ownerId, leadId });
     } catch (err) {
-      deps.showToast(behandeltVonFehlerText(err, 'Fehler beim Speichern: ' + (err?.message || err)), 'error');
+      const text = behandeltVonFehlerText(err, String(err?.message || err));
+      if (fehlerBox.isConnected) {
+        zeigeFehler([text], 'Der Befund wurde nicht gespeichert:');
+        fehlerBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else deps.showToast('Fehler beim Speichern: ' + text, 'error');
       btnOben.disabled = false;
       btnUnten.disabled = false;
       btnOben.textContent = 'Befund speichern';

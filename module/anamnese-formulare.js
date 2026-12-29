@@ -34,14 +34,22 @@ export const FACHBEREICH_LABEL = {
   physio: 'Physiotherapie', podo: 'Podologie', ergo: 'Ergotherapie', logo: 'Logopädie',
 };
 
-/** `profiles.sector` → Fachbereich der Anamnese. Interdisziplinär/unbekannt → physio (bisheriges Formular). */
+/**
+ * `profiles.sector` → Fachbereich (Anamnese, Befund). Nimmt auch die Schreibweisen aus
+ * `prescriptions.therapie_bereich` (ergo · stimme · podo). Interdisziplinär/unbekannt → physio.
+ */
 export function fachbereichAusSektor(sektor) {
   switch (sektor) {
-    case 'podologie': return 'podo';
-    case 'ergotherapie': return 'ergo';
-    case 'logopaedie': return 'logo';
+    case 'podologie': case 'podo': return 'podo';
+    case 'ergotherapie': case 'ergo': return 'ergo';
+    case 'logopaedie': case 'logo': case 'stimme': return 'logo';
     default: return 'physio';
   }
+}
+
+/** Fachbereich eines Vorgangs: der Bereich der Verordnung geht vor, sonst der Sektor der Praxis. */
+export function fachbereichAusVerordnung(rx, sektor) {
+  return fachbereichAusSektor(rx?.therapie_bereich || sektor);
 }
 
 export const ENTWURF_HINWEIS = 'Entwurf — fachlich noch nicht abgestimmt';
