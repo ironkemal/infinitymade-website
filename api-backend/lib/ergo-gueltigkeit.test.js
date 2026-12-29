@@ -121,7 +121,7 @@ test('Sätze nennen Datum, Tage und nächsten Schritt', () => {
   const satz = (/** @type {any} */ e) => sperrSatz(/** @type {any} */ (teileErgoTermine(e).sperre));
   const pause = satz({ termine: termine(7, 15) });
   assert.match(pause, /^15 Tage Pause vom 12\.10\.2026 bis 27\.10\.2026/);
-  assert.match(pause, /Grund \(T, K, F oder U\) auf der Verordnung.*noch nicht erfassen.*ab dem 27\.10\.2026.*neue Verordnung anfordern\.$/);
+  assert.match(pause, /Grund \(T, K, F oder U\) auf der Verordnung.*Ohne Grund zahlt die Kasse Termine.*ab dem 27\.10\.2026.*neue Verordnung anfordern\.$/);
   assert.match(satz({ termine: [{ tag: '2026-10-05' }, { tag: '2026-10-14' }], entlassung: '2026-10-01' }), /hier bis 13\.10\.2026\. Termine ab dem 14\.10\.2026 .*neue Verordnung/);
   const t = termine(71);
   assert.match(satz({ termine: t, unterbrechungen: [grund(t, 2, 'K')] }), /zusammen 71 Tage, erlaubt sind 70/);

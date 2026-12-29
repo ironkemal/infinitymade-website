@@ -33,7 +33,7 @@ export async function hausbesuchKonflikteErgo(supabase, { rxRows, tenantId, sekt
 
   const patienten = [...new Set(eigene.map((rx) => rx.patient_id))];
   const alle = (await inBloecken(patienten, (teil, von, bis) => supabase.from('prescriptions')
-    .select('id, patient_id, therapie_bereich, rezeptart, hausbesuch, is_blanko, hinweise, entlassmanagement, entlassungsdatum, prescription_sessions (status, done_at, bookings:booking_id (hausbesuch))')
+    .select('id, patient_id, therapie_bereich, rezeptart, hausbesuch, is_blanko, hinweise, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), prescription_sessions (status, done_at, bookings:booking_id (hausbesuch))')
     .eq('owner_id', tenantId).eq('hausbesuch', true).in('patient_id', teil).order('id', { ascending: true }).range(von, bis)))
     .filter((/** @type {any} */ rx) => istErgo(rx) && hatGesetzlicheZuzahlung(rx));
 

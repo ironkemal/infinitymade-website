@@ -71,9 +71,9 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
-import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e13';
-import { altsystemLetzterTag, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e13';
-import { ENTLASS_ENDE, entlassEnde, istKassenVerordnung, PAUSE_OHNE_GRUND } from './ergo-gueltigkeit.js?v=20261229e9a';
+import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e8b';
+import { altsystemLetzterTag, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e8b';
+import { ENTLASS_ENDE, entlassEnde, istKassenVerordnung, PAUSE_OHNE_GRUND } from './ergo-gueltigkeit.js?v=20261229e8b';
 import { alsBerlinDatum } from './berlin-datum.js';
 
 export const TOLERANZ_WERKTAGE = 2;
@@ -451,7 +451,7 @@ function baueMeldung({ soll, seiten, problem, neu, istPodo = false, grenze = UNT
     zeilen.push('');
     zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage. Ohne einen Grund (T, K, F oder U) auf der`);
     zeilen.push(`Verordnung zahlt die Kasse den Termin nach der Pause und alle späteren nicht. Bitte den Grund auf der`);
-    zeilen.push(`Verordnung eintragen oder den Termin vorziehen. In Praxura lässt sich der Grund noch nicht erfassen.`);
+    zeilen.push(`Verordnung eintragen oder den Termin vorziehen. Nach dem Termin den Grund auch in Praxura eintragen: Verordnung, Kasten „Termine“.`);
   } else if (problem.urteil === 'unterbrechung' && nurWarnung) {
     zeilen.push('');
     zeilen.push(`Zwischen den Terminen liegen mehr als ${grenze} Kalendertage. ${PAUSE_GRUND_TEXT}`);

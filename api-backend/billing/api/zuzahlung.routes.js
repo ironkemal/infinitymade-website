@@ -349,7 +349,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
       .select('id, owner_id, patient_id, business_id, therapie_bereich, heilmittel_position, ergaenzend_position, heilmittel_items, ausstellungsdatum, behandlungsbeginn, '
         + 'anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, '
         + 'zuzahlung_eur, zuzahlung_altsystem_eur, hinweise, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
-        + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, '
+        + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), '
         + 'leads:patient_id (geburtsdatum), '
         + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
       .eq('id', prescription_id)

@@ -1255,7 +1255,7 @@ router.post('/abrechnung/create', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -3477,7 +3477,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *,
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city),
         aerzte:arzt_id (arzt_name),
         prescription_sessions (${SOLL_SITZUNGSFELDER})
@@ -3817,7 +3817,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *,
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city, patientennummer),
         aerzte:arzt_id (arzt_name),
         prescription_sessions (${SOLL_SITZUNGSFELDER})
@@ -4461,7 +4461,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -5724,7 +5724,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     const { data: rxRows, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *,
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
         leads:patient_id (id, first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, patientennummer, street, plz, city),
         aerzte:arzt_id   (id, arzt_name, lanr, bsnr),
         prescription_sessions (

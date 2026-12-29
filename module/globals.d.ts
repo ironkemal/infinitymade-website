@@ -16,6 +16,7 @@ declare module './katalog-regeln.js?v=*';
 declare module './ergo-gueltigkeit.js?v=*';
 declare module './ergo-bg.js?v=*';
 declare module './ergo-beiblatt.js?v=*';
+declare module './ergo-pausengrund.js?v=*';
 declare module './belegnummer.js?v=*';
 declare module './branding.js?v=*';
 declare module './rezeptart.js?v=*';

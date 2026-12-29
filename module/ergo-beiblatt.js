@@ -13,13 +13,13 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { brandingAus } from './branding.js?v=20261214c1';
 import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228m3';
-import { altsystemEinheiten, altsystemSumme, istMehrfachItems, terminZielToplam } from './sitzung-abgleich.js?v=20261229e13';
+import { altsystemEinheiten, altsystemSumme, istMehrfachItems, pausenLage, terminZielToplam } from './sitzung-abgleich.js?v=20261229e8b';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { esc } from './start-aufgaben.js?v=20261225bt2';
 
 const SPALTEN_RX = 'id, owner_id, therapie_bereich, rezeptart, is_blanko, ausstellungsdatum, anzahl_einheiten, vorrangig_einheiten, '
   + 'doppelbehandlung, heilmittel, heilmittel_position, heilmittel_items, belegnummer, verordnungsnummer, hinweise, '
-  + 'ergaenzendes_heilmittel, ergaenzend_position, entlassmanagement, entlassungsdatum, behandlungsbeginn, '
+  + 'ergaenzendes_heilmittel, ergaenzend_position, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), behandlungsbeginn, '
   + 'leads!patient_id ( first_name, last_name, geburtsdatum, metadata, patientennummer ), '
   + 'prescription_sessions ( id, session_number, status, done_at, booking_id, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings!booking_id ( start_time, status, no_show, hausbesuch ) )';
@@ -119,12 +119,14 @@ export function beiblattDaten(rx, jetzt = new Date()) {
   });
   const offen = Math.max(0, (Number(terminZielToplam(rx)) || 0) - zeilen.length);
   const kind = (alterAm(geburt, heute) ?? 99) < 10;
-  return { zeilen: [...zeilen, ...Array.from({ length: offen }, () => ({ datum: '', text: '', unter10: kind }))], geburt, kind: kind || zeilen.some((/** @type {any} */ z) => z.unter10), altsystem: altsystemSumme(rx) };
+  return { zeilen: [...zeilen, ...Array.from({ length: offen }, () => ({ datum: '', text: '', unter10: kind }))], geburt, kind: kind || zeilen.some((/** @type {any} */ z) => z.unter10), altsystem: altsystemSumme(rx),
+    // Begründung der Pause mit dem Buchstaben, wie auf dem Verordnungsblatt (Vertrag § 7 Abs. 3a).
+    pausen: (pausenLage(rx)?.pausen || []).flatMap((/** @type {{ von: string, bis: string, tage: number, grund: string | null }} */ p) => (p.grund ? [`${datumDe(p.von)} bis ${datumDe(p.bis)}: ${p.grund}`] : [])) };
 }
 
 /** @param {{ rx: any, praxis: any, jetzt?: Date }} daten */
 export function beiblattHtml({ rx, praxis: roh, jetzt = new Date() }) {
-  const { zeilen, geburt, kind, altsystem } = beiblattDaten(rx, jetzt);
+  const { zeilen, geburt, kind, altsystem, pausen } = beiblattDaten(rx, jetzt);
   const praxis = brandingAus(roh), p = rx.leads || {};
   const nummer = belegnummerText(rx, { patientennummer: p.patientennummer });
   const tr = zeilen.map((/** @type {any} */ z) => `<tr class="z"><td>${esc(z.datum)}</td><td>${esc(z.text)}</td><td></td><td>${z.unter10 ? '<span class="v">Vertretung oder Betreuungsperson:</span>' : ''}</td></tr>`).join('');
@@ -165,6 +167,7 @@ export function beiblattHtml({ rx, praxis: roh, jetzt = new Date() }) {
 </table>
 <div class="unten">
   ${altsystem ? `<p>${esc(altsystem)} Einheit(en) wurden vor der Übernahme erbracht. Datum und Unterschrift dazu stehen auf der Verordnung.</p>` : ''}
+  ${pausen.length ? `<p>Grund der Pause über 14 Tage: ${esc(pausen.join(', '))}. T = Therapie, K = Krankheit, F = Ferien, U = Urlaub.</p>` : ''}
   <p>Nach jeder Behandlung am selben Tag unterschreiben, nie im Voraus und nie gesammelt. Änderungen mit Datum und neuer Unterschrift bestätigen, keine Korrekturmittel. Praxisinhaber und Mitarbeitende unterschreiben nie für den Patienten.</p>
   ${geburt ? '' : '<p><strong>Geburtsdatum fehlt. Bitte prüfen: Unter 10 Jahren unterschreibt eine Vertretung oder Betreuungsperson.</strong></p>'}
   ${kind ? '<p>Unter 10 Jahren unterschreibt eine Vertretung oder Betreuungsperson. Hat das Kind selbst unterschrieben, bestätigt eine erwachsene Person am Ende der Serie einmal den Erhalt:</p><div class="linie">Datum, Name, Funktion, Unterschrift:</div>' : ''}

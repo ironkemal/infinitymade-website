@@ -75,6 +75,21 @@ tabellen.services = ${JSON.stringify(dienste)}.map((d) => ({ ...tabellen.service
   t.bookings = bk.map((b) => { const l = leadVon(b.lead_id); return { ...b, customer_name: l?.name, customer_phone: l?.phone, leads: l, services: t.services.find((s) => s.id === b.service_id) || null, prescription_sessions: t.prescription_sessions.filter((s) => s.booking_id === b.id) }; });
 }
 window.__e8a = true;
+// Pausengründe schreiben und lesen, dazu der Fehlerfall „schon abgerechnet“.
+window.__pausen = [];
+window.__rsAntwort = ({ tabelle, roh, schreib, daten }) => {
+  if (tabelle !== 'prescription_unterbrechungen') return undefined;
+  if (window.__pausenFehler) return { data: null, error: { code: 'PT409', message: 'ABGERECHNET' } };
+  const wert = (k) => roh.find((r) => r.startsWith(k + '.eq.'))?.split('.eq.')[1];
+  const rx = tabellen.prescriptions.find((r) => r.id === (schreib === 'insert' ? daten.prescription_id : wert('prescription_id')));
+  const alt = rx.unterbrechungen || [];
+  window.__pausen.push([schreib, daten || roh]);
+  if (schreib === 'insert') { rx.unterbrechungen = [...alt, { von: daten.von, bis: daten.bis, grund: daten.grund }]; return { data: null, error: null }; }
+  const nicht = roh.find((r) => r.startsWith('bis.neq.'))?.split('.neq.')[1];
+  const weg = alt.filter((u) => u.von === wert('von') && u.bis !== nicht);
+  rx.unterbrechungen = alt.filter((u) => !weg.includes(u));
+  return { data: weg.map((u) => ({ id: u.von })), error: null };
+};
 `;
 const fixtureAnpassen = (/** @type {string} */ f) => {
   const neu = f.replace("sector: 'podologie'", "sector: 'ergotherapie'").replace('const wertAn = ', `${einschub}\nconst wertAn = `);
@@ -101,7 +116,7 @@ async function lesbar(page, ort, name) {
   assert.ok(r.ueber <= 1 && !r.raus, `${name}: seitlicher Überlauf ${JSON.stringify(r)}`);
   assert.ok(r.kontrast >= 4.5, `${name}: Kontrast ${r.kontrast.toFixed(2)}`);
 }
-async function seite(o) {
+async function seite({ erlaubt = [], ...o }) {
   const app = await oeffneDashboard(browser, { basis: server.basis, design: 'neu', hoehe: 900, uhr: UHR, fixtureAnpassen, ...o });
   app.page.setDefaultTimeout(20000);
   await app.page.route('**/api/**/zuzahlung/soll/**', (r) => {
@@ -109,7 +124,7 @@ async function seite(o) {
     return r.fulfill({ json: soll[id] || { unbekannt: false, quelle: 'verordnet', einheiten: 10, brutto: 592.7, soll: 69.27, forderung: 69.27, prozent: 59.27, pauschale: 10, abzug: 0, guthaben: 0, befreit: false } });
   });
   await app.page.route('**/api/billing/positions', (r) => r.fulfill({ json: { positions: ERGO_GKV_KATALOG.map((e) => ({ x: e.code, bezeichnung: e.title, preis: e.price })) } }));
-  return Object.assign(app, { beobachtung: konsoleBeobachten(app.page) });
+  return Object.assign(app, { beobachtung: konsoleBeobachten(app.page, { erlaubt }) });
 }
 async function zu(app, was) {
   assert.deepEqual(app.protokoll.seitenfehler, [], `${was}: Seitenfehler`); assert.deepEqual(app.beobachtung.fehler, [], `${was}: Konsole`);
@@ -166,6 +181,37 @@ async function akte({ breite, theme, name }) {
   await zu(app, name);
 }
 
+/** E8b: Grund eintragen, Termine zählen wieder; Fehler steht am Knopf; entfernen sperrt erneut. */
+async function pausengrund({ breite, theme, name }) {
+  const app = await seite({ breite, theme, erlaubt: [{ muster: /^\[pausengrund\]/, grund: 'gewollter Fehlerfall: Verordnung schon abgerechnet' }] }); const { page } = app;
+  const detail = page.locator('#vordDetailContent');
+  await wechsle(page, 'verordnungen');
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('#vordFilter [data-filter="alle"]'))?.click());
+  await page.locator(`#vordTbody [data-vord-id="${VO.akte}"]`).click();
+  const auf = page.locator('#vordKurz [data-ga-akt="oeffnen"]');
+  await detail.locator('#rzMaskeWrap').or(auf).first().waitFor();
+  if (await auf.isVisible()) await auf.click();
+  const kasten = detail.locator('[data-pausengrund]'); await kasten.waitFor(); await ruhe(page, 500);
+  await lesbar(page, kasten, `${name}/Kasten`); await bild(page, `${name}-11-grund-leer`);
+  const wahl = kasten.locator('[data-pause-grund]'), knopf = kasten.locator('[data-pause-eintragen]');
+  assert.equal(await wahl.inputValue(), '', `${name}: nichts vorausgewählt`);
+  if (breite < 700) for (const e of [wahl, knopf]) assert.ok(((await e.boundingBox())?.height || 0) >= 40, `${name}: Tippfläche ${JSON.stringify(await e.boundingBox())}`);
+  const fehler = detail.locator('[data-termin-fehler]');
+  await knopf.click(); await fehler.getByText('Bitte zuerst einen Grund wählen.').waitFor();
+  await wahl.selectOption('K');
+  await page.evaluate(() => { /** @type {any} */ (window).__pausenFehler = true; });
+  await knopf.click(); await fehler.getByText(/schon abgerechnet/).waitFor(); await lesbar(page, fehler, `${name}/Fehler`);
+  assert.equal(await wahl.inputValue(), 'K', `${name}: Auswahl bleibt nach dem Fehler`);
+  await page.evaluate(() => { /** @type {any} */ (window).__pausenFehler = false; });
+  await knopf.click(); await kasten.getByText(/Begründet: 15 von höchstens 70 Tagen/).waitFor(); await ruhe(page, 400);
+  assert.equal(await detail.locator('[data-verfallen]').count(), 0, `${name}: Termine zählen wieder`);
+  assert.match(await detail.innerText(), /6 von 10/); await lesbar(page, kasten, `${name}/eingetragen`); await bild(page, `${name}-12-grund-da`);
+  await kasten.locator('[data-pause-weg]').click(); await kasten.locator('[data-pause-eintragen]').waitFor(); await ruhe(page, 300);
+  assert.equal(await detail.locator('[data-verfallen]').count(), 2, `${name}: ohne Grund wieder gesperrt`);
+  ok(`${name}: Pausengrund eintragen, Fehler, entfernen`);
+  await zu(app, name);
+}
+
 async function abrechnung({ breite, theme, name }) {
   const app = await seite({ breite, theme }); const { page } = app;
   await wechsle(page, 'abrechnung');
@@ -210,7 +256,7 @@ async function folgetermin({ breite, theme, name }) {
 }
 
 const groessen = (process.env.PROBE_BREITEN || '1280,1280d,390,390d').split(',').map((b) => ({ breite: parseInt(b, 10), theme: b.endsWith('d') ? 'dunkel' : 'hell' }));
-const auftraege = groessen.flatMap((g) => [akte, abrechnung, folgetermin].filter((f) => !process.env.PROBE_NUR || process.env.PROBE_NUR.split(',').includes(f.name)).map((f) => () => f({ ...g, name: `${g.breite}-${g.theme}` }).catch((e) => { throw new Error(`${f.name} ${g.breite}-${g.theme}: ${e.message}`); })));
+const auftraege = groessen.flatMap((g) => [akte, pausengrund, abrechnung, folgetermin].filter((f) => !process.env.PROBE_NUR || process.env.PROBE_NUR.split(',').includes(f.name)).map((f) => () => f({ ...g, name: `${g.breite}-${g.theme}` }).catch((e) => { throw new Error(`${f.name} ${g.breite}-${g.theme}: ${e.message}`); })));
 const rot = /** @type {string[]} */ ([]);
 try {
   await Promise.all(Array.from({ length: 2 }, async () => { for (let a = auftraege.shift(); a; a = auftraege.shift()) await a().catch((e) => rot.push(e.message)); }));

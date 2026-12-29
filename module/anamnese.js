@@ -30,7 +30,7 @@
  *   Laden/Speichern hier fehl. Siehe anamnese-daten.js.
  */
 
-import { altsystemSumme, erbrachteTermine, gesamtMenge } from './sitzung-abgleich.js?v=20261229e13';
+import { altsystemSumme, erbrachteTermine, gesamtMenge } from './sitzung-abgleich.js?v=20261229e8b';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,
@@ -1310,7 +1310,7 @@ async function ladeRxKontext(patientId, nr) {
   const box = $('anamRxContext'); if (!box) return;
   if (!patientId || !d.isPraxisSector(d.getSector())) { box.style.display = 'none'; return; }
   const { data: rx } = await d.supabase.from('prescriptions')
-    .select('id, rezept_typ, status, heilmittel, icd10, diagnosegruppe, anzahl_einheiten, heilmittel_items, frequenz, ausstellungsdatum, gueltig_bis, hausbesuch, is_dringend, therapie_bereich, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, prescription_sessions(status, done_at)')
+    .select('id, rezept_typ, status, heilmittel, icd10, diagnosegruppe, anzahl_einheiten, heilmittel_items, frequenz, ausstellungsdatum, gueltig_bis, hausbesuch, is_dringend, therapie_bereich, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), prescription_sessions(status, done_at)')
     .eq('patient_id', patientId).in('status', ['confirmed', 'in_therapy'])
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (nr !== ladeNr) return;

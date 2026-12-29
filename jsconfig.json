@@ -27,6 +27,7 @@
     "sentry-init.js",
     "supabase-config.js",
     "module/ergo-beiblatt.js",
+    "module/ergo-pausengrund.js",
     "module/extern-abgerechnet.js",
     "module/extern-betrieb.js",
     "module/sitzung-zuruecknehmen.js",

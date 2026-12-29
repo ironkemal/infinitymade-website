@@ -31,7 +31,7 @@ import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
 import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261229e13';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
-import { belegDruckUrl } from './beleg-druck.js?v=20261229e13';
+import { belegDruckUrl } from './beleg-druck.js?v=20261229e8b';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
 import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261229e13';
 
@@ -41,7 +41,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
-import { suchePasst } from './ueberblick-listen.js?v=20261229e13';
+import { suchePasst } from './ueberblick-listen.js?v=20261229e8b';
 
 let d = null;
 

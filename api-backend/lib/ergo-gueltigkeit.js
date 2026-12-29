@@ -16,7 +16,8 @@
  *   • Verordnungsfall: Heilmittel-Richtlinie § 7 Abs. 1 und 3, § 16a Abs. 5.
  *   • Blankoverordnung (Vertrag nach § 125a): keine Pausengrenze (§ 2 Abs. 6) und keine Folgeverordnung nach Abs. 5 (§ 2 Abs. 7).
  *
- * `unterbrechungen` kann noch niemand erfassen (kommt mit E8b). Bis dahin ist die Liste leer, und die Sätze sagen das.
+ * `unterbrechungen` kommt aus `prescription_unterbrechungen`, eingetragen im Verordnungsdetail (module/ergo-pausengrund.js).
+ * Wer Ergo-Verordnungen lädt, muss sie mitladen, sonst bleibt trotz Grund alles gesperrt (Wächter: module/ergo-pausengrund.test.js).
  */
 
 export const PAUSE_OHNE_GRUND = 14;
@@ -186,8 +187,8 @@ export function sperrSatz(s) {
       + `Termine ab dem ${de(s.bis)} zahlt die Kasse nicht mehr. Bitte eine neue Verordnung anfordern.`;
   }
   return `${s.tage} Tage Pause vom ${de(s.von)} bis ${de(s.bis)}: Über ${PAUSE_OHNE_GRUND} Tage braucht es einen Grund (T, K, F oder U) auf der Verordnung. `
-    + `Praxura kann den Grund noch nicht erfassen und rechnet Termine ab dem ${de(s.bis)} nicht ab. `
-    + 'Steht er auf der Verordnung, bitte mit der Abrechnung warten. Sonst eine neue Verordnung anfordern.';
+    + `Ohne Grund zahlt die Kasse Termine ab dem ${de(s.bis)} nicht. `
+    + 'Steht er auf der Verordnung, bitte in der Verordnung unter „Termine“ eintragen. Sonst eine neue Verordnung anfordern.';
 }
 
 /**

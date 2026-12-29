@@ -56,7 +56,7 @@
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
 import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261229e9a';
-import { sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261229e9a';
+import { istKassenVerordnung, sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261229e8b';
 import { istErgo } from './fachbereich-begriffe.js?v=20261229e13';
 
 /**
@@ -287,7 +287,7 @@ export const altsystemSumme = (rx) => altsystemEinheiten(rx).reduce((a, b) => a 
 export const altsystemLetzterTag = (rx) => (altsystemSumme(rx) ? leseImportVermerk(rx)?.letzterTag ?? null : null);
 
 /** Spalten, die `ergoSperre()` aus `prescriptions` braucht. Zuerst benutzt: `gleicheSitzungenAb()`. */
-export const SPERR_FELDER = 'therapie_bereich, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, behandlungsbeginn';
+export const SPERR_FELDER = 'therapie_bereich, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), behandlungsbeginn';
 
 /**
  * Sind Termine dieser Ergo-Verordnung verfallen, weil die Pause zu lang war, weil sie nach dem 12. Tag im
@@ -301,12 +301,28 @@ export const SPERR_FELDER = 'therapie_bereich, hinweise, is_blanko, rezeptart, e
  * @returns {{ abrechenbar: any[], gesperrt: any[], sperre: import('./ergo-gueltigkeit.js').Sperre } | null}  null = nichts verfallen
  */
 export function ergoSperre(rx, sitzungen = rx?.prescription_sessions, heute = null) {
+  const teilung = teileErgo(rx, sitzungen, heute);
+  return teilung?.sperre ? { abrechenbar: teilung.abrechenbar, gesperrt: teilung.gesperrt, sperre: teilung.sperre } : null;
+}
+
+/** @param {any} rx @param {any[] | null | undefined} sitzungen @param {string | null} heute  siehe `ergoSperre()`; null = keine Ergo-Verordnung oder nicht geladen */
+function teileErgo(rx, sitzungen, heute) {
   if (!istErgoVerordnung(rx) || rx.is_blanko === undefined || !Array.isArray(sitzungen)) return null;
-  const { abrechenbar, gesperrt, sperre } = teileErbrachte(rx, sitzungen.filter((s) => s?.status === 'done'), {
+  return teileErbrachte(rx, sitzungen.filter((s) => s?.status === 'done'), {
     tagVon: (/** @type {string} */ z) => (Number.isNaN(Date.parse(z)) ? null : BERLIN_TAG.format(new Date(z))), letzterTagDavor: altsystemLetzterTag(rx), heute,
     ersterTagDavor: altsystemSumme(rx) ? String(rx.behandlungsbeginn || '').slice(0, 10) : null,
   });
-  return sperre ? { abrechenbar, gesperrt, sperre } : null;
+}
+
+/**
+ * Pausen über 14 Tage bis zur ersten Sperre und die Summe der begründeten Tage. null = Pausen spielen keine Rolle
+ * (Blanko, privat, anderer Fachbereich). Zuerst benutzt: ergo-pausengrund.js `pausengrundHtml()`.
+ * @param {any} rx  mit SPERR_FELDER und prescription_sessions
+ * @returns {{ pausen: import('./ergo-gueltigkeit.js').Pause[], summe: number } | null}
+ */
+export function pausenLage(rx) {
+  const teilung = rx?.is_blanko || !istKassenVerordnung(rx) ? null : teileErgo(rx, rx?.prescription_sessions, null);
+  return teilung ? { pausen: teilung.pausen, summe: teilung.pausen.reduce((/** @type {number} */ n, /** @type {import('./ergo-gueltigkeit.js').Pause} */ p) => n + (p.grund ? p.tage : 0), 0) } : null;
 }
 
 /**

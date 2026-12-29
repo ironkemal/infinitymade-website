@@ -1,14 +1,14 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e13';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e8b';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261229e13';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261229e8b';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BEREICHE = Object.freeze({ podo: 'podologie', physio: 'physiotherapie', ergo: 'ergotherapie', stimme: 'logopaedie' });
 // CHECK prescriptions_rezept_typ_check erlaubt auch die Altwerte 'kassen'/'privat': bleiben ungeklärt.
 const REZEPT_TYPEN = new Set(['standard', 'blanko', 'lhb_bvb']);
 const ABRECHNUNG = new Set(['', 'bereit', 'in_abrechnung', 'gesendet', 'accepted', 'paid', 'rejected', 'teilabsetzung', 'storniert', 'archiviert']);
-const RX_FELDER = 'id,owner_id,patient_id,status,abrechnung_status,rezeptart,rezept_typ,is_blanko,is_lhb_bvb,therapie_bereich,ausstellungsdatum,is_dringend,behandlungsbeginn,anzahl_einheiten,extern_abgerechnet_am,entlassmanagement,entlassungsdatum';
+const RX_FELDER = 'id,owner_id,patient_id,status,abrechnung_status,rezeptart,rezept_typ,is_blanko,is_lhb_bvb,therapie_bereich,ausstellungsdatum,is_dringend,behandlungsbeginn,anzahl_einheiten,extern_abgerechnet_am,entlassmanagement,entlassungsdatum,unterbrechungen:prescription_unterbrechungen(von,bis,grund)';
 const BEHANDLUNG_FELDER = 'id,owner_id,verordnung_id,behandlungsdatum,hpnr_codes,storniert_am';
 const SESSION_FELDER = 'id,prescription_id,booking_id,status,done_at,heilmittel_index,prescriptions!inner(id,owner_id)';
 const BOOKING_FELDER = 'id,owner_id,verordnung_id,start_time,status,no_show';

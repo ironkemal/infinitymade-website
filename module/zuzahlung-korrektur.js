@@ -32,8 +32,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261229e13';
-import { altsystemEinheiten, altsystemSumme, erbrachteTermine, ergoSperre, istErgoVerordnung, istGedeckelt, verfallenText, zeilenMenge } from './sitzung-abgleich.js?v=20261229e13';
+import { korrekturErlaubt } from './zuzahlung-rechnen.js?v=20261229e8b';
+import { altsystemEinheiten, altsystemSumme, erbrachteTermine, ergoSperre, istErgoVerordnung, istGedeckelt, verfallenText, zeilenMenge } from './sitzung-abgleich.js?v=20261229e8b';
 
 const GRUENDE = [
   ['abbruch',                'Behandlung abgebrochen'],
@@ -109,7 +109,7 @@ export async function oeffneZuzahlungKorrektur({
   const { data: rx } = await supabase
     .from('prescriptions')
     .select('id, anzahl_einheiten, zuzahlung_eur, zuzahlung_befreit, abrechnung_status, extern_abgerechnet_am, '
-      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, behandlungsbeginn, prescription_sessions(id, status, heilmittel_index, done_at)')
+      + 'belegnummer, heilmittel_items, therapie_bereich, doppelbehandlung, hinweise, is_blanko, rezeptart, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), behandlungsbeginn, prescription_sessions(id, status, heilmittel_index, done_at)')
     .eq('id', prescriptionId)
     .maybeSingle();
 

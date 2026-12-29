@@ -62,7 +62,7 @@ export const RX_FELDER = 'id,rezeptart,heilmittel,heilmittel_feld_text,heilmitte
   + 'abrechnung_status,extern_abgerechnet_am,frequenz,gueltig_bis,hinweise,arzt_id,aerzte(arzt_name,fachrichtung),'
   + 'leitsymptomatik,diagnose_freitext,icd10_2,ergaenzendes_heilmittel,ergaenzend_einheiten,'
   + 'vorrangig_einheiten,therapie_bereich,hausbesuch,doctor_lanr,doctor_bsnr,heilmittel_items,'
-  + 'heilmittel_typ_blanko,bericht_angefordert,pat_leitsymptomatik,entlassmanagement,entlassungsdatum';
+  + 'heilmittel_typ_blanko,bericht_angefordert,pat_leitsymptomatik,entlassmanagement,entlassungsdatum,unterbrechungen:prescription_unterbrechungen(von,bis,grund)';
 
 /** Der Join vom Termin ueber die Sitzung zur Verordnung — in jede Terminabfrage einzusetzen. */
 export const RX_JOIN = `prescription_sessions(id,session_number,heilmittel_index,prescriptions(${RX_FELDER}))`;

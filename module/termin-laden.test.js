@@ -56,7 +56,7 @@ test('verordnung_id wird mitgeladen — sonst findet die Podologie-Verordnung im
 // Die Verordnungsspalten am Termin standen an fuenf Stellen von Hand; `rezeptart`
 // fehlte in allen (canli-test P1, 10.10.2026). Seitdem gibt es RX_FELDER/RX_JOIN.
 test('RX_FELDER traegt die Spalten, an denen Geldzeile und Rezeptinfo haengen', () => {
-  const felder = RX_FELDER.replace(/\w+\([^()]*\)/g, '').split(',').filter(Boolean);
+  const felder = RX_FELDER.replace(/(?:\w+:)?\w+\([^()]*\)/g, '').split(',').filter(Boolean);
   for (const f of ['rezeptart', 'gueltig_bis', 'zuzahlung_befreit', 'patient_id', 'arzt_id']) {
     assert.ok(felder.includes(f), `${f} fehlt in RX_FELDER`);
   }
@@ -68,7 +68,7 @@ test('RX_FELDER nennt nur Spalten, die es in prescriptions gibt', () => {
   const start = schema.indexOf('CREATE TABLE public.prescriptions (');
   assert.ok(start >= 0, 'prescriptions nicht im Schema-Auszug gefunden');
   const block = schema.slice(start, schema.indexOf(');', start));
-  const felder = RX_FELDER.replace(/\w+\([^()]*\)/g, '').split(',').filter(Boolean);
+  const felder = RX_FELDER.replace(/(?:\w+:)?\w+\([^()]*\)/g, '').split(',').filter(Boolean);
   for (const f of felder) assert.match(block, new RegExp(`\\n\\s+"?${f}"? `), `${f} steht nicht im Schema`);
 });
 
