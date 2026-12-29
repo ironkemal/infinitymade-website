@@ -7,7 +7,7 @@ Eine DSFA ist erforderlich, weil InfinityMade besondere Kategorien personenbezog
 | | |
 |---|---|
 | Verantwortlicher | InfinityMade |
-| Stand | 2026-12-30, Version 1.6 (R27: Angaben über Kinder und Bezugspersonen in der Ergotherapie); davor 2026-12-30, Version 1.5 (R25–R26: befristete Testbox-Ausnahme nachgetragen); davor 2026-12-28, Version 1.4 (Addendum R25–R26, KI-Überarbeitung von Behandlungsnotizen); davor 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| Stand | 2026-12-30, Version 1.7 (Regionsangaben der Text-KI berichtigt); davor 2026-12-30, Version 1.6 (R27: Angaben über Kinder und Bezugspersonen in der Ergotherapie); davor 2026-12-30, Version 1.5 (R25–R26: befristete Testbox-Ausnahme nachgetragen); davor 2026-12-28, Version 1.4 (Addendum R25–R26, KI-Überarbeitung von Behandlungsnotizen); davor 2026-12-08, Version 1.3 (Addendum R18–R22 nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
 | Bezug | VVT.md Verarbeitung 2 + 3 + 5 |
 
 ---
@@ -26,7 +26,7 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 
 **Umfang:** Pro Praxis ~50–500 Patient*innen, geplant 100–1.000 Praxen.
 
-**Technologien:** PostgreSQL + RLS, Node.js Backend, Microsoft Azure OpenAI (Sweden Central) für OCR.
+**Technologien:** PostgreSQL + RLS, Node.js Backend, Microsoft Azure OpenAI: Text und OCR (OCR abgeschaltet) über die Ressource Germany West Central, Data Zone EU; Sprachdiktat über Sweden Central.
 
 ---
 
@@ -50,7 +50,7 @@ Eine SaaS-Plattform für Praxen (Physiotherapie, Heilmittelerbringer) zur:
 |----|--------|-----|-----|----|----|
 | R1 | RLS-Bypass — Praxis A sieht Daten Praxis B | 2 | 5 | 10 | **mitigiert** |
 | R2 | Service-Role-Key kompromittiert | 2 | 5 | 10 | mitigiert |
-| R3 | OCR-Daten an externe KI mit Re-Identifizierungs-Risiko | 3 | 4 | 12 | **teilweise mitigiert (PII-Masking; Verarbeitung in EU-Region Sweden Central, Unterauftragsverarbeiter gemäß AVV)** |
+| R3 | OCR-Daten an externe KI mit Re-Identifizierungs-Risiko | 3 | 4 | 12 | **teilweise mitigiert (PII-Masking; Verarbeitung in der EU, Ressource Germany West Central mit Data Zone EU, Unterauftragsverarbeiter gemäß AVV)** |
 | R4 | Account-Übernahme Praxisinhaber (kein MFA) | 4 | 4 | 16 | **offen — MFA nicht umgesetzt und rechtlich nicht vorgeschrieben (K-12, 02.10.2026); Ausgleich: Rate Limiting auf Login, Mindestlänge Passwort; Neubewertung vor ersten realen Patientendaten im SaaS** |
 | R5 | Doppelbuchung führt zu falschem Abrechnungsdatum | 1 | 2 | 2 | mitigiert (EXCLUDE GIST Constraint) |
 | R6 | Backup-Verlust / Wiederherstellbarkeit nicht getestet | 2 | 4 | 8 | **offen → P1 (Drill vor Go-Live)** |

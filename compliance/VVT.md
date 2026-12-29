@@ -8,8 +8,8 @@
 | **Inhaber / DSB** | Yavuz Kemal Demir, ironkemal5@gmail.com |
 | **Adresse** | Industriestraße 33, 53721 Siegburg, Deutschland |
 | **Aufsichtsbehörde** | Landesbeauftragter für Datenschutz NRW |
-| **Letzte Aktualisierung** | 2026-12-30 (Verarbeitungen 2, 3 und 11: Ergotherapie, Bezugspersonen; Verarbeitung 10: Überarbeitung von Behandlungsnotizen, gesperrt); davor 2026-12-08 (Verarbeitungen 9–14 und Sub-Prozessoren nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
-| **Version** | 1.5 |
+| **Letzte Aktualisierung** | 2026-12-30 (Verarbeitungen 2, 3 und 11: Ergotherapie, Bezugspersonen; Verarbeitung 10: Überarbeitung von Behandlungsnotizen, gesperrt; Regionsangaben der Text-KI berichtigt); davor 2026-12-08 (Verarbeitungen 9–14 und Sub-Prozessoren nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| **Version** | 1.6 |
 
 Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 - als **Verantwortlicher** für eigene Geschäftskunden-Daten (B2B-Stammdaten, Login, Abrechnung)
@@ -61,8 +61,8 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Datenkategorien** | ICD-10-Diagnose, Diagnosetext, Diagnosegruppe, Heilmittel-Positionsnummern, Verordnungsart, Leitsymptomatik, Therapiefrequenz, Behandlungssitzungen mit Datum. **Ergänzung 25.12.2026 (Migration 0193):** Bildkopie der Verordnungsvorderseite (Muster 13, mit Name, Anschrift, Kassendaten und Unterschrift der verordnenden Person), abgelegt nach der Bestätigung durch die Praxis, abwählbar. **Ergänzung 30.12.2026 (Ergotherapie):** Diagnostik- und Analysetermine (`prescription_diagnostik`), Therapieplan und Zeitintervalle der Blankoverordnung, temporäre Schienen (Art, Körperteil, Material, Betrag), Unterbrechungen mit Grund, Behandlungsort |
 | **Betroffene** | Patient*innen |
 | **Zugriff innerhalb der Praxis** | Inhaber*in vollständig; angestellte Therapeut*innen derselben Praxis **lesend** auf Verordnungen und Behandlungsdokumentation, im Umfang der Behandlungsdurchführung (Art. 9 Abs. 3 DSGVO — Personal unter Geheimhaltungspflicht; § 203 Abs. 1 Nr. 1 und Abs. 3 StGB). Technisch über RLS erzwungen, nicht über die Oberfläche. Entscheidung 03.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 17.09.2026:** ebenfalls **lesend** freigegeben sind die Patientennotizen (`patient_notes`) — Schreiben bleibt beim Inhaber, solange die Tabelle keine Verfasserspalte und keine Versionierung führt (§ 630f Abs. 1 S. 2 BGB); die Warteliste (`warteliste`, Terminorganisation) ist für Angestellte **lesend und schreibend** freigegeben, **ohne Löschrecht** (Art. 5 Abs. 1 lit. d — Stornieren über `status`). Entscheidung 17.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 24.12.2026 (Migration 0190):** Die Behandlungsdokumentation Physio/Ergo/Logo (`behandlungsnotizen` samt Anhängen) dürfen angestellte Therapeut*innen mit dem Modulrecht `notes` lesen **und schreiben**; Verfasser und Fassungen führt die Datenbank, korrigieren und stornieren können nur die Verfasser*in und die Inhaber*in |
-| **Empfänger** | Microsoft Azure OpenAI (Region Sweden Central, EU) — nur für OCR/Strukturierung; Verarbeitung bei Microsoft Azure in Schweden (EU), Unterauftragsverarbeiter gemäß AVV; Datenannahmestelle (DMRZ o.ä.) als gesetzlich vorgesehener Empfänger |
-| **Drittland-Übermittlung** | Keine (Azure Sweden Central = EU) |
+| **Empfänger** | Microsoft Azure OpenAI (Ressource Germany West Central, Data Zone EU) — nur für OCR/Strukturierung (derzeit abgeschaltet); Verarbeitung in Deutschland oder einem anderen EU-Mitgliedstaat, Unterauftragsverarbeiter gemäß AVV; Datenannahmestelle (DMRZ o.ä.) als gesetzlich vorgesehener Empfänger |
+| **Drittland-Übermittlung** | Planmäßig keine; Zugriff der US-Mutter im Einzelfall (DPF/SCC) |
 | **Speicherdauer** | Behandlung + 10 Jahre (Heilberufe-Aufbewahrung); EDIFACT-Rohfiles 90 Tage nach Annahme-Bestätigung durch DMRZ, dann automatisch gelöscht |
 | **TOM-Verweis** | siehe TOM.md §3, §5, §7 |
 
@@ -280,14 +280,14 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 |---|---|---|---|---|
 | Supabase Inc. | Datenbank, Auth, Storage | EU (Irland, eu-west-1) | ✅ | Speicherung EU; Zugriff außerhalb der EU möglich (SCC) |
 | Supabase Inc. (Ops-Projekt, Praxura Verantwortlicher) | Support-Tickets, Plan-Anfragen, Kundenverwaltung, Kundenbereich (Verarbeitung 14, 15) | EU (Paris, eu-west-3) | ✅ | Speicherung EU; Zugriff außerhalb der EU möglich (SCC) |
-| Microsoft Azure | OCR, KI-Strukturierung Verordnungen | EU (Sweden Central) | ✅ (EU-Region, Unterauftragsverarbeiter gemäß AVV) | nein |
+| Microsoft Azure | OCR, KI-Strukturierung Verordnungen (derzeit abgeschaltet) | EU (Ressource Germany West Central, Data Zone EU) | ✅ (EU-Region, Unterauftragsverarbeiter gemäß AVV) | planmäßig nein; Zugriff der US-Mutter im Einzelfall (DPF/SCC) |
 | Hetzner Online GmbH | VPS für Calendar-API & n8n; Webserver praxura.de | DE + FI (Helsinki, Website) — ISO 27001 | ✅ | nein |
 | Vercel Inc. | App-Oberfläche und Formularfunktionen | EU + DPF-zertifiziert | ✅ | (USA via DPF) |
 | Stripe Payments Europe | Zahlungsabwicklung | EU (Irland) | ✅ | (USA via SCC + DPF) |
 | GoDaddy (Mailhosting `praxura.de`) | Transaktions-E-Mails über SMTP (nodemailer) sowie Supabase-Auth-Mails | ⚠️ **offen** | ⚠️ **offen** | ⚠️ **zu prüfen** |
 | Google LLC | OAuth + Calendar (nur opt-in) | DPF-zertifiziert | (Google Workspace DPA) | (USA via DPF) |
 | Functional Software Inc. (Sentry) | Fehlerüberwachung App und Buchungsseite, Daten vor dem Versand bereinigt | ⚠️ Region prüfen | ⚠️ Nachweis ablegen | (USA, Grundlage prüfen) |
-| Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU-Region | ✅ (wie OCR) | planmäßig nein; Zugriff der US-Mutter über DPF/SCC (DSE 12/2026) |
+| Microsoft Azure OpenAI | KI-Entwurfshilfe (Verarbeitung 10), Website-Chatbot | EU: Text Ressource Germany West Central, Data Zone EU; Diktat Sweden Central; Chatbot EU (bestätigt 30.12.2026) | ✅ (wie OCR) | planmäßig nein; Zugriff der US-Mutter über DPF/SCC (DSE 12/2026) |
 | TeamViewer Germany GmbH | Verbindungsaufbau Bildschirmfreigabe — **nur** Verarbeitung 7 (Datenübernahme-Paket), nur Verbindungsdaten, Inhalte E2E | DE (Göppingen); Vermittlungsserver nicht auf EU festgelegt | ⚠️ mit Lizenzkauf (DPA Stand 02.02.2026, gilt mit Nutzung) | nur nach Art. 44 ff. (DPA Ziff. 2.13, 3.3) |
 
 > **Korrektur 14.08.2026:** In diesem Verzeichnis stand bis dahin „Resend (geplant) — Transaktions-E-Mails". **Resend wird nicht eingesetzt und ist nicht vorgesehen.** Der Versand läuft über `nodemailer` gegen den SMTP-Server des Mailhostings (`SMTP_HOST`/`SMTP_USER`, siehe `api/contact.js`); belegt in `ONPREM_MIGRATION_PLAYBOOK.md` und `ON_PREMISE_ANALYSE.md`. Ein Verzeichnis, das einen nicht existierenden Auftragsverarbeiter nennt und den tatsächlichen verschweigt, ist nach Art. 30 unvollständig — deshalb korrigiert.

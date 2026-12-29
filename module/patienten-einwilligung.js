@@ -42,7 +42,7 @@
  * (`trg_patient_consents_immutable`) und Löschen 10 Jahre lang (§ 630f Abs. 3 BGB).
  */
 
-import { EINWILLIGUNG_TEXTE, renderEinwilligungText, sha256Hex } from './einwilligung-texte.js?v=20261030k4';
+import { EINWILLIGUNG_TEXTE, renderEinwilligungText, sha256Hex } from './einwilligung-texte.js?v=20261229er1';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
 import { datumDe } from './datum.js?v=20261001a';
 import { IST_KUTU } from '../supabase-config.js';

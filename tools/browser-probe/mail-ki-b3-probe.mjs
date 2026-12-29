@@ -256,7 +256,7 @@ try {
     assert.equal(await page.locator('#kiVorschauModal').getByText(pflicht).first().isVisible(), true, `Pflichttext ohne Aufklappen sichtbar: ${pflicht}`);
   }
   const modalText = await page.locator('#kiVorschauModal').textContent();
-  assert.ok(modalText?.includes('Deutschland (Frankfurt, EU)'));
+  assert.ok(modalText?.includes('EU (Ressource in Deutschland)'));
   assert.ok(modalText?.includes('Bei Abbruch werden keine Daten an den KI-Dienst übertragen.'));
 
   // Nachschwärzung hinzufügen -> Confirm muss bis Re-Preview gesperrt sein
@@ -330,7 +330,7 @@ try {
 
   // 3d. Späte Antwort eines ausgeblendeten Vorgangs darf die Vorschau eines anderen Vorgangs nicht schließen
   const fremd = await page.evaluate(async () => {
-    const m = await import('/module/ki-vorschau-dialog.js?v=20261227cv2');
+    const m = await import('/module/ki-vorschau-dialog.js?v=20261229er1');
     const v = (kennung) => ({ kennung, expiresAt: Date.now() + 60000, nachrichten: [{ role: 'user', content: 'Hallo' }], anbieter: { name: 'KI', modus: 'direkt' }, hinweis: 'Hinweis' });
     const offen = () => document.getElementById('kiVorschauModal').hidden === false;
     const erste = m.zeigeKiVorschauDialog(v('A'));

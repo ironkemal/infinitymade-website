@@ -150,7 +150,7 @@ export const EINWILLIGUNG_TEXTE = {
   // einzeln waehlbar und standardmaessig AUS.
   // -------------------------------------------------------------------
   datenschutz: {
-    version: 'datenschutz-v6-2026-11-02',
+    version: 'datenschutz-v7-2026-12-29',
     consentType: 'datenschutz',
     titel: 'Datenschutz — Information und Einwilligung',
     kurzfassung: [
@@ -204,11 +204,11 @@ export const EINWILLIGUNG_TEXTE = {
           + 'Person und Gesundheit enthalten. Dieser Text wird vor der Übermittlung automatisch maskiert: '
           + 'Namen, Kontaktdaten und Kennnummern werden, soweit erkannt, durch Platzhalter ersetzt. Die '
           + 'Maskierung kann nicht garantieren, dass alle personenbezogenen Angaben vollständig entfernt '
-          + 'werden; einzelne Angaben können daher an Microsoft gelangen. Die Verarbeitung erfolgt in einem '
-          + 'Rechenzentrum in Schweden (EU). Microsoft ist Unterauftragsverarbeiter des Softwareanbieters '
+          + 'werden; einzelne Angaben können daher an Microsoft gelangen. Die Verarbeitung erfolgt in '
+          + 'Rechenzentren in Deutschland oder einem anderen Mitgliedstaat der EU. Microsoft ist Unterauftragsverarbeiter des Softwareanbieters '
           + 'und an einen Auftragsverarbeitungsvertrag gebunden. Zum Schutz vor Missbrauch kann Microsoft '
-          + 'auffällige Anfragen einschließlich der darin enthaltenen Angaben speichern und durch Mitarbeiter im '
-          + 'Europäischen Wirtschaftsraum prüfen lassen. Eine Übermittlung in Länder außerhalb des Europäischen '
+          + 'auffällige Anfragen einschließlich der darin enthaltenen Angaben speichern und in der Regel durch Mitarbeiter '
+          + 'im Europäischen Wirtschaftsraum prüfen lassen. Eine Übermittlung in Länder außerhalb des Europäischen '
           + 'Wirtschaftsraums ist nicht vorgesehen. Weil Microsoft zu einem Konzern mit Sitz in den USA gehört, sind '
           + 'Zugriffe nach US-Recht nicht völlig auszuschließen. Microsoft ist nach dem EU-US Data '
           + 'Privacy Framework zertifiziert (Angemessenheitsbeschluss der EU-Kommission vom 10.07.2023), '

@@ -808,7 +808,8 @@ der Datenverarbeitung Ihrer Patientendaten einnimmt.
   dieser Schlüssel verloren, sind die Sicherungen unlesbar.
 - **KI-Modul:**
   Das optionale KI-Modul ist standardmäßig deaktiviert (`AI_MODE=aus`). Ist es aktiv,
-  gehen maskierte Inhalte direkt von der Box zu Microsoft Azure (Schweden). Die Maskierung
+  gehen Texte maskiert und Sprachaufnahmen unmaskiert direkt von der Box zu Microsoft Azure
+  (Text: EU, Ressource in Deutschland; Sprache: Schweden). Die Maskierung
   kann nicht garantieren, dass alle personenbezogenen Angaben entfernt werden.
 - **Eigener Azure-Zugang der Praxis (nur für Administratoren, optional):**
   Statt des Praxura-Zugangs kann die Praxis einen *eigenen* Azure-OpenAI-Zugang nutzen

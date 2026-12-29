@@ -14,7 +14,7 @@ import {
   pruefeSchritt1, pruefeSchritt2, pruefeSchritt3, zusammenfassung, buildPayload,
   formatSlot, splitLocalIso, pollDelay,
 } from './booking-widget.logic.js?v=20261225bt2';
-import { renderTerminDatenschutz } from '../module/einwilligung-texte.js?v=20261030k4';
+import { renderTerminDatenschutz } from '../module/einwilligung-texte.js?v=20261229er1';
 import { powVorrat, sendeMitPow } from '../module/anfrage-pow.js?v=20261209pw1';
 
 const NICHT_EINGERICHTET = 'Die Online-Terminvereinbarung dieser Praxis ist noch nicht eingerichtet. Bitte vereinbaren Sie Ihren Termin telefonisch oder direkt in der Praxis.';

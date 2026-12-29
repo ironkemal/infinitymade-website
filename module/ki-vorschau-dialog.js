@@ -21,7 +21,7 @@ const CTRL_RE = /[\u0000-\u001F\u007F]/;
 
 /** @type {Record<string, string>} */
 const REGION_LABELS = {
-  germanywestcentral: 'Deutschland (Frankfurt, EU)',
+  germanywestcentral: 'EU (Ressource in Deutschland)',
   swedencentral: 'Schweden (EU)',
   westeurope: 'Westeuropa (Niederlande, EU)',
   northeurope: 'Nordeuropa (Irland, EU)',

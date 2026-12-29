@@ -1031,3 +1031,14 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Entscheidung: **vom Hinweistext gedeckt, auch bei `notiz-korrektur`.** Text, Zweck und Empfänger gleich (Art. 5 Abs. 1, Art. 28 Abs. 3 lit. a DSGVO, § 203 Abs. 3 StGB).
 - Keine feste Höchstzahl zusagen (technische Wiederholungen bei 401/429). VVT Nr. 10 ergänzt; Sperre vom 27.12.2026 bleibt.
 - Neu prüfen bei: anderem Empfänger, geändertem Text, mehr Versuchen. Kosten 0 €.
+
+## 2026-12-30 — KI-Region Text in Deutschland mit Data Zone EU (Zustimmung von Yavuz Kemal Demir)
+- Sachverhalt: Text und OCR laufen seit 06.12.2026 über `praxura-ai-resource` (Germany West Central, Data Zone Standard EU, `gpt-5-mini`), das Sprachdiktat weiter über Sweden Central (`onprem/REGISTER.md` O-260). Auflage 2 der Entscheidung zum zentralen Azure-Zugang verlangte „Standard Sweden Central (nicht Global/DataZone)“; eine Entscheidung zur Abweichung fehlte.
+- Entscheidung: **Data Zone EU ist zugelassen, Global bleibt ausgeschlossen.** Ersetzt insoweit Auflage 2. Zustimmung am 30.12.2026 von Melih übermittelt. Die Verarbeitung bleibt in EU-Mitgliedstaaten, kein neuer Empfänger, kein Drittland. Genauer Ort innerhalb der EU ist nicht zugesagt.
+- Die Risikoübernahme vom 30.10.2026 (Sweden Central) gilt auch für Germany West Central, Data Zone EU (von Yavuz Kemal Demir bestätigt, am 30.12.2026 von Melih übermittelt). C5 bleibt unbestätigt; die Anfrage an Microsoft um Data Zone und `gpt-5-mini` erweitern. Bestehende Sperren bleiben.
+- `legal-de` (29.12.2026): kein Veto. § 393 Abs. 2 SGB V erlaubt EU-Staaten, der Empfänger nach § 203 StGB bleibt derselbe.
+- Wortlaut überall: „in Deutschland oder einem anderen EU-Mitgliedstaat“, nie „in Frankfurt“ oder „nur in Deutschland“. Diktat: Schweden.
+- Angepasst: `datenschutz.html`, `dpa.html`, AVV § 6, VVT, DSFA, `KURULUM.md`, Vorschau-Dialog, Patienteninformation (Version 7).
+- Patienten mit Fassung v6: keine neue Unterschrift, ein Aushang genügt, und nur bei aktiver KI.
+- Website-Chatbot: läuft in der EU, nicht „Global“ (von Yavuz Kemal Demir bestätigt, am 30.12.2026 übermittelt; genaue Region nicht dokumentiert).
+- Offen: Klären, ob schon ein AVV mit der alten Angabe unterschrieben ist. Vor Azure-Diktat in einer echten Praxis die Patienteninformation ergänzen: „Nutzt die Praxis das Sprachdiktat, wird die Tonaufnahme unmaskiert an Microsoft übermittelt und in Schweden verarbeitet.“ (nicht bei lokalem Diktat). Niederlassung nach § 393 Abs. 2 SGB V prüfen.

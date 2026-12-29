@@ -11,7 +11,7 @@
 // Alles Fremde geht mit textContent bzw. esc() in die Seite (guvenlik: Praxisname auf anon-Seite).
 
 import { httpsUrl } from './branding.js?v=20261214c1';
-import { renderTerminDatenschutz } from './einwilligung-texte.js?v=20261030k4';
+import { renderTerminDatenschutz } from './einwilligung-texte.js?v=20261229er1';
 import { rechtslinksFuerKutu } from './ueber.js?v=20261123sp1';
 
 export const ANKER = '#datenschutzhinweise';

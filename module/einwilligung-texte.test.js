@@ -5,8 +5,8 @@ import { EINWILLIGUNG_TEXTE, renderEinwilligungText, renderTerminDatenschutz } f
 const basis = { praxis_name: 'Praxis Nord', praxis_adresse: 'Weg 1, 53721 Siegburg', patient_name: 'A B', patient_geburtsdatum: '01.01.1970', datum: '06.10.2026', profile: {}, optionen: [] };
 const ds = (extra = {}) => renderEinwilligungText('datenschutz', { ...basis, ...extra }).text;
 
-test('Version erhöht: v6 (Terminänderungen, SMS entfällt, 02.11.) (der Text wurde inhaltlich geändert, der Hash dient als Nachweis)', () => {
-  assert.equal(EINWILLIGUNG_TEXTE.datenschutz.version, 'datenschutz-v6-2026-11-02');
+test('Version erhöht: v7 (KI-Region Deutschland/EU statt Schweden, 29.12.) (der Text wurde inhaltlich geändert, der Hash dient als Nachweis)', () => {
+  assert.equal(EINWILLIGUNG_TEXTE.datenschutz.version, 'datenschutz-v7-2026-12-29');
   assert.equal(EINWILLIGUNG_TEXTE.foto.version, 'foto-v2-2026-10-06');
 });
 
@@ -58,7 +58,8 @@ test('KI-Absatz nur bei aktivem Modul; nennt Microsoft als Empfänger, „pseudo
   const t = ds({ kiAktiv: true });
   assert.match(t, /Microsoft Ireland Operations Ltd/);
   assert.match(t, /pseudonymisierte Strukturangaben/);
-  assert.match(t, /Rechenzentrum in Schweden/);
+  assert.match(t, /Rechenzentren in Deutschland oder einem anderen Mitgliedstaat der EU/);
+  assert.doesNotMatch(t, /Schweden|Frankfurt/);
   assert.match(t, /Maskierung kann nicht garantieren/);
   assert.doesNotMatch(t, /Terminbestätigung|C5/);
 });
