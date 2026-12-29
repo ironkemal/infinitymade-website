@@ -2,7 +2,7 @@
  * Nur Renderinseln ersetzen Markup; alle aktuellen Aufgaben/KPI/Gaps/Schedule-Knoten
  * werden mit Rückkehrankern bewegt. Eigentum ihrer Handler bleibt beim Bestand.
  */
-import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken } from './startseite-darstellung.js?v=20261113f603';
+import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken, beginnfristen } from './startseite-darstellung.js?v=20261230sd2';
 import { uhrzeitBerlin } from './termin-heute.js?v=20261228rv1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261230of5';
@@ -93,29 +93,31 @@ function todoHtml() {
     voUeberfaellig: inLeiste('verordnungen') && voKpiDa() ? zahlAus('rezKpiOverdue') : null,
     voBald: inLeiste('verordnungen') && voKpiDa() ? zahlAus('rezKpiSoon') : null,
   };
+  let fristen = null;
   if (bedarfLesen) {
-    const s = bedarfLesen(), kat = !s?.laden && !s?.fehler ? s?.daten?.kategorien : null;
-    const z = (id) => (inLeiste('verordnungen') && Number.isSafeInteger(kat?.[id]?.anzahl) ? kat[id].anzahl : null);
-    quellen.voUeberfaellig = z('beginnVerpasst'); quellen.voBald = z('beginnBald');
+    const s = bedarfLesen();
+    fristen = beginnfristen(inLeiste('verordnungen') && !s?.laden && !s?.fehler ? s?.daten : null);
+    quellen.voUeberfaellig = fristen.voUeberfaellig; quellen.voBald = fristen.voBald;
   }
-  const zeilen = zuErledigen(quellen);
+  const zeilen = zuErledigen({ ...quellen, mindestens: fristen?.mindestens });
   // Nur berechtigte Quellen verlangen; jede muss erfolgreich bekannt sein.
   const relevant = [...(inLeiste('anfragen') ? [quellen.anfragen] : []), ...(inLeiste('verordnungen') ? [quellen.voUeberfaellig, quellen.voBald] : [])];
   const bekannt = relevant.length > 0 && relevant.every(n => n !== null);
-  const unvollstaendig = relevant.some(n => n === null);
+  const teilweise = inLeiste('verordnungen') && fristen?.stand === 'teilweise';
   // Unbekannt bleibt sichtbar (nie als 0), aber benannt statt pauschal (podoloji 13.11.2026).
-  const fehlt = [inLeiste('anfragen') && quellen.anfragen === null ? 'Online-Anfragen' : '', inLeiste('verordnungen') && (quellen.voUeberfaellig === null || quellen.voBald === null) ? 'Verordnungsfristen' : ''].filter(Boolean);
+  const fehlt = [inLeiste('anfragen') && quellen.anfragen === null ? 'Online-Anfragen' : '', inLeiste('verordnungen') && !teilweise && (quellen.voUeberfaellig === null || quellen.voBald === null) ? 'Verordnungsfristen' : ''].filter(Boolean);
+  const luecken = [fehlt.length ? `Nicht verfügbar: ${esc(fehlt.join(', '))}.` : '', teilweise ? 'Nicht alle Verordnungsfristen konnten geprüft werden.' : ''].filter(Boolean).join(' ');
   const rumpf = zeilen.length
     ? `<div class="px-todo">${zeilen.map((z) => {
       const ziel = inLeiste(z.ziel) ? z.ziel : '';
       return `<button type="button" class="px-todo-zeile px-ton-${z.ton}" ${ziel ? `data-ziel="${ziel}"` : 'disabled'}>
         <span class="kachel">${TODO_ICON[z.id] || ''}</span>
         <span class="text"><b>${esc(z.titel)}</b><small>${esc(z.text)}</small></span>
-        <span class="zahl">${z.zahl}</span><span class="pfeil">${ziel ? ICON.pfeil : ''}</span></button>`;
-    }).join('')}</div>${unvollstaendig ? `<div class="px-karte-zustand"><p>Nicht verfügbar: ${esc(fehlt.join(', '))}.</p></div>` : ''}`
+        <span class="zahl">${z.mindestens ? `mind. ${z.zahl}` : z.zahl}</span><span class="pfeil">${ziel ? ICON.pfeil : ''}</span></button>`;
+    }).join('')}</div>${luecken ? `<div class="px-karte-zustand"><p>${luecken}</p></div>` : ''}`
     : bekannt
       ? `<div class="px-karte-zustand px-karte-zustand--ruhig">${ICON.haken}<p>Keine Beginnfristen oder Anfragen offen.</p></div>` // V9.09: genau sagen, was geprüft ist (Verordnungen-Karte zählt Folgetermine/Pausen eigens)
-      : `<div class="px-karte-zustand"><p>${fehlt.length ? `Nicht verfügbar: ${esc(fehlt.join(', '))}.` : 'Hinweise sind gerade nicht verfügbar.'}</p></div>`; // V9.03: benennen, was fehlt
+      : `<div class="px-karte-zustand"><p>${luecken || 'Hinweise sind gerade nicht verfügbar.'}</p></div>`; // V9.03: benennen, was fehlt
   // V6.F02 (E8): der frühere „Überblick“ (Fristen, No-Shows, Abwesenheiten, Geburtstage) ist von hier aus erreichbar.
   const mehr = inLeiste('ueberblick')
     ? `<div class="px-karte-fuss"><button type="button" class="px-fuss-knopf" data-ziel="ueberblick">Fristen, Nichterscheinen und Abwesenheiten ${ICON.rechts}</button></div>` : '';

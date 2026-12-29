@@ -4,7 +4,7 @@
 // Speicherweg verschieden. Der Test verhindert, dass der Text unbemerkt zurückkommt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { zuErledigen, nutzbareLuecken } from './startseite-darstellung.js';
+import { zuErledigen, nutzbareLuecken, beginnfristen } from './startseite-darstellung.js';
 
 // Freie Zeit (V6.F03): Uhr 10:15 = 615 Minuten.
 test('nutzbareLuecken: vergangen weg, laufend ab jetzt, unter 30 Min weg', () => {
@@ -37,4 +37,25 @@ test('Beginnfrist-Zeilen neutral beschriftet, dringend zuerst', () => {
 test('null/0 erzeugen keine Zeile', () => {
   assert.deepEqual(zuErledigen({ anfragen: 0, voUeberfaellig: null, voBald: undefined }), []);
   assert.deepEqual(zuErledigen(), []);
+});
+
+test('beginnfristen: eine unbekannte VO blendet bestätigte Treffer nicht aus', () => {
+  const f = beginnfristen({ ungeprueft: 1, kategorien: { beginnVerpasst: { anzahl: null, bekanntAnzahl: 11 }, beginnBald: { anzahl: null, bekanntAnzahl: 0 } } });
+  assert.deepEqual(f, { voUeberfaellig: 11, voBald: null, mindestens: ['voUeberfaellig'], stand: 'teilweise' });
+  const z = zuErledigen(f);
+  assert.deepEqual(z.map(x => [x.id, x.zahl, x.mindestens]), [['vo-ueberfaellig', 11, true]]);
+});
+
+test('beginnfristen: vollständige Zahlen ohne „mind.“, bekannte 0 bleibt 0', () => {
+  const f = beginnfristen({ ungeprueft: 0, kategorien: { beginnVerpasst: { anzahl: 2, bekanntAnzahl: 2 }, beginnBald: { anzahl: 0, bekanntAnzahl: 0 } } });
+  assert.deepEqual(f, { voUeberfaellig: 2, voBald: 0, mindestens: [], stand: 'ok' });
+  assert.equal(zuErledigen(f)[0].mindestens, false);
+});
+
+test('beginnfristen: Lücke ohne Treffer ist nie Entwarnung, fehlende Quelle bleibt „fehlt“', () => {
+  const leer = { beginnVerpasst: { anzahl: null, bekanntAnzahl: 0 }, beginnBald: { anzahl: null, bekanntAnzahl: 0 } };
+  assert.equal(beginnfristen({ ungeprueft: 3, kategorien: leer }).stand, 'teilweise');
+  assert.equal(beginnfristen({ ungeprueft: null, kategorien: leer }).stand, 'fehlt');
+  assert.equal(beginnfristen(null).stand, 'fehlt');
+  assert.equal(beginnfristen(null).voUeberfaellig, null);
 });

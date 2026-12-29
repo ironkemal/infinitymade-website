@@ -158,19 +158,42 @@ export function tageszeile(liste) {
 /**
  * „Zu erledigen“: nur Zeilen mit Zahl > 0, in fester Reihenfolge (dringend zuerst).
  * Zahlen kommen aus dem, was die Praxis schon geladen hat; null/undefined = unbekannt → keine Zeile.
- * @param {{ anfragen?: number | string | null, voUeberfaellig?: number | string | null, voBald?: number | string | null }} [o]
- * @returns {{ id: string, titel: string, text: string, zahl: number, ton: string, ziel: string }[]}
+ * `mindestens` nennt die Fristzahlen, die nur eine Untergrenze sind → „mind. n“.
+ * @param {{ anfragen?: number | string | null, voUeberfaellig?: number | string | null, voBald?: number | string | null, mindestens?: string[] }} [o]
+ * @returns {{ id: string, titel: string, text: string, zahl: number, ton: string, ziel: string, mindestens?: boolean }[]}
  */
-export function zuErledigen({ anfragen, voUeberfaellig, voBald } = {}) {
-  /** @type {{ id: string, titel: string, text: string, zahl: number, ton: string, ziel: string }[]} */
+export function zuErledigen({ anfragen, voUeberfaellig, voBald, mindestens = [] } = {}) {
+  /** @type {{ id: string, titel: string, text: string, zahl: number, ton: string, ziel: string, mindestens?: boolean }[]} */
   const zeilen = [];
   /** @param {unknown} v @returns {number} */
   const zahl = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : 0);
   // Wortlaut neutral (gkv-302 + podoloji, 13.11.2026): Die Zahlen kommen aus `gueltig_bis`, das je nach
   // Speicherweg Beginnfrist, leer oder Blanko-Ende bedeutet. „Gültigkeit abgelaufen“ wäre bei laufender Serie falsch.
-  if (zahl(voUeberfaellig) > 0) zeilen.push({ id: 'vo-ueberfaellig', titel: 'Beginnfrist überschritten', text: 'Behandlungsbeginn prüfen', zahl: zahl(voUeberfaellig), ton: 'bad', ziel: 'verordnungen' });
-  if (zahl(voBald) > 0) zeilen.push({ id: 'vo-bald', titel: 'Beginnfrist endet', text: 'in den nächsten 7 Tagen', zahl: zahl(voBald), ton: 'warn', ziel: 'verordnungen' });
+  if (zahl(voUeberfaellig) > 0) zeilen.push({ id: 'vo-ueberfaellig', titel: 'Beginnfrist überschritten', text: 'Behandlungsbeginn prüfen', zahl: zahl(voUeberfaellig), ton: 'bad', ziel: 'verordnungen', mindestens: mindestens.includes('voUeberfaellig') });
+  if (zahl(voBald) > 0) zeilen.push({ id: 'vo-bald', titel: 'Beginnfrist endet', text: 'in den nächsten 7 Tagen', zahl: zahl(voBald), ton: 'warn', ziel: 'verordnungen', mindestens: mindestens.includes('voBald') });
   if (zahl(anfragen) > 0) zeilen.push({ id: 'anfragen', titel: 'Online-Anfragen', text: 'warten auf Antwort', zahl: zahl(anfragen), ton: 'info', ziel: 'anfragen' });
   return zeilen;
 }
 
+/**
+ * Beginnfristen aus dem Handlungsbedarf für „Zu erledigen“. Eine einzelne VO ohne Ausstellungsdatum macht die
+ * Gesamtzahl unbekannt; die bestätigten Treffer bleiben trotzdem sichtbar, als Untergrenze (Melih 28.12.2026).
+ * stand: 'ok' alles bekannt · 'teilweise' Quelle vollständig oder Treffer vorhanden, aber Lücken · 'fehlt' nichts Belastbares.
+ * @param {{ kategorien?: Record<string, { anzahl?: number | null, bekanntAnzahl?: number } | undefined>, ungeprueft?: number | null } | null | undefined} daten
+ * @returns {{ voUeberfaellig: number | null, voBald: number | null, mindestens: string[], stand: 'ok' | 'teilweise' | 'fehlt' }}
+ */
+export function beginnfristen(daten) {
+  /** @type {string[]} */
+  const mindestens = [];
+  /** @param {string} id @param {string} name @returns {number | null} */
+  const lies = (id, name) => {
+    const k = daten?.kategorien?.[id];
+    if (Number.isSafeInteger(k?.anzahl)) return Number(k?.anzahl);
+    if (Number.isSafeInteger(k?.bekanntAnzahl) && Number(k?.bekanntAnzahl) > 0) { mindestens.push(name); return Number(k?.bekanntAnzahl); }
+    return null;
+  };
+  const voUeberfaellig = lies('beginnVerpasst', 'voUeberfaellig'), voBald = lies('beginnBald', 'voBald');
+  const luecke = mindestens.length > 0 || voUeberfaellig === null || voBald === null;
+  const belastbar = voUeberfaellig !== null || voBald !== null || Number.isSafeInteger(daten?.ungeprueft);
+  return { voUeberfaellig, voBald, mindestens, stand: !luecke ? 'ok' : belastbar ? 'teilweise' : 'fehlt' };
+}

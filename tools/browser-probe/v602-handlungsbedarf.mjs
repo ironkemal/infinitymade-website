@@ -13,7 +13,8 @@ const lauf = async (opt, fn) => {
     const stand = await page.evaluate(() => ({
       karte: document.querySelectorAll('.px-handlungsbedarf').length, alles: !!document.querySelector('.px-k-vo .px-karte-zustand--ruhig'),
       kachel: [...document.querySelectorAll('.px-handlungsbedarf .px-mini')].map(m => ({ lbl: m.querySelector('.lbl')?.textContent, zahl: m.querySelector('.zahl')?.textContent, klasse: m.className })),
-      voText: document.querySelector('.px-k-vo')?.textContent || '', next: !!document.querySelector('.px-k-next'), liste: !!document.querySelector('.px-k-list'),
+      voText: document.querySelector('.px-k-vo')?.textContent || '',
+      todoText: document.querySelector('.px-k-todo')?.textContent || '', todo: [...document.querySelectorAll('.px-k-todo .px-todo-zeile')].map(z => ({ titel: z.querySelector('b')?.textContent, zahl: z.querySelector('.zahl')?.textContent, breit: z.scrollWidth > z.clientWidth + 1 })), next: !!document.querySelector('.px-k-next'), liste: !!document.querySelector('.px-k-list'),
       voAlt: (() => { const e = document.getElementById('physioRezKpi'); return e ? { sichtbar: !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), inSlot: !!e.closest('[data-start-slot="vo"]'), eltern: e.parentElement?.id } : null; })(),
       therapie: (() => { const e = document.querySelector('#physioRezKpi .rez-kpi-active'); return e ? !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length) : null; })(),
       kartenFolge: [...document.querySelectorAll('.px-start-raster > section, .px-start-raster > .px-start-aufgaben, .px-start-raster [data-start-insel] > section')].map(e => e.className.match(/px-k-\w+|px-start-aufgaben/)?.[0]).filter(Boolean),
@@ -51,6 +52,23 @@ try {
   assert.equal(neu.stand.voAlt.sichtbar, false, 'a) #physioRezKpi im Neu-Design unsichtbar'); assert.equal(neu.stand.voAlt.inSlot, false, 'a) nicht im Slot');
   assert.ok(neu.stand.kachel.some(k => k.zahl.startsWith('mind.')) ? /Nicht alle Verordnungen konnten geprüft werden|nicht vollständig geprüft werden|Folgetermine werden .* nicht geprüft/.test(neu.stand.voText) : true, 'a) Hinweis bei Unbekanntem');
   assert.ok(neu.stand.next && neu.stand.liste, 'a) andere Karten da');
+  // „Zu erledigen“ nennt dieselbe Beginnzahl wie die Karte, auch als Untergrenze (28.12.2026).
+  for (const [lbl, titel] of [['Beginn verpasst', 'Beginnfrist überschritten'], ['Beginn ohne Termin', 'Beginnfrist endet']]) {
+    assert.equal(neu.stand.todo.find(z => z.titel === titel)?.zahl, neu.stand.kachel.find(k => k.lbl === lbl)?.zahl, `a) Zu erledigen = Karte: ${titel}`);
+  }
+  assert.ok(!neu.stand.todo.some(z => z.zahl?.startsWith('mind.')) || (/Nicht alle Verordnungsfristen konnten geprüft werden/.test(neu.stand.todoText) && !/Nicht verfügbar: [^.]*Verordnungsfristen/.test(neu.stand.todoText)), 'a) „mind. n“ mit Hinweis statt „nicht verfügbar“');
+  // a2) Eine nicht begonnene VO ohne Ausstellungsdatum: bekannte Treffer bleiben als „mind. n“ in „Zu erledigen“ (28.12.2026).
+  const ohneDatum = { fixtureAnpassen: f => {
+    const neuText = f.replace('leads, services, bookings, prescriptions, podologie_behandlungen,', "leads, services, bookings, prescriptions: [...prescriptions, { ...prescriptions[0], id: uid('5', 990), ausstellungsdatum: null, behandlungsbeginn: null }], podologie_behandlungen,");
+    assert.notEqual(neuText, f, 'a2) Fixture angepasst'); return neuText; } };
+  for (const breite of [1440, 390]) {
+    const m = await lauf({ design: 'neu', rolle: 'owner', breite, ...ohneDatum });
+    const z = m.stand.todo.find(x => x.titel === 'Beginnfrist überschritten');
+    assert.equal(z?.zahl, `mind. ${neu.stand.todo.find(x => x.titel === 'Beginnfrist überschritten')?.zahl}`, `a2) Untergrenze bei ${breite} px`);
+    assert.match(m.stand.todoText, /Nicht alle Verordnungsfristen konnten geprüft werden/); assert.doesNotMatch(m.stand.todoText, /Nicht verfügbar/);
+    assert.ok(!m.stand.todo.some(x => x.breit) && m.stand.ueberlauf <= 0, `a2) kein Überlauf bei ${breite} px`); assert.deepEqual(m.fehler, []);
+    erg[`mind_${breite}`] = z.zahl;
+  }
   // d)
   assert.deepEqual({ eltern: neu.extra.eltern, ersetzt: neu.extra.ersetzt, start: neu.extra.start }, { eltern: 'panel-overview', ersetzt: false, start: true }, 'd) Altknoten an Originalstelle, Neu-Start aus');
   assert.equal(neu.extra.sichtbar, true, 'd) nach dem Umschalten wieder sichtbar (die Tageszentrale ersetzt sie erst beim nächsten Laden)');
@@ -59,6 +77,7 @@ try {
   const fehl = await lauf({ design: 'neu', rolle: 'owner', szenario: 'fehler' });
   assert.ok(fehl.stand.karte >= 1 || /nicht verfügbar|nicht geprüft werden|Nicht alle Verordnungen/.test(fehl.stand.voText), 'b) Fehler/ungeklärt sichtbar');
   assert.ok(!fehl.stand.kachel.some(k => k.zahl === '0'), 'b) keine 0 bei Fehler');
+  assert.ok(!/Keine Beginnfristen/.test(fehl.stand.todoText), 'b) keine Entwarnung in „Zu erledigen“ bei Fehler');
   assert.ok(fehl.stand.next && fehl.stand.liste, 'b) Als Nächstes und Termine heute bleiben');
   // V9.03 (podoloji 16.11.2026): scheitern die Termine, darf weder Alt-Liste noch Neu-Karte freie Zeit zeigen (Doppelbuchung)
   const ZEITRAUM = /\d{2}:\d{2}\s*[–-]\s*\d{2}:\d{2}/;
@@ -97,11 +116,12 @@ try {
   for (const [n, l] of Object.entries({ neu, maNeu })) { const f = l.stand.kartenFolge; assert.ok(f.indexOf('px-k-vo') >= 0 && f.indexOf('px-k-vo') < f.indexOf('px-k-list') && f.indexOf('px-k-list') < f.indexOf('px-k-frei'), `V6.F07 ${n}: DOM-Folge ${f.join(',')}`); }
   // e)
   const klein = await lauf({ design: 'neu', rolle: 'owner', breite: 390 });
+  assert.ok(!klein.stand.todo.some(z => z.breit), 'e) „Zu erledigen“ ohne Überlauf');
   assert.ok(klein.stand.ueberlauf <= 0, 'e) kein Dokument-Überlauf'); assert.equal(klein.stand.aussen, 0, 'e) Karte vollständig im Viewport');
   assert.ok(klein.stand.karte ? klein.stand.kachel.length >= 1 : (klein.stand.alles || /konnten gerade nicht geprüft werden|nichts zu tun/.test(klein.stand.voText || '')), 'e) Kacheln mit Treffer, Alles im Plan oder Kompaktzeile');
   // f)
   for (const [n, l] of Object.entries({ neu, fehl, maNeu, klein })) { assert.deepEqual(l.fehler, [], `f) ${n}: 0 Seitenfehler`); assert.equal(l.writes, 0, `f) ${n}: 0 Schreibversuche`); }
-  erg.ok = true; erg.kacheln = neu.stand.kachel.map(k => `${k.lbl}=${k.zahl}`); erg.ownerReads = neu.reads; erg.maReads = maNeu.reads; erg.maAltReads = maAlt.reads;
+  erg.ok = true; erg.todo = neu.stand.todo; erg.todoText = neu.stand.todoText.slice(0, 300); erg.kacheln = neu.stand.kachel.map(k => `${k.lbl}=${k.zahl}`); erg.ownerReads = neu.reads; erg.maReads = maNeu.reads; erg.maAltReads = maAlt.reads;
   erg.therapie = { neu: maNeu.stand.therapie, alt: maAlt.stand.therapie }; erg.folge = neu.stand.kartenFolge;
   console.log(JSON.stringify(erg));
 } catch (e) { console.error(JSON.stringify({ ok: false, fehler: String(e.message).slice(0, 400) })); process.exitCode = 1; }
