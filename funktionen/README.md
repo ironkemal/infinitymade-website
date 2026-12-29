@@ -1626,3 +1626,9 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `module/kalender-block.js` (`statusTriggerHtml`) und `module/kalender-kontextmenue.js` (`AUSLOESER_SELEKTOR`, `oeffneAmAusloeser`): direkter Aktionsknopf (`⋮`, `[data-cal-status-btn]`) auf normalen, nicht abgesagten Tages- und Wochenblöcken.
   - Niye: Statusaktionen waren bisher nur über Rechtsklick oder langen Druck erreichbar. §302-Regel bleibt unverändert (ausschließlich bestehende Handler, niemals direkt `bookings.status = 'completed'`).
   - Nerede: `module/kalender-block.js` (`.kb-rechts-leiste` bei `kalender: true`), `module/kalender-woche.js`, Capture-Listener in `module/kalender-kontextmenue.js`. Äußere Blöcke nutzen `div[role="button"]` statt verschachteltem `<button>`.
+
+### 28.12.2026 · Phase 3d: Neuigkeiten & On-Prem-sichere Fernhilfe (Branch `melih061/neuigkeiten-fernhilfe`)
+- `module/neuigkeiten.js` (`NEUIGKEITEN`, `zaehleUngelesene`, `filtereNeuigkeiten`, `neuigkeitenHtml`, `montiereNeuigkeiten`): lokale, offlinefähige Release-Übersicht mit Kategorie-Filter und Lesestand (nur Release-ID in `localStorage`).
+- `module/fernhilfe.js` (`erstelleDiagnoseKurzinfo`, `fernhilfeTicketVorlage`, `fernhilfeMailtoLink`, `fernhilfeHtml`, `montiereFernhilfe`): On-Prem G8-konforme Fernhilfe-Vorbereitung (Datenschutz-Checkliste, 3 Schritte, garantiert PHI-freie Diagnose-Kurzinfo, Kopierknopf, 1-Klick-Sprung ins Support-Formular, `mailto:`-Rückfall).
+  - Niye: Praxen sehen Neuerungen gebündelt und können Fernhilfe ohne Drittanbieter-Fernwartungsskript sicher anfragen.
+  - Nerede: 3-Reiter-Leiste und Schnellknopf in `module/support-kontakt.js` (`#panel-feedback`).

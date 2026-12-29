@@ -94,6 +94,20 @@
   [data-design="neu"] #panel-feedback .feedback-admin-note {
     border: 1px solid var(--border);
   }
+  [data-design="neu"] #panel-feedback :is(.sup-tab, .neu-chip, .fh-aktionen a.btn-ghost) {
+    min-height: 44px;
+    border-radius: var(--radius-xxs);
+  }
+  [data-design="neu"] #panel-feedback .sup-tab[aria-selected="true"] {
+    background: var(--bg-card-solid);
+    border-color: var(--border-strong, var(--border));
+  }
+  [data-design="neu"] #panel-feedback .neu-karte {
+    background: var(--bg-card-solid);
+  }
+  [data-design="neu"] #panel-feedback .fh-diagnose {
+    background: var(--bg-card);
+  }
 }
 
 @media screen and (max-width: 600px) {

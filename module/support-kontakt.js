@@ -12,6 +12,8 @@
  * - Streng ohne Patientendaten (PHI) — klarer Datenschutz-Hinweis in der UI.
  */
 import { API_BASE, IST_KUTU, SUPABASE_URL } from '../supabase-config.js';
+import { montiereNeuigkeiten } from './neuigkeiten.js?v=20261228nf1';
+import { montiereFernhilfe } from './fernhilfe.js?v=20261228nf1';
 
 export const SUPPORT_ADRESSE = 'support@praxura.de';
 
@@ -218,8 +220,45 @@ export function mountSupportKontakt({
     return readSupabaseAccessToken(supabaseUrl, storage);
   };
 
-  // 1. Datenschutz-Hinweisbanner einfügen
+  // 1. Datenschutz-Hinweisbanner + 3-Reiter-Leiste (Support / Neuigkeiten / Fernhilfe) einfügen
   const header = panel.querySelector('.panel-header');
+  const tabBar = doc.createElement('div');
+  tabBar.className = 'sup-tabs';
+  tabBar.id = 'supTabs';
+  tabBar.setAttribute('role', 'tablist');
+  tabBar.setAttribute('aria-label', 'Support-Bereiche');
+  tabBar.innerHTML = `
+    <button type="button" class="sup-tab" role="tab" id="supTabSupport" data-sup-tab="support" aria-controls="supSupportPane" aria-selected="true">Support &amp; Tickets</button>
+    <button type="button" class="sup-tab" role="tab" id="supTabNeuigkeiten" data-sup-tab="neuigkeiten" aria-controls="supNeuigkeitenPane" aria-selected="false">Neuigkeiten <span class="sup-badge" id="supNeuBadge" hidden></span></button>
+    <button type="button" class="sup-tab" role="tab" id="supTabFernhilfe" data-sup-tab="fernhilfe" aria-controls="supFernhilfePane" aria-selected="false">Fernhilfe</button>
+  `;
+
+  if (header && !doc.getElementById('supFernhilfeQuickBtn')) {
+    const quickBtn = doc.createElement('button');
+    quickBtn.type = 'button';
+    quickBtn.className = 'btn-ghost btn-sm';
+    quickBtn.id = 'supFernhilfeQuickBtn';
+    quickBtn.textContent = 'Fernhilfe';
+    header.appendChild(quickBtn);
+  }
+
+  const supportPane = doc.createElement('div');
+  supportPane.id = 'supSupportPane';
+  supportPane.setAttribute('role', 'tabpanel');
+  supportPane.setAttribute('aria-labelledby', 'supTabSupport');
+
+  const neuigkeitenPane = doc.createElement('div');
+  neuigkeitenPane.id = 'supNeuigkeitenPane';
+  neuigkeitenPane.setAttribute('role', 'tabpanel');
+  neuigkeitenPane.setAttribute('aria-labelledby', 'supTabNeuigkeiten');
+  neuigkeitenPane.hidden = true;
+
+  const fernhilfePane = doc.createElement('div');
+  fernhilfePane.id = 'supFernhilfePane';
+  fernhilfePane.setAttribute('role', 'tabpanel');
+  fernhilfePane.setAttribute('aria-labelledby', 'supTabFernhilfe');
+  fernhilfePane.hidden = true;
+
   const privacyBanner = doc.createElement('div');
   privacyBanner.id = 'supPrivacyBanner';
   privacyBanner.style.cssText = [
@@ -233,8 +272,9 @@ export function mountSupportKontakt({
     'line-height:1.45',
   ].join(';');
   privacyBanner.innerHTML = '<strong>Datenschutz-Hinweis:</strong> Wichtig: Bitte keine Patientendaten (Namen, Diagnosen, KVNR) eingeben.';
-  if (header) header.after(privacyBanner);
-  else panel.prepend(privacyBanner);
+  supportPane.appendChild(privacyBanner);
+  if (header) header.after(tabBar, supportPane, neuigkeitenPane, fernhilfePane);
+  else panel.prepend(tabBar, supportPane, neuigkeitenPane, fernhilfePane);
 
   // 2. Altes Formular ersetzen (entfernt #fbSendBtn vor dashboard.js-Listener-Bindung)
   const oldForm = panel.querySelector('.feedback-form');
@@ -278,8 +318,8 @@ export function mountSupportKontakt({
       <span id="supFormMsg" style="font-size:13px;color:var(--text-sub);"></span>
     </div>
   `;
-  if (oldForm) oldForm.replaceWith(formCard);
-  else privacyBanner.after(formCard);
+  if (oldForm) oldForm.remove();
+  privacyBanner.after(formCard);
 
   // 3. Offline-/Fallback-Karte einfügen
   const offlineCard = buildOfflineCard(doc, () => { void loadTickets(); });
@@ -608,11 +648,65 @@ export function mountSupportKontakt({
     observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
   }
 
+  /** @param {'support' | 'neuigkeiten' | 'fernhilfe'} tabName */
+  const wechsleTab = (tabName) => {
+    supportPane.hidden = tabName !== 'support';
+    neuigkeitenPane.hidden = tabName !== 'neuigkeiten';
+    fernhilfePane.hidden = tabName !== 'fernhilfe';
+    tabBar.querySelectorAll('[data-sup-tab]').forEach((b) => {
+      b.setAttribute('aria-selected', b.getAttribute('data-sup-tab') === tabName ? 'true' : 'false');
+    });
+  };
+
+  tabBar.addEventListener('click', (ev) => {
+    const btn = /** @type {HTMLElement | null} */ (ev.target)?.closest?.('[data-sup-tab]');
+    const tab = btn?.getAttribute('data-sup-tab');
+    if (tab === 'support' || tab === 'neuigkeiten' || tab === 'fernhilfe') wechsleTab(tab);
+  });
+
+  doc.getElementById('supFernhilfeQuickBtn')?.addEventListener('click', () => {
+    wechsleTab('fernhilfe');
+    /** @type {HTMLElement | null} */ (doc.getElementById('supTabFernhilfe'))?.focus?.({ preventScroll: true });
+  });
+
+  const neuBadge = doc.getElementById('supNeuBadge');
+  montiereNeuigkeiten(neuigkeitenPane, {
+    storage,
+    onStandGeaendert: (/** @type {number} */ n) => {
+      if (!neuBadge) return;
+      neuBadge.textContent = n > 0 ? String(n) : '';
+      neuBadge.hidden = n <= 0;
+    },
+  });
+
+  montiereFernhilfe(fernhilfePane, {
+    istKutu,
+    apiBase: base,
+    adresse: SUPPORT_ADRESSE,
+    fetchImpl,
+    doc,
+    onAnfordern: (/** @type {{ category: string, subject: string, body: string }} */ vorlage) => {
+      wechsleTab('support');
+      const catEl = /** @type {HTMLSelectElement | null} */ (doc.getElementById('supCategory'));
+      const subjEl = /** @type {HTMLInputElement | null} */ (doc.getElementById('supSubject'));
+      const bodyEl = /** @type {HTMLTextAreaElement | null} */ (doc.getElementById('supBody'));
+      if (catEl) catEl.value = vorlage.category;
+      if (subjEl && !subjEl.value.trim()) subjEl.value = vorlage.subject;
+      if (bodyEl) {
+        const vorhanden = bodyEl.value.trim();
+        bodyEl.value = vorhanden
+          ? (vorhanden.includes('Anonyme Systeminfo') ? vorhanden : `${vorhanden}\n\n${vorlage.body}`)
+          : vorlage.body;
+        bodyEl.focus();
+      }
+    },
+  });
+
   if (panel.classList.contains('active')) {
     void loadTickets();
   }
 
-  return { loadTickets, renderTickets };
+  return { loadTickets, renderTickets, wechsleTab };
 }
 
 if (globalThis.document?.getElementById?.('panel-feedback')) {
