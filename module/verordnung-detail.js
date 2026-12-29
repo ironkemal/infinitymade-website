@@ -104,7 +104,7 @@ import { LOGO_TEXT } from './logo-zeilen-regeln.js?v=20261228za';
 import { istGedeckelt, tauscheHeilmittel, terminZielToplam, zeilenMenge } from './sitzung-abgleich.js?v=20261226s3';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261226s3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261228zm';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261229ak';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 

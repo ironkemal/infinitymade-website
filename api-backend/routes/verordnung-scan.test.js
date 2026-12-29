@@ -53,7 +53,7 @@ async function ruf(b, { userId = OWNER, tenantId = OWNER, id = '7', grund = 'fal
   const app = express(); app.use(express.json());
   app.use('/api', createVerordnungScanRouter({ supabase: b.supabase, skipRateLimit: true,
     requireAuth: (/** @type {any} */ req, /** @type {any} */ _r, /** @type {any} */ n) => { req.auth = { userId, tenantId }; n(); } }));
-  const server = app.listen(0); await new Promise((r) => server.once('listening', r));
+  const server = app.listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
   try {
     const port = /** @type {any} */ (server.address()).port;
     const r = await fetch(`http://127.0.0.1:${port}/api/verordnung-scan/${id}/entfernen`, {

@@ -179,7 +179,7 @@ async function anfrage(/** @type {any} */ rolle, /** @type {any} */ db) {
     requireAuth: (/** @type {any} */ req, /** @type {any} */ _r, /** @type {any} */ n) => { req.auth = rolle; n(); },
     requireOwner,
   }));
-  const server = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const server = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
   try {
     const port = /** @type {any} */ (server).address().port;
     return await new Promise((ok, fehl) => {

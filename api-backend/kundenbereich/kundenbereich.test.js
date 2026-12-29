@@ -66,7 +66,7 @@ async function aufbau() {
   const app = express();
   app.use('/api/kunden', createKundenRouter({ ops: () => ops, basisUrl: BASIS, mail, powGeheimnis: () => GEHEIM, mailAn: () => stand.mailAn, kontoAn: () => stand.kontoAn, lizenzLesen: async (n) => (n === 'box-0' ? '2028-02-10' : null), betreiberMail: 'intern@example.invalid', uhr: () => stand.jetzt }));
   app.use('/api/cockpit/kunden', createKundenBetreiberRouter({ ops: () => ops, basisUrl: BASIS, mail, uhr: () => stand.jetzt, rolle: (r) => (/** @type {any} */ q, /** @type {any} */ s, /** @type {any} */ n) => (r.includes(stand.rolle) ? ((q.cockpitUser = { id: 'm1', role: stand.rolle }), n()) : s.status(403).json({ error: 'COCKPIT_ROLE_FORBIDDEN' })) }));
-  const server = app.listen(0); await new Promise((ok) => server.once('listening', ok));
+  const server = app.listen(0, '127.0.0.1'); await new Promise((ok) => server.once('listening', ok));
   const port = /** @type {any} */ (server.address()).port;
   const ruf = async (/** @type {string} */ methode, /** @type {string} */ weg, /** @type {any} */ { body, cookie, kopf = {}, roh } = {}) => {
     const r = await fetch(`http://127.0.0.1:${port}${weg}`, { method: methode, headers: { 'Content-Type': 'application/json', Origin: BASIS, 'Sec-Fetch-Site': 'same-origin', 'X-Praxura-Kunden': '1', ...(cookie ? { Cookie: cookie } : {}), ...kopf }, body: roh ?? (body ? JSON.stringify(body) : undefined) });

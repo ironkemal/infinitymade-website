@@ -20,6 +20,7 @@ import { verdrahteNotizDiktat } from './diktat.js?v=20261228zm';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228zm';
+import { oeffneDruckauswahl } from './logo-akte-druck.js?v=20261229ak';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 
@@ -110,7 +111,8 @@ function zeichneAkte(host, ctx) {
   if (!wahl.some(([k]) => k === akte.filter)) akte.filter = 'alle';
   host.innerHTML = `
     <div class="doku-kopf"><button type="button" class="btn-primary" data-doku="neu">+ Eintrag</button>
-      ${daten.gruppen.length ? `<input type="search" class="form-input" data-doku-suche placeholder="In der Dokumentation suchen" aria-label="In der Dokumentation suchen" value="${escapeHtml(akte.suche)}">` : ''}</div>
+      ${daten.gruppen.length ? `<input type="search" class="form-input" data-doku-suche placeholder="In der Dokumentation suchen" aria-label="In der Dokumentation suchen" value="${escapeHtml(akte.suche)}">` : ''}
+      ${ctx.sektor?.() === 'logopaedie' ? '<button type="button" class="btn-ghost" data-doku="drucken">Dokumentation drucken</button>' : ''}</div>
     ${wahl.length ? `<div class="doku-filter" role="group" aria-label="Einträge filtern">${wahl.map(([k, l]) => `<button type="button" class="doku-chip" data-doku="filter" data-id="${k}">${escapeHtml(l)}</button>`).join('')}</div>` : ''}
     ${daten.anhangFehler ? '<p class="doku-meta">Fotos und PDFs konnten nicht geladen werden.</p>' : ''}
     <div data-doku-liste></div>`;
@@ -185,6 +187,7 @@ export function verdrahteBehandlungsdoku(ctx) {
     const leadId = akte.leadId, termine = akte.daten?.termine || [];
     if (!leadId) return;
     if (doku === 'neu') return oeffneEintrag(ctx, { leadId, termine, bookingId: laufenderTermin(termine), nachher: lade });
+    if (doku === 'drucken') return oeffneDruckauswahl(ctx, { leadId, baueFenster });
     if (doku === 'anhang') {
       const anhang = akte.daten?.gruppen.flatMap((g) => g.eintraege).flatMap((x) => x.anhaenge).find((d) => d.id === id);
       return anhang && zeigeAnhang(ctx, anhang);
