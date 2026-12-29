@@ -353,15 +353,36 @@ test('Frist: neun Kalendermonate ab Monatsende des Abschlusses', () => {
   assert.equal(fristEnde('2026-05-31'), '2027-02-28');
 });
 
-test('Fall 04, 11: 2027, 33222 statt 33220: Differenz 34,21 €, Zuzahlung 3,42 €, keine 15 € Gebühr', async (t) => {
+test('Fall 11: 2027, 45 statt 30 Minuten: Differenz 19,00 €, Zuzahlung 1,90 €, keine 15 € Gebühr', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-03-01T10:00:00Z') });
-  const z = await erst({ heilmittel: 'Gruppentherapie', heilmittel_position: 'X3222', ausstellungsdatum: '2027-01-02',
+  const z = await erst({ heilmittel_position: 'X3102', ausstellungsdatum: '2027-01-02',
     prescription_sessions: termine(reihe(1, '2027-01-04')), anzahl_einheiten: 1 });
-  rx().heilmittel_position = 'X3220';
-  assert.deepEqual(kurz((await posten(z)).posten), ['2027-01-04 33220 1x 34.21 3.42']);
+  rx().heilmittel_position = 'X3103';
+  assert.deepEqual(kurz((await posten(z)).posten), ['2027-01-04 33103 1x 19 1.9']);
   const r = await fordere(z);
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(seg('BES')[0], 'BES+34,21+3,42+3,42+0,00');
+  assert.equal(seg('BES')[0], 'BES+19,00+1,90+1,90+0,00');
+});
+
+test('Verordnete Gruppe ohne Gruppentermin: Erstrechnung, Vorprüfung, 02 und 04 halten an, keine Nummer, keine Datei', async () => {
+  const code = 'LOGO_GRUPPE_OHNE_TERMIN';
+  const gruppe = { heilmittel: 'Gruppentherapie', heilmittel_position: 'X3222' };
+  for (const bookings of [null, { id: 'b', is_group: false, group_parent_id: null, hausbesuch: false, services: null }]) {
+    baue([logo('v1', { ...gruppe, prescription_sessions: termine(reihe(10)).map(s => ({ ...s, bookings })) }), logo('v2')]);
+    await haelt(() => rufe('POST', '/abrechnung/create', { kostentraegerIk: KASSE, prescriptionIds: ['v1'] }), 422, code);
+    const v = await rufe('POST', '/abrechnung/preflight', { prescriptionIds: ['v1', 'v2'] });
+    assert.equal(v.status, 200, JSON.stringify(v.body));
+    assert.deepEqual(v.body.mapFehler.filter((/** @type {any} */ m) => m.severity === 'stop').map((/** @type {any} */ m) => [m.prescriptionId, m.code]), [['v1', code]]);
+  }
+  // Kam das Original (vor diesem Halt oder als Einzel) schon in die Kasse, hält auch der zweite Weg an.
+  const z = await erst();
+  Object.assign(rx(), gruppe);
+  await haelt(() => rufe('GET', `/abrechnung/zeile/${z.id}/nachforderung`), 422, code);
+  await haelt(() => rufe('POST', `/abrechnung/zeile/${z.id}/nachforderung`, { posten: ['2026-10-05|33222||4185|419'], gesehenCent: 4185, bestaetigt: true }), 422, code);
+  absetzen(z, 68.45);
+  await haelt(() => korrektur(z, [0]), 422, code);
+  absetzen(z, 674.5);
+  await haelt(() => korrektur(z, null), 422, code);
 });
 
 test('Fall 13: Befreiung ab Serienmitte: Differenz vor der Befreiung mit Zuzahlung, danach ohne', async () => {

@@ -90,7 +90,7 @@ import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228zm';
 import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228zm';
 
 /** Fachliche Halte des Solls, deren Satz die Praxis statt eines Betrags lesen muss. */
-const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL', 'LOGO_GEBURTSDATUM_FEHLT']);
+const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL', 'LOGO_GEBURTSDATUM_FEHLT', 'LOGO_GRUPPE_OHNE_TERMIN', 'LOGO_GRUPPE_OHNE_ABSCHLUSS']);
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.

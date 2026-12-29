@@ -447,6 +447,16 @@ test('R1: der Halt zum fehlenden Geburtsdatum steht an der Zeile von „Neue Abr
   assert.equal(z.betragGrund, 'Geburtsdatum fehlt.');
 });
 
+test('Gruppe ohne Gruppentermin oder ohne Abschluss: „Neue Abrechnung“ zeigt den Satz statt eines Betrags', async () => {
+  const { serverBetraegeUebernehmen, betragFehltHtml } = await import('./abrechnung-auswahl.js');
+  for (const code of ['LOGO_GRUPPE_OHNE_TERMIN', 'LOGO_GRUPPE_OHNE_ABSCHLUSS']) {
+    const z = { id: 'a', fachbereich: 'logo', positionBekannt: true, brutto: 34.24, zuzahlung: 3.42, soll: 30.82 };
+    await serverBetraegeUebernehmen([z], async () => ({ ladefehler: { code, message: 'Gruppentherapie verordnet.' } }));
+    assert.deepEqual([z.betragFehlt, z.brutto, z.betragGrund], [true, 0, 'Gruppentherapie verordnet.']);
+    assert.match(betragFehltHtml(z, (s) => s), /Gruppentherapie verordnet\./);
+  }
+});
+
 test('390 px: Hinweis und Halt stehen in einer eigenen Zeile unter der Verordnung, Farbe aus der Variable', async () => {
   const { readFileSync } = await import('node:fs');
   const quelle = readFileSync(new URL('./abrechnung-auswahl.js', import.meta.url), 'utf8');

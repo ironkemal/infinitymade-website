@@ -12,7 +12,8 @@ import { LOGO_POSITIONS } from '../billing/codes/logo_positions.js';
 process.env.SUPABASE_URL ||= 'http://localhost:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-key';
 const { mapPrescriptionToDtaShape } = await import('../billing/api/abrechnung.routes.js');
-const { SOLL_SITZUNGSFELDER } = await import('../billing/zuzahlung/verordnung-soll.js');
+const { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSollStapel } = await import('../billing/zuzahlung/verordnung-soll.js');
+const { betragFuerEinheiten } = await import('../billing/api/zuzahlung.routes.js');
 const { haltBeiLogoBetrag } = await import('../billing/dta/logo-pruefung.js');
 
 const db = (tabellen, fehler) => ({ from: (t) => ({ select: () => ({ eq: (_k, id) => ({ maybeSingle: async () => (fehler === t ? { error: { message: 'x' } }
@@ -113,4 +114,65 @@ test('Alle Lesestellen der Kasse laden die Gruppenfelder', () => {
     const treffer = readFileSync(new URL(datei, import.meta.url), 'utf8').match(/hausbesuch, is_group, group_parent_id,/g);
     assert.equal(treffer?.length, n, datei);
   }
+});
+
+/* Verordnete Gruppe ohne Gruppentermin: Die Zahl der Anwesenden ist unbekannt, also auch die Position. */
+const EINZEL = { is_group: false, group_parent_id: null };
+const GRUPPE_POS = ['33220', '33222', '33223', '33224', 'X3220', 'X3222', 'X3223', 'X3224', '33240', '33242', '33243', '33244'];
+const verordnung = (mehr = {}) => ({ ...rx('stimme', EINZEL), rezeptart: 'kassen', status: 'confirmed', diagnosegruppe: 'ST1', icd10: 'R49.0', ...mehr });
+const kasse = (r) => mapPrescriptionToDtaShape(r, LEAD, null, null, 'logopaedie');
+const sitzung = (index, bookings = EINZEL, mehr = {}) => ({ id: `s${index}`, status: 'done', done_at: `2026-08-1${index}T08:00:00Z`, session_number: index + 1, heilmittel_index: index, bookings, ...mehr });
+const GEMISCHT = { heilmittel_position: '33103', heilmittel_items: [{ code: '33103', einheiten: 5 }, { code: '33222', einheiten: 5 }] };
+const OHNE_TERMIN = (e) => e.status === 422 && e.code === 'LOGO_GRUPPE_OHNE_TERMIN' && /am 1\d\.08\.2026.*Gruppentherapie verordnet.*Zahl der Anwesenden.*nicht über Praxura abrechnen/.test(e.message)
+  && !/war ein Gruppentermin/.test(e.message);
+
+test('Verordnete Gruppe in einem Einzeltermin oder ohne Termin hält Datei und Betrag an', () => {
+  for (const heilmittel_position of GRUPPE_POS) {
+    for (const b of [EINZEL, null, undefined]) {
+      const r = verordnung({ heilmittel_position, heilmittel: 'Gruppentherapie', prescription_sessions: [sitzung(0, b)] });
+      // Telemedizinische Gruppen (3324x) hält in der Datei schon eine frühere Prüfung an.
+      assert.throws(() => kasse(r), /^X?3324/.test(heilmittel_position) ? { status: 422, code: 'TELEMEDIZIN_NICHT_ABRECHENBAR' } : OHNE_TERMIN, heilmittel_position);
+      assert.throws(() => haltBeiLogoBetrag(r), OHNE_TERMIN, heilmittel_position);
+      const k = betraegeDerKassendatei({ rx: r, sector: 'logopaedie', heute: '2026-08-20' });
+      assert.equal(k.datei, null); assert.match(k.dateiGrund, /Gruppentherapie verordnet/);
+    }
+  }
+  assert.throws(() => kasse(verordnung({ heilmittel_position: '33222', prescription_sessions: [sitzung(0, { group_parent_id: 'k' })] })), { code: 'LOGO_GRUPPE_OHNE_ABSCHLUSS' });
+});
+
+test('Einzelzeile und Gruppenzeile gemischt: Es zählt die Zeile der erbrachten Sitzung', () => {
+  for (const pruefe of [kasse, haltBeiLogoBetrag]) {
+    assert.doesNotThrow(() => pruefe(verordnung({ ...GEMISCHT, prescription_sessions: [sitzung(0)] })), 'nur Einzel erbracht');
+    assert.doesNotThrow(() => pruefe(verordnung({ ...GEMISCHT, prescription_sessions: [sitzung(0), sitzung(1, null, { status: 'planned', done_at: null })] })), 'Gruppe nur geplant');
+    assert.throws(() => pruefe(verordnung({ ...GEMISCHT, prescription_sessions: [sitzung(0), sitzung(1)] })), (e) => OHNE_TERMIN(e) && /11\.08\.2026/.test(e.message));
+    assert.throws(() => pruefe(verordnung({ ...GEMISCHT, heilmittel_items: GEMISCHT.heilmittel_items.map(({ code, ...z }) => ({ position: code, ...z })), prescription_sessions: [sitzung(1)] })), OHNE_TERMIN);
+    // Kopf nennt die Gruppe, erbracht ist die Einzelzeile
+    assert.doesNotThrow(() => pruefe(verordnung({ heilmittel_position: '33222', heilmittel_items: [...GEMISCHT.heilmittel_items].reverse(), prescription_sessions: [sitzung(1)] })));
+    // Zeilen ohne Menge gelten nicht: dann die Kopfposition
+    assert.throws(() => pruefe(verordnung({ heilmittel_position: '33222', heilmittel: 'Gruppentherapie', heilmittel_items: [{ code: '33103' }], prescription_sessions: [sitzung(0)] })), OHNE_TERMIN);
+  }
+});
+
+test('Sitzung ohne lesbares Datum hält trotzdem an', () => {
+  const r = verordnung({ heilmittel_position: '33222', prescription_sessions: [sitzung(0, EINZEL, { done_at: null })] });
+  assert.throws(() => haltBeiLogoBetrag(r), (e) => e.code === 'LOGO_GRUPPE_OHNE_TERMIN' && !/am /.test(e.message.slice(0, 20)) && !/Invalid|null/.test(e.message));
+});
+
+test('Privat, Selbstzahler und BG: verordnete Gruppe bleibt, wie sie war', () => {
+  for (const rezeptart of ['privat', 'selbstzahler', 'bg']) {
+    const r = verordnung({ rezeptart, heilmittel_position: '33222', heilmittel: 'Gruppentherapie' });
+    assert.throws(() => kasse(r), /nicht GKV-abrechenbar/, `${rezeptart}: wie bisher nie in die Kassendatei`);
+    assert.doesNotThrow(() => haltBeiLogoBetrag(r), rezeptart);
+  }
+  for (const rezeptart of [null, 'gkv', 'kassen']) assert.throws(() => kasse(verordnung({ rezeptart, heilmittel_position: '33222' })), OHNE_TERMIN);
+});
+
+test('Offene Posten und Beleg: kein Betrag für die Verordnung, die andere im Stapel bleibt', async () => {
+  const leer = { from: () => { const q = { then: (ok) => ok({ data: [], error: null }) }; for (const m of ['select', 'eq', 'in', 'order', 'range', 'is', 'neq', 'not', 'gt']) q[m] = () => q; return q; } };
+  const rxs = [verordnung({ id: 'gruppe', patient_id: 'p', heilmittel_position: '33222' }), verordnung({ id: 'einzel', patient_id: 'p' })];
+  const soll = await ermittleZuzahlungSollStapel({ supabase: leer, rxs, tenantId: 'o', sector: 'logopaedie', heute: '2026-08-20' });
+  assert.equal(soll.get('gruppe'), null);
+  assert.ok(soll.get('einzel').soll > 0);
+  // Zuzahlungskorrektur
+  assert.throws(() => betragFuerEinheiten({ rx: rxs[0], lead: LEAD, sector: 'logopaedie', einheiten: 1, heute: '2026-08-20' }), OHNE_TERMIN);
 });

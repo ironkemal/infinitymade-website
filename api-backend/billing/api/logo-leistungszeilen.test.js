@@ -133,9 +133,10 @@ test('Fall 10 a: zwei Logo-Verordnungen mit Hausbesuch am selben Tag halten beid
   assert.equal((await pruefe({ prescription_sessions: termine(['2027-01-12']) })).size, 0);
 });
 
-test('Fall 10 b: Gruppe als Hausbesuch erzeugt keine 39901, sondern warnt', () => {
+test('Fall 10 b: Gruppe als Hausbesuch erzeugt keine 39901, sondern warnt; ohne Gruppentermin hält die Datei an', () => {
   const gruppe = { diagnosegruppe: 'ST1', icd10: 'R49.0', heilmittel_position: '33222', prescription_sessions: termine(['2027-01-11']) };
-  assert.deepEqual(positionen(datei(gruppe)), ['33222']);
+  assert.deepEqual(physioLeistungszeilen(rx(gruppe), termine(['2027-01-11']), 'logo').map((z) => z.code), ['33222']);
+  assert.throws(() => datei(gruppe), { status: 422, code: 'LOGO_GRUPPE_OHNE_TERMIN' });
   assert.match(logoHinweise(rx(gruppe)).join(' '), /Gruppentherapie als Hausbesuch.*39901/);
   assert.deepEqual(logoHinweise(rx()), []);
 });

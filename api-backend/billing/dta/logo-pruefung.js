@@ -80,16 +80,32 @@ function zweiAmTag(rx, erbracht) {
     + 'Zwei Einheiten am selben Tag gehen nur, wenn eine Doppelbehandlung verordnet ist. Bitte Termine und Verordnung prüfen.' } : null;
 }
 
+/** Ist für diese Sitzung eine Gruppe verordnet? Ihre Zeile zählt, ohne Zeilen mit Menge die Kopfposition.
+ *  @param {Record<string, any>} rx @param {{ heilmittel_index?: number | null }} s */
+const gruppeVerordnet = (rx, s) => {
+  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.some((/** @type {any} */ it) => it?.einheiten != null) ? rx.heilmittel_items : null;
+  const item = items?.[Number(s.heilmittel_index ?? 0)];
+  return !!logoZeit(items ? item?.code || item?.position : rx.heilmittel_position)?.gruppe;
+};
+
 /**
- * SG-vorab: Ein erbrachter Termin in einer Gruppe darf noch nicht in die Kasse. Teilnehmerzahl und damit die
- * Gruppenposition hält Praxura nicht fest; die verordnete Einzelposition wäre falsch.
+ * SG-vorab: Eine erbrachte Gruppe darf noch nicht in die Kasse, ob als Gruppentermin oder nur verordnet. Die Position
+ * richtet sich nach der Zahl der Anwesenden (1 = Einzel, 2 = 33220/33223, 3 bis 5 = 33222/33224), und die hält Praxura nicht fest.
+ * @param {Record<string, any>} rx
  * @param {any[]} sitzungen  erbrachte Sitzungen mit `bookings`
  * @returns {Halt | null}
  */
-function gruppeOhneAbschluss(sitzungen) {
+function gruppeOhneAbschluss(rx, sitzungen) {
   const s = sitzungen.find((x) => x.bookings?.is_group || x.bookings?.group_parent_id);
-  if (!s) return null;
-  const am = s.done_at && !Number.isNaN(Date.parse(s.done_at)) ? ` am ${tagMonatJahr(berlinHeute(new Date(s.done_at)))}` : '';
+  // Nur Kassenverordnungen: Privat, Selbstzahler und BG rechnen nicht nach diesen Positionen ab.
+  const verordnet = !s && hatGesetzlicheZuzahlung(rx) && sitzungen.find((x) => gruppeVerordnet(rx, x));
+  if (!s && !verordnet) return null;
+  const wann = (s || verordnet).done_at;
+  const am = wann && !Number.isNaN(Date.parse(wann)) ? ` am ${tagMonatJahr(berlinHeute(new Date(wann)))}` : '';
+  if (verordnet) {
+    return { code: 'LOGO_GRUPPE_OHNE_TERMIN', field: 'prescription_sessions', message: `Für die Behandlung${am} ist Gruppentherapie verordnet, sie ist aber nicht als Gruppentermin eingetragen. `
+      + 'Die Position richtet sich nach der Zahl der Anwesenden, und die kann Praxura noch nicht festhalten. Bitte die Zahl der Anwesenden in der Dokumentation notieren und diese Verordnung vorerst nicht über Praxura abrechnen.' };
+  }
   return { code: 'LOGO_GRUPPE_OHNE_ABSCHLUSS', field: 'prescription_sessions', message: `Die Behandlung${am} war ein Gruppentermin. `
     + 'Praxura kann die Teilnehmerzahl noch nicht festhalten und damit die Gruppenposition nicht sicher bestimmen. Diese Verordnung bitte vorerst nicht über Praxura abrechnen.' };
 }
@@ -117,7 +133,7 @@ export function haltBeiLogoBetrag(rx) {
     .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.done_at || '').localeCompare(String(b.done_at || '')));
   // Ohne Geburtsdatum stünde still der Betrag für Erwachsene da, und viele Patienten sind Kinder.
   if (erbracht.length && !istKalendertag(rx.leads?.geburtsdatum)) halte([GEBURTSDATUM_FEHLT]);
-  const gruppe = gruppeOhneAbschluss(erbracht);
+  const gruppe = gruppeOhneAbschluss(rx, erbracht);
   if (gruppe) halte([gruppe]);
   const doppelt = zweiAmTag(rx, behandlungsTage(erbracht));
   if (doppelt) halte([doppelt]);
@@ -210,7 +226,7 @@ export function haltBeiLogo({ rx, lead, sitzungen }) {
     melde('LOGO_BEGINN_FRIST', 'behandlungsbeginn', `Die erste Behandlung (${tagMonatJahr(erster)}) liegt nach der Frist (${tagMonatJahr(frist)}). `
       + 'Falsches Datum oder falsches „dringlich“ berichtigen, sonst braucht es eine neue Verordnung.');
   }
-  const gruppe = gruppeOhneAbschluss(sitzungen);
+  const gruppe = gruppeOhneAbschluss(rx, sitzungen);
   if (gruppe) errors.push(gruppe);
   const doppelt = zweiAmTag(rx, erbracht);
   if (doppelt) errors.push(doppelt);
@@ -244,12 +260,7 @@ export function logoHinweise(rx) {
     texte.push('Termin als Hausbesuch eingetragen, aber „Hausbesuch“ ist auf der Verordnung nicht angekreuzt: keine Hausbesuchspauschale (39901). Dafür braucht es das Kreuz der Arztpraxis. In Kita oder Schule ist die Behandlung bis 18 oder bis zum Schulabschluss ohne Kreuz möglich, dann ohne Pauschale.');
     return texte;
   }
-  const items = Array.isArray(rx.heilmittel_items) && rx.heilmittel_items.some((/** @type {any} */ it) => it?.einheiten != null) ? rx.heilmittel_items : null;
-  const gruppe = zuhause.some((/** @type {any} */ s) => {
-    const item = items?.[Number(s.heilmittel_index ?? 0)];
-    return logoZeit(items ? item?.code || item?.position : rx.heilmittel_position)?.gruppe;
-  });
-  if (gruppe) texte.push('Gruppentherapie als Hausbesuch: Dafür setzt Praxura keine Hausbesuchspauschale (39901) an. Bitte prüfen.');
+  if (zuhause.some((/** @type {any} */ s) => gruppeVerordnet(rx, s))) texte.push('Gruppentherapie als Hausbesuch: Dafür setzt Praxura keine Hausbesuchspauschale (39901) an. Bitte prüfen.');
   return texte;
 }
 
