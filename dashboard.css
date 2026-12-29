@@ -9624,3 +9624,30 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .ergo-bf-absatz { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ergo-bf-eintrag { font-size: 13px; overflow-wrap: anywhere; }
 .ergo-bf-eintrag + .ergo-bf-eintrag { margin-top: 8px; }
+
+/* ── Eltern und Ansprechpersonen (E17, module/bezugspersonen.js) ───────────── */
+.bezug { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); color: var(--text-main); font-size: 14px; }
+.bezug-kopf { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.bezug-kopf h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.bezug button { min-height: 44px; }
+.bezug-hinweis, .bezug-leer { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); max-width: 75ch; }
+.bezug-liste { list-style: none; margin: 8px 0 0; padding: 0; }
+.bezug-person { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--border); }
+.bezug-person > div { min-width: 0; overflow-wrap: anywhere; }
+.bezug-wer span, .bezug-wer small, .bezug-termin span { color: var(--text-muted); }
+.bezug-wer small { display: block; font-size: 12px; }
+.bezug a, .bezug-termin a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.bezug-tun, .bezug-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.bezug-form { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 420px); align-items: center; gap: 10px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.bezug-form > label { font-size: 13px; color: var(--text-muted); }
+.bezug-form .form-input, .bezug-form .form-select { width: 100%; min-height: 44px; box-sizing: border-box; font-size: 16px; }
+.bezug-form .bezug-haken { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--text-main); }
+.bezug-knoepfe, .bezug-form .bezug-fehler { grid-column: 1 / -1; }
+.bezug-fehler { margin: 0; font-size: 13px; color: var(--px-fehler, #b91c1c); }
+.bezug-termin { padding: 0 12px 10px; font-size: 13px; line-height: 1.7; color: var(--text-main); overflow-wrap: anywhere; }
+.bezug-termin-titel { font-size: 11px; color: var(--text-muted); }
+.bezug-termin a { display: inline-block; padding: 8px 0; }
+@media (max-width: 768px) {
+  .bezug-person, .bezug-form { grid-template-columns: minmax(0, 1fr); }
+  .bezug-form { gap: 4px; }
+}

@@ -31,6 +31,7 @@
 'use strict';
 
 import { fb } from './fachbereich-begriffe.js?v=20261229m5';
+import { zeigeBezugspersonen } from './bezugspersonen.js?v=20261229bez';
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
 import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261229m5';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
@@ -358,6 +359,8 @@ export function renderVerlauf(el, zeilen, onSprung, neuLaden = null) {
 export async function renderPatientenkarte(lead, deps = {}) {
   if (deps.ownerId && lead?.id) merkeZuletztPatient(deps.ownerId, lead.id);
   renderStammdaten(document.getElementById('pdInfoGrid'), lead, deps);
+  zeigeBezugspersonen(document.getElementById('pdInfoGrid'), deps.bezug && deps.sb && deps.ownerId && lead?.id
+    ? { sb: deps.sb, ownerId: deps.ownerId, leadId: lead.id, alter: berechneAlter(leadGeburtsdatum(lead)), ...deps.bezug } : null);
 
   const verlaufEl = document.getElementById('pdVerlaufContent');
   if (!verlaufEl || !deps.sb || !deps.ownerId) return;

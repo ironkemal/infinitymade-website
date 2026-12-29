@@ -38,6 +38,7 @@ import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfa
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261229m4';
 import { fuelleMuster13 } from './verordnung-maske.js?v=20261229m5';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { zeigeBezugAmTermin } from './bezugspersonen.js?v=20261229bez';
 import { besuchsort } from './lead-felder.js?v=20261229ort';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
@@ -173,8 +174,9 @@ export function verdrahteAktionsPatientensuche(deps) {
  * @param {object|null} args.lead
  * @param {object|null} args.booking
  * @param {function|null} args.oeffneAkte  öffnet die Patientenakte (Verlauf-Reiter)
+ * @param {{ sb: any, ownerId: string }|null} [args.bezug]  Ergo/Logo: Eltern und Ansprechpersonen mit Nummer zeigen
  */
-export function setzePatientenKarte({ lead, booking, oeffneAkte }) {
+export function setzePatientenKarte({ lead, booking, oeffneAkte, bezug = null }) {
   const datenBtn = document.getElementById('bkOpenPatientBtn');
   const adrWrap = document.getElementById('bkPatientAdresse');
   const adrText = document.getElementById('bkPatientAdresseText');
@@ -203,6 +205,8 @@ export function setzePatientenKarte({ lead, booking, oeffneAkte }) {
       adrWrap.hidden = true;
     }
   }
+
+  zeigeBezugAmTermin(adrWrap, bezug && lead ? { ...bezug, leadId: lead.id } : null);
 
   if (!lead) {
     const zb = document.getElementById('bkZuzahlungBadge');

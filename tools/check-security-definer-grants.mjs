@@ -111,6 +111,8 @@ export const PROTECTED = [
   // 0143 (06.12.2026): Atomare Ausfall-melden-Funktion, nur ueber das Backend (service-nahe Aufrufe),
   // nicht direkt aus dem Browser aufrufbar; alle REVOKEs (PUBLIC, anon, authenticated, service_role).
   'ausfall_melden_speichern',
+  // 0197: Triggerfunktion der Einwilligungen, neu als SECURITY DEFINER; niemand ruft sie direkt auf.
+  'fn_patient_consents_immutable',
 ];
 
 // Bewusst fuer anon/authenticated geoeffnete RPC-Funktionen.

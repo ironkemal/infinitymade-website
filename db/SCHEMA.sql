@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0196_ergo_befund_schiene_ort
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026, 0195 live 27.12.2026 — nur Funktion und Daten, siehe SCHEMA-RLS.sql; 0196 live 29.12.2026)
+-- LAST MIGRATION:     0197_bezugspersonen
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026 — nur Funktionen, siehe SCHEMA-RLS.sql; 0190 live 24.12.2026, 0191 live 24.12.2026 — nur Funktion und storage-Policies, siehe SCHEMA-RLS.sql, 0192 live 24.12.2026, 0193 und 0194 live 25.12.2026, 0195 live 27.12.2026 — nur Funktion und Daten, siehe SCHEMA-RLS.sql; 0197 live 29.12.2026; 0196 live 29.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       120
---   table_columns:       1748
+--   public_tables:       121
+--   table_columns:       1760
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        208
+--   rls_policies:        209
 --   functions:           220
---   triggers:            292
---   indexes:             414
+--   triggers:            293
+--   indexes:             416
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -2857,6 +2857,45 @@ ALTER TABLE ONLY public.pat_fussbefund
 ALTER TABLE ONLY public.pat_fussbefund
   ADD CONSTRAINT pat_fussbefund_wagner_grad_check CHECK (wagner_grad IS NULL OR wagner_grad >= 0 AND wagner_grad <= 5);
 
+CREATE TABLE public.patient_bezugspersonen (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  owner_id uuid NOT NULL,
+  lead_id uuid NOT NULL,
+  name text NOT NULL,
+  rolle text NOT NULL,
+  vertretungsberechtigt text DEFAULT 'ungeklaert'::text NOT NULL,
+  abholberechtigt boolean DEFAULT false NOT NULL,
+  telefon text,
+  email text,
+  created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+--   FK lead_id -> leads(id)
+--   FK owner_id -> profiles(id)
+ALTER TABLE ONLY public.patient_bezugspersonen OWNER TO postgres;
+COMMENT ON TABLE public.patient_bezugspersonen IS 'Bezugs- und Ansprechpersonen eines Patienten (alle Bereiche). Änder- und löschbar, kein Nachweis: Name und Rolle werden beim Unterschreiben ins Dokument übernommen.';
+COMMENT ON COLUMN public.patient_bezugspersonen.vertretungsberechtigt IS 'ja | nein | ungeklaert. Angabe der Praxis, nie aus der Rolle ableiten.';
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_kontakt_check CHECK (length(telefon) <= 40 AND length(email) <= 200);
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_name_check CHECK (length(btrim(name)) >= 1 AND length(btrim(name)) <= 120);
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_rolle_check CHECK (rolle = ANY (ARRAY['mutter'::text, 'vater'::text, 'sorgeberechtigt'::text, 'vormund'::text, 'rechtliche_betreuung'::text, 'angehoerig'::text, 'pflegeperson'::text, 'einrichtung'::text, 'sonstige'::text]));
+
+ALTER TABLE ONLY public.patient_bezugspersonen
+  ADD CONSTRAINT patient_bezugspersonen_vertretung_check CHECK (vertretungsberechtigt = ANY (ARRAY['ja'::text, 'nein'::text, 'ungeklaert'::text]));
+
 CREATE TABLE public.patient_consents (
   id uuid DEFAULT gen_random_uuid() NOT NULL,
   owner_id uuid NOT NULL,
@@ -2873,7 +2912,9 @@ CREATE TABLE public.patient_consents (
   device_label text,
   revoked_at timestamp with time zone,
   revoke_reason text,
-  created_at timestamp with time zone DEFAULT now() NOT NULL
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  empfaenger text,
+  signed_rolle text
 );
 --   FK business_id -> businesses(id)
 --   FK captured_by_user_id -> profiles(id)
@@ -2882,12 +2923,17 @@ CREATE TABLE public.patient_consents (
 ALTER TABLE ONLY public.patient_consents OWNER TO postgres;
 COMMENT ON TABLE public.patient_consents IS 'Digitale Patienten-Einwilligungen (einfache elektronische Signatur). Aufbewahrung 10 Jahre (§630f Abs. 3 BGB). Bewusst OHNE ip_address. Nicht mit consent_log verwechseln — das ist die B2B-Seite (Praxisinhaber).';
 COMMENT ON COLUMN public.patient_consents.text_snapshot IS 'Vollstaendiger unterschriebener Text zum Zeitpunkt der Unterschrift. Unveraenderlich — Aenderungen an der Vorlage duerfen den Nachweis nicht beruehren.';
+COMMENT ON COLUMN public.patient_consents.empfaenger IS 'Nur schweigepflicht: Einrichtung/Person, der gegenüber entbunden wurde. Unveränderlich.';
+COMMENT ON COLUMN public.patient_consents.signed_rolle IS 'Funktion der unterschreibenden Person (signed_name). NULL = Altbestand.';
 
 ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_business_id_fkey FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE SET NULL;
 
 ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_captured_by_user_id_fkey FOREIGN KEY (captured_by_user_id) REFERENCES profiles(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.patient_consents
+  ADD CONSTRAINT patient_consents_empfaenger_check CHECK (length(empfaenger) <= 300);
 
 ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE RESTRICT;
@@ -2899,13 +2945,19 @@ ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.patient_consents
+  ADD CONSTRAINT patient_consents_schweigepflicht_chk CHECK (consent_type <> 'schweigepflicht'::text OR btrim(COALESCE(empfaenger, ''::text)) <> ''::text AND btrim(COALESCE(signed_name, ''::text)) <> ''::text AND signed_rolle IS NOT NULL);
+
+ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_sha_chk CHECK (text_sha256 ~ '^[0-9a-f]{64}$'::text);
 
 ALTER TABLE ONLY public.patient_consents
   ADD CONSTRAINT patient_consents_signature_path_ordner_check CHECK (signature_path ~~ (owner_id::text || '/%'::text) AND signature_path !~ '(^|/)\.\.?(/|$)|//|[%\\?#[:cntrl:]]'::text) NOT VALID;
 
 ALTER TABLE ONLY public.patient_consents
-  ADD CONSTRAINT patient_consents_type_chk CHECK (consent_type = ANY (ARRAY['behandlungsvertrag'::text, 'datenschutz'::text, 'selbstzahler'::text, 'foto'::text, 'praxis_formular'::text]));
+  ADD CONSTRAINT patient_consents_signed_rolle_check CHECK (signed_rolle = ANY (ARRAY['patient'::text, 'gesetzliche_vertretung'::text, 'bevollmaechtigt'::text]));
+
+ALTER TABLE ONLY public.patient_consents
+  ADD CONSTRAINT patient_consents_type_chk CHECK (consent_type = ANY (ARRAY['behandlungsvertrag'::text, 'datenschutz'::text, 'selbstzahler'::text, 'foto'::text, 'praxis_formular'::text, 'schweigepflicht'::text]));
 
 CREATE TABLE public.patient_dokumente (
   id uuid DEFAULT gen_random_uuid() NOT NULL,

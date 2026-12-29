@@ -5,7 +5,7 @@
   "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-29)",
   "register": "db/REGISTER.md"
  },
- "anzahl": 120,
+ "anzahl": 121,
  "tabellen": [
   {
    "name": "abrechnung",
@@ -3252,7 +3252,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 189,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3393,7 +3393,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 188,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4287,7 +4287,7 @@
     {
      "name": "anfragenMitBehandlung",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 961,
+     "start": 962,
      "module": [],
      "uiPfad": []
     },
@@ -4707,7 +4707,7 @@
     {
      "name": "anfragenMitBehandlung",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 961,
+     "start": 962,
      "module": [],
      "uiPfad": []
     },
@@ -4876,7 +4876,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 189,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5905,7 +5905,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 188,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7077,7 +7077,7 @@
     {
      "name": "termineVon",
      "file": "api-backend/dsgvo/loeschen.js",
-     "start": 969,
+     "start": 970,
      "module": [],
      "uiPfad": []
     },
@@ -7131,7 +7131,7 @@
     {
      "name": "verdrahteAktionsPatientensuche",
      "file": "module/termin-aktionen.js",
-     "start": 101,
+     "start": 102,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17572,7 +17572,7 @@
     "vorlagen",
     "warteliste"
    ],
-   "sqlTreffer": 86,
+   "sqlTreffer": 87,
    "codeStumm": false
   },
   {
@@ -18485,7 +18485,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 189,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18687,7 +18687,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 188,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19028,8 +19028,222 @@
    "codeStumm": false
   },
   {
+   "name": "patient_bezugspersonen",
+   "spalten": 10,
+   "fkRaus": [
+    "leads",
+    "profiles"
+   ],
+   "dsgvoAuskunft": true,
+   "dsgvoLoeschung": true,
+   "dsgvoAnonymisiert": false,
+   "erwaehnt": [
+    "api-backend/dsgvo/klassifikation.js",
+    "api-backend/dsgvo/loeschen.js",
+    "tools/browser-probe/ergo-bezug-probe.mjs",
+    "tools/browser-probe/physio-ablauf-fixture.mjs"
+   ],
+   "register": true,
+   "status": "aktiv",
+   "warum": "Eltern, gesetzliche Vertretung und Ansprechpersonen eines Patienten (Kind, Heim, Betreuung) mit Nummer. Vorher standen sie nur in Notizen, am Termin war niemand anrufbar.",
+   "seit": "29.12.2026 · `0197_bezugspersonen` (live, Ledger `20261229192741`)",
+   "ungeklaert": false,
+   "leser": [
+    {
+     "name": "lade",
+     "file": "module/bezugspersonen.js",
+     "start": 50,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ]
+    },
+    {
+     "name": "speichere",
+     "file": "module/bezugspersonen.js",
+     "start": 122,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ]
+    }
+   ],
+   "schreiber": [
+    {
+     "name": "zeigeBezugspersonen",
+     "file": "module/bezugspersonen.js",
+     "start": 90,
+     "module": [
+      "abrechnung",
+      "anamnese",
+      "anfragen",
+      "b2b",
+      "b2c",
+      "bkActionArrivedBtn",
+      "bkActionFahrtEndBtn",
+      "bkActionFahrtStartBtn",
+      "bkActionHbCopyBtn",
+      "doctors",
+      "fahrtenbuch",
+      "fbFahrtenExportCsv",
+      "fbFahrtenExportProt",
+      "fbFahrtenExportVerz",
+      "fbVehicleAddBtn",
+      "feSaveBtn",
+      "feedback",
+      "fsAddVehicleBtn",
+      "fsSaveBtn",
+      "fussstatus",
+      "hours",
+      "kunden",
+      "mahnwesen",
+      "notizen",
+      "overview",
+      "patientDetailModal",
+      "podologie-billing",
+      "rechnungen",
+      "rezeptModal",
+      "services",
+      "settings",
+      "statistik",
+      "team",
+      "vehEditSaveBtn",
+      "verordnungen",
+      "vorlagen",
+      "warteliste"
+     ],
+     "uiPfad": [
+      "ortak yardımcı — 37 modülden çağrılıyor"
+     ],
+     "ops": [
+      "delete"
+     ]
+    }
+   ],
+   "dateien": [
+    "module/bezugspersonen.js"
+   ],
+   "module": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "sqlTreffer": 30,
+   "codeStumm": false
+  },
+  {
    "name": "patient_consents",
-   "spalten": 16,
+   "spalten": 18,
    "fkRaus": [
     "businesses",
     "profiles",
@@ -20360,7 +20574,7 @@
     {
      "name": "beimTermin",
      "file": "module/patientenkarte.js",
-     "start": 233,
+     "start": 234,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20421,7 +20635,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 189,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20771,7 +20985,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 188,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23249,7 +23463,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 229,
+     "start": 233,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24284,7 +24498,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 189,
+     "start": 190,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25186,7 +25400,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 188,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26532,7 +26746,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 229,
+     "start": 233,
      "module": [
       "abrechnung",
       "anamnese",
@@ -35288,6 +35502,7 @@
    "mitarbeiter_anstellung",
    "nummernkreise",
    "pat_fussbefund",
+   "patient_bezugspersonen",
    "patient_consents",
    "patient_dokumente",
    "patient_notes",
@@ -35354,6 +35569,7 @@
    "kiosk_pins",
    "mail_versandprotokoll",
    "mitarbeiter_anstellung",
+   "patient_bezugspersonen",
    "patients",
    "pending_signups",
    "praxis_aufgaben",

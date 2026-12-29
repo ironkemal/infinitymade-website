@@ -3,21 +3,21 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0196_ergo_befund_schiene_ort
--- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026; 0196 live 29.12.2026)
+-- LAST MIGRATION:     0197_bezugspersonen
+-- FORTGESCHRIEBEN:    0186–0188 gezielt aus PG17-Kette (Katalog bis 0185 exportiert, 0186 live 14.12.2026, 0187 und 0188 live 16.12.2026, 0189 live 21.12.2026; 0190 bis 0192 live 24.12.2026; 0193 live 25.12.2026 — nur CHECK, siehe SCHEMA.sql; 0194 live 25.12.2026; 0195 live 27.12.2026; 0197 live 29.12.2026; 0196 live 29.12.2026)
 -- EXPORTED AT:        2026-12-14
 -- ERZEUGT AM:         2026-12-14
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
---   public_tables:       120
---   table_columns:       1748
+--   public_tables:       121
+--   table_columns:       1760
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        208
+--   rls_policies:        209
 --   functions:           220
---   triggers:            292
---   indexes:             414
+--   triggers:            293
+--   indexes:             416
 --   auth_triggers:       1
 --   publication_tables:  2
 --   extensions:          9
@@ -258,6 +258,8 @@ ALTER TABLE public.module_visibility ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.nummernkreise ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.pat_fussbefund ENABLE ROW LEVEL SECURITY;
+-- FORCE ROW LEVEL SECURITY: false
+ALTER TABLE public.patient_bezugspersonen ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
 ALTER TABLE public.patient_consents ENABLE ROW LEVEL SECURITY;
 -- FORCE ROW LEVEL SECURITY: false
@@ -1331,6 +1333,15 @@ CREATE POLICY pat_fussbefund_owner_access ON public.pat_fussbefund
   WITH CHECK (((owner_id = auth.uid()) OR (owner_id IN ( SELECT profiles.owner_id
    FROM profiles
   WHERE (profiles.id = auth.uid())))));
+
+CREATE POLICY patient_bezugspersonen_mandant ON public.patient_bezugspersonen
+  AS PERMISSIVE
+  FOR ALL
+  TO authenticated
+  USING ((owner_id = ( SELECT auth_tenant_id() AS auth_tenant_id)))
+  WITH CHECK (((owner_id = ( SELECT auth_tenant_id() AS auth_tenant_id)) AND (EXISTS ( SELECT 1
+   FROM leads l
+  WHERE ((l.id = patient_bezugspersonen.lead_id) AND (l.owner_id = patient_bezugspersonen.owner_id))))));
 
 CREATE POLICY patient_consents_owner_insert ON public.patient_consents
   AS PERMISSIVE
@@ -5349,6 +5360,8 @@ BEGIN
      OR NEW.text_snapshot    IS DISTINCT FROM OLD.text_snapshot
      OR NEW.signature_path   IS DISTINCT FROM OLD.signature_path
      OR NEW.signed_name      IS DISTINCT FROM OLD.signed_name
+     OR NEW.signed_rolle     IS DISTINCT FROM OLD.signed_rolle
+     OR NEW.empfaenger       IS DISTINCT FROM OLD.empfaenger
      OR NEW.consented_at     IS DISTINCT FROM OLD.consented_at
      OR NEW.captured_by_user_id IS DISTINCT FROM OLD.captured_by_user_id
      OR NEW.device_label     IS DISTINCT FROM OLD.device_label
@@ -11767,6 +11780,8 @@ CREATE TRIGGER pat_fussbefund_schutz_trg BEFORE INSERT OR DELETE OR UPDATE ON pa
 
 CREATE TRIGGER pat_fussbefund_versionieren_trg BEFORE INSERT ON pat_fussbefund FOR EACH ROW EXECUTE FUNCTION pat_fussbefund_versionieren();
 
+CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_bezugspersonen FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
+
 CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON patient_consents FOR EACH STATEMENT EXECUTE FUNCTION nur_lesen_sperre();
 
 CREATE TRIGGER trg_patient_consents_immutable BEFORE DELETE OR UPDATE ON patient_consents FOR EACH ROW EXECUTE FUNCTION fn_patient_consents_immutable();
@@ -12636,6 +12651,11 @@ CREATE INDEX pat_fussbefund_owner_idx ON pat_fussbefund USING btree (owner_id);
 
 -- Index pat_fussbefund_pkey ON public.pat_fussbefund is enforced by constraint
 -- DDL: CREATE UNIQUE INDEX pat_fussbefund_pkey ON pat_fussbefund USING btree (id);
+
+CREATE INDEX patient_bezugspersonen_lead_idx ON patient_bezugspersonen USING btree (owner_id, lead_id);
+
+-- Index patient_bezugspersonen_pkey ON public.patient_bezugspersonen is enforced by constraint
+-- DDL: CREATE UNIQUE INDEX patient_bezugspersonen_pkey ON patient_bezugspersonen USING btree (id);
 
 CREATE INDEX patient_consents_owner_idx ON patient_consents USING btree (owner_id, consented_at DESC);
 
@@ -21472,6 +21492,26 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TABLE schema=public object=pat_fussbefund column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=pat_fussbefund column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=pat_fussbefund column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=authenticated privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=authenticated privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=authenticated privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=authenticated privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=UPDATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=DELETE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=INSERT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=MAINTAIN grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=REFERENCES grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=SELECT grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=TRIGGER grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=TRUNCATE grantor=postgres grantable=NO
+-- ACL: type=TABLE schema=public object=patient_bezugspersonen column=- grantee=service_role privilege=UPDATE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patient_consents column=- grantee=anon privilege=DELETE grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patient_consents column=- grantee=anon privilege=INSERT grantor=postgres grantable=NO
 -- ACL: type=TABLE schema=public object=patient_consents column=- grantee=anon privilege=MAINTAIN grantor=postgres grantable=NO
@@ -22911,6 +22951,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=_nummernkreise column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_pat_fussbefund column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_pat_fussbefund column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_patient_bezugspersonen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=_patient_bezugspersonen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patient_consents column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patient_consents column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=_patient_dokumente column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
@@ -23193,6 +23235,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=TYPE schema=public object=nummernkreise column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=pat_fussbefund column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=pat_fussbefund column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=patient_bezugspersonen column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
+-- ACL: type=TYPE schema=public object=patient_bezugspersonen column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patient_consents column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patient_consents column=- grantee=PUBLIC privilege=USAGE grantor=postgres grantable=NO
 -- ACL: type=TYPE schema=public object=patient_dokumente column=- grantee=postgres privilege=USAGE grantor=postgres grantable=NO

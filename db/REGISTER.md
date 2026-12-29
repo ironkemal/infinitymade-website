@@ -492,7 +492,15 @@ Trigger-DDL und Funktionskörper vollständig, Zahlen im Dateikopf). `sqlTreffer
 - **Status:** aktiv
 - **Wer:** `module/patienten-einwilligung.js` (`speichereEinwilligung`, `widerrufen`).
 - **Achtung:** ⚠️ Diese Tabelle **blockiert Löschungen**. `patient_id → leads` und `owner_id → profiles` sind beide `ON DELETE RESTRICT`, ein Trigger verbietet `DELETE` für 10 Jahre ab `consented_at` und lässt beim `UPDATE` nur `revoked_at`/`revoke_reason` durch. Wer einen Offboarding- oder Testdaten-Aufräumfluss baut, läuft ohne Vorwarnung in einen FK-Fehler. Richtig ist Anonymisieren, nicht das RESTRICT lockern. Bewusst **ohne** `ip_address`. **Nicht** mit `consent_log` verwechseln — das ist die B2B-Seite.
+- **0197 (live 29.12.2026, Ledger `20261229192741`):** neue Art `schweigepflicht` mit `empfaenger` und `signed_rolle` (`patient | gesetzliche_vertretung | bevollmaechtigt`); für diese Art sind Empfänger, Name und Funktion Pflicht, danach unveränderlich. Noch ohne Oberfläche.
 - **Quelle:** `konsey/tutanak/2026-08-14-patienten-uebergabe-einwilligung.md` · `compliance/LEGAL_DECISIONS.md` · § 630f Abs. 3 BGB
+
+### `patient_bezugspersonen`
+- **Warum:** Eltern, gesetzliche Vertretung und Ansprechpersonen eines Patienten (Kind, Heim, Betreuung) mit Nummer. Vorher standen sie nur in Notizen, am Termin war niemand anrufbar.
+- **Seit:** 29.12.2026 · `0197_bezugspersonen` (live, Ledger `20261229192741`)
+- **Status:** aktiv
+- **Wer:** `module/bezugspersonen.js` (Block in der Akte, Kontakt am Termin), nur Ergotherapie und Logopädie; RLS je Praxis, `anon` ohne Zugriff.
+- **Achtung:** Daten Dritter, Pflicht sind nur Name und Rolle. `vertretungsberechtigt` ist eine Angabe der Praxis und wird nie aus der Rolle abgeleitet. Kein Nachweis und keine Aufbewahrungspflicht: Einträge sind änder- und löschbar (Kontolöschung in `dsgvo/loeschen.js`, sonst `ON DELETE CASCADE` mit dem Patienten). Keine automatischen Nachrichten an diese Personen.
 
 ### `patient_dokumente`
 - **Warum:** K7 Akte-Dokumente: Externe Befunde, Arztbriefe, Bildgebung, Fotos und signierte Formulare direkt an der Patientenakte ablegen (§ 630f BGB Behandlungsdokumentation). Physisches DELETE verboten (`patient_dokumente_delete_gesperrt`), nur Soft-Delete mit Pflichtangabe eines Löschgrunds (`geloescht_at`, `geloescht_von`, `loeschgrund`). Inhaltsspalten sind nach Anlage unveränderlich (`patient_dokumente_unveraenderlich`).

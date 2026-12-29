@@ -636,6 +636,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
     { table: 'praxis_mailversand', filter: 'owner_id' },
     { table: 'user_preferences', filter: 'user_id' },
     { table: 'email_logs', filter: 'owner_id' },
+    { table: 'patient_bezugspersonen', filter: 'owner_id' },
     { table: 'b2b_contacts', filter: 'owner_id' },
     { table: 'scraper_data', filter: 'owner_id' },
   ];

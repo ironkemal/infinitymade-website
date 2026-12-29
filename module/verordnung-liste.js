@@ -24,7 +24,7 @@ import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { verdrahteStart, zeigeFilter, zeigeStart } from './start-ansicht.js?v=20261227st5';
 import { lageVon, lagenVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel, VERORDNUNG_LAGEN } from './verordnung-ansicht.js?v=20261228m3';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261229ort';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261229bez';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.

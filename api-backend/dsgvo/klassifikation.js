@@ -405,6 +405,12 @@ export const TABELLEN = [
     loeschfrist: { monate: 6, feld: 'created_at', nurOhneVerweis: { table: 'booking_requests', spalte: 'patient_id' } },
   },
   {
+    table: 'patient_bezugspersonen',
+    kategorie: 'loeschen',
+    export: { filter: 'owner_id' },
+    anmerkung: 'Eltern, Vertretung und Ansprechpersonen eines Patienten (Daten Dritter); kein Nachweis, wer unterschreibt, steht im unterschriebenen Dokument (0197)',
+  },
+  {
     table: 'warteliste',
     kategorie: 'loeschen',
     export: { filter: 'owner_id' },
@@ -848,4 +854,5 @@ export const LEAD_BEZUEGE = [
   ['referral_drafts', 'lead_id'],
   ['prescription_documents', 'patient_id'],
   ['praxis_aufgaben', 'lead_id'],
+  ['patient_bezugspersonen', 'lead_id'],
 ];
