@@ -7708,7 +7708,7 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Auflagen (umgesetzt)** | Zähler nachgezogen, Test 0196 (26 Fälle), gemessen mit `vollkette-pg17.sh` (Ledger 193|0196). Neuinstallation gleich Update auf dem Box-Image: Lauf r3e. |
 | **Durum** | Offen; Abschluss nach Update auf einer echten Box. |
 
-### O-301 — Ergotherapie/Logopädie: Katalog, Diagnostik, Pausen, Abschluss mit Leistungen und Gruppe (0201, 0202, 0204, 0208, Ön kontrol Kette r3, 29.12.2026) **GEÇER, KAYITLA**
+### O-301 — Ergotherapie/Logopädie: Katalog, Diagnostik, Pausen, Abschluss mit Leistungen und Gruppe (0201, 0202, 0204, 0208, 0210, Ön kontrol Kette r3, 29.12.2026) **GEÇER, KAYITLA**
 
 | Alan | Değer |
 |---|---|
@@ -7716,5 +7716,5 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Nerede** | `api-backend/db/migrations/0201_…`, `0202_…`, `0204_…`, `0208_…` · `api-backend/dsgvo/klassifikation.js` · `api-backend/dsgvo/loeschen.js` |
 | **Tip** | D (şema) |
 | **Kutuda ne olur** | Kommt mit dem Image, läuft vor `app.listen`. Kein Dienst, keine Env, kein Job. Ein älteres Image startet danach nur in Wartung; Rückweg ist eine neue, höhere Version. |
-| **Auflagen (umgesetzt)** | Server kennt `NOTIZ_NICHT_SPEICHERBAR` schon vorher. Zähler, Register, Löschkonzept im selben Commit. Gemessen mit `vollkette-pg17.sh` und `vollkette-box.sh` (Ledger 198|0208). Die ausgelassenen Nummern 0198–0200, 0203, 0205–0207, 0209 sind vergeben; ihre Nachlieferung ergibt dasselbe Schema (geprüft). Spätere Migrationen ersetzen `sitzung_abschliessen` nur mit vier Angaben (sonst PGRST203). |
+| **Auflagen (umgesetzt)** | Server kennt `NOTIZ_NICHT_SPEICHERBAR` schon vorher. Zähler, Register, Löschkonzept im selben Commit. Gemessen mit `vollkette-pg17.sh` und `vollkette-box.sh` (Ledger 198|0208); `0210` berichtigt nur die Rundung in `heilmittel_sitzungen` (Ledger 199|0210). Die ausgelassenen Nummern 0198–0200, 0203, 0205–0207, 0209 sind vergeben; ihre Nachlieferung ergibt dasselbe Schema (geprüft). Spätere Migrationen ersetzen `sitzung_abschliessen` nur mit vier Angaben (sonst PGRST203). |
 | **Durum** | Offen; Abschluss nach Update auf einer echten Box. |

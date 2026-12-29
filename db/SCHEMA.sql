@@ -3,7 +3,8 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0208_blanko_heilmittel_schutz
+-- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
+-- FORTGESCHRIEBEN:    0210 live 29.12.2026, nur Funktion heilmittel_sitzungen (SCHEMA-RLS.sql)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6

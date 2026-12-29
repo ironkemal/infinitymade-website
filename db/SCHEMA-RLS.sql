@@ -3,7 +3,8 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0208_blanko_heilmittel_schutz
+-- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
+-- FORTGESCHRIEBEN:    0210 live 29.12.2026, nur Funktion heilmittel_sitzungen (SCHEMA-RLS.sql)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
@@ -5764,11 +5765,15 @@ AS $function$
     SELECT jsonb_build_object('einheiten', greatest(0, p_anzahl - (SELECT coalesce(sum(a), 0) FROM unnest(p_alt) a)), 'doppelbehandlung', p_doppel), 1
       WHERE NOT EXISTS (SELECT FROM zeilen WHERE item->>'einheiten' IS NOT NULL)
   )
-  SELECT nr::integer, ceil(greatest(0, CASE WHEN p_bereich IS DISTINCT FROM 'physio' AND item->>'einheiten_zulaessig' ~ '^[0-9]{1,6}$'
+  SELECT nr::integer, CASE WHEN gekuerzt_doppelt THEN floor(termine) ELSE ceil(termine) END::integer FROM (
+  SELECT nr, greatest(0, CASE WHEN p_bereich IS DISTINCT FROM 'physio' AND item->>'einheiten_zulaessig' ~ '^[0-9]{1,6}$'
       THEN least((item->>'einheiten')::numeric, (item->>'einheiten_zulaessig')::numeric) ELSE (item->>'einheiten')::numeric END
       - CASE WHEN EXISTS (SELECT FROM zeilen WHERE item->>'einheiten' IS NOT NULL) THEN coalesce(p_alt[nr::integer], 0) ELSE 0 END)
-    / CASE WHEN item->>'doppelbehandlung' = 'true' THEN 2 ELSE 1 END)::integer
-  FROM quelle WHERE item->>'einheiten' ~ '^[0-9]{1,6}$';
+    / CASE WHEN item->>'doppelbehandlung' = 'true' THEN 2 ELSE 1 END AS termine,
+    -- Der CASE hält die Umwandlung von anderem als Ziffern fern; NULL (kein zulässiger Wert) zählt als nicht gekürzt.
+    p_bereich = 'ergo' AND item->>'doppelbehandlung' = 'true' AND CASE WHEN item->>'einheiten_zulaessig' ~ '^[0-9]{1,6}$'
+      THEN (item->>'einheiten_zulaessig')::numeric < (item->>'einheiten')::numeric END AS gekuerzt_doppelt
+  FROM quelle WHERE item->>'einheiten' ~ '^[0-9]{1,6}$') t;
 $function$
 ;
 ALTER FUNCTION public.heilmittel_sitzungen(p_bereich text, p_items jsonb, p_anzahl integer, p_doppel boolean, p_alt integer[]) OWNER TO postgres;
