@@ -28,12 +28,12 @@ import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261010zc';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
-import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261226m2';
+import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261228e14';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261021zd';
 import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
-import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261225bt3';
+import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261228e14';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
 export const PARAGRAPH_14C_HINWEIS =
@@ -41,7 +41,7 @@ export const PARAGRAPH_14C_HINWEIS =
   + 'senden Sie bitte auch den Stornobeleg zu — sonst kann ein unberechtigter Steuerausweis '
   + 'oder eine offene Forderung beim Empfänger bestehen bleiben.';
 import { leerHtml, fehlerHtml, chipsHtml, sucheHtml, trefferText, istAltDesign } from './liste-werkzeug.js?v=20261225bt2';
-import { suchePasst } from './ueberblick-listen.js?v=20261227e8a';
+import { suchePasst } from './ueberblick-listen.js?v=20261228e14';
 
 let d = null;
 

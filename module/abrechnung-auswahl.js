@@ -64,19 +64,22 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261226e6f';
+import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261228e14';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261227e8a';
+import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261227e8a';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261228e14';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261226m2';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261227e8a';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261228e14';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261227e8a';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261227e8a';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261001e';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261228e14';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261225m1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261225m1';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261225m1';
@@ -650,6 +653,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
   const positionen = ctx.positionen?.() || [];
 
   _st.rxRoh = new Map();
+  const heute = alsBerlinDatum(new Date());
   const zeilen = [];
   const fehlerhaft = [];
   let ausgefiltert = 0;
@@ -693,7 +697,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // KEIN Spiegel eines länger bestehenden Server-Verhaltens, sondern
       // zieht mit dessen Korrektur gleich.
       blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
-      hinweise: _physioHinweise(issues, rx, lead, zz, ohnePreis),
+      hinweise: [..._physioHinweise(issues, rx, lead, zz, ohnePreis), ...rechnungsfristZeile([altsystemLetzterTag(rx), ...(rx.prescription_sessions || []).filter((s) => s.status === 'done').map((s) => s.done_at)], heute)],
       ...(issues.ergoNichts ? { nichtsAbrechenbar: true } : {}),
     };
     zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
@@ -801,7 +805,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         zuzahlung: d.gesamt,
         befreit: d.befreit,
         blockiert: false,
-        hinweise: [],
+        hinweise: rechnungsfristZeile(behs.map((b) => b.behandlungsdatum), heute),
         hpnrs,
       };
       zeile.soll = kassenanteil(zeile.brutto, zeile.zuzahlung);
@@ -1171,8 +1175,8 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : 'var(--warning-text)'};">
-    ${h.art === 'stop' ? '⛔' : '⚠'} ${esc(h.text)}</div>`).join('');
+  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : h.art === 'info' ? 'var(--text-muted)' : 'var(--warning-text)'};">
+    ${h.art === 'stop' ? '⛔ ' : h.art === 'info' ? '' : '⚠ '}${esc(h.text)}</div>`).join('');
 }
 
 function fehlerhaftHtml() {

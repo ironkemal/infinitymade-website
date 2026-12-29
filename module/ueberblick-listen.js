@@ -5,9 +5,10 @@
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261225m1';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228e14';
 import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261227e8a';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261227e8a';
+import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261228e14';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261227e8a';
 
@@ -240,14 +241,56 @@ const KATEGORIE_RANG = { ueberfaellig: 0, bald: 1, geplant: 2, abrechnung: 3 };
  *
  * @param {Array<Record<string, any>>} rezepte
  * @param {string} heuteIso 'YYYY-MM-DD'
- * @param {{ erbracht?: Map<string, string> }} [opts] erste erbrachte Einheit je Verordnung (YYYY-MM-DD).
+ * @param {{ erbracht?: Map<string, string>, letzte?: Map<string, string> | null, fertige?: Record<string, any>[] }} [opts] erste und
+ *   letzte erbrachte Einheit je Verordnung (YYYY-MM-DD; ohne `letzte` konnte sie nicht geladen werden), dazu fertige Verordnungen ohne Rechnung (`ladeFristenDaten()`).
  *   Befund A2 (01.12.2026): Beginn = `behandlungsbeginn` ODER nachweislich erbrachte Einheit
  *   (gkv-302: § 15 HeilM-RL; geplante, abgesagte oder verpasste Termine zählen nicht).
  * @returns {FristEintrag[]}
  */
-export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
+export function fristenAuswerten(rezepte, heuteIso, { erbracht, letzte, fertige } = {}) {
   /** @type {Map<string, FristEintrag>} */
   const gruppen = new Map();
+
+  /** Zeile unter „Abrechnung“. @param {Record<string, any>} rx @param {{ bis: string, diff: number, gesamt: number, artLabel: string, ueberfaellig: boolean, unsicher?: boolean }} f */
+  const eintragen = (rx, { bis, diff, gesamt, artLabel, ueberfaellig, unsicher = false }) => {
+    if (diff > RECHNUNG_VORLAUF) return;
+    const patientName = [rx.leads?.first_name, rx.leads?.last_name].filter(Boolean).join(' ').trim() || 'Ohne Namen';
+    const patientId = rx.patient_id || rx.leads?.id || null;
+    const kontextMeta = [heilmittelText(rx.heilmittel), rx.diagnosegruppe].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    const key = `abrechnung|${artLabel}|${patientId || patientName}|${bis}`;
+    const vorhanden = gruppen.get(key);
+    if (vorhanden) {
+      vorhanden.anzahl += 1;
+      if (!vorhanden.kontextMeta) vorhanden.kontextMeta = kontextMeta;
+      return;
+    }
+    gruppen.set(key, {
+      schluessel: key,
+      art: 'abrechnung',
+      kategorie: ueberfaellig ? 'ueberfaellig' : 'abrechnung',
+      schwere: ueberfaellig ? 'danger' : diff <= 14 ? 'warning' : 'neutral',
+      patientName,
+      patientId,
+      telefon: telefonLink(rx.leads?.handy || rx.leads?.phone),
+      rxId: rx.id || null,
+      quelle: rx.therapie_bereich === 'podo' ? 'podologie' : 'physio',
+      dringend: false,
+      stichtagIso: bis,
+      stichtagDe: datumDe(bis, '—'),
+      tageDiff: diff,
+      fristLabel: diff < 0 ? (unsicher ? 'Bitte prüfen' : diff === -1 ? 'Seit 1 Tag abgelaufen' : `Seit ${-diff} Tagen abgelaufen`)
+        : diff === 0 ? 'Heute ablaufend' : diff === 1 ? 'Noch 1 Tag' : `In ${diff} Tagen`,
+      artLabel,
+      kontextMeta,
+      fortschrittProzent: Math.min(100, Math.max(10, Math.round((Math.max(0, gesamt - diff) / gesamt) * 100))),
+      anzahl: 1,
+    });
+  };
+  /** Rechnungsfrist ab der letzten erbrachten Einheit. @param {Record<string, any>} rx @param {unknown} beginn @param {number} [ab] frühester Tag */
+  const rechnung = (rx, beginn, ab = -Infinity) => {
+    const f = rx && rx.status !== 'parsed' && rechnungsfrist(rx, { letzte: letzte ? letzte.get(String(rx.id)) ?? null : undefined, beginn, heute: heuteIso });
+    if (f && f.tage >= ab) eintragen(rx, { bis: f.bis, diff: f.tage, gesamt: f.gesamt, artLabel: f.unsicher ? 'Rechnungsfrist (frühestens)' : 'Rechnungsfrist', ueberfaellig: f.tage < 0 && !f.unsicher, unsicher: f.unsicher });
+  };
 
   for (const rx of rezepte || []) {
     if (!rx || rxGeschlossen(rx)) continue;
@@ -310,56 +353,16 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
       }
     }
 
-    if (gestartet) {
-      // Logopädie: 7 oder 9 Monate ab Ausstellung statt 274 Tage ab Beginn. Nur Warnung, frühere Termine bleiben abrechenbar.
-      const abAusstellung = regelnDerVerordnung(rx).gueltigkeitAbAusstellung;
-      const frist9m = abAusstellung ? gueltigBis(rx) : addiereTageIso(gestartet, 274);
-      if (frist9m) {
-        const diff = tageDifferenzIso(heuteIso, frist9m);
-        if (diff !== null && diff <= 60) {
-          const verstrichen = Math.max(0, 274 - diff);
-          const fortschrittProzent = Math.min(100, Math.max(10, Math.round((verstrichen / 274) * 100)));
-          const kategorie = diff <= 0 && !abAusstellung ? 'ueberfaellig' : 'abrechnung';
-          const schwere = diff <= 0 && !abAusstellung ? 'danger' : diff <= 14 ? 'warning' : 'neutral';
-          const fristLabel = diff < 0
-            ? (Math.abs(diff) === 1 ? 'Seit 1 Tag abgelaufen' : `Seit ${Math.abs(diff)} Tagen abgelaufen`)
-            : diff === 0
-              ? 'Heute ablaufend'
-              : diff === 1
-                ? 'Noch 1 Tag'
-                : `In ${diff} Tagen`;
-
-          const key = `abrechnung|${patientId || patientName}|${frist9m}`;
-          const vorhanden = gruppen.get(key);
-          if (vorhanden) {
-            vorhanden.anzahl += 1;
-            if (!vorhanden.kontextMeta && kontextMeta) vorhanden.kontextMeta = kontextMeta;
-          } else {
-            gruppen.set(key, {
-              schluessel: key,
-              art: 'abrechnung',
-              kategorie,
-              schwere,
-              patientName,
-              patientId,
-              telefon,
-              rxId,
-              quelle,
-              dringend: false,
-              stichtagIso: frist9m,
-              stichtagDe: datumDe(frist9m, '—'),
-              tageDiff: diff,
-              fristLabel,
-              artLabel: abAusstellung ? 'Gültigkeit der Verordnung' : 'Abrechnungsfrist (9 Mon.)',
-              kontextMeta,
-              fortschrittProzent,
-              anzahl: 1,
-            });
-          }
-        }
-      }
+    // Logopädie: 7 oder 9 Monate ab Ausstellung. Nur Warnung, frühere Termine bleiben abrechenbar.
+    if (gestartet && regelnDerVerordnung(rx).gueltigkeitAbAusstellung) {
+      const bis = gueltigBis(rx);
+      const diff = bis ? tageDifferenzIso(heuteIso, bis) : null;
+      if (bis && diff !== null) eintragen(rx, { bis, diff, gesamt: 274, artLabel: 'Gültigkeit der Verordnung', ueberfaellig: false });
     }
+    rechnung(rx, gestartet);
   }
+  // Fertig behandelt, aber ohne Rechnung. Lange Abgelaufenes steht nur noch in der Abrechnungsliste.
+  for (const rx of fertige || []) rechnung(rx, rx?.behandlungsbeginn, -RECHNUNG_VORLAUF);
 
   return [...gruppen.values()].sort((a, b) => {
     const rDiff = KATEGORIE_RANG[a.kategorie] - KATEGORIE_RANG[b.kategorie];
@@ -381,7 +384,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht } = {}) {
  *
  * @param {Array<Record<string, any>>} rezepte
  * @param {string} heuteIso  'YYYY-MM-DD' (Europe/Berlin)
- * @param {{ erbracht?: Map<string, string> }} [opts]  wie `fristenAuswerten`
+ * @param {{ erbracht?: Map<string, string>, letzte?: Map<string, string> | null, fertige?: Record<string, any>[] }} [opts]  wie `fristenAuswerten`
  * @returns {{ overdue: Array<Record<string, any>>, soon: Array<Record<string, any>>, active: Array<Record<string, any>>, fristen: FristEintrag[] }}
  */
 export function rezKpiAuswerten(rezepte, heuteIso, opts = {}) {

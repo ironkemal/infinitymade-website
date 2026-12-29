@@ -42,7 +42,7 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228e14';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261227e6e';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';

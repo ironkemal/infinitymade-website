@@ -22,7 +22,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261227e8a';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261228e14';
 import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261226m2';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */

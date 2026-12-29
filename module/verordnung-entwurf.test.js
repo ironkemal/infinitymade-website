@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261227e8a';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261228e14';
 import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261225m1';
 import { validateRezept } from '../api-backend/ai/validators/validate.js';
 

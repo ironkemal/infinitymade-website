@@ -36,8 +36,8 @@ import {
   abwesenheitKachelAuswerten,
   nichtErscheinerAufbereiten,
   suchePasst,
-} from './ueberblick-listen.js?v=20261227e8a';
-import { ladeOffeneVerordnungenPaginiert, ladeErsteErbrachteEinheiten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261227e8a';
+} from './ueberblick-listen.js?v=20261228e14';
+import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_VOLL } from './verordnung-fristen-laden.js?v=20261228e14';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261209i1';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
@@ -1742,9 +1742,9 @@ export async function ladeUeberblickAnsicht(ctx) {
   if (rxRes.status === 'fulfilled' && !rxRes.value?.error) {
     const rows = rxRes.value?.data || [];
     // A2 (01.12.2026): erbrachte Einheit zählt als Beginn, auch wenn `behandlungsbeginn` leer blieb.
-    const erbracht = await ladeErsteErbrachteEinheiten(supabase, rows);
+    const fristDaten = await ladeFristenDaten(supabase, { ownerId, rezepte: rows, heute: heuteIso, bizScope });
     if (meineNr !== laufNr) return;
-    state.fristen = fristenAuswerten(rows, heuteIso, { erbracht });
+    state.fristen = fristenAuswerten(rows, heuteIso, fristDaten);
     state.berichte = therapieberichteAufbereiten(rows);
     state.pruefbedarf = rezeptPruefbedarfAufbereiten(rows);
     state.fristenFehler = false;

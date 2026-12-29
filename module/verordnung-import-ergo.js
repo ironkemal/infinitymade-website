@@ -11,7 +11,7 @@ import { ERGO_VORRANGIG, BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmi
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261225m1';
 import { istBlankoText } from './katalog-regeln.js?v=20261227e6e';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228e14';
 
 // ── Spalten und Vorlage ─────────────────────────────────────────────────
 

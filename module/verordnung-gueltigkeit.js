@@ -13,6 +13,7 @@ import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261227e6e';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261228e14';
 import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261227e8a';
 import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261227e8a';
 
@@ -112,6 +113,22 @@ function ergoHinweise(rx, heute) {
  * @returns {{ level: 'danger' | 'warning', icon: string, msg: string }[]}
  */
 export function fristHinweise(rx, jetzt = new Date()) {
+  return [...therapieHinweise(rx, jetzt), ...rechnungsHinweis(rx, alsBerlinDatum(jetzt))];
+}
+
+/** Rechnungsfrist, auch für fertige Verordnungen ohne Rechnung. @param {Record<string, any>} rx @param {string} heute @returns {{ level: 'danger' | 'warning', icon: string, msg: string }[]} */
+function rechnungsHinweis(rx, heute) {
+  if (['parsed', 'billed', 'cancelled'].includes(rx.status)) return [];
+  const einheiten = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s && (s.status === 'done' || s.status === 'completed'));
+  const podo = (rx.podologie_behandlungen || []).filter((/** @type {any} */ b) => b && !b.storniert_am);
+  const f = rechnungsfrist(rx, { letzte: letzterTag([...einheiten.map((/** @type {any} */ s) => s.done_at), ...podo.map((/** @type {any} */ b) => b.behandlungsdatum)]), beginn: rx.behandlungsbeginn, heute });
+  if (!f || f.tage > RECHNUNG_VORLAUF) return [];
+  const vorbei = f.tage < 0 && !f.unsicher;
+  return [{ level: vorbei ? 'danger' : 'warning', icon: vorbei ? '🔴' : '🟡', msg: rechnungsfristSatz(f) }];
+}
+
+/** Beginn, Pausen und Gültigkeit einer offenen Verordnung. @param {Record<string, any>} rx @param {Date} jetzt @returns {{ level: 'danger' | 'warning', icon: string, msg: string }[]} */
+function therapieHinweise(rx, jetzt) {
   /** @type {{ level: 'danger' | 'warning', icon: string, msg: string }[]} */
   const alerts = [];
   const now = new Date(jetzt);
@@ -155,13 +172,5 @@ export function fristHinweise(rx, jetzt = new Date()) {
   const rest3m = istErgo(rx) ? 0 : Math.round((started.getTime() + 90 * DAY - heute) / DAY);
   if (rest3m < 0) alerts.push({ level: 'warning', icon: '🟡', msg: `Therapie-Frist abgelaufen (um ${Math.abs(rest3m)} ${rest3m === -1 ? 'Tag' : 'Tage'} überschritten)` });
 
-  // 9 Monate Abrechnungsfrist
-  const deadline9m = new Date(started.getTime() + 274 * DAY);
-  const daysLeft9m = Math.round((deadline9m.getTime() - heute) / DAY);
-  if (daysLeft9m < 0) {
-    alerts.push({ level: 'danger', icon: '🔴', msg: `Abrechnungsfrist abgelaufen (um ${Math.abs(daysLeft9m)} ${daysLeft9m === -1 ? 'Tag' : 'Tage'} überschritten)` });
-  } else if (daysLeft9m <= 60) {
-    alerts.push({ level: 'warning', icon: '🟡', msg: `Abrechnungsfrist in ${daysLeft9m} Tagen (bis ${deadline9m.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })})` });
-  }
   return alerts;
 }

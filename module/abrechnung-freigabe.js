@@ -28,7 +28,7 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { fb } from './fachbereich-begriffe.js?v=20261226m2';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261228e14';
 import { ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261227e8a';
 import { sperrSatz } from './ergo-gueltigkeit.js?v=20261227e8a';
 

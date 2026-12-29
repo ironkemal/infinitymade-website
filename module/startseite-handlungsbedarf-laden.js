@@ -1,5 +1,5 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261227e8a';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261228e14';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261227e8a';
 

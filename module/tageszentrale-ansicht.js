@@ -24,7 +24,7 @@ import {
   lueckenFiltern,
   zeitleisteZusammenfuehren,
 } from './tageszentrale-logik.js?v=20261227e8a';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261227e8a';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261228e14';
 import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261225sa2';
 import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261227e8a';
 import { fmtEur } from './geld.js?v=20260909';

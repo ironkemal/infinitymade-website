@@ -14,13 +14,15 @@
 import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261227e8a';
 import { kalendertag } from './zuzahlung-rechnen.js?v=20261227e8a';
 import { bereichSchluessel } from './verordnung-regeln.js?v=20261227e6e';
+import { ladeAlleSeiten } from './alle-seiten.js?v=20261214jz1';
+import { letzterTag, rechnungOffen } from './rechnungsfrist.js?v=20261228e14';
 import { letzterTerminDerVorherigen, mitFolgeregel, tagPlus } from './ergo-gueltigkeit.js?v=20261227e8a';
 
 export const RX_FRISTEN_SELECT_VOLL =
   'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,is_lhb_bvb,entlassmanagement,entlassungsdatum,rezeptart,icd10,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,hinweise,leads!patient_id(id,first_name,last_name,phone,handy,geburtsdatum)';
 
 export const RX_FRISTEN_SELECT_KPI =
-  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,entlassmanagement,entlassungsdatum,heilmittel,diagnosegruppe,therapie_bereich';
+  'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,entlassmanagement,entlassungsdatum,rezeptart,heilmittel,diagnosegruppe,therapie_bereich,hinweise';
 
 /**
  * Lädt alle offenen Verordnungen eines Inhabers seitenweise per stabiler ID-Keyset-Pagination.
@@ -118,6 +120,52 @@ export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
     }
   } catch { return new Map(); }
   return erste;
+}
+
+/** Früher ausgestellt, sonst kann die Rechnungsfrist (mindestens 273 Tage) nicht in den nächsten 60 Tagen enden. */
+const FRIST_NAH_TAGE = 210;
+
+/**
+ * Alles, was `fristenAuswerten()` neben den offenen Verordnungen braucht: erste und letzte erbrachte Einheit, dazu fertig
+ * behandelte Kassenverordnungen ohne Rechnung (die lädt `ladeOffeneVerordnungenPaginiert()` nicht, ihre Frist läuft aber).
+ * Fehler beim Laden: `letzte` ist null, `fertige` leer. Ohne letzte Einheit nennt die Anzeige nur den frühesten Tag und bittet um Prüfung.
+ * Zuerst benutzt: ueberblick-ansicht.js und dashboard.js `loadPhysioRezKpis()`.
+ * @param {any} supabase
+ * @param {{ ownerId: string, rezepte: Record<string, any>[], heute: string, bizScope?: ((q: any, cat: string) => any) | null }} o  heute: JJJJ-MM-TT (Berlin)
+ * @returns {Promise<{ erbracht: Map<string, string>, letzte: Map<string, string> | null, fertige: Record<string, any>[] }>}
+ */
+export async function ladeFristenDaten(supabase, { ownerId, rezepte, heute, bizScope = null }) {
+  const bis = tagPlus(heute, -FRIST_NAH_TAGE);
+  const [erbracht, fertigeRes] = await Promise.all([ladeErsteErbrachteEinheiten(supabase, rezepte), ladeAlleSeiten((von, ende) => {
+    const q = supabase.from('prescriptions').select(RX_FRISTEN_SELECT_VOLL).eq('owner_id', ownerId).eq('status', 'completed')
+      .is('extern_abgerechnet_am', null).or('abrechnung_status.is.null,abrechnung_status.eq.bereit').or(`ausstellungsdatum.is.null,ausstellungsdatum.lte.${bis}`);
+    return (typeof bizScope === 'function' ? bizScope(q, 'patients') : q).order('id', { ascending: true }).range(von, ende);
+  }).catch((error) => ({ data: [], error }))]);
+  if (fertigeRes.error) console.warn('[verordnung-fristen-laden/fertige]', fertigeRes.error.message);
+  const fertige = fertigeRes.data;
+  const nah = [...(rezepte || []), ...fertige].filter((r) => r?.id && String(r.ausstellungsdatum || '').slice(0, 10) <= bis && rechnungOffen(r));
+  return { erbracht, letzte: await ladeLetzteErbrachteEinheiten(supabase, nah.map((r) => String(r.id))), fertige };
+}
+
+/** Letzte erbrachte Einheit je Verordnung (JJJJ-MM-TT, Berlin). Ein Lesefehler ergibt null, nie eine halbe Karte. @param {any} supabase @param {string[]} ids @returns {Promise<Map<string, string> | null>} */
+async function ladeLetzteErbrachteEinheiten(supabase, ids) {
+  /** @type {Map<string, string>} */
+  const letzte = new Map();
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const teil = ids.slice(i, i + 100);
+      const [s, p] = await Promise.all([
+        ladeAlleSeiten((von, bis) => supabase.from('prescription_sessions').select('id, prescription_id, done_at').in('prescription_id', teil).in('status', ['done', 'completed']).order('id', { ascending: true }).range(von, bis)),
+        ladeAlleSeiten((von, bis) => supabase.from('podologie_behandlungen').select('id, verordnung_id, behandlungsdatum').in('verordnung_id', teil).is('storniert_am', null).order('id', { ascending: true }).range(von, bis)),
+      ]);
+      if (s.error || p.error) throw new Error((s.error || p.error).message);
+      for (const [id, wann] of [...s.data.map((z) => [z.prescription_id, z.done_at]), ...p.data.map((z) => [z.verordnung_id, z.behandlungsdatum])]) {
+        const tag = letzterTag([letzte.get(id), wann]);
+        if (tag) letzte.set(id, tag);
+      }
+    }
+  } catch (e) { console.warn('[verordnung-fristen-laden/letzte]', e instanceof Error ? e.message : e); return null; }
+  return letzte;
 }
 
 /**

@@ -45,7 +45,7 @@ import { sitzungsplan } from './sitzungsplan.js?v=20261227e6e';
 import { TOPF } from './verordnung-topf.js?v=20260930c';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { POD_KATALOG, POD_HOECHSTMENGE, POD_ORIENTIEREND, dgWurzel } from './verordnung-regeln.js?v=20261227e6e';
-import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261227e8a';
+import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261228e14';
 
 // [Q1] Heilmittelkatalog Podologische Therapie, Höchstmenge und orientierende
 // Menge je Diagnosegruppe stehen zentral in `verordnung-regeln.js` — dort

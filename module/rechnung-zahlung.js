@@ -44,6 +44,7 @@
  * (`zuzahlung_kassiert_am`); gebucht wird ausschliesslich über den
  * übergebenen `kassiere`-Ablauf. Diese Datei bucht nichts selbst.
  */
+import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261228e14';
 
 // prescriptions.zuzahlung_zahlart (bar|ec|ueberweisung|paypal|sonstiges) →
 // invoices.payment_method (bar|karte|lastschrift|ueberweisung|sonstiges).
@@ -332,6 +333,7 @@ const BEZAHLT_FEHLER = 'Rechnung konnte nicht als bezahlt markiert werden — bi
  * @param {string|null} [opts.patientId]
  * @param {string} [opts.patientName]
  * @param {Function|null} [opts.kassiere]  ({rxId, patientId, patientName, betragEur}) => Promise<boolean>
+ * @param {string} [opts.apiBasis]  für die Sperrprüfung am Server (Ergotherapie)
  * @param {Function} [opts.toast]
  */
 export async function frageZahlungsstatus(invoiceId, {
@@ -340,6 +342,7 @@ export async function frageZahlungsstatus(invoiceId, {
   patientId = null,
   patientName = '',
   kassiere = null,
+  apiBasis = '',
   toast = () => {},
 } = {}) {
   if (!invoiceId) return;
@@ -362,6 +365,9 @@ export async function frageZahlungsstatus(invoiceId, {
 
   // Fall 1: schon kassiert. Die Frage wäre die zweite zur selben Zahlung.
   if (rx?.zuzahlung_kassiert_am) {
+    // E18b: gesperrte Ergo-Verordnung nicht am Server vorbei als bezahlt buchen.
+    const gesperrt = await pruefeZuzahlungsBezug({ supabase, rezeptId: rx.id, betrag: 0, apiBase: apiBasis });
+    if (gesperrt) { toast(gesperrt, 'error'); return; }
     const m = await markiereRechnungBezahlt(supabase, invoiceId, paymentMethodFuerZahlart(rx.zuzahlung_zahlart));
     if (!m.ok) { toast(m.meldung || BEZAHLT_FEHLER, 'error'); return; }
     toast('Zuzahlung war bereits kassiert — Rechnung als bezahlt übernommen ✓');
