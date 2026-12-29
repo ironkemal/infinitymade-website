@@ -3,7 +3,7 @@
  * werden mit Rückkehrankern bewegt. Eigentum ihrer Handler bleibt beim Bestand.
  */
 import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken } from './startseite-darstellung.js?v=20261113f603';
-import { uhrzeitBerlin } from './termin-heute.js?v=20261004m113';
+import { uhrzeitBerlin } from './termin-heute.js?v=20261228rv1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261230of5';
 import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';

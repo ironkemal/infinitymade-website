@@ -1638,3 +1638,10 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
   - Niye: Ausstattung war je Raum erfasst, aber „wo und wann ist das Ultraschallgerät frei“ ließ sich nicht ablesen. Keine eigene Gerätetabelle, keine Migration.
   - Nerede: Gerätechips in `module/raum-tagesansicht.js` (`modellMitGeraet`, `freiZeitraum`), Gerätefilter `#bkRaumGeraet` in `module/raum-auswahl.js`, Vorschlagschips in `module/raum-verwaltung.js`.
 - Geändert: `raumFelder()` schickt bei aktivem Gerätefilter den angezeigten Raum fest mit. Die automatische Zuweisung in der Datenbank kennt den Filter nicht und hätte einen Raum ohne das Gerät nehmen können.
+
+### 28.12.2026 · Phase 2.3b: Reservierte Termine, Vorbereitung (Branch `melih061/kalender-blocker`)
+- `module/termin-patient-bezug.js` (`RESERVIERT_TEXT`, `vorbehaltText`): der eine Wortlaut „reserviert, noch nicht verbindlich“.
+  - Nerede: Terminzettel (`dashboard.js` → `druckeTerminzettel`, neues Feld `vorbehalt` je Termin) und `module/patientenliste.js`.
+- `module/patientenliste.js` (`nurReserviert`): ist der nächste Termin nur reserviert? `ladeNaechsteTermineJePatient` liefert dafür zusätzlich `reserviert`.
+- `pending` in `STATUS_KANTE`/`STATUS_NAME` (`module/kalender-farben.js`) und `LEGENDE_STATUS` (`module/kalender-status.js`).
+  - Niye: Ein gehaltener Platz sah wie ein zugesagter Termin aus. Serverseitig gilt `pending` als belegt, bekommt aber keine Erinnerung und keine Ausfallrechnung.

@@ -23,7 +23,7 @@ test('fehlender Status gilt als offen — sonst waere das Menue nach einem Teil-
 });
 
 test('erledigter Termin: Statuswechsel abgeblendet, Öffnen und Absagen bleiben', () => {
-  for (const status of ['completed', 'no_show', 'cancelled', 'pending']) {
+  for (const status of ['completed', 'no_show', 'cancelled']) {
     const t = { id: '1', status };
     assert.equal(eintrag(t, 'wahrgenommen').deaktiviert, true, status);
     assert.equal(eintrag(t, 'nicht_erschienen').deaktiviert, true, status);
@@ -33,6 +33,16 @@ test('erledigter Termin: Statuswechsel abgeblendet, Öffnen und Absagen bleiben'
     assert.equal(eintrag(t, 'absagen').deaktiviert, undefined, status);
     assert.ok(eintrag(t, 'oeffnen'));
   }
+});
+
+test('reservierter Termin: verschieben, absagen und öffnen ja, abschließen und nicht erschienen nein', () => {
+  const t = { id: '1', status: 'pending', start_time: '2026-01-01T08:00:00Z' };
+  assert.equal(eintrag(t, 'wahrgenommen').deaktiviert, true);
+  assert.equal(eintrag(t, 'nicht_erschienen').deaktiviert, true);
+  assert.equal(eintrag(t, 'verschieben').deaktiviert, false);
+  assert.ok(!eintrag(t, 'absagen').deaktiviert);
+  assert.ok(!eintrag(t, 'oeffnen').deaktiviert);
+  assert.deepEqual(ids(t), ids({ status: 'confirmed' }));
 });
 
 test('die Eintraege wechseln nie die Plaetze', () => {

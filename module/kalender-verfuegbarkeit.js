@@ -19,7 +19,7 @@
  * Erste Verwendung: dashboard.js renderDayView, danach kalender-woche.js und kalender-monat.js.
  */
 import { ladeSondertage } from './sondertag.js?v=20261228bi1';
-import { STATUS_NAME } from './kalender-farben.js?v=20261226ks1';
+import { STATUS_NAME } from './kalender-farben.js?v=20261228rv1';
 import { LEGENDE_STATUS, statusZeichen } from './kalender-status.js?v=20261230of5';
 import { zeitInMinuten } from './standort-plan-regel.js?v=20261104zeit';
 

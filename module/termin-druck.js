@@ -87,7 +87,7 @@ function fasseOeffnungszeiten(zeiten = []) {
  * @param {object} opts.praxis      { name, strasse, ort, telefon, iban, bic, bank }
  * @param {string} opts.patientName
  * @param {string} [opts.anrede]    „Frau" / „Herr" — steuert die Anredezeile
- * @param {Array}  opts.termine     [{ start, ende, leistung, therapeut, hausbesuch }]
+ * @param {Array}  opts.termine     [{ start, ende, leistung, therapeut, hausbesuch, vorbehalt }] — `vorbehalt`: Text bei nur reservierten Terminen
  * @param {Array}  [opts.oeffnungszeiten] [{ day_of_week, start_time, end_time, is_active }]
  * @param {string} [opts.hinweis]   Zusatzzeile, z. B. Absagefrist
  * @param {string} [opts.logoUrl]   Briefkopf-Logo der Praxis, optional
@@ -115,7 +115,7 @@ export function druckeTerminzettel({
       <td class="tag">${escapeHtml(WOCHENTAG[start.getDay()])}</td>
       <td class="datum">${escapeHtml(start.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</td>
       <td class="uhr">${escapeHtml(uhr)}</td>
-      <td class="zusatz">${escapeHtml(zusatz)}</td>
+      <td class="zusatz">${t.vorbehalt ? `<strong class="vorbehalt">${escapeHtml(t.vorbehalt)}</strong>` : ''}${escapeHtml(zusatz)}</td>
     </tr>`;
   }).filter(Boolean).join('');
 
@@ -163,6 +163,7 @@ export function druckeTerminzettel({
   .datum { width: 24mm; font-weight: 700; white-space: nowrap; }
   .uhr { width: 24mm; font-weight: 700; white-space: nowrap; }
   .zusatz { color: #444; font-size: 9pt; }
+  .vorbehalt { display: block; color: #111; }
   .fuss { margin-top: 5mm; padding-top: 3mm; border-top: .5pt solid #999;
           font-size: 8.5pt; color: #444; }
   .anrede { font-size: 10pt; margin-bottom: 3mm; }
@@ -185,7 +186,7 @@ export function druckeTerminzettel({
   </div>
   <div class="patient">${escapeHtml(patientName)}</div>
   <div class="anrede">${escapeHtml(anredeZeile)}<br>
-    hier sind Ihre vereinbarten Termine in unserer Praxis:</div>
+    hier sind Ihre ${termine.some(t => t.vorbehalt) ? '' : 'vereinbarten '}Termine in unserer Praxis:</div>
   <table>
     <thead><tr><th>Tag</th><th>Datum</th><th>Uhrzeit</th><th>Leistung</th></tr></thead>
     <tbody>${zeilen}</tbody>

@@ -20,7 +20,7 @@ globalThis.fetch = async (input, options = {}) => {
     data = null;
   } else if (table === 'document_vorlagen') data = { content_json: { zahlungsziel_tage: scenario.days ?? 30 } };
   else if (table === 'businesses') data = [];
-  else if (table === 'bookings') data = { id: 'booking-test', owner_id: 'owner-test', start_time: '2026-01-01T12:00:00Z', status: 'no_show', customer_name: 'Test Patient', leads: scenario.leads ?? null };
+  else if (table === 'bookings') data = { id: 'booking-test', owner_id: 'owner-test', start_time: '2026-01-01T12:00:00Z', status: scenario.terminStatus || 'no_show', customer_name: 'Test Patient', leads: scenario.leads ?? null };
   else if (table === 'ausfallrechnungen' && options.method === 'POST') {
     scenario.insert = body;
     data = { ...body, id: 'af-test', rechnung_nr: 1 };
@@ -129,4 +129,14 @@ test('Nachdruck: eingefrorener Text bleibt, älterer Beleg druckt wie bisher', a
   assert.doesNotMatch(neu.body, /Später geänderter|Ausfallvereinbarung/);
   const alt = await call('/ausfall/:id/print', {}, { row: { aussteller_snapshot: { name: 'Testpraxis' } } });
   assert.match(alt.body, /Gemäß der mit Ihnen getroffenen Ausfallvereinbarung/);
+});
+
+test('Reservierter Termin: keine Ausfallrechnung, auch nicht mit override', async () => {
+  for (const extra of [{}, { override: true }, { override: true, reason: 'late_cancel' }]) {
+    const r = await call('/ausfall/create', { bookingId: 'booking-test', amountEur: 30, reason: 'no_show', ...extra }, { terminStatus: 'pending' });
+    assert.equal(r.status, 422);
+    assert.equal(r.body.grund, 'termin_nicht_bestaetigt');
+    assert.equal(r.body.uebersteuerbar, false);
+    assert.equal(r.insert, undefined);
+  }
 });

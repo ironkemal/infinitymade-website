@@ -60,7 +60,7 @@ export function morgenBerlin(jetzt = new Date()) {
  */
 
 /**
- * Termine, die erinnert werden sollen: am morgigen Berliner Tag, noch in der Zukunft, nicht abgesagt/ausgeblieben,
+ * Termine, die erinnert werden sollen: am morgigen Berliner Tag, noch in der Zukunft, zugesagt (`confirmed`),
  * kein Gruppen-Kind (die Gruppe hat einen Elterntermin), nicht erst kurz vorher gebucht.
  * @param {Array<ErinnerungsTermin>} termine
  * @param {{ jetzt?: Date, morgen?: string }} [opts]
@@ -74,7 +74,8 @@ export function zuErinnern(termine, { jetzt = new Date(), morgen = morgenBerlin(
     if (!b?.start_time) continue;
     const beginn = new Date(b.start_time);
     if (Number.isNaN(beginn.getTime()) || beginn <= jetzt) continue;
-    if (['cancelled', 'no_show'].includes(String(b.status || '').toLowerCase())) continue;
+    // Nur zugesagte Termine: eine Reservierung (`pending`) ist noch nicht verbindlich. Leer = Spaltenstandard `confirmed`.
+    if (String(b.status || 'confirmed').toLowerCase() !== 'confirmed') continue;
     if (b.group_parent_id) continue;
     if (berlinHeute(beginn) !== morgen) continue;
     const gebucht = b.created_at ? new Date(b.created_at).getTime() : NaN;

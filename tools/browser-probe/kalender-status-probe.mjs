@@ -29,7 +29,7 @@ const rechner = async (/** @type {string} */ theme) => { // Tag, Woche, Monat
       assert.deepEqual(await kanten(p, '#dayViewGrid .dv-booking-block'), { completed: KANTE.completed, confirmed: KANTE.confirmed }, 'Tag: Kante = Stand');
       const d = await daneben(p);
       assert.ok(d.breite > 0.4 && d.breite < 0.52, `halb breit: ${d.breite}`); assert.match(d.ziel, /dv-slot/, 'rechte Hälfte ist das freie Feld');
-      assert.deepEqual(await p.locator('#kvLegende > span').evaluateAll((l) => l.filter((s) => s.offsetWidth).map((s) => s.textContent)), ['Geplant', 'Wahrgenommen', 'Nicht erschienen', 'Abgesagt', 'Frei', 'Pause', 'Nicht verfügbar']);
+      assert.deepEqual(await p.locator('#kvLegende > span').evaluateAll((l) => l.filter((s) => s.offsetWidth).map((s) => s.textContent)), ['Geplant', 'Reserviert', 'Wahrgenommen', 'Nicht erschienen', 'Abgesagt', 'Frei', 'Pause', 'Nicht verfügbar']);
       const neben = await p.locator('.kal-absage--belegt').evaluateAll((l) => l.map((k) => { const n = k.parentElement.querySelector('.kal-neben-absage'); return n ? n.getBoundingClientRect().left - k.getBoundingClientRect().right : null; }));
       assert.equal(neben.length, 1); assert.ok(neben[0] >= 0 && neben[0] < 8, `neu vergebener Platz: beide nebeneinander (${neben})`);
       await bild(p, `tag-${theme}`);
@@ -66,7 +66,7 @@ const TEILE = [
       assert.match(d.ziel, /dv-slot/); assert.ok(d.hoehe >= 44, `${name}: Tippziel ${d.hoehe}`);
       await bild(p, `handy-tag-${name}`);
       await p.locator('.px-kal-ansicht').click(); await p.locator('.px-blatt .px-blatt-zeile', { hasText: 'Farben und Zeichen' }).click(); await ruhe(p, 400);
-      assert.deepEqual(await p.locator('.px-zeichen').allTextContents(), ['Geplant', 'Wahrgenommen', 'Nicht erschienen', 'Abgesagt, der Platz daneben ist frei', 'Farbe der Leistung', 'Frei', 'Pause', 'Nicht verfügbar']);
+      assert.deepEqual(await p.locator('.px-zeichen').allTextContents(), ['Geplant', 'Reserviert, noch nicht verbindlich', 'Wahrgenommen', 'Nicht erschienen', 'Abgesagt, der Platz daneben ist frei', 'Farbe der Leistung', 'Frei', 'Pause', 'Nicht verfügbar']);
       await bild(p, `handy-zeichen-${name}`);
       await p.locator('.px-blatt-zu').click(); await ruhe(p, 300);
       await p.locator('.kal-absage').first().click(); await ruhe(p, 400); await bild(p, `handy-absage-${name}`);

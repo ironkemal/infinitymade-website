@@ -61,7 +61,7 @@ export function terminPruefen(daten, termin) {
   /** @param {string} grund */
   const melde = (grund, sperre = false) => konflikte.push({ grund, sperre });
   const parallel = daten.bookings.filter(b => b.id !== id && !b.group_parent_id && trifft(b, start, ende));
-  if (parallel.some(b => b.user_id === empId && b.status === 'confirmed')) melde('Therapeut:in ist um ' + von + ' belegt.', true);
+  if (parallel.some(b => b.user_id === empId && ['confirmed', 'pending'].includes(b.status))) melde('Therapeut:in ist um ' + von + ' belegt.', true);
   const raum = daten.raeume.find(r => r.id === roomId);
   /** @param {Raum} r */
   const geeignet = r => daten.leistungen.every(s => (s.raum_ausstattung || []).every(a => r.ausstattung?.includes(a)));

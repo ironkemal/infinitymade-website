@@ -41,9 +41,9 @@
  */
 
 /** Kante links am Termin, in jeder Ansicht gleich. */
-export const STATUS_KANTE = { confirmed: '#64748b', completed: '#16a34a', no_show: '#dc2626', cancelled: '#ea580c' };
-/** Wie der Stand im Kalender heißt. */
-export const STATUS_NAME = { confirmed: 'Geplant', completed: 'Wahrgenommen', no_show: 'Nicht erschienen', cancelled: 'Abgesagt' };
+export const STATUS_KANTE = { confirmed: '#64748b', pending: '#ca8a04', completed: '#16a34a', no_show: '#dc2626', cancelled: '#ea580c' };
+/** Wie der Stand im Kalender heißt. `pending` = Platz gehalten, dem Patienten noch nicht zugesagt. */
+export const STATUS_NAME = { confirmed: 'Geplant', pending: 'Reserviert', completed: 'Wahrgenommen', no_show: 'Nicht erschienen', cancelled: 'Abgesagt' };
 
 /**
  * Status, die die Leistungsfarbe übersteuern. Rot = `--danger`-Ton des

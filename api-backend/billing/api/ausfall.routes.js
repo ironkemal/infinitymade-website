@@ -242,6 +242,12 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
       return res.status(422).json({ error: 'Interne Kalendereinträge haben keinen Patienten und werden nicht berechnet.', grund: 'interner_eintrag', uebersteuerbar: false });
     }
 
+    // Reserviert heißt: dem Patienten nicht zugesagt, also kein Ausfallhonorar (legal-de). Steht vor der
+    // Fristprüfung, damit `override` sie nicht umgeht.
+    if (booking.status === 'pending') {
+      return res.status(422).json({ error: 'Dieser Termin ist nur reserviert. Für nicht bestätigte Termine gibt es keine Ausfallrechnung.', grund: 'termin_nicht_bestaetigt', uebersteuerbar: false });
+    }
+
     // 1b. Darf für diesen Termin überhaupt abgerechnet werden? (Lücke L1)
     // Bis hierher lief die Prüfung nur im Browser — direkt abgesetzte Aufrufe
     // kamen an ihr vorbei. `override: true` erlaubt der Praxis das bewusste

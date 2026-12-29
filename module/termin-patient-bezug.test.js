@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail } from './termin-patient-bezug.js';
+import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten, vorbehaltText } from './termin-patient-bezug.js';
 
 // Wirft die Abfrage nie ab: alle Fälle hier arbeiten mit `opts.leads`.
 const sbNie = { from() { throw new Error('Es darf keine Abfrage laufen.'); } };
@@ -142,4 +142,14 @@ test('P5: findeLeadIdNachEmail vergleicht ohne E-Mail in der GET-URL (eindeutig,
     },
   };
   assert.equal(await findeLeadIdNachEmail(sb, 'praxis.test@example.invalid', OWNER), 'L1');
+});
+
+test('Terminzettel: Stand wird geladen, nur der reservierte Termin trägt den Vorbehalt', async () => {
+  let spalten = '';
+  const kette = { select: (s) => { spalten = s; return kette; }, eq: () => kette, gte: () => kette, in: () => kette, order: () => kette, limit: () => kette,
+    then: (ok) => ok({ data: [{ id: '1', status: 'confirmed' }, { id: '2', status: 'pending' }], error: null }) };
+  const { termine } = await ladeKommendeTermineDesPatienten({ from: () => kette }, { ownerId: OWNER, leadId: 'L' });
+  assert.ok(spalten.split(',').includes('status'));
+  assert.deepEqual(termine.map(vorbehaltText), ['', 'reserviert, noch nicht verbindlich']);
+  assert.equal(vorbehaltText(null), '');
 });

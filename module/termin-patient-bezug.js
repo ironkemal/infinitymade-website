@@ -167,6 +167,14 @@ export async function findeLeadIdNachEmail(sb, email, ownerId, opts = {}) {
   return treffer.length === 1 ? treffer[0].id : null;
 }
 
+/** Steht am reservierten Termin auf allem, was der Patient mitnimmt. */
+export const RESERVIERT_TEXT = 'reserviert, noch nicht verbindlich';
+
+/** Zusatz für den Terminzettel; leer bei zugesagten Terminen. @param {{ status?: string | null } | null | undefined} termin */
+export function vorbehaltText(termin) {
+  return termin?.status === 'pending' ? RESERVIERT_TEXT : '';
+}
+
 /**
  * Alle KOMMENDEN Termine eines Patienten — die Datenquelle des Terminzettels.
  *
@@ -191,7 +199,7 @@ export async function ladeKommendeTermineDesPatienten(sb, { ownerId, leadId, boo
   // Therapeut hängt an `user_id`. Die Spalte hier zu nennen quittierte
   // PostgREST früher mit 400 und der Zettel blieb leer.
   let q = sb.from('bookings')
-    .select('id,start_time,end_time,hausbesuch,user_id,customer_name,lead_id,services(title)')
+    .select('id,start_time,end_time,status,hausbesuch,user_id,customer_name,lead_id,services(title)')
     .eq('owner_id', ownerId)
     .gte('start_time', abISO)
     .in('status', ['confirmed', 'pending'])

@@ -10,9 +10,9 @@
  * machen oder verschieben. Eine Absage belegt nichts; deshalb tragen ihre Elemente auch nicht die Terminklassen.
  * In der Monatsansicht fehlt sie absichtlich, dort zählt jede Zeile.
  */
-import { STATUS_KANTE, STATUS_NAME } from './kalender-farben.js?v=20261226ks1';
+import { STATUS_KANTE, STATUS_NAME } from './kalender-farben.js?v=20261228rv1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { anzeigeName } from './kalender-block.js?v=20261230of5';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
 
@@ -98,7 +98,10 @@ function zeigeAbsage(/** @type {Absage} */ a, /** @type {string} */ name, /** @t
 export function statusZeichen(/** @type {keyof typeof STATUS_NAME} */ art) {
   return `<i class="kv-status${art === 'cancelled' ? ' kv-status--halb' : ''}" style="--kante:${STATUS_KANTE[art]}" aria-hidden="true"></i>`;
 }
-export const LEGENDE_STATUS = /** @type {(keyof typeof STATUS_NAME)[]} */ (['confirmed', 'completed', 'no_show', 'cancelled']);
+export const LEGENDE_STATUS = /** @type {(keyof typeof STATUS_NAME)[]} */ (['confirmed', 'pending', 'completed', 'no_show', 'cancelled']);
+
+/** @type {Partial<Record<keyof typeof STATUS_NAME, string>>} */
+const ZEICHEN_TEXT = { pending: 'Reserviert, noch nicht verbindlich', cancelled: 'Abgesagt, der Platz daneben ist frei' };
 
 /** Am Handy ist über dem Raster kein Platz: die Erklärung als Blatt. */
 export function zeigeZeichenBlatt() {
@@ -107,7 +110,7 @@ export function zeigeZeichenBlatt() {
       const p = document.createElement('p'); p.className = 'px-zeichen'; p.innerHTML = `<span>${zeichen}</span>`; p.append(text); g.append(p);
     };
     const kante = gruppe('Kante links: Stand des Termins');
-    for (const art of LEGENDE_STATUS) zeile(kante, statusZeichen(art), art === 'cancelled' ? 'Abgesagt, der Platz daneben ist frei' : STATUS_NAME[art]);
+    for (const art of LEGENDE_STATUS) zeile(kante, statusZeichen(art), ZEICHEN_TEXT[art] || STATUS_NAME[art]);
     const flaeche = gruppe('Fläche');
     zeile(flaeche, '<i class="kv-farben" aria-hidden="true"><b></b><b></b><b></b></i>', 'Farbe der Leistung');
     const raster = gruppe('Raster');

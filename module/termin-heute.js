@@ -29,7 +29,7 @@
  * schlimmer als gar keiner, weil er blind bestätigt wird.
  */
 
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 
 /** Termine, die den Patienten heute wirklich ins Haus bringen. */
 const RELEVANTE_STATUS = ['confirmed', 'pending', 'completed'];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { karteiZahlen, laufende, LUECKEN, naechsterVon, nochOffen, trifft } from './patientenliste.js';
+import { karteiZahlen, laufende, LUECKEN, naechsterVon, nochOffen, nurReserviert, trifft } from './patientenliste.js';
 
 const JETZT = new Date('2026-10-23T08:15:00Z');
 
@@ -50,4 +50,14 @@ test('Kartei-Zahlen: Termine nur, wenn sicher bekannt; ohne Termin zählt nicht 
     { id: '3', created_at: null, insurance_type: null, t: '' }];
   assert.deepEqual(karteiZahlen(rows, (r) => r.t, JETZT), [['Termin in 7 Tagen', 1], ['Neu in 30 Tagen', 1], ['Versicherung', '1 gesetzlich, 1 privat']]);
   assert.equal(karteiZahlen(rows, null, JETZT).some(([k]) => k === 'Termin in 7 Tagen'), false);
+});
+
+test('Nur reserviert: gilt für den nächsten Termin, ein zugesagter zur selben Zeit geht vor', () => {
+  const s = '2026-10-27T06:00:00Z', gleich = '2026-10-27T06:00:00+00:00';
+  assert.equal(nurReserviert(s, [{ start_time: gleich, status: 'pending' }], undefined), true);
+  assert.equal(nurReserviert(s, [{ start_time: s, status: 'pending' }, { start_time: s, status: 'confirmed' }], undefined), false);
+  assert.equal(nurReserviert(s, [], gleich, true), true, 'aus der praxisweiten Abfrage');
+  assert.equal(nurReserviert(s, [], gleich, false), false);
+  assert.equal(nurReserviert(s, [{ start_time: '2026-11-01T06:00:00Z', status: 'pending' }], s, false), false, 'späterer Termin zählt nicht');
+  assert.equal(nurReserviert('', [], undefined, true), false);
 });

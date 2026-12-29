@@ -124,3 +124,16 @@ test('B4 Zeitvorschlag: Beschriftung im deutschen Datumsformat, startIso unverä
   assert.equal(v.label, '23.11.2026 · 11:00');
   assert.equal(v.startIso, '2026-11-23T10:00:00.000Z');
 });
+
+test('Reservierter Termin belegt die Person wie ein zugesagter, erledigte und abgesagte nicht', () => {
+  const belegt = status => {
+    const d = stand(); d.bookings.push({ ...buchung(termin.empId, 'R2'), status });
+    return terminPruefen(d, termin).some(k => k.sperre && k.grund.startsWith('Therapeut:in ist um'));
+  };
+  assert.deepEqual(['confirmed', 'pending', 'cancelled', 'no_show'].map(belegt), [true, true, false, false]);
+});
+
+test('Serienvorschläge laden zugesagte und reservierte Termine als belegt', () => {
+  const quelle = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(quelle, /from\('bookings'\)\.select\('user_id,start_time,end_time'\)\.in\('user_id', allowedIds\)\.in\('status', \['confirmed', 'pending'\]\)/);
+});

@@ -28,6 +28,7 @@ import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.j
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
 import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261230of5';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261230of5';
+import { RESERVIERT_TEXT } from './termin-patient-bezug.js?v=20261228rv1';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261230of5';
@@ -55,6 +56,19 @@ export function naechsterVon(termine, weiterer, jetzt = new Date()) {
   const alle = (termine || []).filter((t) => t.status === 'confirmed' || t.status === 'pending').map((t) => String(t.start_time));
   if (weiterer) alle.push(weiterer);
   return alle.filter((s) => Date.parse(s) >= ab).sort((a, b) => Date.parse(a) - Date.parse(b))[0] || '';
+}
+
+/**
+ * Ist der nächste Termin nur reserviert? Aus denselben zwei Quellen wie `naechsterVon`.
+ * @param {string} start  Ergebnis von naechsterVon
+ * @param {Array<{ start_time?: string, status?: string }> | undefined} termine
+ * @param {string | undefined} weiterer @param {boolean} [weitererReserviert]
+ */
+export function nurReserviert(start, termine, weiterer, weitererReserviert = false) {
+  if (!start) return false;
+  const gleich = (/** @type {string | undefined} */ s) => Date.parse(String(s)) === Date.parse(start);
+  const hier = (termine || []).filter((t) => gleich(t.start_time) && (t.status === 'confirmed' || t.status === 'pending'));
+  return hier.length ? hier.every((t) => t.status === 'pending') : gleich(weiterer) && weitererReserviert;
 }
 
 /** @param {string} iso */
@@ -125,6 +139,8 @@ let ctx = null;
 let zeilen = [];
 /** @type {Map<string, string> | null} null = unbekannt: dann steht nirgends „Kein Termin" */
 let naechste = null;
+/** @type {Set<string>} Patienten, deren nächster Termin aus der praxisweiten Abfrage nur reserviert ist */
+let reserviert = new Set();
 let termineFehlen = false;
 /** @type {string | null} */
 let gewaehlt = null;
@@ -149,6 +165,7 @@ const beiWem = new Map();
 const el = (/** @type {string} */ id) => document.getElementById(id);
 const aktueller = () => zeilen.find((r) => r.id === gewaehlt) || null;
 const terminVon = (/** @type {Patient} */ r) => naechsterVon(ctx.daten().meta[r.id]?.bookings, naechste?.get(r.id));
+const istReserviert = (/** @type {Patient} */ r) => nurReserviert(terminVon(r), ctx.daten().meta[r.id]?.bookings, naechste?.get(r.id), reserviert.has(r.id));
 const sichtbar = () => !!el('panel-kunden')?.classList.contains('active');
 
 const zeiten = zeitenWahl({
@@ -178,7 +195,7 @@ export function renderPatientenliste(c) {
   bindeAbmeldeLoeschung(c.helfer?.supabase, c.helfer?.ownerId);
   const meiner = ++lauf;
   zeiten.stoppe(true);
-  verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null; termineFehlen = false;
+  verordnungen.clear(); posten = null; postenStand = null; notiz = null; naechste = null; reserviert = new Set(); termineFehlen = false;
   zeilen = c.daten().rows;
   liste.removeAttribute('aria-busy');
   if (!aktueller()) { gewaehlt = null; zeigePerson(el('patGeteilt'), false); }
@@ -191,7 +208,7 @@ export function renderPatientenliste(c) {
     c.helfer.naechsteTermine(zeilen.map((r) => r.id)).then((/** @type {any} */ r) => {
       if (meiner !== lauf) return;
       if (r.error) throw r.error;
-      naechste = r.naechste;
+      naechste = r.naechste; reserviert = r.reserviert || new Set();
       zeichneListe();
       zeichneDetail();
     }).catch((/** @type {any} */ e) => {
@@ -256,7 +273,7 @@ function zeichneListe() {
     const name = displayName(r), start = terminVon(r), tag = start && tagUndZeit(start).datum;
     // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
     const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
-    const termin = tag ? `Nächster Termin um ${tagUndZeit(start).zeit} Uhr` : naechste ? 'Kein Termin' : '';
+    const termin = tag ? `Nächster Termin um ${tagUndZeit(start).zeit} Uhr${istReserviert(r) ? ` (${RESERVIERT_TEXT})` : ''}` : naechste ? 'Kein Termin' : '';
     return eintragHtml({ id: r.id, name, rechts: tag ? `${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : '', unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
   }).join('');
   zeigeFilter(el('patGeteilt'), luecke?.titel || '', treffer.length);
@@ -366,7 +383,7 @@ function zeichneDetail() {
   const warAuf = !!box.querySelector('.ga-alles[open]') && box.dataset.person === r.id;
   box.dataset.person = r.id;
   box.innerHTML = `${zurStartHtml()}${zurueckHtml(TITEL)}${personenBild(r, 'gross')}<h2>${esc(helfer.displayName(r))}</h2><p class="ga-unter">${kopf || 'Kein Geburtsdatum und keine Telefonnummer hinterlegt'}</p>${eckdaten([
-    ['Nächster Termin', start ? zeitText(tagUndZeit(start)) : ohneTermin ? 'Keiner' : '', 'termin'],
+    ['Nächster Termin', start ? zeitText(tagUndZeit(start)) + (istReserviert(r) ? `\n${RESERVIERT_TEXT}` : '') : ohneTermin ? 'Keiner' : '', 'termin'],
     ['Verordnung', !rechte.verordnung ? '' : !vo || vo.status === 'laedt' ? 'Lädt …' : vo.status === 'fehler' ? NICHT_GELADEN : l.slice(0, 2).map(verordnungText).join('\n') || 'Keine laufende', 'verordnung'],
     ['Offen', postenStand?.status === 'fehler' ? NICHT_GELADEN : offen > 0 ? fmtEur(offen) : '', 'betrag'],
     ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }, 'notiz'],

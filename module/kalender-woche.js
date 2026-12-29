@@ -37,13 +37,13 @@ import { blockerKlasse, istInternerBlocker } from './kalender-blocker-regel.js?v
 import { WV_SLOT_PX, rasterStunden } from './kalender-raster.js?v=20261021p';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
-import { mitDeckkraft } from './kalender-farben.js?v=20261226ks1';
+import { mitDeckkraft } from './kalender-farben.js?v=20261228rv1';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261228m3';
 import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261230of5';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261230of5';
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { zeigeAbsagen } from './kalender-status.js?v=20261230of5';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 import { statusTriggerHtml } from './kalender-block.js?v=20261230of5';
@@ -473,11 +473,12 @@ export async function renderWoche({
       const leistung = b.services?.title || 'Termin';
       const name = parseNameMitGeburt(b.customer_name).name || leistung;
       const kuerzel = istInternerBlocker(b) ? 'Intern' : kuerzelAusKatalog(b.services?.code) || leistung;
-      const status = b.status === 'no_show' ? '<span class="kb-status">Nicht erschienen</span>' : '';
+      const statusWort = { no_show: 'Nicht erschienen', pending: 'Reserviert' }[b.status];
+      const status = statusWort ? `<span class="kb-status">${statusWort}</span>` : '';
       // Mehrere Personen in einer Spalte: das Kürzel sagt, bei wem (die Kante zeigt den Stand des Termins).
       const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
       const wer = mitarbeiterKuerzel(person);
-      block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}${person ? `\n${person}` : ''}`;
+      block.title = `${name}\n${zeit} · ${leistung}${statusWort ? ` · ${statusWort}` : ''}${person ? `\n${person}` : ''}`;
       block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
         <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b, { sektor })}`;
 

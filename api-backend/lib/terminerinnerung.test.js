@@ -137,3 +137,9 @@ test('G-4 Text ohne Praxisname, Telefon und Standort bleibt vollstaendig', () =>
   assert.match(text, /bei Ihre Praxis\.\n/);
   assert.match(text, /telefonisch ab\.\n/);
 });
+
+test('zuErinnern: nur zugesagte Termine, eine Reservierung bekommt keine Mail', () => {
+  const start = '2026-12-11T09:00:00Z';
+  const liste = zuErinnern([b('zugesagt', start), b('reserviert', start, { status: 'pending' }), b('erledigt', start, { status: 'completed' }), b('leer', start, { status: undefined })], { jetzt });
+  assert.deepEqual(liste.map(x => x.termin.id), ['zugesagt', 'leer']);
+});

@@ -25,12 +25,14 @@ test('erster Termin je Patient, Statusregel, nur eigener Owner', async () => {
   const sb = sbAufzeichnung([{ data: [
     { lead_id: 'A', start_time: '2026-11-20T08:00:00Z' },
     { lead_id: 'A', start_time: '2026-11-21T08:00:00Z' },
-    { lead_id: 'B', start_time: '2026-11-22T08:00:00Z' },
+    { lead_id: 'B', start_time: '2026-11-22T08:00:00Z', status: 'pending' },
+    { lead_id: 'B', start_time: '2026-11-23T08:00:00Z', status: 'confirmed' },
   ], error: null }]);
-  const { naechste, error } = await ladeNaechsteTermineJePatient(sb, { ownerId: 'O', leadIds: ['A', 'B', 'A', null] });
+  const { naechste, reserviert, error } = await ladeNaechsteTermineJePatient(sb, { ownerId: 'O', leadIds: ['A', 'B', 'A', null] });
   assert.equal(error, null);
   assert.equal(naechste.get('A'), '2026-11-20T08:00:00Z');
   assert.equal(naechste.get('B'), '2026-11-22T08:00:00Z');
+  assert.deepEqual([...reserviert], ['B'], 'nur wenn der nächste Termin selbst reserviert ist');
   const f = sb.aufrufe[0].f;
   assert.deepEqual(f.find(x => x[1] === 'owner_id'), ['eq', 'owner_id', 'O']);
   assert.deepEqual(f.find(x => x[1] === 'status'), ['in', 'status', ['confirmed', 'pending']]);

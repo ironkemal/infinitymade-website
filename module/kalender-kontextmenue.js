@@ -60,6 +60,8 @@ export function eintraegeFuer(termin, opts = {}) {
 
   const status = termin?.status || 'confirmed';
   const offen = status === 'confirmed';
+  // Reserviert: verschieben und absagen ja, abschließen und „nicht erschienen“ erst nach dem Bestätigen (§302, Ausfallgebühr).
+  const reserviert = status === 'pending';
   const sperre = abschlussSperrgrund(termin);
 
   // Gruppentermine: in der Ergotherapie direkt ins Gruppen-Abschlussfenster; sonst weiter ins Panel.
@@ -76,7 +78,7 @@ export function eintraegeFuer(termin, opts = {}) {
   return [
     { id: 'wahrgenommen', label: sperre || 'Termin wahrgenommen', deaktiviert: !offen || Boolean(sperre) },
     { id: 'nicht_erschienen', label: 'Patient nicht erschienen', deaktiviert: !offen },
-    { id: 'verschieben', label: 'Verschieben', deaktiviert: !offen },
+    { id: 'verschieben', label: 'Verschieben', deaktiviert: !offen && !reserviert },
     { id: 'trenner' },
     { id: 'oeffnen', label: 'Termin öffnen' },
     { id: 'absagen', label: 'Absagen / stornieren', gefahr: true },

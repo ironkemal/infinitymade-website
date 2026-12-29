@@ -13,7 +13,7 @@ import { mitarbeiterAnlegen, behandlerAuswahlLesen, zeigeEinrichtungscode, einri
 import { DEFAULT_VORLAGE_SEEDS, fehlendeSeedZeilen, seedeVorlagen } from './module/vorlagen-seed.js?v=20261229e13';
 import { aktiveSitzungszeilen } from './module/sitzung-aktiv.js?v=20260914'; import { sitzungVonMenge } from './module/sitzung-nummer.js?v=20261228m3';
 import { storniereTermin } from './module/termin-storno.js?v=20260908';
-import { zeigePatientTermine, ladeTermineJePatient } from './module/patient-termine.js?v=20261225bt2';
+import { zeigePatientTermine, ladeTermineJePatient } from './module/patient-termine.js?v=20261228rv1';
 import { erstelleRezeptPatientenkopf } from './module/rezept-patientenkopf.js?v=20261130tx1';
 import { erstelleUeberweisungUpload } from './module/patient-ueberweisung-upload.js?v=20261017seven1';
 import { createClient } from './vendor/supabase-js.js?v=20260813';
@@ -24,7 +24,7 @@ import { attachDiagnoseSearch, attachHeilmittelSearch } from './katalog-suche.js
 import { NAV_REGISTRY, resolveSector, menueFuerFachbereich } from './nav-registry.js?v=20261228m3';
 import { attachPatientSearch } from './patient-suche.js?v=20261214g7';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261230bc1';
-import { heuteAktualisieren } from './module/termin-heute.js?v=20261004m113';
+import { heuteAktualisieren } from './module/termin-heute.js?v=20261228rv1';
 import { wireAboButtons } from './module/subscription-ui.js?v=20261210va2'; import { mountPaketAbo } from './module/paket-abo.js?v=20261223kb1'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung, ladeAbrechnungsdateien } from './module/nur-lesen.js?v=20261209nl3';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
@@ -63,7 +63,7 @@ import { erstelleAkteRueckweg } from './module/akte-rueckweg.js?v=20261225sa4'; 
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261214c1';
 import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln.js?v=20261210team1';
 import { exportFahrtenbuchCsv, exportAenderungsprotokollCsv, exportPatientenverzeichnisCsv } from './module/fahrtenbuch-export.js?v=20261014five1';
-import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261202p5';
+import { fahrtEndOeffnen, fahrtEndAktuell, fahrtEndAbschluss, leadIdFuerFahrt } from './module/fahrt-beenden.js?v=20261228rv1';
 import { mountVerordnungPodo, heilmittelKatalogVorschlaege, heilmittelAuswahlUebernehmen } from './module/verordnung-podo.js?v=20261230of5';
 import { verordnungPatientenAbgleich } from './module/verordnung-patient-abgleich.js?v=20261228m3'; import { oeffnePatientenImport } from './module/patienten-import.js?v=20261229e13'; import { oeffneVerordnungImport } from './module/verordnung-import.js?v=20261230of5';
 import { korrigiereNoShow, kalenderNeuLaden } from './module/booking-status-korrektur.js?v=20261230of5';
@@ -118,8 +118,8 @@ import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDa
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261230of5';
 import { serieFreigabe, terminFreigabe } from './module/termin-konflikte.js?v=20261224ph1';
 import { migrierePhysioAltlast, ZERTIFIKAT_PFLICHT, zertifikateMitDeckung, PHYSIO_KATALOG_ERGAENZUNG } from './module/physio-katalog-migration.js?v=20261209p132';
-import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20260816b';
-import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten } from './module/termin-patient-bezug.js?v=20261202p5'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261118v914';
+import { druckeTerminzettel, anredeAusGeschlecht } from './module/termin-druck.js?v=20261228rv1';
+import { parseNameMitGeburt, findeLeadIdZuTermin, findeLeadIdNachEmail, ladeKommendeTermineDesPatienten, vorbehaltText } from './module/termin-patient-bezug.js?v=20261228rv1'; import { ladeNaechsteTermineJePatient } from './module/naechste-termine.js?v=20261228rv1';
 import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschlecht.js?v=20260816';
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261230of5';
@@ -128,7 +128,7 @@ import { renderWoche } from './module/kalender-woche.js?v=20261230of5'; import {
 import { renderMonat } from './module/kalender-monat.js?v=20261230of5'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261230of5';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
-import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20261226ks1'; import { zeigeAbsagen } from './module/kalender-status.js?v=20261230of5';
+import { terminFarben, mitDeckkraft, LEISTUNG_FARBEN } from './module/kalender-farben.js?v=20261228rv1'; import { zeigeAbsagen } from './module/kalender-status.js?v=20261230of5';
 import { farbwahlFuer } from './module/leistung-farbwahl.js?v=20260830';
 import { ladeAbwesenheiten, istAbwesend, abwesenheitsGrund, abwesenheitTypLabel, abwesenheitFreigeben, darfAbwesenheitSehen, darfAbwesenheitVerwalten } from './module/abwesenheit.js?v=20261228m3';
 import { abwesenheitKnopfHtml, abwesenheitBereichHtml, bereiteUrlaubReiterVor, loescheAbwesenheit } from './module/abwesenheit-team.js?v=20261228m3';
@@ -2581,7 +2581,7 @@ Dauerhaft hinterlegen lässt sich das in den Patientendaten.`,
   // Alles ab hier bis zur Patientenkarte setzt einen konkreten Termin voraus.
   const isOwn = !!booking && (booking.user_id === currentSession.user.id || currentProfile?.role === 'owner');
   if (booking) {
-    const kannNoShow = darfNichtErschienen(booking, { isOwn, isOwner: currentProfile?.role === 'owner', darfKalender: hasModuleAccess('calendar') }), abgeschlossen = ['completed', 'no_show', 'cancelled'].includes(booking.status);
+    const kannNoShow = darfNichtErschienen(booking, { isOwn, isOwner: currentProfile?.role === 'owner', darfKalender: hasModuleAccess('calendar') }), abgeschlossen = ['completed', 'no_show', 'cancelled', 'pending'].includes(booking.status);
     document.getElementById('bkActionNoShowBtn').hidden = !kannNoShow || abgeschlossen;
     document.getElementById('bkActionNoShowHint').hidden = !kannNoShow || abgeschlossen;
 
@@ -3850,7 +3850,7 @@ async function openBookingModal(b, verschiebung = null) {
   if (b?.status === 'cancelled') { showToast('Dieser Termin ist abgesagt.', 'warning'); return; } if (oeffneAlsBlocker(b)) return;
   if (!b) { await prefillBookingModal(null); return; }
   const ownerId = getOwnerId();
-  document.getElementById('bk-id').value = b.id || '';
+  document.getElementById('bk-id').value = b.id || ''; document.getElementById('bookingModal').dataset.terminStand = b.status || '';
   document.getElementById('bookingModalTitle').textContent = b.id ? 'Termin bearbeiten' : t('lbl_manual_title');
   // Show "Sitzung N/M" if this booking is linked to a prescription session
   if (b.id) decorateBookingTitleWithSession(b.id).catch(() => { });
@@ -4811,7 +4811,7 @@ document.getElementById('bkSaveBtn').addEventListener('click', async () => {
     customer_name: cust, customer_email: '', customer_phone: phone || null,
     notes: notes || null,
     hausbesuch: document.getElementById('bkHausbesuch').checked || false,
-    status: 'confirmed',
+    status: id && document.getElementById('bookingModal').dataset.terminStand === 'pending' ? 'pending' : 'confirmed',   // Bearbeiten bestätigt eine Reservierung nicht
     lead_id: custId || null,
     rezeptart: rezeptart || null,
     payment_method: paymentMethod || null,
@@ -6285,7 +6285,7 @@ document.getElementById('bkActionTerminzettelBtn')?.addEventListener('click', as
     termine: termine.map(t => ({
       start: t.start_time, ende: t.end_time,
       leistung: t.services?.title || '', therapeut: therapeutName(t.user_id),
-      hausbesuch: t.hausbesuch,
+      hausbesuch: t.hausbesuch, vorbehalt: vorbehaltText(t),
     })),
   });
   if (!ok) showToast(t('kass_popup'), 'error');
@@ -6356,7 +6356,7 @@ async function absageTerminMitGrund(b) {
   // Kurzfristige Absage innerhalb der Absagefrist → Ausfallrechnung anbieten
   // Das bestehende Rechnungsangebot bleibt vor der Absage.
   const afBiz = ausfallBizForBooking(b);
-  if (afBiz && b.start_time) {
+  if (afBiz && b.start_time && b.status !== 'pending') {   // reserviert: keine Ausfallgebühr
     const hoursUntil = (new Date(b.start_time) - Date.now()) / 3600000;
     if (hoursUntil > 0 && hoursUntil < (afBiz.ausfall_cutoff_hours ?? 24)) {
       await offerAusfallrechnung(b, 'late_cancel');

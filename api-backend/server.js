@@ -1872,7 +1872,7 @@ app.post('/api/booking/ai-suggest-series', requireAuthAI, async (req, res) => {
       supabase.from('breaks').select('user_id,day_of_week,start_time,end_time').in('user_id', allowedIds),
       supabase.from('time_offs').select('employee_id,start_date,end_date').in('employee_id', allowedIds).lte('start_date', horizonEndIso).gte('end_date', horizonStartIso),
       supabase.from('custom_days').select('date,type,start_time,end_time').eq('owner_id', ownerId).gte('date', today).lte('date', horizon),
-      supabase.from('bookings').select('user_id,start_time,end_time').in('user_id', allowedIds).eq('status', 'confirmed').gte('start_time', horizonStartIso).lte('start_time', horizonEndIso)
+      supabase.from('bookings').select('user_id,start_time,end_time').in('user_id', allowedIds).in('status', ['confirmed', 'pending']).gte('start_time', horizonStartIso).lte('start_time', horizonEndIso)
     ]);
 
     const wh = whRes.data || [];

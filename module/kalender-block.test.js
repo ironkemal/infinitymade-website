@@ -90,3 +90,10 @@ test('blockInhalt: kalender=true rendert Trigger in .kb-rechts-leiste, kalender=
   assert.doesNotMatch(blockInhalt({ ...normal, is_group: true }, [], { escapeHtml, kalender: true }), /data-cal-status-btn/);
   assert.doesNotMatch(blockInhalt({ ...normal, status: 'cancelled' }, [], { escapeHtml, kalender: true }), /data-cal-status-btn/);
 });
+
+test('reservierter Termin trägt im Kalender das Wort „Reserviert“, ein zugesagter nicht', () => {
+  const b = (status) => ({ id: '1', status, customer_name: 'Test Person', start_time: '2026-12-30T09:00:00', end_time: '2026-12-30T09:30:00' });
+  const html = (status) => blockInhalt(b(status), [], { escapeHtml, kalender: true });
+  assert.match(html('pending'), /kb-status">Reserviert</);
+  assert.doesNotMatch(html('confirmed'), /kb-status"/);
+});

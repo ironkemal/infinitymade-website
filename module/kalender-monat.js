@@ -30,7 +30,7 @@ import { ganzZu, ladeVerfuegbarkeit, zeigeLegende } from './kalender-verfuegbark
 import { alsBerlinDatum } from './berlin-datum.js';
 import { blockerKlasse, blockerTitel, istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { anzeigeName } from './kalender-block.js?v=20261230of5';
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 
@@ -239,7 +239,7 @@ export async function renderMonat({
       const person = mitarbeiter.length > 1 ? mitarbeiter.find((e) => e.id === b.user_id)?.business_name || '' : '';
       if (person) { const k = document.createElement('span'); k.className = 'kal-wer'; k.textContent = mitarbeiterKuerzel(person); pille.append(k); }
       // `wer` statt `customer_name`: dort hängt das ISO-Geburtsdatum am Namen (canli-test Regression 3).
-      pille.title = [b.end_time ? `${uhr(b.start_time)}–${uhr(b.end_time)}` : uhr(b.start_time), wer, b.services?.title, person].filter(Boolean).join(' · ');
+      pille.title = [b.end_time ? `${uhr(b.start_time)}–${uhr(b.end_time)}` : uhr(b.start_time), wer, b.services?.title, b.status === 'pending' && 'Reserviert', person].filter(Boolean).join(' · ');
       // Die Pille zeigt einen konkreten Termin — dann soll sie ihn auch öffnen,
       // statt nur in den Tag zu springen.
       pille.addEventListener('click', (ev) => {

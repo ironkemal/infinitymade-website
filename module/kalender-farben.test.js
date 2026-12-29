@@ -109,7 +109,9 @@ test('die Vorschlagsfarben sind eindeutig und gueltige Hexwerte', () => {
 
 test('Kante je Stand: wahrgenommen gruen, unbekannt wie geplant, jeder Stand hat Farbe und Namen', () => {
   assert.equal(terminFarben({ status: 'completed' }).rand, STATUS_KANTE.completed);
-  assert.equal(terminFarben({ status: 'pending' }).rand, STATUS_KANTE.confirmed);
+  assert.equal(terminFarben({ status: 'unbekannt' }).rand, STATUS_KANTE.confirmed);
+  assert.equal(terminFarben({ status: 'pending' }).rand, STATUS_KANTE.pending);
+  assert.equal(STATUS_NAME.pending, 'Reserviert');
   assert.deepEqual(Object.keys(STATUS_KANTE), Object.keys(STATUS_NAME));
-  assert.equal(new Set(Object.values(STATUS_KANTE)).size, 4);
+  assert.equal(new Set(Object.values(STATUS_KANTE)).size, 5);
 });

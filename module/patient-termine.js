@@ -214,7 +214,7 @@ async function ladeTermineOhneRpc(sb, { ownerId, ids, businessId }) {
 }
 
 /** @type {Record<string, string>} */
-const STATUS_DE ={ confirmed: 'Bestätigt', completed: 'Erledigt', pending: 'Offen', no_show: 'Nicht erschienen' };
+const STATUS_DE ={ confirmed: 'Bestätigt', completed: 'Erledigt', pending: 'Reserviert', no_show: 'Nicht erschienen' };
 
 /**
  * @param {any} b

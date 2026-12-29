@@ -27,7 +27,7 @@
  */
 
 import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
-import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { istInternerBlocker, blockerTitel } from './kalender-blocker-regel.js?v=20261228bi1';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261230of5';
 import { zaehlerMenge } from './sitzung-abgleich.js?v=20261230of5';
@@ -96,9 +96,8 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
     : symbolLeiste;
 
   const leistung = b.services?.title || '';
-  const status = kalender && b.status === 'no_show'
-    ? '<span class="kb-status">Nicht erschienen</span>'
-    : '';
+  const statusWort = { no_show: 'Nicht erschienen', pending: 'Reserviert' }[b.status];
+  const status = kalender && statusWort ? `<span class="kb-status">${statusWort}</span>` : '';
   const zeit = terminZeitLabel(status ? { start_time: b.start_time } : b);
 
   // Interner Eintrag: Titel unverändert (kein „Nachname, Vorname“) und als Wort gekennzeichnet, nicht nur per Farbe.
