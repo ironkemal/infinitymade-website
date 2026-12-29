@@ -28,9 +28,9 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e8b';
-import { ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e8b';
-import { sperrSatz } from './ergo-gueltigkeit.js?v=20261229e8b';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e18';
+import { altsystemLetzterTag, ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
+import { fehlendeAngaben, sperrSatz } from './ergo-gueltigkeit.js?v=20261229e18';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?
@@ -78,6 +78,7 @@ export function istBerichtOffen(rx) {
  *   isReportMissing: boolean,
  *   ergoSperrText: string,
  *   ergoNichts: boolean,
+ *   ergoFehlt: ReturnType<typeof fehlendeAngaben>,
  * }}  ergoSperrText: Ergotherapie, Termine nach einer zu langen Pause oder nach der Entlassfrist; ergoNichts: keiner bleibt übrig
  */
 export function checkPrescriptionCompliance(rx, therapistCertsMap) {
@@ -94,7 +95,11 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
   const istErgo = istErgoVerordnung(rx);
   const verfallen = ergoSperre(rx);
 
+  const erbracht = istErgo ? (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done').map((/** @type {any} */ s) => s.done_at) : [];
+  const ersterTag = [...erbracht, altsystemLetzterTag(rx) && rx.behandlungsbeginn].filter(Boolean).map((t) => alsBerlinDatum(new Date(t))).filter(Boolean).sort()[0];
+
   const issues = {
+    ergoFehlt: istErgo ? fehlendeAngaben(rx, rx.leads, ersterTag) : [],
     ergoSperrText: verfallen ? sperrSatz(verfallen.sperre) : '',
     ergoNichts: !!verfallen && !verfallen.abrechenbar.length,
     has14DayGap: false,
@@ -162,7 +167,8 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
  * @returns {boolean}
  */
 export function istHarterRiegel(issues) {
-  return !!(issues && (issues.missingCert || (issues.has14DayGap && !issues.pauseNurWarnung) || issues.missingEntlassmanagement || issues.ergoNichts));
+  return !!(issues && (issues.missingCert || (issues.has14DayGap && !issues.pauseNurWarnung) || issues.missingEntlassmanagement || issues.ergoNichts
+    || issues.ergoFehlt?.some((/** @type {any} */ a) => a.art === 'stop')));
 }
 
 const esc = (/** @type {any} */ s) => String(s ?? '').replace(/[&<>"]/g, c => /** @type {string} */ (

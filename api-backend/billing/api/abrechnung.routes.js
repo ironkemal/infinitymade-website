@@ -34,6 +34,7 @@ import { haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
 import { hoechstmengePodo } from '../codes/podo-hoechstmenge.js';
 import { haltBeiKreuzOhneAnspruch } from '../codes/lhb-anspruch.js';
 import { haltBeiLogo } from '../dta/logo-pruefung.js';
+import { haltBeiErgo } from '../dta/ergo-pruefung.js';
 import { bildeVerordnungenAb, fehlerFuersLog } from '../utils/verordnungen-abbilden.js';
 // Preise/Zuzahlung kommen ab Aufgabe 2 ausschliesslich über preise/resolver.js.
 // Aus den Katalogen wird hier nur noch gebraucht, was nichts mit Geld zu tun hat.
@@ -647,6 +648,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     }
   }
 
+  // Vor Menge und Betrag: Eine fehlende Angabe ist die Ursache, nicht die Folge.
+  if (bereich === 'ergo') haltBeiErgo({ rx, lead });
   if (bereich === 'ergo' || bereich === 'logo') haltBeiEntlass({ rx, bereich, tage: doneSessions.map(s => s.done_at) });
 
   // Befreiung und Alter je Leistungstag, Kennzeichen und Pauschale (zuzahlung/tagesstatus.js).
@@ -790,7 +793,8 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       // Pruefstufe 2 weist dafuer die GANZE Datei zurueck. Zusammen mit der
       // gelockerten Preflight-Regel (V:01015) ist das der Weg, auf dem eine
       // Verordnung OHNE ICD ueberhaupt erst abrechenbar wird.
-      diagnosetext:             (rx.diagnose_freitext || '').trim(),
+      // Nur ohne Kode: Mit Kode ist der Text kein Muss-Feld, und Freitext über die Krankheit geht nicht ohne Not zur Kasse.
+      diagnosetext:             [rx.icd10, rx.icd10_2].some(icdOhneStrich) ? '' : (rx.diagnose_freitext || '').trim(),
       // Suffix -a/-b/-c ist Leitsymptomatik, keine Diagnosegruppe. Im ZHE-Feld
       // sind nur 4 Stellen aus A-Z0-9 erlaubt, Sonderzeichen machen die Datei
       // ungültig (Anlage 1 TP5 V21). Gleiche Bereinigung wie im Podologie-Weg.
@@ -1260,7 +1264,7 @@ router.post('/abrechnung/create', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
+        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden, diagnose_freitext,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
         status, abrechnung_status, abrechnung_id, absetzung_betrag, extern_abgerechnet_am, therapie_bereich, rezeptart,
@@ -4466,7 +4470,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
-        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden,
+        hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden, diagnose_freitext,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
         abrechnung_status, therapie_bereich, rezeptart,

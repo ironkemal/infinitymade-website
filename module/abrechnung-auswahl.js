@@ -64,33 +64,33 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228m3';
-import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261229e8b';
-import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261229e8b';
+import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261229e18';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261229e18';
 import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261229e8b';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261229e18';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261229e8b';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229e8b';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e8b';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261229e18';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229e18';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e18';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261229e8b';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261229e18';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261228m3';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261228m3';
-import { waehle } from './abrechnung-verlauf.js?v=20261229e8b';
+import { waehle } from './abrechnung-verlauf.js?v=20261229e18';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229e8b';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261229e8b';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229e18';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261229e18';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -596,7 +596,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, behandlungsbeginn, icd10, is_blanko, is_lhb_bvb,
         bericht_angefordert, bericht_status, belegnummer, therapie_bereich, abrechnung_status,
         diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
-        rezeptart, hinweise, doppelbehandlung,
+        icd10_2, diagnose_freitext, unterschrift_vorhanden, is_dringend, rezeptart, hinweise, doppelbehandlung,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
         prescription_sessions (
           id, session_number, status, done_at, heilmittel_index,
@@ -898,6 +898,7 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   if (issues.missingCert)              out.push({ art: 'stop', text: `Qualifikation fehlt: '${issues.missingCertName}${fb("' für die Sitzung am ")}${issues.missingCertDate}.` });
   if (issues.has14DayGap && issues.pauseNurWarnung) out.push({ art: 'warn', text: `Pause von ${issues.gapDays} Tagen (${issues.gapDates}). ${PAUSE_GRUND_TEXT}` });
   else if (issues.has14DayGap)         out.push({ art: 'stop', text: `Behandlungsunterbrechung über 14 Tage (${issues.gapDays} Tage, ${issues.gapDates}).` });
+  for (const { art, text } of issues.ergoFehlt || []) out.push({ art, text });   // Ergotherapie: was fehlt, wer es nachträgt
   if (issues.ergoSperrText)            out.push({ art: issues.ergoNichts ? 'stop' : 'warn', text: issues.ergoSperrText });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
@@ -1109,12 +1110,14 @@ function detailTabelleHtml(g) {
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.nummer)}</td>
           <td style="padding:4px 6px;color:var(--text-main);">
             <span class="ab-zeile-oeffnen" data-id="${esc(z.id)}" title="Alle abrechnungsrelevanten Felder ansehen"
-              style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">${esc(z.patient)}</span>${hinweiseHtml(z)}</td>
+              style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">${esc(z.patient)}</span></td>
           <td style="padding:4px 6px;color:var(--text-muted);">${esc(z.mittel)}${picker}</td>
           <td style="padding:4px 6px;color:var(--text-muted);"${tdTitle}>${einheitenHtml}</td>
           <td style="padding:4px 6px;text-align:right;color:var(--text-muted);">${zuText}</td>
           <td style="padding:4px 6px;text-align:right;color:var(--text-main);">${esc(betragText(z.soll, z.betragFehlt))}${betragFehltHtml(z)}</td>
         </tr>
+        ${z.hinweise?.length ? `<tr class="ab-zeile-hinweise" data-id="${esc(z.id)}">${jeRezept ? '<td></td>' : ''}<td colspan="${jeRezept ? spalten - 1 : spalten}" style="padding:0 6px 8px;">
+          <div style="position:sticky;left:6px;max-width:min(100%, 78ch, calc(100vw - 72px));">${hinweiseHtml(z)}</div></td></tr>` : ''}
         <tr class="ab-zeile-detail-row" data-id="${esc(z.id)}" ${_st.offenZeile.has(z.id) ? '' : 'hidden'}>
           <td colspan="${spalten}" style="padding:8px 10px;background:var(--bg-card);border-top:1px dashed var(--border);">
             ${zeileDetailHtml(z)}
@@ -1175,7 +1178,8 @@ function zeileDetailHtml(z) {
 
 function hinweiseHtml(z) {
   if (!z.hinweise?.length) return '';
-  return z.hinweise.map(h => `<div style="margin-top:3px;font-size:11px;color:${h.art === 'stop' ? 'var(--danger)' : h.art === 'info' ? 'var(--text-muted)' : 'var(--warning-text)'};">
+  // Was sperrt, steht oben.
+  return [...z.hinweise].sort((a, b) => Number(b.art === 'stop') - Number(a.art === 'stop')).map(h => `<div style="margin-top:3px;font-size:12px;line-height:1.45;color:${h.art === 'stop' ? 'var(--danger)' : h.art === 'info' ? 'var(--text-muted)' : 'var(--warning-text)'};">
     ${h.art === 'stop' ? '⛔ ' : h.art === 'info' ? '' : '⚠ '}${esc(h.text)}</div>`).join('');
 }
 

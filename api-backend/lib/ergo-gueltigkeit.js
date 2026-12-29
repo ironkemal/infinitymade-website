@@ -350,3 +350,67 @@ export function verordnungsfall(rx, andere) {
   }
   return { seit, nummer, unklar };
 }
+
+/** Diagnosegruppen der Ergotherapie (HeilM-RL, Heilmittelkatalog Teil IV). ergo-pflichtangaben.test.js vergleicht sie mit dem Katalog. */
+export const ERGO_GRUPPEN = ['SB1', 'SB2', 'SB3', 'EN1', 'EN2', 'EN3', 'PS1', 'PS2', 'PS3', 'PS4'];
+
+const NACH_EINREICHUNG = 'Nach der Einreichung geht das nicht mehr.';
+const ARZT_ERGAENZT = 'ergänzt die Arztpraxis die Angabe mit Unterschrift und Datum.';
+
+/**
+ * Was fehlt der Verordnung, bevor sie zur Kasse geht, und wer darf es nachtragen (Vertrag § 125, Anlage 3)? Personalien,
+ * Diagnose und Unterschrift sind nach der Einreichung nicht mehr heilbar. Freiwilliges (Therapieziele, weitere Befunde) und
+ * das Praxis-IK stehen hier nie. Was nicht geladen ist (undefined), gilt nicht als fehlend.
+ * Zuerst benutzt: billing/dta/ergo-pruefung.js `haltBeiErgo()` und die Auswahlliste der Abrechnung.
+ * @param {any} rx  Zeile aus `prescriptions`; der Aufrufer stellt sicher, dass es Ergotherapie ist
+ * @param {{ geburtsdatum?: string | null, versichertennummer?: string | null } | null | undefined} patient
+ * @param {string | null} [ersterTag]  erster erbrachter Termin, JJJJ-MM-TT
+ * @returns {{ code: string, field: string, art: 'stop' | 'warn', text: string }[]}  stop: Die Kassendatei hält an
+ */
+export function fehlendeAngaben(rx, patient, ersterTag = null) {
+  if (!istKassenVerordnung(rx)) return [];
+  const leer = (/** @type {unknown} */ w) => !String(w ?? '').trim();
+  /** @type {{ code: string, field: string, art: 'stop' | 'warn', text: string }[]} */
+  const liste = [];
+  const melde = (/** @type {string} */ code, /** @type {string} */ field, /** @type {string} */ text, /** @type {'stop' | 'warn'} */ art = 'stop') =>
+    liste.push({ code, field, art, text });
+
+  if (patient && patient.geburtsdatum !== undefined && leer(patient.geburtsdatum)) {
+    melde('ERGO_GEBURTSDATUM_FEHLT', 'patient_geburtsdatum', 'Geburtsdatum fehlt in der Patientenakte. Bitte von der Versichertenkarte übernehmen. '
+      + `Fehlt es auch auf der Verordnung, ${ARZT_ERGAENZT} ${NACH_EINREICHUNG}`);
+  }
+  if (patient && patient.versichertennummer !== undefined && leer(patient.versichertennummer)) {
+    melde('ERGO_VERSICHERTENNUMMER_FEHLT', 'versichertennummer', 'Versichertennummer fehlt in der Patientenakte. Bitte von der Versichertenkarte übernehmen.');
+  }
+  const diagnose = [rx.icd10, rx.icd10_2, rx.diagnose_freitext];
+  if (diagnose.every((w) => w !== undefined && leer(w))) {
+    melde('ERGO_DIAGNOSE_FEHLT', 'icd10', 'Diagnose fehlt, weder ICD-10-Code noch Text ist eingetragen. Bitte von der Verordnung übernehmen. '
+      + `Fehlt sie dort, ${ARZT_ERGAENZT} ${NACH_EINREICHUNG}`);
+  }
+  if ([rx.icd10, rx.icd10_2].every((w) => w !== undefined && leer(w)) && !leer(rx.diagnose_freitext)) {
+    melde('ERGO_ICD_FEHLT', 'icd10', 'Kein ICD-10-Code eingetragen, nur Text. Bitte prüfen, ob auf der Verordnung ein Code steht.', 'warn');
+  }
+  const gruppe = String(rx.diagnosegruppe ?? '').replace(/\s/g, '').replace(/-[abc]$/i, '').toUpperCase();
+  if (rx.diagnosegruppe !== undefined && !ERGO_GRUPPEN.includes(gruppe)) {
+    melde('ERGO_DIAGNOSEGRUPPE', 'diagnosegruppe', gruppe
+      ? `Die Diagnosegruppe ${gruppe} gibt es in der Ergotherapie nicht. Bitte mit der Verordnung vergleichen. Steht sie dort so, ändert sie die Arztpraxis mit Unterschrift und Datum.`
+      : `Diagnosegruppe fehlt. Bitte von der Verordnung übernehmen. Fehlt sie dort, ${ARZT_ERGAENZT}`);
+  }
+  // Blankoverordnungen haben keine Anzahl.
+  if (rx.is_blanko !== true && rx.anzahl_einheiten !== undefined && !(Number(rx.anzahl_einheiten) > 0)) {
+    melde('ERGO_ANZAHL_FEHLT', 'anzahl_einheiten', `Anzahl der Behandlungen fehlt. Bitte von der Verordnung übernehmen. Fehlt sie dort, ${ARZT_ERGAENZT}`);
+  }
+  if (rx.unterschrift_vorhanden === false) {
+    melde('ERGO_ARZTUNTERSCHRIFT_FEHLT', 'unterschrift_vorhanden', 'Die Unterschrift der Arztpraxis ist nicht bestätigt. Ist sie auf der Verordnung, bitte in der Verordnung anhaken. '
+      + `Sonst in der Arztpraxis nachholen lassen. ${NACH_EINREICHUNG}`);
+  }
+  // Nur ein Hinweis: Ob eine Folgeverordnung oder Absprache vorliegt, steht nicht in dieser Zeile. Entlassmanagement hat eine eigene Frist.
+  const ausgestellt = String(rx.ausstellungsdatum ?? '').slice(0, 10);
+  if (istTag(ersterTag) && istTag(ausgestellt) && rx.entlassmanagement !== true) {
+    const frist = tagPlus(ausgestellt, rx.is_dringend ? 14 : 28);
+    if (/** @type {string} */ (ersterTag) > frist) {
+      melde('ERGO_BEGINN_SPAET', 'behandlungsbeginn', `Die erste Behandlung (${de(/** @type {string} */ (ersterTag))}) liegt nach der Frist (${de(frist)}). ${beginnAuswege(rx.is_blanko === true)}`, 'warn');
+    }
+  }
+  return liste;
+}

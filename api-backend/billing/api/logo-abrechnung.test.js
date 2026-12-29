@@ -78,7 +78,8 @@ test('Angaben, die nach der Einreichung nicht mehr zu heilen sind, halten vorher
 
 test('Heilbare Angaben halten die Logo-Prüfung nicht an, andere Bereiche prüft sie nicht', () => {
   assert.doesNotThrow(() => datei({ leitsymptomatik: null, frequenz: null }));
-  assert.doesNotThrow(() => mapPrescriptionToDtaShape(rx({ therapie_bereich: 'ergo', heilmittel_position: 'X4102', diagnosegruppe: '', prescription_sessions: termine(['2026-09-20']) }), LEAD, null, null, 'ergotherapie'));
+  // Später Beginn hält nur die Logopädie an; die Ergotherapie weist in der Auswahlliste darauf hin (ergo-pflichtangaben.test.js).
+  assert.doesNotThrow(() => mapPrescriptionToDtaShape(rx({ therapie_bereich: 'ergo', heilmittel_position: 'X4102', diagnosegruppe: 'SB1', prescription_sessions: termine(['2026-09-20']) }), LEAD, null, null, 'ergotherapie'));
 });
 
 test('ST3 mit zwei Terminen am selben Tag: beide in der Datei, keine Beanstandung', () => {

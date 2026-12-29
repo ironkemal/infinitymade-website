@@ -281,7 +281,7 @@ test('Auswahlliste: Ergo ohne gesperrte Positionen, Physio und Logopädie unver�
 test('Therapiefrequenz: Physio, Ergo und Logo „0“ ohne Angabe und 422 bei unlesbarer', () => {
   const frequenz = (/** @type {string} */ bereich, /** @type {string} */ position, /** @type {any} */ wert) => {
     const rx = verordnung(position, { therapie_bereich: bereich, frequenz: wert });
-    return /** @type {any} */ (mapPrescriptionToDtaShape({ ...rx, icd10: 'M54.5', diagnosegruppe: bereich === 'stimme' ? 'SP1' : 'WS', entlassmanagement: false }, rx.leads, null, null, 'physiotherapy')).verordnung.therapiefrequenz;
+    return /** @type {any} */ (mapPrescriptionToDtaShape({ ...rx, icd10: 'M54.5', diagnosegruppe: ({ stimme: 'SP1', ergo: 'SB1' })[bereich] || 'WS', entlassmanagement: false }, rx.leads, null, null, 'physiotherapy')).verordnung.therapiefrequenz;
   };
   for (const [bereich, position] of [['ergo', 'X4102'], ['stimme', 'X3103'], ['physio', 'X0501']]) {
     for (const [wert, soll] of [['', '0'], [null, '0'], ['1-3x wöchentlich', '3'], ['1x pro Woche', '1'], ['1x alle 4 Wochen', '1'], ['1x alle 4–6 Wochen', '1'], ['Flex (1–8 Wochen)', '1'], ['Täglich', '7']]) {

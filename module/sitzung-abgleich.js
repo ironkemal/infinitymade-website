@@ -56,7 +56,7 @@
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
 import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261229e9a';
-import { istKassenVerordnung, sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261229e8b';
+import { istKassenVerordnung, sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261229e18';
 import { istErgo } from './fachbereich-begriffe.js?v=20261229e13';
 
 /**

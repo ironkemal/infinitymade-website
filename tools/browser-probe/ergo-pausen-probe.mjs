@@ -42,7 +42,7 @@ const verordnungen = [
   rx(VO.akte, { zuzahlung_eur: 69.3 }), rx(VO.laeuft),
   rx(VO.entlass, { ausstellungsdatum: '2026-11-04', behandlungsbeginn: '2026-11-09', entlassmanagement: true, entlassungsdatum: '2026-11-05' }),
   rx(VO.abrechnung, { abrechnung_status: 'bereit' }),
-  rx(VO.nichts, { abrechnung_status: 'bereit', ausstellungsdatum: '2026-10-19', behandlungsbeginn: '2026-11-10', entlassmanagement: true, entlassungsdatum: '2026-10-20' }),
+  rx(VO.nichts, { abrechnung_status: 'bereit', unterschrift_vorhanden: false, icd10: null, icd10_2: null, diagnose_freitext: null, ausstellungsdatum: '2026-10-19', behandlungsbeginn: '2026-11-10', entlassmanagement: true, entlassungsdatum: '2026-10-20' }),
   rx(VO.aelter, { arzt_id: ARZT }), rx(VO.neuer, { arzt_id: ARZT, status: 'confirmed', ausstellungsdatum: '2026-11-16', behandlungsbeginn: null }),
   rx(VO.offen, { status: 'confirmed', ausstellungsdatum: '2026-11-16', behandlungsbeginn: null }),
 ];
@@ -232,6 +232,11 @@ async function abrechnung({ breite, theme, name }) {
   assert.equal(await wahl('Maria').isEnabled(), false, `${name}: ohne abrechenbaren Termin gesperrt`);
   const nichts = liste.getByText(/Entlassmanagement/).filter({ visible: true }).first();
   await nichts.waitFor(); await lesbar(page, nichts, `${name}/ohne abrechenbaren Termin`); await bild(page, `${name}-7-abrechnung-nichts`);
+  // E18a: Alles Fehlende steht auf einmal da, mit dem Weg zum Nachtragen.
+  for (const satz of [/Diagnose fehlt, weder ICD-10-Code noch Text/, /Unterschrift der Arztpraxis ist nicht bestätigt/]) {
+    const el = liste.getByText(satz).filter({ visible: true }).first(); await el.waitFor(); await lesbar(page, el, `${name}/fehlende Angabe`);
+  }
+  assert.equal((text.match(/Diagnose fehlt/g) || []).length, 1, `${name}: nur die unvollständige Verordnung ist betroffen`);
   ok(`${name}: Abrechnung nennt Pause, Tage und nur den Betrag der vier Termine`);
   await zu(app, name);
 }

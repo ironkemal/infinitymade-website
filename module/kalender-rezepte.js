@@ -14,12 +14,12 @@
  * Keine eigene Fachlogik: Laden über `ladeAktiveVerordnungen`, Standortfilter über `zuschnittAufbereitet`,
  * Frist über `offeneBeginnFrist`, Einplanung über `planeOffeneTermine`.
  */
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261229e8b';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261229e18';
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { offeneBeginnFrist } from './verordnung-ansicht.js?v=20261229e13';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261229e8b';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229e8b';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261229e18';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229e18';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';

@@ -23,7 +23,7 @@ const rx = (extra) => ({
   ...extra,
 });
 /** @param {Record<string, any>} r @param {any} [sektor] @param {any} [opts] @returns {any} */
-const abbilden = (r, sektor, opts) => mapPrescriptionToDtaShape(rx({ diagnosegruppe: 'SP1', ...r }), LEAD, null, null, sektor, opts);
+const abbilden = (r, sektor, opts) => mapPrescriptionToDtaShape(rx({ diagnosegruppe: r.therapie_bereich === 'ergo' || (!r.therapie_bereich && sektor === 'ergotherapie') ? 'SB1' : 'SP1', ...r }), LEAD, null, null, sektor, opts);
 const preis = (/** @type {any} */ fenster, /** @type {string} */ x) => fenster[0].positionen.find((/** @type {any} */ p) => p.x === x);
 
 test('Kassendatei: Ergo-Verordnung bekommt 5er-Nummer, Code 26 und den Ergo-Preis', () => {

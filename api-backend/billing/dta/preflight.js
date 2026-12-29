@@ -659,6 +659,8 @@ export function preflight(input) {
     const hatIcd  = !!icdHaupt
                  || (Array.isArray(v.icd10Liste) && v.icd10Liste.some(k => String(k ?? '').trim()));
     const hatText = !!String(v.diagnosetext ?? '').trim();
+    // SLLA.DIA Feld 2 — ..70 AN (Anlage 1 TP5 V21, Kap. 5.5.3.3).
+    pruefeLaenge(v.diagnosetext, 70, 'V:01021', `${at}.verordnung.diagnosetext`, 'Diagnosetext');
 
     if (hatIcd) {
       if (icdHaupt && !isValidIcd10(icdHaupt))

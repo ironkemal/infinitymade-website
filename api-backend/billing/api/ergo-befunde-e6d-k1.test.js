@@ -185,8 +185,7 @@ test('Höchstmenge Ergo: LHB/BVB nach Liste mit und ohne Kreuz, 24 bei zweimal p
   // Darüber ließ der Deckel bis zur Korrektur 1 still 10 weg.
   const taeglich = /** @type {any} */ (datei(70, { ...LISTE, frequenz: 'täglich', anzahl_einheiten: 84 }));
   assert.deepEqual([taeglich.status, taeglich.code], [422, 'ERGO_ANTEIL_UEBERSCHRITTEN'], String(taeglich));
-  assert.equal(datei(30, { diagnosegruppe: 'XX9' }), 30);
-  assert.equal(datei(30, { diagnosegruppe: null }), 30);
+  for (const diagnosegruppe of ['XX9', null]) assert.equal(/** @type {any} */ (datei(30, { diagnosegruppe })).code, 'ERGO_DIAGNOSEGRUPPE', 'ohne gültige Gruppe keine Datei (E18a)');
 });
 
 const ZWEI_HEILMITTEL = [{ code: '54102', bezeichnung: MFB, einheiten: 6 }, { code: '54103', bezeichnung: 'Sensomotorisch-perzeptive Behandlung', einheiten: 6 }];
