@@ -34,8 +34,8 @@ import { attachKvnrPruefung } from './module/kvnr.js?v=20260814';
 import { attachPlzOrt } from './module/plz.js?v=20260814';
 import { attachKrankenkasseSuche, verwerfeKassenCache, kartenIkHinweise, kasseAbrechnungsbereit, kartenIkNormalisieren, tazeleIkHinweis } from './module/krankenkasse-suche.js?v=20261228m3';
 import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.js?v=20261228m3';
-import { renderPatientenkarte } from './module/patientenkarte.js?v=20261229m5';
-import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './module/lead-felder.js?v=20261213p2b';
+import { renderPatientenkarte } from './module/patientenkarte.js?v=20261229ort';
+import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum, normalisiereBehandlungsort, besuchsort } from './module/lead-felder.js?v=20261229ort';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261228m3';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten } from './module/anfrage-bearbeiten.js?v=20261229m5'; import { montiereAnfragenAnsicht, zeichneAnfragen, zeigeAnfrage } from './module/anfragen-ansicht.js?v=20261229m5';
 import { initTerminModalPicker } from './module/termin-modal-picker.js?v=20261127tpk1'; import { fb, wendeFachbereichAn, privatNameWarnung, M13_SECTOR_THERAPY } from './module/fachbereich-begriffe.js?v=20261229m5';
@@ -50,7 +50,7 @@ import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnun
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261229m5';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261229m5';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261229m5'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261229m5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261225bt2'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261229m5'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261229m5'; import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261229m5'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261229m5'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261229m5'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261226ss1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261229m5'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261225bt2'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261229ort'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261229m5'; import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261229m5'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261229m5'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261229m5'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261226ss1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261229e9a';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261228m3';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag, fussbefundVerlassenErlaubt } from './module/fussbefund.js?v=20261229m5';
@@ -79,7 +79,7 @@ import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=202
 import { installiereModalEscape } from './module/modal-escape.js?v=20261214b1'; import { fokusHinein, beobachteAlleDialoge, gebauterDialogOffen } from './module/fokus-falle.js?v=20261225bt4';
 import { montiereVerwerfenSchutz, darfVerwerfen } from './module/verwerfen-schutz.js?v=20261229m5'; import { verdrahteM13Kaestchen } from './module/m13-kaestchen.js?v=20261214b1';
 import { belegnummerText } from './module/belegnummer.js?v=20260817';
-import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261229m5';
+import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261229ort';
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261229m5';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261229m5';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
@@ -101,17 +101,17 @@ import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox, ladeBefre
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20261225bt3';
 import { findePosition as findeRxPosition, ermittleGeldstand, kassierbarerBetrag, ladeZuzahlungSoll, verdrahteGeldzeile, warnzeileStand } from './module/rezeptinfo-geld.js?v=20261229m5';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
-import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261229m5';
+import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261229ort';
 import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261228m3';
-import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte, darfWarnzeichen } from './module/anamnese.js?v=20261229m5'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261229e4b';
+import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte, darfWarnzeichen } from './module/anamnese.js?v=20261229ort'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261229e4b';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern, serieOhneVerordnung, vergissVerordnungskarte } from './module/termin-verordnung.js?v=20261229m5';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20261228m3';
-import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261229m5';
+import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261229ort';
 import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261229m5';
-import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261229m5';
+import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261229ort';
 import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20261224sp1'; import { haengeBelegAn } from './module/rezept-beleg.js?v=20261225rb1'; import { zeigeBelegeInAkte } from './module/verordnung-belege.js?v=20261229m5';
 import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261228m3';
-import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261229m5';
+import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261229ort';
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck, merkeDauerVerordnung, heilmittelDerVerordnung, ergoDauer } from './module/termin-dauer.js?v=20261228m3';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261229m5';
@@ -123,7 +123,7 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261229m5';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261229m5'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261229m5'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261229m5'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
+import { renderWoche } from './module/kalender-woche.js?v=20261229m5'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261229ort'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261229m5'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
 import { renderMonat } from './module/kalender-monat.js?v=20261229m5'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261229m5';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
@@ -150,7 +150,7 @@ import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
   setzePatientenKarte, waehleVerordnungFuerPanel, rendereVerordnungsNavigation, uebernimmVerordnung,
   verteileOffeneSitzungen, zeichneRezeptFortschritt, uebernimmSerienfrequenzAusRx, setFreqValue,
-} from './module/termin-aktionen.js?v=20261229m5';
+} from './module/termin-aktionen.js?v=20261229ort';
 import { zeigeRuecknahme } from './module/sitzung-zuruecknehmen.js?v=20261229m5'; import { verdrahteAktionsleiste, zeigeAbschlussAktion, abschlussSperrgrund, abschlussErlaubtImPanel, darfNichtErschienen } from './module/termin-aktionsleiste.js?v=20261229m5'; import { leadStatusLabel } from './module/lead-status.js?v=20261001m';
 import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, istErgoVerordnung, istGedeckelt, ladeFreieSitzungen, MENGE_VERALTET_TEXT, planbareSitzungen, SPERR_FELDER, terminZielToplam, zaehlerMenge } from './module/sitzung-abgleich.js?v=20261229m5';
 import { bindeSitzungenAnTermin } from './module/sitzung-bindung.js?v=20261229m5';
@@ -2942,14 +2942,13 @@ async function renderBkActionFahrtState(booking, isOwn) {
     let lead = null;
     if (hbLeadId) {
       const r = await supabase.from('leads')
-        .select('id,street,plz,city,distance_km,duration_min')
+        .select('id,street,plz,city,behandlungsort,distance_km,duration_min')
         .eq('id', hbLeadId)
         .maybeSingle();
       lead = r.data || null;
     }
     if (lead) {
-      const parts = [lead.street, [lead.plz, lead.city].filter(Boolean).join(' ')].filter(Boolean);
-      leadAddr = parts.length ? parts.join(', ') : null;
+      leadAddr = besuchsort(lead) || null;
       distanceKm = lead.distance_km;
       durationMin = lead.duration_min;
     }
@@ -7310,6 +7309,7 @@ async function openLeadModal(lead) {
   document.getElementById('lead-geburtsdatum').value = leadGeburtsdatum(lead) || ''; const afEl = document.getElementById('lead-ausfallvereinbarung-am'); if (afEl) afEl.value = lead?.ausfallvereinbarung_am || '';
 
   const sector = getSector();
+  document.getElementById('lead-behandlungsort').value = lead?.behandlungsort || ''; document.getElementById('lead-behandlungsort-row').style.display = sector === 'ergotherapie' ? 'grid' : 'none';
   const sectorFieldsEl = document.getElementById('lead-sector-fields');
   const physioRow = document.getElementById('lead-physio-row');
   const physioRow2 = document.getElementById('lead-physio-row2');
@@ -7524,7 +7524,7 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
     notes: document.getElementById('lead-notes').value.trim() || null,
     geburtsdatum,
     ...(isPraxisSector(sector) ? { hausbesuch, ausfallvereinbarung_am: normalisiereAusfallvereinbarungDatum(document.getElementById('lead-ausfallvereinbarung-am')?.value) } : {}),
-    metadata,
+    ...(sector === 'ergotherapie' ? { behandlungsort: normalisiereBehandlungsort(document.getElementById('lead-behandlungsort').value) } : {}), metadata,
     krankenkasse: document.getElementById('lead-krankenkasse').value || null,
     krankenkasse_ik: kartenIkNormalisieren(document.getElementById('lead-krankenkasseIk')?.value), // Karten-IK; ungültig → null (CHECK)
     versichertennummer: versichertennummer,

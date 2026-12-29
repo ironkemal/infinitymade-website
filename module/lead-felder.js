@@ -58,3 +58,24 @@ export function normalisiereAusfallvereinbarungDatum(wert) {
   const s = wert.trim();
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 }
+
+/**
+ * E17: abweichender Behandlungsort beim Hausbesuch (Heim, Kita, Schule), `leads.behandlungsort`.
+ * Leer oder nur Leerzeichen -> null; die Spalte fasst 300 Zeichen.
+ * @param {unknown} wert
+ * @returns {string|null}
+ */
+export function normalisiereBehandlungsort(wert) {
+  if (typeof wert !== 'string') return null;
+  return wert.replace(/\s+/g, ' ').trim().slice(0, 300).trim() || null;
+}
+
+/**
+ * Wohin beim Hausbesuch gefahren wird: der abweichende Ort, sonst die Wohnadresse.
+ * @param {{ behandlungsort?: string|null, street?: string|null, plz?: string|null, city?: string|null }|null|undefined} lead
+ * @returns {string} leer, wenn nichts hinterlegt ist
+ */
+export function besuchsort(lead) {
+  return normalisiereBehandlungsort(lead?.behandlungsort)
+    || [lead?.street, [lead?.plz, lead?.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+}

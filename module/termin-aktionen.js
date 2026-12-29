@@ -38,6 +38,7 @@ import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfa
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261229m4';
 import { fuelleMuster13 } from './verordnung-maske.js?v=20261229m5';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
+import { besuchsort } from './lead-felder.js?v=20261229ort';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { sitzungenProWoche, verteileWochentage } from './frequenz-pruefung.js?v=20261229m5';
@@ -194,11 +195,9 @@ export function setzePatientenKarte({ lead, booking, oeffneAkte }) {
   // Adresse: nur wenn dieser Termin ein Hausbesuch ist. In der Praxis fährt
   // niemand zum Patienten, dann ist die Anschrift nur Rauschen.
   if (adrWrap && adrText) {
-    const teile = lead
-      ? [lead.street, [lead.plz, lead.city].filter(Boolean).join(' ')].filter(Boolean)
-      : [];
-    if (booking?.hausbesuch && teile.length) {
-      adrText.textContent = teile.join(', ');
+    const ort = besuchsort(lead);
+    if (booking?.hausbesuch && ort) {
+      adrText.textContent = ort;
       adrWrap.hidden = false;
     } else {
       adrWrap.hidden = true;

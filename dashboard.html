@@ -4520,6 +4520,15 @@
               </div>
             </div>
           </div>
+          <div class="form-row" id="lead-behandlungsort-row" style="display:none;">
+            <div class="form-group">
+              <label class="form-label" for="lead-behandlungsort">Anderer Behandlungsort</label>
+              <input class="form-input" id="lead-behandlungsort" type="text" maxlength="300" placeholder="z. B. Kita Sonnenhof, Musterweg 3, 53721 Siegburg" aria-describedby="lead-behandlungsort-hinweis" />
+              <div id="lead-behandlungsort-hinweis" style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                Heim, Kita oder Schule, falls nicht zu Hause behandelt wird. Bitte keine Namen oder Telefonnummern. Entfernung und Fahrzeit werden weiter zur Wohnadresse berechnet.
+              </div>
+            </div>
+          </div>
           <div class="form-row" id="lead-ausfallvereinbarung-row" style="display:none;">
             <div class="form-group">
               <label class="form-label" for="lead-ausfallvereinbarung-am">Ausfallvereinbarung unterschrieben am</label>
@@ -5830,7 +5839,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261229m5"></script>
+  <script type="module" src="dashboard.js?v=20261229ort"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

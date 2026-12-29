@@ -47,6 +47,7 @@ function datumLangDe(datumIso) {
 }
 
 function adresseAusTermin(t) {
+  if (t?.behandlungsort) return String(t.behandlungsort).trim();
   const teile = [t?.strasse, [t?.plz, t?.ort].filter(Boolean).join(' ')].map(s => String(s || '').trim()).filter(Boolean);
   return teile.join(', ');
 }
@@ -340,7 +341,7 @@ export async function oeffneTagesplanDruckDialog({
     try {
       let abfrage = supabase
         .from('bookings')
-        .select('id, user_id, start_time, end_time, status, customer_name, customer_phone, hausbesuch, notes, group_parent_id, leads!lead_id(first_name, last_name, phone, handy, street, plz, city), services(title, code), rooms(name)')
+        .select('id, user_id, start_time, end_time, status, customer_name, customer_phone, hausbesuch, notes, group_parent_id, leads!lead_id(first_name, last_name, phone, handy, street, plz, city, behandlungsort), services(title, code), rooms(name)')
         .eq('owner_id', ownerId)
         .gte('start_time', grenzen.von)
         .lt('start_time', grenzen.bisExklusiv)
@@ -363,6 +364,7 @@ export async function oeffneTagesplanDruckDialog({
           strasse: l?.street || '',
           plz: l?.plz || '',
           ort: l?.city || '',
+          behandlungsort: l?.behandlungsort || '',
           leistung: istInternerBlocker(b) ? 'Intern' : b.services?.title || 'Behandlung',
           raum: b.rooms?.name || '',
           therapeutName: teamMap[b.user_id] || 'Behandler',

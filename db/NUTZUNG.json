@@ -3252,7 +3252,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 186,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3393,7 +3393,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 185,
+     "start": 188,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3803,7 +3803,7 @@
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6593,
+     "start": 6592,
      "module": [
       "abrechnung",
       "anamnese",
@@ -3857,7 +3857,7 @@
     {
      "name": "storniereZuzahlung",
      "file": "dashboard.js",
-     "start": 5831,
+     "start": 5830,
      "module": [],
      "uiPfad": []
     }
@@ -4876,7 +4876,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 186,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -5905,7 +5905,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 185,
+     "start": 188,
      "module": [
       "abrechnung",
       "anamnese",
@@ -6417,7 +6417,7 @@
     {
      "name": "oeffneTagesplanDruckDialog",
      "file": "module/tagesplan-druck.js",
-     "start": 237,
+     "start": 238,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7131,7 +7131,7 @@
     {
      "name": "verdrahteAktionsPatientensuche",
      "file": "module/termin-aktionen.js",
-     "start": 100,
+     "start": 101,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7743,7 +7743,7 @@
     {
      "name": "handleTerminStarten",
      "file": "dashboard.js",
-     "start": 3258,
+     "start": 3257,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -7753,7 +7753,7 @@
     {
      "name": "initBkGroupPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 3728,
+     "start": 3727,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7833,7 +7833,7 @@
     {
      "name": "loadGroupParticipants",
      "file": "dashboard.js",
-     "start": 3613,
+     "start": 3612,
      "module": [
       "abrechnung",
       "anamnese",
@@ -7933,7 +7933,7 @@
     {
      "name": "markArrivedHandler",
      "file": "dashboard.js",
-     "start": 3124,
+     "start": 3123,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8155,7 +8155,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3168,
+     "start": 3167,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -8165,7 +8165,7 @@
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3046,
+     "start": 3045,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -11344,7 +11344,7 @@
     {
      "name": "loadPatientDetailMails",
      "file": "dashboard.js",
-     "start": 7145,
+     "start": 7144,
      "module": [
       "abrechnung",
       "anamnese",
@@ -12860,7 +12860,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3168,
+     "start": 3167,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -12870,7 +12870,7 @@
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3046,
+     "start": 3045,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -13574,7 +13574,7 @@
     {
      "name": "loadPatientDetailRechnungen",
      "file": "dashboard.js",
-     "start": 7218,
+     "start": 7217,
      "module": [
       "abrechnung",
       "anamnese",
@@ -14851,6 +14851,7 @@
     "module/termin-patient-bezug.test.js",
     "tools/browser-probe/abrechnung-probe.html",
     "tools/browser-probe/ergo-e6f-probe.mjs",
+    "tools/browser-probe/ergo-ort-probe.mjs",
     "tools/browser-probe/fehler-statt-leer-probe.mjs",
     "tools/browser-probe/rechnung-dmrz-download-probe.mjs",
     "tools/browser-probe/termin-anfrage-bis-liste-probe.mjs",
@@ -15288,7 +15289,7 @@
     {
      "name": "initBkCustomerAutocomplete",
      "file": "dashboard.js",
-     "start": 3942,
+     "start": 3941,
      "module": [
       "abrechnung",
       "anamnese",
@@ -15335,7 +15336,7 @@
     {
      "name": "initBkGroupPatientAutocomplete",
      "file": "dashboard.js",
-     "start": 3728,
+     "start": 3727,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16310,7 +16311,7 @@
     {
      "name": "loadBkLeads",
      "file": "dashboard.js",
-     "start": 3952,
+     "start": 3951,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16404,7 +16405,7 @@
     {
      "name": "loadLeads",
      "file": "dashboard.js",
-     "start": 6488,
+     "start": 6487,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16451,7 +16452,7 @@
     {
      "name": "loadPatientDetailMails",
      "file": "dashboard.js",
-     "start": 7145,
+     "start": 7144,
      "module": [
       "abrechnung",
       "anamnese",
@@ -16801,7 +16802,7 @@
     {
      "name": "openBookingModal",
      "file": "dashboard.js",
-     "start": 3852,
+     "start": 3851,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17003,7 +17004,7 @@
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3168,
+     "start": 3167,
      "module": [],
      "uiPfad": []
     },
@@ -17288,7 +17289,7 @@
     {
      "name": "handleDirectAusfallrechnung",
      "file": "dashboard.js",
-     "start": 3362,
+     "start": 3361,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -17349,7 +17350,7 @@
     {
      "name": "maybeOfferAppointmentConfirmEmail",
      "file": "dashboard.js",
-     "start": 6003,
+     "start": 6002,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -17793,7 +17794,7 @@
     {
      "name": "refreshMessreihen",
      "file": "dashboard.js",
-     "start": 6940,
+     "start": 6939,
      "module": [
       "abrechnung",
       "anamnese",
@@ -17893,7 +17894,7 @@
     {
      "name": "saveMessung",
      "file": "dashboard.js",
-     "start": 7061,
+     "start": 7060,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18484,7 +18485,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 186,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -18686,7 +18687,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 185,
+     "start": 188,
      "module": [
       "abrechnung",
       "anamnese",
@@ -19672,7 +19673,7 @@
     {
      "name": "loadPatientDetailNotes",
      "file": "dashboard.js",
-     "start": 7120,
+     "start": 7119,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20359,7 +20360,7 @@
     {
      "name": "beimTermin",
      "file": "module/patientenkarte.js",
-     "start": 230,
+     "start": 233,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20420,7 +20421,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 186,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -20770,7 +20771,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 185,
+     "start": 188,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22440,7 +22441,7 @@
     {
      "name": "decorateBookingTitleWithSession",
      "file": "dashboard.js",
-     "start": 5901,
+     "start": 5900,
      "module": [
       "abrechnung",
       "anamnese",
@@ -22978,7 +22979,7 @@
     {
      "name": "loadRxSessionsPanel",
      "file": "dashboard.js",
-     "start": 4904,
+     "start": 4903,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23248,7 +23249,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 230,
+     "start": 229,
      "module": [
       "abrechnung",
       "anamnese",
@@ -23524,7 +23525,7 @@
     {
      "name": "linkBookingsToPrescriptionSessions",
      "file": "dashboard.js",
-     "start": 5914,
+     "start": 5913,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24283,7 +24284,7 @@
     {
      "name": "frag",
      "file": "module/patientenkarte.js",
-     "start": 186,
+     "start": 189,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25185,7 +25186,7 @@
     {
      "name": "ladeVerlauf",
      "file": "module/patientenkarte.js",
-     "start": 185,
+     "start": 188,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25481,7 +25482,7 @@
     {
      "name": "linkBookingsToPrescriptionSessions",
      "file": "dashboard.js",
-     "start": 5914,
+     "start": 5913,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25528,7 +25529,7 @@
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6593,
+     "start": 6592,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25622,7 +25623,7 @@
     {
      "name": "loadRxSessionsPanel",
      "file": "dashboard.js",
-     "start": 4904,
+     "start": 4903,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26329,7 +26330,7 @@
     {
      "name": "therapeutName",
      "file": "dashboard.js",
-     "start": 6278,
+     "start": 6277,
      "module": [],
      "uiPfad": []
     },
@@ -26531,7 +26532,7 @@
     {
      "name": "waehleVerordnungFuerPanel",
      "file": "module/termin-aktionen.js",
-     "start": 230,
+     "start": 229,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26771,7 +26772,7 @@
     {
      "name": "flipAbrechnungStatus",
      "file": "dashboard.js",
-     "start": 6814,
+     "start": 6813,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26821,7 +26822,7 @@
     {
      "name": "kassiereZuzahlung",
      "file": "dashboard.js",
-     "start": 5756,
+     "start": 5755,
      "module": [
       "abrechnung",
       "anamnese",
@@ -27051,7 +27052,7 @@
     {
      "name": "storniereZuzahlung",
      "file": "dashboard.js",
-     "start": 5831,
+     "start": 5830,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -27657,7 +27658,7 @@
     {
      "name": "handleDirectAusfallrechnung",
      "file": "dashboard.js",
-     "start": 3362,
+     "start": 3361,
      "module": [],
      "uiPfad": []
     },
@@ -28372,7 +28373,7 @@
     {
      "name": "oeffneTagesplanDruckDialog",
      "file": "module/tagesplan-druck.js",
-     "start": 237,
+     "start": 238,
      "module": [
       "abrechnung",
       "anamnese",
@@ -28480,7 +28481,7 @@
     {
      "name": "proceedToOwnerCheck",
      "file": "dashboard.js",
-     "start": 3395,
+     "start": 3394,
      "module": [],
      "uiPfad": []
     },
@@ -28986,7 +28987,7 @@
     {
      "name": "ensureClinicLocation",
      "file": "dashboard.js",
-     "start": 4440,
+     "start": 4439,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -30848,7 +30849,7 @@
     {
      "name": "updateBkDuration",
      "file": "dashboard.js",
-     "start": 4238,
+     "start": 4237,
      "module": [
       "abrechnung",
       "anamnese",
@@ -31012,7 +31013,7 @@
     {
      "name": "ensureBlankoBonusServices",
      "file": "dashboard.js",
-     "start": 6100,
+     "start": 6099,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -32861,7 +32862,7 @@
     {
      "name": "loadPatientDetailUeberweisung",
      "file": "dashboard.js",
-     "start": 7194,
+     "start": 7193,
      "module": [
       "abrechnung",
       "anamnese",
@@ -33259,21 +33260,21 @@
     {
      "name": "loadVehiclesForPicker",
      "file": "dashboard.js",
-     "start": 3006,
+     "start": 3005,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "saveFahrtEndHandler",
      "file": "dashboard.js",
-     "start": 3168,
+     "start": 3167,
      "module": [],
      "uiPfad": []
     },
     {
      "name": "saveFahrtStartHandler",
      "file": "dashboard.js",
-     "start": 3046,
+     "start": 3045,
      "module": [],
      "uiPfad": []
     }
@@ -34759,7 +34760,7 @@
     {
      "name": "loadPatientDetailRezepte",
      "file": "dashboard.js",
-     "start": 6593,
+     "start": 6592,
      "module": [
       "abrechnung",
       "anamnese",

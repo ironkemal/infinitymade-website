@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum } from './lead-felder.js';
+import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum, normalisiereBehandlungsort, besuchsort } from './lead-felder.js';
 
 test('Geburtsdatum: Spalte gewinnt, sonst metadata, sonst null', () => {
   assert.equal(leadGeburtsdatum({ geburtsdatum: '1980-01-02', metadata: { geburtsdatum: '1990-01-01' } }), '1980-01-02');
@@ -38,4 +38,19 @@ test('B-02 (#419): normalisiereAusfallvereinbarungDatum akzeptiert nur JJJJ-MM-T
   assert.equal(normalisiereAusfallvereinbarungDatum(''), null);
   assert.equal(normalisiereAusfallvereinbarungDatum('13.12.2026'), null);
   assert.equal(normalisiereAusfallvereinbarungDatum(null), null);
+});
+
+test('E17: Behandlungsort wird gesäubert, leer ist null, höchstens 300 Zeichen', () => {
+  assert.equal(normalisiereBehandlungsort('  Kita Sonnenhof \n Musterweg 3 '), 'Kita Sonnenhof Musterweg 3');
+  assert.equal(normalisiereBehandlungsort('   '), null);
+  assert.equal(normalisiereBehandlungsort(undefined), null);
+  assert.equal(normalisiereBehandlungsort('x'.repeat(400))?.length, 300);
+});
+
+test('E17: Besuchsort nimmt den abweichenden Ort, sonst die Wohnadresse', () => {
+  const lead = { street: 'Hauptstraße 1', plz: '53721', city: 'Siegburg' };
+  assert.equal(besuchsort(lead), 'Hauptstraße 1, 53721 Siegburg');
+  assert.equal(besuchsort({ ...lead, behandlungsort: 'Pflegeheim Am Park, Zimmer 12' }), 'Pflegeheim Am Park, Zimmer 12');
+  assert.equal(besuchsort({ ...lead, behandlungsort: ' ' }), 'Hauptstraße 1, 53721 Siegburg');
+  assert.equal(besuchsort(null), '');
 });

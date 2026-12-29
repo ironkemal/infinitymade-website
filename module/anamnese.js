@@ -59,7 +59,7 @@ import { istSchmal, verdrahteListe, zeigePerson } from './geteilte-ansicht.js?v=
 
 export { ladeFuerTerminkarte } from './anamnese-beschwerden.js?v=20261229m5';
 export { darfWarnzeichen };
-import { leadGeburtsdatum } from './lead-felder.js?v=20261213p2b';
+import { leadGeburtsdatum } from './lead-felder.js?v=20261229ort';
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261228m3';
 import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';

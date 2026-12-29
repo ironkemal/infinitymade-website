@@ -34,7 +34,7 @@ import { fb } from './fachbereich-begriffe.js?v=20261229m5';
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
 import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261229m5';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
-import { leadGeburtsdatum, leadHausbesuch } from './lead-felder.js?v=20261213p2b';
+import { leadGeburtsdatum, leadHausbesuch, normalisiereBehandlungsort } from './lead-felder.js?v=20261229ort';
 import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229m5';
 import { datumDe } from './datum.js?v=20261001a';
@@ -116,6 +116,8 @@ export function renderStammdaten(grid, lead, deps = {}) {
       : '';
     felder.push(['Hausbesuch', `${auto}Ja${weg}`]);
   }
+  const ort = normalisiereBehandlungsort(lead.behandlungsort);
+  if (ort) felder.push(['Behandlungsort', esc(ort)]);
 
   grid.innerHTML = felder.map(([label, wert]) => `
     <div>
@@ -153,6 +155,7 @@ function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
       ['E-Mail', lead.email ? `<a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a>` : ''],
       ['Adresse', esc(adresse === '—' ? '' : adresse)],
       ...(leadHausbesuch(lead) ? /** @type {Array<[string, string]>} */ ([['Hausbesuch', `${auto ? `<span class="svg-icon pk-auto">${auto}</span>` : ''}Ja${km}`]]) : []),
+      ...(normalisiereBehandlungsort(lead.behandlungsort) ? /** @type {Array<[string, string]>} */ ([['Behandlungsort', esc(normalisiereBehandlungsort(lead.behandlungsort))]]) : []),
     ]],
   ];
   grid.innerHTML = bloecke.map(([art, titel, zeilen]) => zeilenBlock(art, titel, zeilen)).join('');
