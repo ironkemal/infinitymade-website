@@ -80,6 +80,7 @@ declare module './raum-plan.js?v=*';
 declare module './neuigkeiten.js?v=*';
 declare module './fernhilfe.js?v=*';
 declare module './support-kontakt.js?v=*';
+declare module './geraete-plan.js?v=*';
 
 // Sentry kommt per CDN-Loader ins Fenster, nicht als npm-Paket.
 interface Window {

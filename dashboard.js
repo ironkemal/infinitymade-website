@@ -1,7 +1,7 @@
 import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261227st5'; import { renderMeinProfil } from './module/mein-profil.js?v=20261124cx1'; import { tiHinweise } from './module/ti-format.js?v=20261223t1';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261229e13';
 import { ladeBlankoAmpeln, renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261230of5';
-import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261229e8b';
+import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261230gp1';
 import { initTeamAnwesenheit, zeigeAnwesenheit, zeigeAnwesenheitsVerlauf } from './module/team-anwesenheit.js?v=20261226tm1'; import { anzeigeName, verdrahteTeamKarten, reiterLaedt, setzeNurLesen, pruefeArbeitszeiten } from './module/team-ansicht.js?v=20261209team1'; import { verlassenErlaubt } from './module/anstellung.js?v=20261209team1'; import { zuordnungSpeichern, ZUORDNUNG_FEHLER } from './module/leistung-zuordnung.js?v=20261210team1';
 import { pruefeStartprofil, zeigeStartfehler } from './module/app-start.js';
 import { createPendingGuard, einKlick, setzeSpeichernText } from './module/rechnung-speichern.js?v=20261225bt2';
@@ -124,7 +124,7 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261230of5';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261230of5'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261230of5'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261229e13'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
+import { renderWoche } from './module/kalender-woche.js?v=20261230of5'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261230of5'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261230gp1'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
 import { renderMonat } from './module/kalender-monat.js?v=20261230of5'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261230of5';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';

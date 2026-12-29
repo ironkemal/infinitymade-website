@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spurenVerteilen, spaltenModell, blockGeometrie, OHNE_RAUM_ID, RAUM_TAGES_SELECT } from './raum-tagesansicht.js';
+import { spurenVerteilen, spaltenModell, blockGeometrie, OHNE_RAUM_ID, RAUM_TAGES_SELECT, modellMitGeraet, freiZeitraum } from './raum-tagesansicht.js';
 
 const t = (id, room, von, bis, extra = {}) => ({
   id, room_id: room, status: 'confirmed', customer_name: `Patient ${id}`,
@@ -83,4 +83,21 @@ test('F5: zeichnen() fragt bookings mit RAUM_TAGES_SELECT ab, nicht mit TERMIN_S
   const quelle = await readFile(new URL('./raum-tagesansicht.js', import.meta.url), 'utf8');
   assert.match(quelle, /from\('bookings'\)\.select\(RAUM_TAGES_SELECT\)/);
   assert.doesNotMatch(quelle, /from\('bookings'\)\.select\(TERMIN_SELECT\)/);
+});
+
+test('Gerätefilter: nur passende Räume, ausgeblendete Termine werden nicht zu „Ohne Raum“', () => {
+  const raeume = [{ id: 'r1', name: 'Raum 1', ausstattung: ['Ultraschall'] }, { id: 'r2', name: 'Raum 2', ausstattung: [] }];
+  const modell = spaltenModell(raeume, [t('a', 'r1', '09:00', '09:30'), t('b', 'r2', '09:00', '09:30'), t('c', null, '10:00', '10:30')]);
+  assert.deepEqual(modellMitGeraet(modell, raeume, 'ultraschall').spalten.map(s => [s.id, s.eintraege.length]), [['r1', 1]]);
+  assert.deepEqual(modellMitGeraet(modell, raeume, 'Laser').spalten, []);
+  assert.equal(modellMitGeraet(modell, raeume, ''), modell);
+});
+
+test('Frei-Zeitraum: Raster des Tages, heute erst ab jetzt, vergangene Tage ohne Angabe', () => {
+  const um = zeit => new Date(`2026-11-02T${zeit}:00`).getTime();
+  const raster = { von: 8, bis: 20 };
+  assert.deepEqual(freiZeitraum('2026-11-02', raster, new Date('2026-11-01T12:00:00').getTime()), { von: um('08:00'), bis: um('20:00') });
+  assert.deepEqual(freiZeitraum('2026-11-02', raster, um('10:15')), { von: um('10:15'), bis: um('20:00') });
+  assert.equal(freiZeitraum('2026-11-02', raster, um('20:00')), null);
+  assert.equal(freiZeitraum('2026-11-02', { von: 8, bis: 24 }, um('10:15')).bis, new Date('2026-11-03T00:00:00').getTime());
 });

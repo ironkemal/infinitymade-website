@@ -16,7 +16,8 @@ import { TERMIN_SELECT } from './termin-laden.js?v=20261229e8b';
 // TERMIN_SELECT (Tagesliste) enthält room_id nicht; ohne sie landen alle Termine in „Ohne Raum“ (F5).
 export const RAUM_TAGES_SELECT = `${TERMIN_SELECT},room_id`;
 import { raeumeDesStandorts } from './raum-plan.js?v=20261120raum1';
-import { ladeRaumliste } from './raum-auswahl.js?v=20261228bi1';
+import { ladeRaumliste } from './raum-auswahl.js?v=20261228gp1';
+import { geraeteListe, geraetSchluessel, raeumeMitGeraet, geraetBelegung, geraetHinweis } from './geraete-plan.js?v=20261228gp1';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
 
 export const OHNE_RAUM_ID = '__ohne_raum__';
@@ -93,6 +94,23 @@ export function spaltenModell(raeume, termine) {
     spalten.push({ id: OHNE_RAUM_ID, name: 'Ohne Raum', ohneRaum: true, eintraege, ueberbelegt: false });
   }
   return { spalten };
+}
+
+/**
+ * Gerätefilter auf ein fertiges Spaltenmodell. Erst danach filtern: sonst zählten die Termine der ausgeblendeten
+ * Räume als „Ohne Raum“. Ohne Gerät bleibt das Modell, wie es ist.
+ */
+export function modellMitGeraet(modell, raeume, geraet) {
+  if (!geraet) return modell;
+  const passend = new Set(raeumeMitGeraet(raeume, geraet).map(r => r.id));
+  return { ...modell, spalten: modell.spalten.filter(s => passend.has(s.id)) };
+}
+
+/** Zeitraum für „frei“: das angezeigte Raster, heute erst ab jetzt. Vergangene Tage: null. */
+export function freiZeitraum(datum, { von, bis }, jetzt = Date.now()) {
+  const grenze = stunde => { const d = new Date(`${datum}T00:00:00`); d.setHours(stunde); return d.getTime(); };
+  const ende = grenze(bis);
+  return ende <= jetzt ? null : { von: Math.max(grenze(von), jetzt), bis: ende };
 }
 
 function esc(wert) {
@@ -271,7 +289,16 @@ export function mountRaumTagesansicht(deps, doc = globalThis.document) {
   host.className = 'day-view-grid';
   tagGrid.after(host);
 
-  const stand = { modus: lesen(), raeume: [], lauf: 0, abgebaut: false, warte: null };
+  // Gerätefilter: nur im Raum-Modus und nur, wenn in den Räumen Ausstattung hinterlegt ist.
+  const geraeteLeiste = doc.createElement('div');
+  geraeteLeiste.id = 'raumGeraeteLeiste';
+  geraeteLeiste.hidden = true;
+  geraeteLeiste.innerHTML = '<div class="geraete-chips" role="group" aria-label="Räume nach Gerät filtern"></div><p class="geraete-hinweis" role="status"></p>';
+  tagGrid.before(geraeteLeiste);
+  const geraeteChips = geraeteLeiste.querySelector('.geraete-chips');
+  const geraeteText = geraeteLeiste.querySelector('.geraete-hinweis');
+
+  const stand = { modus: lesen(), raeume: [], geraet: '', lauf: 0, abgebaut: false, warte: null };
 
   const istTag = () => tagGrid.style.display !== 'none';
   const panelAktiv = () => panel.classList.contains('active');
@@ -280,6 +307,26 @@ export function mountRaumTagesansicht(deps, doc = globalThis.document) {
     // Klassen liegen auf den Rastern selbst: weder das Panel (Beobachter) noch dashboard.js (setzt nur style.display) bemerken sie.
     tagGrid.classList.toggle('raum-ausgeblendet', raumAnsicht);
     host.classList.toggle('raum-sichtbar', raumAnsicht);
+    geraeteLeiste.hidden = !raumAnsicht || !geraeteChips.childElementCount;
+  }
+
+  function geraeteZeichnen() {
+    const liste = geraeteListe(stand.raeume);
+    // Gewähltes Gerät inzwischen entfernt: Chip bleibt stehen, damit die Meldung „nicht vorhanden“ verständlich ist.
+    if (stand.geraet && !liste.some(g => geraetSchluessel(g) === geraetSchluessel(stand.geraet))) liste.push(stand.geraet);
+    const chips = liste.length ? ['', ...liste] : [];
+    // Nur bei geänderter Liste neu bauen, sonst verliert der gerade benutzte Chip den Fokus.
+    if ([...geraeteChips.children].map(c => c.dataset.geraet).join('\n') !== chips.join('\n')) {
+      geraeteChips.replaceChildren(...chips.map(geraet => {
+        const chip = doc.createElement('button');
+        chip.type = 'button';
+        chip.className = 'geraete-chip';
+        chip.dataset.geraet = geraet;
+        chip.textContent = geraet || 'Alle Räume';
+        return chip;
+      }));
+    }
+    for (const chip of geraeteChips.children) chip.setAttribute('aria-pressed', String(chip.dataset.geraet === stand.geraet));
   }
 
   function knoepfe() {
@@ -310,7 +357,13 @@ export function mountRaumTagesansicht(deps, doc = globalThis.document) {
       if (lauf !== stand.lauf) return;
       const termine = (deps.termineDesStandorts ? deps.termineDesStandorts(data || [], deps.getBusinessId()) : data || []);
       const team = deps.getTeam?.() || [];
-      const modell = spaltenModell(stand.raeume, termine);
+      const modell = modellMitGeraet(spaltenModell(stand.raeume, termine), stand.raeume, stand.geraet);
+      geraeteZeichnen();
+      const zeitraum = stand.geraet ? freiZeitraum(datum, rasterStunden(termine)) : null;
+      // Belegung aus allen gelesenen Terminen: ein Raum ohne Standort kann auch von einem anderen Standort belegt sein.
+      if (!stand.geraet) geraeteText.textContent = '';
+      else if (zeitraum || !modell.spalten.length) geraeteText.textContent = geraetHinweis(stand.geraet, geraetBelegung(stand.raeume, stand.geraet, data || [], zeitraum?.von ?? 0, zeitraum?.bis ?? 0));
+      else geraeteText.textContent = 'Räume mit „' + stand.geraet + '“.';
       const heute = datum === new Date().toLocaleDateString('sv-SE');
       rasterZeichnen(doc, host, modell, {
         termine, heute,
@@ -347,6 +400,14 @@ export function mountRaumTagesansicht(deps, doc = globalThis.document) {
     zeichnen();
   });
 
+  geraeteChips.addEventListener('click', ev => {
+    const chip = ev.target.closest?.('[data-geraet]');
+    if (!chip || chip.dataset.geraet === stand.geraet) return;
+    stand.geraet = chip.dataset.geraet;
+    geraeteZeichnen();
+    zeichnen();
+  });
+
   const beobachter = [];
   const beobachte = (el, optionen) => {
     const o = new MutationObserver(spaeter);
@@ -375,6 +436,7 @@ export function mountRaumTagesansicht(deps, doc = globalThis.document) {
     beobachter.forEach(o => o.disconnect());
     tagGrid.classList.remove('raum-ausgeblendet');
     umschalter.remove();
+    geraeteLeiste.remove();
     host.remove();
   };
 }

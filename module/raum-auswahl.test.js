@@ -19,11 +19,11 @@ const ende = '2026-11-02T09:40:00Z';
 test('Optionen: „Kein Raum" zuerst, freie vor belegten, Gruppenraum belegt', () => {
   const optionen = optionenFuerAuswahl(raeume, termine, start, ende);
   assert.equal(optionen[0].text, 'Kein Raum');
-  assert.deepEqual(optionen.slice(1).map(o => o.text), ['Einzelpraxis', 'Raum 1 (belegt)', 'Wärme (belegt)']);
+  assert.deepEqual(optionen.slice(1).map(o => o.text), ['Einzelpraxis', 'Raum 1 (belegt)', 'Wärme (belegt) · Gruppenraum']);
 });
 
-test('Optionen ohne Zeit zeigen nur die Namen', () => {
-  assert.deepEqual(optionenFuerAuswahl(raeume, termine, null, null).map(o => o.text), ['Kein Raum', 'Raum 1', 'Wärme', 'Einzelpraxis']);
+test('Optionen ohne Zeit zeigen Namen und Ausstattung, keine Belegung', () => {
+  assert.deepEqual(optionenFuerAuswahl(raeume, termine, null, null).map(o => o.text), ['Kein Raum', 'Raum 1', 'Wärme · Gruppenraum', 'Einzelpraxis']);
 });
 
 test('Der eigene Termin blockiert seinen Raum beim Bearbeiten nicht', () => {

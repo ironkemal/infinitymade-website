@@ -1632,3 +1632,9 @@ aber nicht als generierte App-Funktionen ausgewiesen. Keine manuelle Indexergän
 - `module/fernhilfe.js` (`erstelleDiagnoseKurzinfo`, `fernhilfeTicketVorlage`, `fernhilfeMailtoLink`, `fernhilfeHtml`, `montiereFernhilfe`): On-Prem G8-konforme Fernhilfe-Vorbereitung (Datenschutz-Checkliste, 3 Schritte, garantiert PHI-freie Diagnose-Kurzinfo, Kopierknopf, 1-Klick-Sprung ins Support-Formular, `mailto:`-Rückfall).
   - Niye: Praxen sehen Neuerungen gebündelt und können Fernhilfe ohne Drittanbieter-Fernwartungsskript sicher anfragen.
   - Nerede: 3-Reiter-Leiste und Schnellknopf in `module/support-kontakt.js` (`#panel-feedback`).
+
+### 28.12.2026 · Phase 3c: Geräteplan aus der Raumausstattung (Branch `feat/kalender-rezepte`)
+- `module/geraete-plan.js` (`geraeteListe`, `geraeteDesStandorts`, `hatGeraet`, `raeumeMitGeraet`, `geraeteKurz`, `raumFenster`, `geraetBelegung`, `geraetHinweis`, `GERAETE_VORSCHLAEGE`): Geräte aus `rooms.ausstattung` sammeln, Räume danach filtern, freie und belegte Zeiten rechnen. Belegungsregel kommt aus `raum-plan.js`.
+  - Niye: Ausstattung war je Raum erfasst, aber „wo und wann ist das Ultraschallgerät frei“ ließ sich nicht ablesen. Keine eigene Gerätetabelle, keine Migration.
+  - Nerede: Gerätechips in `module/raum-tagesansicht.js` (`modellMitGeraet`, `freiZeitraum`), Gerätefilter `#bkRaumGeraet` in `module/raum-auswahl.js`, Vorschlagschips in `module/raum-verwaltung.js`.
+- Geändert: `raumFelder()` schickt bei aktivem Gerätefilter den angezeigten Raum fest mit. Die automatische Zuweisung in der Datenbank kennt den Filter nicht und hätte einen Raum ohne das Gerät nehmen können.

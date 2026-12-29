@@ -223,7 +223,7 @@
     pruefe('Hinweis nennt die freien Räume', /Frei zu dieser Zeit: .*Gerätefläche/.test(document.getElementById('bkRaumFrei').textContent) && !/Behandlungsraum 1/.test(document.getElementById('bkRaumFrei').textContent));
     const texte = [...auswahl.options].map(o => o.textContent);
     pruefe('Belegt steht im Text, freie zuerst', texte[0] === 'Kein Raum' && texte.includes('Behandlungsraum 1 (belegt)') && texte.indexOf('Gerätefläche') < texte.indexOf('Behandlungsraum 1 (belegt)'));
-    pruefe('Auch ein Gruppenraum ist mit einem Termin belegt', texte.includes('Wärme (belegt)'));
+    pruefe('Auch ein Gruppenraum ist mit einem Termin belegt', texte.includes('Wärme (belegt) · Gruppenraum'));
     pruefe('Raum eines anderen Standorts fehlt', !texte.some(t => t.includes('Anderer')));
     auswahl.value = 'r3';
     pruefe('Gewählter Raum bringt seinen Standort mit', JSON.stringify(raumFelder()) === JSON.stringify({ room_id: 'r3', business_id: 'b1' }));
@@ -233,7 +233,7 @@
     // Bestehender Termin
     await oeffne('k2');
     pruefe('Bestehender Termin zeigt seinen Raum', document.getElementById('bkRaum').value === 'r2');
-    pruefe('Eigener Termin zählt beim Bearbeiten nicht', [...auswahl.options].some(o => o.textContent === 'Wärme'));
+    pruefe('Eigener Termin zählt beim Bearbeiten nicht', [...auswahl.options].some(o => o.textContent === 'Wärme · Gruppenraum'));
 
     pruefe('Unveränderter Raum wird beim Speichern nicht angefasst', JSON.stringify(raumFelder()) === '{}');
     document.getElementById('bkRaum').value = '';

@@ -345,3 +345,16 @@
     background: var(--bg-card-solid);
   }
 }
+
+/* ── Gerätechips (module/geraete-plan.js) ─────────────────────────────────────
+   Raum-Tagesansicht und Raumverwaltung; Grundregeln stehen in dashboard.css. */
+@media screen {
+  [data-design="neu"] .geraete-chip { min-height: 44px; border-radius: var(--radius-sm); font-size: 14px; }
+  [data-design="neu"] .geraete-chip[aria-pressed="true"] { background: var(--nav-active); }
+  [data-design="neu"][data-px-mobil] #raumGeraeteLeiste { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+}
+@media screen and (max-width: 768px) {
+  /* Handy: eine Zeile zum Wischen, damit das Raster seine Höhe behält. */
+  [data-design="neu"] #raumGeraeteLeiste .geraete-chips { flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+  [data-design="neu"] #raumGeraeteLeiste .geraete-chip { max-width: none; white-space: nowrap; }
+}

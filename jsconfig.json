@@ -139,6 +139,8 @@
     "module/fax-deckblatt.test.js",
     "module/feiertage.js",
     "module/feiertage.test.js",
+    "module/geraete-plan.js",
+    "module/geraete-plan.test.js",
     "module/geschlecht.js",
     "module/geschlecht.test.js",
     "module/signal.js",

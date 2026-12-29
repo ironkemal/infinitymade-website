@@ -10,6 +10,7 @@
 import { raeumeDesStandorts, raumAuswahl } from './raum-plan.js?v=20261120raum1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { mountTerminKonflikte } from './termin-konflikte.js?v=20261224ph1';
+import { geraeteListe, geraeteKurz, hatGeraet, raeumeMitGeraet } from './geraete-plan.js?v=20261228gp1';
 import { ladeSondertage, warnungFuerTag } from './sondertag.js?v=20261228bi1';
 
 const RAUM_SPALTEN = 'id,owner_id,business_id,name,plaetze,aktiv,sort';
@@ -49,8 +50,8 @@ export function optionenFuerAuswahl(raeume, termine, start, ende, optionen = {})
   return [
     { wert: '', text: 'Kein Raum' },
     ...liste.map(({ raum, voll }) => {
-      if (voll) return { wert: raum.id, text: `${raum.name} (belegt)` };
-      return { wert: raum.id, text: raum.name };
+      const geraete = geraeteKurz(raum);
+      return { wert: raum.id, text: `${raum.name}${voll ? ' (belegt)' : ''}${geraete ? ` · ${geraete}` : ''}` };
     }),
   ];
 }
@@ -116,7 +117,9 @@ export function raumFelder() {
   if (!modal?.bereit || modal.huelle.hidden) return snapshot;
   if (!id && Object.hasOwn(snapshot, 'raum_service_ids')) {
     if (keinPraxisraumNoetig(zeilen, services, document.getElementById('bkHausbesuch')?.checked)) return { ...snapshot, room_id: null };
-    return { ...snapshot, ...felderAusWahl(modal.manuell ? modal.auswahl.value : '', modal.raeume), ...(modal.manuell ? { room_automatisch: false } : {}) };
+    // Die automatische Zuweisung kennt nur die Pflichtausstattung der Leistung, nicht den Gerätefilter: Mit Filter gilt der angezeigte Raum fest.
+    const fest = modal.manuell || !!(modal.geraet && modal.auswahl.value);
+    return { ...snapshot, ...felderAusWahl(fest ? modal.auswahl.value : '', modal.raeume), ...(fest ? { room_automatisch: false } : {}) };
   }
   const schemaDa = terminRaumAnforderungen(zeilen, services) !== null;
   if (modal.auswahl.value === modal.anfang && !modal.manuell) return snapshot;
@@ -162,12 +165,20 @@ function mountTerminmaske() {
   huelle.className = 'form-group';
   huelle.id = 'bkRaumGroup';
   huelle.hidden = true;
-  huelle.innerHTML = '<label class="form-label" for="bkRaum">Raum</label><select id="bkRaum" class="form-select"></select><div class="form-hint" id="bkRaumFrei" aria-live="polite"></div>';
+  huelle.innerHTML = '<label class="form-label" for="bkRaum">Raum</label><select id="bkRaum" class="form-select"></select><div class="form-hint" id="bkRaumFrei" aria-live="polite"></div>'
+    + '<div id="bkRaumGeraetZeile" hidden><label class="form-label" for="bkRaumGeraet">Nur Räume mit Gerät (optional)</label><select id="bkRaumGeraet" class="form-select"></select></div>';
   gruppe.after(huelle);
-  const auswahl = huelle.querySelector('select');
+  const auswahl = huelle.querySelector('#bkRaum');
+  const geraeteZeile = huelle.querySelector('#bkRaumGeraetZeile');
+  const geraeteWahl = huelle.querySelector('#bkRaumGeraet');
   const hinweis = huelle.querySelector('#bkRaumFrei');
-  const stand = { huelle, auswahl, raeume: [], termine: [], bereit: false, lauf: 0, rechnen: 0, manuell: false, anfang: '', tag: '' };
+  const stand = { huelle, auswahl, raeume: [], termine: [], bereit: false, lauf: 0, rechnen: 0, manuell: false, geraet: '', anfang: '', tag: '' };
   auswahl.addEventListener('change', () => { stand.manuell = true; zeichne(auswahl.value); });
+  geraeteWahl.addEventListener('change', () => {
+    stand.geraet = geraeteWahl.value;
+    zeichne(auswahl.value);
+    modal.dispatchEvent(new Event('termin:neu-pruefen')); // der vorgeschlagene Raum kann gewechselt haben
+  });
 
   function zeitraum() {
     const startText = document.getElementById('bkStart')?.value;
@@ -185,17 +196,22 @@ function mountTerminmaske() {
     const anforderungen = terminRaumAnforderungen(zeilen, kontext.getServices?.() || []);
     const ohneRaum = keinPraxisraumNoetig(zeilen, kontext.getServices?.() || [], document.getElementById('bkHausbesuch')?.checked);
     auswahl.disabled = ohneRaum;
-    const vorschlag = stand.belegungsFehler ? null : raumVorschlag(stand.raeume, stand.termine, startIso, endIso, { businessId: kontext.getBusinessId(), anforderungen, ohneTerminId: id });
+    geraeteWahl.disabled = ohneRaum;
+    const passend = raeumeMitGeraet(stand.raeume, stand.geraet);
+    const vorschlag = stand.belegungsFehler ? null : raumVorschlag(passend, stand.termine, startIso, endIso, { businessId: kontext.getBusinessId(), anforderungen, ohneTerminId: id });
     if (!id && !stand.manuell && anforderungen !== null) wert = ohneRaum ? '' : vorschlag?.id || '';
-    const optionen = optionenFuerAuswahl(stand.raeume, stand.termine, startIso, endIso, { ohneTerminId: id });
+    // Der gewählte Raum bleibt trotz Filter in der Liste, sonst ginge er beim Speichern still verloren.
+    const optionen = optionenFuerAuswahl(stand.raeume.filter(r => passend.includes(r) || r.id === wert), stand.termine, startIso, endIso, { ohneTerminId: id });
     if (!id && anforderungen !== null) optionen[0].text = 'Automatisch zuweisen';
     fuelleAuswahl(auswahl, optionen, wert);
     const gewaehlt = stand.raeume.find(r => r.id === auswahl.value);
     if (ohneRaum) hinweis.textContent = 'Kein Praxisraum erforderlich.';
     else if (stand.belegungsFehler) hinweis.textContent = 'Raumbelegung konnte nicht geladen werden. Beim Speichern wird erneut geprüft.';
+    else if (stand.geraet && gewaehlt && !hatGeraet(gewaehlt, stand.geraet)) hinweis.textContent = `Gewählter Raum hat kein Gerät „${stand.geraet}“. Passende Räume stehen in der Liste.`;
     else if (!startIso && anforderungen !== null) hinweis.textContent = 'Raumvorschlag folgt, sobald eine Startzeit gewählt ist.';
-    else if (anforderungen === null) hinweis.textContent = freieRaeumeHinweis(stand.raeume, stand.termine, startIso, endIso, { ohneTerminId: id });
+    else if (anforderungen === null) hinweis.textContent = freieRaeumeHinweis(passend, stand.termine, startIso, endIso, { ohneTerminId: id });
     else if (gewaehlt && !anforderungen.every(text => (gewaehlt.ausstattung || []).includes(text))) hinweis.textContent = 'Gewählter Raum besitzt nicht alle benötigten Ausstattungen.';
+    else if (!vorschlag && stand.geraet) hinweis.textContent = `Kein freier geeigneter Raum mit „${stand.geraet}“ zu dieser Zeit.${id ? '' : ' Ohne Raumwahl wird ein Raum ohne Rücksicht auf dieses Gerät zugewiesen.'}`;
     else if (!vorschlag) hinweis.textContent = 'Kein freier geeigneter Raum zu dieser Zeit. Bitte Raum oder Terminzeit prüfen.';
     else hinweis.textContent = `Raumvorschlag: ${vorschlag.name}${anforderungen.length ? ` · Benötigt: ${anforderungen.join(', ')}` : ''}`;
   }
@@ -233,6 +249,10 @@ function mountTerminmaske() {
     if (!raeume.length) return;
     stand.anfang = wert;
     stand.raumAutomatisch = automatisch;
+    stand.geraet = '';
+    const geraete = geraeteListe(raeume);
+    fuelleAuswahl(geraeteWahl, [{ wert: '', text: 'Alle Räume' }, ...geraete.map(g => ({ wert: g, text: g }))], '');
+    geraeteZeile.hidden = !geraete.length;
     const zielraum = modal.dataset.zielraum;
     if (zielraum !== undefined) { delete modal.dataset.zielraum; stand.manuell = !zielraum || raeume.some(r => r.id === zielraum); }
     zeichne(stand.manuell ? zielraum : wert);
@@ -263,9 +283,10 @@ function mountTerminmaske() {
     }
     zeichne(auswahl.value);
   };
+  const eigeneFelder = ['bkRaum', 'bkRaumGeraet'];
   const planen = () => { queueMicrotask(() => { neuRechnen().catch(() => {}); }); };
-  modal.addEventListener('change', event => { if (event.target.id !== 'bkRaum') planen(); });
-  modal.addEventListener('input', event => { if (event.target.id !== 'bkRaum') planen(); });
+  modal.addEventListener('change', event => { if (!eigeneFelder.includes(event.target.id)) planen(); });
+  modal.addEventListener('input', event => { if (!eigeneFelder.includes(event.target.id)) planen(); });
   const extra = document.getElementById('bkLeistungExtra');
   if (extra) new MutationObserver(planen).observe(extra, { childList: true, subtree: true });
   return stand;

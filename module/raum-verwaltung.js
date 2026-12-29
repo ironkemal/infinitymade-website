@@ -16,6 +16,7 @@ import {
 } from "./raum-plan.js?v=20261120raum1";
 
 import { raumDetails } from "./raum-details.js";
+import { GERAETE_VORSCHLAEGE, geraetSchluessel } from "./geraete-plan.js?v=20261228gp1";
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -34,6 +35,7 @@ function detailsHtml(raum = {}, verfuegbar = true) {
     <fieldset style="min-width:0;margin:12px 0;padding:8px;border:1px solid var(--border);"><legend>Ausstattung</legend>
     <div class="raum-ausstattung-liste">${(raum.ausstattung || []).map(text => ausstattungHtml(text)).join('')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;"><label style="flex:1;min-width:0;">Weiterer Ausstattungspunkt<input class="form-input raum-ausstattung-neu" maxlength="80" style="width:100%;box-sizing:border-box;"></label><button type="button" class="btn-ghost raum-ausstattung-hinzufuegen">Hinzufügen</button></div>
+    <div class="geraete-chips geraete-vorschlaege" role="group" aria-label="Häufige Geräte hinzufügen">${GERAETE_VORSCHLAEGE.map(text => `<button type="button" class="geraete-chip" data-vorschlag="${escapeHtml(text)}" aria-pressed="${(raum.ausstattung || []).some(a => geraetSchluessel(a) === geraetSchluessel(text))}">${escapeHtml(text)}</button>`).join('')}</div>
     <p class="form-hint" aria-live="polite">Angehakt = im Raum vorhanden. Änderungen anschließend speichern.</p></fieldset>
   </div>`;
 }
@@ -52,15 +54,34 @@ function leseDetails(root) {
 
 function verdrahteDetails(root, showToast) {
   for (const editor of root.querySelectorAll('.raum-details')) {
+    const punkte = () => Array.from(editor.querySelectorAll('.raum-ausstattung-check'));
+    const finde = text => punkte().find(el => geraetSchluessel(el.value) === geraetSchluessel(text));
+    const chipsAbgleichen = () => {
+      for (const chip of editor.querySelectorAll('[data-vorschlag]')) chip.setAttribute('aria-pressed', String(!!finde(chip.dataset.vorschlag)?.checked));
+    };
+    /** Schon vorhanden (auch in anderer Schreibweise): nur anhaken, nie doppelt anlegen. */
+    const hinzufuegen = text => {
+      const vorhanden = finde(text);
+      if (vorhanden) vorhanden.checked = true;
+      else {
+        const details = raumDetails('', [...punkte().map(el => el.value), text]);
+        editor.querySelector('.raum-ausstattung-liste').insertAdjacentHTML('beforeend', ausstattungHtml(details.ausstattung.at(-1)));
+      }
+      chipsAbgleichen();
+    };
+    editor.addEventListener('change', chipsAbgleichen);
     editor.addEventListener('click', event => {
       const entfernen = event.target.closest('.raum-ausstattung-entfernen');
-      if (entfernen) { entfernen.closest('.raum-ausstattung-punkt').remove(); return; }
+      if (entfernen) { entfernen.closest('.raum-ausstattung-punkt').remove(); chipsAbgleichen(); return; }
+      const chip = event.target.closest('[data-vorschlag]');
+      if (chip) {
+        try { hinzufuegen(chip.dataset.vorschlag); } catch (err) { showToast(err.message, 'error'); }
+        return;
+      }
       if (!event.target.closest('.raum-ausstattung-hinzufuegen')) return;
       const eingabe = editor.querySelector('.raum-ausstattung-neu');
-      const vorhanden = Array.from(editor.querySelectorAll('.raum-ausstattung-check')).map(el => el.value);
       try {
-        const details = raumDetails('', [...vorhanden, eingabe.value]);
-        editor.querySelector('.raum-ausstattung-liste').insertAdjacentHTML('beforeend', ausstattungHtml(details.ausstattung.at(-1)));
+        hinzufuegen(eingabe.value);
         eingabe.value = '';
         eingabe.focus();
       } catch (err) { showToast(err.message, 'error'); }

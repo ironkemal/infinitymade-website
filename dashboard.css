@@ -10089,3 +10089,34 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .bezug-person, .bezug-form { grid-template-columns: minmax(0, 1fr); }
   .bezug-form { gap: 4px; }
 }
+
+/* Gerätechips: Filter der Raum-Tagesansicht und Vorschläge in der Raumverwaltung (module/geraete-plan.js) */
+#raumGeraeteLeiste { margin: 0 0 10px; min-width: 0; }
+#raumGeraeteLeiste[hidden], #bkRaumGeraetZeile[hidden] { display: none; }
+#bkRaumGeraetZeile { margin-top: 10px; }
+.geraete-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.geraete-vorschlaege { margin-top: 10px; }
+.geraete-chip {
+  flex: none;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.geraete-chip:hover { background: var(--bg-hover); }
+.geraete-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.geraete-chip[aria-pressed="true"] { border-color: var(--text-main); font-weight: 600; }
+.geraete-vorschlaege .geraete-chip::before { content: '+ '; }
+.geraete-vorschlaege .geraete-chip[aria-pressed="true"]::before { content: '✓ '; }
+.geraete-hinweis { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
+.geraete-hinweis:empty { display: none; }
+@media (max-width: 1024px), (pointer: coarse) {
+  .geraete-chip { min-height: 44px; }
+}
