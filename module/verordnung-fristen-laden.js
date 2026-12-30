@@ -91,7 +91,7 @@ const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' 
 export async function ladeErsteErbrachteEinheiten(supabase, rezepte) {
   /** @type {Map<string, string>} */
   const erste = new Map();
-  const ids = [...new Set((rezepte || []).filter((r) => r?.id && !r.behandlungsbeginn && r.ausstellungsdatum).map((r) => String(r.id)))];
+  const ids = [...new Set((rezepte || []).filter((r) => r?.id && !r.behandlungsbeginn && (r.ausstellungsdatum || r.entlassungsdatum)).map((r) => String(r.id)))];
   if (!supabase || !ids.length) return erste;
   const abgeleitet = new Set(rezepte.filter((r) => istErgoOderLogo(r?.therapie_bereich)).map((r) => String(r.id)));
   /** @param {string} id @param {string | null | undefined} tag */

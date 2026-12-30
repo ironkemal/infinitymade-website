@@ -632,11 +632,22 @@ export function entlassFelderAusRezept(rezept = {}) {
  * - Blankoverordnungen liefern `computed.gueltig_bis` (16-Wochen-Gültigkeitsende).
  * - Standard- und LHB/BVB-Verordnungen liefern `computed.latest_start_date`
  *   (Beginnfrist 14/28 Tage nach HeilM-RL § 15), aber kein `gueltig_bis`.
+ * - Bestätigtes Entlassmanagement: 7 Kalendertage ab Entlassung (§ 16a Abs. 3), gleiche Zählung
+ *   wie billing/dta/physio-verfahren.js und im Browser module/heilmittel-fristen.js. Nur wo der
+ *   Validator überhaupt eine Beginnfrist liefert (Privat/Selbstzahler haben keine).
  *
  * @param {{ gueltig_bis?: ?string, latest_start_date?: ?string, behandlungsbeginn_spaetestens?: ?string } | null | undefined} computed
+ * @param {{ entlassmanagement?: ?boolean, entlassungsdatum?: ?string } | null} [entlass]
  * @returns {?string}
  */
-export function ermittleGueltigBis(computed) {
+export function ermittleGueltigBis(computed, entlass = null) {
+  if (entlass?.entlassmanagement === true && computed?.latest_start_date) {
+    const tag = String(entlass.entlassungsdatum || '').slice(0, 10);
+    if (!istStichtag(tag)) return null;
+    const d = new Date(`${tag}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 7);
+    return d.toISOString().slice(0, 10);
+  }
   return computed?.gueltig_bis || computed?.latest_start_date || null;
 }
 

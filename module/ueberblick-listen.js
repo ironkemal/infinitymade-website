@@ -5,10 +5,11 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230uf1';
 import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261230of5';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of5';
 import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261230of5';
+import { istErgoBg } from './ergo-bg.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261230of5';
 
@@ -233,6 +234,13 @@ export function wochenAuslastungAufbereiten(bookings, heuteIso, jetzt = new Date
  * @property {number} anzahl
  */
 
+/**
+ * Gelten die GKV-Beginnfristen (HeilM-RL § 15 / § 16a) bzw. Ergo-BG-Fristen?
+ * Privat, Selbstzahler, Nicht-Ergo-BG und Ernährungstherapie nicht; leere Rezeptart (Altbestand) zählt als Kasse.
+ * @param {Record<string, any>} rx
+ */
+const giltBeginnFrist = (rx) => istErgoBg(rx) || (istKassenVerordnung(rx) && rx.therapie_bereich !== 'ernaehrung');
+
 const KATEGORIE_RANG = { ueberfaellig: 0, bald: 1, geplant: 2, abrechnung: 3 };
 
 /**
@@ -305,8 +313,10 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht, letzte, fertige 
     const kontextMeta = kontextTeile.join(' · ');
     const gestartet = rx?.behandlungsbeginn ? String(rx.behandlungsbeginn).slice(0, 10) : (rxId && erbracht?.get(rxId)) || null;
 
-    if (!gestartet && rx?.ausstellungsdatum) {
-      const { frist: fristIso, tage: gesamtTage, nachEntlassung } = beginnFrist({ ...rx, ausstellungsdatum: String(rx.ausstellungsdatum).slice(0, 10) });
+    if (!gestartet && giltBeginnFrist(rx) && (rx.entlassmanagement === true || rx.ausstellungsdatum)) {
+      const { frist: fristIso, tage: gesamtTage, nachEntlassung } = beginnFrist(
+        rx.ausstellungsdatum ? { ...rx, ausstellungsdatum: String(rx.ausstellungsdatum).slice(0, 10) } : rx
+      );
       if (fristIso) {
         const diff = tageDifferenzIso(heuteIso, fristIso);
         if (diff !== null && diff <= 28) {
@@ -322,7 +332,7 @@ export function fristenAuswerten(rezepte, heuteIso, { erbracht, letzte, fertige 
                 ? 'Morgen fällig'
                 : `In ${diff} Tagen`;
 
-          const key = `beginn|${patientId || patientName}|${fristIso}|${dringend ? '1' : '0'}`;
+          const key = `beginn|${patientId || patientName}|${fristIso}|${nachEntlassung ? 'e' : dringend ? '1' : '0'}`;
           const vorhanden = gruppen.get(key);
           if (vorhanden) {
             vorhanden.anzahl += 1;

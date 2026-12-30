@@ -7,7 +7,7 @@
  */
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
+import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261230uf1';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { verordnungStatusInfo, bereichInfo } from './abrechnungsstatus.js?v=20261229e13';
 import { zurStartHtml } from './start-ansicht.js?v=20261227st5';

@@ -1,5 +1,5 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230uf1';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261230of5';
 
@@ -155,7 +155,10 @@ export async function ladeHandlungsbedarfInput({ supabase, heute, scope: origina
       dringend: r.is_dringend, behandlungsbeginn: r.behandlungsbeginn, restbedarf: null,
       behandlungen: quelle(), termine: quelle() };
     const beginn = beginnFrist(r);
-    if (beginn.nachEntlassung) v.beginnBis = beginn.frist;   // Logopädie: 7 Tage nach Entlassung statt 14/28 ab Ausstellung
+    if (beginn.nachEntlassung) {
+      v.beginnBis = beginn.frist;   // HeilM-RL § 16a: 7 Tage nach Entlassung (null = unbekannt, nie 28-Tage-Ersatz)
+      v.entlass = { entlassmanagement: true, entlassungsdatum: r.entlassungsdatum };
+    }
     vo.set(r.id, { raw: r, v, einheiten: [] });
   }
   const verarbeite = async (ids, args, nutze, quelleName) => {

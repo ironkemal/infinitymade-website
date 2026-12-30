@@ -44,7 +44,7 @@ import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { bearbeitung } from './verordnung-maske.js?v=20261230of5';
 import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261230of5';
 import { parseIcdList } from '../icd-dg-match.js?v=20261001b';
-import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230of5';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230uf1';
 
 const $ = (id) => document.getElementById(id);
 const wert = (id) => ($(id)?.value ?? '').toString().trim();

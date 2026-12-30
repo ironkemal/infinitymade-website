@@ -160,6 +160,8 @@ const ERLAUBT = {
   'module/rechnung-dmrz.js': /DMRZExport|infinitymade\.de\/dmrz|^DMRZ-$/,   // Dateiformat
   'module/kalender-blocker-regel.js': /^Teamsitzung( \/ Meeting)?$/,   // Besprechung im Team, keine Behandlung
   'module/kalender-mobil.js': /^Teamsitzung, Fahrtzeit, Verwaltung$/,   // ebenso
+  'module/fernhilfe.js': /^Ich bitte um eine kurze Fernhilfe-Sitzung\.$/,   // Support-Sitzung, keine Behandlung
+  'module/neuigkeiten.js': /^(Teamsitzung, Fahrtzeit und Verwaltung|Wenn das lokale Praxura-Diktat|Zu planende Rezepte direkt im Kalender)/,   // Release-Notizen für alle Fachbereiche
   'module/zurueck-navigation.js': /^Anatomiekarten$/,                    // Seite für Ergo nicht erreichbar
 };
 /** Reine Kennungen (Selektoren, IDs, Schlüssel) sind kein Text. */

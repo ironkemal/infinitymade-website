@@ -58,9 +58,10 @@ export const NEUER_STAND = '2026-12-27T10:00:00.654321+00:00';
  *   validationOk?: boolean,
  *   prescriptionError?: { code?: string, message?: string } | null,
  *   standBeimSchreiben?: string | null,
+ *   computed?: Record<string, any>,
  * }} [opts] standBeimSchreiben: `updated_at`, wenn seit dem Lesen jemand anders gespeichert hat; 'weg' = Zeile gibt es nicht mehr
  */
-export function fixture({ existing, foreignPatient=false, validationOk=true, prescriptionError=null, standBeimSchreiben=existing?.updated_at } = {}) {
+export function fixture({ existing, foreignPatient=false, validationOk=true, prescriptionError=null, standBeimSchreiben=existing?.updated_at, computed=freshComputed } = {}) {
   /** @type {Array<{ table: string, operation: string, filters: unknown[], value?: Record<string, any> }>} */
   const writes = [];
   /** @type {Array<{ table: string, operation: string, filters: unknown[], value?: Record<string, any> }>} */
@@ -129,7 +130,7 @@ export function fixture({ existing, foreignPatient=false, validationOk=true, pre
     /** @param {unknown} input */
     validateRezept:input=>{
       validationInputs.push(input);
-      return {ok:validationOk,computed:{...freshComputed},warnings:[],blockers:validationOk?[]:[{code:'MISSING_FIELD'}]};
+      return {ok:validationOk,computed:{...computed},warnings:[],blockers:validationOk?[]:[{code:'MISSING_FIELD'}]};
     },
     /** @type {{ error: (...args: unknown[]) => void }} */
     console:{error:(...args)=>unexpectedErrors.push(args)},

@@ -1,6 +1,6 @@
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228m3';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261230of5';
-import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230of5';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230uf1';
 import { pruefeVerordnung, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261230of5';
 
 export async function bereitschaftsFehler(sb, rx) {

@@ -6,7 +6,7 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230uf1';
 import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261230of5';
 import { hausbesuchAnPraxis } from './ergo-hausbesuch-praxis.js?v=20261230of5';
 import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';

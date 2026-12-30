@@ -1,5 +1,5 @@
-import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261230of5';
-import { berechneHandlungsbedarf } from './startseite-handlungsbedarf.js?v=20261228m3';
+import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261230uf1';
+import { berechneHandlungsbedarf } from './startseite-handlungsbedarf.js?v=20261230uf1';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const KATEGORIEN = [['beginnVerpasst', 'Beginn verpasst', 'bad'], ['pauseDroht', 'Pause droht', 'warn'], ['pauseVerpasst', 'Pause überschritten', 'bad'],

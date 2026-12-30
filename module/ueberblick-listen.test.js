@@ -459,3 +459,28 @@ test('A3 anfrageLeistungText: gewählte Leistung zuerst, Abweichung zur Verordnu
   const anf = anfragenAufbereiten([{ id: 'a', preferred_date: '2026-12-08', preferred_time: '15:00:00', payment_type: 'gkv', created_at: '2026-12-01T10:00:00Z', patients: { vorname: 'TEST', nachname: 'Anfrage' }, ...beide }], '2026-12-01');
   assert.equal(anf[0].leistung, anfrageLeistungText(beide));
 });
+
+test('fristenAuswerten: GKV-Beginnfrist nur für Kasse (und Ergo-BG), Entlassmanagement 7 Tage', () => {
+  const heute = '2026-12-28';
+  const basis = { status: 'confirmed', ausstellungsdatum: '2026-12-10', leads: { id: 'p1', first_name: 'TEST', last_name: 'A' } };
+  const ohneArt = fristenAuswerten([{ ...basis, id: 'r-leer', therapie_bereich: 'physio', rezeptart: null }], heute);
+  assert.equal(ohneArt.filter((f) => f.art === 'beginn').length, 1, 'leere Rezeptart bleibt Kasse');
+  for (const [art, bereich] of [['privat', 'physio'], ['selbstzahler', 'physio'], ['bg', 'physio'], ['kassen', 'ernaehrung']]) {
+    const r = fristenAuswerten([{ ...basis, id: `r-${art}-${bereich}`, rezeptart: art, therapie_bereich: bereich }], heute);
+    assert.equal(r.filter((f) => f.art === 'beginn').length, 0, `${art}/${bereich} ohne GKV-Beginnfrist`);
+  }
+  const ergoBg = fristenAuswerten([{ ...basis, id: 'r-ergo-bg', rezeptart: 'bg', therapie_bereich: 'ergo' }], heute);
+  assert.equal(ergoBg.filter((f) => f.art === 'beginn').length, 1, 'Ergo-BG behält BG-Beginnfrist');
+  const entlass = fristenAuswerten([{
+    ...basis, id: 'r-entlass', rezeptart: 'kassen', therapie_bereich: 'physio',
+    ausstellungsdatum: '2026-12-20', entlassmanagement: true, entlassungsdatum: '2026-12-22',
+  }], heute);
+  const eintrag = entlass.find((f) => f.art === 'beginn');
+  assert.equal(eintrag?.stichtagIso, '2026-12-29');
+  assert.equal(eintrag?.artLabel, '7 Tage nach Entlassung');
+  const entlassOhneDatum = fristenAuswerten([{
+    ...basis, id: 'r-entlass-leer', rezeptart: 'kassen', therapie_bereich: 'podo',
+    ausstellungsdatum: '2026-12-20', entlassmanagement: true, entlassungsdatum: null,
+  }], heute);
+  assert.equal(entlassOhneDatum.filter((f) => f.art === 'beginn').length, 0, 'ohne Entlassungsdatum kein 28-Tage-Ersatz');
+});

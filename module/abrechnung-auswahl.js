@@ -80,7 +80,7 @@ import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBesta
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261230uf1';
 import { normalizeBereich } from './heilmittel-zeilen.js?v=20261230of5';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';

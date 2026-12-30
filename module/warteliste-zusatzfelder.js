@@ -11,7 +11,7 @@
  * Erste Verwendung: dashboard.js (`openWlEntry`, `openNewWlEntry`, Speichern) über warteliste-ansicht.js.
  */
 'use strict';
-import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261121f01';
+import { behandlungsbeginnFrist } from './heilmittel-fristen.js?v=20261230uf1';
 
 /** @param {any} m */
 export const teamName = (m) => [m?.owner_first_name, m?.owner_last_name].filter(Boolean).join(' ')

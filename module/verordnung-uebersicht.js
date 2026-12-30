@@ -88,7 +88,7 @@ import { ausTopf, PODO_ARBEITSLISTE_OR, PODO_ABGERECHNET_OR } from './verordnung
 // anzuwenden, ohne einen zweiten Motor zu schreiben.
 import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261230of5';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261230of5';
-import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261230of5';
+import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261230uf1';
 import { on } from './signal.js?v=20260813';
 import { hatBeiblatt } from './ergo-beiblatt.js?v=20261230of5';
 import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261230of5';
@@ -98,7 +98,7 @@ import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { altsystemSumme, erbrachteTermine, gesamtMenge, mengenAngabe, planbareSitzungen, terminZielToplam } from './sitzung-abgleich.js?v=20261230of5';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230uf1';
 
 /** Physio-Sitzungen mit diesem Status gelten als erbracht. */
 const PHYSIO_ERBRACHT = ['done', 'completed'];

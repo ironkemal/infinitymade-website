@@ -8,7 +8,7 @@
  * abweicht, steht allein in `bereichsRegeln()`; Physiotherapie und Podologie rechnen wie bisher.
  * Ergotherapie: Entlasstag wie Logopädie (§ 7 Abs. 4), keine 90 Tage, dafür Pausen und Folgeverordnung (ergo-gueltigkeit.js).
  */
-import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
+import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261230uf1';
 import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261230of5';
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261230of5';
 import { datumDe } from './datum.js?v=20261001a';
@@ -53,8 +53,14 @@ export function beginnFrist(rx) {
     const bg = bgBeginnFrist(rx);
     return { frist: bg?.frist ?? null, tage: bg?.tage ?? (rx.is_dringend ? 7 : 14), nachEntlassung: false };
   }
-  const entlassen = entlasstag(rx);
-  if (entlassen) return { frist: plusTage(entlassen, ENTLASS_TAGE.beginn), tage: ENTLASS_TAGE.beginn, nachEntlassung: true };
+  // HeilM-RL § 16a Abs. 3 gilt für alle GKV-Heilmittelbereiche (7 Tage ab Entlassung; ohne gültiges Datum nie 28-Tage-Ersatz).
+  if (rx.entlassmanagement === true) {
+    return {
+      frist: behandlungsbeginnFrist(rx.ausstellungsdatum, !!rx.is_dringend, rx),
+      tage: ENTLASS_TAGE.beginn,
+      nachEntlassung: true,
+    };
+  }
   const dringend = !!rx.is_dringend;
   return {
     frist: behandlungsbeginnFrist(rx.ausstellungsdatum, dringend),

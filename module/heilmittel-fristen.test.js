@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BEHANDLUNGSBEGINN_TAGE, behandlungsbeginnFrist, pruefeBehandlungsbeginn,
+  BEHANDLUNGSBEGINN_TAGE, ENTLASS_TAGE, behandlungsbeginnFrist, entlassAbschlussFrist, pruefeBehandlungsbeginn,
 } from './heilmittel-fristen.js';
 
 // [Q] HeilM-RL § 15 Abs. 1 — 28 Kalendertage normal, 14 bei dringlichem
@@ -82,4 +82,42 @@ test('Berlin-Kalendertag: ein Date-Objekt wird in Europe/Berlin ausgewertet', ()
   // aber bereits der 30. — einen Tag zu spät.
   const kurzNachMitternachtBerlin = new Date('2026-01-29T23:30:00Z');
   assert.equal(pruefeBehandlungsbeginn({ ...basis, ersterTermin: kurzNachMitternachtBerlin }).ok, false);
+});
+
+// ── Entlassmanagement (HeilM-RL § 16a Abs. 3) ───────────────────────────────
+
+test('Entlassmanagement: Beginn 7, Abschluss 12 Kalendertage ab Entlassung', () => {
+  const e = { entlassmanagement: true, entlassungsdatum: '2026-12-28' };
+  assert.deepEqual(ENTLASS_TAGE, { beginn: 7, abschluss: 12 });
+  assert.equal(behandlungsbeginnFrist('2026-12-20', false, e), '2027-01-04');
+  assert.equal(behandlungsbeginnFrist('2026-12-20', true, e), '2027-01-04', '„dringlich" ändert nichts');
+  assert.equal(behandlungsbeginnFrist(null, false, e), '2027-01-04', 'Ausstellung spielt keine Rolle');
+  assert.equal(entlassAbschlussFrist(e), '2027-01-09');
+  // Umstellung auf Sommerzeit am 28.03.2027
+  assert.equal(behandlungsbeginnFrist(null, false, { entlassmanagement: true, entlassungsdatum: '2027-03-25' }), '2027-04-01');
+});
+
+test('Entlassmanagement ohne gültiges Datum: Frist unbekannt, nie 28 Tage', () => {
+  for (const entlassungsdatum of [null, undefined, '', '2026-02-30']) {
+    assert.equal(behandlungsbeginnFrist('2026-12-20', false, { entlassmanagement: true, entlassungsdatum }), null);
+    assert.equal(entlassAbschlussFrist({ entlassmanagement: true, entlassungsdatum }), null);
+  }
+});
+
+test('Entlassmerkmal nein, ungeprüft oder fehlend: weiter 28/14 Tage', () => {
+  for (const e of [null, undefined, {}, { entlassmanagement: null, entlassungsdatum: null }, { entlassmanagement: false, entlassungsdatum: null }]) {
+    assert.equal(behandlungsbeginnFrist('2026-01-01', false, e), '2026-01-29');
+    assert.equal(behandlungsbeginnFrist('2026-01-01', true, e), '2026-01-15');
+    assert.equal(entlassAbschlussFrist(e), null);
+  }
+});
+
+test('pruefeBehandlungsbeginn: Entlassmanagement, Tag 7 ok, Tag 8 mit § 16a in der Meldung', () => {
+  const p = { ausstellungsdatum: '2026-01-01', entlass: { entlassmanagement: true, entlassungsdatum: '2026-01-02' } };
+  assert.equal(pruefeBehandlungsbeginn({ ...p, ersterTermin: '2026-01-09' }).ok, true);
+  const r = pruefeBehandlungsbeginn({ ...p, ersterTermin: '2026-01-10' });
+  assert.equal(r.ok, false);
+  assert.equal(r.frist, '2026-01-09');
+  assert.match(String(r.meldung), /§ 16a/);
+  assert.doesNotMatch(String(r.meldung), /28 Tage/);
 });

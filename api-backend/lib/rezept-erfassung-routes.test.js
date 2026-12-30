@@ -485,3 +485,23 @@ test('POST: Die Antwort nennt den gespeicherten Stand, damit schon das nächste 
   const res = await fixture().invoke('post', body());
   assert.deepEqual([res.statusCode, res.body.updated_at], [200, NEUER_STAND]);
 });
+
+test('Entlassmanagement: POST und PATCH speichern gueltig_bis = Entlassung + 7 Tage (HeilM-RL § 16a)', async () => {
+  const computed={latest_start_date:'2026-11-04'};
+  const entlass={entlassmanagement:true,entlassungsdatum:'2026-10-08'};
+  const mit=()=>{const b=body();delete b.erfassung;Object.assign(b.parsed.rezept,entlass);return b;};
+  const ohne=()=>{const b=body();delete b.erfassung;return b;};
+  /** @param {'post'|'patch'} m @param {any} req @param {any} [existing] */
+  const gespeichert=async(m,req,existing)=>{
+    const f=fixture({computed,existing});const res=await f.invoke(m,req);
+    assert.equal(res.statusCode,200);
+    return f.writes.find(q=>q.table==='prescriptions')?.value?.gueltig_bis;
+  };
+  const alt={id:'synthetic-rx',owner_id:'synthetic-tenant',rezeptart:'kassen'};
+  assert.equal(await gespeichert('post',mit()),'2026-10-15');
+  assert.equal(await gespeichert('post',ohne()),'2026-11-04');
+  assert.equal(await gespeichert('patch',mit(),alt),'2026-10-15');
+  assert.equal(await gespeichert('patch',ohne(),{...alt,...entlass}),'2026-10-15','nicht mitgeschickt: gespeicherte Angabe gilt weiter');
+  const nein=ohne();Object.assign(nein.parsed.rezept,{entlassmanagement:false,entlassungsdatum:null});
+  assert.equal(await gespeichert('patch',nein,{...alt,...entlass}),'2026-11-04','zurückgenommen: wieder 28 Tage');
+});

@@ -614,6 +614,16 @@ test('pruefungNachArt: fehlende Menge und Beginn vor Ausstellung bleiben auch be
   assert.deepEqual([v.ok, v.blockers.length], [false, 1]);
 });
 
+test('ermittleGueltigBis: Entlassmanagement zählt 7 Tage ab Entlassung (HeilM-RL § 16a)', () => {
+  const c = { latest_start_date: '2027-01-17' };
+  const e = { entlassmanagement: true, entlassungsdatum: '2026-12-28' };
+  assert.equal(ermittleGueltigBis(c, e), '2027-01-04');
+  assert.equal(ermittleGueltigBis(c, { ...e, entlassungsdatum: null }), null);
+  for (const m of [false, null, undefined]) assert.equal(ermittleGueltigBis(c, { entlassmanagement: m, entlassungsdatum: null }), '2027-01-17');
+  assert.equal(ermittleGueltigBis(c, {}), '2027-01-17');
+  assert.equal(ermittleGueltigBis({ latest_start_date: null }, e), null, 'Privat und Selbstzahler haben keine Beginnfrist');
+});
+
 test('Ergo und Logo: X-Code bekommt die eigene erste Ziffer, aus Kürzeln wird nie geraten', () => {
   assert.equal(heilmittelPositionAufloesen({ therapiebereich: 'ergo', heilmittel_position: 'X4102' }), '54102');
   assert.equal(heilmittelPositionAufloesen({ therapie_bereich: 'stimme', heilmittel_position: 'X3103' }), '33103');

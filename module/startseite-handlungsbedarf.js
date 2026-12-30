@@ -1,5 +1,5 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { behandlungsbeginnFrist, pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
+import { behandlungsbeginnFrist, pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261230uf1';
 import { pauseLage, PODO_PAUSE_MAX_TAGE } from './podo-unterbrechung.js?v=20261021y';
 
 const KATEGORIEN = ['beginnVerpasst', 'beginnBald', 'pauseDroht', 'pauseVerpasst', 'ohneFolgetermin'];
@@ -94,29 +94,32 @@ export function berechneHandlungsbedarf(input) {
     gesehen.add(id);
     if (counts.get(id) !== 1) { unbekannt(KATEGORIEN, id, 'VERORDNUNG_MEHRDEUTIG'); continue; }
     const h = historienstand(r, heute), t = terminstand(r.termine, heute);
+    const entlass = r.entlass?.entlassmanagement === true;
+    const hatBeginnBis = Object.hasOwn(r, 'beginnBis');
     if (!h.beginnBekannt) unbekannt(['beginnVerpasst', 'beginnBald'], id, 'BEHANDLUNGSBEGINN_UNBEKANNT');
     else if (!h.begonnen) {
-      if (!tag(r.ausstellungsdatum) || r.ausstellungsdatum > heute || typeof r.dringend !== 'boolean') {
+      if (!hatBeginnBis && !entlass && (!tag(r.ausstellungsdatum) || r.ausstellungsdatum > heute || typeof r.dringend !== 'boolean')) {
         unbekannt(['beginnVerpasst', 'beginnBald'], id, 'BEGINNFRIST_UNBEKANNT');
       } else {
         // Mittag verhindert eine Tagesverschiebung durch lokale setDate/DST-Arithmetik
         // des bestehenden Helfers; dessen 14/28-Tage-Regel bleibt einzige Fristformel.
-        const ausstellung = r.ausstellungsdatum + 'T12:00:00Z';
-        const frist = r.beginnBis || behandlungsbeginnFrist(ausstellung, r.dringend);
+        const ausstellung = tag(r.ausstellungsdatum) ? r.ausstellungsdatum + 'T12:00:00Z' : null;
+        const frist = hatBeginnBis ? r.beginnBis : behandlungsbeginnFrist(ausstellung, r.dringend, r.entlass);
         if (!tag(frist)) unbekannt(['beginnVerpasst', 'beginnBald'], id, 'BEGINNFRIST_UNBEKANNT');
         else if (frist < heute) {
-          const pruefung = pruefeBehandlungsbeginn({ ersterTermin: heute, ausstellungsdatum: ausstellung, istDringend: r.dringend, behandlungsbeginn: null });
-          if (r.beginnBis || !pruefung.ok) treffer('beginnVerpasst', id);
+          const pruefung = pruefeBehandlungsbeginn({ ersterTermin: heute, ausstellungsdatum: ausstellung, istDringend: r.dringend, behandlungsbeginn: null, entlass: r.entlass });
+          if (hatBeginnBis || !pruefung.ok) treffer('beginnVerpasst', id);
           else unbekannt(['beginnVerpasst'], id, 'BEGINNFRIST_WIDERSPRUCH');
         } else if (tagesabstand(heute, frist) <= 7) {
           if (!t.bekannt) unbekannt(['beginnBald'], id, 'TERMINE_UNVOLLSTAENDIG');
           else if (!t.geplant) treffer('beginnBald', id);
         }
       }
-    } else if (tag(r.ausstellungsdatum) && typeof r.dringend === 'boolean') {
+    } else if (hatBeginnBis || entlass || (tag(r.ausstellungsdatum) && typeof r.dringend === 'boolean')) {
       // V9.05 (gkv-302 17.11.2026, § 15 Abs. 2): verspäteter erster Beginn = VO war schon ungültig → weiter „Beginn verpasst“.
       const erster = [r.behandlungsbeginn, ...h.erfolgt.map(b => b.behandlungsdatum)].filter(d => tag(d) && d <= heute).sort()[0];
-      const frist = r.beginnBis || behandlungsbeginnFrist(r.ausstellungsdatum + 'T12:00:00Z', r.dringend);
+      const ausstellung = tag(r.ausstellungsdatum) ? r.ausstellungsdatum + 'T12:00:00Z' : null;
+      const frist = hatBeginnBis ? r.beginnBis : behandlungsbeginnFrist(ausstellung, r.dringend, r.entlass);
       if (erster && tag(frist) && erster > frist) treffer('beginnVerpasst', id);
     }
     if (r.nurBeginn === true) {

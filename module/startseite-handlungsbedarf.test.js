@@ -109,3 +109,17 @@ test('ungeprueft zählt jede VO einmal, den bekannten Verzicht nicht, unvollstä
   assert.equal(rechnen(physio,'2026-10-27',{vollstaendig:false}).ungeprueft,null);
   assert.deepEqual(k(rechnen(rezept({behandlungsbeginn:'2026-10-20',restbedarf:null})),'ohneFolgetermin').gruende,['EINHEITEN_UNBEKANNT']);
 });
+
+test('Entlassmanagement: 7 Tage ab Entlassung statt 28 ab Ausstellung', () => {
+  const entlass = { entlassmanagement: true, entlassungsdatum: '2026-10-10' };   // Frist 17.10.
+  assert.equal(k(rechnen(rezept({ entlass }), '2026-10-17'), 'beginnBald').anzahl, 1);
+  assert.equal(k(rechnen(rezept({ entlass }), '2026-10-18'), 'beginnVerpasst').anzahl, 1);
+  assert.equal(k(rechnen(rezept({ entlass, behandlungsbeginn: '2026-10-17' }), '2026-12-01'), 'beginnVerpasst').anzahl, 0);
+  assert.equal(k(rechnen(rezept({ entlass, behandlungsbeginn: '2026-10-18' }), '2026-12-01'), 'beginnVerpasst').anzahl, 1);
+  const ohneDatum = rechnen(rezept({ entlass: { entlassmanagement: true, entlassungsdatum: null } }), '2026-10-18');
+  assert.equal(k(ohneDatum, 'beginnVerpasst').anzahl, null);
+  assert.equal(ohneDatum.entwarnung, false);
+  const nullBeginnBis = rechnen(rezept({ beginnBis: null }), '2026-10-18');
+  assert.equal(k(nullBeginnBis, 'beginnVerpasst').anzahl, null);
+  assert.equal(nullBeginnBis.entwarnung, false);
+});

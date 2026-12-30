@@ -185,14 +185,14 @@ test('Pause im Überblick: Logo ab Tag 15 gelb, am 14. Tag nur Vorwarnung, Physi
 
 // ── Fristen ────────────────────────────────────────────────────────────────
 
-test('Beginnfrist: 28, dringlich 14, Logo nach Entlassung 7 Tage; andere Bereiche ohne Entlassfrist', () => {
+test('Beginnfrist: 28, dringlich 14, nach Entlassung 7 Tage (ohne Datum unbekannt)', () => {
   const rx = { therapie_bereich: 'stimme', ausstellungsdatum: '2026-12-01' };
   assert.deepEqual(beginnFrist(rx), { frist: '2026-12-29', tage: 28, nachEntlassung: false });
   assert.equal(beginnFrist({ ...rx, is_dringend: true }).frist, '2026-12-15');
   const entlassen = { ...rx, entlassmanagement: true, entlassungsdatum: '2026-12-03' };
   assert.deepEqual(beginnFrist(entlassen), { frist: '2026-12-10', tage: 7, nachEntlassung: true });
-  assert.equal(beginnFrist({ ...entlassen, therapie_bereich: 'physio' }).frist, '2026-12-29');
-  assert.equal(beginnFrist({ ...entlassen, entlassungsdatum: null }).frist, '2026-12-29');
+  assert.equal(beginnFrist({ ...entlassen, therapie_bereich: 'physio' }).frist, '2026-12-10');
+  assert.equal(beginnFrist({ ...entlassen, entlassungsdatum: null }).frist, null);
 });
 
 test('Gültigkeit: 7 oder 9 Monate wie auf dem Server, 12 Tage nach Entlassung, sonst keine Aussage', () => {
