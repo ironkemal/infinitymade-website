@@ -648,6 +648,10 @@ const ART_ENDUNGEN = {
   ANALYSE: ['002'],
 };
 
+/** Behandlungen, die es nur bei der Blankoverordnung gibt (§ 125a), jeweils auch telemedizinisch, dazu Thermische Anwendung und Schienen. */
+const BLANKO_ENDUNGEN = ['142', '162', '144', '164', '145', '165', '147', '167', '149', '169', '152', '172', '245', '265', '247', '267',
+  '248', '268', '249', '269', '251', '271', '252', '272', '341', '445', '446'];
+
 /**
  * @param {unknown} code
  * @param {unknown} bezeichnung
@@ -663,12 +667,14 @@ function positionsEndung(code, bezeichnung) {
 /**
  * Gespeicherte Nummer, die es in der Ergotherapie nicht gibt (z. B. 24102 oder 21302 aus einer alten Erfassung).
  * @param {unknown} code
+ * @param {boolean} [blanko]  Blankoverordnung: Dort gelten die Nummern nach § 125a
  * @returns {string | null}  die Nummer oder null
  */
-function fremdePosition(code) {
+function fremdePosition(code, blanko = false) {
   const c = text(code).toUpperCase();
   if (!/^(?:\d{5}|X\d{4})$/.test(c)) return null;
   const endung = ERGO_POSITION.exec(c)?.[1];
+  if (blanko && endung && BLANKO_ENDUNGEN.includes(endung)) return null;
   return endung && Object.values(ART_ENDUNGEN).some(liste => liste.includes(endung)) ? null : c;
 }
 
@@ -689,10 +695,11 @@ function heilmittelZeilen(angaben) {
  * Verordnungsart und auch ohne Diagnosegruppe (die Maske blendet sie bei Privat, Selbstzahler und BG aus).
  * Nur für Ergotherapie-Verordnungen aufrufen.
  * @param {{ heilmittel?: unknown, heilmittelPosition?: unknown, heilmittelItems?: any }} angaben
+ * @param {boolean} [blanko]
  * @returns {{code:string, msg:string, field:string}[]}
  */
-export function pruefeErgoPositionen(angaben) {
-  return heilmittelZeilen(angaben).map(z => fremdePosition(z.position)).filter(fremd => fremd !== null).map(fremd => ({
+export function pruefeErgoPositionen(angaben, blanko = false) {
+  return heilmittelZeilen(angaben).map(z => fremdePosition(z.position, blanko)).filter(fremd => fremd !== null).map(fremd => ({
     code: 'HM_POSITION_UNGUELTIG',
     msg: `Position ${fremd} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen, sonst lässt sich die Verordnung nicht abrechnen.`,
     field: 'heilmittel',

@@ -35,8 +35,8 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
-import { bereichVon, istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261230of4';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261230p1';
+import { bereichVon, istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261230p1';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.

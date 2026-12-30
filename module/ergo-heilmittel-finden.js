@@ -9,7 +9,7 @@
  * Im Zweifel null: Zwei Heilmittel in einem Text oder ein fremdes Wort daneben entscheidet der Mensch.
  */
 
-import { heilmittelArt } from './katalog-regeln.js?v=20261230of4';
+import { heilmittelArt } from './katalog-regeln.js?v=20261230p1';
 import { ERGO_GKV_KATALOG, ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228m3';
 
 /** Parallel- und Gruppenbehandlung: verordnungsfähig, aber keine Karte im Leistungskatalog (Titel wie ergo_positions.js). */

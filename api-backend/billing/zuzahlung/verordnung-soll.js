@@ -163,7 +163,7 @@ function verordnetePosten(rx) {
  * Hausbesuch: wie der Termin sagt; ohne Termin wie die Verordnung.
  *
  * @param {any} rx @param {string} heute JJJJ-MM-TT @param {unknown} [bereich] Fachbereich, wenn die Verordnung selbst keinen trägt
- * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number, abrechenbareEinheiten: number, erreichbareEinheiten: number, sperre?: import('../../lib/ergo-gueltigkeit.js').Sperre }}
+ * @returns {{ sitzungen: any[], erbrachteEinheiten: number, verordneteEinheiten: number, abrechenbareEinheiten: number, erreichbareEinheiten: number, sperre?: import('../../lib/ergo-gueltigkeit.js').Sperre, verfallen?: number }}
  *   abrechenbareEinheiten: Erbrachtes, das die Kasse bezahlt; nur Ergotherapie zieht je Heilmittel ab, was darüber liegt
  *   erreichbareEinheiten: abrechenbares Erbrachtes und was noch geplant werden kann. In der Ergotherapie eine weniger als
  *   zulässig, wenn die letzte Einheit keinen ganzen Doppeltermin ergibt (5 zulässig von 6: zwei Termine, vier Einheiten);
@@ -196,7 +196,7 @@ export function mitAusstehendenSitzungen(rx, heute, bereich = rx?.therapie_berei
     if (i in frei) frei[i] -= zahlt;
   }
   const verordneteEinheiten = posten.reduce((sum, p) => sum + p.einheiten, 0);
-  if (sperre) return { sitzungen: erbracht, erbrachteEinheiten, verordneteEinheiten, abrechenbareEinheiten, erreichbareEinheiten: abrechenbareEinheiten, sperre };
+  if (sperre) return { sitzungen: erbracht, erbrachteEinheiten, verordneteEinheiten, abrechenbareEinheiten, erreichbareEinheiten: abrechenbareEinheiten, sperre, verfallen: verfallen.size };
   // Gekürzte Doppelbehandlung: nur noch ganze Doppeltermine, gleich wie `zeilenTermine` in module/sitzung-abgleich.js.
   rest.forEach((n, i) => { if (i in frei && posten[i].jeSitzung === 2 && frei[i] < n) rest[i] = Math.floor(frei[i] / 2) * 2; });
   const erreichbareEinheiten = abrechenbareEinheiten + rest.reduce((sum, n, i) => sum + Math.min(n, frei[i] ?? n), 0);
@@ -496,8 +496,8 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   if (volleMenge && istErgoBlankoVerordnung(rx)) {
     // Bis zum Ende der Behandlung gilt der Therapieplan, danach das Erbrachte; der Unterschied wird erstattet oder nachgefordert (§ 3 Abs. 2).
     const fertig = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
-    const { sperre: ende } = sperreErgo(rx, fertig, 'ergo', heute);
-    if (ende && !vorrang.zeile) sperreHinweis = sperrSatz(ende);
+    const { sperre: ende, gesperrt } = sperreErgo(rx, fertig, 'ergo', heute);
+    if (ende && !vorrang.zeile && (gesperrt.length || !istBlankoBeendet(rx))) sperreHinweis = sperrSatz(ende);
     const plan = vorrang.zeile || ende || istBlankoBeendet(rx) || istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, true) ? null
       : blankoPlanZeilen(rx, blankoErsterTag(rx, heute));
     // Schon mehr erbracht als geplant: Dann zählt das Erbrachte.
@@ -513,7 +513,9 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
     // Über der Höchstmenge ist nach den zulässigen Einheiten Schluss: 10 von 12 bei SB1 sind vollständig (Ergotherapie, E6e).
     const alle = bereich === 'ergo' ? plan.erreichbareEinheiten : mengenDeckel(rx, bereich)?.max ?? plan.verordneteEinheiten;
     const unvollstaendig = plan.abrechenbareEinheiten < alle;
-    if (plan.sperre && !vorrang.zeile) sperreHinweis = sperrSatz(plan.sperre);
+    // Vollständig erbracht: Dass danach kein Termin mehr folgt, ist keine zu lange Pause.
+    const allesErbracht = plan.erbrachteEinheiten >= plan.verordneteEinheiten && !plan.verfallen;
+    if (plan.sperre && !vorrang.zeile && !allesErbracht) sperreHinweis = sperrSatz(plan.sperre);
     // Nach einer Sperre gibt es keine volle Menge mehr: Es zählt, was die Kasse vom Erbrachten bezahlt.
     voll = !vorrang.zeile && !plan.sperre && !istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, unvollstaendig);
     einheiten = voll ? alle : Math.min(alle, plan.abrechenbareEinheiten);

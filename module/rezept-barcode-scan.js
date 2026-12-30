@@ -2,7 +2,7 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230of4';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230p1';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of4';
 import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
@@ -215,7 +215,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   if(!ergebnis) {
     // Kein Barcode, oder keiner, den wir auswerten können (andere Formularversion): Dann zählt der gedruckte Text.
     melde?.('text');
-    const textScan=await import('./rezept-text-scan.js?v=20261230of4');
+    const textScan=await import('./rezept-text-scan.js?v=20261230p1');
     const gelesen=await textScan.liesRezeptFoto(seite,festerRand ? seite : foto,signal,() => melde?.('felder'));
     if(!gelesen.parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};bild=gelesen.bild;
@@ -364,7 +364,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261230of4');
+        const textScan=await import('./rezept-text-scan.js?v=20261230p1');
         let bisher=0;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);

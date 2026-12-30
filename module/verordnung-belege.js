@@ -199,7 +199,7 @@ export function zeigeBelegeInMaske(wrap, u, rx) {
       taste.disabled = true; taste.textContent = 'Wird gespeichert…';
       try {
         // @ts-ignore TS2307
-        const { seiteAlsLeinwand } = await import('./rezept-barcode-scan.js?v=20261230of4');
+        const { seiteAlsLeinwand } = await import('./rezept-barcode-scan.js?v=20261230p1');
         const seite = await seiteAlsLeinwand(datei);
         const beleg = await belegAusLeinwand(seite); seite.width = seite.height = 0;
         if (!beleg) throw new Error('Aus dieser Datei ließ sich kein Scan erstellen. Bitte ein anderes Bild wählen.');

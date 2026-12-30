@@ -34,17 +34,17 @@
  * eine fehlerhafte Verordnung muss erfassbar bleiben.
  */
 
-import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261230of4';
+import { pruefeVerordnung, zaehleBefunde, SCHWERE, mengenStand } from './verordnung-pruefung.js?v=20261230p1';
 import { markiereBefunde, loescheMarkierungen } from './verordnung-feldmarker.js?v=20261121null1';
-import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261230of4';
+import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261230p1';
 import { normalisiereRezeptart } from './rezeptart.js?v=20261006a';
-import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261230of4';
+import { liesHeilmittelZeilenAusMaske } from './heilmittel-zeilen-ui.js?v=20261230p1';
 import { entlassNutzlastAusMaske } from './rezept-entlass.js?v=20261229e13';
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
-import { bearbeitung } from './verordnung-maske.js?v=20261230of4';
-import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261230of4';
+import { bearbeitung } from './verordnung-maske.js?v=20261230p1';
+import { beginnFuerMaske } from './behandlungsbeginn-pruefung.js?v=20261230p1';
 import { parseIcdList } from '../icd-dg-match.js?v=20261001b';
-import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230of4';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230p1';
 
 const $ = (id) => document.getElementById(id);
 const wert = (id) => ($(id)?.value ?? '').toString().trim();

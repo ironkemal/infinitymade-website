@@ -1,7 +1,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { emit } from './signal.js?v=20260813';
-import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261230of4';
+import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261230p1';
 
 /**
  * booking-status-korrektur.js — nachträgliche bookings.status-Korrektur

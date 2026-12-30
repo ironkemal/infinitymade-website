@@ -227,7 +227,7 @@ export function validateRezept(rezept) {
   const katalog = typ === 'blanko' ? null : getKatalogGruppe(rezept.diagnosegruppe, rezept.therapie_bereich);
   // Mit Katalogeintrag meldet pruefeKatalog() die Positionen, sonst diese Zeile.
   const positionen = !katalog && /^ergo/i.test(rezept.therapie_bereich || '')
-    ? pruefeErgoPositionen({ heilmittel: rezept.heilmittel, heilmittelPosition: rezept.heilmittel_position, heilmittelItems: rezept.heilmittel_items })
+    ? pruefeErgoPositionen({ heilmittel: rezept.heilmittel, heilmittelPosition: rezept.heilmittel_position, heilmittelItems: rezept.heilmittel_items }, typ === 'blanko')
     : [];
 
   if (typ === 'blanko') {

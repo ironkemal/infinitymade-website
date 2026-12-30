@@ -108,3 +108,13 @@ test('ermittleSitzungKuerzel: nimmt Heilmittel aus heilmittel_index für Sitzung
   assert.equal(ermittleSitzungKuerzel(null, null, 'X1201', MOCK_KATALOG), 'MT');
 });
 
+
+test('Ergotherapie: Gruppe, Parallel, Telemedizin und Blankoverordnung erscheinen mit Namen statt Nummer', () => {
+  const name = (/** @type {string} */ code) => ermittleSitzungKuerzel(null, { heilmittel_position: code }, '', MOCK_KATALOG);
+  assert.deepEqual(['X4212', '54209', 'X4206', 'X4122', 'X4232'].map(name), ['Psychisch Gruppe', 'Motorisch Gruppe', 'Sensomot. parallel', 'Motorisch', 'Psychisch Gruppe']);
+  const blanko = { heilmittel: 'Blankoverordnung', heilmittel_items: [{ code: '54142' }, { code: '54341' }, { code: '54172' }] };
+  assert.deepEqual([0, 1, 2].map(i => ermittleSitzungKuerzel({ heilmittel_index: i }, blanko, '', MOCK_KATALOG)), ['Motorisch', 'Wärme/Kälte', 'Hirnleist. Beratung']);
+  assert.equal(name('X4999'), 'X4999', 'unbekannt: unverändert');
+  assert.equal(kuerzelAusKatalog({ code: 'X4212', bezeichnung: 'X4212 – Psychisch-funktionelle Behandlung' }, MOCK_KATALOG), 'Psychisch Gruppe');
+  assert.equal(name('X0501'), 'KG', 'Physio unverändert');
+});

@@ -71,8 +71,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { ladePodoTermine, istVergeben } from './verordnung-termine.js?v=20261102a';
 import { pruefeBehandlungsbeginn } from './heilmittel-fristen.js?v=20261121f01';
-import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of4';
-import { altsystemLetzterTag, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of4';
+import { PAUSE_GRUND_TEXT, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230p1';
+import { altsystemLetzterTag, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230p1';
 import { ENTLASS_ENDE, entlassEnde, istKassenVerordnung, PAUSE_OHNE_GRUND } from './ergo-gueltigkeit.js?v=20261230of4';
 import { alsBerlinDatum } from './berlin-datum.js';
 

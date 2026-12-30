@@ -6,7 +6,7 @@
  * nur für Physiotherapie und Ergotherapie.
  */
 
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261230p1';
 
 const SCHIENE_CODES = new Set([
   '54405', '54406', '64405', '64406', '84405', '84406', 'X4405', 'X4406',

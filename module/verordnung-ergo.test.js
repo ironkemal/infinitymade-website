@@ -2,6 +2,7 @@
  * Ergotherapie-Regeln (Scheibe E2): Browser = Server = geprüfte Datenquelle.
  * Jeder Fall läuft durch beide Motoren; verglichen werden die Befund-Codes.
  */
+import { ERGO_125A_POSITIONS_2026 } from '../api-backend/billing/codes/ergo-125a.js';
 import { pruefeSchienenEingabe } from '../api-backend/lib/ergo-schiene.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -566,6 +567,17 @@ test('LHB/BVB-Liste im Browser = Server, bisherige und künftige Fassung', () =>
   assert.equal(lhbEintrag(beides, 'X00.0', '2026-12-31'), 'alt');
   assert.equal(lhbEintrag(beides, 'X00.0', ''), 'alt');
   assert.equal(lhbEintrag(beides, 'X00.0', '2027-01-01'), 'neu');
+});
+
+// Gesamttest 30.12.2026: Die am Termin gewählten Heilmittel einer Blankoverordnung galten als unbekannte Nummern.
+test('Blankoverordnung: Nummern nach § 125a sind bekannt, bei einer normalen Verordnung nicht', () => {
+  const codes = ERGO_125A_POSITIONS_2026.filter(p => p.heilmittel || p.hpnr === '54341').map(p => p.hpnr);
+  assert.ok(codes.length > 20);
+  for (const code of codes) {
+    const maske = (/** @type {boolean} */ blanko) => pruefeVerordnung(fall('SB1', { blanko, anzahl: 6, heilmittelPosition: code }), ERGO_REGELN, { heute: '2026-12-01' }).befunde.filter(b => b.code === 'HM_POSITION_UNGUELTIG').length;
+    const server = (/** @type {boolean} */ blanko) => validateRezept(serverEingabe(fall('SB1', { blanko, anzahl: 6, heilmittelPosition: code }))).warnings.filter(b => b.code === 'HM_POSITION_UNGUELTIG').length;
+    assert.deepEqual([maske(true), server(true), maske(false), server(false)], [0, 0, 1, 1], code);
+  }
 });
 
 // Rebase-Prüfung 24.12.2026: Bei Privat, Selbstzahler und BG fiel die falsche Position mit den Kassenregeln weg.

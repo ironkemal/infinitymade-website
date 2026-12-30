@@ -10,7 +10,7 @@
  */
 import { PAUSE_OHNE_GRUND, PAUSEN_SUMME, tageZwischen } from './ergo-gueltigkeit.js?v=20261230of4';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { pausenLage } from './sitzung-abgleich.js?v=20261230of4';
+import { pausenLage } from './sitzung-abgleich.js?v=20261230p1';
 
 /** Buchstaben und Bedeutung wie im Vertrag. */
 export const PAUSEN_GRUENDE = /** @type {const} */ ({

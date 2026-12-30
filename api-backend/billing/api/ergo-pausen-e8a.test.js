@@ -152,6 +152,14 @@ const forderung = (heute, rx) => am(heute, async () => {
   assert.equal(m.liste, m.brief, 'Liste und Brief der Mahnung');
   return { soll: soll.soll, browser: zuzahlungFuerRezept(rx, POSITION, { volleMenge: true }).gesamt, mahnung: m.liste ?? 0, hinweis: soll.sperre_hinweis };
 });
+
+test('Vollständig erbracht: Monate später kein Hinweis auf eine zu lange Pause, vorher und bei echter Pause schon', async () => {
+  const offen = { status: 'approved', abrechnung_status: null };
+  const voll = verordnung(tageAb('2026-10-05', [3, 4, 3, 4, 3, 4, 3, 4, 3]), offen);
+  assert.equal((await forderung('2027-04-01', voll)).hinweis, null, '10 von 10 erbracht');
+  assert.match((await forderung('2027-04-01', verordnung(tageAb('2026-10-05', [3, 4, 3]), offen))).hinweis, /Pause zu lang|höchstens 70 Tage/, 'Rest offen');
+  assert.ok((await forderung('2027-04-01', verordnung(tageAb('2026-10-05', PAUSE_NACH_4), offen))).hinweis, 'Pause mitten in der Behandlung');
+});
 const buche = (/** @type {string} */ heute, /** @type {any} */ rx, /** @type {number} */ betrag) => am(heute, async () => {
   Object.assign(lage, { rx: { ...structuredClone(rx), abrechnung_id: null }, belege: [] });
   const r = await ruf('/belegliste', { type: 'zuzahlung', amount_eur: betrag, zahlart: 'bar', patient_id: 'p', prescription_id: ID });

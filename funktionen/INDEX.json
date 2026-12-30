@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-30",
  "dateien": 1137,
- "funktionen": 10128,
+ "funktionen": 10129,
  "module": [
   "abrechnung",
   "anamnese",
@@ -24307,8 +24307,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 656,
-   "end": 661,
+   "start": 660,
+   "end": 665,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -24375,9 +24375,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 668,
-   "end": 673,
-   "lines": 6,
+   "start": 673,
+   "end": 679,
+   "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -24443,8 +24443,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 680,
-   "end": 685,
+   "start": 686,
+   "end": 691,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -24512,8 +24512,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 694,
-   "end": 700,
+   "start": 701,
+   "end": 707,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -24585,8 +24585,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 708,
-   "end": 721,
+   "start": 715,
+   "end": 728,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -24658,8 +24658,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 728,
-   "end": 733,
+   "start": 735,
+   "end": 740,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -24729,8 +24729,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 750,
-   "end": 883,
+   "start": 757,
+   "end": 890,
    "lines": 134,
    "spiegelHinweis": null,
    "tables": [],
@@ -24810,8 +24810,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 755,
-   "end": 770,
+   "start": 762,
+   "end": 777,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -24879,8 +24879,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 757,
-   "end": 770,
+   "start": 764,
+   "end": 777,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -24948,8 +24948,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/ai/validators/katalogRules.js",
-   "start": 761,
-   "end": 770,
+   "start": 768,
+   "end": 777,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -65022,8 +65022,8 @@
    "lang": "js",
    "file": "api-backend/billing/zuzahlung/verordnung-soll.js",
    "start": 476,
-   "end": 548,
-   "lines": 73,
+   "end": 550,
+   "lines": 75,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -298813,13 +298813,78 @@
    ]
   },
   {
+   "name": "ergoKurzname",
+   "kind": "function",
+   "lang": "js",
+   "file": "module/heilmittel-kuerzel.js",
+   "start": 40,
+   "end": 44,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "kuerzelAusKatalog"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
+  },
+  {
    "name": "kuerzelAusKatalog",
    "kind": "function",
    "lang": "js",
    "file": "module/heilmittel-kuerzel.js",
-   "start": 38,
-   "end": 93,
-   "lines": 56,
+   "start": 53,
+   "end": 111,
+   "lines": 59,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -298830,6 +298895,7 @@
    "domRenderIds": [],
    "domRender": false,
    "calls": [
+    "ergoKurzname",
     "find",
     "push"
    ],
@@ -298900,8 +298966,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/heilmittel-kuerzel.js",
-   "start": 96,
-   "end": 96,
+   "start": 114,
+   "end": 114,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -298983,8 +299049,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/heilmittel-kuerzel.js",
-   "start": 106,
-   "end": 131,
+   "start": 124,
+   "end": 149,
    "lines": 26,
    "spiegelHinweis": null,
    "tables": [],
@@ -299055,8 +299121,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/heilmittel-kuerzel.js",
-   "start": 142,
-   "end": 157,
+   "start": 160,
+   "end": 175,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -316801,8 +316867,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 656,
-   "end": 661,
+   "start": 660,
+   "end": 665,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -316869,9 +316935,9 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 668,
-   "end": 673,
-   "lines": 6,
+   "start": 673,
+   "end": 679,
+   "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -316937,8 +317003,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 680,
-   "end": 685,
+   "start": 686,
+   "end": 691,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -317006,8 +317072,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 694,
-   "end": 700,
+   "start": 701,
+   "end": 707,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [],
@@ -317079,8 +317145,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 708,
-   "end": 721,
+   "start": 715,
+   "end": 728,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -317152,8 +317218,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 728,
-   "end": 733,
+   "start": 735,
+   "end": 740,
    "lines": 6,
    "spiegelHinweis": null,
    "tables": [],
@@ -317223,8 +317289,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 750,
-   "end": 883,
+   "start": 757,
+   "end": 890,
    "lines": 134,
    "spiegelHinweis": null,
    "tables": [],
@@ -317304,8 +317370,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 755,
-   "end": 770,
+   "start": 762,
+   "end": 777,
    "lines": 16,
    "spiegelHinweis": null,
    "tables": [],
@@ -317373,8 +317439,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 757,
-   "end": 770,
+   "start": 764,
+   "end": 777,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -317442,8 +317508,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "module/katalog-regeln.js",
-   "start": 761,
-   "end": 770,
+   "start": 768,
+   "end": 777,
    "lines": 10,
    "spiegelHinweis": null,
    "tables": [],
@@ -711015,7 +711081,7 @@
    "name": "lesbar",
    "orte": [
     "module/api-sitzung.js:52",
-    "module/heilmittel-kuerzel.js:96",
+    "module/heilmittel-kuerzel.js:114",
     "tools/browser-probe/ergo-blanko-abrechnung-probe.mjs:106",
     "tools/browser-probe/ergo-blanko-behandlung-probe.mjs:163",
     "tools/browser-probe/ergo-blanko-probe.mjs:94",
@@ -712082,9 +712148,9 @@
   {
    "name": "alterAm",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:728",
+    "api-backend/ai/validators/katalogRules.js:735",
     "module/ergo-beiblatt.js:81",
-    "module/katalog-regeln.js:728",
+    "module/katalog-regeln.js:735",
     "module/verordnung-import-ergo.js:151"
    ],
    "aynalar": []
@@ -714811,8 +714877,8 @@
   {
    "name": "fremdePosition",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:668",
-    "module/katalog-regeln.js:668"
+    "api-backend/ai/validators/katalogRules.js:673",
+    "module/katalog-regeln.js:673"
    ],
    "aynalar": []
   },
@@ -715043,8 +715109,8 @@
   {
    "name": "heilmittelArt",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:708",
-    "module/katalog-regeln.js:708"
+    "api-backend/ai/validators/katalogRules.js:715",
+    "module/katalog-regeln.js:715"
    ],
    "aynalar": []
   },
@@ -715067,8 +715133,8 @@
   {
    "name": "heilmittelZeilen",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:680",
-    "module/katalog-regeln.js:680"
+    "api-backend/ai/validators/katalogRules.js:686",
+    "module/katalog-regeln.js:686"
    ],
    "aynalar": []
   },
@@ -715792,8 +715858,8 @@
   {
    "name": "LS_SELBST",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:761",
-    "module/katalog-regeln.js:761"
+    "api-backend/ai/validators/katalogRules.js:768",
+    "module/katalog-regeln.js:768"
    ],
    "aynalar": []
   },
@@ -716088,8 +716154,8 @@
   {
    "name": "notiere",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:757",
-    "module/katalog-regeln.js:757"
+    "api-backend/ai/validators/katalogRules.js:764",
+    "module/katalog-regeln.js:764"
    ],
    "aynalar": []
   },
@@ -716352,8 +716418,8 @@
   {
    "name": "positionsEndung",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:656",
-    "module/katalog-regeln.js:656"
+    "api-backend/ai/validators/katalogRules.js:660",
+    "module/katalog-regeln.js:660"
    ],
    "aynalar": []
   },
@@ -716416,16 +716482,16 @@
   {
    "name": "pruefeErgoPositionen",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:694",
-    "module/katalog-regeln.js:694"
+    "api-backend/ai/validators/katalogRules.js:701",
+    "module/katalog-regeln.js:701"
    ],
    "aynalar": []
   },
   {
    "name": "pruefeKatalog",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:750",
-    "module/katalog-regeln.js:750"
+    "api-backend/ai/validators/katalogRules.js:757",
+    "module/katalog-regeln.js:757"
    ],
    "aynalar": []
   },
@@ -717360,8 +717426,8 @@
   {
    "name": "warne",
    "orte": [
-    "api-backend/ai/validators/katalogRules.js:755",
-    "module/katalog-regeln.js:755"
+    "api-backend/ai/validators/katalogRules.js:762",
+    "module/katalog-regeln.js:762"
    ],
    "aynalar": []
   },

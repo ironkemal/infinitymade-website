@@ -51,7 +51,7 @@
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
 import { LOGO_KATALOG } from './verordnung-regeln-logo.js?v=20261228m3';
 import { LHB_LISTE } from './lhb-bvb-liste.js?v=20261228m3';
-import { BLANKO_LOGO_MELDUNG } from './katalog-regeln.js?v=20261230of4';
+import { BLANKO_LOGO_MELDUNG } from './katalog-regeln.js?v=20261230p1';
 
 // ─── [Q1] HeilM-RL i. d. F. vom 15.05.2025, iK 05.08.2025 ───────────────────
 //         Heilmittelkatalog Teil II „Massnahmen der Podologischen Therapie",

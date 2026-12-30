@@ -2,7 +2,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe, alsISODatum } from './datum.js?v=20261001a';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261230of4';
-import { istErgoBlankoDg, ERGO_BLANKO_TEXTE } from './katalog-regeln.js?v=20261230of4';
+import { istErgoBlankoDg, ERGO_BLANKO_TEXTE } from './katalog-regeln.js?v=20261230p1';
 import { renderBlankoAmpelHtml } from './ergo-blanko-behandlung.js?v=20261230of4';
 export { ladeBlankoAmpeln } from './ergo-blanko-behandlung.js?v=20261230of4';
 

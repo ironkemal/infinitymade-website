@@ -28,6 +28,21 @@ const BEKANNTE_KUERZEL = {
   '78610': 'Spange',
 };
 
+/** Kurznamen der Ergo-Behandlungen, die nicht im Leistungskatalog stehen: Parallel, Gruppe, Telemedizin und Blankoverordnung (15 Minuten). */
+const ERGO_ART = /** @type {Record<string, string>} */ ({ M: 'Motorisch', S: 'Sensomot.', H: 'Hirnleist.', P: 'Psychisch' });
+const ERGO_KURZ = /** @type {Record<string, string>} */ ({
+  '122': 'M', '123': 'S', '124': 'H', '125': 'P', '127': 'M Integration', '128': 'S Integration', '129': 'P Integration', '132': 'H Integration',
+  '205': 'M parallel', '206': 'S parallel', '207': 'H parallel', '208': 'P parallel', '209': 'M Gruppe', '210': 'S Gruppe', '211': 'H Gruppe', '212': 'P Gruppe',
+  '142': 'M', '144': 'H', '145': 'P', '147': 'M Beratung', '149': 'P Beratung', '152': 'H Beratung',
+  '245': 'M parallel', '247': 'H parallel', '248': 'P parallel', '249': 'M Gruppe', '251': 'H Gruppe', '252': 'P Gruppe', '341': 'Wärme/Kälte',
+});
+/** Kurzname zu „54212“ oder „X4212“, sonst ''. Telemedizin: Endziffern + 20 (54162 zu 54142). @param {string} code */
+function ergoKurzname(code) {
+  const endung = /^[5X]4(\d{3})$/.exec(code)?.[1];
+  const kurz = endung ? ERGO_KURZ[endung] ?? ERGO_KURZ[String(Number(endung) - 20)] ?? '' : '';
+  return kurz.replace(/^[MSHP](?= |$)/, (a) => ERGO_ART[a]);
+}
+
 /**
  * Ermittelt das Kürzel für ein Heilmittel-Item oder einen Code anhand des Katalogs.
  *
@@ -83,6 +98,9 @@ export function kuerzelAusKatalog(itemOderCode, katalog) {
       return BEKANNTE_KUERZEL[clean];
     }
   }
+
+  const ergo = kandidaten.map(c => ergoKurzname(c.toUpperCase().replace(/\s+/g, ''))).find(Boolean);
+  if (ergo) return ergo;
 
   // 2. Falls kein Katalogtreffer für Code: bezeichnungVorne als Kürzel nutzen (z.B. "MT – Manuelle Therapie" ohne Code)
   if (bezeichnungVorne) {
