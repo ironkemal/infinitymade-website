@@ -32,13 +32,14 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230j2';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230of2';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261230j2';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230of2';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261230of2';
+import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of2';
 
 const g = (id) => document.getElementById(id);
 
@@ -76,6 +77,10 @@ export function zeigePatientBefund(status, lead) {
   hinweis.style.color = eintrag.farbe;
 }
 
+/** Felder, die der gedruckte Text füllen kann (module/rezept-text-scan.js). */
+const TEXT_FELDER = ['rzPatName', 'rzPatVorname', 'rzPatGeb', 'rzPatStrasse', 'rzPatOrt', 'rzPatVersNr', 'rzPatStatus', 'rzPatKasseIk',
+  'rzLanr', 'rzBsnr', 'rzAusstDate', 'rzIcd', 'rzIcd2', 'rzDg', 'rzHm', 'rzAnzahl', 'rzFreq'];
+
 /**
  * Das Ergebnis eines Scans in die Maske uebernehmen.
  *
@@ -110,7 +115,11 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
     setzePatientNeu(false);
     zeigeScanBeleg(payload.dataUri || null, null);
     const befund = uebernehmeGelesenenKopf(parsed, deps.patienten?.() || []);
-    mountBarcodeBestaetigung({ parsed, quelle: 'lokaltext' });
+    const wrap = mountBarcodeBestaetigung({ parsed, quelle: 'lokaltext' });
+    // Alles stammt aus einer Lesung: gelb, bis jemand den Wert ändert oder die Angaben bestätigt.
+    beiEntfernen(entferneMarken);
+    markiereFelder(Object.fromEntries(TEXT_FELDER.map(id => [id, 'papier'])));
+    wrap.querySelector('.rz-bb-werte')?.after(markenErklaerung(['papier']));
     return befund;
   }
 

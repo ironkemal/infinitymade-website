@@ -47,3 +47,19 @@
     grid-template-columns: minmax(0, 1fr) !important; /* gegen Inline-Arztgrid (zwei 1fr-Spalten) */
   }
 }
+
+/* Muster 13 nach einem Scan: Herkunft je Feld (module/rezept-feld-marken.js). Grün mit Haken = Barcode und Papier gleich,
+   Gelb mit Ausrufezeichen = bitte prüfen. Zeichen und Farbe zusammen, damit niemand Farben unterscheiden muss. */
+@media screen {
+  [data-design="neu"] :is(input, select)[data-rz-marke] {
+    background-repeat: no-repeat !important; background-size: 16px 16px !important; background-position: right 4px center !important; padding-right: 24px !important; border-radius: 4px;
+    transition: background-color 200ms ease-out;
+  }
+  [data-design="neu"] :is(input[type="date"], select)[data-rz-marke] { background-position: right 24px center !important; padding-right: 0 !important; }
+  [data-design="neu"] [data-rz-marke="gleich"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2315803d'/%3E%3Cpath d='m4.8 8.3 2.2 2.2 4.2-4.6' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+  [data-design="neu"] :is([data-rz-marke="papier"], [data-rz-marke="anders"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23b45309'/%3E%3Cpath d='M8 4.2v4.6M8 11.4v.1' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") !important; }
+  [data-design="neu"] :is(input, select):is([data-rz-marke="papier"], [data-rz-marke="anders"]) { background-color: rgba(245, 158, 11, 0.16) !important; }
+  [data-design="neu"] .rz-marken-erklaerung { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 13px; color: var(--text-main); }
+  [data-design="neu"] .rz-marken-erklaerung span { display: inline-flex; align-items: center; gap: 6px; }
+  [data-design="neu"] .rz-marken-erklaerung i { width: 16px; height: 16px; background-repeat: no-repeat; background-size: contain; }
+}

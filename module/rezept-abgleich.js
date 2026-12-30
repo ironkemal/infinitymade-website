@@ -3,8 +3,9 @@
  * rezept-abgleich.js — Barcode gegen den gedruckten Text derselben Verordnung.
  *
  * Der Barcode füllt die Maske. Danach liest der Browser im Hintergrund den Text auf dem Bild
- * (`rezept-text-scan.js`, ohne KI-Dienst) und zeigt, wo beides auseinandergeht oder wo auf dem Papier etwas
- * steht, das im Barcode fehlt. Das Programm entscheidet nie: Es gilt das Papier, die Bestätigung bleibt Pflicht.
+ * (`rezept-text-scan.js`, ohne KI-Dienst). Der Barcode geht vor (Kemal 30.12.2026): Was er nicht enthält, kommt vom
+ * Papier dazu; wo beide etwas anderes sagen, bleibt der Barcode stehen und das Feld wird gelb. Übereinstimmung ist keine
+ * Bedingung. Am Ende gilt das Papier, die Bestätigung durch den Menschen bleibt Pflicht.
  *
  * Regeln (gkv-302 + legal-de, 25.12.2026):
  *   · Nicht lesbar ist kein Unterschied und wird auch so genannt.
@@ -24,19 +25,26 @@ import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1'
 import { ikAbweichung } from './rezept-ik.js?v=20261230bc1';
 // @ts-ignore TS2307
 import { ocrAlsPatientkopf } from './verordnung-aus-ocr.js?v=20261228m3';
+// @ts-ignore TS2307
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of2';
+
+/** Maskenfeld je verglichener Angabe. @type {Record<string, string>} */
+const FELD = { heilmittel: 'rzHm', einheiten: 'rzAnzahl', diagnosegruppe: 'rzDg', icd10: 'rzIcd', ausstellungsdatum: 'rzAusstDate', frequenz: 'rzFreq' };
+/** Diese Angaben tragen eine Prüfziffer oder feste Form: Ein Unterschied ist einer. Namen und Straßen liest das Programm zu ungenau. */
+const VERLAESSLICH = ['rzPatGeb', 'rzPatVersNr', 'rzPatKasseIk', 'rzLanr', 'rzBsnr'];
 
 /**
  * @typedef {'gleich' | 'anders' | 'nachtrag' | 'ansehen' | 'unlesbar'} Stand
  * @typedef {{
  *   feld: string, name: string, stand: Stand, barcode: string, papier: string,
- *   ziel?: { id: string, wert: string },
- * }} Befund `ziel`: Maskenfeld, in das der Wert vom Papier auf Knopfdruck kommt
+ *   ziel?: { id: string, wert: string }, eingetragen?: boolean,
+ * }} Befund `ziel`: Maskenfeld für den Wert vom Papier; `eingetragen`: er steht schon darin, weil der Barcode dort leer war
  */
 
 /** Diagnosesicherheit und Seite („E11.74 G R") sowie †, * und ! gehören nicht zum Vergleich. @param {any} wert */
 const icd = (wert) => normalizeIcd(String(wert ?? '').trim().split(/\s+/)[0]).replace(/[†*!]$/, '');
 /** @param {any} wert */
-const wortlaut = (wert) => String(wert ?? '').toLowerCase().replace(/[^a-zäöüß0-9]/g, '');
+const wortlaut = (wert) => String(wert ?? '').toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** „1-2x wöchentlich", „1 – 2" → „1-2" @param {any} wert */
 const haeufigkeit = (wert) => {
   const m = String(wert ?? '').match(/(\d{1,2})(?:\s*(?:[-–]|bis)\s*(\d{1,2}))?/);
@@ -79,8 +87,9 @@ export function vergleicheVerordnung(barcode, text) {
   const hmStand = !wortlaut(hmPapier) ? 'unlesbar'
     : wortlaut(b.heilmittel) === wortlaut(hmPapier) ? 'gleich'
       // Gleiche Position heißt nicht gleiches Heilmittel (Hornhautabtragung und Nagelbearbeitung teilen sich eine).
-      : posB && posT && posB !== posT ? 'anders' : 'ansehen';
-  befunde.push({ feld: 'heilmittel', name: 'Heilmittel', stand: hmStand, barcode: String(b.heilmittel || ''), papier: String(hmPapier || '') });
+      : !wortlaut(b.heilmittel) ? 'nachtrag' : posB && posT && posB !== posT ? 'anders' : 'ansehen';
+  befunde.push({ feld: 'heilmittel', name: 'Heilmittel', stand: hmStand, barcode: String(b.heilmittel || ''), papier: String(hmPapier || ''),
+    ...(hmStand === 'nachtrag' ? { ziel: { id: 'rzHm', wert: String(hmPapier) } } : {}) });
 
   const zahl = (/** @type {any} */ n) => (Number(n) > 0 ? String(Number(n)) : '');
   pruefe('einheiten', 'Einheiten', b.anzahl_einheiten, mehrere ? '' : t.anzahl_einheiten, zahl, { id: 'rzAnzahl' });
@@ -103,6 +112,7 @@ const NICHT_LESBAR = 'Der gedruckte Text war nicht sicher lesbar. Bitte alle Ang
 const KEIN_UNTERSCHIED = 'In den verglichenen Feldern kein Unterschied erkannt. Bitte trotzdem prüfen.';
 const UNTERSCHIED = 'Barcode und gedruckter Text weichen hier ab. Bitte mit der Papierverordnung vergleichen.';
 const NACHTRAG = 'Steht nur auf dem Papier, nicht im Barcode. Nachtrag? Bitte Arztunterschrift und Datum prüfen.';
+const EINGETRAGEN = 'Vom Papier eingetragen, im Barcode steht dazu nichts. Nachtrag von Hand? Dann bitte Arztunterschrift und Datum prüfen.';
 const ANSEHEN = 'Anderer Wortlaut. Bitte prüfen, ob dasselbe Heilmittel gemeint ist.';
 const SELBST = 'Kästchen, Unterschrift, Stempel und Handschrift liest Praxura nicht. Bitte am Papier prüfen.';
 
@@ -111,6 +121,20 @@ function satz(text, farbe = 'var(--text-main)') {
   const p = document.createElement('p'); p.textContent = text;
   p.style.cssText = `font-size:13px;margin:4px 0 0;color:${farbe};overflow-wrap:anywhere;`;
   return p;
+}
+
+/**
+ * Wert vom Papier in die Maske schreiben. Zählt wie eine Eingabe von Hand: Die Bestätigung fällt zurück, die Herkunft heißt „korrigiert".
+ * @param {{ id: string, wert: string }} ziel @param {boolean} nurLeer nie etwas überschreiben, auch keine laufende Eingabe
+ */
+function trageEin({ id, wert }, nurLeer) {
+  const feld = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
+  if (!feld || feld.disabled || feld.closest('[inert]') || (nurLeer && (feld.value.trim() || feld === document.activeElement))) return false;
+  feld.value = wert;
+  // Ohne `input`: Das öffnete beim stillen Eintragen die Vorschlagsliste.
+  if (!nurLeer) feld.dispatchEvent(new Event('input', { bubbles: true }));
+  feld.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
 }
 
 /** @param {Befund} b */
@@ -124,18 +148,15 @@ function befundZeile(b) {
     const teil = document.createElement('span'); teil.textContent = `${wo}: `;
     const w = document.createElement('strong'); w.textContent = wert; teil.append(w); werte.append(teil);
   }
-  el.append(name, werte, satz(b.stand === 'nachtrag' ? NACHTRAG : b.stand === 'ansehen' ? ANSEHEN : UNTERSCHIED));
+  el.append(name, werte, satz(b.eingetragen ? EINGETRAGEN : b.stand === 'nachtrag' ? NACHTRAG : b.stand === 'ansehen' ? ANSEHEN : UNTERSCHIED));
   const { ziel } = b;
-  if (ziel) {
+  if (ziel && !b.eingetragen) {
     const knopf = document.createElement('button'); knopf.type = 'button'; knopf.className = 'btn btn-secondary btn-sm';
     knopf.textContent = 'Wert vom Papier übernehmen';
     knopf.style.cssText = 'min-height:44px;padding:0 14px;margin-top:8px;cursor:pointer;';
     knopf.addEventListener('click', () => {
-      const feld = /** @type {HTMLInputElement | null} */ (document.getElementById(ziel.id));
-      if (!feld || feld.disabled) return;
-      feld.value = ziel.wert;
-      // Zählt wie eine Eingabe von Hand: Die Bestätigung fällt zurück, die Herkunft heißt „korrigiert".
-      feld.dispatchEvent(new Event('input', { bubbles: true })); feld.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!trageEin(ziel, false)) return;
+      markiereFelder({ [ziel.id]: 'papier' });
       knopf.replaceWith(satz(`Übernommen: ${b.papier}. Bitte erneut mit dem Papier vergleichen und bestätigen.`));
     });
     el.append(knopf);
@@ -170,7 +191,7 @@ function ueberschrift() {
  */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230j2');
+  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230of2');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {
@@ -180,14 +201,15 @@ async function liesText(blob, signal) {
     // Der Beleg einer Datei ist das ganze Foto, oft schräg und mit Tisch. Gelesen wird das begradigte Blatt; fehlt darin
     // die Anschrift, zählt das ganze Bild (ein Kasten im Formular kann wie ein Blattrand aussehen).
     const ecken = sucheInQuelle(canvas, canvas.width, canvas.height);
+    const menge = (/** @type {any} */ g) => ['rezept', 'arzt', 'patient'].reduce((n, t) => n + Object.values(g.parsed?.[t] || {}).filter(Boolean).length, 0);
+    let innen = null;
     if (ecken) {
       const seite = await richteGerade(canvas, ecken, { signal });
-      try {
-        const gelesen = await liesRezeptSeite(seite, signal);
-        if (gelesen.parsed || gelesen.kopf.patient.plz) return gelesen;
-      } finally { seite.width = seite.height = 0; }
+      try { innen = await liesRezeptSeite(seite, signal); } finally { seite.width = seite.height = 0; }
+      if (menge(innen) >= 10) return innen;
     }
-    return await liesRezeptSeite(canvas, signal);
+    const ganz = await liesRezeptSeite(canvas, signal);
+    return innen && menge(innen) >= menge(ganz) ? innen : ganz;
   } finally { bild.close(); canvas.width = canvas.height = 0; }
 }
 
@@ -209,8 +231,11 @@ export async function starteAbgleich({ wrap, parsed, beleg, lies = liesText }) {
   /** @type {Awaited<ReturnType<typeof liesText>> | null} */ let text = null;
   try { text = await lies(beleg.blob, abbruch.signal); } catch { /* unlesbar oder Leser nicht verfügbar: gleicher Hinweis */ }
   if (abbruch.signal.aborted || !host.isConnected) return;
+  const befunde = vergleicheVerordnung(parsed, text?.parsed);
+  // Was der Barcode offen lässt, kommt vom Papier. Belegte Felder und laufende Eingaben bleiben unberührt.
+  for (const b of befunde) if (b.stand === 'nachtrag' && b.ziel) b.eingetragen = trageEin(b.ziel, true);
   // Wer schon bestätigt hat, kannte den Unterschied nicht.
-  if (zeichneAbgleich(host, vergleicheVerordnung(parsed, text?.parsed))) nimmBestaetigungZurueck();
+  if (zeichneAbgleich(host, befunde)) nimmBestaetigungZurueck();
   // Anschrift: Der Barcode kennt sie nicht, sie steht nur gedruckt im Feld oben links.
   const kopf = ocrAlsPatientkopf({ patient: text?.kopf?.patient });
   const anschrift = [kopf.rzPatStrasse, kopf.rzPatOrt].filter(Boolean).join(', ');
@@ -221,4 +246,32 @@ export async function starteAbgleich({ wrap, parsed, beleg, lies = liesText }) {
   }
   const ik = ikAbweichung(text?.ik, /** @type {HTMLInputElement | null} */ (document.getElementById('rzIkLE'))?.value);
   if (ik) host.append(satz(ik));
+  zeigeMarken(host, befunde, parsed, text);
+}
+
+/**
+ * Jedes Feld kennzeichnen: grüner Haken bei Übereinstimmung, gelb bei „nur vom Papier“ und bei Abweichung.
+ * @param {HTMLElement} host @param {Befund[]} befunde @param {any} parsed Barcode @param {Awaited<ReturnType<typeof liesText>> | null} text
+ */
+function zeigeMarken(host, befunde, parsed, text) {
+  /** @type {Record<string, import('./rezept-feld-marken.js').Marke | undefined>} */ const marken = {};
+  for (const b of befunde) {
+    // Der gelesene Kode kann der zweite sein.
+    const id = b.feld === 'icd10' && b.stand === 'gleich' && icd(b.papier) !== icd(parsed?.rezept?.icd10) ? 'rzIcd2' : FELD[b.feld];
+    marken[id] = b.stand === 'gleich' ? 'gleich' : b.eingetragen ? 'papier' : b.stand === 'anders' || b.stand === 'ansehen' ? 'anders' : undefined;
+  }
+  const arzt = text?.parsed?.arzt || {};
+  const papier = { ...ocrAlsPatientkopf({ patient: text?.kopf?.patient }), rzLanr: arzt.lanr, rzBsnr: arzt.bsnr };
+  const imBarcode = { ...ocrAlsPatientkopf(parsed), rzLanr: parsed?.arzt?.lanr, rzBsnr: parsed?.arzt?.bsnr };
+  for (const [id, wert] of Object.entries(papier)) {
+    if (!wortlaut(wert)) continue;
+    const links = wortlaut(/** @type {any} */ (imBarcode)[id]), feld = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
+    // Kennt der Barcode die Angabe nicht, zählt, ob der Wert vom Papier im Feld steht.
+    if (!links) marken[id] = wortlaut(feld?.value) === wortlaut(wert) ? 'papier' : undefined;
+    else marken[id] = links === wortlaut(wert) ? 'gleich' : VERLAESSLICH.includes(id) ? 'anders' : undefined;
+  }
+  beiEntfernen(entferneMarken);
+  markiereFelder(marken);
+  const arten = new Set(Object.values(marken));
+  if (arten.size > (arten.has(undefined) ? 1 : 0)) host.append(markenErklaerung([...(arten.has('gleich') ? [/** @type {const} */ ('gleich')] : []), ...(arten.has('papier') || arten.has('anders') ? [/** @type {const} */ ('papier')] : [])]));
 }

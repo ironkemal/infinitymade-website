@@ -20,7 +20,7 @@ import { createAiConfig, healthSummary, EU_DATA_BOUNDARY_REGIONS, VERIFIED_AZURE
 import { chat as azureChat } from './azureClient.js';
 import { CURRENT_EINWILLIGUNG_VERSION } from './ki-einwilligung.js';
 import { getOwnerDecisionStore, getTenantJetonClient, invalidateTenantJeton } from './ki-gateway.js';
-import { lokalesDiktatAktiv, transkribiereLokal, wavSekunden, LOKALES_MODELL, MAX_SEKUNDEN } from './diktat-lokal.js';
+import { lokalesDiktatAktiv, lokalesDiktatGrund, transkribiereLokal, wavSekunden, LOKALES_MODELL, MAX_SEKUNDEN } from './diktat-lokal.js';
 import { getAufgabenSperreStore, aufgabenListe, aufgabeErlaubt } from './ki-aufgaben-sperre.js';
 
 
@@ -375,6 +375,7 @@ export function createAiRouter({
         mode: ['aus', 'direkt', 'jeton'].includes(cfg.mode) ? cfg.mode : 'aus',
         diktat_verfuegbar: diktatVerfuegbar,
         diktat_lokal: diktatLokal,
+        diktat_lokal_grund: lokalesDiktatGrund(),
         neuzustimmungErforderlich,
         mailDisabledReason,
         capabilities

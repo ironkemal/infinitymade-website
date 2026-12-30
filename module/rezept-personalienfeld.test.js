@@ -81,7 +81,7 @@ test('Muster 13 mit TT.MM.JJ: Vor dem 30.12.2026 blieb das Datum leer', () => {
 
 test('Unlesbare Verordnung: Das Personalienfeld kommt trotzdem, die Verordnung bleibt null', async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({ orte: { 53721: 'Siegburg', 50667: 'Köln' } }));
-  const { parsed, kopf } = await werteSeiteAus({ ...seite(), text: 'Heilmittelverordnung 13' });
+  const { parsed, kopf } = await werteSeiteAus([{ ...seite(), text: 'Heilmittelverordnung 13' }]);
   assert.equal(parsed, null); assert.equal(kopf.patient.city, 'Siegburg');
 });
 
@@ -98,9 +98,9 @@ test('Randtext „Zuzahlungsfrei“ auf gleicher Höhe stört die Anschrift nich
   assert.equal(patient.street, 'Musterstr. 12a'); assert.equal(patient.city, 'Siegburg');
 });
 
-test('Nahaufnahme: Die Anschrift stammt ganz aus einer Lesung', async () => {
-  const genau = { patient: { plz: '50667', city: 'Köln', street: 'Domweg 1' }, arzt: { lanr: '111111111' } };
-  const { kopf } = await werteSeiteAus({ ...seite(ersetzt('Musterstr. 12a', '~~')), text: '' }, genau);
-  assert.deepEqual([kopf.patient.plz, kopf.patient.city, kopf.patient.street], ['50667', 'Köln', 'Domweg 1']);
+test('Mehrere Lesungen: Die Anschrift stammt ganz aus einer, die mit Straße geht vor', async () => {
+  const ohne = { ...seite(ersetzt('Musterstr. 12a', '~~')), text: '' }, mit = { ...seite(), text: '' };
+  const { kopf } = await werteSeiteAus([ohne, mit]);
+  assert.deepEqual([kopf.patient.plz, kopf.patient.city, kopf.patient.street], ['53721', 'Siegburg', 'Musterstr. 12a']);
   assert.equal(kopf.arzt.lanr, '987654321');
 });

@@ -9,7 +9,7 @@ process.env.REDESIGN_PORT ||= '18791';
 const bi = process.argv.indexOf('--bilder'), bilder = bi > 0 ? process.argv[bi + 1] : null;
 const server = await starteServer(), browser = await starteBrowser(), erg = [];
 
-/** Kamera-Attrappe: `art` = barcode | leer | verboten. Liefert auch ein Einzelfoto in voller Größe, wenn `foto`. */
+/** Kamera-Attrappe: `art` = barcode | text (Vordruck ohne Barcode) | beides | leer | verboten. Liefert auch ein Einzelfoto in voller Größe, wenn `foto`. */
 async function kamera(page, art, { foto = true } = {}) {
   await page.evaluate(async ([a, f]) => {
     window.__spuren = [];
@@ -21,6 +21,17 @@ async function kamera(page, art, { foto = true } = {}) {
         c.fillStyle = '#333'; c.font = '34px Arial';
         for (let i = 0; i < 36; i++) c.fillText(`Synthetische Zeile ${i} ohne Bedeutung`, 150, 200 + i * 72);
         c.fillStyle = '#fff'; c.fillRect(1470, 2970, 770, 240); c.imageSmoothingQuality = 'high'; c.drawImage(code, 1500, 3000, 709, 176);
+      }
+      if (a === 'text' || a === 'beides') {
+        c.fillStyle = '#222'; const t = (s, l, o, f = '26px Arial') => { c.font = f; c.fillText(s, l, o); }, w = (s, l, o) => t(s, l, o, '42px Arial');
+        t('Krankenkasse bzw. Kostenträger', 165, 175); w('Musterkasse Rheinland', 165, 235); t('Name, Vorname des Versicherten', 165, 300); w('Müller', 165, 365); w(a === 'beides' ? 'Zoë' : 'Jana', 165, 425);
+        t('geb. am', 990, 365); w('08.03.75', 945, 425); w('Lindenallee 17a', 165, 485); w('53721 Siegburg', 165, 545);
+        t('Kostenträgerkennung', 165, 625); w('104212059', 165, 680); t('Versicherten-Nr.', 545, 625); w('A123456780', 545, 680); t('Status', 990, 625); w('1000000', 990, 680);
+        t('Betriebsstätten-Nr.', 165, 755); w('123456789', 165, 810); t('Arzt-Nr.', 545, 755); w('987654321', 545, 810); t('Datum', 970, 755); w('07.10.26', 970, 810);
+        t('Heilmittelverordnung 13', 1360, 220, 'bold 66px Arial'); t('Behandlungsrelevante Diagnose(n)', 165, 990); t('ICD-10 - Code', 165, 1035); w('E11.74', 165, 1110);
+        t('Diagnosegruppe', 165, 1290); w('DF', 480, 1290); t('Leitsymptomatik', 700, 1290);
+        t('Heilmittel nach Maßgabe des Kataloges', 165, 1510); t('Behandlungseinheiten', 1770, 1510); w('Hornhautabtragung', 165, 1620); w('6', 1840, 1620); t('Ergänzendes Heilmittel', 165, 1890);
+        if (a === 'beides') { c.fillStyle = '#fff'; c.fillRect(1470, 2300, 770, 240); c.imageSmoothingQuality = 'high'; c.drawImage(code, 1500, 2330, 709, 176); }
       }
       const t = document.createElement('canvas'); t.width = B; t.height = H; const x = t.getContext('2d');
       x.fillStyle = '#7a5a3c'; x.fillRect(0, 0, B, H); x.imageSmoothingQuality = 'high'; x.filter = `blur(${B / 3000 * 1.4}px)`;
@@ -64,6 +75,9 @@ const masse = (p) => p.evaluate(() => {
     klein: [...document.querySelectorAll('.px-kam button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.width < 44 || r.height < 44 || r.right > innerWidth || r.bottom > innerHeight || r.top < 0); }).map((b) => b.textContent || b.ariaLabel) };
 });
 const GUT = { ganz: true, klein: [] };
+const marken = (p) => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rzMaskeWrap [data-rz-marke]')].filter((e) => e.id).map((e) => [e.id, e.dataset.rzMarke])));
+const wert = (p, id) => p.locator('#' + id).inputValue();
+const knoepfe = (p) => p.locator('.px-kam-knopf').allTextContents();
 
 const FAELLE = [
   () => mit('ein-foto', {}, async (p, bild) => {
@@ -82,6 +96,38 @@ const FAELLE = [
     assert.deepEqual(await beleg(p), { art: 'image/jpeg', hoehe: 3000, verhaeltnis: 1.41 }, 'zugeschnittene Seite wird der Beleg');
     await p.waitForSelector('#rzAbgleich', { state: 'attached' }); await ruhe(p, 300); await bild('maske');
   }),
+  () => mit('ohne-barcode', {}, async (p, bild) => { // Kemal 30.12.2026: ohne Barcode kommt alles aus dem Text, gelb bis zur Bestätigung
+    await kamera(p, 'text'); await plusVerordnung(p); await stufe(p, 'kamera'); await ruhe(p, 400);
+    await p.locator('[data-kam=foto]').click(); await p.waitForSelector('.px-kam[data-bild][data-stufe="liest"]', { timeout: 15000 });
+    assert.deepEqual(await knoepfe(p), ['Neu aufnehmen', 'Rand anpassen']); await ruhe(p, 350); await bild('liest'); assert.deepEqual(await masse(p), GUT);
+    await maskeAuf(p); await p.waitForSelector('#rzHm[data-rz-marke]', { timeout: 10000 });
+    const w = {}; for (const id of ['rzPatName', 'rzPatVorname', 'rzPatVersNr', 'rzPatOrt', 'rzIcd', 'rzDg', 'rzHm', 'rzAnzahl', 'rzAusstDate', 'rzLanr']) w[id] = await wert(p, id);
+    assert.deepEqual(w, { rzPatName: 'Müller', rzPatVorname: 'Jana', rzPatVersNr: 'A123456780', rzPatOrt: '53721 Siegburg', rzIcd: 'E11.74', rzDg: 'DF', rzHm: 'Hornhautabtragung', rzAnzahl: '6', rzAusstDate: '2026-10-07', rzLanr: '987654321' });
+    assert.ok(Object.values(await marken(p)).every((m) => m === 'papier')); assert.equal((await beleg(p)).hoehe, 3000);
+    await ruhe(p, 300); await bild('maske'); await p.locator('#rzIcd').scrollIntoViewIfNeeded(); await bild('maske-unten');
+    await p.locator('#rzIcd').fill('E11.75'); assert.equal((await marken(p)).rzIcd, undefined, 'geändert: keine Marke mehr');
+    await p.locator('#rzBarcodeBestaetigt').check(); assert.deepEqual(await marken(p), {}, 'bestätigt: nichts mehr offen');
+  }),
+  () => mit('beides', { theme: 'dunkel' }, async (p, bild) => { // Barcode und Text: was übereinstimmt, bekommt den grünen Haken
+    await kamera(p, 'beides'); await plusVerordnung(p); await stufe(p, 'kamera'); await ruhe(p, 400);
+    await p.locator('[data-kam=foto]').click(); await maskeAuf(p); await p.waitForSelector('.rz-marken-erklaerung', { state: 'attached', timeout: 45000 });
+    const m = await marken(p); await ruhe(p, 300); await bild('maske'); await p.locator('#rzIcd').scrollIntoViewIfNeeded(); await bild('maske-unten');
+    for (const id of ['rzPatName', 'rzPatVersNr', 'rzIcd', 'rzDg', 'rzHm', 'rzAnzahl', 'rzAusstDate']) assert.equal(m[id], 'gleich', id);
+    for (const id of ['rzPatStrasse', 'rzPatOrt']) assert.equal(m[id], 'papier', id);
+  }),
+  () => mit('rand', {}, async (p, bild) => {
+    await kamera(p, 'text'); await plusVerordnung(p); await stufe(p, 'kamera'); await ruhe(p, 400);
+    await p.locator('[data-kam=foto]').click(); await p.locator('.px-kam-knopf', { hasText: 'Rand anpassen' }).click({ timeout: 15000 }); await stufe(p, 'rand');
+    assert.deepEqual(await masse(p), GUT); assert.deepEqual(await knoepfe(p), ['Ganzes Foto', 'Übernehmen']); await ruhe(p, 200); await bild('ecken');
+    const ecke = p.locator('.px-kam-rand g').nth(2), k = await ecke.boundingBox(); assert.ok(k.width >= 44 && k.height >= 44, 'Griff groß genug');
+    const x = k.x + k.width / 2, y = k.y + k.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(60, 160, { steps: 4 }); assert.ok(await p.locator('.px-kam-lupe').isVisible());
+    await p.mouse.up(); assert.ok(await p.locator('.px-kam-lupe').isHidden());
+    await p.locator('.px-kam-knopf', { hasText: 'Übernehmen' }).click(); assert.match(await p.locator('.px-kam-hinweis').textContent(), /kein Blatt/);
+    const n = await ecke.boundingBox(); await p.mouse.move(n.x + n.width / 2, n.y + n.height / 2); await p.mouse.down(); await p.mouse.move(x + 3, y + 3, { steps: 4 }); await bild('ziehen'); await p.mouse.up();
+    await p.locator('.px-kam-knopf', { hasText: 'Übernehmen' }).click(); await maskeAuf(p); await p.waitForFunction(() => document.getElementById('rzHm').value === 'Hornhautabtragung');
+    assert.ok(await spurenAus(p)); assert.equal(await p.locator('.px-kam').count(), 0);
+  }),
   () => mit('ohne-einzelfoto', { theme: 'dunkel' }, async (p) => { // iPhone und Geräte, deren takePhoto scheitert: das laufende Bild zählt
     await kamera(p, 'barcode', { foto: false }); await plusVerordnung(p); await stufe(p, 'kamera'); await ruhe(p, 400);
     await p.locator('[data-kam=foto]').click(); await maskeAuf(p);
@@ -91,7 +137,7 @@ const FAELLE = [
     await kamera(p, 'leer'); await plusVerordnung(p); await stufe(p, 'kamera'); await ruhe(p, 400);
     await p.locator('[data-kam=foto]').click(); await p.waitForSelector('.px-kam[data-stufe="fehler"]', { timeout: 40000 }); await ruhe(p, 200); await bild('fehler');
     assert.deepEqual(await masse(p), GUT);
-    assert.deepEqual(await p.locator('.px-kam-knopf').allTextContents(), ['Neu aufnehmen', 'Foto behalten, von Hand ausfüllen']);
+    assert.deepEqual(await p.locator('.px-kam-knopf').allTextContents(), ['Neu aufnehmen', 'Foto behalten, von Hand ausfüllen', 'Rand anpassen']);
     await p.locator('.px-kam-knopf').first().click(); await stufe(p, 'kamera'); await ruhe(p, 300);
     await p.locator('[data-kam=foto]').click(); await p.waitForSelector('.px-kam[data-stufe="fehler"]', { timeout: 40000 });
     await p.locator('.px-kam-knopf').nth(1).click(); await maskeAuf(p); await p.waitForSelector('#rzScanBeleg:not([hidden])');
@@ -128,6 +174,21 @@ const FAELLE = [
     }, n);
     await legeAb(2); assert.match(await p.locator('#rxScanError').textContent(), /nur eine Datei/);
     await legeAb(1); await maskeAuf(p); await p.waitForFunction(() => document.getElementById('rzPatName').value === 'Müller');
+  }),
+  () => mit('rechner-unlesbar', { breite: 1280, hoehe: 900, rechner: true }, async (p, bild) => { // nichts gelesen: Der Scan bleibt trotzdem
+    await kamera(p, 'leer');
+    await p.locator('.px-neu').click(); await p.locator('#pxNeuMenue button, #pxNeuMenue [role=menuitem]').filter({ hasText: 'Verordnung' }).click(); await p.waitForSelector('#rezeptScanModal:not([hidden])');
+    const foto = Buffer.from(await p.evaluate(async () => (await new Promise((ok) => window.__blattfoto(1500, 2000).toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer().then((b) => btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join('')))), 'base64');
+    await p.locator('#rxScanFileInput').setInputFiles({ name: 'blatt.jpg', mimeType: 'image/jpeg', buffer: foto });
+    await p.locator('#rxScanBehaltenBtn').waitFor({ timeout: 45000 }); await ruhe(p, 200); await bild('fehler');
+    await p.locator('#rxScanBehaltenBtn').click(); await maskeAuf(p); await p.waitForSelector('#rzScanBeleg:not([hidden])');
+    assert.equal((await beleg(p)).verhaeltnis, 1.41); assert.equal(await wert(p, 'rzPatName'), ''); assert.ok(await p.locator('#rezeptScanModal').isHidden());
+    // Verkleinert wird erst für die Akte.
+    const akte = await p.evaluate(async () => { const m = await import('/' + (await (await fetch('/dashboard.js')).text()).match(/module\/rezept-beleg\.js\?v=[a-z0-9]+/)[0]), b = m.belegVorgemerkt();
+      const c = document.createElement('canvas'); c.width = 2121; c.height = 3000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 2121, 3000); x.fillStyle = '#222'; x.font = '40px Arial'; for (let i = 0; i < 60; i++) x.fillText(`Synthetische Zeile ${i} ohne Bedeutung`, 80, 60 + i * 48);
+      const gross = await m.belegAusLeinwand(c), klein = await m.fuerAkte(gross), i = await createImageBitmap(klein);
+      return { hoehe: i.height, kleiner: klein.size < gross.blob.size * 0.6, gleich: await m.fuerAkte(gross) === klein, vorgemerkt: !!b }; });
+    assert.deepEqual(akte, { hoehe: 2200, kleiner: true, gleich: true, vorgemerkt: true });
   }),
 ];
 let fehler = 0;

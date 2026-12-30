@@ -16,8 +16,11 @@ export const BELEG_ART = 'verordnung_scan';
 const BUCKET = 'patient-documents';
 /** Grenze des Buckets (Migration 0093). */
 export const MAX_BELEG_BYTES = 10 * 1024 * 1024;
-/** Lange Kante in Pixeln: A4 bei rund 250 dpi, Kleingedrucktes bleibt lesbar. */
+/** Lange Kante in Pixeln, solange noch gelesen und verglichen wird: A4 bei rund 250 dpi. */
 const MAX_KANTE = 3000;
+/** Lange Kante der Kopie, die in die Akte geht: A4 bei rund 190 dpi. Lesbar, aber nur etwa ein Drittel so groß. */
+export const AKTE_KANTE = 2200;
+const AKTE_GUETE = 0.72;
 
 /** @typedef {{ blob: Blob, kennung: string }} Beleg */
 
@@ -67,6 +70,34 @@ export async function belegAusLeinwand(seite) {
   } finally { canvas.width = canvas.height = 0; }
 }
 
+/** @type {WeakMap<Beleg, Promise<Blob>>} Ein zweiter Speicherversuch lädt genau dieselbe Datei hoch. */
+const kleine = new WeakMap();
+
+/**
+ * Erst ganz am Ende verkleinern (Kemal 30.12.2026): Lesen, Zuschneiden und Vergleichen laufen in voller Güte, nur die Kopie
+ * in der Akte ist klein. Geht das nicht oder bringt es nichts, wird das Original abgelegt; ein Beleg geht deshalb nie verloren.
+ * @param {Beleg} beleg @returns {Promise<Blob>}
+ */
+export function fuerAkte(beleg) {
+  let klein = kleine.get(beleg);
+  if (!klein) { klein = verkleinert(beleg.blob).catch(() => beleg.blob); kleine.set(beleg, klein); }
+  return klein;
+}
+/** @param {Blob} blob */
+async function verkleinert(blob) {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return blob;
+  const bild = await createImageBitmap(blob), canvas = document.createElement('canvas');
+  try {
+    const f = Math.min(1, AKTE_KANTE / Math.max(bild.width, bild.height));
+    canvas.width = Math.round(bild.width * f); canvas.height = Math.round(bild.height * f);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return blob;
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bild, 0, 0, canvas.width, canvas.height);
+    const klein = /** @type {Blob | null} */ (await new Promise((fertig) => canvas.toBlob(fertig, 'image/jpeg', AKTE_GUETE)));
+    return klein?.type === 'image/jpeg' && klein.size < blob.size ? klein : blob;
+  } finally { bild.close(); canvas.width = canvas.height = 0; }
+}
+
 /** @param {{ ownerId: string, patientId: string, prescriptionId: string }} ids @param {Beleg} beleg */
 export function belegPfad({ ownerId, patientId, prescriptionId }, beleg) {
   return `${ownerId}/${patientId}/rezept/${prescriptionId}/${BELEG_ART}_${beleg.kennung}.jpg`;
@@ -87,9 +118,9 @@ const istSchonDa = (e) => {
  * @param {Beleg} beleg
  */
 export async function speichereBeleg(supabase, ids, beleg) {
-  const pfad = belegPfad(ids, beleg);
+  const pfad = belegPfad(ids, beleg), blob = await fuerAkte(beleg);
   const ablage = supabase.storage.from(BUCKET);
-  const { error: ablageFehler } = await ablage.upload(pfad, beleg.blob, { contentType: 'image/jpeg', upsert: false });
+  const { error: ablageFehler } = await ablage.upload(pfad, blob, { contentType: 'image/jpeg', upsert: false });
   if (ablageFehler && !istSchonDa(ablageFehler)) throw ablageFehler;
   if (ablageFehler) {
     const { data, error } = await supabase.from('prescription_documents').select('id').eq('owner_id', ids.ownerId).eq('storage_path', pfad).limit(1);
@@ -104,7 +135,7 @@ export async function speichereBeleg(supabase, ids, beleg) {
     storage_path: pfad,
     dateiname: `Verordnung_${new Date().toLocaleDateString('sv-SE')}.jpg`,   // nie der Originalname: darin steht oft der Patient
     mime_type: 'image/jpeg',
-    groesse_bytes: beleg.blob.size,
+    groesse_bytes: blob.size,
     uploaded_by: ids.userId || null,
   });
   if (!zeilenFehler) return;

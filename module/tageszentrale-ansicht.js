@@ -23,10 +23,10 @@ import {
   buchungenFuerTagAufbereiten,
   lueckenFiltern,
   zeitleisteZusammenfuehren,
-} from './tageszentrale-logik.js?v=20261230j2';
-import { addiereTageIso } from './ueberblick-listen.js?v=20261230j2';
+} from './tageszentrale-logik.js?v=20261230of2';
+import { addiereTageIso } from './ueberblick-listen.js?v=20261230of2';
 import { ladeGeld, mitOffenenPosten, monatText } from './startseite-geld.js?v=20261225sa2';
-import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261230j2';
+import { wendeRasterScrollAn } from './tageszentrale-raster.js?v=20261230of2';
 import { fmtEur } from './geld.js?v=20260909';
 import { on } from './signal.js?v=20260813';
 

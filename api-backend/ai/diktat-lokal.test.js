@@ -4,6 +4,7 @@ import express from 'express';
 process.env.SUPABASE_URL = 'http://127.0.0.1:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-unused-key';
 const { createAiRouter } = await import('./router.js');
+const { lokalesDiktatGrund } = await import('./diktat-lokal.js');
 const { createFakeOwnerDecisionStore } = await import('./ki-einwilligung.js');
 const { makeUsageAggregateSupplier } = await import('./audit.js');
 
@@ -68,8 +69,19 @@ test('Box: Text kommt vom festen lokalen Dienst, mit sichtbarer Korrektur — au
     assert.equal(cfg.diktat_lokal, true);
     assert.equal(cfg.diktat_verfuegbar, true);
     assert.match(cfg.aufgaben.find((/** @type {any} */ a) => a.id === 'diktat').label, /Praxis-Server/);
-    assert.equal((await (await fetch(`${h.url}/_healthstate`)).json()).diktat_lokal, true);
+    const stand = await (await fetch(`${h.url}/_healthstate`)).json();
+    assert.equal(stand.diktat_lokal, true);
+    assert.equal(stand.diktat_lokal_grund, null);
   });
+});
+
+test('Box ohne Diktat nennt den Grund: zu wenig Speicher oder nur nicht eingeschaltet; Cloud nennt keinen', async () => {
+  await mit({ schalter: '0' }, async (h) => {
+    assert.equal(lokalesDiktatGrund(3.8 * 1024 ** 3), 'speicher');
+    assert.equal(lokalesDiktatGrund(7.6 * 1024 ** 3), 'aus');
+    assert.match((await (await fetch(`${h.url}/_healthstate`)).json()).diktat_lokal_grund, /^(speicher|aus)$/);
+  });
+  await mit({ schalter: '0', kutu: false }, async () => { assert.equal(lokalesDiktatGrund(3.8 * 1024 ** 3), null); });
 });
 
 test('Dienst weg, besetzt oder unsinnig: 503 — Azure wird auch bei aktiver Cloud-KI nie gerufen', async () => {

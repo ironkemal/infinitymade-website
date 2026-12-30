@@ -439,9 +439,36 @@
   [data-design="neu"] .px-kam[data-blatt] .px-kam-ausloeser:enabled { border-color: var(--kam-ok); }
   [data-design="neu"] .px-kam-ausloeser:disabled { opacity: 0.35; cursor: default; }
   [data-design="neu"] .px-kam[data-stufe="fehler"] .px-kam-ausloeser { visibility: hidden; }
+  /* Nach der Aufnahme: Blatt groß, darunter „Neu aufnehmen“ und „Rand anpassen“ nebeneinander. */
+  [data-design="neu"] .px-kam-bild > .px-kam-stand { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  [data-design="neu"] .px-kam-blitz { position: absolute; inset: 0; background: var(--kam-text); opacity: 0; pointer-events: none; }
+  [data-design="neu"] .px-kam[data-bild]:is([data-stufe="liest"], [data-stufe="rand"]) .px-kam-fuss { display: none; }
+  [data-design="neu"] .px-kam[data-bild]:is([data-stufe="liest"], [data-stufe="rand"]) .px-kam-wahl { flex-direction: row; max-width: 480px; width: 100%; margin: 0 auto; padding: 12px 20px 24px; box-sizing: border-box; }
+  [data-design="neu"] .px-kam[data-bild]:is([data-stufe="liest"], [data-stufe="rand"]) .px-kam-knopf { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+  [data-design="neu"] .px-kam-haken { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: var(--kam-ok); color: var(--kam-grund); opacity: 0; transform: scale(0.8); pointer-events: none; }
+  [data-design="neu"] .px-kam-haken svg { width: 40px; height: 40px; stroke-width: 2.4; }
+  [data-design="neu"] .px-kam[data-fertig] .px-kam-haken { opacity: 1; transform: none; }
+  [data-design="neu"] .px-kam[data-fertig] .px-kam-strahl { display: none !important; }
+  /* Rand von Hand: Foto und Griffe liegen deckungsgleich, mit Platz für den Finger am Bildrand. */
+  [data-design="neu"] .px-kam-bild > :is(.px-kam-randbild, .px-kam-rand) { position: absolute; inset: 28px; width: calc(100% - 56px); height: calc(100% - 56px); object-fit: contain; }
+  [data-design="neu"] .px-kam-bild > .px-kam-rand { overflow: visible; touch-action: none; }
+  [data-design="neu"] .px-kam:not([data-stufe="rand"]) .px-kam-rand { pointer-events: none; }
+  [data-design="neu"] .px-kam-rand-aussen { fill: rgba(11, 15, 23, 0.55); pointer-events: none; }
+  [data-design="neu"] .px-kam-rand polygon { fill: none; stroke: var(--kam-ok); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+  [data-design="neu"] .px-kam-rand[data-ungueltig] polygon { stroke: #fca5a5; stroke-dasharray: 6 6; }
+  [data-design="neu"] .px-kam-rand g { cursor: grab; outline: none; touch-action: none; }
+  [data-design="neu"] .px-kam-rand g[data-zieht] { cursor: grabbing; }
+  [data-design="neu"] .px-kam-griff-flaeche { fill: transparent; }
+  [data-design="neu"] .px-kam-griff { fill: var(--kam-text); stroke: var(--kam-ok); stroke-width: 4; vector-effect: non-scaling-stroke; }
+  [data-design="neu"] .px-kam-rand g:focus-visible .px-kam-griff { stroke: var(--kam-text); fill: var(--kam-ok); stroke-width: 6; }
+  [data-design="neu"] .px-kam-bild > .px-kam-lupe { position: absolute; top: 8px; width: 116px; height: 116px; border: 2px solid var(--kam-text); border-radius: 50%; pointer-events: none; }
+  [data-design="neu"] .px-kam-lupe[data-seite="links"] { left: 12px; }
+  [data-design="neu"] .px-kam-lupe[data-seite="rechts"] { right: 12px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { animation: px-kam-strahl 1.8s ease-in-out infinite alternate; }
+  [data-design="neu"] .px-kam-haken { transition: opacity 160ms ease-out, transform 220ms cubic-bezier(0.2, 0, 0, 1); }
+  [data-design="neu"] .px-kam-knopf { transition: opacity 120ms ease-out; }
   @keyframes px-kam-strahl { from { top: 6%; } to { top: 94%; } }
 }
 /* Handy quer: Bedienung rechts neben das Bild. */

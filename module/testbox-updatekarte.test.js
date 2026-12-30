@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { istTestbox, zeigeUpdatekarte } from './testbox-updatekarte.js';
+import { GRUND_TEXT, istTestbox, zeigeUpdatekarte } from './testbox-updatekarte.js';
 
 /** @returns {any} */
 function fake(mikrofon = false) {
@@ -27,4 +27,16 @@ test('Karte sagt, ob das Mikrofon wirklich da ist', () => {
     const k = /** @type {any} */ (zeigeUpdatekarte(f.vor, { host: 'tinte-baum-60.box.praxura.de', doc: f.doc, versuche: 1 }));
     assert.match(k.kinder[1].textContent, text);
   }
+});
+
+test('Karte nennt den Grund, den der Server meldet', async (t) => {
+  for (const [antwort, text] of /** @type {[any, RegExp][]} */ ([[{ diktat_lokal_grund: 'speicher' }, /zu wenig Arbeitsspeicher/], [{ diktat_lokal_grund: 'aus' }, /noch nicht eingeschaltet/], [{ ok: false }, /nicht eingeschaltet/]])) {
+    const holen = t.mock.method(globalThis, 'fetch', async () => Response.json(antwort));
+    const f = fake();
+    const k = /** @type {any} */ (zeigeUpdatekarte(f.vor, { host: 'tinte-baum-60.box.praxura.de', doc: f.doc, versuche: 1, getToken: async () => 'synthetisch' }));
+    await new Promise((r) => setTimeout(r, 20));
+    assert.match(k.kinder[1].textContent, text);
+    holen.mock.restore();
+  }
+  assert.equal(Object.keys(GRUND_TEXT).length, 2);
 });
