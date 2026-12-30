@@ -78,6 +78,19 @@ let ctx = null;
  */
 export function initArztRegister(c) { ctx = c; }
 
+/**
+ * Name eines gespeicherten Arztes zur gelesenen LANR. Weder Barcode noch Textfeld nennt ihn lesbar (nur der Stempel).
+ * Mehrere Einträge mit derselben LANR: die BSNR entscheidet, sonst bleibt es leer.
+ * @param {string} lanr @param {string} [bsnr] @returns {Promise<string>}
+ */
+export async function arztnameZuLanr(lanr, bsnr = '') {
+  if (!/^\d{9}$/.test(lanr) || !ctx) return '';
+  const alle = ((await ctx.ladeAerzte()) || []).filter(a => String(a.lanr || '').trim() === lanr && a.arzt_name);
+  const genau = alle.filter(a => String(a.bsnr || '').trim() === bsnr);
+  const namen = new Set((genau.length ? genau : alle).map(a => a.arzt_name));
+  return namen.size === 1 ? [...namen][0] : '';
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // Namen
 // ───────────────────────────────────────────────────────────────────────────

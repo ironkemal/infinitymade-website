@@ -19,7 +19,7 @@
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 // @ts-ignore TS2307
-import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230of4';
+import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230of5';
 
 /** Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen. */
 export const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;
@@ -61,21 +61,24 @@ export function ikStimmt(ik) {
 
 /** Alle Teilstücke fester Länge: Eine Kästchenlinie neben der Nummer liest sich als zusätzliche 1. @param {string} t @param {number} n */
 const stuecke = (t, n) => Array.from({ length: Math.min(4, Math.max(0, t.length - n + 1)) }, (_, i) => t.slice(i, i + n));
-/** Welche Buchstaben der Leser am Anfang für eine Ziffer hält. @type {Record<string, string>} */
-const STATT = { 0: 'ODQCU', 1: 'ITLJ', 2: 'Z', 4: 'A', 5: 'S', 6: 'G', 7: 'TZY', 8: 'BRS', 9: 'PQ' };
+/** Welche Buchstaben der Leser am Anfang für eine Ziffer hält. Ohne die 1: Die ist meist eine Linie davor. @type {Record<string, string>} */
+const STATT = { 0: 'ODQCU', 2: 'Z', 4: 'A', 5: 'S', 6: 'G', 7: 'TZY', 8: 'BRS', 9: 'PQ' };
 
 /**
  * Versichertennummer aus einem Wort. Die Prüfziffer entscheidet; ein ersetzter Anfangsbuchstabe zählt nur, wenn genau einer passt.
+ * Bis 30.12.2026 galt auch eine 1 am Anfang als Buchstabe: Aus der Linie vor der Arzt-Nr. („|987654321“) wurde so in vier von
+ * zehn Fällen eine gültige falsche Nummer.
  * @param {string} roh @returns {{ wert: string, sicher: number } | null}
  */
 export function alsKvnr(roh) {
   const t = roh.toUpperCase().replace(/[^A-Z0-9]/g, ''), gut = new Set(), ersetzt = new Set();
   if (t.length < 10 || t.length > 13) return null;
-  for (const s of stuecke(t, 10)) {
+  for (const [i, s] of stuecke(t, 10).entries()) {
     const z = alsZiffern(s.slice(1));
     if (!/^\d{9}$/.test(z)) continue;
     if (/[A-Z]/.test(s[0])) { if (pruefeKvnr(s[0] + z).ok) gut.add(s[0] + z); }
-    else for (const b of STATT[s[0]] || '') if (pruefeKvnr(b + z).ok) ersetzt.add(b + z);
+    // Nur ganz vorn oder direkt hinter der Linie, nie mitten in einer längeren Zahl.
+    else if (i === 0 ? t.length === 10 : i === 1 && /[1IL]/.test(t[0]) && t.length === 11) for (const b of STATT[s[0]] || '') if (pruefeKvnr(b + z).ok) ersetzt.add(b + z);
   }
   if (gut.size === 1) return { wert: [...gut][0], sicher: 1 };
   return !gut.size && ersetzt.size === 1 ? { wert: [...ersetzt][0], sicher: 0.6 } : null;
@@ -183,14 +186,17 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
   // ── Personalienfeld oben links: Nummern und Daten ──
   const oben = w.filter((x) => x.y < (diagnosen?.y ?? 0.36) && x.l < 0.62);
   const nummern = oben.map((x) => ({ x, t: x.t.replace(/[^\p{L}\d]/gu, '') }));
+  // Die Versichertennummer steht zwischen ihrer Beschriftung und der Zeile mit der Arzt-Nr. Ohne eine der beiden bleibt sie leer.
+  const kopfteil = (/** @type {W} */ x) => x.y < (diagnosen?.y ?? 0.36);
+  const kasse = schild(['kostentragerkennung', 'versichertennr'], kopfteil), arztZeile = (schild(['arztnr'], kopfteil) ?? schild(['betriebsstattennr', 'betriebsstatten'], kopfteil))?.y;
   for (const { x, t } of nummern) {
-    const vn = x.l > rand + 0.1 ? alsKvnr(t) : null;
+    const inZeile = (kasse && x.y > kasse.y - 0.004 && x.y < kasse.y + 0.035) || (!kasse && arztZeile != null && x.y > arztZeile - 0.04);
+    const vn = x.l > rand + 0.1 && inZeile && (arztZeile == null || x.y < arztZeile - 0.004) ? alsKvnr(t) : null;
     if (vn) setze('versichertennummer', vn.wert, vn.sicher);
     const ik = x.l < rand + 0.12 ? stuecke(alsZiffern(t), 9).filter((z) => /^10\d{7}$/.test(z) && ikStimmt(z)) : [];
     if (ik.length === 1) setze('krankenkasse_ik', ik[0], 1);
   }
-  const lanrSchild = schild(['arztnr'], (x) => x.y < (diagnosen?.y ?? 0.36)), bsnrSchild = schild(['betriebsstattennr', 'betriebsstatten'], (x) => x.y < (diagnosen?.y ?? 0.36));
-  const untereZeile = (lanrSchild ?? bsnrSchild)?.y;
+  const untereZeile = arztZeile;
   if (untereZeile != null) {
     const zahlen = nummern.filter(({ x }) => x.y > untereZeile - 0.004 && x.y < untereZeile + 0.035).map(({ x, t }) => ({ x, t: alsZiffern(t) })).filter(({ t }) => /^\d{9,11}$/.test(t));
     const b = zahlen.filter(({ x }) => x.l < rand + 0.09), l = zahlen.filter(({ x }) => x.l >= rand + 0.09 && x.l < rand + 0.3);
@@ -204,7 +210,7 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
       if (gut.length === 1) setze('lanr', gut[0], Math.max(0.8, l[0].x.s)); else if (l[0].t.length === 9) setze('lanr', l[0].t, Math.min(0.7, l[0].x.s));
     }
   }
-  const kasse = schild(['kostentragerkennung', 'versichertennr'], (x) => x.y < (diagnosen?.y ?? 0.36)), status = nummern.map(({ x, t }) => ({ x, t: alsZiffern(t).match(/[135]0[046-9]\d{4}(?=\d?$)|^[135]0[046-9]\d{2}$/)?.[0] || (/^[135]\d{6}$/.test(t) ? t : '') })).filter(({ x, t }) => t && x.l > rand + 0.28 && (!kasse || Math.abs(x.y - kasse.y) < 0.035));
+  const status = nummern.map(({ x, t }) => ({ x, t: alsZiffern(t).match(/[135]0[046-9]\d{4}(?=\d?$)|^[135]0[046-9]\d{2}$/)?.[0] || (/^[135]\d{6}$/.test(t) ? t : '') })).filter(({ x, t }) => t && x.l > rand + 0.28 && (!kasse || Math.abs(x.y - kasse.y) < 0.035));
   if (status.length === 1) setze('versichertenstatus', status[0].t[0], Math.max(status[0].x.s, status[0].t.length === 7 ? 0.8 : 0));
 
   const daten = oben.filter((x) => x.l > rand + 0.25).flatMap((x) => { const d = alsDatum(x.t, heute); return d ? [{ x: { ...x, s: d.genau ? x.s : Math.min(x.s, 0.7) }, iso: d.iso }] : []; });
@@ -286,5 +292,8 @@ export function vereinige(lesungen) {
     if (a.n < 1 || (streng && a.mal < 2 && PERSON.includes(k))) continue;
     aus[k] = a.wert;
   }
+  // Dieselben neun Ziffern wie Arzt- oder Betriebsstättennummer, auch nur in einer Lesung: Das war deren Zeile, nicht die Versichertennummer.
+  const vn = aus.versichertennummer;
+  if (vn && lesungen.some((l) => [l.lanr, l.bsnr].some((x) => x && String(x.wert) === vn.slice(1)))) delete aus.versichertennummer;
   return aus;
 }

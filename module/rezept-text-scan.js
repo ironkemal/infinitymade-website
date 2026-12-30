@@ -1,10 +1,11 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230p1';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of5';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of4';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of4';
-import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of4';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of5';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of5';
+import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of5';
+import { liesKreuze } from './rezept-kreuze.js?v=20261230of5';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -204,8 +205,9 @@ const ARZT = ['bsnr', 'lanr', 'ausstellungsdatum'];
  * (vorher ging ohne zwei sichere Verordnungsangaben alles verloren, 30.12.2026).
  * @param {{ text: string, woerter: any[], width: number, height: number }[]} lesungen dieselbe Seite, verschieden aufbereitet
  * @param {import('./rezept-felder.js').Funde[]} [zusatz] Funde aus einem vergrößerten Ausschnitt
+ * @param {ReturnType<typeof liesKreuze>} [kreuze] angekreuzte Kästchen
  */
-export async function werteSeiteAus(lesungen, zusatz = []) {
+export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}) {
   const koepfe = await Promise.all(lesungen.map(l => liesPersonalienfeld(l, orteZu)));
   const felder = lesungen.map((l, i) => {
     const { patient, arzt } = koepfe[i], f = felderAus(l);
@@ -229,8 +231,12 @@ export async function werteSeiteAus(lesungen, zusatz = []) {
   // Bei zwei Heilmitteln wäre jede Zuordnung geraten.
   if (v.mehrere) { delete rezept.heilmittel; delete rezept.anzahl_einheiten; }
   if (rezept.heilmittel) rezept.heilmittel = heilmittelName(rezept.heilmittel);
-  const bereich = BEREICH_JE_DG.find(([, muster]) => muster.test(rezept.diagnosegruppe || ''))?.[0];
+  // Diagnosegruppe und Kreuz stützen sich. Widersprechen sie sich, ist eines falsch gelesen: Dann bleibt der Fachbereich leer.
+  const jeDg = BEREICH_JE_DG.find(([, muster]) => muster.test(rezept.diagnosegruppe || ''))?.[0];
+  const { therapiebereich: jeKreuz, ...uebrige } = kreuze;
+  const bereich = jeDg && jeKreuz && jeDg !== jeKreuz ? undefined : jeDg || jeKreuz;
   if (bereich) rezept.therapiebereich = bereich;
+  Object.assign(rezept, uebrige);
   const position = (!bereich || bereich === 'podo') && rezept.heilmittel ? podologiePositionFuerText(rezept.heilmittel) : null;
   if (position) rezept.heilmittel_position = position;
   const blanko = rezept.heilmittel === 'Blankoverordnung';
@@ -326,7 +332,8 @@ function gedreht(canvas, viertel) {
  */
 export async function liesRezeptFoto(seite, foto, signal, erkannt) {
   const zuerst = await liesRezeptSeite(seite, signal, erkannt);
-  const zahl = p => Object.values({ ...p?.rezept, ...p?.arzt, ...p?.patient }).filter(Boolean).length;
+  // Kreuze zählen nicht mit: Sie sagen nichts darüber, ob der Text gut gelesen wurde.
+  const zahl = p => { const f = { ...p?.rezept, ...p?.arzt, ...p?.patient }; return [...MEDIZIN, ...ARZT, ...PATIENT, 'heilmittel_position'].filter(k => f[k]).length; };
   if (zuerst.parsed && (WICHTIG.filter(k => zuerst.parsed.rezept[k]).length >= 2 || zahl(zuerst.parsed) >= 10)) return { ...zuerst, bild: seite };
   // Steht der Vordruck aufrecht da, bringt Drehen nichts. Falsch zugeschnitten kann er trotzdem sein: einmal das ganze Foto.
   if (zuerst.ausgerichtet) {
@@ -362,13 +369,13 @@ async function liesMehrfach(canvas, signal, erkannt) {
     const bogen = await liesBogen(canvas, erste, signal, erkannt);
     if (bogen) {
       const alle = [...erste, ...bogen.seiten];
-      ergebnis = await werteSeiteAus(alle);
+      ergebnis = await werteSeiteAus(alle, [], bogen.kreuze);
       // Orte aus dem Bogen gelten für die Vorlage; nachgesehen wird auf dem Foto.
       const zeile = bogen.seiten.map(l => felderAus(l)._menge?.wert).find(Boolean);
       if (ergebnis.menge && zeile) { const p = bogen.lage.bild(0.8, zeile.y), q = bogen.lage.bild(0.955, zeile.y); ergebnis.menge = { x: p.x, y: (p.y + q.y) / 2, bis: q.x, sonst: ergebnis.menge }; }
       if (ergebnis.diagnose) ergebnis.diagnose = { oben: bogen.lage.bild(0.15, 0.246).y, unten: bogen.lage.bild(0.15, 0.48).y };
       const b = ergebnis.parsed?.rezept;
-      if (b && ergebnis.diagnose && !(b.icd10 && b.diagnosegruppe)) ergebnis = await werteSeiteAus(alle, await liesDiagnose(canvas, ergebnis.diagnose, erste[0], signal));
+      if (b && ergebnis.diagnose && !(b.icd10 && b.diagnosegruppe)) ergebnis = await werteSeiteAus(alle, await liesDiagnose(canvas, ergebnis.diagnose, erste[0], signal), bogen.kreuze);
       return { ...ergebnis, ik: bogen.ik || ergebnis.ik, ausgerichtet: bogen.lage.treffer };
     }
   } catch (e) { signal?.throwIfAborted(); }
@@ -401,7 +408,7 @@ async function liesBogen(canvas, lesungen, signal, erkannt) {
     } finally { bogen.width = bogen.height = 0; }
   }));
   // Die IK steht für sich: Als Teil des Bogens verschöbe sie dessen Zeilen.
-  return { seiten: seiten.slice(0, 4), ik: ikUnten(seiten.slice(4)), lage };
+  return { seiten: seiten.slice(0, 4), ik: ikUnten(seiten.slice(4)), lage, kreuze: liesKreuze(canvas, lage) };
 }
 
 /**

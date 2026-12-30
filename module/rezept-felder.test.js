@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { abstand, alsIcd, felderAus, ikStimmt, vereinige } from './rezept-felder.js';
+import { alsKvnr, abstand, alsIcd, felderAus, ikStimmt, vereinige } from './rezept-felder.js';
 
 // Alle Angaben erfunden. Seite 1000 × 1414, Lage wie auf Muster 13.
 const HEUTE = new Date('2026-12-30T12:00:00Z');
@@ -61,4 +61,14 @@ test('Mehrere Lesungen: Mehrheit gilt, Umlaute gehen vor, Gleichstand bleibt lee
   assert.equal(vereinige([l('Muller', 0.95), l('Müller', 0.8)]).k, 'Müller');
   assert.equal(vereinige([l('6'), l('8')]).k, undefined);
   assert.equal(vereinige([l('6', 0.5)]).k, undefined);
+});
+
+test('Die Linie vor der Arzt-Nr. wird nie zur Versichertennummer', () => {
+  // Alle Buchstaben, mit denen die Prüfziffer zufällig aufginge
+  const falsch = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((b) => `${b}987654321`).filter((n) => alsKvnr(n));
+  assert.ok(falsch.length > 0);
+  for (const n of falsch) assert.equal(werte(ersetzt('A123456780', '~~').map(([x, y, t]) => [x, y, t === '987654321' ? n : t])).versichertennummer, undefined, n);
+  for (let i = 0; i < 3000; i++) assert.equal(alsKvnr(`1${123456789 + i * 271}`), null);
+  // Verrutscht in die richtige Zeile gelesen, aber gleich der Arzt-Nr. einer anderen Lesung
+  assert.equal(vereinige([{ versichertennummer: { wert: falsch[0], sicher: 1 } }, { versichertennummer: { wert: falsch[0], sicher: 1 }, lanr: { wert: '987654321', sicher: 0.4 } }]).versichertennummer, undefined);
 });

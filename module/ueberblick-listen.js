@@ -5,12 +5,12 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
-import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230p1';
-import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261230p1';
-import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of4';
-import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261230p1';
+import { beginnFrist, gueltigBis, regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of5';
+import { altsystemLetzterTag, altsystemSumme, ergoSperre, gesamtMenge, istErgoVerordnung, istGedeckelt, zeilenMenge } from './sitzung-abgleich.js?v=20261230of5';
+import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of5';
+import { RECHNUNG_VORLAUF, rechnungsfrist } from './rechnungsfrist.js?v=20261230of5';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261230p1';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261230of5';
 
 /**
  * Legacy-Helfer (Fund 8, QA TEST-Physio 17.11.2026):

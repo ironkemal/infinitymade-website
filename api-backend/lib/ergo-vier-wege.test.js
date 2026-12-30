@@ -2,7 +2,6 @@
 // Am Ende steht dieselbe Zeile in `prescriptions`, und die Prüfung meldet dasselbe.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import '../../tools/test-browser-config.mjs';
 import { fixture } from './rezept-erfassung.harness.mjs';
 import { validateRezept } from '../ai/validators/validate.js';
@@ -32,15 +31,7 @@ globalThis.document = /** @type {any} */ ({
 });
 const g = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 
-// Leitsymptomatik lesen und schreiben wie das echte Dashboard, aus dessen Quelltext.
-const quelle = readFileSync(new URL('../../dashboard.js', import.meta.url), 'utf8');
-const ausDashboard = (/** @type {string} */ name) => {
-  const start = quelle.indexOf(`function ${name}(`), ende = quelle.indexOf('\n}\n', start) + 2;
-  assert.ok(start > 0 && ende > start, name);
-  return new Function(`return (${quelle.slice(start, ende)});`)();
-};
-const lsApply = ausDashboard('lsApply'), lsCollect = ausDashboard('lsCollect');
-
+const { lsApply, lsCollect } = await modul('leitsymptomatik-feld.js');
 const maske = await modul('verordnung-maske.js');
 const { verordnungFuerBackend } = await modul('verordnung-an-backend.js');
 const { ocrAlsVerordnung } = await modul('verordnung-aus-ocr.js');

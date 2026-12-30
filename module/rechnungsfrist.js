@@ -6,9 +6,9 @@
  * Rechnung, danach zahlt die Kasse nicht mehr. Bis 28.12.2026 rechneten Akte und Überblick 274 Tage ab Beginn.
  */
 import { datumDe } from './datum.js?v=20261001a';
-import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of4';
-import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261230p1';
-import { kalendertag } from './zuzahlung-rechnen.js?v=20261230p1';
+import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of5';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261230of5';
+import { kalendertag } from './zuzahlung-rechnen.js?v=20261230of5';
 
 /** So viele Tage vorher melden sich Akte und Überblick. */
 export const RECHNUNG_VORLAUF = 60;

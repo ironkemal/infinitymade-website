@@ -1,9 +1,10 @@
-import { nurScanAus, scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230p1';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230p1';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230p1';
-import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230p1';
+import { nurScanAus, scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230of5';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230of5';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230of5';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230of5';
+import { arztnameZuLanr } from './arzt-register.js?v=20261230of5';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261230of4';
+import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261230of5';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
 
 export function initBarcodeDialog(deps) {
@@ -50,7 +51,7 @@ export function initBarcodeDialog(deps) {
   async function uebernehmen(result, token, scanController) {
     if(result.quelle==='barcode') zaehleBarcode('barcode_ok');
     handoff=token;deps.schliessen();
-    const befund=await uebernehmeRezeptInMaske(result,{oeffneMaske:()=>deps.maske(null),patienten:deps.patienten,
+    const befund=await uebernehmeRezeptInMaske(result,{oeffneMaske:()=>deps.maske(null),patienten:deps.patienten,arztname:arztnameZuLanr,
       istAktuell:()=>token===epoch && !scanController.signal.aborted && !g('rezeptModal')?.hidden});
     // B-16: der Anwender bleibt bei seiner angefangenen Verordnung — der Scan darf nicht wortlos verschwinden.
     if(befund?.status==='maske-belegt') {

@@ -31,16 +31,16 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { merkeIkVomPapier } from './rezept-ik.js?v=20261230of4';
+import { merkeIkVomPapier } from './rezept-ik.js?v=20261230of5';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230p1';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230of5';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230of4';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261230p1';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230of5';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261230of5';
 import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of4';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of5';
 
 const g = (id) => document.getElementById(id);
 
@@ -108,6 +108,8 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   //    Rest einer vorherigen Eingabe sein.
   fuelleMuster13(ocrAlsVerordnung(parsed), { alsVorlage: false, lokalerScan });
 
+  void ergaenzeArztname(deps.arztname);
+
   // Erst hier, denn `oeffneMaske()` oben verwirft den Beleg der vorherigen Verordnung.
   if ('beleg' in payload) { merkeBeleg(payload.beleg); zeichneAblage(payload.beleg); } else zeichneAblage(undefined);
 
@@ -166,6 +168,18 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   }
 
   return befund;
+}
+
+/**
+ * Den Arztnamen aus dem eigenen Ärzte-Register holen, wenn das Papier nur die Nummer hergab. Nur in ein leeres Feld, und nur
+ * solange noch dieselbe Nummer dasteht.
+ * @param {((lanr: string, bsnr: string) => Promise<string>) | undefined} arztname
+ */
+async function ergaenzeArztname(arztname) {
+  const lanr = g('rzLanr')?.value.trim() || '', feld = g('rzArztName');
+  if (!arztname || !lanr || !feld || feld.value.trim()) return;
+  const name = await arztname(lanr, g('rzBsnr')?.value.trim() || '').catch(() => '');
+  if (name && !feld.value.trim() && g('rzLanr')?.value.trim() === lanr) feld.value = name;
 }
 
 /**

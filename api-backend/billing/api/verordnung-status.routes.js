@@ -152,7 +152,7 @@ function dgStamm(roh) {
  * @param {any} v
  * @returns {string[]} leer = darf freigegeben werden
  */
-function fehlendeVerordnungsangaben(v) {
+export function fehlendeVerordnungsangaben(v) {
   // Reform S3.7: Arzt-Nr. + Unterschrift/Stempel — harte Sperre, kein Override.
   const fehlt = fehlendeArztangaben(v);
   if (NAGEL_PFLICHT_DGS.includes(dgStamm(v.diagnosegruppe)) && !String(v.nagel || '').trim()) {
@@ -167,7 +167,7 @@ function fehlendeVerordnungsangaben(v) {
       diagnosegruppe: dgStamm(v.diagnosegruppe),
       patientenText: v.pat_leitsymptomatik,
     });
-    if (maske === '0000') {
+    if (maske === '0000' && !String(v.pat_leitsymptomatik || '').trim()) {
       fehlt.push('Leitsymptomatik fehlt — weder a/b/c angekreuzt noch patientenindividueller Text. '
         + 'Im Einvernehmen mit der Ärztin/dem Arzt nachtragen (ohne neue Unterschrift zulässig).');
     }

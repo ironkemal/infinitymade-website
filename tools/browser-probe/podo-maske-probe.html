@@ -24,7 +24,7 @@ try {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   $('buehne').appendChild(document.importNode(doc.getElementById('rezeptModal'), true));
 
-  const podo = await import('../../module/verordnung-podo.js?v=20261230p1');
+  const podo = await import('../../module/verordnung-podo.js?v=20261230of5');
   const { attachHeilmittelSearch } = await import('../../katalog-suche.js?v=20261228m3');
 
   // Attrappe: nur die HPNR-Suche, mit zwei Positionen.
@@ -93,17 +93,18 @@ try {
   await setzeBereich('podo', 'DF');
 
   // ── Kästchen-Beschriftung ───────────────────────────────────────────────
-  pruef('DF: a) Hornhautabtragung', text('rzLsA') === 'a) Hornhautabtragung', text('rzLsA'));
-  pruef('DF: b) Nagelbearbeitung',  text('rzLsB') === 'b) Nagelbearbeitung',  text('rzLsB'));
-  pruef('DF: c) Podologische Komplexbehandlung', text('rzLsC') === 'c) Podologische Komplexbehandlung', text('rzLsC'));
-
+  const nurBuchstaben = () => ['a', 'b', 'c'].every(b => text(`rzLs${b.toUpperCase()}`) === b && !versteckt(`rzLs${b.toUpperCase()}`));
+  pruef('DF: a, b, c wie auf dem Papier', nurBuchstaben());
+  pruef('DF: Bedeutung als Tooltip', $('rzLsC').closest('label').title === 'Podologische Komplexbehandlung');
+  $('rzLsB').checked = true;
   await setzeBereich('podo', 'UI1');
-  pruef('UI1: a) Nagelspangenbehandlung', text('rzLsA') === 'a) Nagelspangenbehandlung', text('rzLsA'));
-  pruef('UI1: b) und c) sind versteckt', versteckt('rzLsB') && versteckt('rzLsC'));
-
+  pruef('UI1: a, b, c bleiben alle sichtbar', nurBuchstaben());
+  pruef('UI1: ein Kreuz bei b) wird nicht gelöscht, sondern gemeldet', $('rzLsB').checked && ($('rzPodoHinweis')?.textContent || '').includes('kennt nur die Leitsymptomatik a)'), $('rzPodoHinweis')?.textContent);
+  await setzeBereich('podo', 'UI2');
+  pruef('UI2: b) gilt als Nagelspange', $('rzHm').value === 'Nagelspangenbehandlung', $('rzHm').value);
+  $('rzLsB').checked = false;
   await setzeBereich('podo', '');
-  pruef('ohne Diagnosegruppe: Originalbeschriftung, nichts versteckt',
-    text('rzLsA') === 'a' && !versteckt('rzLsB') && !versteckt('rzLsC'), `${text('rzLsA')}|${text('rzLsB')}|${text('rzLsC')}`);
+  pruef('ohne Diagnosegruppe: a, b, c', nurBuchstaben());
 
   // ── Dropdown: Katalogzeilen vor der HPNR-Liste ──────────────────────────
   await setzeBereich('podo', 'DF');

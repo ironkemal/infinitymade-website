@@ -107,7 +107,9 @@ export async function liesPersonalienfeld({ woerter, width, height }, orteZu, he
     }
   }
 
-  const kvnr = [...new Set(feld.map((w) => w.text.replace(/[^A-Z0-9]/gi, '').toUpperCase()).filter((t) => /^[A-Z]\d{9}$/.test(t) && pruefeKvnr(t).ok))];
+  // Nicht aus der Zeile der Arzt-Nr.: Eine Linie davor liest sich als Buchstabe, und die Prüfziffer geht in einem von zehn Fällen auf.
+  const arztZeile = feld.find((w) => /^(?:Arzt-?Nr|Betriebsst[äa]tten)/i.test(w.text));
+  const kvnr = [...new Set(feld.filter((w) => !arztZeile || w.rect.bottom < arztZeile.rect.bottom).map((w) => w.text.replace(/[^A-Z0-9]/gi, '').toUpperCase()).filter((t) => /^[A-Z]\d{9}$/.test(t) && pruefeKvnr(t).ok))];
   if (kvnr.length === 1) patient.versichertennummer = kvnr[0];
 
   /** Der Wert unter einer Beschriftung. @param {RegExp} name @param {RegExp} muster */

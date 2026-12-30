@@ -1,5 +1,5 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { ikVorbelegen } from './rezept-ik.js?v=20261230of4';
+import { ikVorbelegen } from './rezept-ik.js?v=20261230of5';
 import { datumDe } from './datum.js?v=20261001a';
 /**
  * verordnung-podo.js — Podologie-Feinschliff der Muster-13-Maske (`rezeptModal`).
@@ -42,11 +42,11 @@ import { datumDe } from './datum.js?v=20261001a';
 import { parseIcdList, dgsAcceptingIcd } from '../icd-dg-match.js?v=20261001b';
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261121f01';
 import { NAGEL_WERTE, nagelLabel } from './eingangsbefundung-regel.js?v=20261003a';
-import { sitzungsplan } from './sitzungsplan.js?v=20261230p1';
+import { sitzungsplan } from './sitzungsplan.js?v=20261230of5';
 import { TOPF } from './verordnung-topf.js?v=20260930c';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
-import { POD_KATALOG, POD_HOECHSTMENGE, POD_ORIENTIEREND, dgWurzel } from './verordnung-regeln.js?v=20261230p1';
-import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261230p1';
+import { POD_KATALOG, POD_HOECHSTMENGE, POD_ORIENTIEREND, dgWurzel } from './verordnung-regeln.js?v=20261230of5';
+import { heilmittelGegenLeitsymptomatik } from './verordnung-pruefung.js?v=20261230of5';
 
 // [Q1] Heilmittelkatalog Podologische Therapie, Höchstmenge und orientierende
 // Menge je Diagnosegruppe stehen zentral in `verordnung-regeln.js` — dort
@@ -173,55 +173,16 @@ function gewaehlteLeitsymptome() {
   return ['a', 'b', 'c'].filter(b => $(`rzLs${b.toUpperCase()}`)?.checked);
 }
 
-// ─── 1b. Leitsymptomatik-Kästchen beschriften ───────────────────────────────
+// ─── 1b. Leitsymptomatik-Kästchen ───────────────────────────────────────────
 //
-// Kemal, 18.09.2026: Muster 13 zeigt an den Kästchen nur „a b c" — welches
-// davon die Komplexbehandlung ist, sieht man nicht, obwohl das System sie
-// selbst automatisch ins Heilmittelfeld schreibt (`leitsymptomatikAnwenden()`
-// unten). Hier wird NUR angezeigt, was dort ohnehin schon steht — derselbe
-// `POD_KATALOG`, kein zweites Wörterbuch.
-//
-// UI 1 / UI 2 kennen laut Katalog nur a); b) und c) werden dort versteckt
-// statt eine Ankreuzung zuzulassen, die laut `leitsymptomatikAnwenden()`
-// ohnehin zur Fehlermeldung („kennt nur die Leitsymptomatik a)") führt —
-// verstecken ist ehrlicher als anklickbar lassen und dann meckern.
-
-/** Setzt den sichtbaren Text NACH dem Kästchen, ohne Checkbox/Span anzufassen. */
-function _lsLabelText(label, text) {
-  let textNode = Array.from(label.childNodes).find(n => n.nodeType === Node.TEXT_NODE);
-  if (!textNode) {
-    textNode = document.createTextNode('');
-    label.appendChild(textNode);
-  }
-  textNode.textContent = ` ${text}`;
-}
-
+// Kemal, 30.12.2026: Die Zeile bleibt immer gleich — „a b c" wie auf dem Papier. Vorher standen Katalogtexte daneben und
+// b/c verschwanden bei UI 1 / UI 2 samt gesetztem Kreuz. Ein Kreuz vom Papier wird aber nie still gelöscht: Passt es nicht
+// zur Diagnosegruppe, sagt es `leitsymptomatikAnwenden()`. Was der Buchstabe bedeutet, steht als Tooltip am Kästchen.
 function leitsymptomatikBeschriften() {
-  const podo = istPodo();
-  const root = podo ? dgWurzel($('rzDg')?.value) : null;
-  const katalog = root ? POD_KATALOG[root] : null;
-
+  const katalog = istPodo() ? POD_KATALOG[dgWurzel($('rzDg')?.value)] : null;
   for (const buchstabe of ['a', 'b', 'c']) {
-    const cb = $(`rzLs${buchstabe.toUpperCase()}`);
-    const label = cb?.closest('label.m13-th');
-    if (!cb || !label) continue;
-
-    // Physio/Ergo/Logo, oder Podologie ohne (erkannte) Diagnosegruppe: der
-    // Katalog ist unbekannt — Originalbeschriftung, nichts verstecken.
-    if (!podo || !katalog) {
-      label.style.display = '';
-      _lsLabelText(label, buchstabe);
-      continue;
-    }
-
-    const text = katalog[buchstabe];
-    if (!text) {
-      label.style.display = 'none';
-      if (cb.checked) cb.checked = false;   // sonst bliebe ein verstecktes Kreuz aktiv
-      continue;
-    }
-    label.style.display = '';
-    _lsLabelText(label, `${buchstabe}) ${text}`);
+    const label = $(`rzLs${buchstabe.toUpperCase()}`)?.closest('label.m13-th');
+    if (label) label.title = katalog?.[buchstabe] || '';
   }
 }
 
@@ -284,7 +245,9 @@ function leitsymptomatikAnwenden() {
   // [Q1] UI 1 und UI 2 kennen nur eine Leitsymptomatik a). b) oder c) gibt es
   // dort nicht — das ist keine stille Nicht-Ableitung, sondern ein Fehler auf
   // der Verordnung, der zur Absetzung führt.
-  const fremd = gewaehlt.filter(b => !katalog[b]);
+  // UI 2 mit b): Der Vertrag nennt für UII das b), der Katalog das a) (Anlage 3 l gegen HeilM-RL). Beides heißt Nagelspange.
+  const kennt = b => katalog[b] || (root === 'UI2' && b === 'b' ? katalog.a : undefined);
+  const fremd = gewaehlt.filter(b => !kennt(b));
   if (fremd.length && !katalog.c) {
     if (unser && hm.value) raeumeHmUndPosition(hm);
     return {
@@ -317,7 +280,7 @@ function leitsymptomatikAnwenden() {
     }
   }
 
-  const text = katalog[buchstabe];
+  const text = kennt(buchstabe);
   if (!text) return meldung;
 
   // Handeingabe gewinnt: nicht überschreiben, aber sagen, dass wir etwas
