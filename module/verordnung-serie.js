@@ -5,13 +5,13 @@
  * haben, danach übernimmt `verteileOffeneSitzungen` (module/termin-aktionen.js) mit derselben Maske
  * wie im Kalender. Frisch, weil die Liste Minuten alt sein kann und ein alter Stand doppelt plant.
  */
-import { gleicheSitzungenAb, MENGE_VERALTET_TEXT, planbareSitzungen, SPERR_FELDER, verfallenText } from './sitzung-abgleich.js?v=20261230of5';
+import { gleicheSitzungenAb, MENGE_VERALTET_TEXT, planbareSitzungen, SPERR_FELDER, verfallenText } from './sitzung-abgleich.js?v=20261230pp1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261230of5';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261230of5';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261230of5';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261230pp1';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261230pp1';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261230pp1';
 
 const FELDER = `id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, doppelbehandlung, hausbesuch, ${SPERR_FELDER}`;
 

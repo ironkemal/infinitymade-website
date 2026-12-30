@@ -51,8 +51,8 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { emit } from './signal.js?v=20260813';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
-import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261230of5';
-import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261230of5';
+import { altsystemEinheiten } from './sitzung-abgleich.js?v=20261230pp1';
+import { oeffneZuzahlungKorrektur } from './zuzahlung-korrektur.js?v=20261230pp1';
 
 const ABGESCHLOSSEN = ['abgerechnet', 'archiviert', 'storniert'];
 

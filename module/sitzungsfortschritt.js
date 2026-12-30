@@ -76,7 +76,7 @@
  * auseinander.
  */
 
-import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261230of5';
+import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261230pp1';
 
 // Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
 const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });

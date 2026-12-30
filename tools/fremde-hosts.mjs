@@ -33,6 +33,7 @@ export const ERLAUBT = {
   'fengyuanchen.github.io': { klasse: 'verweis', grund: 'Lizenzangabe Cropper.js' },
   'github.com': { klasse: 'verweis', grund: 'Lizenz-/Fehlerlink in supabase-js' },
   'infinitymade.de': { klasse: 'verweis', grund: 'xmlns im DMRZ-Export (rechnung-dmrz.js); im Backend CORS-Ursprung' },
+  'web.dev': { klasse: 'verweis', grund: 'Hilfe-Link in einem Warntext der ONNX Runtime (vendor/rezept-ocr/leser.js), kein Aufruf' },
   'www.ihre-praxis.de': { klasse: 'verweis', grund: 'Platzhalter im Eingabefeld (Rechtslinks)' },
   // ── Frontend: klickbare Links (Navigation verlässt die Box nur auf Klick)
   'praxura.de': { klasse: 'verweis', grund: 'Link „Zur Startseite“ und „Kundenbereich öffnen“ (module/paket-abo.js), Widget-Host-Text; im Backend CORS-Ursprung' },

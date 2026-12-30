@@ -7,7 +7,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261230of5';
+import { altsystemSumme, gesamtMenge, zaehlerMenge } from './sitzung-abgleich.js?v=20261230pp1';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 

@@ -1,11 +1,12 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of5';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230pp1';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of5';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of5';
-import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of5';
-import { liesKreuze } from './rezept-kreuze.js?v=20261230of5';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230pp1';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230pp1';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230pp1';
+import { liesKreuze } from './rezept-kreuze.js?v=20261230pp1';
+import { liesBild } from './rezept-leser.js?v=20261230pp1';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -284,7 +285,7 @@ export async function liesRezeptSeite(canvas, signal, erkannt) {
 
 /**
  * Die Menge steht als einzelne Ziffer frei im Feld, und einzelne Zeichen übergeht der Leser. Darum wird sie ausgeschnitten und
- * in Schriftgröße zwischen gedruckte Zahlen gesetzt, dann ist es eine gewöhnliche Zeile. Es zählt nur, was zwei Größen gleich lesen.
+ * für Tesseract in Schriftgröße zwischen gedruckte Zahlen gesetzt, dann ist es eine gewöhnliche Zeile. Es zählt nur, was zwei Größen gleich lesen.
  */
 async function liesMenge(canvas, { x, y, bis = 0.97 }, signal) {
   const b = canvas.width * (bis - x), h = canvas.height * 0.036, f = 144 / h, feld = document.createElement('canvas');
@@ -303,6 +304,15 @@ async function liesMenge(canvas, { x, y, bis = 0.97 }, signal) {
       const zeile = document.createElement('canvas'), m = gross / zh; zeile.width = Math.round(zb * m) + 470; zeile.height = 120;
       try {
         const ctx = zeile.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, zeile.width, 120);
+        if (neuerLeser) {
+          // Der neue Leser klebt Nachbarn an die Ziffer. Er sieht sie dreimal allein, und dreimal muss dasselbe dastehen.
+          zeile.height = Math.round(gross * 1.7); const breit = zb * m, schritt = breit + gross * 2.2; zeile.width = Math.round(schritt * 3);
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, zeile.width, zeile.height); ctx.imageSmoothingQuality = 'high';
+          for (let k = 0; k < 3; k++) ctx.drawImage(feld, l, o, zb, zh, gross * 1.1 + k * schritt, gross * 0.35, breit, gross);
+          const { text } = await liesBild(bereite(zeile, { breite: zeile.width, kanal: 'grau', roh: true }), 0, signal);
+          const t = text.replace(/\s/g, '').match(/^([1-9]\d?)\1\1$/);
+          return t && t[1].length === ziffern.length ? Number(t[1]) : 0;
+        }
         ctx.fillStyle = '#222'; ctx.font = '40px Arial'; ctx.fillText('Anzahl 25', 10, 74); ctx.fillText('34 Einheiten', 216 + zb * m, 74);
         ctx.imageSmoothingQuality = 'high'; ctx.drawImage(feld, l, o, zb, zh, 202, 75 - gross, zb * m, gross);
         const { text } = await leseText(zeile, signal, { breite: zeile.width, kanal: 'grau', roh: true });
@@ -313,6 +323,12 @@ async function liesMenge(canvas, { x, y, bis = 0.97 }, signal) {
     signal?.throwIfAborted();
     return gelesen.find((wert, i) => wert && gelesen.indexOf(wert) !== i);
   } finally { feld.width = feld.height = 0; }
+}
+
+/** Ein schneller Blick auf ein ganzes Bild. */
+async function leseGanz(bild, signal) {
+  if (neuerLeser) { try { return await liesBild(bereite(bild, { breite: 1100, kanal: 'grau', roh: true }), 960, signal); } catch { signal?.throwIfAborted(); neuerLeser = false; } }
+  return leseText(bild, signal, LESUNGEN[0]);
 }
 
 /** Um Vierteldrehungen gedreht zeichnen. */
@@ -344,7 +360,7 @@ export async function liesRezeptFoto(seite, foto, signal, erkannt) {
   const wege = [...(foto !== seite ? [foto] : []), gedreht(foto, 1), gedreht(foto, 2), gedreht(foto, 3)];
   const bewertet = [];
   for (let i = 0; i < wege.length; i += 2) {
-    bewertet.push(...await Promise.all(wege.slice(i, i + 2).map(async bild => ({ bild, n: vordruckWoerter((await leseText(bild, signal, LESUNGEN[0])).text) }))));
+    bewertet.push(...await Promise.all(wege.slice(i, i + 2).map(async bild => ({ bild, n: vordruckWoerter((await leseGanz(bild, signal)).text) }))));
   }
   const bester = bewertet.sort((a, b) => b.n - a.n)[0];
   let ergebnis = { ...zuerst, bild: seite };
@@ -361,6 +377,7 @@ export async function liesRezeptFoto(seite, foto, signal, erkannt) {
  * Durchgang liest auf Handyfotos alles, zusammen fehlt wenig (30.12.2026 gemessen).
  */
 async function liesMehrfach(canvas, signal, erkannt) {
+  if (neuerLeser) { try { return await liesNeu(canvas, signal, erkannt); } catch { signal?.throwIfAborted(); neuerLeser = false; } }
   const erste = await Promise.all(LESUNGEN.map(a => leseText(canvas, signal, a)));
   let ergebnis = await werteSeiteAus(erste);
   const { patient } = ergebnis.kopf, rezept = ergebnis.parsed?.rezept || {};
@@ -389,6 +406,38 @@ async function liesMehrfach(canvas, signal, erkannt) {
     signal?.throwIfAborted();   // der zweite Blick ist eine Zugabe, sein Fehler zählt nicht
   }
   return ergebnis;
+}
+
+/** Längste Seite beim Suchen der Zeilen. Kleiner wäre schneller, übersieht aber einzelne Ziffern. */
+const SUCHE = 1280, SUCHE_BOGEN = 960;
+/** Der neue Leser, solange das Gerät ihn starten kann; sonst für diese Sitzung Tesseract. */
+let neuerLeser = true;
+
+/** Wo auf Muster 13 etwas steht, das in die Maske gehört, mit reichlich Rand. Nicht dabei: Kästchentexte rechts oben, Freitext, Stempel. */
+const ZONEN = [[0, 0, 0.66, 0.39], [0, 0.44, 1, 0.72], [0, 0.92, 0.42, 1]];
+
+/** Die Seite einmal ganz lesen, dann die Felder ausgerichtet ein zweites Mal. Zwei verschiedene Bilder derselben Schrift stützen sich. */
+async function liesNeu(canvas, signal, erkannt) {
+  const lies = zonen => liesBild(bereite(canvas, { breite: 2100, kanal: 'grau', roh: true }), SUCHE, signal, zonen);
+  let ganz = await lies(ZONEN), lage = legeVorlage(ganz);
+  // Falsch zugeschnitten oder verrutscht: Dann liegen die Felder woanders, und es zählt die ganze Seite.
+  if (!lage && vordruckWoerter(ganz.text) > 0) { ganz = await lies(); lage = legeVorlage(ganz); }
+  if (!istVordruck(ganz.text)) return werteSeiteAus([ganz]);
+  if (!lage) return werteSeiteAus([ganz]);
+  erkannt?.();
+  const { bogen, stuecke } = baueBogen(canvas, lage, c => bereite(c, { breite: c.width, kanal: 'grau', frei: true }));
+  try {
+    const felder = alsSeite(await liesBild(bereite(bogen, { breite: bogen.width, kanal: 'grau', roh: true }), SUCHE_BOGEN, signal), stuecke);
+    const lesungen = [aufVorlage(ganz, lage), felder], { menge: _, ...ergebnis } = await werteSeiteAus(lesungen, [], liesKreuze(canvas, lage));
+    // Eine einzelne Ziffer verwechselt der Leser auch dann, wenn er sich sicher ist (6 und 9): Es müssen zwei Blicke dasselbe sehen.
+    const einzeln = lesungen.map(l => felderAus(l)), r = ergebnis.parsed?.rezept, zahlen = einzeln.map(f => f.anzahl_einheiten?.wert).filter(Boolean);
+    const zeile = einzeln.map(f => f._menge?.wert).find(Boolean);
+    if (r && zeile && !r.is_blanko && !einzeln.some(f => f.mehrere) && !(zahlen.length === 2 && zahlen[0] === zahlen[1])) {
+      const p = lage.bild(0.8, zeile.y), q = lage.bild(0.955, zeile.y), n = await liesMenge(canvas, { x: p.x, y: (p.y + q.y) / 2, bis: q.x }, signal);
+      if (n && zahlen.every(z => z === n)) r.anzahl_einheiten = n; else delete r.anzahl_einheiten;
+    }
+    return { ...ergebnis, ausgerichtet: lage.treffer };
+  } finally { bogen.width = bogen.height = 0; }
 }
 
 /** Ausrichtung des Vordrucks suchen und nur die Felder lesen, verschieden aufbereitet. `null`: Vordruck nicht sicher erkannt. */
@@ -479,7 +528,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230bc1', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230pp1', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

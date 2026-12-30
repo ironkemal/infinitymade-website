@@ -10,7 +10,7 @@
  */
 'use strict';
 
-import { DOKU_OFFEN_TAGE } from './behandlungsdoku-daten.js?v=20261230of5';
+import { DOKU_OFFEN_TAGE } from './behandlungsdoku-daten.js?v=20261230pp1';
 import { escapeHtml } from './sondertag.js?v=20261228bi1';   // leicht: die Startseite soll keine Akte-Module nachladen
 
 /** @param {number} [tage] */

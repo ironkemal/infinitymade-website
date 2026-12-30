@@ -72,3 +72,11 @@ test('Die Linie vor der Arzt-Nr. wird nie zur Versichertennummer', () => {
   // Verrutscht in die richtige Zeile gelesen, aber gleich der Arzt-Nr. einer anderen Lesung
   assert.equal(vereinige([{ versichertennummer: { wert: falsch[0], sicher: 1 } }, { versichertennummer: { wert: falsch[0], sicher: 1 }, lanr: { wert: '987654321', sicher: 0.4 } }]).versichertennummer, undefined);
 });
+
+test('Frequenz: „alle 4-6 Wochen“ wird nie zu viermal je Woche', async () => {
+  const { alsFrequenz } = await import('./rezept-felder.js');
+  for (const [zeile, soll] of [['alle 4-6 Wochen', 'alle 4-6 Wochen'], ['alle 4 – 6 Wochen', 'alle 4-6 Wochen'], ['alle 2 Wo', 'alle 2 Wochen'],
+    ['1-2x wöchentlich', '1-2x wöchentlich'], ['1-3', '1-3'], ['2x monatlich', '2x monatlich'], ['1x pro Woche', '1x wöchentlich'], ['1x tgl.', '1x täglich'],
+    // Ohne „alle“ oder Einheit ist nicht zu entscheiden, was gemeint war.
+    ['4-6 Wochen', ''], ['alle 4-6', ''], ['2', ''], ['nein', '']]) assert.equal(alsFrequenz(zeile), soll, zeile);
+});

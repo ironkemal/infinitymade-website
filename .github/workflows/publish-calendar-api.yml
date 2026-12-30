@@ -79,6 +79,7 @@ on:
       - 'manifest.json'
       - 'module/**'
       - 'vendor/**'
+      - 'modelle/**'
       - 'fonts/**'
       - 'assets/img/foot/**'
       - 'favicon.svg'

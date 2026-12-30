@@ -71,3 +71,15 @@ test('Name und Nummern: bei vielen Lesungen müssen es zwei gleich sehen', () =>
   assert.equal(v.last_name, undefined); assert.equal(v.lanr, undefined); assert.equal(v.bsnr, '1'); assert.equal(v.icd10, 'E11.74');
   assert.equal(vereinige(einer.slice(0, 2)).last_name, 'Mulier');
 });
+
+test('aufVorlage: Wörter landen auf dem Platz der Vorlage, Beschriftungen stehen auch ungelesen da', async () => {
+  const { aufVorlage } = await import('./rezept-vordruck.js');
+  // Blatt um 5 % verschoben und leicht gedreht aufgenommen.
+  const linear = [[0.9, 0.02], [-0.02, 0.9]], bild = (x, y) => ({ x: 0.05 + 0.9 * x + 0.02 * y, y: 0.06 - 0.02 * x + 0.9 * y });
+  const p = bild(0.2, 0.3), q = bild(0.3, 0.3), B = 1000, H = 1400;
+  const wort = { text: 'E11.74', confidence: 0.9, rect: { left: p.x * B, right: q.x * B, top: p.y * H - 10, bottom: p.y * H + 10 } };
+  const s = aufVorlage({ text: 'E11.74', woerter: [wort], width: B, height: H }, { linear, bild });
+  const da = s.woerter.find((w) => w.text === 'E11.74');
+  assert.ok(Math.abs(da.rect.left / s.width - 0.2) < 0.01 && Math.abs((da.rect.top + da.rect.bottom) / 2 / s.height - 0.3) < 0.01);
+  assert.ok(s.woerter.length > 20);
+});

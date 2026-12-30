@@ -6,7 +6,7 @@ let leser;
 async function liesBarcode({ nr, ladeWasm, pixels, width, height }) {
   try {
     // Eigene Datei, damit die Texterkennung nicht wartet. Der Pfad ist fest, kein Bündeln.
-    const pfad = './barcode.js?v=20261230bc1';
+    const pfad = './barcode.js?v=20261230bc2';
     leser ??= import(pfad).then(async (m) => { await m.bereite(ladeWasm); return m; });
     self.postMessage({ nr, inhalte: await (await leser).lies(pixels, width, height) });
   } catch {
@@ -14,7 +14,20 @@ async function liesBarcode({ nr, ladeWasm, pixels, width, height }) {
   }
 }
 
+/** Der neue Leser (PP-OCRv6), ebenfalls eigene Datei. */
+let zeilenleser;
+async function liesZeilen(data) {
+  try {
+    const pfad = './leser.js?v=20261230pp1';
+    zeilenleser ??= import(pfad);
+    (await zeilenleser).nachricht(data);
+  } catch {
+    self.postMessage({ nr: data.nr, fehler: true });
+  }
+}
+
 self.onmessage = async ({ data }) => {
+  if (data.art === 'zeilen') return liesZeilen(data);
   if (data.art === 'barcode') return liesBarcode(data);
   const { wasm, model, pixels, width, height, feld } = data;
   let engine;

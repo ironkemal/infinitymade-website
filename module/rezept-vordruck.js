@@ -11,7 +11,7 @@
  * @typedef {(x: number, y: number) => { x: number, y: number }} Abbildung Vorlage (0 bis 1) → Seite (0 bis 1)
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { abstand } from './rezept-felder.js?v=20261230of5';
+import { abstand } from './rezept-felder.js?v=20261230pp1';
 
 /** Linker Rand und Zeilenmitte der Beschriftungen, als Anteil der Seite. @type {[string, string, number, number][]} */
 export const SCHILDER = [
@@ -188,16 +188,43 @@ export function verbinde(woerter) {
   return aus;
 }
 
+/** Die Beschriftungen an ihrem Sollplatz. @returns {Wort[]} */
+const sollSchilder = () => SCHILDER.map(([, text, x, y]) => ({ text, confidence: 1, rect: { left: x * BREITE, right: x * BREITE + text.length * 11, top: y * HOEHE - 11, bottom: y * HOEHE + 11 } }));
+/** @param {Wort} w */
+const istSchild = (w) => SCHILDER.some(([name]) => name.length > 5 && abstand(glatt(w.text), name) <= name.length * 0.2);
+
+/**
+ * Eine Lesung der ganzen Seite in die Maße der Vorlage umrechnen. Danach stehen alle Beschriftungen an ihrem Platz, auch die
+ * nicht gelesenen, und kein Feld fällt aus, weil gerade seine Beschriftung fehlt.
+ * @param {{ text: string, woerter: Wort[], width: number, height: number }} seite @param {NonNullable<ReturnType<typeof legeVorlage>>} lage
+ */
+export function aufVorlage({ woerter, width, height, text }, lage) {
+  const [[a, c], [b, d]] = lage.linear, det = a * d - b * c;
+  const zurueck = (/** @type {number} */ u, /** @type {number} */ v) => {
+    let x = 0.5, y = 0.5;
+    // `bild` ist fast eben: Wenige Schritte mit der Umkehrung der Ebene genügen.
+    for (let i = 0; i < 6; i++) { const p = lage.bild(x, y), du = u - p.x, dv = v - p.y; x += (d * du - c * dv) / det; y += (a * dv - b * du) / det; }
+    return { x: x * BREITE, y: y * HOEHE };
+  };
+  const aus = sollSchilder();
+  for (const w of woerter) {
+    if (istSchild(w)) continue;
+    const m = (w.rect.top + w.rect.bottom) / 2 / height, p = zurueck(w.rect.left / width, m), q = zurueck(w.rect.right / width, m), hoch = (w.rect.bottom - w.rect.top) / height / d * HOEHE / 2;
+    aus.push({ ...w, rect: { left: p.x, right: q.x, top: (p.y + q.y) / 2 - hoch, bottom: (p.y + q.y) / 2 + hoch } });
+  }
+  return { woerter: aus, width: BREITE, height: HOEHE, text };
+}
+
 /**
  * Wörter des Bogens an ihren Platz auf der Vorlage zurücklegen, dazu die Beschriftungen an ihrem Sollplatz.
  * So lesen dieselben Regeln wie bei einer ganzen Seite, nur dass keine Beschriftung fehlt.
  * @param {{ text: string, woerter: Wort[], width: number, height: number }} gelesen @param {ReturnType<typeof baueBogen>['stuecke']} stuecke
  */
 export function alsSeite({ woerter }, stuecke) {
-  /** @type {Wort[]} */ const aus = SCHILDER.map(([, text, x, y]) => ({ text, confidence: 1, rect: { left: x * BREITE, right: x * BREITE + text.length * 11, top: y * HOEHE - 11, bottom: y * HOEHE + 11 } }));
+  const aus = sollSchilder();
   for (const w of verbinde(woerter)) {
     const m = (w.rect.top + w.rect.bottom) / 2, t = stuecke.find((s) => m >= s.o && m <= s.o + s.h);
-    if (!t || SCHILDER.some(([name]) => name.length > 5 && abstand(glatt(w.text), name) <= name.length * 0.2)) continue;
+    if (!t || istSchild(w)) continue;
     // An der Schnittkante kann ein Stück des Zeichens fehlen: Aus „E11“ würde „F11“. Das zählt nur schwach.
     const amRand = w.rect.left < LUFT + 3 || w.rect.right > LUFT + t.b - 3 || w.rect.top < t.o + 3 || w.rect.bottom > t.o + t.h - 3;
     const dx = Math.round(t.x * BREITE) - LUFT, dy = Math.round(t.y * HOEHE) - t.o;

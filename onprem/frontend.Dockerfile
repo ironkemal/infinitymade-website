@@ -68,6 +68,9 @@ WORKDIR /srv/www
 # ⚠️ login.html benutzt NICHT login.css (das gehört admin-login/employee-signup
 # in der SaaS-Version, aber referenziert hier keins der acht Box-Seiten,
 # onprem-Gegenlesen 11.09.2026 gezählt) — deshalb fehlt es hier bewusst.
+# Textleser für Rezeptfotos (O-304), rund 45 MB, ändert sich fast nie. Steht vor allem, was sich je Version ändert,
+# damit die Box diese Schicht nicht bei jedem Update neu lädt.
+COPY modelle ./modelle
 COPY login.html login.js ./
 # dashboard-feinschliff.css (Kemal, 20.10.2026) wird von dashboard.html geladen und fehlte
 # hier bis 24.10.2026 — die Box zeigte die Oberfläche ohne Feinschliff (O-219).

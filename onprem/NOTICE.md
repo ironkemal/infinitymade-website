@@ -50,6 +50,8 @@ Die npm-Pakete der Server-Komponente und die Bibliotheken/Schriften der Oberflä
 | PDF.js-Standardfonts (unverändert) | aus `pdfjs-dist` 4.10.38 | Foxit: BSD-Bedingungen; Liberation: SIL OFL 1.1 | `vendor/pdfjs/standard_fonts/LICENSE_FOXIT` und `LICENSE_LIBERATION` |
 | Browser-OCR-Worker | `tesseract-wasm` 0.11.0, Tesseract 5.3.0, Leptonica 1.83.1, Emscripten-Build | BSD-2-Clause, Apache-2.0, BSD-2-Clause, MIT, zlib | `vendor/rezept-ocr/`, Paketquellen und SHA-256 in `vendor/README.md` |
 | Barcode-Leser für Handyfotos (30.12.2026) | `zxing-wasm` 3.1.9 mit ZXing-C++ | MIT, Apache-2.0 | npm, `vendor/rezept-ocr/barcode.js` und `zxing-reader.wasm`, `LICENSE-zxing-wasm.txt`, `LICENSE-Apache-2.0.txt` |
+| Textleser für Handyfotos: ONNX Runtime Web (30.12.2026) | `onnxruntime-web` 1.31.1 | MIT; enthaltene Fremdteile siehe `ThirdPartyNotices-onnxruntime.txt` | npm, `vendor/rezept-ocr/leser.js`, `modelle/rezept/ort.wasm`, `LICENSE-onnxruntime.txt` |
+| Modelle zum Textleser: PP-OCRv6 small, © PaddlePaddle Authors | Finden `28fe5895`, Lesen `b8f84f0b` | Apache-2.0 | `modelle/rezept/`, Herkunft und SHA-256 in `onprem/NOTICE-QUELLEN.txt` |
 | Deutsche OCR-Sprachdaten | `tessdata_fast` 4.1.0, `deu.traineddata` | Apache-2.0 | `vendor/rezept-ocr/LICENSE-Apache-2.0.txt` |
 
 Erzeugung und SHA-256: `vendor/README.md`, `tools/vendor/build-barcode.mjs`.

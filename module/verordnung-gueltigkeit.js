@@ -9,13 +9,13 @@
  * Ergotherapie: Entlasstag wie Logopädie (§ 7 Abs. 4), keine 90 Tage, dafür Pausen und Folgeverordnung (ergo-gueltigkeit.js).
  */
 import { behandlungsbeginnFrist, BEHANDLUNGSBEGINN_TAGE } from './heilmittel-fristen.js?v=20261230uf1';
-import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261230of5';
-import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261230of5';
+import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from './katalog-regeln.js?v=20261230pp1';
+import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261230pp1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261230of5';
-import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of5';
-import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261230of5';
+import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261230pp1';
+import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230pp1';
+import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261230pp1';
 import { istErgoBg, bgBeginnFrist, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 
 const DAY = 86400000;

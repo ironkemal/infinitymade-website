@@ -85,13 +85,14 @@ temporären Verzeichnis ausführen und das Paket dort entpacken. Aus dem
 Repository das Bundle bauen und beide WASM-Dateien unverändert kopieren:
 
 ```bash
-node tools/vendor/build-rezept-worker.mjs <tesseract-wasm/package> <zxing-wasm/package>
+node tools/vendor/build-rezept-worker.mjs <tesseract-wasm/package> <zxing-wasm/package> <onnxruntime-web/package>
 ```
 
 SHA-256 der ausgelieferten Dateien:
 
 ```text
-a8511eaf0cfb38fe1d01bcfb770db54b67c6a480abd7cf6793fd16946df5a8a8  worker.js
+bc215702bd25ba2eb655c1946c69c815bbb02aa04e7b8ed476df62c05c8045be  worker.js
+a2384e99b5ad92a918db202b30eb20c1e34f739e60ba2168805ae55eb7180e43  leser.js
 38d123a21b7a0f2eecb2debdf3fbe78867a5a5952cdecd6cbf2f7615c4f91db8  barcode.js
 98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1  zxing-reader.wasm
 94d9ce820d31a75814d0b4e5d099405b8738b11633bcef8c0d078a53b2b1ded2  tesseract-core-fallback.wasm
@@ -107,6 +108,12 @@ Seit dem 30.12.2026 liest derselbe Worker auch PDF417 von Handyfotos: `barcode.j
 `zxing-reader.wasm` stammen aus `zxing-wasm@3.1.9` (MIT, enthält ZXing-C++, Apache-2.0),
 geladen erst beim ersten Foto. Die CDN-Voreinstellung der Bibliothek entfernt das Buildskript.
 Aufrufer: `module/barcode-stark.js`. `zxing.js` bleibt für PDF und laufendes Kamerabild.
+
+Seit dem 30.12.2026 liest zuerst `leser.js` das Foto: `onnxruntime-web@1.31.1` (MIT, nur CPU) mit den
+Modellen PP-OCRv6 small (Apache-2.0). Tesseract springt ein, wenn dieser Leser nicht startet. Die vier großen Dateien
+liegen in `modelle/rezept/` und dürfen im Browser ein Jahr liegen bleiben. Wer eine ändert, ändert auch
+`STAND` in `module/rezept-leser.js`; `module/rezept-leser.test.js` prüft das. Herkunft und SHA-256:
+`onprem/NOTICE-QUELLEN.txt`.
 
 Die Lizenztexte liegen unter `rezept-ocr/` und gesammelt in `LICENSES.txt`.
 

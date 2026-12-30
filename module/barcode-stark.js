@@ -52,7 +52,7 @@ function schaerfe(bild) {
 /** @type {Promise<ArrayBuffer> | null} */
 let wasm = null;
 async function ladeWasm() {
-  wasm ??= fetch(new URL('../vendor/rezept-ocr/zxing-reader.wasm?v=20261230bc1', import.meta.url), { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15_000) })
+  wasm ??= fetch(new URL('../vendor/rezept-ocr/zxing-reader.wasm?v=20261230bc2', import.meta.url), { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15_000) })
     .then((a) => { if (!a.ok) throw new Error('Barcode-Leser nicht verfügbar'); return a.arrayBuffer(); })
     .catch((e) => { wasm = null; throw e; });
   return wasm;
@@ -61,7 +61,7 @@ async function ladeWasm() {
 /** Ein Leser für ein Foto: Worker auf, mehrere Bilder nacheinander, wieder zu. */
 async function oeffneLeser() {
   const bytes = (await ladeWasm()).slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230bc1', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230pp1', import.meta.url), { type: 'module' });
   let nr = 0, erstes = true;
   return {
     /** @param {ImageData} bild @returns {Promise<Uint8Array[]>} */

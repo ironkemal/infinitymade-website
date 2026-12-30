@@ -6,9 +6,9 @@
  * Server (api-backend/lib/frequenz-aenderung.js), hier wird nichts vorgeschlagen.
  * Zuerst benutzt: verordnung-detail.js, Kasten „Termine“.
  */
-import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of5';
-import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230of5';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261230of5';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261230pp1';
+import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261230pp1';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261230pp1';
 
 const datumDe = (/** @type {string} */ tag) => tag.split('-').reverse().join('.');
 const heuteIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });

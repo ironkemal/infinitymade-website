@@ -13,6 +13,8 @@ const server = await starteServer(), browser = await starteBrowser(), erg = [];
 async function kamera(page, art, { foto = true } = {}) {
   await page.evaluate(async ([a, f]) => {
     window.__spuren = [];
+    // Beschriftungen stehen, wo sie auf Muster 13 stehen: Der Leser richtet das Blatt an ihnen aus.
+    const { SCHILDER: schilder } = await import('/module/rezept-vordruck.js');
     const code = new Image(); code.src = '/tools/browser-probe/fixtures/m3/muster13.png'; await code.decode();
     const zeichne = (B, H) => {
       const blatt = document.createElement('canvas'); blatt.width = 2480; blatt.height = 3508;
@@ -24,13 +26,13 @@ async function kamera(page, art, { foto = true } = {}) {
       }
       if (a === 'text' || a === 'beides') {
         c.fillStyle = '#222'; const t = (s, l, o, f = '26px Arial') => { c.font = f; c.fillText(s, l, o); }, w = (s, l, o) => t(s, l, o, '42px Arial');
-        t('Krankenkasse bzw. Kostenträger', 165, 175); w('Musterkasse Rheinland', 165, 235); t('Name, Vorname des Versicherten', 165, 300); w('Müller', 165, 365); w(a === 'beides' ? 'Zoë' : 'Jana', 165, 425);
-        t('geb. am', 990, 365); w('08.03.75', 945, 425); w('Lindenallee 17a', 165, 485); w('53721 Siegburg', 165, 545);
-        t('Kostenträgerkennung', 165, 625); w('104212059', 165, 680); t('Versicherten-Nr.', 545, 625); w('A123456780', 545, 680); t('Status', 990, 625); w('1000000', 990, 680);
-        t('Betriebsstätten-Nr.', 165, 755); w('123456789', 165, 810); t('Arzt-Nr.', 545, 755); w('987654321', 545, 810); t('Datum', 970, 755); w('07.10.26', 970, 810);
-        t('Heilmittelverordnung 13', 1360, 220, 'bold 66px Arial'); t('Behandlungsrelevante Diagnose(n)', 165, 990); t('ICD-10 - Code', 165, 1035); w('E11.74', 165, 1110);
-        t('Diagnosegruppe', 165, 1290); w('DF', 480, 1290); t('Leitsymptomatik', 700, 1290);
-        t('Heilmittel nach Maßgabe des Kataloges', 165, 1510); t('Behandlungseinheiten', 1770, 1510); w('Hornhautabtragung', 165, 1620); w('6', 1840, 1620); t('Ergänzendes Heilmittel', 165, 1890);
+        for (const [, s, l, o] of schilder) t(s, l * 2480, o * 3508 + 9); w('Musterkasse Rheinland', 165, 235); w('Müller', 165, 365); w(a === 'beides' ? 'Zoë' : 'Jana', 165, 425);
+        t('geb. am', 1240, 365); w('08.03.75', 945, 425); w('Lindenallee 17a', 165, 485); w('53721 Siegburg', 165, 545);
+        w('104212059', 165, 680); w('A123456780', 632, 680); w('1000000', 1193, 680);
+        w('123456789', 165, 820); w('987654321', 632, 820); w('07.10.26', 1120, 820);
+        t('13', 1830, 130); w('E11.74', 165, 1080);
+        t('Diagnose-', 152, 1222); t('gruppe', 152, 1252); w('DF', 400, 1252);
+        t('Heilmittel nach', 152, 1665); t('des', 760, 1665); w('Hornhautabtragung', 165, 1800); w('6', 2150, 1800);
         if (a === 'beides') { c.fillStyle = '#fff'; c.fillRect(1470, 2300, 770, 240); c.imageSmoothingQuality = 'high'; c.drawImage(code, 1500, 2330, 709, 176); }
       }
       const t = document.createElement('canvas'); t.width = B; t.height = H; const x = t.getContext('2d');

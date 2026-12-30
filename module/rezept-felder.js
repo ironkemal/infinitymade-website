@@ -19,7 +19,7 @@
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 // @ts-ignore TS2307
-import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230of5';
+import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230pp1';
 
 /** Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen. */
 export const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;
@@ -96,6 +96,24 @@ export function alsDatum(roh, heute) {
 }
 
 /**
+ * Therapiefrequenz aus der Zeile neben Hausbesuch. „alle 4-6 Wochen“ und „4-6x wöchentlich“ sind das Gegenteil voneinander:
+ * Die Einheit kommt immer mit, und eine Spanne nach „alle“ ohne sie zählt nicht.
+ * @param {string} zeile
+ */
+export function alsFrequenz(zeile) {
+  const t = zeile.replace(/\s*[-–]\s*(?=\d)/g, '-').replace(/\s+/g, ' ');
+  const alle = t.match(/\balle (\d{1,2}(?:-\d{1,2})?) ?(Wochen?|Wo\.?|Monate?|Tage?)(?![a-zäöü])/i);
+  if (alle) return `alle ${alle[1]} ${/^wo\.?$/i.test(alle[2]) ? 'Wochen' : alle[2][0].toUpperCase() + alle[2].slice(1).toLowerCase()}`;
+  // „4-6 Wochen“ ohne Mal-Zeichen: Davor stand „alle“ und wurde übersehen. Lieber leer als das Gegenteil.
+  if (/\balle\b|\d ?(?:Wochen|Monate|Tage)\b/i.test(t)) return '';
+  const m = t.match(/(?:^|\s)([1-7])(?:-([1-7]))? ?(x|×|mal)? ?(w[öo]chentlich|w[öo]ch\.?|wtl\.?|monatlich|mtl\.?|t[äa]glich|tgl\.?|(?:pro|je|\/|in der) ?(?:Woche|Monat|Tag))?(?![\p{L}\d])/iu);
+  // Eine einzelne Ziffer ohne Einheit kann auch ein halbes Kästchen sein.
+  if (!m || !(m[2] || m[4])) return '';
+  const einheit = !m[4] ? '' : /^w|woche/i.test(m[4]) ? 'wöchentlich' : /^m|monat/i.test(m[4]) ? 'monatlich' : 'täglich';
+  return `${m[1]}${m[2] ? `-${m[2]}` : ''}${einheit ? `x ${einheit}` : ''}`;
+}
+
+/**
  * Felder einer Lesung.
  * @param {Seite} seite @param {Date} [heute]
  * @returns {Funde}
@@ -147,7 +165,9 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
 
   // ── Heilmittel und Menge: Zeilen zwischen „nach Maßgabe des Kataloges“ und „Ergänzendes Heilmittel“ ──
   if (yHm != null) {
-    const zone = w.filter((x) => x.y > yHm + 0.006 && x.y < yUnten && !['heilmittel', 'behandlungseinheiten'].some((n) => abstand(x.g, n) <= n.length * 0.2));
+    const zone = w.filter((x) => x.y > yHm + 0.006 && x.y < yUnten && !['heilmittel', 'behandlungseinheiten'].some((n) => abstand(x.g, n) <= n.length * 0.2)
+      // Gleich unter der Überschrift steht die Beschriftung „Heilmittel“. Auch stark verlesen ist sie kein zweites Heilmittel.
+      && !(x.y < yHm + 0.019 && x.l < rand + 0.05 && abstand(x.g, 'heilmittel') <= 5));
     const spalte = Math.max(0.6, (spalteMenge?.l ?? 0.75) - 0.06);
     const namen = zone.filter((x) => x.l < spalte && /\p{L}{2}/u.test(x.t)), rest = [...namen];
     /** @type {{ text: string, sicher: number, y: number }[]} */ const zeilen = [];
@@ -178,9 +198,8 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
   const unten = schild(['therapiefrequenz', 'frequenz'], (x) => x.y > (yHm ?? 0.4)) || schild(['hausbesuch', 'therapiebericht'], (x) => x.y > (yHm ?? 0.4));
   if (unten) {
     const z = w.filter((x) => Math.abs(x.y - unten.y) < 0.022 && x.l > 0.55 && !/frequenz|therapie/i.test(x.t)).sort((a, b) => a.l - b.l);
-    const m = z.map((x) => x.t).join(' ').match(/(?:^|\s)([1-7])\s?(?:([-–])\s?([1-7]))?\s?(?:x|×|mal)?(?=\s|$|w|p)\s*(?:(?:x|×|mal)\s*)?(w[öo]chentlich|pro Woche|(?:je|\/) ?Woche)?/i);
-    // Eine einzelne Ziffer ohne Einheit kann auch ein halbes Kästchen sein.
-    if (m && (m[3] || m[4])) setze('frequenz', `${m[1]}${m[3] ? `-${m[3]}` : ''}${m[4] ? 'x wöchentlich' : ''}`, 0.8);
+    const wert = alsFrequenz(z.map((x) => x.t).join(' '));
+    if (wert) setze('frequenz', wert, 0.8);
   }
 
   // ── Personalienfeld oben links: Nummern und Daten ──

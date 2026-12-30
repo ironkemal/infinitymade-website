@@ -175,3 +175,16 @@ Quelle: https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0
 Datei: vendor/rezept-ocr/deu.traineddata (unverändert)
 Lizenz: Apache-2.0, vendor/rezept-ocr/LICENSE-Apache-2.0.txt
 SHA-256: 19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d
+
+-------------------------------------------------------------------
+Lokale Texterkennung · Modelle PP-OCRv6 small
+-------------------------------------------------------------------
+Finden: https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx, Revision 28fe5895c24fd108c19eb3e8479f4ab385fbfc62
+  modelle/rezept/finden.onnx = inference.onnx, umbenannt, Inhalt unverändert
+  SHA-256: d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e
+Lesen: https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx, Revision b8f84f0b80c529de40b4fbb3544b84fa7233a513
+  modelle/rezept/lesen.onnx = inference.onnx, umbenannt, Inhalt unverändert
+  SHA-256: 5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634
+  modelle/rezept/zeichen.txt = Liste character_dict aus inference.yml, ohne Trennzeichen aneinandergehängt
+  SHA-256: 42e8a0edc6ce53421aee16ff2c668b42d38a9e32a2b0056ffdcfaaeaf06f1b46
+Lizenz: Apache-2.0, vendor/rezept-ocr/LICENSE-Apache-2.0.txt

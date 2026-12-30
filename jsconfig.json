@@ -236,6 +236,8 @@
     "module/rezept-barcode-bestaetigung.js",
     "module/rezept-barcode.js",
     "module/rezept-entlass.js",
+    "module/rezept-leser.js",
+    "module/rezept-zeilen.js",
     "module/rezept-patientenkopf.js",
     "module/rezept-patientenkopf.test.js",
     "module/rezeptart.js",
