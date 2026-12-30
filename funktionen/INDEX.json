@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-30",
- "dateien": 1147,
- "funktionen": 10218,
+ "dateien": 1148,
+ "funktionen": 10220,
  "module": [
   "abrechnung",
   "anamnese",
@@ -36122,11 +36122,52 @@
    ],
    "calledBy": [
     "betraegeDerKassendatei",
+    "fall",
     "mapPrescriptionToDtaShape"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "hausbesuchTage",
@@ -36586,9 +36627,49 @@
     "haltBeiSchienen",
     "schienenZeilen"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "ohneSchienen",
@@ -36685,11 +36766,52 @@
    ],
    "calledBy": [
     "betraegeDerKassendatei",
+    "fall",
     "mapPrescriptionToDtaShape"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "haltBeiSchienen",
@@ -36724,11 +36846,52 @@
    ],
    "calledBy": [
     "betraegeDerKassendatei",
+    "fall",
     "mapPrescriptionToDtaShape"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "tagVon",
@@ -37477,6 +37640,7 @@
    "calledBy": [
     "(datei) module/heilmittel-anzeige.js",
     "ergoBerichtLeistungszeile",
+    "fall",
     "findeBereichPosition",
     "heilmittelPositionAufloesen",
     "leistungFuerMenschen",
@@ -37814,6 +37978,7 @@
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "abrechnungscodeFuerBereich",
+    "fall",
     "legsFuerSector",
     "mapVerordnungToDtaShape"
    ],
@@ -37885,6 +38050,7 @@
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "abrechnungscodeFuer",
     "abrechnungscodeFuerBereich",
+    "fall",
     "mapVerordnungToDtaShape"
    ],
    "modules": [
@@ -37953,12 +38119,53 @@
     "(datei) api-backend/billing/dta/fixtures.js",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
+    "fall",
     "mapVerordnungToDtaShape",
     "tarifFuerVerordnung"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "istGueltigerLegs",
@@ -39309,6 +39516,7 @@
    ],
    "calledBy": [
     "abrechenbareTage",
+    "fall",
     "mapPrescriptionToDtaShape",
     "nichtAbrechenbareSitzungen",
     "physioLeistungszeilen",
@@ -39521,6 +39729,7 @@
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "betraegeDerKassendatei",
+    "fall",
     "index",
     "mapPrescriptionToDtaShape"
    ],
@@ -41410,6 +41619,7 @@
     "(datei) api-backend/billing/api/verworfen.js",
     "(datei) api-backend/billing/dta/dump.js",
     "(datei) api-backend/billing/dta/software-hersteller-ik.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "createZuzahlungsforderungRouter",
@@ -42711,11 +42921,52 @@
    "calledBy": [
     "(datei) api-backend/lib/ergo-gueltigkeit.js",
     "(datei) module/ergo-gueltigkeit.js",
+    "fall",
     "mapPrescriptionToDtaShape"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "buildLogischerDateiname",
@@ -46575,6 +46826,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/dta/regel-schwere.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "buildDtaFile",
@@ -47574,6 +47826,166 @@
    "name": "patient",
    "kind": "function",
    "lang": "js",
+   "file": "api-backend/billing/dta/ta-validator-satz-ergo.mjs",
+   "start": 61,
+   "end": 74,
+   "lines": 14,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
+   "calledBy": [
+    "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
+    "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
+    "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
+    "ladeBefreiungen",
+    "notiz",
+    "rx"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "fall",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/billing/dta/ta-validator-satz-ergo.mjs",
+   "start": 100,
+   "end": 226,
+   "lines": 127,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "abrechenbareTage",
+    "abrechnungscodeAusLegs",
+    "berlinHeute",
+    "freiAm",
+    "haltBeiErgo",
+    "haltBeiLaufenderBlanko",
+    "haltBeiSchienen",
+    "heilmittelBereichFuer",
+    "legsFuer",
+    "positionsnummerFuer",
+    "resolvePreis",
+    "schienenZeilen",
+    "tarifkennzeichenAusLegs",
+    "teileLeistungen",
+    "therapiefrequenzFuer",
+    "verordnungsartFuer",
+    "verordnungsbesonderheitFuer",
+    "zuzahlungFuerKassendatei"
+   ],
+   "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
+    "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
+    "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
+    "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
+    "(datei) tools/browser-probe/ergo-ort-probe.mjs",
+    "json"
+   ],
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
+  },
+  {
+   "name": "patient",
+   "kind": "function",
+   "lang": "js",
    "file": "api-backend/billing/dta/ta-validator-satz-physio.mjs",
    "start": 70,
    "end": 77,
@@ -47590,6 +48002,7 @@
    "calls": [],
    "calledBy": [
     "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "ladeBefreiungen",
@@ -47667,6 +48080,7 @@
     "verordnungsbesonderheitFuer"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
     "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
@@ -47807,6 +48221,7 @@
    "calls": [],
    "calledBy": [
     "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "ladeBefreiungen",
@@ -48391,6 +48806,7 @@
    "domRender": false,
    "calls": [],
    "calledBy": [
+    "fall",
     "mapPrescriptionToDtaShape",
     "mapVerordnungToDtaShape",
     "tarifFuerVerordnung",
@@ -63417,9 +63833,49 @@
    "calledBy": [
     "zuzahlungFuerKassendatei"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "wer",
@@ -63518,9 +63974,49 @@
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "zuzahlungFuerKassendatei"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "zuzahlungFuerKassendatei",
@@ -63552,12 +64048,53 @@
    ],
    "calledBy": [
     "betraegeDerKassendatei",
+    "fall",
     "mapPrescriptionToDtaShape",
     "mapVerordnungToDtaShape"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "freiAm",
@@ -63580,6 +64117,7 @@
     "grundAm"
    ],
    "calledBy": [
+    "fall",
     "mapPrescriptionToDtaShape",
     "mapVerordnungToDtaShape",
     "zuzahlungFuerKassendatei",
@@ -74946,9 +75484,49 @@
     "behandlungsbeginnFuerPatch",
     "pruefeVollstaendigeTage"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "leseImportVermerk",
@@ -77412,6 +77990,7 @@
     "ermittleZuzahlungSollStapel",
     "error",
     "faelligeRechnungen",
+    "fall",
     "fensterFuerDatum",
     "findeBereichPosition",
     "fmtDate",
@@ -86431,9 +87010,49 @@
     "pruefeSchienenAbrechnung",
     "pruefeSchienenEingabe"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "pruefeSchienenEingabe",
@@ -86462,9 +87081,49 @@
     "(datei) api-backend/server.js",
     "haltBeiSchienen"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "pruefeSchienenAbrechnung",
@@ -86493,9 +87152,49 @@
    "calledBy": [
     "haltBeiSchienen"
    ],
-   "modules": [],
-   "gemeinsam": false,
-   "uiPfad": []
+   "modules": [
+    "abrechnung",
+    "anamnese",
+    "anfragen",
+    "b2b",
+    "b2c",
+    "bkActionArrivedBtn",
+    "bkActionFahrtEndBtn",
+    "bkActionFahrtStartBtn",
+    "bkActionHbCopyBtn",
+    "doctors",
+    "fahrtenbuch",
+    "fbFahrtenExportCsv",
+    "fbFahrtenExportProt",
+    "fbFahrtenExportVerz",
+    "fbVehicleAddBtn",
+    "feSaveBtn",
+    "feedback",
+    "fsAddVehicleBtn",
+    "fsSaveBtn",
+    "fussstatus",
+    "hours",
+    "kunden",
+    "mahnwesen",
+    "notizen",
+    "overview",
+    "patientDetailModal",
+    "podologie-billing",
+    "rechnungen",
+    "rezeptModal",
+    "services",
+    "settings",
+    "statistik",
+    "team",
+    "vehEditSaveBtn",
+    "verordnungen",
+    "vorlagen",
+    "warteliste"
+   ],
+   "gemeinsam": true,
+   "uiPfad": [
+    "ortak yardımcı — 37 modülden çağrılıyor"
+   ]
   },
   {
    "name": "halt",
@@ -117628,6 +118327,7 @@
    "calls": [],
    "calledBy": [
     "(datei) api-backend/billing/dta/dump.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/check_db.js",
@@ -373852,6 +374552,7 @@
     "ermittleZuzahlungSollStapel",
     "error",
     "faelligeRechnungen",
+    "fall",
     "fensterFuerDatum",
     "findeBereichPosition",
     "fmtDate",
@@ -390322,6 +391023,7 @@
     "ermittleZuzahlungSollStapel",
     "error",
     "faelligeRechnungen",
+    "fall",
     "fensterFuerDatum",
     "findeBereichPosition",
     "fmtDate",
@@ -523673,6 +524375,7 @@
     "ermittleZuzahlungSollStapel",
     "error",
     "faelligeRechnungen",
+    "fall",
     "fensterFuerDatum",
     "findeBereichPosition",
     "fmtDate",
@@ -549299,6 +550002,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "ladeBefreiungen",
@@ -595318,6 +596022,7 @@
    "calledBy": [
     "(datei) api-backend/billing/api/podo-empfangsnachweis-gates.harness.mjs",
     "(datei) api-backend/billing/dta/dump.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/db/tests/0104-raum-kapazitaet-concurrency-proof.mjs",
@@ -601153,6 +601858,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/dta/dump.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/check_db.js",
@@ -626127,6 +626833,7 @@
     "ruhe"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
     "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
@@ -627076,6 +627783,7 @@
     "oeffneDashboard"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
     "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
@@ -637604,6 +638312,7 @@
     "oeffneDashboard"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
     "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
@@ -643219,6 +643928,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/api/ausfall.routes.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "ladeBefreiungen",
@@ -646517,6 +647227,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/dta/dump.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/check_db.js",
@@ -656962,6 +657673,7 @@
     "text"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) tools/browser-probe/ergo-beiblatt-probe.mjs",
     "(datei) tools/browser-probe/ergo-bezug-probe.mjs",
@@ -663603,6 +664315,7 @@
    ],
    "calledBy": [
     "(datei) api-backend/billing/dta/dump.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/check_db.js",
@@ -672275,6 +672988,7 @@
     "bisZurFrage"
    ],
    "calledBy": [
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/billing/pdf/rechnung.template.js",
@@ -688298,6 +689012,7 @@
    "calledBy": [
     "(datei) api-backend/billing/api/abrechnung.routes.js",
     "(datei) api-backend/billing/codes/podologie_positions.js",
+    "(datei) api-backend/billing/dta/ta-validator-satz-ergo.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz-physio.mjs",
     "(datei) api-backend/billing/dta/ta-validator-satz.mjs",
     "(datei) api-backend/routes/mitarbeiter-zugang.js",
@@ -720088,6 +720803,18 @@
    "aynalar": []
   },
   {
+   "name": "fall",
+   "orte": [
+    "api-backend/billing/dta/ta-validator-satz-ergo.mjs:100",
+    "api-backend/billing/dta/ta-validator-satz-physio.mjs:94",
+    "tools/browser-probe/ergo-beiblatt-probe.mjs:26",
+    "tools/browser-probe/ergo-bezug-probe.mjs:36",
+    "tools/browser-probe/ergo-ort-probe.mjs:52",
+    "tools/browser-probe/p02-aktivierung.mjs:10"
+   ],
+   "aynalar": []
+  },
+  {
    "name": "gewaehlt",
    "orte": [
     "module/anfragen-auto-annahme.js:39",
@@ -720426,17 +721153,6 @@
    "aynalar": []
   },
   {
-   "name": "fall",
-   "orte": [
-    "api-backend/billing/dta/ta-validator-satz-physio.mjs:94",
-    "tools/browser-probe/ergo-beiblatt-probe.mjs:26",
-    "tools/browser-probe/ergo-bezug-probe.mjs:36",
-    "tools/browser-probe/ergo-ort-probe.mjs:52",
-    "tools/browser-probe/p02-aktivierung.mjs:10"
-   ],
-   "aynalar": []
-  },
-  {
    "name": "fehlerText",
    "orte": [
     "api-backend/merkez-istemci/kayit.js:189",
@@ -720576,6 +721292,17 @@
     "module/einrichtung-ring.js:58",
     "tools/browser-probe/katalog-fokus-probe.mjs:12",
     "tools/browser-probe/mail-ki-b3-probe.mjs:335"
+   ],
+   "aynalar": []
+  },
+  {
+   "name": "patient",
+   "orte": [
+    "api-backend/billing/dta/ta-validator-satz-ergo.mjs:61",
+    "api-backend/billing/dta/ta-validator-satz-physio.mjs:70",
+    "api-backend/billing/dta/ta-validator-satz.mjs:67",
+    "module/zuzahlung-befreiung.js:129",
+    "tools/browser-probe/fussbefund-verwerfen-probe.mjs:17"
    ],
    "aynalar": []
   },
@@ -721157,16 +721884,6 @@
     "tools/daten-seiten/freigabe.mjs:832",
     "tools/empfaenger-zertifikat-laden.mjs:42",
     "tools/itsg-trust-anchor-laden.mjs:28"
-   ],
-   "aynalar": []
-  },
-  {
-   "name": "patient",
-   "orte": [
-    "api-backend/billing/dta/ta-validator-satz-physio.mjs:70",
-    "api-backend/billing/dta/ta-validator-satz.mjs:67",
-    "module/zuzahlung-befreiung.js:129",
-    "tools/browser-probe/fussbefund-verwerfen-probe.mjs:17"
    ],
    "aynalar": []
   },

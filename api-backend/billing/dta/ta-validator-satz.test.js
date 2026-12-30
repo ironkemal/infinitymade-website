@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,8 @@ const faelle = [
   { skript: 'ta-validator-satz.mjs', args: ['--aze'], erwartet: 7 },
   { skript: 'ta-validator-satz-physio.mjs', args: [], erwartet: PHYSIO_N },
   { skript: 'ta-validator-satz-physio.mjs', args: ['--aze'], erwartet: PHYSIO_N },
+  { skript: 'ta-validator-satz-ergo.mjs', args: [], erwartet: 7 },
+  { skript: 'ta-validator-satz-ergo.mjs', args: ['--aze'], erwartet: 7 },
 ];
 
 for (const { skript, args, erwartet } of faelle) {
@@ -53,4 +55,22 @@ test('Physio-AZE-Satz nummeriert ab TSOL0101 (keine Kollision mit Podologie TSOL
   const r = lauf('ta-validator-satz-physio.mjs', ['--aze']);
   const namen = r.eintraege.filter(n => n.startsWith('TSOL')).map(n => n.slice(0, 8)).sort();
   assert.deepEqual(namen, ['TSOL0101', 'TSOL0102', 'TSOL0103', 'TSOL0104', 'TSOL0105', 'TSOL0106', ...(PHYSIO_07_AKTIV ? ['TSOL0107'] : [])]);
+});
+
+test('Ergo-AZE-Satz nummeriert ab TSOL0201 und schreibt Blanko-LEGS 26:00502 samt Verordnungsart 05', () => {
+  const ordner = mkdtempSync(join(tmpdir(), 'ta-satz-ergo-'));
+  try {
+    const r = spawnSync(process.execPath, [join(hier, 'ta-validator-satz-ergo.mjs'), ordner, '--aze'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const eintraege = readdirSync(ordner).filter(n => n.startsWith('TSOL')).sort();
+    assert.deepEqual(eintraege.map(n => n.slice(0, 8)), ['TSOL0201', 'TSOL0202', 'TSOL0203', 'TSOL0204', 'TSOL0205', 'TSOL0206', 'TSOL0207']);
+    for (const d of eintraege.filter(n => n.includes('_blanko_'))) {
+      const datei = d.slice(0, 8);
+      const inhalt = readFileSync(join(ordner, d, datei), 'latin1');
+      assert.match(inhalt, /EHE\+26:00502\+/, d);
+      assert.match(inhalt, /ZHE\+[^']*\+05\+/, d);
+    }
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
 });
