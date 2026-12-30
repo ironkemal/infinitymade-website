@@ -25,7 +25,7 @@ import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
 import { geltendeFrequenz } from '../../lib/frequenz-aenderung.js';
 import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzAusText, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
-import { ergoSperre } from '../codes/ergo-125a.js';
+import { ergoVerordnungSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
@@ -57,6 +57,7 @@ import { bundeslandVkgFuerPlz } from '../codes/plz-bundesland.js';
 import { berlinHeute, berlinTagesgrenzen } from '../../lib/berlin-tag.js';
 import { istPraxisPfad } from '../../lib/storage-pfad.js';
 import { ergoGeldsperre, geldsperreZurVerordnung, nichtGkvAbrechenbarMeldung, hatGesetzlicheZuzahlung, KEINE_GESETZLICHE_ZUZAHLUNG } from '../../lib/rezept-felder.js';
+import { DIAGNOSTIK_FELDER } from '../../lib/ergo-analyse.js';
 import { ergoBerichtLeistungszeile, haengeBerichtVersandAn } from '../../lib/ergo-bericht.js';
 import { praxisKopf } from '../../lib/rechnung-snapshot.js';
 import { reserviereUndLadeHoch, veroeffentliche, registriereVeroeffentlicht } from './artefakt-registry.js';
@@ -76,6 +77,8 @@ import { wortFuer } from '../../lib/fachbereich-wort.js';
 import { baueZuBelegZeile, zuDruckDaten, zuBelegVeraltet, baueGegenbeleg, ladeAktivenZuBeleg, zuBelegStatusFuerSaldo } from '../zuzahlung/zu-beleg.js';
 import { alterswechselFehler, haengeBefreiungenAn, zuzahlungFuerKassendatei } from '../zuzahlung/tagesstatus.js';
 import { resolvePreis } from '../preise/resolver.js';
+import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
+import { haltBeiLaufenderBlanko } from '../codes/ergo-blanko-zeilen.js';
 import { abrechenbareTage, leistungszeilenVorDeckelErgo, physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { SOLL_SITZUNGSFELDER, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, preisFehltErgoLogo } from '../zuzahlung/verordnung-soll.js';
 import { validateBelegEntry, generateCsvString, stornierteZuzahlungIdsAusHistorie, offeneZuzahlungsBelege } from '../belegliste/helper.js';
@@ -622,12 +625,14 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   const { abrechnungscode } = tarif;
 
   // Resolve Positionsnummer (template like 'X0501' or stored numeric).
+  const blanko = bereich === 'ergo' && istErgoBlankoVerordnung(rx);   // Positionen stehen dort je Termin (codes/ergo-blanko-zeilen.js)
+  if (blanko) haltBeiLaufenderBlanko(rx);
   const stored = rx.heilmittel_position;
-  if (!stored) {
+  if (!stored && !blanko) {
     const e = new Error(`prescription ${rx.id.slice(0, 8)}: heilmittel_position fehlt`);
     e.status = 422; throw e;
   }
-  const resolvedPos = positionsnummerFuer(bereich, stored, abrechnungscode);
+  const resolvedPos = stored ? positionsnummerFuer(bereich, stored, abrechnungscode) : null;
 
   // Aufsteigend sortiert — die DB liefert keine feste Reihenfolge
   // (fonksiyon-ustasi-Fund, O-101, 14.09.2026).
@@ -667,7 +672,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     rx.heilmittel_items.some(it => it && typeof it === 'object' && it.einheiten != null);
 
   const fremdesHeilmittel = doneSessions.find(s => (s.heilmittel_index || 0) > 0);
-  if (fremdesHeilmittel && !hasItems) {
+  if (fremdesHeilmittel && !hasItems && !blanko) {
     const e = new Error(`Verordnung ${rx.id.slice(0, 8)}: Sitzung ${fremdesHeilmittel.session_number} gehört zum ` +
       `${(fremdesHeilmittel.heilmittel_index || 0) + 1}. Heilmittel der Verordnung. Für weitere Heilmittel ist die ` +
       'Abrechnung noch nicht freigeschaltet — bitte nicht abrechnen und den Support informieren.');
@@ -817,7 +822,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       patLeitsymptomatik:       rx.pat_leitsymptomatik || '',
       dringend:                 !!rx.is_dringend,
       heilmittelBereich:        heilmittelBereichFuer(sector),
-      therapiefrequenz:         therapiefrequenzFuer(sector, therapiefrequenzAusText(geltendeFrequenz(rx))),
+      therapiefrequenz:         blanko ? '0' : therapiefrequenzFuer(sector, therapiefrequenzAusText(geltendeFrequenz(rx))),   // Blanko: Frequenz entfällt, Zusätze gelten nicht (Anlage 3)
       // O-101 (onprem/REGISTER.md, gkv-302-Review 14.09.2026): '0' bedeutete hier
       // "zuzahlungspflichtig" — Anlage 3 TP5 §8.1.3 sagt '0' = "keine gesetzliche
       // Zuzahlung" (ein eigener Rechtsbegriff), der Wert für den Normalfall ist '3'
@@ -1266,7 +1271,7 @@ router.post('/abrechnung/create', async (req, res) => {
     const ladeRx = (mitEntlass, mitSchienen) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitEntlass ? ` ${DIAGNOSTIK_FELDER},` : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe, hinweise,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -1280,7 +1285,7 @@ router.post('/abrechnung/create', async (req, res) => {
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
         aerzte:arzt_id   (lanr, bsnr, arzt_name),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer,' : ''}
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer, leistungen,' : ''}
           bookings:booking_id (
             id, user_id, service_id, hausbesuch,
             services:service_id (id, required_certificate)
@@ -3295,7 +3300,7 @@ router.get('/positions', async (req, res) => {
       || (stichtag < alleFenster[0].gueltig_ab ? alleFenster[0] : alleFenster[alleFenster.length - 1]);
     // Ergotherapie: was nicht abgerechnet werden kann, steht nicht zur Auswahl.
     const waehlbar = kanon === 'ergo'
-      ? fenster.positionen.filter(p => !ergoSperre({ position: p, zweck: 'speichern' }))
+      ? fenster.positionen.filter(p => !ergoVerordnungSperre({ position: p, zweck: 'speichern' }))
       : fenster.positionen;
     const list = waehlbar.map(p => ({
       x:         p.x,
@@ -3401,7 +3406,7 @@ router.patch('/prescription/:id/position', async (req, res) => {
     const eigeneNummer = /^\d{5}$/.test(position)
       && (listenBereich === 'physio' || !!findeBereichPosition(listenBereich, position));
     const ergoPosition = kanon === 'ergo' ? findeBereichPosition('ergo', position) : null;
-    const sperre = ergoPosition && ergoSperre({ position: ergoPosition, blanko: rx.is_blanko, zweck: 'speichern' });
+    const sperre = ergoPosition && ergoVerordnungSperre({ position: ergoPosition, blanko: rx.is_blanko, zweck: 'speichern' });
     if (sperre) return res.status(422).json({ error: sperre.message, code: sperre.code });
     const entry = neuestesFenster.find(p => p.x === position)
       || (eigeneNummer ? neuestesFenster.find(p => p.x === 'X' + position.slice(1)) : null)
@@ -3490,7 +3495,7 @@ router.get('/prescription/:id/zuzahlungsrechnung', async (req, res) => {
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund), ${DIAGNOSTIK_FELDER},
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city),
         aerzte:arzt_id (arzt_name),
         prescription_sessions (${SOLL_SITZUNGSFELDER})
@@ -3830,7 +3835,7 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund), ${DIAGNOSTIK_FELDER},
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, krankenkasse, street, plz, city, patientennummer),
         aerzte:arzt_id (arzt_name),
         prescription_sessions (${SOLL_SITZUNGSFELDER})
@@ -4475,7 +4480,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     const ladeRx = (mitEntlass, mitSchienen) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitEntlass ? ` ${DIAGNOSTIK_FELDER},` : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe, hinweise,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -4483,13 +4488,13 @@ router.post('/abrechnung/preflight', async (req, res) => {
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden, diagnose_freitext,
         doctor_lanr, doctor_bsnr, leitsymptomatik, pat_leitsymptomatik,
         zuzahlung_eur, zuzahlung_befreit,
-        abrechnung_status, therapie_bereich, rezeptart,
+        status, abrechnung_status, therapie_bereich, rezeptart,
         bericht_angefordert,
         bericht_status,
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
         aerzte:arzt_id   (lanr, bsnr, arzt_name),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer,' : ''}
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer, leistungen,' : ''}
           bookings:booking_id (
             id, user_id, service_id, hausbesuch,
             services:service_id (id, required_certificate)
@@ -5739,11 +5744,11 @@ router.post('/abrechnung/korrektur', async (req, res) => {
     const { data: rxRows, error: rxErr } = await supabase
       .from('prescriptions')
       .select(`
-        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund),
+        *, unterbrechungen:prescription_unterbrechungen(von,bis,grund), ${DIAGNOSTIK_FELDER},
         leads:patient_id (id, first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, patientennummer, street, plz, city),
         aerzte:arzt_id   (id, arzt_name, lanr, bsnr),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer,
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer, leistungen,
           bookings:booking_id ( id, user_id, service_id, hausbesuch, services:service_id (id, required_certificate) )
         )
       `)

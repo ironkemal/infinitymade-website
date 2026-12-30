@@ -5260,6 +5260,12 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
 }
+.blanko-plan-zeile { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; align-items: end; margin-top: 8px; font-size: 13px; color: var(--text-main); }
+[data-plan-zuzahlung] { margin: 12px 0; }
+.blanko-plan-zeile .blanko-plan-breit { grid-column: span 2; }
+[data-analyse-block] { margin-bottom: 12px; }
+.blanko-plan-zeile label { display: grid; gap: 4px; font-size: 12px; }
+@media (max-width: 640px) { .blanko-plan-zeile { grid-template-columns: 1fr 1fr; } .blanko-plan-zeile > span:first-child { grid-column: 1 / -1; } }
 .blanko-hm-fehler {
   margin: 8px 0 0;
   font-size: 12px;

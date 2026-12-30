@@ -34,11 +34,13 @@ import {
   folgenDerKorrektur,
   verrechnungsBetrag,
 } from '../zuzahlung/korrektur.js';
+import { DIAGNOSTIK_FELDER } from '../../lib/ergo-analyse.js';
 import { SOLL_SITZUNGSFELDER, betraegeDerKassendatei, ermittleZuzahlungSoll, ladeVerordnungFuerSoll, mitAusstehendenSitzungen, rechneLeistungszeilen, staendeDerAltenZeilen } from '../zuzahlung/verordnung-soll.js';
 import { mitAltsystemSitzungen, pruefeAltsystemStand } from '../zuzahlung/altsystem-sitzungen.js';
 import { resolvePreis } from '../preise/resolver.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { abrechnungscodeFuerBereich, fachbereichDerVerordnung } from '../codes/fachbereich.js';
+import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
 import { physioLeistungszeilen, teileLeistungen } from '../codes/physio-leistungszeilen.js';
 import { mengenDeckel } from '../../lib/mengendeckel.js';
 import { sperrSatz } from '../../lib/ergo-gueltigkeit.js';
@@ -112,6 +114,10 @@ async function saldoFuerRezept(tenantId, rxId) {
 function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
   const sperre = ergoGeldsperre(rx, sector);
   if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+  if (istErgoBlankoVerordnung(rx)) {
+    throw Object.assign(new Error('Eine Blankoverordnung hat keine verordneten Einheiten. Bitte die Leistungen am Termin oder den Therapieplan ändern, dann rechnet Praxura neu.'),
+      { status: 422, code: 'ERGO_BLANKO_OHNE_EINHEITEN' });
+  }
   rx = mitAltsystemSitzungen(rx);
   const plan = mitAusstehendenSitzungen(rx, heute, bereich);
   if (einheiten > plan.verordneteEinheiten) {
@@ -132,7 +138,8 @@ function betragAusLeistungszeilen({ rx, bereich, sector, einheiten, heute }) {
       rest -= anzahl;
       gehoertDazu = anzahl > 0;
     }
-    if (!gehoertDazu) continue;
+    // Die Analyse hängt nicht an der Zahl der Einheiten.
+    if (!gehoertDazu && z.art !== 'analyse') continue;
     const { geplant = false, altsystem = false } = /** @type {any} */ (z.session);
     for (let i = 0; i < anzahl; i++) sitzungen.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, geplant, altsystem });
   }
@@ -351,7 +358,7 @@ router.post('/zuzahlung/korrektur', async (/** @type {import('express').Request}
         + 'zuzahlung_eur, zuzahlung_altsystem_eur, hinweise, zuzahlung_befreit, abrechnung_status, belegnummer, rezeptart, is_blanko, '
         + 'diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), '
         + 'leads:patient_id (geburtsdatum), '
-        + `prescription_sessions (${SOLL_SITZUNGSFELDER})`)
+        + `${DIAGNOSTIK_FELDER}, prescription_sessions (${SOLL_SITZUNGSFELDER})`)
       .eq('id', prescription_id)
       .maybeSingle();
     if (rxErr) return res.status(500).json({ error: rxErr.message });

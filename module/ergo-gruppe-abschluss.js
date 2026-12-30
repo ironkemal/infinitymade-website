@@ -142,6 +142,18 @@ export function erstterminGruppeHinweis(teilnehmer) {
 }
 
 /**
+ * Beginnt bei jemandem heute die Behandlung? Der Gruppenabschluss kann keine Analyse eintragen, sie ginge sonst still verloren.
+ * Zuerst benutzt: oeffneErgoGruppenAbschluss().
+ * @param {Array<{ name?: string, erschienen?: boolean | null, ohne_einheit?: boolean, vorherErbracht?: number }>} teilnehmer
+ * @returns {string}
+ */
+export function analyseGruppeHinweis(teilnehmer) {
+  const namen = (teilnehmer || []).filter((t) => t.erschienen !== false && !t.ohne_einheit && t.vorherErbracht === 0).map((t) => t.name || 'Teilnehmende Person');
+  if (!namen.length) return '';
+  return `Erster erbrachter Termin der Verordnung: ${namen.join(', ')}. Die Analyse des ergotherapeutischen Bedarfs lässt sich im Gruppenabschluss nicht eintragen und wird hier nicht abgerechnet.`;
+}
+
+/**
  * Prüft alle Teilnehmerangaben vor dem Aufruf von `gruppe_abschliessen`.
  * @param {Array<{ booking_id: string, name?: string, erschienen: boolean | null | undefined, was?: string, wirkung?: string, notiz?: string, grund?: string, ohne_einheit?: boolean }>} teilnehmer
  * @returns {{ ok: boolean, fehler: string, bookingId?: string, anwesend: number, payload: Array<any> }}
@@ -264,6 +276,14 @@ export async function ladeGruppenKinder(supabase, gruppeId) {
     .in('status', ['confirmed', 'pending'])
     .order('id', { ascending: true });
   if (error) throw error;
+  const rxIds = [...new Set((data || []).flatMap((/** @type {any} */ k) => (k.prescription_sessions || []).filter((/** @type {any} */ s) => s.status !== 'cancelled').map((/** @type {any} */ s) => s.prescription_id)).filter(Boolean))];
+  /** @type {Map<string, number>} */
+  const erbracht = new Map();
+  if (rxIds.length) {
+    const { data: fertig, error: fehler } = await supabase.from('prescription_sessions').select('prescription_id').in('prescription_id', rxIds).eq('status', 'done').limit(1000);
+    if (fehler) throw fehler;
+    for (const s of fertig || []) erbracht.set(s.prescription_id, (erbracht.get(s.prescription_id) || 0) + 1);
+  }
   return (data || []).map((/** @type {any} */ k) => {
     const sessions = Array.isArray(k.prescription_sessions) ? k.prescription_sessions.filter((/** @type {any} */ s) => s.status !== 'cancelled') : [];
     const rx = sessions[0]?.prescriptions || null;
@@ -274,7 +294,7 @@ export async function ladeGruppenKinder(supabase, gruppeId) {
       positionCode: rx?.heilmittel_position || '',
       heilmittel: rx?.heilmittel || '',
       ohne_einheit: sessions.length === 0,
-      vorherErbracht: 0,
+      vorherErbracht: erbracht.get(sessions[0]?.prescription_id) || 0,
     };
   });
 }
@@ -394,6 +414,8 @@ export function oeffneErgoGruppenAbschluss(ctx, { gruppe, kinder }) {
       if (v55) meldungen.push(v55);
       const l19 = erstterminGruppeHinweis(zustand);
       if (l19) meldungen.push(l19);
+      const analyse = analyseGruppeHinweis(zustand);
+      if (analyse) meldungen.push(analyse);
       const anwesend = zustand.filter((z) => z.erschienen === true).length;
       const alleGewaehlt = zustand.every((z) => typeof z.erschienen === 'boolean');
       if (alleGewaehlt && anwesend === 2) {

@@ -907,8 +907,8 @@ export function preflight(input) {
       const pauseNurWarnung = !!kanon && bereichsRegeln(FACHBEREICHE[kanon].sektor).pauseNurWarnung;
       if (kanon === 'ergo') {
         // Ergotherapie: eigene Regel (lib/ergo-gueltigkeit.js). Der Abbilder nimmt verfallene Termine vorher heraus; hier hält nur,
-        // was auf anderem Weg hereinkommt. Berichtsgebühren (X9702 / 59702 / 69702 / 89702) sind keine Behandlungstermine.
-        const behandlungsSitzungen = ohneSchienen(p.sessions).filter(s => !/^[568X]9702$/i.test(String(s.positionsnummer || '').trim()));
+        // was auf anderem Weg hereinkommt. Berichtsgebühren (X9702, X9741) sind keine Behandlungstermine.
+        const behandlungsSitzungen = ohneSchienen(p.sessions).filter(s => !/^[568X]97(02|41)$/i.test(String(s.positionsnummer || '').trim()));
         const { sperre } = teileErgoTermine({
           termine: behandlungsSitzungen.map(s => ({ tag: parseDate(s.datumLeistung)?.toISOString().slice(0, 10) ?? null })),
           unterbrechungen: /** @type {any[] | undefined} */ (p.verordnung?.unterbrechungen), blanko: p.verordnung?.verordnungsart === '05',

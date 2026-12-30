@@ -95,7 +95,6 @@ export function blankoPositionenFuerDg(dg) {
   return ERGO_125A_BROWSER_POSITIONEN.filter((p) => {
     if (p.heilmittel && regel.vorrangig.includes(p.heilmittel)) return true;
     if (regel.thermo && p.kat === 'Thermische Anwendung') return true;
-    if (regel.schiene && p.kat === 'Schiene') return true;
     return false;
   });
 }
@@ -333,6 +332,36 @@ export async function ladeBlankoAmpeln(supabase, rxs, wurzel = document) {
   }));
 }
 
+/** Beendet, aber noch nirgends abgerechnet? @param {any} rx */
+const istBeendetOffen = (rx) => rx.status === 'completed' && !rx.belegnummer && !rx.extern_abgerechnet_am && [null, undefined, 'bereit'].includes(rx.abrechnung_status);
+
+/**
+ * Was „Behandlung beenden“ schreibt. Wie beim letzten Termin einer normalen Verordnung wird sie abrechnungsbereit, außer es ist
+ * nichts erbracht oder die Praxis hat den Stand schon von Hand gesetzt. Zuerst benutzt: mountBlankoSteuerung().
+ * @param {any} rx @param {any[] | null} sitzungen
+ */
+export function beendenFelder(rx, sitzungen) {
+  const erbracht = (sitzungen || []).some((/** @type {any} */ s) => s?.status === 'done');
+  const bereit = erbracht && (rx.abrechnung_status ?? null) === null && !rx.abrechnung_status_manuell_am;
+  return { status: 'completed', ...(bereit ? { abrechnung_status: 'bereit' } : {}) };
+}
+
+/**
+ * War die Analyse geplant, steht aber an keinem Termin? Nach der Abrechnung lässt sie sich nicht nachfordern.
+ * Zuerst benutzt: „Behandlung beenden“ in mountBlankoSteuerung(). @param {any} supabase @param {string} rxId
+ * @returns {Promise<string>}  Satz für die Rückfrage oder ''
+ */
+export async function analyseErinnerung(supabase, rxId) {
+  const satz = 'Im Therapieplan ist die Analyse (54003) geplant, an keinem Termin ist sie eingetragen. Wurde sie erbracht, bitte zuerst den Abschluss des ersten Termins zurücknehmen und mit Analyse neu abschließen. Nach der Abrechnung geht das nicht mehr.';
+  const ungeprueft = { error: true, data: null };
+  const [plan, analyse] = await Promise.all([
+    supabase.from('prescriptions').select('therapieplan').eq('id', rxId).maybeSingle(),
+    supabase.from('prescription_diagnostik').select('id').eq('prescription_id', rxId).eq('art', 'analyse').eq('status', 'done').limit(1),
+  ]).catch(() => [ungeprueft, ungeprueft]);
+  if (plan.error || analyse.error) return 'Ob eine geplante Analyse (54003) fehlt, konnte nicht geprüft werden.';
+  return plan.data?.therapieplan?.analyse === true && !analyse.data?.length ? satz : '';
+}
+
 /**
  * Baut den Block für Heilmittel-Wahl, Ampel-Aktualisierung und „Behandlung beenden“
  * in der Verordnungs-Detailansicht (`module/verordnung-detail.js`).
@@ -390,6 +419,7 @@ export function mountBlankoSteuerung(host, { supabase, apiBase, rx, sitzungen, s
       <div class="blanko-hm-aktionen">
         <button type="button" class="btn-primary btn-sm" data-blanko-hm-speichern>Heilmittel speichern</button>
         ${istAktiv ? '<button type="button" class="btn-ghost btn-sm" data-blanko-beenden>Behandlung beenden</button>' : ''}
+        ${istBeendetOffen(rx) ? '<button type="button" class="btn-ghost btn-sm" data-blanko-fortsetzen>Behandlung fortsetzen</button>' : ''}
       </div>
       <p class="blanko-hm-fehler" data-blanko-hm-fehler role="alert" hidden></p>
     </div>` : (istAktiv ? `<div class="blanko-hm-aktionen"><button type="button" class="btn-ghost btn-sm" data-blanko-beenden>Behandlung beenden</button></div>` : '');
@@ -452,22 +482,38 @@ export function mountBlankoSteuerung(host, { supabase, apiBase, rx, sitzungen, s
     }
   });
 
-  // Behandlung beenden (B-40): setzt status = 'completed', lässt abrechnung_status zu. Arzt informieren nur bei Abbruch.
+  // Versehentlich beendet: zurück in Behandlung, solange nichts abgerechnet ist.
+  host.querySelector('[data-blanko-fortsetzen]')?.addEventListener('click', async () => {
+    zeigeFehler('');
+    const { data: offen, error } = await supabase
+      .from('prescriptions')
+      .update({ status: 'in_therapy', ...(rx.abrechnung_status === 'bereit' ? { abrechnung_status: null } : {}) })
+      .eq('id', rx.id).eq('status', 'completed').is('belegnummer', null).is('extern_abgerechnet_am', null)
+      .or('abrechnung_status.is.null,abrechnung_status.eq.bereit')
+      .select('id');
+    if (error || !offen?.length) { zeigeFehler('Die Behandlung konnte nicht fortgesetzt werden. Bitte neu laden.'); return; }
+    toast?.('Die Verordnung ist wieder in Behandlung.');
+    emit('verordnungen:changed', { id: rx.id, status: 'in_therapy' });
+    await neuLaden();
+  });
+
+  // Behandlung beenden (B-40): Arzt informieren nur bei Abbruch. Erst danach wird abgerechnet (Vertrag § 9 Abs. 2).
   host.querySelector('[data-blanko-beenden]')?.addEventListener('click', async () => {
     zeigeFehler('');
-    const ok = typeof frage === 'function' && await frage({ title: 'Behandlung beenden', message: BEENDEN_FRAGE, confirmText: 'Behandlung beenden', cancelText: 'Zurück' });
+    const erinnerung = await analyseErinnerung(supabase, rx.id);
+    const ok = typeof frage === 'function' && await frage({ title: 'Behandlung beenden', message: [erinnerung, BEENDEN_FRAGE].filter(Boolean).join(' '), confirmText: 'Behandlung beenden', cancelText: 'Zurück' });
     if (!ok) return;
     const { data: beendet, error } = await supabase
       .from('prescriptions')
-      .update({ status: 'completed' })
+      .update(beendenFelder(rx, sitzungen))
       .eq('id', rx.id)
       .in('status', ['confirmed', 'in_therapy'])
-      .select('id');
+      .select('id, abrechnung_status');
     if (error || !beendet?.length) {
       zeigeFehler('Die Behandlung konnte nicht beendet werden. Bitte erneut versuchen.');
       return;
     }
-    toast?.('Behandlung beendet.');
+    toast?.(beendet[0]?.abrechnung_status === 'bereit' ? 'Behandlung beendet. Die Verordnung steht jetzt in der Abrechnung.' : 'Behandlung beendet.');
     emit('verordnungen:changed', { id: rx.id, status: 'completed' });
     await neuLaden();
   });

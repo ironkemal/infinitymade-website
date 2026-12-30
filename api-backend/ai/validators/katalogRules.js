@@ -4,7 +4,6 @@
 // Browser haben keinen gemeinsamen Pfad. Nur api-backend/ai/validators/katalogRules.js
 // ändern, danach `node tools/ergo-regeln-erzeugen.mjs`.
 
-export const BLANKO_ERGO_MELDUNG = 'Blankoverordnung Ergotherapie kann noch nicht abgerechnet werden.';
 export const BLANKO_LOGO_MELDUNG = 'Für Logopädie gibt es keinen Blankovertrag, bitte eine Verordnung mit Heilmittel und Menge anfordern.';
 /** Zugelassene Diagnosegruppen für Ergo-Blankoverordnung (§ 125a Anlage 1, Abschnitt B). */
 export const ERGO_BLANKO_DGS = Object.freeze(['SB1', 'PS3', 'PS4']);

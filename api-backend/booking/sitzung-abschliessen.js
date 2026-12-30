@@ -1,3 +1,4 @@
+import { istOhneDiagnostik, leseAnalyseStand, setzeAnalyse } from '../lib/ergo-analyse.js';
 import { berlinHeute } from '../lib/berlin-tag.js';
 import { intervalleAmTag, istErgoBlankoVerordnung, pruefeBlankoLeistungen, zaehleBeratungsTermine } from '../lib/ergo-blanko-behandlung.js';
 
@@ -38,9 +39,9 @@ const istAltBoxFehler = (err) => !!err && (
 export function createSitzungsabschluss({ clientFuerToken }) {
   return async (req, res) => {
     const id = req.params.id;
-    const { startzeit, notiz, leistungen } = req.body || {};
+    const { startzeit, notiz, leistungen, analyse } = req.body || {};
     const erwarteterStart = typeof startzeit === 'string' ? Date.parse(startzeit) : NaN;
-    if (!UUID.test(id) || !Number.isFinite(erwarteterStart) || (notiz != null && typeof notiz !== 'string')) {
+    if (!UUID.test(id) || !Number.isFinite(erwarteterStart) || (notiz != null && typeof notiz !== 'string') || (analyse !== undefined && typeof analyse !== 'boolean')) {
       return res.status(400).json({ error: 'Ungültige Angaben zum Sitzungsabschluss.' });
     }
     const { tenantId, userId } = req.auth || {};
@@ -118,8 +119,13 @@ export function createSitzungsabschluss({ clientFuerToken }) {
         rpcArgs.p_leistungen = leistungen;
       }
 
+      // Ohne Angabe (älterer Browserstand) bleibt eine vorgemerkte Analyse, wie sie ist.
+      const vorgemerkt = analyse === undefined ? {} : await setzeAnalyse(client, id, analyse);
+      if (vorgemerkt.fehler) return res.status(vorgemerkt.fehler.status).json(vorgemerkt.fehler.body);
+
       const { data, error } = await client.rpc('sitzung_abschliessen', rpcArgs);
       if (error) {
+        await vorgemerkt.zurueck?.().catch(() => {});
         if (mitLeistungen && istAltBoxFehler(error)) {
           return res.status(409).json({ code: 'UPDATE_NOETIG', error: UPDATE_NOETIG_MELDUNG });
         }
@@ -137,6 +143,26 @@ export function createSitzungsabschluss({ clientFuerToken }) {
       const err = /** @type {any} */ (error);
       console.warn('[sitzungsabschluss]', err?.code || err?.name || 'FEHLER');
       return res.status(503).json({ error: 'Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.' });
+    }
+  };
+}
+
+/**
+ * Darf das Abschlussfenster nach der Analyse fragen? Fehlt die Tabelle auf einer älteren Praxis-Box, fragt es nicht.
+ * @param {{ clientFuerToken: (token: string) => any }} deps @returns {import('express').RequestHandler}
+ */
+export function createAnalyseStand({ clientFuerToken }) {
+  return async (req, res) => {
+    const id = String(req.params.id), token = String(req.headers.authorization || '').replace(/^Bearer /, '').trim();
+    if (!UUID.test(id)) return res.status(400).json({ error: 'Ungültiger Termin.' });
+    if (!req.auth?.tenantId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
+    try {
+      const { moeglich, gesetzt, grund, hinweis, position } = await leseAnalyseStand(clientFuerToken(token), id);
+      return res.json({ moeglich, gesetzt, grund, hinweis, position });
+    } catch (error) {
+      if (istOhneDiagnostik(error)) return res.json({ moeglich: false, gesetzt: false, grund: null, hinweis: null, position: null });
+      console.warn('[analyse-stand]', /** @type {any} */ (error)?.code || 'FEHLER');
+      return res.status(503).json({ error: 'Ob die Analyse abrechenbar ist, konnte nicht geprüft werden.' });
     }
   };
 }

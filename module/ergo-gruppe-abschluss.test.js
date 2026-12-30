@@ -6,6 +6,8 @@ import {
   pruefeGruppenAbschlussEingabe,
   baueTeilnehmerNotiz,
   einzelVerordnetHinweis,
+  analyseGruppeHinweis,
+  ladeGruppenKinder,
 } from './ergo-gruppe-abschluss.js';
 import { eintraegeFuer } from './kalender-kontextmenue.js';
 import { statusTriggerHtml } from './kalender-block.js';
@@ -112,4 +114,17 @@ test('E10 · Auswahlliste übernimmt Server-Position und blockiert bei 422-Sperr
   assert.equal(zeilen[1].betragFehlt, true);
   assert.equal(zeilen[1].blockiert, true);
   assert.match(zeilen[1].betragGrund || '', /Parallelbehandlung/);
+});
+
+test('E6b · Gruppe: Beginnt die Behandlung heute, nennt das Fenster die fehlende Analyse; erbrachte Termine werden gezählt', async () => {
+  const kind = (/** @type {string} */ id, /** @type {string} */ rx) => ({ id, customer_name: id, prescription_sessions: [{ id: `s${id}`, status: 'planned', prescription_id: rx, prescriptions: { heilmittel_position: 'X4209' } }] });
+  /** @param {any} antwort */
+  const kette = (antwort) => { /** @type {any} */ const k = new Proxy({}, { get: (_, n) => (n === 'then' ? (/** @type {any} */ ok) => Promise.resolve(antwort).then(ok) : () => k) }); return k; };
+  const db = { from: (/** @type {string} */ t) => kette(t === 'bookings' ? { data: [kind('Anna', 'r1'), kind('Ben', 'r2')], error: null } : { data: [{ prescription_id: 'r2' }], error: null }) };
+  const kinder = await ladeGruppenKinder(db, 'g');
+  assert.deepEqual(kinder.map((k) => k.vorherErbracht), [0, 1]);
+  const satz = analyseGruppeHinweis(kinder);
+  assert.match(satz, /Anna/);
+  assert.doesNotMatch(satz, /Ben/);
+  assert.equal(analyseGruppeHinweis([{ name: 'Anna', erschienen: false, vorherErbracht: 0 }]), '');
 });

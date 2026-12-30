@@ -1,7 +1,7 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230bc1';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230h1';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230h1';
-import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230bc1';
+import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230j2';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230j2';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230j2';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230j2';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
 import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';

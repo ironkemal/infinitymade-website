@@ -13,6 +13,7 @@ import { requireAuth, requireOwner } from '../../ai/auth.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { alleSeiten } from '../../lib/praxis-nutzung.js';
 import { abrechenbareBehandlungstage } from '../utils/behandlungstage.js';
+import { DIAGNOSTIK_FELDER } from '../../lib/ergo-analyse.js';
 import { SOLL_SITZUNGSFELDER, mitAusstehendenSitzungen } from '../zuzahlung/verordnung-soll.js';
 import { altsystemHindernis, mitAltsystemSitzungen } from '../zuzahlung/altsystem-sitzungen.js';
 import { leseImportVermerk } from '../../lib/altsystem-vermerk.js';
@@ -25,7 +26,7 @@ const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_IDS = 100;
 const FELDER = 'id, owner_id, patient_id, therapie_bereich, rezeptart, status, abrechnung_status, abrechnung_id, belegnummer, '
   + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hinweise, diagnosegruppe, icd10, icd10_2, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), is_blanko, heilmittel, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
-  + `verordnungsnummer, leads:patient_id (first_name, last_name, geburtsdatum, patientennummer), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
+  + `verordnungsnummer, leads:patient_id (first_name, last_name, geburtsdatum, patientennummer), ${DIAGNOSTIK_FELDER}, prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /**
  * @typedef {{ erbracht: number, verordnet: number, letzte: string | null, offen: boolean }} Leistungsstand

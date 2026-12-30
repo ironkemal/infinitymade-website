@@ -64,33 +64,34 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228m3';
-import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261230h1';
-import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261230h1';
+import { istErgoBlankoRx } from './ergo-blanko-behandlung.js?v=20261230j2';
+import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261230j2';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261230j2';
 import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230h1';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230j2';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230h1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230h1';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261230h1';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230j2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230j2';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261230j2';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261230h1';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261230h1';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261230j2';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261230i1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261228m3';
-import { waehle } from './abrechnung-verlauf.js?v=20261230h1';
+import { waehle } from './abrechnung-verlauf.js?v=20261230j2';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261230h1';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261230h1';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261230j2';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261230j2';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.
@@ -682,7 +683,9 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
     const pos = _findePhysioPosition(rx.heilmittel_position, positionen);
     const zz = zuzahlungFuerRezept(rx, pos, { findePosition: (code) => _findePhysioPosition(code, positionen) });
     const issues = checkPrescriptionCompliance(rx, certsMap);
-    const ohnePreis = positionenOhnePreis(rx, ctx.sektor?.(), positionen);
+    // Ergo-Blanko: Positionen stehen je Termin, Betrag und Prüfung kommen vom Server.
+    const blanko = istErgoBlankoRx(rx);
+    const ohnePreis = blanko ? [] : positionenOhnePreis(rx, ctx.sektor?.(), positionen);
     const lead = rx.leads || {};
     const zeile = {
       bereich: 'physio',
@@ -695,6 +698,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       mittel: heilmittelText(rx.heilmittel) || '—',
       positionCode: rx.heilmittel_position || '',
       positionBekannt: !!pos,
+      ...(blanko ? { ohneAuswahl: true } : {}),
       einheiten: zz.einheiten,
       verordnet: zz.verordnet,
       brutto: pos ? zz.brutto : 0,
@@ -708,7 +712,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
       // der VERORDNETEN Menge (gkv-302 Audit) — die Prüfung hier ist also
       // KEIN Spiegel eines länger bestehenden Server-Verhaltens, sondern
       // zieht mit dessen Korrektur gleich.
-      blockiert: istHarterRiegel(issues) || !rx.heilmittel_position || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
+      blockiert: istHarterRiegel(issues) || (!rx.heilmittel_position && !blanko) || !rx.patient_id || !lead.last_name || zz.erbracht === 0 || ohnePreis.length > 0,
       hinweise: [..._physioHinweise(issues, rx, lead, zz, ohnePreis), ...rechnungsfristZeile([altsystemLetzterTag(rx), ...(rx.prescription_sessions || []).filter((s) => s.status === 'done').map((s) => s.done_at)], heute)],
       ...(issues.ergoNichts ? { nichtsAbrechenbar: true } : {}),
     };
@@ -914,7 +918,7 @@ function _physioHinweise(issues, rx, lead = {}, zz = null, ohnePreis = []) {
   if (issues.ergoSperrText)            out.push({ art: issues.ergoNichts ? 'stop' : 'warn', text: issues.ergoSperrText });
   if (issues.missingEntlassmanagement) out.push({ art: 'stop', text: 'Entlassmanagement nicht geprüft — bitte in der Verordnung mit Ja oder Nein bestätigen.' });
   // Server lehnt alle drei unbedingt ab (mapPrescriptionToDtaShape) — deshalb 'stop', nicht 'warn'.
-  if (!rx.heilmittel_position) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
+  if (!rx.heilmittel_position && !istErgoBlankoRx(rx)) out.push({ art: 'stop', text: 'Keine Heilmittelposition (X-Code) zugewiesen — der Server lehnt diese Verordnung beim Erstellen ab.' });
   if (ohnePreis.length) out.push({ art: 'stop', text: ctx?.positionen?.()?.ladefehler?.message || `Kein Vertragspreis für ${ohnePreis.map(c => positionText(c, rx.therapie_bereich || ctx?.sektor?.())).join(', ')} in der Preisliste dieses Fachbereichs — bitte die Heilmittelposition in der Verordnung prüfen.` });
   if (!rx.patient_id || !lead.last_name) out.push({ art: 'stop', text: 'Kein Patient aus der Kartei verknüpft — der Name für die Abrechnung wird immer aus der Patientenakte übernommen. Bitte die Verordnung einem Patienten zuordnen.' });
   if (zz && zz.erbracht === 0 && !issues.ergoNichts) out.push({ art: 'stop', text: fb('Keine Sitzung als „erbracht" dokumentiert — der Server lehnt eine Abrechnung ohne tatsächlich stattgefundene Behandlung ab. Bitte zuerst eine Sitzung als durchgeführt markieren.') });
@@ -1111,7 +1115,7 @@ function detailTabelleHtml(g) {
         const zuText = z.betragFehlt ? '—' : z.befreit
           ? '<span style="color:#15803d;font-weight:600;">befreit</span>'
           : (z.positionBekannt ? esc(fmtEur(z.zuzahlung)) : '<span style="color:#b45309;" title="Position fehlt">— Position?</span>');
-        const picker = (kannPicker && !z.blockiert)
+        const picker = (kannPicker && !z.blockiert && !z.ohneAuswahl)
           ? `<select class="ab-pos-select" data-id="${esc(z.id)}" data-prev="${esc(z.positionCode)}"
                style="margin-top:4px;font-size:12px;max-width:280px;width:100%;">${ctx.positionOptionsHtml(z.positionCode)}</select>`
           : '';

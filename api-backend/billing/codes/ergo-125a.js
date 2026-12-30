@@ -83,9 +83,9 @@ const normBlankoDg = (dg) => String(dg ?? '').trim().toUpperCase().replace(/\s+/
  * `ERGO_125A_POSITIONS_2026` ab. Gibt `[]` zurück, wenn die Diagnosegruppe nicht für § 125a zugelassen ist.
  *
  * @param {unknown} diagnosegruppe  z. B. 'SB1', 'PS3', 'PS4'
- * @param {{ mitTelemed?: boolean, mitUebergreifend?: boolean }} [opt]
+ * @param {{ mitTelemed?: boolean, mitUebergreifend?: boolean, mitSchiene?: boolean }} [opt]  mitSchiene false: Auswahl für Termine, Schienen haben ihre eigene Erfassung
  */
-export function blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed = false, mitUebergreifend = false } = {}) {
+export function blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed = false, mitUebergreifend = false, mitSchiene = true } = {}) {
   const regel = ERGO_125A_DIAGNOSEGRUPPEN[/** @type {'SB1' | 'PS3' | 'PS4'} */ (normBlankoDg(diagnosegruppe))];
   if (!regel) return [];
   return ERGO_125A_POSITIONS_2026.filter((p) => {
@@ -93,7 +93,7 @@ export function blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed = false, mit
     if (!mitTelemed && p.telemed) return false;
     if (p.heilmittel && regel.vorrangig.includes(p.heilmittel)) return true;
     if (regel.thermo && p.kat === 'Thermische Anwendung') return true;
-    if (regel.schiene && p.kat === 'Schiene') return true;
+    if (mitSchiene && regel.schiene && p.kat === 'Schiene') return true;
     if (mitUebergreifend && ['Diagnostik', 'Bericht', 'Hausbesuch'].includes(p.kat)) return true;
     return false;
   });
@@ -122,7 +122,7 @@ export function istBlankoHeilmittelZulaessig(diagnosegruppe, positionOderArt) {
  * Einzige Stelle, an der die Abrechnung der Ergo-Blankoverordnung geöffnet wird (Scheibe E9c).
  * @type {boolean}
  */
-export const ERGO_BLANKO_ABRECHENBAR = false;
+export const ERGO_BLANKO_ABRECHENBAR = true;
 
 /**
  * Darf diese Position auf dieser Ergo-Verordnung stehen bzw. abgerechnet werden? Einzige Quelle der Regel:
@@ -152,6 +152,29 @@ export function ergoSperre({ position, blanko = false, zweck = 'abrechnung', bla
   }
   if (!ist125a && blanko) {
     return { code: 'ERGO_VERTRAG_GEMISCHT', message: `Position ${position.hpnr} gehört zum Vertrag nach § 125 und gilt nicht für eine Blankoverordnung. Dort gelten nur Positionen aus dem Vertrag nach § 125a.` };
+  }
+  return null;
+}
+
+/** Beratung zur Integration in das häusliche und soziale Umfeld (Anlage 1 § 125): einmal je Verordnungsfall. */
+const UMFELDBERATUNG_125 = new Set(['54107', '54108', '54109', '54112']);
+
+/**
+ * ergoSperre() und dazu: Darf die Position als verordnetes Heilmittel auf der Verordnung stehen? Die Analyse (54002, 54003) und die
+ * Beratung im Umfeld gibt es nur einmal je Fall, zusätzlich oder anstelle eines Termins. Als Heilmittel der Verordnung würde sie
+ * für jeden Termin berechnet. Der Preis-Resolver fragt weiter ergoSperre(), weil die Analyse eine eigene Abrechnungszeile hat.
+ * Zuerst benutzt: lib/rezept-felder.js, Positionsliste und Position setzen in billing/api/abrechnung.routes.js.
+ * @param {Parameters<typeof ergoSperre>[0]} p
+ */
+export function ergoVerordnungSperre(p) {
+  const sperre = ergoSperre(p);
+  if (sperre || !p.position?.hpnr) return sperre;
+  const { hpnr } = p.position;
+  if (hpnr === '54002' || hpnr === '54003') {
+    return { code: 'ERGO_POSITION_NUR_EINMAL', message: `Die Analyse (${hpnr}) ist kein Heilmittel der Verordnung. Bitte das verordnete Heilmittel wählen und die Analyse beim Abschluss des ersten Termins ankreuzen.` };
+  }
+  if (UMFELDBERATUNG_125.has(hpnr)) {
+    return { code: 'ERGO_POSITION_NUR_EINMAL', message: `Die Beratung im Umfeld (${hpnr}) gibt es nur einmal je Verordnungsfall. Praxura kann sie noch nicht abrechnen. Bitte das verordnete Heilmittel wählen.` };
   }
   return null;
 }

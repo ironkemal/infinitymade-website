@@ -33,8 +33,11 @@ import { calcAbrechnungsfallZuzahlung, ersterBehandlungstagAus, kalendertag } fr
 import { verrechnetesGuthaben, zuzahlungAbzug } from './bezahlt.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
 import { mitAltsystemSitzungen, pruefeAltsystemStand } from './altsystem-sitzungen.js';
+import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
+import { blankoPlanZeilen, haltBeiLaufenderBlanko, istBlankoBeendet } from '../codes/ergo-blanko-zeilen.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { DIAGNOSTIK_FELDER } from '../../lib/ergo-analyse.js';
 import { istFehlendeSchienenSpalte } from '../../lib/ergo-schiene.js';
 import { haltBeiSchienen, schienenZeilen } from '../codes/ergo-schienen-zeilen.js';
 
@@ -42,17 +45,17 @@ import { haltBeiSchienen, schienenZeilen } from '../codes/ergo-schienen-zeilen.j
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
 
 /** Spalten für `ladeVerordnungFuerSoll`; die Druckwege lesen dieselben Sitzungsfelder mit `*`. */
-export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer, '
+export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer, leistungen, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-export const SOLL_FELDER = 'schienen, id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
+export const SOLL_FELDER = 'schienen, therapieplan, id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
   + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), belegnummer, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
-  + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
+  + `leads:patient_id (geburtsdatum), ${DIAGNOSTIK_FELDER}, prescription_sessions (${SOLL_SITZUNGSFELDER})`;
 
 /** Ältere Praxis-Box ohne Migration 0196. */
-const SOLL_FELDER_OHNE_SCHIENEN = SOLL_FELDER.replace('schienen, ', '');
+const SOLL_FELDER_OHNE_SCHIENEN = SOLL_FELDER.replace('schienen, therapieplan, ', '');
 
 /** @param {unknown} v */
 const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
@@ -298,6 +301,7 @@ export async function ermittleZuzahlungSoll({ supabase, rx, tenantId, sector = n
     ? await ladeVorrangquellen(supabase, rx.id, tenantId)
     : OHNE_VORRANG;
   await haengeBefreiungenAn(supabase, tenantId, [rx]);
+  haltBeiGeldsperre(rx, sector);   // vor den Leistungszeilen: die Sperre ist die Ursache
   return berechneZuzahlungSoll({ rx, vorrang, erbracht: await ladeErbrachteSitzungen({ supabase, rx, tenantId, sector }), sector, heute });
 }
 
@@ -411,6 +415,7 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   try {
     // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
     const bereich = fachbereichDerVerordnung(rx, sector);
+    if (bereich === 'ergo') haltBeiLaufenderBlanko(rx);
     if (bereich === 'ergo') haltBeiSchienen({ rx, fertig, heute });
     zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum });
@@ -457,6 +462,12 @@ export function staendeDerAltenZeilen(rx, erbracht, sector) {
   });
 }
 
+/** Ergo- und Logo-Sperren gegenüber der Kasse, mit 422. Privat und BG sind nicht betroffen. @param {any} rx @param {string | null} sector */
+function haltBeiGeldsperre(rx, sector) {
+  const sperre = hatGesetzlicheZuzahlung(rx) ? ergoGeldsperre(rx, sector) : null;
+  if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+}
+
 /**
  * Die Rechnung selbst: rein, ohne Datenbank.
  * @param {{ rx: any, vorrang: ReturnType<typeof ordneVorrangquellen>, erbracht: { podo: boolean, sitzungen: any[] }, sector: string | null, heute: string }} p
@@ -474,8 +485,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
     };
   }
   // Auch ohne erbrachte Sitzung: eine gesperrte Verordnung (Ergo, Logo-Blanko) hat kein Soll, und eine ältere Korrektur gibt keins frei.
-  const sperre = ergoGeldsperre(rx, sector);
-  if (sperre) throw Object.assign(new Error(sperre.message), { status: 422, code: sperre.code });
+  haltBeiGeldsperre(rx, sector);
   const mitAlten = mitAltsystemSitzungen(rx);
   if (mitAlten !== rx) { rx = mitAlten; erbracht = erbrachteAusSitzungen(rx, sector); }
   const volleMenge = volleMengeAbErstemTermin(rx, sector);
@@ -483,7 +493,21 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
   let voll = false;
   /** @type {string | null} */
   let sperreHinweis = null;
-  if (volleMenge) {
+  if (volleMenge && istErgoBlankoVerordnung(rx)) {
+    // Bis zum Ende der Behandlung gilt der Therapieplan, danach das Erbrachte; der Unterschied wird erstattet oder nachgefordert (§ 3 Abs. 2).
+    const fertig = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done');
+    const { sperre: ende } = sperreErgo(rx, fertig, 'ergo', heute);
+    if (ende && !vorrang.zeile) sperreHinweis = sperrSatz(ende);
+    const plan = vorrang.zeile || ende || istBlankoBeendet(rx) || istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, true) ? null
+      : blankoPlanZeilen(rx, ersterBehandlungstagAus(fertig.map((/** @type {any} */ s) => s.done_at)) || heute);
+    // Schon mehr erbracht als geplant: Dann zählt das Erbrachte.
+    const ohneAnalyse = (/** @type {any[]} */ z) => z.filter((x) => x.art !== 'analyse');
+    if (plan && ohneAnalyse(plan).length >= ohneAnalyse(erbracht.sitzungen).length) {
+      // Eine erbrachte Analyse zählt auch, wenn der Plan sie nicht vorsah.
+      const sitzungen = plan.some((z) => z.art === 'analyse') ? plan : [...plan, ...erbracht.sitzungen.filter((z) => z.art === 'analyse')];
+      erbracht = { podo: false, sitzungen }; einheiten = plan.length; voll = true;
+    }
+  } else if (volleMenge) {
     const bereich = fachbereichDerVerordnung(rx, sector);
     const plan = mitAusstehendenSitzungen(rx, heute, bereich);
     // Über der Höchstmenge ist nach den zulässigen Einheiten Schluss: 10 von 12 bei SB1 sind vollständig (Ergotherapie, E6e).

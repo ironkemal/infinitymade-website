@@ -75,7 +75,7 @@ export function pruefeBlankoHeilmittelAuswahl(items, { diagnosegruppe } = {}) {
   }
 
   const dg = normDg(diagnosegruppe);
-  const erlaubt = blankoHeilmittelFuerDg(dg, { mitTelemed: false, mitUebergreifend: false });
+  const erlaubt = blankoHeilmittelFuerDg(dg, { mitTelemed: false, mitUebergreifend: false, mitSchiene: false });
   if (!erlaubt.length) {
     return {
       ok: false,
@@ -174,7 +174,7 @@ export function pruefeBlankoLeistungen(leistungen, { heilmittelItems = null, dia
   }
   const items = Array.isArray(heilmittelItems) ? heilmittelItems : null;
   const erlaubtFuerDg = diagnosegruppe
-    ? new Set(blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed: false, mitUebergreifend: false }).flatMap((p) => [p.hpnr, p.x]))
+    ? new Set(blankoHeilmittelFuerDg(diagnosegruppe, { mitTelemed: false, mitUebergreifend: false, mitSchiene: false }).flatMap((p) => [p.hpnr, p.x]))
     : null;
 
   const gesehen = new Set();

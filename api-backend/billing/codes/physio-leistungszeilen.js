@@ -20,6 +20,10 @@
 //   • Hausbesuch Ergotherapie (Anlage 2 zum Vertrag § 125, ab 01.07.2026, Teil B Abs. 5 und 6): X9952 im häuslichen
 //     Umfeld, X9953 in der sozialen Einrichtung, höchstens einer je Tag. Ohne Ort wird angehalten, nicht geraten.
 
+import { analyseZeilen } from '../../lib/ergo-analyse.js';
+import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
+import { istKassenVerordnung } from '../../lib/ergo-gueltigkeit.js';
+import { blankoLeistungszeilen } from './ergo-blanko-zeilen.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { sperreErgo } from '../../lib/ergo-sperre.js';
 import { kuerzeAufDeckel, mengenDeckel } from '../../lib/mengendeckel.js';
@@ -151,6 +155,7 @@ function fehler(msg, code) {
  *   ergaenzend_erbracht?: boolean | null,
  *   heilmittel_index?: number | null,
  *   gruppe_teilnehmer?: number | null,
+ *   leistungen?: any[] | null,
  *   bookings?: { hausbesuch?: boolean | null } | null,
  *   ohneTermin?: boolean,
  *   altsystem?: boolean,
@@ -176,13 +181,14 @@ function fehler(msg, code) {
  *     vorgang?: string, kva?: any,
  *   }> | null,
  *   is_blanko?: boolean | null,
+ *   diagnostik?: Array<{ id: string, art: string, status: string, done_at: string | null }> | null,
  * }} PhysioRxInput
  */
 
 /**
  * @typedef {{
  *   id: string, sessionId: string, done_at: string | null, code: string,
- *   anzahl: number, art: 'vorrangig' | 'ergaenzend' | 'hausbesuch',
+ *   anzahl: number, art: 'vorrangig' | 'ergaenzend' | 'hausbesuch' | 'analyse',
  *   session: PhysioSessionInput,
  * }} Leistungszeile
  */
@@ -209,7 +215,9 @@ export function teileLeistungen(rx, sessions, bereich = 'physio') {
   const zeilen = verordneteLeistungszeilen(rx, abrechenbar, bereich);
   const deckel = mengenDeckel(rx, bereich);
   const geteilt = deckel ? kuerzeAufDeckel(zeilen, deckel, (t) => berlinHeute(new Date(t))) : { zeilen, nicht: [] };
-  return sperre ? { zeilen: geteilt.zeilen, nicht: [...geteilt.nicht, ...verfalleneEinheiten(rx, zeilen, gesperrt, sperre)] } : geteilt;
+  // Die Analyse verbraucht keine Einheit und steht deshalb neben Mengendeckel und Höchstmenge.
+  const alle = bereich === 'ergo' ? [...geteilt.zeilen, ...analyseZeilen(rx, abrechenbar)] : geteilt.zeilen;
+  return { zeilen: alle, nicht: sperre ? [...geteilt.nicht, ...verfalleneEinheiten(rx, zeilen, gesperrt, sperre)] : geteilt.nicht };
 }
 
 /**
@@ -262,6 +270,7 @@ export function leistungszeilenVorDeckelErgo(rx, sessions) {
  * @returns {Leistungszeile[]}
  */
 export function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
+  if (bereich === 'ergo' && istErgoBlankoVerordnung(rx) && istKassenVerordnung(rx)) return blankoLeistungszeilen(rx, sessions);
   /** @type {Leistungszeile[]} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;

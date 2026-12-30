@@ -186,11 +186,11 @@ test('Verordnungsfall (HeilM-RL § 7): sechs Monate seit der letzten Verordnung,
   const v = (/** @type {string} */ tag, /** @type {any} */ mehr = {}) => ({ id: tag, ausstellungsdatum: tag, diagnosegruppe: 'EN2', icd10: 'G35.0', arzt_id: 'a', ...mehr });
   const fall = (/** @type {any[]} */ andere, /** @type {any} */ rx = v('2026-10-02')) => verordnungsfall(rx, andere);
   assert.deepEqual(fall([]), { seit: '2026-10-02', nummer: 1, unklar: 0 });
-  assert.deepEqual(fall([v('2026-04-02', { icd10: 'G35.1' })]), { seit: '2026-04-02', nummer: 2, unklar: 0 }, 'genau sechs Monate, dreistellig gleich');
-  assert.deepEqual(fall([v('2026-04-01')]), { seit: '2026-10-02', nummer: 1, unklar: 0 }, 'ein Tag darüber: neuer Fall');
+  assert.deepEqual(fall([v('2026-04-03', { icd10: 'G35.1' })]), { seit: '2026-04-03', nummer: 2, unklar: 0 }, 'ein Tag unter sechs Monaten, dreistellig gleich');
+  assert.deepEqual(fall([v('2026-04-02')]), { seit: '2026-10-02', nummer: 1, unklar: 0 }, 'genau sechs Monate: neuer Fall');
   assert.deepEqual(fall([v('2025-12-01'), v('2026-05-20')]), { seit: '2025-12-01', nummer: 3, unklar: 0 }, 'gemessen von Verordnung zu Verordnung');
-  assert.deepEqual(fall([v('2025-08-31')], v('2026-02-28')).nummer, 2, 'Monatsende: 31.08. plus sechs Monate ist der 28.02.');
-  assert.deepEqual(fall([v('2025-08-31')], v('2026-03-01')).nummer, 1);
+  assert.deepEqual(fall([v('2025-08-31')], v('2026-02-27')).nummer, 2, 'Monatsende: 31.08. plus sechs Monate ist der 28.02.');
+  assert.deepEqual(fall([v('2025-08-31')], v('2026-02-28')).nummer, 1);
   for (const [name, mehr] of /** @type {[string, any][]} */ ([['anderer Arzt', { arzt_id: 'b' }], ['andere Diagnose', { icd10: 'G36.0' }], ['andere Gruppe', { diagnosegruppe: 'EN1' }],
     ['Entlassverordnung', { entlassmanagement: true }], ['später ausgestellt', { ausstellungsdatum: '2026-11-02' }]])) assert.deepEqual(fall([v('2026-07-01', mehr)]), { seit: '2026-10-02', nummer: 1, unklar: 0 }, name);
   for (const status of ['parsed', 'cancelled']) assert.equal(fall([v('2026-07-01', { status })])?.nummer, 1, status);

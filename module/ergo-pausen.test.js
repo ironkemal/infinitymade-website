@@ -40,7 +40,9 @@ test('Akte: verfallener Rest, laufende Pause, Entlassfrist, abgelaufener Beginn;
   assert.match(akte(vo([...VIER, '2026-11-10']), '2026-11-11').join(), /^danger: 15 Tage Pause vom 26\.10\.2026 bis 10\.11\.2026.*neue Verordnung anfordern\.$/);
   assert.deepEqual(akte(vo(VIER), '2026-11-09'), []);
   assert.match(akte(vo(VIER), '2026-11-10').join(), /^warning: Letzter Termin am 26\.10\.2026, seitdem 15 Tage/);
-  assert.deepEqual(akte(vo(VIER, { is_blanko: true }), '2027-02-20'), []);
+  // Blanko: keine Pausenregel, aber nach 16 Wochen (Ausstellung 02.10.2026) ist Schluss.
+  assert.deepEqual(akte(vo(VIER, { is_blanko: true }), '2027-01-22'), []);
+  assert.match(akte(vo(VIER, { is_blanko: true }), '2027-01-23').join(), /^danger: Die Blankoverordnung galt 16 Wochen, bis zum 22\.01\.2027\..*Behandlung beenden/);
   const entlassen = { entlassmanagement: true, entlassungsdatum: '2026-10-01' };
   assert.match(akte(vo(['2026-10-05'], entlassen), '2026-10-13').join(), /^warning: Entlassmanagement: Letzter Termin spätestens am 13\.10\.2026 \(12 Tage/);
   assert.match(akte(vo(['2026-10-05'], entlassen), '2026-10-14').join(), /^danger: Entlassmanagement: .*hier bis 13\.10\.2026\. Termine ab dem 14\.10\.2026 zählen nicht mehr/);

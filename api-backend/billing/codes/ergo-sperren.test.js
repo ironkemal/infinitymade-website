@@ -17,11 +17,12 @@ test('Telemedizin: beide Verträge, als X-Code und als Nummer', () => {
   assert.deepEqual(sperre('54162', { blanko: true, zweck: 'speichern' }), { code: 'TELEMEDIZIN_NICHT_ABRECHENBAR', message: TELEMEDIZIN });
 });
 
-test('Blankoverordnung: Abrechnung gesperrt, auch ohne Position; Speichern bleibt möglich', () => {
+test('Der Schalter sperrt Blankoverordnungen im Ganzen, auch ohne Position; seit E9c ist er offen', () => {
   const erwartet = { code: 'ERGO_BLANKO_NICHT_ABRECHENBAR', message: BLANKO };
-  assert.equal(ERGO_BLANKO_ABRECHENBAR, false);
-  for (const code of ['54142', '54102', '54162', '54503', '99999']) assert.deepEqual(sperre(code, { blanko: true }), erwartet, code);
-  assert.deepEqual(ergoSperre({ position: null, blanko: true }), erwartet);
+  assert.equal(ERGO_BLANKO_ABRECHENBAR, true);
+  for (const code of ['54142', '54102', '54162', '54503', '99999']) assert.deepEqual(sperre(code, { blanko: true, blankoAbrechenbar: false }), erwartet, code);
+  assert.deepEqual(ergoSperre({ position: null, blanko: true, blankoAbrechenbar: false }), erwartet);
+  assert.equal(ergoSperre({ position: null, blanko: true }), null);
   assert.equal(ergoSperre({ position: null, blanko: true, zweck: 'speichern' }), null);
   assert.equal(sperre('54142', { blanko: true, zweck: 'speichern' }), null);
 });
@@ -59,9 +60,10 @@ test('resolvePreis fragt die Sperre, auch in der Vorschau; Nachbarpositionen ble
   for (const abrechnung of [true, false]) {
     for (const [code, blanko, erwartet] of /** @type {const} */ ([
       ['X4122', false, 'TELEMEDIZIN_NICHT_ABRECHENBAR'], ['54503', false, 'POSITION_54503_ALTFALL'], ['54142', false, 'ERGO_VERTRAG_GEMISCHT'],
-      ['54142', true, 'ERGO_BLANKO_NICHT_ABRECHENBAR'], ['X4102', true, 'ERGO_BLANKO_NICHT_ABRECHENBAR'],
+      ['54162', true, 'TELEMEDIZIN_NICHT_ABRECHENBAR'], ['X4102', true, 'ERGO_VERTRAG_GEMISCHT'], ['54503', true, 'POSITION_54503_ALTFALL'],
     ])) assert.throws(() => resolvePreis({ ...basis, code, blanko, abrechnung }), { status: 422, code: erwartet }, code);
     assert.equal(resolvePreis({ ...basis, code: 'X4102', abrechnung }).preis_eur, 59.27);
+    assert.equal(resolvePreis({ ...basis, code: '54142', blanko: true, abrechnung }).preis_eur, 19.76);
   }
 });
 

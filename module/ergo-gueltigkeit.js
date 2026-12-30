@@ -35,7 +35,7 @@ const MS_TAG = 86400000;
 /** @typedef {{ von: string, bis: string, tage: number, grund: string | null }} Pause */
 /**
  * @typedef {object} Sperre  Warum ab einem Termin nichts mehr zählt
- * @property {'pause' | 'pausensumme' | 'entlassung' | 'entlassbeginn'} grund  entlassbeginn: ganze Verordnung ungültig
+ * @property {'pause' | 'pausensumme' | 'entlassung' | 'entlassbeginn' | 'blankoende'} grund  entlassbeginn: ganze Verordnung ungültig; blankoende: 16 Wochen vorbei
  * @property {string} von   letzter Termin davor; bei der Entlassung ihr Tag
  * @property {string} bis   erster Termin, der nicht mehr zählt; mit `laufend` der erste Tag, an dem keiner mehr zählen würde
  * @property {number} tage  Länge der Pause; bei der Entlassung Tage seitdem
@@ -63,11 +63,12 @@ const de = (tag) => tag.split('-').reverse().join('.');
  * @param {string | null} [p.letzterTagDavor]  letzter Termin im alten Programm, zählt für die erste Pause
  * @param {string | null} [p.ersterTagDavor]   erster Termin im alten Programm; '' = dort begonnen, Tag unbekannt
  * @param {string | null} [p.entlassung]       Tag der Entlassung, nur beim Entlassmanagement
+ * @param {string | null} [p.gueltigBis]       letzter Gültigkeitstag, nur Blankoverordnung (16 Wochen)
  * @param {string | null} [p.heute]            nur für Forderungen, siehe oben
  * @returns {{ abrechenbar: T[], gesperrt: T[], sperre: Sperre | null, pausen: Pause[], summe: number }}
  *   pausen: nur über 14 Tage und nur bis zur Sperre; summe: begründete Pausentage
  */
-export function teileErgoTermine({ termine, unterbrechungen = [], blanko = false, letzterTagDavor = null, ersterTagDavor = null, entlassung = null, heute = null }) {
+export function teileErgoTermine({ termine, unterbrechungen = [], blanko = false, letzterTagDavor = null, ersterTagDavor = null, entlassung = null, gueltigBis = null, heute = null }) {
   /** @type {T[]} */ const abrechenbar = [];
   /** @type {T[]} */ const gesperrt = [];
   /** @type {Pause[]} */ const pausen = [];
@@ -105,9 +106,11 @@ export function teileErgoTermine({ termine, unterbrechungen = [], blanko = false
       const seit = tageZwischen(entlasstag, tag);
       if (seit > ENTLASS_ENDE) sperre = { grund: 'entlassung', von: entlasstag, bis: tag, tage: seit, summe };
     }
+    if (!sperre && gueltigBis && tag > gueltigBis) sperre = { grund: 'blankoende', von: gueltigBis, bis: tag, tage: tageZwischen(gueltigBis, tag), summe };
     (sperre ? gesperrt : abrechenbar).push(t);
     vorher = tag;
   }
+  if (!sperre && stichtag && gueltigBis && stichtag > gueltigBis) sperre = { grund: 'blankoende', von: gueltigBis, bis: tagPlus(gueltigBis, 1), tage: 1, summe, laufend: true };
   if (!sperre && stichtag) sperre = laufendeSperre({ stichtag, entlasstag, letzter: blanko || ohneDatum ? null : vorher, summe });
   return { abrechenbar, gesperrt, sperre, pausen, summe };
 }
@@ -156,6 +159,7 @@ export function teileErbrachte(rx, erbracht, { tagVon, letzterTagDavor = null, e
     unterbrechungen: Array.isArray(rx?.unterbrechungen) ? rx.unterbrechungen : [],
     blanko: rx?.is_blanko === true,
     letzterTagDavor, ersterTagDavor, heute,
+    gueltigBis: rx?.is_blanko === true ? blankoGueltigBis(rx.ausstellungsdatum) : null,
     entlassung: rx?.entlassmanagement === true ? String(rx.entlassungsdatum ?? '').slice(0, 10) : null,
   });
   // Reihenfolge des Aufrufers behalten.
@@ -178,6 +182,9 @@ export function sperrSatz(s) {
     return `Entlassmanagement: Die Kasse zahlt Termine bis zum ${ENTLASS_ENDE}. Tag nach der Entlassung, hier bis ${de(tagPlus(s.von, ENTLASS_ENDE))}. `
       + `Termine ab dem ${de(s.bis)} zählen nicht mehr. ${s.laufend ? NACHTRAGEN : 'Bitte eine neue Verordnung anfordern.'}`;
   }
+  if (s.grund === 'blankoende') {
+    return `Die Blankoverordnung galt 16 Wochen, bis zum ${de(s.von)}. Termine ab dem ${de(s.bis)} zahlt die Kasse nicht. ${s.laufend ? 'Bitte fehlende Termine nachtragen und die Behandlung beenden, dann kann abgerechnet werden. ' : ''}Für weitere Termine eine neue Verordnung anfordern.`;
+  }
   if (s.laufend) {
     return `Seit dem letzten Termin am ${de(s.von)} ist die Pause zu lang. Auch mit Grund (T, K, F oder U) dürfen Pausen über ${PAUSE_OHNE_GRUND} Tage zusammen höchstens ${PAUSEN_SUMME} Tage dauern. `
       + `Termine ab dem ${de(s.bis)} zahlt die Kasse nicht mehr. ${NACHTRAGEN}`;
@@ -196,7 +203,7 @@ export function sperrSatz(s) {
  * @param {Sperre} s
  */
 export const sperrKurz = (s) => (s.grund === 'entlassbeginn' ? 'Erster Termin zu spät nach der Entlassung: Die Verordnung ist nicht mehr gültig.'
-  : `${s.grund === 'entlassung' ? 'Frist nach der Entlassung vorbei' : 'Pause zu lang'}: Termine ab dem ${de(s.bis)} zahlt die Kasse nicht.`)
+  : `${s.grund === 'entlassung' ? 'Frist nach der Entlassung vorbei' : s.grund === 'blankoende' ? 'Blankoverordnung abgelaufen' : 'Pause zu lang'}: Termine ab dem ${de(s.bis)} zahlt die Kasse nicht.`)
   + ' Näheres steht in der Verordnung.';
 
 /**
@@ -328,8 +335,8 @@ function monatePlus(tag, n) {
 }
 
 /**
- * Die wievielte Verordnung in welchem Verordnungsfall? Ein neuer Fall beginnt, wenn seit der letzten Verordnung mehr als
- * sechs Monate vergangen sind; er gilt je Verordner. Entlassverordnungen zählen nicht mit. Nur Auskunft: Es folgt daraus
+ * Die wievielte Verordnung in welchem Verordnungsfall? Ein neuer Fall beginnt, wenn seit der letzten Verordnung
+ * sechs Monate vergangen sind (HeilM-RL § 7, KBV: „vor sechs Monaten oder länger“); er gilt je Verordner. Entlassverordnungen zählen nicht mit. Nur Auskunft: Es folgt daraus
  * weder eine Sperre noch eine Empfehlung zur Menge.
  * Zuerst benutzt: module/verordnung-klaerung.js `verordnungsfallSaetze()`.
  * @param {any} rx  id, ausstellungsdatum, icd10, icd10_2, diagnosegruppe, arzt_id, entlassmanagement
@@ -343,7 +350,7 @@ export function verordnungsfall(rx, andere) {
   const frueher = (andere || []).filter((a) => a && a.id !== rx.id && istAusgestellt(a) && a.entlassmanagement !== true && istTag(a.ausstellungsdatum) && a.ausstellungsdatum <= rx.ausstellungsdatum && gleicherFall(rx, a))
     .sort((a, b) => b.ausstellungsdatum.localeCompare(a.ausstellungsdatum));
   for (const a of frueher) {
-    if (monatePlus(a.ausstellungsdatum, VERORDNUNGSFALL_MONATE) < seit) break;
+    if (monatePlus(a.ausstellungsdatum, VERORDNUNGSFALL_MONATE) <= seit) break;
     if (!a.arzt_id || !rx.arzt_id) { unklar += 1; continue; }
     if (a.arzt_id !== rx.arzt_id) continue;
     seit = a.ausstellungsdatum; nummer += 1;

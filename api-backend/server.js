@@ -69,11 +69,12 @@ import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestae
 import { hinweiseFuerPatch, pruefeAltsystemVermerk } from './lib/altsystem-vermerk.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet } from './lib/rezept-felder.js';
 import { speichereBlankoHeilmittel } from './lib/blanko-heilmittel.js';
+import { leseTherapieplan, speichereTherapieplan } from './lib/blanko-plan.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
-import { createGruppenabschluss, createGruppenruecknahme, createSitzungsabschluss, createSitzungsruecknahme } from './booking/sitzung-abschliessen.js';
+import { createAnalyseStand, createGruppenabschluss, createGruppenruecknahme, createSitzungsabschluss, createSitzungsruecknahme } from './booking/sitzung-abschliessen.js';
 import { fetchWithTimeout } from './lib/fetch-with-timeout.js';
 import { sendeUeberGmail } from './lib/gmail-senden.js';
 import { startWarnungen } from './lib/start-pruefungen.js';
@@ -740,6 +741,7 @@ const clientFuerToken = (/** @type {string} */ token) => createClient(supabaseUr
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   global: { headers: { Authorization: `Bearer ${token}` } },
 });
+app.get('/api/booking/:id/analyse', requireAuthAI, createAnalyseStand({ clientFuerToken }));
 app.post('/api/booking/:id/sitzung-abschliessen', requireAuthAI, createSitzungsabschluss({ clientFuerToken }));
 app.post('/api/booking/:id/sitzung-zuruecknehmen', requireAuthAI, createSitzungsruecknahme({ clientFuerToken }));
 app.post('/api/booking/:id/gruppe-abschliessen', requireAuthAI, createGruppenabschluss({ clientFuerToken }));
@@ -3231,6 +3233,28 @@ app.post('/api/rezept/:id/blanko-heilmittel', requireAuthAI, async (req, res) =>
   } catch (err) {
     console.error('[rezept/blanko-heilmittel]', err instanceof Error ? err.name : 'Fehler');
     return res.status(500).json({ error: 'Die Heilmittel konnten nicht gespeichert werden.' });
+  }
+});
+
+// Ergo-Blanko: Therapieplan und voraussichtliche Zuzahlung. Regeln und Ablage: lib/blanko-plan.js.
+app.get('/api/rezept/:id/therapieplan', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await leseTherapieplan(supabase, { tenantId: req.auth.tenantId, id: req.params.id });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/therapieplan]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Der Therapieplan konnte nicht geladen werden.' });
+  }
+});
+app.post('/api/rezept/:id/therapieplan', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await speichereTherapieplan(supabase, {
+      tenantId: req.auth.tenantId, id: req.params.id, plan: req.body?.therapieplan ?? null, erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
+    });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/therapieplan]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Der Therapieplan konnte nicht gespeichert werden.' });
   }
 });
 

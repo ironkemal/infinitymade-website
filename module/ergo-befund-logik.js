@@ -4,7 +4,7 @@
  */
 
 import { BEFUNDARTEN } from './physio-befund-katalog.js';
-import { BLOECKE, NICHT_GEPRUEFT } from './ergo-befund-katalog.js?v=20261230h1';
+import { BLOECKE, NICHT_GEPRUEFT } from './ergo-befund-katalog.js?v=20261230i1';
 
 const text = (w) => String(w ?? '').trim();
 

@@ -122,6 +122,7 @@ window.__e9b1Requests = [];
 const _origFetch = window.fetch;
 window.fetch = async (input, init = {}) => {
   const url = typeof input === 'string' ? input : (input?.url || '');
+  if (url.endsWith('/analyse')) return new Response(JSON.stringify({ moeglich: true, gesetzt: false, grund: null, hinweis: null, position: '54003' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   if (url.includes('/sitzung-abschliessen') || /\\/rezept\\//.test(url)) {
     const body = init.body ? JSON.parse(String(init.body)) : null;
     window.__e9b1Requests.push({ url, method: init.method || 'GET', body });
@@ -284,12 +285,12 @@ async function lauf({ breite, theme, name }) {
   await frage.getByRole('button', { name: 'Behandlung beenden' }).click();
   await frage.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => window.__e9b1Stand.length > 0);
-  assert.deepEqual(await page.evaluate(() => window.__e9b1Stand), [{ status: 'completed' }], `${name}: Beenden schreibt genau einmal`);
+  assert.deepEqual(await page.evaluate(() => window.__e9b1Stand), [{ status: 'completed', abrechnung_status: 'bereit' }], `${name}: Beenden schreibt genau einmal`);
   ok(`${name}: Behandlung beenden mit Rückfrage`);
 
   // 5. Echtes Abschlussfenster (schliesseSitzungAb über Termin-Abschluss)
   await page.evaluate(async (bookingId) => {
-    const mod = await import('/module/behandlungsdoku.js?v=20261230h1');
+    const mod = await import('/module/behandlungsdoku.js?v=20261230j2');
     const { data: b } = await window.__sb().from('bookings').select('*').eq('id', bookingId).maybeSingle();
     window.__e9b1AbschlussPromise = mod.schliesseSitzungAb({
       supabase: window.__sb(),
@@ -309,6 +310,11 @@ async function lauf({ breite, theme, name }) {
   const summe = fenster.locator('[data-blanko-summe]');
   assert.equal(await summe.innerText(), '0 Minuten', `${name}: nichts darf vorausgefüllt sein`);
   assert.equal(await fenster.locator('[data-blanko-vn]').isChecked(), true, `${name}: V/N Vorgabe muss an sein`);
+
+  const analyse = fenster.locator('[data-analyse]');
+  assert.equal(await analyse.isChecked(), false, `${name}: Analyse darf nicht vorab angehakt sein`);
+  await analyse.check();
+  await lesbar(page, fenster.locator('[data-analyse-block] label'), `${name}/abschluss-analyse`);
 
   // Unter 30 Min (15 Min) → Sperre mit Klartext
   await fenster.locator('[data-blanko-min="15"][data-hm-idx="0"]').click();
@@ -339,6 +345,7 @@ async function lauf({ breite, theme, name }) {
   await fenster.waitFor({ state: 'detached' });
   const abschlussReq = await page.evaluate(() => window.__e9b1Requests.find((r) => r.url.includes('/sitzung-abschliessen')));
   assert.ok(abschlussReq, `${name}: POST /sitzung-abschliessen nicht gesendet`);
+  assert.equal(abschlussReq.body.analyse, true, `${name}: Analyse muss mitgehen`);
   assert.deepEqual(abschlussReq.body.leistungen, [{ heilmittel_index: 0, intervalle: 4, vor_nachbereitung: true }]);
   ok(`${name}: Abschlussfenster (0/15/195/3. Beratung gesperrt, 60 Min + V/N erfolgreich)`);
 

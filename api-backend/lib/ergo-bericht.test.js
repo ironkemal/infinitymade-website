@@ -246,7 +246,7 @@ test('Blanko-Bericht (is_blanko): Pflichtangaben vollstaendig vs unvollstaendig 
   assert.match(voll.frequenz, /2x/);
 });
 
-test('Position 59702: nur bei bericht_angefordert true UND versendet_am, genau einmal, Zuzahlung 0; 59741 bleibt gesperrt', () => {
+test('Position 59702: nur bei bericht_angefordert true UND versendet_am, genau einmal, Zuzahlung 0; Blanko trägt 59741', () => {
   const rxErgo = { id: RX_ID, therapie_bereich: 'ergo', bericht_angefordert: true, is_blanko: false };
 
   // 1. Angefordert + versendet -> 59702 einmal, Zuzahlung 0
@@ -280,13 +280,14 @@ test('Position 59702: nur bei bericht_angefordert true UND versendet_am, genau e
     abrechnungscode: '26',
   }), null);
 
-  // 4. Blanko -> null (weder 59702 noch 59741)
-  assert.equal(ergoBerichtLeistungszeile({
+  // 4. Blanko -> 59741 nach § 125a Anlage 2, ebenfalls zuzahlungsfrei
+  const blankoZeile = ergoBerichtLeistungszeile({
     rx: { ...rxErgo, is_blanko: true },
     bereich: 'ergo',
     berichtVersendetAm: '2026-11-20T14:30:00Z',
     abrechnungscode: '26',
-  }), null);
+  });
+  assert.deepEqual([blankoZeile?.positionsnummer, blankoZeile?.einzelbetrag, blankoZeile?.zuzahlungProPos], ['59741', 1.25, 0]);
 
   // 5. Andere Fachbereiche -> null
   for (const bereich of ['physio', 'podo', 'logo']) {
@@ -308,9 +309,9 @@ test('Position 59702: nur bei bericht_angefordert true UND versendet_am, genau e
     '2026-11-10T10:00:00Z',
   );
 
-  // 7. 59741 bleibt gesperrt (sowohl Blanko als auch Nicht-Blanko)
+  // 7. 59741 nur auf einer Blankoverordnung
   const pos59741 = findeBereichPosition('ergo', '59741', '26', '2026-11-20');
-  assert.equal(ergoSperre({ position: pos59741, blanko: true })?.code, 'ERGO_BLANKO_NICHT_ABRECHENBAR');
+  assert.equal(ergoSperre({ position: pos59741, blanko: true }), null);
   assert.equal(ergoSperre({ position: pos59741, blanko: false })?.code, 'ERGO_VERTRAG_GEMISCHT');
 });
 

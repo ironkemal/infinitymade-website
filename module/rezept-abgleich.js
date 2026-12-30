@@ -170,7 +170,7 @@ function ueberschrift() {
  */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230bc1');
+  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230j2');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

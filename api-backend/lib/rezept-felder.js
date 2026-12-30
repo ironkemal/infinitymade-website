@@ -17,7 +17,7 @@
 // ============================================================================
 
 import { defaultPositionForHeilmittel, resolvePositionsnummer } from '../billing/codes/physio_positions.js';
-import { ergoSperre } from '../billing/codes/ergo-125a.js';
+import { ergoSperre, ergoVerordnungSperre } from '../billing/codes/ergo-125a.js';
 import { FACHBEREICHE, fachbereichAusSektor, fachbereichKanon, findeBereichPosition, normalizeBereich, positionsnummerFuer } from '../billing/codes/fachbereich.js';
 import { leseAltsystemVermerk, leseImportVermerk } from './altsystem-vermerk.js';
 import { berlinHeute, istStichtag } from './berlin-tag.js';
@@ -58,6 +58,10 @@ function positionscodes(rx) {
 /** Für Logopädie gibt es keinen Vertrag nach § 125a: nicht speichern, nicht kassieren, nicht abrechnen. */
 const BLANKO_LOGO_SPERRE = Object.freeze({ code: 'LOGO_BLANKO', message: BLANKO_LOGO_MELDUNG });
 
+/** „Blanko“ steht im Text, der Haken fehlt: Erst klären, nach welchem Vertrag abgerechnet wird. */
+const BLANKO_UNGEKLAERT = Object.freeze({ code: 'ERGO_BLANKO_NICHT_ABRECHENBAR',
+  message: 'Auf der Verordnung steht „Blankoverordnung“, der Haken dazu fehlt. Bitte die Verordnung öffnen und das klären. Vorher kann nichts abgerechnet werden.' });
+
 /** @param {any} rx  Verordnung oder Eingabe der Maske */
 const traegtBlanko = (rx) => !!rx?.is_blanko || rx?.rezept_typ === 'blanko' || istBlankoText(rx?.heilmittel_feld_text, rx?.heilmittel);
 
@@ -76,13 +80,14 @@ export function ergoGeldsperre(rx, sector = null) {
   const blanko = traegtBlanko(rx);
   const ohnePosition = ergoSperre({ position: null, blanko });
   if (ohnePosition) return ohnePosition;
+  if (blanko && rx.is_blanko !== true) return BLANKO_UNGEKLAERT;
   for (const code of positionscodes(rx)) {
     const position = findeBereichPosition('ergo', code);
     // Altbestand mit fremder Nummer ('24102', '21302'): nicht umdeuten, die Praxis wählt neu.
     if (!position) {
       return { code: /^(\d{5}|X\d{4})$/.test(code) ? 'PREIS_POSITION_UNBEKANNT' : 'POSITIONSNUMMER_UNGUELTIG', message: `Position ${code} gibt es in der Ergotherapie nicht. Heilmittel bitte neu wählen: Verordnung öffnen, Heilmittel aus der Liste wählen und speichern.` };
     }
-    const sperre = ergoSperre({ position, blanko });
+    const sperre = ergoVerordnungSperre({ position, blanko });
     if (sperre) return sperre;
   }
   return null;
@@ -158,7 +163,7 @@ export async function ergoSperreBeimSpeichern(supabase, { tenantId, rezept, gesp
   }
   if (vorher && gleicheErgoPositionen(rezept, vorher)) return null;
   for (const code of positionscodes(rezept)) {
-    const sperre = ergoSperre({ position: findeBereichPosition('ergo', code), blanko: !!rezept?.is_blanko, zweck: 'speichern' });
+    const sperre = ergoVerordnungSperre({ position: findeBereichPosition('ergo', code), blanko: !!rezept?.is_blanko, zweck: 'speichern' });
     if (!sperre) continue;
     // Erst bei einem Treffer den Fachbereich klären: sonst läse jedes Speichern den Praxissektor mit.
     const bereich = rezept.therapiebereich || rezept.therapie_bereich

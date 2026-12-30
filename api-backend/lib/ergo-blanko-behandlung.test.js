@@ -310,9 +310,9 @@ test('Ampel SB1 (128/129, 176/177), PS3/PS4 (176/177, 200/201), LHB/BVB ausgenom
 
 // ── 4. Regression & Abrechnungssperre ────────────────────────────────────────
 
-test('Abrechnungssperre für Ergo-Blanko bleibt geschlossen (E9c öffnet erst)', () => {
-  assert.equal(ERGO_BLANKO_ABRECHENBAR, false);
-  assert.equal(ergoSperre({ position: null, blanko: true, zweck: 'abrechnung' })?.code, 'ERGO_BLANKO_NICHT_ABRECHENBAR');
+test('Abrechnung für Ergo-Blanko ist offen (E9c)', () => {
+  assert.equal(ERGO_BLANKO_ABRECHENBAR, true);
+  assert.equal(ergoSperre({ position: null, blanko: true, zweck: 'abrechnung' }), null);
 });
 
 test('Regression: Physio, Podologie, Logo und Ergo § 125 bleiben bei pruefeHeilmittelItems unverändert', () => {

@@ -12,7 +12,7 @@ import {
   formatiereBlankoSumme,
   istBeratungCode,
   pruefeBlankoTerminLeistungen,
-  renderBlankoAmpelHtml,
+  renderBlankoAmpelHtml, beendenFelder, analyseErinnerung
 } from './ergo-blanko-behandlung.js';
 
 test('Browser-Liste der § 125a-Positionen stimmt exakt mit ergo-125a.js überein (nichts abgetippt)', () => {
@@ -191,4 +191,23 @@ test('Termin einer Blankoverordnung bekommt beim Speichern seine Einheit, aber n
     const x = await lauf({ rx });
     assert.deepEqual([x.r.ok, x.neu], [false, []], JSON.stringify(rx)); assert.match(x.r.meldung, /NICHT zugeordnet/);
   }
+});
+
+test('Behandlung beenden: mit erbrachten Terminen abrechnungsbereit, ohne oder nach Handentscheidung nicht', () => {
+  const erbracht = [{ status: 'done' }];
+  assert.deepEqual(beendenFelder({ abrechnung_status: null }, erbracht), { status: 'completed', abrechnung_status: 'bereit' });
+  assert.deepEqual(beendenFelder({ abrechnung_status: null }, [{ status: 'planned' }]), { status: 'completed' });
+  assert.deepEqual(beendenFelder({ abrechnung_status: null }, null), { status: 'completed' });
+  assert.deepEqual(beendenFelder({ abrechnung_status: null, abrechnung_status_manuell_am: '2026-12-01T10:00:00Z' }, erbracht), { status: 'completed' });
+  assert.deepEqual(beendenFelder({ abrechnung_status: 'abgerechnet' }, erbracht), { status: 'completed' });
+});
+
+test('Behandlung beenden erinnert an eine geplante, aber nicht eingetragene Analyse', async () => {
+  const db = (/** @type {any} */ plan, /** @type {any} */ analyse) => ({ from: (/** @type {string} */ t) => {
+    /** @type {any} */ const k = new Proxy({}, { get: (_, n) => (n === 'then' ? (/** @type {any} */ ok) => Promise.resolve(t === 'prescriptions' ? plan : analyse).then(ok) : () => k) }); return k; } });
+  const plan = (/** @type {any} */ analyse) => ({ data: { therapieplan: { analyse } }, error: null });
+  assert.match(await analyseErinnerung(db(plan(true), { data: [], error: null }), 'r'), /geplant, an keinem Termin/);
+  assert.equal(await analyseErinnerung(db(plan(true), { data: [{ id: 'a' }], error: null }), 'r'), '');
+  assert.equal(await analyseErinnerung(db(plan(false), { data: [], error: null }), 'r'), '');
+  assert.match(await analyseErinnerung(db(plan(true), { data: null, error: { code: 'X' } }), 'r'), /konnte nicht geprüft/);
 });

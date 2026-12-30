@@ -22,8 +22,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { oeffneFolgetermin } from './termin-folge.js?v=20261230h1';
-import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261230h1';
+import { oeffneFolgetermin } from './termin-folge.js?v=20261230j2';
+import { nimmAbschlussZurueck } from './sitzung-zuruecknehmen.js?v=20261230i1';
 
 /** Die sechs sichtbaren Handlungen — der Kapitest prüft genau diese Liste gegen dashboard.html. */
 export const SICHTBARE_AKTIONEN = [

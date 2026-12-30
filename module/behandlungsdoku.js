@@ -15,7 +15,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261230h1';
+} from './behandlungsdoku-daten.js?v=20261230j2';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
@@ -23,7 +23,8 @@ import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229e13';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
-import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verdrahteBlankoAbschluss } from './ergo-blanko-behandlung.js?v=20261230h1';
+import { analyseHtml, ladeAnalyseStand, leseAnalyse } from './ergo-analyse.js?v=20261230j2';
+import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verdrahteBlankoAbschluss } from './ergo-blanko-behandlung.js?v=20261230j2';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
@@ -450,13 +451,16 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
   let logoModus = false;
   let ergoModus = false;
   let blankoStand = { verfuegbar: true, spalteFehlt: false, sitzungen: /** @type {any[] | null} */ ([]) };
-  if (istLogo || istErgo || blankoRx) {
+  /** @type {any} */ let analyse = null;
+  if (istLogo || istErgo || blankoRx || terminIstErgo(booking, ctx.sektor?.())) {
     abschlussWirdGeoeffnet = true;
     try {
-      const [da, bl] = await Promise.all([
+      const [da, bl, an] = await Promise.all([
         (istLogo || istErgo) ? dokuTabelleDa(ctx.supabase, ctx.getOwnerId()) : Promise.resolve(false),
         blankoRx ? ladeBlankoLeistungen(ctx.supabase, blankoRx.id) : Promise.resolve(blankoStand),
+        ladeAnalyseStand({ supabase: ctx.supabase, apiBase, bookingId: booking.id, istErgo: !!blankoRx || terminIstErgo(booking, ctx.sektor?.()) }),
       ]);
+      analyse = an;
       logoModus = istLogo && da;
       ergoModus = istErgo && da;
       blankoStand = bl;
@@ -503,9 +507,9 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     let blankoCtrl = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
       titel: fb('Sitzung abschließen'), was: 'Die Dokumentation', frage: ctx.frage,
-      inhalt: `${blankoHtml}${mitNotiz ? formularInhalt : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
+      inhalt: `${analyseHtml(analyse)}${blankoHtml}${mitNotiz ? formularInhalt : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
-      geaendert: () => !!blankoCtrl?.hatAenderung() || (ergoModus
+      geaendert: () => !!blankoCtrl?.hatAenderung() || (leseAnalyse(ov, analyse).analyse ?? false) !== !!analyse?.gesetzt || (ergoModus
         ? text() !== leistungStart || !!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!umfeldText() || !!uebungText()
         : !!text() || (logoModus && (!!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!uebungText()))),
       zu: () => { geschlossen = true; fertig(ergebnis); },
@@ -604,8 +608,8 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
         const { data: { session } } = await ctx.supabase.auth.getSession();
         if (!session?.access_token) { fehler(`Bitte erneut anmelden.${zusatzHinweis()}`); return; }
         const payload = blankoCtrl
-          ? { startzeit: booking.start_time, notiz, leistungen: blankoCtrl.leseLeistungen() }
-          : { startzeit: booking.start_time, notiz };
+          ? { startzeit: booking.start_time, notiz, leistungen: blankoCtrl.leseLeistungen(), ...leseAnalyse(ov, analyse) }
+          : { startzeit: booking.start_time, notiz, ...leseAnalyse(ov, analyse) };
         const res = await fetch(`${apiBase}/booking/${encodeURIComponent(booking.id)}/sitzung-abschliessen`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },

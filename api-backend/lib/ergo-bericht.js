@@ -615,7 +615,7 @@ export function erstesBerichtDatum(berichte) {
 /**
  * Entscheidet serverseitig, ob die Übermittlungsgebühr X9702 (59702/69702/89702)
  * zur Ergo-Verordnung in die § 302-Kassendatei aufgenommen wird:
- *   - nur Ergotherapie (§ 125, nicht Blanko — 59741 bleibt bis E9c gesperrt)
+ *   - nur Ergotherapie; bei der Blankoverordnung ist es Position 59741 (§ 125a Anlage 2)
  *   - nur wenn `rx.bericht_angefordert === true`
  *   - nur wenn serverseitig ein `therapieberichte.versendet_am` vorliegt
  *   - genau einmal, Zuzahlung 0 (`position_frei: true`, `zuzahlungProPos: 0`).
@@ -624,24 +624,25 @@ export function erstesBerichtDatum(berichte) {
  */
 export function ergoBerichtLeistungszeile({ rx, bereich, berichtVersendetAm, abrechnungscode = '26' }) {
   if (fachbereichKanon(bereich) !== 'ergo') return null;
-  if (!rx || rx.bericht_angefordert !== true || rx.is_blanko === true) return null;
+  if (!rx || rx.bericht_angefordert !== true) return null;
   if (!berichtVersendetAm) return null;
   const d = new Date(berichtVersendetAm);
   if (Number.isNaN(d.getTime())) return null;
 
   const datumLeistung = berlinHeute(d);
+  const blanko = rx.is_blanko === true, code = blanko ? 'X9741' : 'X9702';
   const { preis_eur: einzelbetrag } = resolvePreis({
     bereich: 'ergo',
-    code: 'X9702',
+    code,
     datum: datumLeistung,
     verordnungsdatum: rx.ausstellungsdatum || null,
     abrechnungscode,
     abrechnung: true,
-    blanko: false,
+    blanko,
   });
 
   return {
-    positionsnummer: positionsnummerFuer('ergo', 'X9702', abrechnungscode),
+    positionsnummer: positionsnummerFuer('ergo', code, abrechnungscode),
     datumLeistung,
     anzahl: 1,
     einzelbetrag,
@@ -654,7 +655,7 @@ export function ergoBerichtLeistungszeile({ rx, bereich, berichtVersendetAm, abr
 }
 
 /**
- * Lädt für alle angeforderten Nicht-Blanko-Ergo-Verordnungen das serverseitige `versendet_am`
+ * Lädt für alle angeforderten Ergo-Verordnungen das serverseitige `versendet_am`
  * aus `therapieberichte`. Browser-Angaben spielen keine Rolle.
  *
  * @param {any} supabase
@@ -666,7 +667,7 @@ export async function haengeBerichtVersandAn(supabase, tenantId, rxRows) {
   /** @type {Map<string, string>} */
   const map = new Map();
   const ids = (rxRows || [])
-    .filter((r) => r?.id && istErgoBericht(r) && r.bericht_angefordert === true && r.is_blanko !== true)
+    .filter((r) => r?.id && istErgoBericht(r) && r.bericht_angefordert === true)
     .map((r) => r.id);
   if (!ids.length) return map;
 

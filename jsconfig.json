@@ -30,6 +30,8 @@
     "module/ergo-frequenz.js",
     "module/ergo-hausbesuch-praxis.js",
     "module/ergo-pausengrund.js",
+    "module/ergo-analyse.js",
+    "module/ergo-blanko-plan.js",
     "module/extern-abgerechnet.js",
     "module/extern-betrieb.js",
     "module/sitzung-zuruecknehmen.js",

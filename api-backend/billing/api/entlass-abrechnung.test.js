@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
-import { ERGO_BLANKO_ABRECHENBAR } from '../codes/ergo-125a.js';
 
 process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'http://localhost:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-key';
@@ -50,8 +49,8 @@ for (const [bereich, p, position, dg] of BEREICHE) {
     assert.doesNotThrow(() => rechne(bereich, position, { ausstellungsdatum: '2026-12-28', entlassungsdatum: '2026-12-28' }, ['2027-01-04']));
     halt({ ausstellungsdatum: '2026-12-28', entlassungsdatum: '2026-12-28' }, `${p}_ENTLASS_BEGINN_FRIST`, ['2027-01-05']);
     halt({ entlassungsdatum: null }, `${p}_ENTLASSDATUM_FEHLT`);
-    // Blanko ist in Ergo noch und in Logo ganz gesperrt (kein Blankovertrag); die Sperre greift vor der Entlass-Prüfung.
-    halt({ is_blanko: true }, bereich === 'stimme' ? 'LOGO_BLANKO' : !ERGO_BLANKO_ABRECHENBAR ? 'ERGO_BLANKO_NICHT_ABRECHENBAR' : `${p}_BLANKO_ENTLASS_UNZULAESSIG`);
+    // Logo hat keinen Blankovertrag, in Ergo passt die Position nach § 125 nicht dazu; beides greift vor der Entlass-Prüfung.
+    halt({ is_blanko: true }, bereich === 'stimme' ? 'LOGO_BLANKO' : 'ERGO_VERTRAG_GEMISCHT');
     assert.throws(() => haltBeiEntlass({ rx: { is_blanko: true, entlassmanagement: true, entlassungsdatum: '2026-10-01' }, bereich: /** @type {'ergo'|'logo'} */ (p.toLowerCase()), tage: ['2026-10-02'] }),
       { status: 422, code: `${p}_BLANKO_ENTLASS_UNZULAESSIG` });
     halt({ entlassungsdatum: '2026-10-05' }, `${p}_BEGINN_VOR_ENTLASSUNG`);

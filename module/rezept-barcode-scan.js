@@ -2,7 +2,7 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230bc1';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230j2';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
 import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
@@ -205,7 +205,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal } = {}) {
   let ergebnis;
   if(texte.size) ergebnis={...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};
   else {
-    const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
+    const textScan=await import('./rezept-text-scan.js?v=20261230j2');
     const parsed=await textScan.liesRezeptBildtext(seite,signal);
     if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed,quelle:'lokaltext'};
@@ -326,7 +326,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
+        const textScan=await import('./rezept-text-scan.js?v=20261230j2');
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -362,7 +362,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         try {
           await lesen(canvas,seite,ecken || ganzesBild(canvas.width,canvas.height));
           if(!gefunden.size) {
-            const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
+            const textScan=await import('./rezept-text-scan.js?v=20261230j2');
             let parsed=await textScan.liesRezeptBildtext(seite,signal), quelle=seite;
             // Ein Kasten im Formular kann wie ein Blattrand aussehen. Dann zählt das ganze Bild.
             if(!parsed && ecken) {parsed=await textScan.liesRezeptBildtext(canvas,signal);quelle=canvas;}

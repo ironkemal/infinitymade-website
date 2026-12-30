@@ -8,10 +8,10 @@ import { esc } from './start-aufgaben.js?v=20261225bt2';
 import {
   NICHT_GEPRUEFT, SKALA4, TONUS, BEREICHE, HILFE, ZIEL_STAND, SOZIALFORM, DOMINANZ, BLOECKE,
   TEST_VORSCHLAEGE, MAX_ZEILEN, SCHIENE_CE, SCHIENE_EINORDNUNG,
-} from './ergo-befund-katalog.js?v=20261230h1';
+} from './ergo-befund-katalog.js?v=20261230i1';
 import {
   leeresProblem, leeresZiel, leererTest, leererGelenkwert, alleUnauffaellig,
-} from './ergo-befund-logik.js?v=20261230h1';
+} from './ergo-befund-logik.js?v=20261230j2';
 
 const label = (liste, id) => liste.find((x) => x.id === id)?.label ?? String(id ?? '');
 const datumDe = (w) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(w || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(w || ''); };

@@ -241,9 +241,9 @@ test('B-04: Heilmittelwahl je DG direkt aus ergo-125a.js (SB1 = MFB/Gruppe/Schie
 
 // ── Punkt 8: Abrechnungssperre bleibt; Physio unverändert; Podo/Logo gesperrt ──
 
-test('Punkt 8: Abrechnungssperre für Ergo-Blanko bleibt unverändert aktiv', () => {
-  assert.equal(ERGO_BLANKO_ABRECHENBAR, false);
-  assert.equal(ergoSperre({ position: null, blanko: true, zweck: 'abrechnung' })?.code, 'ERGO_BLANKO_NICHT_ABRECHENBAR');
+test('Punkt 8: Abrechnung der Ergo-Blankoverordnung ist seit E9c offen', () => {
+  assert.equal(ERGO_BLANKO_ABRECHENBAR, true);
+  assert.equal(ergoSperre({ position: null, blanko: true, zweck: 'abrechnung' }), null);
 });
 
 test('Punkt 8: Physio-Blanko (EX) unverändert; Podologie und Logopädie gesperrt mit richtiger Begründung', () => {
@@ -293,7 +293,9 @@ test('Review: Wort im Text, aber Haken fehlt und Typ „standard“ → Klärung
 });
 
 test('Review: die Geldsperre hält auch ohne Haken, wenn Text oder Typ „Blanko“ sagen', () => {
-  for (const mehr of [{ is_blanko: true }, { heilmittel_feld_text: 'BLANKOVERORDNUNG' }, { rezept_typ: 'blanko' }]) {
+  assert.equal(ergoGeldsperre({ therapie_bereich: 'ergo', heilmittel_position: '54102', is_blanko: true })?.code, 'ERGO_VERTRAG_GEMISCHT');
+  assert.equal(ergoGeldsperre({ therapie_bereich: 'ergo', heilmittel_items: [{ code: '54142' }], is_blanko: true, heilmittel: 'BLANKOVERORDNUNG' }), null);
+  for (const mehr of [{ heilmittel_feld_text: 'BLANKOVERORDNUNG' }, { heilmittel: 'BLANKOVERORDNUNG' }, { rezept_typ: 'blanko' }]) {
     assert.equal(ergoGeldsperre({ therapie_bereich: 'ergo', heilmittel_position: '54102', is_blanko: false, ...mehr })?.code, 'ERGO_BLANKO_NICHT_ABRECHENBAR');
   }
   assert.equal(ergoGeldsperre({ therapie_bereich: 'ergo', heilmittel_position: '54102', is_blanko: false, rezept_typ: 'standard', heilmittel: 'MFB' }), null);

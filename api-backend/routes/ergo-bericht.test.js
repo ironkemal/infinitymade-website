@@ -284,7 +284,7 @@ test('Geld (Punkt 3): mapPrescriptionToDtaShape + preflight + buildDtaFile mit 5
   assert.equal(dta.totals.zuzahlung, dtaOhne.totals.zuzahlung, '59702 hat Zuzahlung 0 EUR');
 });
 
-test('Geld (Punkt 3) Gegenprobe: haengeBerichtVersandAn filtert Mandant, ignoriert Blanko/ohne Kreuz, nimmt genau das Datum des ersten Versands', async () => {
+test('Geld (Punkt 3) Gegenprobe: haengeBerichtVersandAn filtert Mandant, ignoriert ohne Kreuz, nimmt genau das Datum des ersten Versands', async () => {
   /** @type {any[]} */ const filterLog = [];
   const sb = {
     from(/** @type {string} */ t) {
@@ -313,7 +313,7 @@ test('Geld (Punkt 3) Gegenprobe: haengeBerichtVersandAn filtert Mandant, ignorie
   ]);
   assert.equal(map.size, 1);
   assert.equal(map.get('rx-ok'), '2026-11-01T08:00:00Z');
-  assert.deepEqual(filterLog, [['owner_id', 'owner-1'], ['prescription_id', ['rx-ok']]]);
+  assert.deepEqual(filterLog, [['owner_id', 'owner-1'], ['prescription_id', ['rx-ok', 'rx-blanko']]]);
 });
 
 test('Rechte (Punkt 6) Gegenproben: fehlendes Token, business_id null, RPC-Fehler -> 403 fail closed', async () => {

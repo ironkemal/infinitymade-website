@@ -78,9 +78,10 @@ const GESPERRT = /** @type {const} */ ([
   [verordnung('54162'), 'TELEMEDIZIN_NICHT_ABRECHENBAR', 'Telemedizin kann noch nicht abgerechnet werden.'],
   [verordnung('54503'), 'POSITION_54503_ALTFALL', '54503 darf nur für Behandlungen abgerechnet werden'],
   [verordnung('54142'), 'ERGO_VERTRAG_GEMISCHT', 'Position 54142'],
-  [verordnung('X4102', { is_blanko: true }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Blankoverordnungen der Ergotherapie'],
-  [verordnung('54142', { is_blanko: true }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Blankoverordnungen der Ergotherapie'],
-  [verordnung(null, { is_blanko: true, prescription_sessions: [] }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Blankoverordnungen der Ergotherapie'],
+  [verordnung('X4102', { is_blanko: true }), 'ERGO_VERTRAG_GEMISCHT', 'Position 54102'],
+  [verordnung('54162', { is_blanko: true }), 'TELEMEDIZIN_NICHT_ABRECHENBAR', 'Telemedizin kann noch nicht abgerechnet werden.'],
+  [verordnung('X4102', { heilmittel: 'BLANKOVERORDNUNG' }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Auf der Verordnung steht „Blankoverordnung“'],
+  [verordnung(null, { heilmittel: 'BLANKOVERORDNUNG', prescription_sessions: [] }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Auf der Verordnung steht „Blankoverordnung“'],
   [verordnung('X4102', { heilmittel_items: [{ code: 'X4102', einheiten: 1 }, { code: 'X4122', einheiten: 1 }], anzahl_einheiten: 2,
     prescription_sessions: [1, 2].map(n => ({ id: `s${n}`, session_number: n, status: 'done', done_at: `2026-12-0${n + 6}T09:00:00Z`, heilmittel_index: n - 1 })) }),
   'TELEMEDIZIN_NICHT_ABRECHENBAR', 'Telemedizin kann noch nicht abgerechnet werden.'],
@@ -146,7 +147,7 @@ test('Zuzahlungskorrektur: dieselbe Sperre, die Route liest die Blanko-Spalte mi
 const GESPERRT_KORREKTUR = /** @type {Array<[any, string, string]>} */ ([...GESPERRT,
   [verordnung('X4102', { ergaenzend_position: 'X4122' }), 'TELEMEDIZIN_NICHT_ABRECHENBAR', 'Telemedizin'],
   [verordnung('X4102', { heilmittel_items: [{ code: 'X4503', einheiten: 1 }] }), 'POSITION_54503_ALTFALL', '54503'],
-  [verordnung('X4102', { therapie_bereich: null, is_blanko: true }), 'ERGO_BLANKO_NICHT_ABRECHENBAR', 'Blankoverordnungen']]);
+  [verordnung('X4102', { therapie_bereich: null, is_blanko: true }), 'ERGO_VERTRAG_GEMISCHT', 'Position 54102']]);
 
 test('Zuzahlungskorrektur: gesperrte Verordnung nimmt keine Einheiten und keinen höheren Betrag an, auch nicht in der Vorschau', async () => {
   for (const [vorlage, code, satz] of GESPERRT_KORREKTUR) for (const vorschau of [true, false]) {
@@ -265,9 +266,9 @@ test('Position setzen: gesperrte Position 422 und nichts geschrieben, erlaubte P
 test('Auswahlliste: Ergo ohne gesperrte Positionen, Physio und Logopädie unverändert', async () => {
   setze(verordnung('X4102'));
   const ergo = (await ruf('GET', '/positions?date=2026-12-23')).daten.positions;
-  assert.equal(ergo.length, 24, '40 Positionen nach § 125 minus 16 Telemedizin');
+  assert.equal(ergo.length, 19, '40 Positionen nach § 125 minus 16 Telemedizin, Analyse und vier Umfeldberatungen');
   assert.equal(ergo.some((/** @type {any} */ p) => p.telemed), false);
-  for (const x of ['X4142', 'X4162', 'X4503', 'X4445']) assert.equal(ergo.some((/** @type {any} */ p) => p.x === x), false, x);
+  for (const x of ['X4142', 'X4162', 'X4503', 'X4445', 'X4002', 'X4107', 'X4108', 'X4109', 'X4112']) assert.equal(ergo.some((/** @type {any} */ p) => p.x === x), false, x);
   assert.ok(ergo.some((/** @type {any} */ p) => p.x === 'X4102'));
   const { preisfensterFuer } = await import('../codes/fachbereich.js');
   for (const [sektor, bereich] of /** @type {const} */ ([['physiotherapy', 'physio'], ['logopaedie', 'logo']])) {

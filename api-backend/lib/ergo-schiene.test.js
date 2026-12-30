@@ -453,17 +453,16 @@ test('Punkt 8 & Rechte: PATCH ohne schienen behält Feld; Empfang darf Betrag er
 
 // ── Punkt 9: Blanko-Schienen 54445/54446 bleiben hinter Blanko-Sperre zu ──
 
-test('Punkt 9: Blanko-Schiene 54445 bleibt mit Blanko-Sperre zu', () => {
+test('Punkt 9: Blanko-Schiene geht als 54445 in die Kassendatei, zuzahlungsfrei', () => {
   const blankoRx = basisErgoRx({
     is_blanko: true,
     rezept_typ: 'blanko',
-    heilmittel_position: '54142',
+    status: 'completed', heilmittel_position: null, heilmittel_items: [{ code: '54142' }],
+    prescription_sessions: macheSitzungen(1).map((/** @type {any} */ x) => ({ ...x, leistungen: [{ heilmittel_index: 0, intervalle: 2, vor_nachbereitung: true }] })),
     schienen: [{ art: 'lagerung', koerperteil: 'Hand', seite: 'rechts', material: 'Thermoplast', minuten: 30, betrag_cent: 18000, abgegeben_am: '2026-10-05', vorgang: 'neu' }],
   });
-  assert.throws(
-    () => mapPrescriptionToDtaShape(blankoRx, blankoRx.leads, blankoRx.aerzte, null, 'ergotherapie'),
-    (e) => e.status === 422 && e.code === 'ERGO_BLANKO_NICHT_ABRECHENBAR',
-  );
+  const { sessions } = mapPrescriptionToDtaShape(blankoRx, blankoRx.leads, blankoRx.aerzte, null, 'ergotherapie');
+  assert.deepEqual(sessions.map((/** @type {any} */ s) => [s.positionsnummer, s.anzahl, s.einzelbetrag, s.zuzahlungProPos]), [['54142', 3, 19.76, 1.98], ['54445', 1, 180, 0]]);
 });
 
 // ── Unverändert: Physio, Podologie und Logopädie ──

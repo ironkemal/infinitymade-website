@@ -5,6 +5,7 @@
 // keine eigene Tabelle. Ergänzende Heilmittel, Hausbesuche, Schienen und die Bedarfsanalyse zählen nicht mit.
 import { getKatalogGruppe, icdFuerListe, lookupLhbBvb } from '../../ai/validators/catalog.js';
 import { heilmittelArt, mengenGrenze } from '../../ai/validators/katalogRules.js';
+import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
 import { mengenDeckel, vorrangigZulaessig } from '../../lib/mengendeckel.js';
 import { therapiefrequenzAusText } from '../dta/zhe-kennzeichen.js';
 
@@ -53,6 +54,7 @@ function haltJeHeilmittel(rx, zeilen, geburtsdatum, geschaetzt) {
  *   zeilen: ungekürzte Leistungszeilen aus verordneteLeistungszeilen(); gekürzte sähen nie zu viel
  */
 export function haltBeiHoechstmengeErgo({ rx, zeilen, geburtsdatum = null }) {
+  if (istErgoBlankoVerordnung(rx)) return;   // Vertrag § 125a: keine Höchstmenge, dort gilt die Ampel und die Kasse zieht selbst ab
   const erbracht = zeilen.filter((z) => z.art === 'vorrangig' && !['SCHIENE', 'ANALYSE'].includes(String(heilmittelArt(z.code, ''))))
     .reduce((summe, z) => summe + z.anzahl, 0);
   const grenze = zulaessig(rx, geburtsdatum, erbracht);

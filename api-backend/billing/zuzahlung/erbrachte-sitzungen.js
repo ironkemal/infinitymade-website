@@ -42,7 +42,7 @@ import { physioLeistungszeilen } from '../codes/physio-leistungszeilen.js';
 /**
  * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient, rx: ErbrachteSitzungenRx, tenantId: string, sector?: string | null }} args
  *   rx: Zeile aus `prescriptions` inkl. `prescription_sessions(id, status, done_at)`
- * @returns {Promise<{ podo: boolean, sitzungen: Array<{ id: string, done_at: string|null, code: string, art?: 'vorrangig'|'ergaenzend'|'hausbesuch' }> }>}
+ * @returns {Promise<{ podo: boolean, sitzungen: Array<{ id: string, done_at: string|null, code: string, art?: 'vorrangig'|'ergaenzend'|'hausbesuch'|'analyse' }> }>}
  *   chronologisch sortiert; `id` ist je Zeile eindeutig (Podologie: `<behandlung>:<hpnr>`)
  */
 export async function ladeErbrachteSitzungen({ supabase, rx, tenantId, sector = null }) {
@@ -64,7 +64,7 @@ export async function ladeErbrachteSitzungen({ supabase, rx, tenantId, sector = 
  * Physio/Ergo/Logo: erbrachte Leistungszeilen aus den mitgeladenen Sitzungen (rein, ohne DB).
  * @param {ErbrachteSitzungenRx} rx
  * @param {string | null} [sector]  Sektor der Praxis, falls die Verordnung keinen Bereich trägt
- * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch', altsystem?: true }> }}
+ * @returns {{ podo: false, sitzungen: Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch'|'analyse', altsystem?: true }> }}
  */
 export function erbrachteAusSitzungen(rx, sector = null) {
   // Physio/Ergo/Logo: dieselben Zeilen wie der §302-Mapper (ergänzend, Hausbesuch,
@@ -73,7 +73,7 @@ export function erbrachteAusSitzungen(rx, sector = null) {
   const erbrachtSortiert = (rx?.prescription_sessions || [])
     .filter(s => s.status === 'done')
     .sort((a, b) => (a.done_at || '').localeCompare(b.done_at || ''));
-  /** @type {Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch', altsystem?: true }>} */
+  /** @type {Array<{ id: string, done_at: string|null, code: string, art: 'vorrangig'|'ergaenzend'|'hausbesuch'|'analyse', altsystem?: true }>} */
   const sitzungen = [];
   for (const z of physioLeistungszeilen(rx, erbrachtSortiert, fachbereichDerVerordnung(rx, sector))) {
     for (let i = 0; i < z.anzahl; i++) {

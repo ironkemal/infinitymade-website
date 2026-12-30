@@ -118,8 +118,8 @@ for (const [scenario, expected] of failureModes.filter(([mode]) => !['non-json-5
 }
 
 for (const [sector, erste, anzahl] of /** @type {const} */ ([
-  // Ergo: 40 Positionen im Vertrag § 125, die 16 telemedizinischen sind gesperrt und stehen nicht zur Auswahl.
-  ['ergotherapie', 'X4002', 24], ['logopaedie', 'X3102', 19],
+  // Ergo: 40 Positionen im Vertrag § 125, die 16 telemedizinischen und die fünf einmaligen (Analyse, Umfeldberatung) stehen nicht zur Auswahl.
+  ['ergotherapie', 'X4102', 19], ['logopaedie', 'X3102', 19],
 ])) {
   test(`/positions: Sektor ${sector} bekommt die eigene Positionsliste, keine Physio-Position`, async () => {
     mode = 'valid'; sektor = sector; authCalls = []; businessCalls = []; unexpected = [];

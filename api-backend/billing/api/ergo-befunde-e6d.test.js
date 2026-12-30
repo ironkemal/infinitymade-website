@@ -190,10 +190,19 @@ test('Geldfall c) mehr verordnet als Höchstmenge: ohne Bestätigung Entwurf, ge
 });
 
 test('Geldfall d) Rundungskante: 10 % der Position enden auf einem halben Cent', async () => {
-  // Gerundet wird je Position: 10 × 158,05 = 1.580,50; 10 × 15,81 = 158,10 + 15,00 = 173,10 (aus der Summe wären es 158,05). Netto 1.407,40.
-  centgleich(await dreiWege(verordnung('X4107', 'Motorisch-funktionelle Behandlung: Einzelbehandlung Integration')), 158050, 17310, '54107');
+  // Gerundet wird je Position, nicht aus der Summe (das wären 20,75).
   // 10 × 20,75 = 207,50; 10 × 2,08 = 20,80 + 15,00 = 35,80. Netto 171,70.
   centgleich(await dreiWege(verordnung('X4209', 'Motorisch-funktionelle Behandlung: Gruppenbehandlung')), 20750, 3580, '54209');
+});
+
+test('Nur einmal je Fall: Analyse und Beratung im Umfeld halten als Heilmittel der Verordnung auf jedem Geldweg an', async () => {
+  for (const code of ['X4002', 'X4107', 'X4108', 'X4109', 'X4112']) {
+    const rx = verordnung(code, 'Einmalige Leistung');
+    assert.throws(() => kassendatei(rx), { status: 422, code: 'ERGO_POSITION_NUR_EINMAL' }, code);
+    Object.assign(lage, { rx, befreiungen: [] });
+    const vorschau = await ruf(`/zuzahlung/soll/${ID}`);
+    assert.deepEqual([vorschau.status, JSON.parse(vorschau.text).code], [422, 'ERGO_POSITION_NUR_EINMAL'], code);
+  }
 });
 
 test('Geldfall e) Kind wird während der Serie 18: Kassendatei hält an, davor und danach stimmen alle Wege', async () => {
