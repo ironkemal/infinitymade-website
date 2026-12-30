@@ -7,11 +7,11 @@
  * ob eine Zelle lesbar ist. Zuerst benutzt: verordnung-import.js `zeileZuVerordnung()`.
  */
 
-import { ERGO_VORRANGIG, BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of3';
+import { ERGO_VORRANGIG, BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of4';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { istBlankoText } from './katalog-regeln.js?v=20261230of3';
+import { istBlankoText } from './katalog-regeln.js?v=20261230of4';
 import { normDgCode } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230of3';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230of4';
 
 // ── Spalten und Vorlage ─────────────────────────────────────────────────
 

@@ -73,7 +73,8 @@ Fiziksel telefon kamerası ve gerçek kutu sertifikası bu testin kapsamı dış
 ### Lokale Texterkennung für Muster 13 (30.11.2026)
 
 `rezept-ocr/` enthält den von Praxura gebündelten Worker aus
-`tesseract-wasm@0.11.0`, dessen unveränderte Fallback-WASM-Datei und
+`tesseract-wasm@0.11.0`, dessen zwei unveränderte WASM-Dateien (`tesseract-core.wasm`
+mit SIMD, sonst `tesseract-core-fallback.wasm`; das Gerät entscheidet) und
 `deu.traineddata` aus [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0).
 Asset-Downloads erfolgen nur beim ersten Rasterbild, über dieselbe Origin.
 Der Worker erhält Pixel und Bibliotheksdaten per Buffer. Seine eigene CSP
@@ -81,7 +82,7 @@ erlaubt WASM und sperrt Netzwerkzugriffe.
 
 Reproduktion nach `npm ci`: `npm pack tesseract-wasm@0.11.0` in einem
 temporären Verzeichnis ausführen und das Paket dort entpacken. Aus dem
-Repository das Bundle bauen und die Fallback-Datei unverändert kopieren:
+Repository das Bundle bauen und beide WASM-Dateien unverändert kopieren:
 
 ```bash
 node tools/vendor/build-rezept-worker.mjs <tesseract-wasm/package> <zxing-wasm/package>
@@ -94,6 +95,7 @@ a8511eaf0cfb38fe1d01bcfb770db54b67c6a480abd7cf6793fd16946df5a8a8  worker.js
 38d123a21b7a0f2eecb2debdf3fbe78867a5a5952cdecd6cbf2f7615c4f91db8  barcode.js
 98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1  zxing-reader.wasm
 94d9ce820d31a75814d0b4e5d099405b8738b11633bcef8c0d078a53b2b1ded2  tesseract-core-fallback.wasm
+3822dc6ee83d507f2bd2f83b97a3dd5dabf3ea71a9836d951602c9054615137e  tesseract-core.wasm
 19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d  deu.traineddata
 ```
 

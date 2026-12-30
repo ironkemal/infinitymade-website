@@ -1,10 +1,10 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of3';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of4';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of3';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of3';
-import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of3';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of4';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of4';
+import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of4';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -454,10 +454,18 @@ function bereite(canvas, { breite, kanal, roh = false, frei = false }) {
   } finally { bild.width = bild.height = 0; }
 }
 
+/** Kleinstes Modul mit den Befehlen der schnellen Fassung (gleiche Probe wie im Paket tesseract-wasm). */
+const SCHNELL_PROBE = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+/** Die schnelle Fassung des Lesers, wo das Gerät sie kann, sonst die für alle. */
+async function ladeLeser() {
+  if (WebAssembly.validate(SCHNELL_PROBE)) { try { return await ladeOcrDatei('tesseract-core.wasm'); } catch { /* dann die langsame */ } }
+  return ladeOcrDatei('tesseract-core-fallback.wasm');
+}
+
 /** Read a raster with a new, bounded worker and release its memory after use. */
 async function leseText(canvas, signal, aufbereitung) {
   signal?.throwIfAborted();
-  ocrDaten ??= Promise.all([ladeOcrDatei('tesseract-core-fallback.wasm'), ladeOcrDatei('deu.traineddata')])
+  ocrDaten ??= Promise.all([ladeLeser(), ladeOcrDatei('deu.traineddata')])
     .catch(() => { ocrDaten = undefined; throw new Error(OCR_NICHT_VERFUEGBAR); });
   const [wasmOriginal, modelOriginal] = await ocrDaten;
   signal?.throwIfAborted();

@@ -13,7 +13,7 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
 import { oeffneDatei } from './patient-dokumente.js?v=20261228m3';
 // @ts-ignore TS2307
-import { BELEG_ART, belegAusLeinwand, speichereBeleg } from './rezept-beleg.js?v=20261230of3';
+import { BELEG_ART, belegAusLeinwand, speichereBeleg } from './rezept-beleg.js?v=20261230of4';
 
 /** @type {Record<string, string>} */
 export const ART_TEXT = {
@@ -199,7 +199,7 @@ export function zeigeBelegeInMaske(wrap, u, rx) {
       taste.disabled = true; taste.textContent = 'Wird gespeichert…';
       try {
         // @ts-ignore TS2307
-        const { seiteAlsLeinwand } = await import('./rezept-barcode-scan.js?v=20261230of3');
+        const { seiteAlsLeinwand } = await import('./rezept-barcode-scan.js?v=20261230of4');
         const seite = await seiteAlsLeinwand(datei);
         const beleg = await belegAusLeinwand(seite); seite.width = seite.height = 0;
         if (!beleg) throw new Error('Aus dieser Datei ließ sich kein Scan erstellen. Bitte ein anderes Bild wählen.');

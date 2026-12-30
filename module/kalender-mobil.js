@@ -9,9 +9,9 @@
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { zeigeZeichenBlatt } from './kalender-status.js?v=20261230of3';
+import { zeigeZeichenBlatt } from './kalender-status.js?v=20261230of4';
 import { oeffneBlatt } from './mobil-blatt.js?v=20261226tm1';
-import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261230of3';
+import { wochenTage, leseWochenUmfang, speichereWochenUmfang } from './kalender-woche.js?v=20261230of4';
 import { heuteBerlinIso, datumIso, WOCHENTAGE_KURZ_MO } from './termin-picker-karte.js?v=20261127tpk1';
 
 const SVG = (/** @type {string} */ pfad) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
