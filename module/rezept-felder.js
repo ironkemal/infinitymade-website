@@ -16,9 +16,10 @@
  * @typedef {Record<string, Fund>} Funde
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
+import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 // @ts-ignore TS2307
-import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230of2';
+import { kurzesDatum } from './rezept-personalienfeld.js?v=20261230of3';
 
 /** Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen. */
 export const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;
@@ -56,6 +57,39 @@ export function ikStimmt(ik) {
   let summe = 0;
   for (let i = 2; i < 8; i++) { const n = Number(ik[i]) * (i % 2 ? 1 : 2); summe += n > 9 ? n - 9 : n; }
   return summe % 10 === Number(ik[8]);
+}
+
+/** Alle Teilstücke fester Länge: Eine Kästchenlinie neben der Nummer liest sich als zusätzliche 1. @param {string} t @param {number} n */
+const stuecke = (t, n) => Array.from({ length: Math.min(4, Math.max(0, t.length - n + 1)) }, (_, i) => t.slice(i, i + n));
+/** Welche Buchstaben der Leser am Anfang für eine Ziffer hält. @type {Record<string, string>} */
+const STATT = { 0: 'ODQCU', 1: 'ITLJ', 2: 'Z', 4: 'A', 5: 'S', 6: 'G', 7: 'TZY', 8: 'BRS', 9: 'PQ' };
+
+/**
+ * Versichertennummer aus einem Wort. Die Prüfziffer entscheidet; ein ersetzter Anfangsbuchstabe zählt nur, wenn genau einer passt.
+ * @param {string} roh @returns {{ wert: string, sicher: number } | null}
+ */
+export function alsKvnr(roh) {
+  const t = roh.toUpperCase().replace(/[^A-Z0-9]/g, ''), gut = new Set(), ersetzt = new Set();
+  if (t.length < 10 || t.length > 13) return null;
+  for (const s of stuecke(t, 10)) {
+    const z = alsZiffern(s.slice(1));
+    if (!/^\d{9}$/.test(z)) continue;
+    if (/[A-Z]/.test(s[0])) { if (pruefeKvnr(s[0] + z).ok) gut.add(s[0] + z); }
+    else for (const b of STATT[s[0]] || '') if (pruefeKvnr(b + z).ok) ersetzt.add(b + z);
+  }
+  if (gut.size === 1) return { wert: [...gut][0], sicher: 1 };
+  return !gut.size && ersetzt.size === 1 ? { wert: [...ersetzt][0], sicher: 0.6 } : null;
+}
+
+/** Datum aus einem Wort, auch mit Linie davor oder fehlendem Punkt. @param {string} roh @param {Date} heute @returns {{ iso: string, genau: boolean } | null} */
+export function alsDatum(roh, heute) {
+  const t = roh.replace(/,/g, '.').replace(/[^\d.]/g, '').replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, ''), genau = kurzesDatum(t, heute);
+  if (genau) return { iso: genau, genau: true };
+  for (const s of [t, t.slice(1), t.slice(0, -1)]) {
+    const m = s.match(/^(\d{2})\.?(\d{2})\.?(\d{4}|\d{2})$/), iso = m && (s.includes('.') || s.length === 6) && kurzesDatum(`${m[1]}.${m[2]}.${m[3]}`, heute);
+    if (iso) return { iso, genau: false };
+  }
+  return null;
 }
 
 /**
@@ -150,23 +184,30 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
   const oben = w.filter((x) => x.y < (diagnosen?.y ?? 0.36) && x.l < 0.62);
   const nummern = oben.map((x) => ({ x, t: x.t.replace(/[^\p{L}\d]/gu, '') }));
   for (const { x, t } of nummern) {
-    const vn = t.toUpperCase();
-    if (/^[A-Z].{9}$/.test(vn)) { const k = vn[0] + alsZiffern(vn.slice(1)); if (pruefeKvnr(k).ok) setze('versichertennummer', k, 1); }
-    const z = alsZiffern(t);
-    if (/^10\d{7}$/.test(z) && ikStimmt(z) && x.l < rand + 0.12) setze('krankenkasse_ik', z, 1);
+    const vn = x.l > rand + 0.1 ? alsKvnr(t) : null;
+    if (vn) setze('versichertennummer', vn.wert, vn.sicher);
+    const ik = x.l < rand + 0.12 ? stuecke(alsZiffern(t), 9).filter((z) => /^10\d{7}$/.test(z) && ikStimmt(z)) : [];
+    if (ik.length === 1) setze('krankenkasse_ik', ik[0], 1);
   }
   const lanrSchild = schild(['arztnr'], (x) => x.y < (diagnosen?.y ?? 0.36)), bsnrSchild = schild(['betriebsstattennr', 'betriebsstatten'], (x) => x.y < (diagnosen?.y ?? 0.36));
   const untereZeile = (lanrSchild ?? bsnrSchild)?.y;
   if (untereZeile != null) {
-    const neun = nummern.filter(({ x, t }) => /^\d{9}$/.test(t) && x.y > untereZeile - 0.004 && x.y < untereZeile + 0.035);
-    const b = neun.filter(({ x }) => x.l < rand + 0.09), l = neun.filter(({ x }) => x.l >= rand + 0.09 && x.l < rand + 0.3);
-    if (b.length === 1) setze('bsnr', b[0].t, b[0].x.s);
-    if (l.length === 1) setze('lanr', l[0].t, l[0].x.s);
+    const zahlen = nummern.filter(({ x }) => x.y > untereZeile - 0.004 && x.y < untereZeile + 0.035).map(({ x, t }) => ({ x, t: alsZiffern(t) })).filter(({ t }) => /^\d{9,11}$/.test(t));
+    const b = zahlen.filter(({ x }) => x.l < rand + 0.09), l = zahlen.filter(({ x }) => x.l >= rand + 0.09 && x.l < rand + 0.3);
+    if (b.length === 1) {
+      // Die Betriebsstättennummer hat keine Prüfziffer: Eine zehnte Stelle fällt nur weg, wenn sie außen eine 1 ist.
+      const t = b[0].t, k = t.length === 9 ? t : t.length === 10 && t[0] === '1' && t[9] !== '1' ? t.slice(1) : t.length === 10 && t[9] === '1' && t[0] !== '1' ? t.slice(0, 9) : '';
+      if (k) setze('bsnr', k, t.length === 9 ? b[0].x.s : Math.min(0.6, b[0].x.s));
+    }
+    if (l.length === 1) {
+      const gut = stuecke(l[0].t, 9).filter(isValidLanr);
+      if (gut.length === 1) setze('lanr', gut[0], Math.max(0.8, l[0].x.s)); else if (l[0].t.length === 9) setze('lanr', l[0].t, Math.min(0.7, l[0].x.s));
+    }
   }
-  const kasse = schild(['kostentragerkennung', 'versichertennr'], (x) => x.y < (diagnosen?.y ?? 0.36)), status = nummern.filter(({ x, t }) => /^[135]\d{6}$/.test(t) && x.l > rand + 0.28 && (!kasse || Math.abs(x.y - kasse.y) < 0.035));
-  if (status.length === 1) setze('versichertenstatus', status[0].t[0], status[0].x.s);
+  const kasse = schild(['kostentragerkennung', 'versichertennr'], (x) => x.y < (diagnosen?.y ?? 0.36)), status = nummern.map(({ x, t }) => ({ x, t: alsZiffern(t).match(/[135]0[046-9]\d{4}(?=\d?$)|^[135]0[046-9]\d{2}$/)?.[0] || (/^[135]\d{6}$/.test(t) ? t : '') })).filter(({ x, t }) => t && x.l > rand + 0.28 && (!kasse || Math.abs(x.y - kasse.y) < 0.035));
+  if (status.length === 1) setze('versichertenstatus', status[0].t[0], Math.max(status[0].x.s, status[0].t.length === 7 ? 0.8 : 0));
 
-  const daten = oben.map((x) => ({ x, iso: kurzesDatum(x.t.replace(/[^\d.,]/g, '').replace(/,/g, '.').replace(/^\.+|\.+$/g, ''), heute) })).filter((d) => d.iso && d.x.l > rand + 0.25);
+  const daten = oben.filter((x) => x.l > rand + 0.25).flatMap((x) => { const d = alsDatum(x.t, heute); return d ? [{ x: { ...x, s: d.genau ? x.s : Math.min(x.s, 0.7) }, iso: d.iso }] : []; });
   const heuteIso = heute.toISOString().slice(0, 10);
   const grenze = untereZeile != null ? untereZeile - 0.006 : null;
   const geb = daten.filter((d) => grenze == null ? false : d.x.y < grenze), aus = daten.filter((d) => grenze == null ? false : d.x.y >= grenze);
@@ -190,11 +231,13 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
       // Rechts daneben steht „geb. am“ mit dem Datum: Der Name endet dort oder an einer breiten Lücke.
       const sortiert = r0.sort((a, b) => a.l - b.l), ende = sortiert.findIndex((x, i) => /^(?:geb|am|gebam)$/.test(x.g) || (i > 0 && x.l - sortiert[i - 1].r > 0.05)), r = ende < 0 ? sortiert : sortiert.slice(0, ende);
       return { t: r.map((x) => x.t).join(' ').replace(/^[^\p{L}]+|[^\p{L}.,]+$/gu, ''), s: Math.min(1, ...r.map((x) => x.s)) };
-    }).filter((x) => x.t);
+    }).filter((x) => /\p{L}.*\p{L}/u.test(x.t));
     const NAME = /^\p{Lu}[\p{L}'.-]*(?: [\p{L}'.-]+){0,3}$/u;
     const komma = teile[0]?.t.match(/^([^,]{2,45}), ?([^,]{2,45})$/);
-    if (komma && NAME.test(komma[1]) && NAME.test(komma[2])) { setze('last_name', komma[1], teile[0].s); setze('first_name', komma[2], teile[0].s); }
-    else if (teile.length >= 3) {
+    // Mehr als Name, Vorname und Straße: Ein verrutschter Druck schiebt die Kasse mit hinein, dann wäre die oberste Zeile falsch.
+    if (teile.length > 3) { /* bleibt leer */ }
+    else if (komma && NAME.test(komma[1]) && NAME.test(komma[2])) { setze('last_name', komma[1], teile[0].s); setze('first_name', komma[2], teile[0].s); }
+    else if (teile.length === 3) {
       const nach = teile[0].t.replace(/,$/, ''), vor = teile[1].t;
       if (NAME.test(nach) && NAME.test(vor)) { setze('last_name', nach, teile[0].s); setze('first_name', vor, teile[1].s); }
     }
@@ -204,6 +247,8 @@ export function felderAus({ woerter, width, height }, heute = new Date()) {
 
 /** Einzelne Lesungen von Name und Zahlen brauchen gute Schrift, wenn keine zweite Lesung sie bestätigt. */
 const ALLEIN = 0.75;
+/** Wer der Patient ist und wer verordnet hat: Ein Lesefehler fällt hier niemandem auf. Bei genug Lesungen müssen es zwei gleich sehen. */
+const PERSON = ['last_name', 'first_name', 'geburtsdatum', 'versichertennummer', 'bsnr', 'lanr'];
 /** @param {any} t */
 const zeichen = (t) => (String(t).match(/[^\x00-\x7f]/g) || []).length;
 
@@ -213,16 +258,18 @@ const zeichen = (t) => (String(t).match(/[^\x00-\x7f]/g) || []).length;
  * @param {Funde[]} lesungen @returns {Record<string, any>}
  */
 export function vereinige(lesungen) {
-  /** @type {Record<string, any>} */ const aus = {};
+  /** @type {Record<string, any>} */ const aus = {}, streng = lesungen.filter((l) => Object.keys(l).length > 3).length >= 4;
   for (const k of new Set(lesungen.flatMap((l) => Object.keys(l)))) {
     if (k[0] === '_') continue;   // Lagen, keine Angaben
-    /** @type {Map<string, { wert: any, n: number, s: number }>} */ const stimmen = new Map();
+    /** @type {Map<string, { wert: any, n: number, s: number, mal: number }>} */ const stimmen = new Map();
     for (const l of lesungen) {
       if (!l[k]) continue;
-      const key = glatt(String(l[k].wert)), alt = stimmen.get(key);
-      if (!alt) stimmen.set(key, { wert: l[k].wert, n: 1, s: l[k].sicher });
+      // Schwach Gelesenes zählt halb: Zwei gleiche Lesefehler überstimmen so keine saubere Lesung.
+      // Diagnosegruppen gibt es nur gut 40, da genügt weniger Schriftgüte.
+      const key = glatt(String(l[k].wert)), alt = stimmen.get(key), n = l[k].sicher >= (k === 'diagnosegruppe' ? 0.5 : ALLEIN) ? 1 : 0.5;
+      if (!alt) stimmen.set(key, { wert: l[k].wert, n, s: l[k].sicher, mal: 1 });
       else {
-        alt.n++;
+        alt.n += n; alt.mal++;
         // „Muller“ und „Müller“ sind dieselbe Lesung: Der Leser verliert Punkte und Striche, er erfindet sie nicht.
         const mehr = zeichen(l[k].wert) - zeichen(alt.wert);
         if (mehr > 0 || (mehr === 0 && l[k].sicher > alt.s)) alt.wert = l[k].wert;
@@ -236,7 +283,7 @@ export function vereinige(lesungen) {
       if (mehr.startsWith(weniger) && mehr.length - weniger.length === 1) { aus[k] = lang[0].wert; continue; }
     }
     if (b && a.n === b.n && a.s - b.s < 0.1) continue;
-    if (a.n === 1 && a.s < ALLEIN) continue;
+    if (a.n < 1 || (streng && a.mal < 2 && PERSON.includes(k))) continue;
     aus[k] = a.wert;
   }
   return aus;

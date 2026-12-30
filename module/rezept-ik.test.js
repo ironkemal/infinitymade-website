@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ikAbweichung, ikVorbelegen, praxisIk } from './rezept-ik.js';
+import { ikAbweichung, ikVorbelegen, merkeIkVomPapier, praxisIk } from './rezept-ik.js';
 
 const db = (tabellen) => ({ from: (t) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => tabellen[t] ?? { data: null, error: null } }) }) }) });
 const ctx = (ownerId, profil) => ({ getOwnerId: () => ownerId, getProfile: () => profil });
@@ -26,7 +26,11 @@ test('Feld: füllt leer, lässt Handeingabe stehen, sagt wo die IK fehlt', async
   await ikVorbelegen(db({}), ctx('o5', { id: 'o5' }));
   assert.equal(feld.value, ''); assert.match(nach.textContent, /Einstellungen › Krankenkasse/);
   await ikVorbelegen(db({}), ctx('o5', { id: 'o5', ik_number: '590000005' }));
-  assert.equal(feld.value, '590000005'); assert.equal(nach.hidden, true);
+  assert.equal(feld.value, '590000005'); assert.match(nach.textContent, /Aus Ihren Einstellungen/);
+  merkeIkVomPapier('590000009');
+  assert.equal(feld.value, '590000005'); assert.match(nach.textContent, /andere IK.*590000009.*590000005/);
+  const lauf = ikVorbelegen(db({}), ctx('o5', { id: 'o5', ik_number: '590000005' }));   // nächste Verordnung
+  await lauf; assert.doesNotMatch(nach.textContent, /590000009/);
   feld.value = '111111111'; delete feld.dataset.auto;
   await ikVorbelegen(db({}), ctx('o5', { id: 'o5', ik_number: '590000005' }));
   assert.equal(feld.value, '111111111');

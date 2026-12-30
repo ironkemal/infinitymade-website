@@ -52,8 +52,8 @@ import { fachbereichAusVerordnung } from './anamnese-formulare.js?v=20261229e4b'
 import { ERGO_FORM_VERSION } from './ergo-befund-katalog.js?v=20261230i1';
 import {
   neuerErgoZustand, uebernehmeVonErgoVorbefund, validiereErgo, baueErgoDaten, wendeVerordnungAn,
-} from './ergo-befund-logik.js?v=20261230of2';
-import { zeichneErgoFormular, ergoLeseHtml, ergoDruckHtml } from './ergo-befund-ansicht.js?v=20261230of2';
+} from './ergo-befund-logik.js?v=20261230of3';
+import { zeichneErgoFormular, ergoLeseHtml, ergoDruckHtml } from './ergo-befund-ansicht.js?v=20261230of3';
 
 /**
  * HTML-Escaping fuer sichere Textausgabe.

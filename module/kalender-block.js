@@ -30,7 +30,7 @@ import { terminZeitLabel } from './kalender-raster.js?v=20261021p';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
 import { istInternerBlocker, blockerTitel } from './kalender-blocker-regel.js?v=20261228bi1';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261228m3';
-import { zaehlerMenge } from './sitzung-abgleich.js?v=20261230of2';
+import { zaehlerMenge } from './sitzung-abgleich.js?v=20261230of3';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 
 /** „Vorname Nachname" → „Nachname, Vorname". Schon mit Komma oder ein Wort: unverändert. */

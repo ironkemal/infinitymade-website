@@ -31,15 +31,16 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
+import { merkeIkVomPapier } from './rezept-ik.js?v=20261230of3';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230of2';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230of3';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230of2';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261230of2';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230of3';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261230of3';
 import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of2';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230of3';
 
 const g = (id) => document.getElementById(id);
 
@@ -117,6 +118,7 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
     const befund = uebernehmeGelesenenKopf(parsed, deps.patienten?.() || []);
     const wrap = mountBarcodeBestaetigung({ parsed, quelle: 'lokaltext' });
     // Alles stammt aus einer Lesung: gelb, bis jemand den Wert ändert oder die Angaben bestätigt.
+    merkeIkVomPapier(payload.ikPapier);
     beiEntfernen(entferneMarken);
     markiereFelder(Object.fromEntries(TEXT_FELDER.map(id => [id, 'papier'])));
     wrap.querySelector('.rz-bb-werte')?.after(markenErklaerung(['papier']));

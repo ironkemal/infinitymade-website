@@ -44,16 +44,33 @@ function hinweis(feld, text) {
   el.textContent = text; el.hidden = !text;
 }
 
+const HERKUNFT = 'Aus Ihren Einstellungen (Krankenkasse), nicht vom Scan.';
+
+/** Unter dem Feld sagen, woher die Nummer kommt, und warnen, wenn auf dem Papier eine andere steht. @param {HTMLInputElement} feld */
+function erklaere(feld) {
+  const anders = ikAbweichung(feld.dataset.papier, feld.value);
+  hinweis(feld, anders ? `${anders} Falls Ihre IK nicht stimmt: Einstellungen › Krankenkasse.` : feld.value.trim() && feld.dataset.auto === '1' ? HERKUNFT : '');
+}
+
+/** IK, die beim Scan auf dem Papier stand: nur zum Vergleich, sie wird nie eingetragen. @param {string | undefined} ik */
+export function merkeIkVomPapier(ik) {
+  const feld = /** @type {HTMLInputElement | null} */ (document.getElementById('rzIkLE'));
+  if (!feld || !ik) return;
+  feld.dataset.papier = ik;
+  if (feld.value.trim()) erklaere(feld);
+}
+
 /** Eigene IK eintragen, solange niemand etwas anderes hineingeschrieben hat. @param {any} supabase @param {any} ctx */
 export async function ikVorbelegen(supabase, ctx) {
   const feld = /** @type {HTMLInputElement | null} */ (document.getElementById('rzIkLE'));
   if (!feld) return;
+  delete feld.dataset.papier;   // gehört zur vorherigen Verordnung
   const vonHand = () => !!feld.value.trim() && feld.dataset.auto !== '1';
   if (vonHand()) { hinweis(feld, ''); return; }
   const ik = await praxisIk(supabase, ctx);
   if (vonHand()) return;   // während der Abfrage getippt
   if (ik) { feld.value = ik; feld.dataset.auto = '1'; }
-  hinweis(feld, ik === '' ? FEHLT : '');
+  if (ik === '') hinweis(feld, FEHLT); else erklaere(feld);
 }
 
 /** @param {string | undefined} papier IK vom Papier @param {string | undefined} eigen @returns {string} Warnung oder '' */

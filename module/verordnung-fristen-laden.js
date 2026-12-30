@@ -11,12 +11,12 @@
  *   damit auch Praxen mit >150 bzw. >200 offenen Verordnungen exakte Zähler sehen.
  */
 
-import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261230of2';
-import { kalendertag } from './zuzahlung-rechnen.js?v=20261230of2';
-import { bereichSchluessel } from './verordnung-regeln.js?v=20261230of2';
+import { behandlungsbeginnFuerPruefung, istErgoOderLogo } from './behandlungsbeginn-pruefung.js?v=20261230of3';
+import { kalendertag } from './zuzahlung-rechnen.js?v=20261230of3';
+import { bereichSchluessel } from './verordnung-regeln.js?v=20261230of3';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
-import { letzterTag, rechnungOffen } from './rechnungsfrist.js?v=20261230of2';
-import { letzterTerminDerVorherigen, mitFolgeregel, tagPlus } from './ergo-gueltigkeit.js?v=20261230of2';
+import { letzterTag, rechnungOffen } from './rechnungsfrist.js?v=20261230of3';
+import { letzterTerminDerVorherigen, mitFolgeregel, tagPlus } from './ergo-gueltigkeit.js?v=20261230of3';
 
 export const RX_FRISTEN_SELECT_VOLL =
   'id,patient_id,ausstellungsdatum,behandlungsbeginn,status,abrechnung_status,is_dringend,is_blanko,is_lhb_bvb,entlassmanagement,entlassungsdatum,unterbrechungen:prescription_unterbrechungen(von,bis,grund),rezeptart,icd10,heilmittel,diagnosegruppe,therapie_bereich,bericht_angefordert,bericht_status,anzahl_einheiten,frequenz,vorrangig_einheiten,ergaenzend_einheiten,heilmittel_items,hinweise,leads!patient_id(id,first_name,last_name,phone,handy,geburtsdatum)';

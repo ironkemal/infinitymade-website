@@ -28,10 +28,10 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of2';
-import { altsystemLetzterTag, ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of2';
-import { fehlendeAngaben, sperrSatz } from './ergo-gueltigkeit.js?v=20261230of2';
-import { schienenAbrechnungHinweis } from './ergo-schiene.js?v=20261230n1';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261230of3';
+import { altsystemLetzterTag, ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of3';
+import { fehlendeAngaben, sperrSatz } from './ergo-gueltigkeit.js?v=20261230of3';
+import { schienenAbrechnungHinweis } from './ergo-schiene.js?v=20261230of3';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?

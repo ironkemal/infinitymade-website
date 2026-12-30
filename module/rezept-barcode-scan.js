@@ -2,8 +2,8 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230of2';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of2';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230of3';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of3';
 import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
 import { liesBarcodeStark } from './barcode-stark.js?v=20261230bc1';
@@ -203,9 +203,10 @@ function ausBarcode(texte) {
  * Der Vergleich Barcode ↔ Text läuft danach wie bei jeder Datei neben der Maske (module/rezept-abgleich.js).
  * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite; sie wird der Beleg
  * @param {import('./blatt-erkennung.js').Ecken} ecken
- * @param {{ signal?: AbortSignal, festerRand?: boolean }} [o] `festerRand`: Der Mensch hat den Rand gesetzt, außerhalb wird nicht gesucht
+ * @param {{ signal?: AbortSignal, festerRand?: boolean, melde?: (schritt: 'text' | 'felder') => void }} [o] `festerRand`: Der Mensch hat den
+ *   Rand gesetzt, außerhalb wird nicht gesucht. `melde`: für die Anzeige, was gerade geschieht
  */
-export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = false } = {}) {
+export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = false, melde } = {}) {
   let texte=await leseBarcodeFelder(foto,seite,ecken,signal);
   if(!texte.size) texte=await leseLeinwand(seite,signal);
   if(texte.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.'));
@@ -213,10 +214,11 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   let ergebnis=ausBarcode(texte), bild=seite;
   if(!ergebnis) {
     // Kein Barcode, oder keiner, den wir auswerten können (andere Formularversion): Dann zählt der gedruckte Text.
-    const textScan=await import('./rezept-text-scan.js?v=20261230of2');
-    const gelesen=await textScan.liesRezeptFoto(seite,festerRand ? seite : foto,signal);
+    melde?.('text');
+    const textScan=await import('./rezept-text-scan.js?v=20261230of3');
+    const gelesen=await textScan.liesRezeptFoto(seite,festerRand ? seite : foto,signal,() => melde?.('felder'));
     if(!gelesen.parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
-    ergebnis={parsed:gelesen.parsed,quelle:'lokaltext'};bild=gelesen.bild;
+    ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};bild=gelesen.bild;
   }
   try {
     const beleg=await belegAusLeinwand(bild);
@@ -362,7 +364,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261230of2');
+        const textScan=await import('./rezept-text-scan.js?v=20261230of3');
         let bisher=0;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
@@ -385,7 +387,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
               if(bisher>=2 && n>=2) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
               if(textErgebnis && n<=bisher) continue;
               bisher=n;
-              textErgebnis={parsed,dataUri:bild.toDataURL('image/jpeg',0.85),quelle:'lokaltext'};
+              textErgebnis={parsed,dataUri:bild.toDataURL('image/jpeg',0.85),quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};
               if(mitBeleg) beleg=await belegAusLeinwand(bild);
             } finally {if(bild!==canvas) bild.width=bild.height=0;}
           } finally { canvas.width=canvas.height=0;page.cleanup(); }

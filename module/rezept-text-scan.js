@@ -1,9 +1,10 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of2';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230of3';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of2';
-import { abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of2';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230of3';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230of3';
+import { alsSeite, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230of3';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -241,6 +242,17 @@ export async function werteSeiteAus(lesungen, zusatz = []) {
   return { parsed, kopf, ik: ikAufPapier(text), ...(menge ? { menge } : {}), ...(diagnose ? { diagnose } : {}) };
 }
 
+/** Die IK unten links, wenn zwei Lesungen des ausgerichteten Vordrucks dieselbe gültige Nummer sehen. Nur zum Vergleich. */
+function ikUnten(lesungen) {
+  const gesehen = new Map();
+  for (const { woerter, width, height } of lesungen) {
+    const hier = new Set(woerter.filter(w => w.rect.top / height > 0.93 && w.rect.left / width < 0.35).map(w => w.text.replace(/\D/g, '')).filter(ikStimmt));
+    for (const ik of hier) gesehen.set(ik, (gesehen.get(ik) || 0) + 1);
+  }
+  const gut = [...gesehen].filter(([, n]) => n > 1);
+  return gut.length === 1 ? gut[0][0] : '';
+}
+
 /** Ein beliebiges Foto ist keine Verordnung: Es müssen mehrere Wörter des Vordrucks da sein. */
 const istVordruck = text => vordruckWoerter(text) >= 3;
 function vordruckWoerter(text) {
@@ -254,42 +266,22 @@ const LESUNGEN = [{ breite: 1500, kanal: 'grau' }, { breite: 2100, kanal: 'rot' 
 const NACHLESEN = [{ breite: 2100, kanal: 'grau' }, { breite: 1500, kanal: 'rot' }];
 const WICHTIG = ['icd10', 'diagnosegruppe', 'heilmittel'];
 
-/** Eine Seite vollständig lesen, samt zweitem Blick auf die Menge. */
-export async function liesRezeptSeite(canvas, signal) {
-  const ergebnis = await liesMehrfach(canvas, signal);
+/** Eine Seite vollständig lesen, samt zweitem Blick auf die Menge. `erkannt` läuft, sobald der Vordruck gefunden ist. */
+export async function liesRezeptSeite(canvas, signal, erkannt) {
+  const ergebnis = await liesMehrfach(canvas, signal, erkannt);
   if (ergebnis.parsed && ergebnis.menge) {
-    const n = await liesMenge(canvas, ergebnis.menge, signal);
+    const n = await liesMenge(canvas, ergebnis.menge, signal) ?? (ergebnis.menge.sonst && await liesMenge(canvas, ergebnis.menge.sonst, signal));
     if (n) ergebnis.parsed.rezept.anzahl_einheiten = n;
   }
   return ergebnis;
 }
 
 /**
- * Zusammenhängende dunkle Flecken einer Aufbereitung, als Kästen. Vier Nachbarn genügen: Gesucht sind ganze Ziffern.
- * @param {Uint8ClampedArray} d @param {number} b @param {number} h
- */
-export function flecken(d, b, h, schwelle = 205) {
-  const gesehen = new Uint8Array(b * h), aus = [];
-  for (let start = 0; start < b * h; start++) {
-    if (gesehen[start] || d[4 * start] > schwelle) continue;
-    const stapel = [start]; gesehen[start] = 1;
-    let l = b, r = 0, o = h, u = 0, n = 0;
-    while (stapel.length) {
-      const p = stapel.pop(), x = p % b, y = (p - x) / b;
-      n++; l = Math.min(l, x); r = Math.max(r, x); o = Math.min(o, y); u = Math.max(u, y);
-      for (const q of [x > 0 ? p - 1 : -1, x < b - 1 ? p + 1 : -1, p - b, p + b]) if (q >= 0 && q < b * h && !gesehen[q] && d[4 * q] <= schwelle) { gesehen[q] = 1; stapel.push(q); }
-    }
-    aus.push({ l, r, o, u, n });
-  }
-  return aus;
-}
-
-/**
  * Die Menge steht als einzelne Ziffer frei im Feld, und einzelne Zeichen übergeht der Leser. Darum wird sie ausgeschnitten und
  * in Schriftgröße zwischen gedruckte Zahlen gesetzt, dann ist es eine gewöhnliche Zeile. Es zählt nur, was zwei Größen gleich lesen.
  */
-async function liesMenge(canvas, { x, y }, signal) {
-  const b = canvas.width * (0.97 - x), h = canvas.height * 0.036, f = 144 / h, feld = document.createElement('canvas');
+async function liesMenge(canvas, { x, y, bis = 0.97 }, signal) {
+  const b = canvas.width * (bis - x), h = canvas.height * 0.036, f = 144 / h, feld = document.createElement('canvas');
   feld.width = Math.round(b * f); feld.height = 144;
   try {
     const fc = feld.getContext('2d'); fc.imageSmoothingQuality = 'high';
@@ -329,12 +321,19 @@ function gedreht(canvas, viertel) {
 /**
  * Das Blatt auf einem Foto finden, das sich nach dem Zuschneiden nicht lesen ließ: Der Blattrand kann falsch erkannt sein, dann
  * fehlt ein Teil, oder das Blatt liegt quer. Liefert die Leinwand mit den meisten Wörtern des Vordrucks und den Text darauf.
- * @param {HTMLCanvasElement} seite zugeschnitten @param {HTMLCanvasElement} foto ganzes Bild @param {AbortSignal} [signal]
- * @returns {Promise<{ parsed: any, bild: HTMLCanvasElement }>} `bild` ist `seite`, `foto` oder eine neue Leinwand (gibt der Aufrufer frei)
+ * @param {HTMLCanvasElement} seite zugeschnitten @param {HTMLCanvasElement} foto ganzes Bild @param {AbortSignal} [signal] @param {() => void} [erkannt]
+ * @returns {Promise<{ parsed: any, ik?: string, bild: HTMLCanvasElement }>} `bild` ist `seite`, `foto` oder eine neue Leinwand (gibt der Aufrufer frei)
  */
-export async function liesRezeptFoto(seite, foto, signal) {
-  const zuerst = await liesRezeptSeite(seite, signal);
-  if (zuerst.parsed && WICHTIG.filter(k => zuerst.parsed.rezept[k]).length >= 2) return { ...zuerst, bild: seite };
+export async function liesRezeptFoto(seite, foto, signal, erkannt) {
+  const zuerst = await liesRezeptSeite(seite, signal, erkannt);
+  const zahl = p => Object.values({ ...p?.rezept, ...p?.arzt, ...p?.patient }).filter(Boolean).length;
+  if (zuerst.parsed && (WICHTIG.filter(k => zuerst.parsed.rezept[k]).length >= 2 || zahl(zuerst.parsed) >= 10)) return { ...zuerst, bild: seite };
+  // Steht der Vordruck aufrecht da, bringt Drehen nichts. Falsch zugeschnitten kann er trotzdem sein: einmal das ganze Foto.
+  if (zuerst.ausgerichtet) {
+    if (foto === seite) return { ...zuerst, bild: seite };
+    const ganz = await liesRezeptSeite(foto, signal, erkannt);
+    return zahl(ganz.parsed) > zahl(zuerst.parsed) ? { ...ganz, bild: foto } : { ...zuerst, bild: seite };
+  }
   const wege = [...(foto !== seite ? [foto] : []), gedreht(foto, 1), gedreht(foto, 2), gedreht(foto, 3)];
   const bewertet = [];
   for (let i = 0; i < wege.length; i += 2) {
@@ -343,8 +342,7 @@ export async function liesRezeptFoto(seite, foto, signal) {
   const bester = bewertet.sort((a, b) => b.n - a.n)[0];
   let ergebnis = { ...zuerst, bild: seite };
   if (bester.n >= 3) {
-    const neu = await liesRezeptSeite(bester.bild, signal);
-    const zahl = p => Object.values({ ...p?.rezept, ...p?.arzt, ...p?.patient }).filter(Boolean).length;
+    const neu = await liesRezeptSeite(bester.bild, signal, erkannt);
     if (zahl(neu.parsed) > zahl(zuerst.parsed)) ergebnis = { ...neu, bild: bester.bild };
   }
   for (const c of wege) if (c !== foto && c !== ergebnis.bild) c.width = c.height = 0;
@@ -355,11 +353,25 @@ export async function liesRezeptFoto(seite, foto, signal) {
  * Eine Seite lesen: zweimal verschieden aufbereitet, und noch zweimal, wenn danach etwas Wichtiges fehlt. Kein einzelner
  * Durchgang liest auf Handyfotos alles, zusammen fehlt wenig (30.12.2026 gemessen).
  */
-async function liesMehrfach(canvas, signal) {
+async function liesMehrfach(canvas, signal, erkannt) {
   const erste = await Promise.all(LESUNGEN.map(a => leseText(canvas, signal, a)));
   let ergebnis = await werteSeiteAus(erste);
   const { patient } = ergebnis.kopf, rezept = ergebnis.parsed?.rezept || {};
   if (!istVordruck(erste.map(l => l.text).join('\n')) && !ergebnis.parsed) return ergebnis;
+  try {
+    const bogen = await liesBogen(canvas, erste, signal, erkannt);
+    if (bogen) {
+      const alle = [...erste, ...bogen.seiten];
+      ergebnis = await werteSeiteAus(alle);
+      // Orte aus dem Bogen gelten für die Vorlage; nachgesehen wird auf dem Foto.
+      const zeile = bogen.seiten.map(l => felderAus(l)._menge?.wert).find(Boolean);
+      if (ergebnis.menge && zeile) { const p = bogen.lage.bild(0.8, zeile.y), q = bogen.lage.bild(0.955, zeile.y); ergebnis.menge = { x: p.x, y: (p.y + q.y) / 2, bis: q.x, sonst: ergebnis.menge }; }
+      if (ergebnis.diagnose) ergebnis.diagnose = { oben: bogen.lage.bild(0.15, 0.246).y, unten: bogen.lage.bild(0.15, 0.48).y };
+      const b = ergebnis.parsed?.rezept;
+      if (b && ergebnis.diagnose && !(b.icd10 && b.diagnosegruppe)) ergebnis = await werteSeiteAus(alle, await liesDiagnose(canvas, ergebnis.diagnose, erste[0], signal));
+      return { ...ergebnis, ik: bogen.ik || ergebnis.ik, ausgerichtet: bogen.lage.treffer };
+    }
+  } catch (e) { signal?.throwIfAborted(); }
   if (WICHTIG.every(k => rezept[k]) && patient.street && patient.last_name && ergebnis.kopf.arzt.ausstellungsdatum) return ergebnis;
   try {
     const alle = [...erste, ...await Promise.all(NACHLESEN.map(a => leseText(canvas, signal, a)))];
@@ -370,6 +382,26 @@ async function liesMehrfach(canvas, signal) {
     signal?.throwIfAborted();   // der zweite Blick ist eine Zugabe, sein Fehler zählt nicht
   }
   return ergebnis;
+}
+
+/** Ausrichtung des Vordrucks suchen und nur die Felder lesen, verschieden aufbereitet. `null`: Vordruck nicht sicher erkannt. */
+async function liesBogen(canvas, lesungen, signal, erkannt) {
+  const [{ width, height }] = lesungen;
+  const woerter = lesungen.flatMap(l => l.woerter.map(w => ({ ...w, rect: { left: w.rect.left * width / l.width, right: w.rect.right * width / l.width, top: w.rect.top * height / l.height, bottom: w.rect.bottom * height / l.height } })));
+  const lage = legeVorlage({ woerter, width, height });
+  if (!lage) return null;
+  erkannt?.();
+  const seiten = await Promise.all([{ kanal: 'rot', f: 1 }, { kanal: 'grau', f: 1 }, { kanal: 'rot', f: 0.8 }, { kanal: 'rot', f: 1, felder: FELDER.weit },
+    { kanal: 'rot', f: 1, felder: FELDER.ik }, { kanal: 'grau', f: 1, felder: FELDER.ik }].map(async ({ kanal, f, felder }) => {
+    const { bogen, stuecke } = baueBogen(canvas, lage, c => bereite(c, { breite: c.width, kanal, frei: true }), felder);
+    try {
+      const g = await leseText(bogen, signal, { breite: Math.round(bogen.width * f), kanal: 'grau', roh: true });
+      const m = bogen.width / g.width;
+      return alsSeite({ ...g, woerter: g.woerter.map(w => ({ ...w, rect: { left: w.rect.left * m, right: w.rect.right * m, top: w.rect.top * m, bottom: w.rect.bottom * m } })) }, stuecke);
+    } finally { bogen.width = bogen.height = 0; }
+  }));
+  // Die IK steht für sich: Als Teil des Bogens verschöbe sie dessen Zeilen.
+  return { seiten: seiten.slice(0, 4), ik: ikUnten(seiten.slice(4)), lage };
 }
 
 /**
@@ -396,8 +428,8 @@ async function liesDiagnose(canvas, { oben, unten }, seite, signal) {
  * Seite für die Texterkennung vorbereiten: auf Lesegröße bringen und den Hintergrund ausgleichen. Schatten und der farbige
  * Vordruck lassen die Schrift sonst in ihrer Umgebung verschwinden.
  */
-function bereite(canvas, { breite, kanal, roh = false }) {
-  const f = Math.min(breite / canvas.width, Math.sqrt(MAX_OCR_PIXELS * (breite / 1500) / (canvas.width * canvas.height)));
+function bereite(canvas, { breite, kanal, roh = false, frei = false }) {
+  const f = Math.min(breite / canvas.width, frei ? 1 : Math.sqrt(MAX_OCR_PIXELS * (breite / 1500) / (canvas.width * canvas.height)));
   const bild = document.createElement('canvas');
   const b = bild.width = Math.max(1, Math.floor(canvas.width * f)), h = bild.height = Math.max(1, Math.floor(canvas.height * f));
   try {

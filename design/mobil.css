@@ -423,7 +423,7 @@
   [data-design="neu"] .px-kam-rahmen polygon { fill: rgba(74, 222, 128, 0.16); stroke: var(--kam-ok); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity 150ms linear; }
   [data-design="neu"] .px-kam[data-blatt] .px-kam-rahmen polygon { opacity: 1; }
   [data-design="neu"] .px-kam-strahl { display: none; position: absolute; left: 20px; right: 20px; top: 0; height: 2px; border-radius: 1px; background: var(--kam-ok); }
-  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { display: block; top: 50%; opacity: 0.8; }
+  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { display: block; top: var(--kam-weit, 6%); opacity: 0.8; }
   [data-design="neu"] .px-kam-hinweis { flex: none; min-height: 24px; margin: 0; padding: 12px 24px 4px; font-size: 16px; line-height: 24px; text-align: center; text-wrap: balance; }
   [data-design="neu"] .px-kam-wahl { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 8px 20px 0; }
   [data-design="neu"] .px-kam-wahl:empty { display: none; }
@@ -466,10 +466,9 @@
   [data-design="neu"] .px-kam-lupe[data-seite="rechts"] { right: 12px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { animation: px-kam-strahl 1.8s ease-in-out infinite alternate; }
+  [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { transition: top 3.5s cubic-bezier(0.2, 0.6, 0.3, 1); }
   [data-design="neu"] .px-kam-haken { transition: opacity 160ms ease-out, transform 220ms cubic-bezier(0.2, 0, 0, 1); }
   [data-design="neu"] .px-kam-knopf { transition: opacity 120ms ease-out; }
-  @keyframes px-kam-strahl { from { top: 6%; } to { top: 94%; } }
 }
 /* Handy quer: Bedienung rechts neben das Bild. */
 @media screen and (max-height: 480px) {

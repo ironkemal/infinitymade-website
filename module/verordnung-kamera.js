@@ -10,10 +10,10 @@
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261230of2';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261230of3';
 import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of2';
-import { montiereRand } from './blatt-rand.js?v=20261230of2';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of3';
+import { montiereRand } from './blatt-rand.js?v=20261230of3';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 
@@ -31,6 +31,8 @@ const TEXT = {
   erkannt: 'Blatt erkannt. Jetzt aufnehmen',
   halten: 'Bitte kurz ruhig halten …',
   liest: 'Verordnung wird gelesen …',
+  text: 'Kein Barcode. Der gedruckte Text wird gelesen …',
+  felder: 'Vordruck erkannt. Die Felder werden gelesen …',
   gelesen: 'Gelesen. Bitte gleich prüfen',
   rand: 'Die vier Punkte auf die Ecken des Blatts ziehen',
   randFalsch: 'So ergibt sich kein Blatt. Bitte jeden Punkt auf seine Blattecke ziehen',
@@ -140,8 +142,10 @@ export function oeffneVerordnungKamera(k) {
   const suchLeinwand = document.createElement('canvas');
 
   const sage = (/** @type {string} */ t) => { if (hinweis.textContent !== t) hinweis.textContent = t; };
+  /** Die Linie wandert einmal nach unten, so weit wie wirklich gelesen ist. @param {number} prozent */
+  const weit = (prozent) => dialog.style.setProperty('--kam-weit', `${prozent}%`);
   const setze = (/** @type {'start' | 'kamera' | 'liest' | 'rand' | 'fehler'} */ s) => {
-    stufe = s; dialog.dataset.stufe = s;
+    stufe = s; dialog.dataset.stufe = s; weit(6);
     ausloeser.disabled = s !== 'kamera';
     if (s !== 'fehler') wahl.replaceChildren();
   };
@@ -283,10 +287,11 @@ export function oeffneVerordnungKamera(k) {
       const ecken = vonHand || sucheInQuelle(foto, foto.width, foto.height) || ganzesBild(foto.width, foto.height);
       aufnahme = { foto, ecken };
       seite = await richteGerade(foto, ecken, { signal });
-      zeige(seite); sage(TEXT.liest);
+      zeige(seite); sage(TEXT.liest); weit(30);
       knoepfe([{ text: 'Neu aufnehmen', tun: starteKamera }, { text: 'Rand anpassen', tun: passeRandAn }]);
       await new Promise((weiter) => requestAnimationFrame(() => setTimeout(weiter, 0)));   // Seite erst zeigen, dann rechnen
-      const ergebnis = await liesBlattfoto(foto, seite, ecken, { signal, festerRand: !!vonHand });
+      const ergebnis = await liesBlattfoto(foto, seite, ecken, { signal, festerRand: !!vonHand,
+        melde: (schritt) => { if (!signal.aborted) { sage(TEXT[schritt]); weit(schritt === 'text' ? 62 : 90); } } });
       if (signal.aborted) return;
       dialog.dataset.fertig = ''; sage(TEXT.gelesen);
       if (!ruhig()) await new Promise((weiter) => setTimeout(weiter, 420));   // kurz sehen, dass es geklappt hat

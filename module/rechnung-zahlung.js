@@ -44,7 +44,7 @@
  * (`zuzahlung_kassiert_am`); gebucht wird ausschliesslich über den
  * übergebenen `kassiere`-Ablauf. Diese Datei bucht nichts selbst.
  */
-import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261230of2';
+import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261230of3';
 
 // prescriptions.zuzahlung_zahlart (bar|ec|ueberweisung|paypal|sonstiges) →
 // invoices.payment_method (bar|karte|lastschrift|ueberweisung|sonstiges).

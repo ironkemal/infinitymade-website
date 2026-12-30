@@ -1,4 +1,4 @@
-import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261230of2';
+import { ladeHandlungsbedarfInput } from './startseite-handlungsbedarf-laden.js?v=20261230of3';
 import { berechneHandlungsbedarf } from './startseite-handlungsbedarf.js?v=20261228m3';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
