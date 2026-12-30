@@ -7,7 +7,7 @@ tags: [sitzung, ergotherapie, blanko, abrechnung, kurzanleitung, offene-punkte]
 
 # Ergotherapie: Gesamtstand (30.12.2026)
 
-Live auf main bis `35ac9416`. Migrationen 0196, 0197, 0201, 0202, 0204, 0208 und 0210 sind live, nächste freie Nummer 0211. Einzelheiten je Tag: `fortschritte/2026-12-29.md` und `fortschritte/2026-12-30.md`.
+Stand nach dem Gesamttest am Abend. Migrationen 0196, 0197, 0201, 0202, 0204, 0208 und 0210 sind live, nächste freie Nummer 0211. Einzelheiten je Tag: `fortschritte/2026-12-29.md` und `fortschritte/2026-12-30.md`.
 
 ## Was geht
 
@@ -20,6 +20,13 @@ Live auf main bis `35ac9416`. Migrationen 0196, 0197, 0201, 0202, 0204, 0208 und
 | Blankoverordnung (§ 125a) | Heilmittel wählen, Zeitintervalle, Ampel, Therapieplan, beenden, abrechnen |
 | Abrechnung | Hausbesuch, Doppelbehandlung, Analyse, Bericht, Schienen ohne Kostenvoranschlag, Pflichtangaben vor der Kassendatei |
 | Ausdrucke | Therapiebericht, Beiblatt für Unterschriften, Therapieplan mit Zuzahlung, Ergo-Befund |
+
+## Gesamttest auf dem lokalen Vollstapel
+
+- **Geld:** 16 erfundene Fälle über die echten Endpunkte, verglichen mit einer unabhängigen Handrechnung. Betrag am ersten Tag, Zuzahlung, Erstattung, Kassendatei und Summen stimmen auf den Cent.
+- **Oberfläche:** Inhaberin, Empfang und Behandelnde, je Desktop und 390 px, hell und dunkel, 170 Seitenaufrufe. Kein JavaScript-Fehler, kein seitliches Scrollen, keine Physio- oder Podologie-Begriffe auf den Ergo-Seiten.
+- **Gefunden und behoben:** falsche Warnung zu Blanko-Nummern, Nummern statt Namen bei Gruppe und Blanko, falscher Pausenhinweis nach dem letzten Termin.
+- **Nicht geprüft:** echte Annahmestelle, echte Praxis, Preiswechsel mitten in der Verordnung, Absetzung durch die Kasse, zwei Verordnungen am selben Tag im Heim.
 
 ## Was noch nicht geht
 
