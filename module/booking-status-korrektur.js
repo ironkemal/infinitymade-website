@@ -1,7 +1,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { emit } from './signal.js?v=20260813';
-import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261229e18';
+import { rebindeNoShowSitzungen } from './termin-nicht-erschienen.js?v=20261230h1';
 
 /**
  * booking-status-korrektur.js — nachträgliche bookings.status-Korrektur
@@ -36,6 +36,7 @@ const OFFENE_STATUS = new Set([null, '', 'aktiv', 'abrechenbar', 'bereit']);
 
 /** Prüft alle aktuellen Verknüpfungen; Lesefehler sperren vor jedem Schreibzugriff. */
 export async function pruefeAbrechnungssperre(supabase, booking) {
+  let ergoBlanko = false;
   try {
     if (!booking?.id) throw new Error('Termin fehlt.');
     let abfrage = supabase.from('bookings')
@@ -72,7 +73,7 @@ export async function pruefeAbrechnungssperre(supabase, booking) {
       aktuell.no_show_session_links = links.map(l => ({ ...l, prescription_id: rezepte.get(l.session_id) }));
     }
     for (const id of ids) {
-      let rezeptAbfrage = supabase.from('prescriptions').select('abrechnung_status').eq('id', id);
+      let rezeptAbfrage = supabase.from('prescriptions').select('abrechnung_status, is_blanko, rezept_typ, therapie_bereich').eq('id', id);
       if (aktuell.owner_id) rezeptAbfrage = rezeptAbfrage.eq('owner_id', aktuell.owner_id);
       const { data, error } = await rezeptAbfrage.maybeSingle();
       if (error || !data) throw new Error('Verknüpfte Verordnung konnte nicht geprüft werden.');
@@ -80,8 +81,9 @@ export async function pruefeAbrechnungssperre(supabase, booking) {
       if (!OFFENE_STATUS.has(status) || !['aktiv', 'abrechenbar'].includes(statusAusTopf(status))) {
         return { gesperrt: true, status };
       }
+      if ((data.is_blanko === true || data.rezept_typ === 'blanko') && /^ergo/i.test(String(data.therapie_bereich || ''))) ergoBlanko = true;
     }
-    return { gesperrt: false, booking: aktuell };
+    return { gesperrt: false, booking: aktuell, ergoBlanko };
   } catch (error) {
     return { gesperrt: true, fehler: error?.message || 'Abrechnungsprüfung fehlgeschlagen.' };
   }
@@ -110,7 +112,9 @@ export async function korrigiereNoShow(ctx, booking) {
     return false;
   }
   const alterStatus = aktuelleBuchung.status;
-  const neuerStatus = 'completed';
+  // Ergo-Blankoverordnung: Erbracht ist ein Termin erst mit Leistungen und Minuten. Er wird deshalb nur wieder geöffnet.
+  const offen = sperre.ergoBlanko === true;
+  const neuerStatus = offen ? 'confirmed' : 'completed';
 
   const { error: bkErr } = await supabase.from('bookings')
     .update({ status: neuerStatus, no_show: false }).eq('id', booking.id); // Marke weg, sonst gilt der Termin weiter als Ausfall
@@ -130,9 +134,9 @@ export async function korrigiereNoShow(ctx, booking) {
   //     Einheit bliebe unerbracht.
   // done_at = Leistungsdatum der Abrechnung (Mapper fiel ohne es auf das Ausstellungsdatum zurück).
   await supabase.from('prescription_sessions')
-    .update({ status: 'done', done_at: aktuelleBuchung.start_time || new Date().toISOString() })
+    .update(offen ? { status: 'planned', done_at: null } : { status: 'done', done_at: aktuelleBuchung.start_time || new Date().toISOString() })
     .eq('booking_id', booking.id);
-  await rebindeNoShowSitzungen(supabase, aktuelleBuchung);
+  await rebindeNoShowSitzungen(supabase, aktuelleBuchung, { offen });
 
   const { data: sess } = await supabase.auth.getSession();
   const { error: logErr } = await supabase.from('booking_status_korrekturen').insert({
@@ -149,6 +153,7 @@ export async function korrigiereNoShow(ctx, booking) {
   booking.no_show = false;
   emit('bookings:changed', { id: booking.id });
   if (logErr) showToast('Status korrigiert, aber der Eintrag im Korrekturprotokoll fehlt. Bitte melden.', 'warning');
+  else if (offen) showToast('Termin ist wieder offen. Bitte abschließen und die erbrachten Leistungen eintragen.', 'success');
   else showToast('Status korrigiert ✓', 'success');
   return true;
 }

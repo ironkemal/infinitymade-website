@@ -69,6 +69,7 @@ import { istErgo } from './fachbereich-begriffe.js?v=20261229e13';
  *   hinweise?: string | null,
  *   behandlungsbeginn?: string | null,
  *   rezeptart?: string | null,
+ *   rezept_typ?: string | null,
  *   is_blanko?: boolean | null,
  *   entlassmanagement?: boolean | null,
  *   entlassungsdatum?: string | null,
@@ -594,6 +595,10 @@ export function terminZielToplam(verordnung) {
  */
 export async function gleicheSitzungenAb(params) {
   const { supabase, prescriptionId } = params;
+  // Ergo-Blanko (§ 125a) plant keine feste Zahl von Terminen (B-10/E9b).
+  if (istErgoVerordnung(params.rx) && (params.rx?.is_blanko === true || params.rx?.rezept_typ === 'blanko')) {
+    return { ergaenzt: 0, fehler: null };
+  }
   if (mengeVeraltet(params.rx ? { ...params.rx, heilmittel_items: params.items } : null)) return { ergaenzt: 0, fehler: MENGE_VERALTET_TEXT };
   const ergebnis = await fehlendeZeilen({ ...params, bereich: bereichVon(params.rx) });
   if (!supabase || !prescriptionId || !ergebnis.zeilen.length) return { ergaenzt: 0, fehler: ergebnis.fehler };

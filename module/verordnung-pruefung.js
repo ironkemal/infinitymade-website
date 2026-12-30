@@ -42,17 +42,17 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261229e18';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261230h1';
 import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261229e9a';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261229e18';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261230h1';
 import { befundArt } from './befund-art.js?v=20261229m5';
 import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e18';
 import { istErgoBg, bgBezugsText, bgGueltigBis, istBgLangzeit } from './ergo-bg.js?v=20261229m5';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229e18';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230g1';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261230h1';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230h1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
   istErgoBlankoDg, blankoZusatzangabenVorhanden, ERGO_BLANKO_TEXTE,

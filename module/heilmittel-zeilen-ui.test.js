@@ -67,7 +67,7 @@ const {
   fuegeHeilmittelZeilenHinzu,
   leseHeilmittelZeilenPayload,
   leereHeilmittelZeilen,
-} = await import('./heilmittel-zeilen-ui.js?v=20261230g1');
+} = await import('./heilmittel-zeilen-ui.js?v=20261230h1');
 
 test('Doppelbehandlung-Sichtbarkeit und Konsistenz bei Umschalten zwischen 1 und mehreren Zeilen', () => {
   const table = getOrCreate('rzHmTable');

@@ -3,6 +3,8 @@ import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe, alsISODatum } from './datum.js?v=20261001a';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e18';
 import { istErgoBlankoDg, ERGO_BLANKO_TEXTE } from './katalog-regeln.js?v=20261229e9a';
+import { renderBlankoAmpelHtml } from './ergo-blanko-behandlung.js?v=20261230h1';
+export { ladeBlankoAmpeln } from './ergo-blanko-behandlung.js?v=20261230h1';
 
 /**
  * Bewusst keine Vergütungsampel: Vertragsgrenzen und Zählbasis sind noch nicht
@@ -38,6 +40,7 @@ export function renderBlankoHinweis(rx, dokumentiert = 0, heute = new Date()) {
       <strong>Blankoverordnung${datum ? `, gültig bis ${datum}` : ''}</strong>
       ${frist ? `<span>${frist.trim()}</span>` : ''}
     </div>
+    <div data-blanko-ampel-rx="${String(/** @type {any} */ (rx).id ?? '').replace(/[^\w-]/g, '')}">${renderBlankoAmpelHtml(rx)}</div>
     <p>${ERGO_BLANKO_TEXTE.abrechnungSperre}.</p>
     ${anzahl === null ? '' : `<span>${anzahl}${fb(' Sitzung')}${anzahl === 1 ? '' : 'en'} dokumentiert</span>`}
   </div>`;

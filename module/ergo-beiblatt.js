@@ -13,7 +13,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { belegnummerText } from './belegnummer.js?v=20260817';
 import { brandingAus } from './branding.js?v=20261214c1';
 import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228m3';
-import { altsystemEinheiten, altsystemSumme, istMehrfachItems, pausenLage, terminZielToplam } from './sitzung-abgleich.js?v=20261229e18';
+import { altsystemEinheiten, altsystemSumme, istMehrfachItems, pausenLage, terminZielToplam } from './sitzung-abgleich.js?v=20261230h1';
 import { istKasse } from './rezeptart.js?v=20261006a';
 import { esc } from './start-aufgaben.js?v=20261225bt2';
 

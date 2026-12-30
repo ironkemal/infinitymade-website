@@ -13,8 +13,8 @@ import { bereichsRegeln, letzterGueltigerTag, lhbEintrag, zulaessigeMenge } from
 import { BEREICHE, bereichSchluessel } from './verordnung-regeln.js?v=20261229e9a';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261229e18';
-import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
+import { letzterTag, RECHNUNG_VORLAUF, rechnungsfrist, rechnungsfristSatz } from './rechnungsfrist.js?v=20261230h1';
+import { altsystemLetzterTag, altsystemSumme, erbrachteTermine, ergoSperre, gesamtMenge, istErgoVerordnung } from './sitzung-abgleich.js?v=20261230h1';
 import { ENTLASS_ENDE, entlassEnde, FOLGE_BEGINN, istKassenVerordnung, pausenHinweis, sperrSatz } from './ergo-gueltigkeit.js?v=20261229e18';
 import { istErgoBg, bgBeginnFrist, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 

@@ -7,8 +7,8 @@
  */
 import { datumDe } from './datum.js?v=20261001a';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261229e18';
-import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261229e18';
-import { kalendertag } from './zuzahlung-rechnen.js?v=20261229e18';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261230h1';
+import { kalendertag } from './zuzahlung-rechnen.js?v=20261230h1';
 
 /** So viele Tage vorher melden sich Akte und Überblick. */
 export const RECHNUNG_VORLAUF = 60;

@@ -17,6 +17,7 @@
 
 import { normalizeBereich } from '../billing/codes/fachbereich.js';
 import { istSchienePosition } from './ergo-schiene.js';
+import { pruefeBlankoHeilmittelAuswahl } from './ergo-blanko-behandlung.js';
 
 export { normalizeBereich };
 
@@ -26,13 +27,21 @@ const EINZEL_FEHLER = 'Ungültige Anzahl der Behandlungseinheiten: ganze Zahl zw
 
 /**
  * @param {unknown} items
- * @param {{ therapie_bereich?: unknown, einzelEinheiten?: unknown }} [opts]
+ * @param {{ therapie_bereich?: unknown, einzelEinheiten?: unknown, is_blanko?: boolean, diagnosegruppe?: unknown }} [opts]
  *   einzelEinheiten: `anzahl_einheiten` der Verordnung. Gilt nur, wenn keine Zeilen mit
  *   Einheiten kommen (ein Heilmittel) — dann dieselbe Grenze 1..60 wie je Zeile unten.
  *   Live-Gesamttest 10.12.2026 (B-06): einzeilig wurden 136 und 6136 still gespeichert,
  *   mehrzeilig kam für dieselbe Zahl 422.
  */
-export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten } = {}) {
+export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten, is_blanko = false, diagnosegruppe } = {}) {
+  const normBereichVorab = normalizeBereich(therapie_bereich);
+  const dgNorm = String(diagnosegruppe ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/-?[A-D]$/, '');
+  const hatEinheitenVorab = Array.isArray(items) && items.some(it => it && typeof it === 'object' && it.einheiten != null && String(it.einheiten).trim() !== '');
+  if (normBereichVorab === 'ergo' && is_blanko && (!hatEinheitenVorab || ['SB1', 'PS3', 'PS4'].includes(dgNorm))) {
+    const blankoRes = pruefeBlankoHeilmittelAuswahl(items, { diagnosegruppe });
+    if (!blankoRes.ok) return { ok: false, status: blankoRes.status, error: blankoRes.error };
+    return { ok: true, items: blankoRes.items, summeEinheiten: null };
+  }
   const n = Number(einzelEinheiten);
   // Boolean statt fertigem Fehlerobjekt: die Rückgaben bleiben Objektliterale, sonst verliert
   // die abgeleitete Ergebnis-Union `status`/`items`/… (Typecheck, 11.12.2026).

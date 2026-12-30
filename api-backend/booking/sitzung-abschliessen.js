@@ -1,4 +1,8 @@
+import { berlinHeute } from '../lib/berlin-tag.js';
+import { intervalleAmTag, istErgoBlankoVerordnung, pruefeBlankoLeistungen, zaehleBeratungsTermine } from '../lib/ergo-blanko-behandlung.js';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UPDATE_NOETIG_MELDUNG = 'Für Blanko-Leistungen ist zuerst das Datenbank-Update nötig.';
 const MELDUNGEN = new Map([
   ['ANMELDUNG', 'Bitte erneut anmelden.'],
   ['TERMIN_FEHLT', 'Termin nicht gefunden oder keine Berechtigung.'],
@@ -12,7 +16,19 @@ const MELDUNGEN = new Map([
   ['VERORDNUNG_FEHLT', 'Die verknüpfte Verordnung konnte nicht geprüft werden.'],
   ['ENTWURF', 'Die verknüpfte Verordnung ist ein Entwurf. Bitte zuerst die Verordnung bestätigen.'],
   ['NOTIZ_NICHT_SPEICHERBAR', 'Ihr Text wurde nicht gespeichert, zum Beispiel weil das Recht ‚Notizen‘ fehlt. Bitte sichern Sie ihn oder wenden Sie sich an die Praxisleitung.'],
+  ['LEISTUNGEN_FEST', 'Die Leistungen dieses Termins sind bereits festgeschrieben.'],
+  ['LEISTUNGEN_BEREICH', 'Leistungsintervalle sind nur für ergotherapeutische Blankoverordnungen zulässig.'],
+  ['LEISTUNGEN_MEHRDEUTIG', 'Leistungen können nur für genau eine offene Einheit am Termin gespeichert werden.'],
+  ['LEISTUNGEN_UNGUELTIG', 'Die angegebenen Leistungen oder Zeitintervalle sind ungültig (30 bis 180 Minuten Therapiezeit, höchstens einmal Vor- und Nachbereitung).'],
+  ['ABGERECHNET', 'Die Verordnung ist bereits abgerechnet.'],
+  ['RECHNUNG', 'Zu dieser Verordnung gibt es bereits eine abgeschlossene Rechnung.'],
 ]);
+
+/** Erkennt fehlende Spalte `leistungen` oder fehlenden 4. RPC-Parameter auf einer älteren Praxis-Box. @param {any} err */
+const istAltBoxFehler = (err) => !!err && (
+  ['42703', '42883', 'PGRST202', 'PGRST204'].includes(err.code)
+  || (/leistungen/i.test(String(err.message || '')) && /does not exist|schema cache|Could not find/i.test(String(err.message || '')))
+);
 
 /**
  * Ein RPC schreibt Termin, Einheiten und Verordnungsfortschritt in derselben Transaktion.
@@ -22,7 +38,7 @@ const MELDUNGEN = new Map([
 export function createSitzungsabschluss({ clientFuerToken }) {
   return async (req, res) => {
     const id = req.params.id;
-    const { startzeit, notiz } = req.body || {};
+    const { startzeit, notiz, leistungen } = req.body || {};
     const erwarteterStart = typeof startzeit === 'string' ? Date.parse(startzeit) : NaN;
     if (!UUID.test(id) || !Number.isFinite(erwarteterStart) || (notiz != null && typeof notiz !== 'string')) {
       return res.status(400).json({ error: 'Ungültige Angaben zum Sitzungsabschluss.' });
@@ -32,11 +48,81 @@ export function createSitzungsabschluss({ clientFuerToken }) {
     const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     if (!tenantId || !userId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
 
+    const mitLeistungen = leistungen !== undefined && leistungen !== null;
+    if (mitLeistungen) {
+      const formPruefung = pruefeBlankoLeistungen(leistungen);
+      if (!formPruefung.ok) return res.status(formPruefung.status).json({ error: formPruefung.error });
+    }
+
     try {
-      const { data, error } = await clientFuerToken(token).rpc('sitzung_abschliessen', {
-        p_booking_id: id, p_startzeit: startzeit, p_notiz: notiz || null,
-      });
+      const client = clientFuerToken(token);
+      /** @type {any} */
+      const rpcArgs = { p_booking_id: id, p_startzeit: startzeit, p_notiz: notiz || null };
+
+      // Ohne Leistungen darf kein Termin einer Ergo-Blankoverordnung als erbracht gelten: Zeit, Ampel und Rechnung fehlten.
+      if (!mitLeistungen && typeof client.from === 'function') {
+        const { data: offene, error: oErr } = await client
+          .from('prescription_sessions')
+          .select('id, leistungen, prescriptions!inner(is_blanko, rezept_typ, therapie_bereich)')
+          .eq('booking_id', id)
+          .eq('status', 'planned');
+        // Ältere Praxis-Box ohne Spalte: Dort lässt sich nichts eintragen, der Abschluss bleibt wie bisher.
+        if (oErr && !istAltBoxFehler(oErr)) throw oErr;
+        if ((offene || []).some((/** @type {any} */ s) => istErgoBlankoVerordnung(s.prescriptions))) {
+          return res.status(422).json({ code: 'LEISTUNGEN_FEHLEN', error: 'Bitte bei dieser Blankoverordnung die erbrachten Leistungen und Minuten eintragen.' });
+        }
+      }
+
+      if (mitLeistungen) {
+        if (typeof client.from === 'function') {
+          const { data: terminSitzungen, error: sErr } = await client
+            .from('prescription_sessions')
+            .select('id, prescription_id, status')
+            .eq('booking_id', id)
+            .neq('status', 'cancelled');
+          if (sErr) {
+            if (istAltBoxFehler(sErr)) return res.status(409).json({ code: 'UPDATE_NOETIG', error: UPDATE_NOETIG_MELDUNG });
+            throw sErr;
+          }
+          const rxIds = [...new Set((terminSitzungen || []).map((/** @type {any} */ s) => s.prescription_id).filter(Boolean))];
+          if (rxIds.length === 1) {
+            const rxId = rxIds[0];
+            const [{ data: rx, error: rxErr }, { data: erledigte, error: erlErr }] = await Promise.all([
+              client.from('prescriptions')
+                .select('id, therapie_bereich, is_blanko, rezept_typ, diagnosegruppe, heilmittel_items')
+                .eq('id', rxId)
+                .maybeSingle(),
+              client.from('prescription_sessions')
+                .select('id, booking_id, status, done_at, leistungen')
+                .eq('prescription_id', rxId)
+                .in('status', ['done', 'completed']),
+            ]);
+            if (rxErr || erlErr) {
+              if (istAltBoxFehler(rxErr) || istAltBoxFehler(erlErr)) {
+                return res.status(409).json({ code: 'UPDATE_NOETIG', error: UPDATE_NOETIG_MELDUNG });
+              }
+              throw rxErr || erlErr;
+            }
+            if (rx) {
+              const bisherigeBeratungsTermine = zaehleBeratungsTermine(erledigte || [], rx.heilmittel_items, { ohneBookingId: id });
+              const fachPruefung = pruefeBlankoLeistungen(leistungen, {
+                heilmittelItems: rx.heilmittel_items,
+                diagnosegruppe: rx.diagnosegruppe,
+                bisherigeBeratungsTermine,
+                intervalleAmSelbenTag: intervalleAmTag(erledigte || [], berlinHeute(new Date(erwarteterStart)), { ohneBookingId: id }),
+              });
+              if (!fachPruefung.ok) return res.status(fachPruefung.status).json({ error: fachPruefung.error });
+            }
+          }
+        }
+        rpcArgs.p_leistungen = leistungen;
+      }
+
+      const { data, error } = await client.rpc('sitzung_abschliessen', rpcArgs);
       if (error) {
+        if (mitLeistungen && istAltBoxFehler(error)) {
+          return res.status(409).json({ code: 'UPDATE_NOETIG', error: UPDATE_NOETIG_MELDUNG });
+        }
         if (['PT401', 'PT404', 'PT409'].includes(error.code) && MELDUNGEN.has(error.message)) {
           return res.status(Number(error.code.slice(2))).json({ error: MELDUNGEN.get(error.message) });
         }

@@ -68,6 +68,7 @@ import { mailEntwurfStattVersand, entwurfBestaetigt, entwurfAbgelehnt, entwurfGe
 import { sendePraxisHinweis, sendePatientTerminBestaetigung, sendeEingangsbestaetigung, stornoSchluesselZusatz } from './lib/system-mails.js';
 import { hinweiseFuerPatch, pruefeAltsystemVermerk } from './lib/altsystem-vermerk.js';
 import { heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kostentraegerIkAufloesen, kartenIkNormalisieren, artFelderAusRezept, rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, therapieBereichAusRezept, ermittleGueltigBis, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet } from './lib/rezept-felder.js';
+import { speichereBlankoHeilmittel } from './lib/blanko-heilmittel.js';
 import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
@@ -2585,7 +2586,8 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     } catch (e) { return res.status(400).json({ error: e.message }); }
 
     const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
-      therapie_bereich: rezept.therapiebereich, einzelEinheiten: rezept.anzahl_einheiten
+      therapie_bereich: rezept.therapiebereich, einzelEinheiten: rezept.anzahl_einheiten,
+      is_blanko: !!rezept.is_blanko, diagnosegruppe: rezept.diagnosegruppe,
     });
     if (!itemsPruefung.ok) {
       return res.status(422).json({ error: itemsPruefung.error });
@@ -2983,9 +2985,11 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }
 
     let patchItemsFelder = {};
+    const istPatchBlanko = rezept.is_blanko !== undefined ? !!rezept.is_blanko : !!bestehend.is_blanko;
     if (rezept.heilmittel_items !== undefined) {
       const itemsPruefung = pruefeHeilmittelItems(rezept.heilmittel_items, {
-        therapie_bereich: rezept.therapiebereich || bestehend.therapie_bereich, einzelEinheiten: rezept.anzahl_einheiten
+        therapie_bereich: rezept.therapiebereich || bestehend.therapie_bereich, einzelEinheiten: rezept.anzahl_einheiten,
+        is_blanko: istPatchBlanko, diagnosegruppe: rezept.diagnosegruppe ?? bestehend.diagnosegruppe,
       });
       if (!itemsPruefung.ok) {
         return res.status(422).json({ error: itemsPruefung.error });
@@ -3042,10 +3046,15 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }, { quelle: computed?.erfassung ? 'import' : 'ocr' });
     const arztId = arztResult.id;
 
-    Object.assign(patchItemsFelder, itemsNachAenderung({ rx: neuerStand, bereich: bestehend.therapie_bereich || rezept.therapiebereich,
-      gesendet: patchItemsFelder.heilmittel_items, gespeichert: bestehend.heilmittel_items, wunsch: rezept.aufteilung }));
+    const istErgoBlankoPatch = (bestehend.therapie_bereich || rezept.therapiebereich) === 'ergo' && istPatchBlanko;
+    if (!istErgoBlankoPatch) {
+      Object.assign(patchItemsFelder, itemsNachAenderung({ rx: neuerStand, bereich: bestehend.therapie_bereich || rezept.therapiebereich,
+        gesendet: patchItemsFelder.heilmittel_items, gespeichert: bestehend.heilmittel_items, wunsch: rezept.aufteilung }));
+    }
     // Ergo: schon Erbrachtes muss in die neue Aufteilung passen, sonst steht es in der Antwort. Eine gewählte bleibt, wenn sie passt.
-    const angepasst = await passeAnTermineAn(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, hinweise, heilmittel: rezept.heilmittel, items: patchItemsFelder.heilmittel_items });
+    const angepasst = istErgoBlankoPatch
+      ? { items: null, hinweis: null }
+      : await passeAnTermineAn(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, hinweise, heilmittel: rezept.heilmittel, items: patchItemsFelder.heilmittel_items });
     if (angepasst.items) patchItemsFelder.heilmittel_items = angepasst.items;
     validation = await mitGespeicherterBestaetigung(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, validation,
       rx: { ...neuerStand, heilmittel_items: patchItemsFelder.heilmittel_items } });
@@ -3138,6 +3147,9 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     }
     if (upErr?.code === '23514' && /prescriptions_entlass/.test(upErr.message || '')) return res.status(422).json({ code: 'ENTLASSDATEN_UNGUELTIG', error: 'Entlassdaten widersprechen dem gespeicherten Verordnungstyp.', field: 'entlassmanagement' });
     if (upErr?.code === '23514' && /prescriptions_schienen/.test(upErr.message || '')) return res.status(422).json({ code: 'SCHIENEN_UNGUELTIG', error: 'Ungültige Angaben zu den Schienen.', field: 'schienen' });
+    if (upErr?.code === 'PT409' && upErr?.message === 'HEILMITTEL_IN_VERWENDUNG') {
+      return res.status(409).json({ code: 'HEILMITTEL_IN_VERWENDUNG', error: 'Ein bereits bei einem Termin verwendetes Heilmittel darf nicht entfernt oder verschoben werden.' });
+    }
     if (upErr) return res.status(500).json({ error: upErr.message });
     if (!upd || !upd.length) {
       const { data: noch, error: nochErr } = await supabase.from('prescriptions').select('id').eq('id', id).eq('owner_id', tenantId).maybeSingle();
@@ -3206,6 +3218,19 @@ app.post('/api/rezept/:id/frequenz-aenderung', requireAuthAI, async (req, res) =
   } catch (err) {
     console.error('[rezept/frequenz-aenderung]', err instanceof Error ? err.name : 'Fehler');
     return res.status(500).json({ error: 'Die Frequenz konnte nicht gespeichert werden.' });
+  }
+});
+
+// Ergo-Blanko: Heilmittelauswahl speichern, ohne die übrige Verordnung anzufassen. Regeln und Ablage: lib/blanko-heilmittel.js.
+app.post('/api/rezept/:id/blanko-heilmittel', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await speichereBlankoHeilmittel(supabase, {
+      tenantId: req.auth.tenantId, id: req.params.id, items: req.body?.heilmittel_items ?? null, erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
+    });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/blanko-heilmittel]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Die Heilmittel konnten nicht gespeichert werden.' });
   }
 });
 

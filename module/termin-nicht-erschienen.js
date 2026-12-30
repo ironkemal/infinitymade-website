@@ -1,5 +1,5 @@
 import { emit } from './signal.js?v=20260813';
-import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261229e18';
+import { pruefeVerordnungsfortschritt } from './sitzungsfortschritt.js?v=20261230h1';
 
 /**
  * termin-nicht-erschienen.js — „Patient nicht erschienen" an EINER Stelle.
@@ -227,7 +227,7 @@ export async function ausgefalleneEinheiten(supabase, { leadId } = {}) {
  * @returns {Promise<{wiederverbunden:number, uebersprungen:number}>}
  */
 export async function rebindeNoShowSitzungen(supabase, booking, opts = {}) {
-  const { fortschritt = pruefeVerordnungsfortschritt } = opts;
+  const { fortschritt = pruefeVerordnungsfortschritt, offen = false } = opts;   // offen: nur wieder planen, nicht als erbracht zählen
   if (!supabase || !booking?.id) return { wiederverbunden: 0, uebersprungen: 0 };
 
   let links = Array.isArray(booking[FELD_LINKS]) ? booking[FELD_LINKS] : null;
@@ -244,7 +244,7 @@ export async function rebindeNoShowSitzungen(supabase, booking, opts = {}) {
   for (const l of einmalJeSitzung(links)) {
     const { data, error } = await supabase
       .from('prescription_sessions')
-      .update({ booking_id: booking.id, status: 'done', done_at: booking.start_time || new Date().toISOString() })
+      .update({ booking_id: booking.id, ...(offen ? { status: 'planned', done_at: null } : { status: 'done', done_at: booking.start_time || new Date().toISOString() }) })
       .eq('id', l.session_id)
       .is('booking_id', null)
       .select('id');

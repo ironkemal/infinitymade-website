@@ -7,7 +7,7 @@
  * Zuerst benutzt: verordnung-klaerung.js `mountKlaerung()`.
  */
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261229e18';
-import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261230h1';
 
 const text = (/** @type {unknown} */ v) => String(v ?? '').trim();
 

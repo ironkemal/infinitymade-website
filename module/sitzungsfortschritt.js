@@ -76,7 +76,7 @@
  * auseinander.
  */
 
-import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261229e18';
+import { altsystemVermerkFehler, istGedeckelt, ohneAltsystem, terminZiel, terminZielToplam } from './sitzung-abgleich.js?v=20261230h1';
 
 // Berliner Kalendertag für `behandlungsbeginn` (Befund A2, 01.12.2026)
 const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -84,11 +84,12 @@ const BERLIN_TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' 
 /**
  * Die Regel allein — ohne Datenbank, damit sie prüfbar bleibt.
  *
- * @param {{offen:number, erbracht:number, einheiten:number|null}} stand
+ * @param {{offen:number, erbracht:number, einheiten:number|null, istErgoBlanko?:boolean}} stand
  */
-export function istFertigBehandelt({ offen, erbracht, einheiten }) {
+export function istFertigBehandelt({ offen, erbracht, einheiten, istErgoBlanko = false }) {
+  if (istErgoBlanko) return false;
   if ((offen || 0) > 0) return false;
-  // Ohne verordnete Einheitenzahl (Altbestand, Blanko) bleibt nur „nichts mehr offen".
+  // Ohne verordnete Einheitenzahl (Altbestand, Physio-Blanko) bleibt nur „nichts mehr offen".
   if (!einheiten) return true;
   return (erbracht || 0) >= einheiten;
 }
@@ -142,7 +143,7 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
   const [offenRes, erbrachtRes, rxRes] = await Promise.all([
     zaehler().not('booking_id', 'is', null).eq('status', 'planned'),
     zaehler().eq('status', 'done'),
-    supabase.from('prescriptions').select('anzahl_einheiten, therapie_bereich, status, doppelbehandlung, heilmittel_items, hinweise, behandlungsbeginn').eq('id', prescriptionId).maybeSingle(),
+    supabase.from('prescriptions').select('anzahl_einheiten, therapie_bereich, status, doppelbehandlung, heilmittel_items, hinweise, behandlungsbeginn, is_blanko, rezept_typ').eq('id', prescriptionId).maybeSingle(),
   ]);
 
   const leseFehler = offenRes.error || erbrachtRes.error || rxRes.error;
@@ -157,8 +158,9 @@ export async function pruefeVerordnungsfortschritt(supabase, prescriptionId, { f
   const erbracht  = erbrachtRes.count || 0;
   // Doppelbehandlung: ein Termin = zwei Einheiten → fertig nach halb so vielen Sitzungen.
   // Mit zulässiger Menge (Logopädie, Ergotherapie) ist nach ihr Schluss, nicht erst nach der verordneten.
+  const istErgoBlanko = rxRes.data?.therapie_bereich === 'ergo' && (rxRes.data?.is_blanko === true || rxRes.data?.rezept_typ === 'blanko');
   const einheiten = istGedeckelt(rxRes.data) ? terminZielToplam(rxRes.data) : terminZiel(ohneAltsystem(rxRes.data)?.anzahl_einheiten ?? null, rxRes.data?.doppelbehandlung);
-  const fertig    = istFertigBehandelt({ offen, erbracht, einheiten });
+  const fertig    = istFertigBehandelt({ offen, erbracht, einheiten, istErgoBlanko });
 
   // Befund A2 (01.12.2026): Auf dem Korrekturweg („nicht erschienen“ -> erledigt) steht der Termin
   // schon auf completed, bevor die Sitzung done wird — der Trigger physio_beginn_nach_terminabschluss

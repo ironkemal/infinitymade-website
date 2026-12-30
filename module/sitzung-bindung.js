@@ -36,7 +36,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
-import { bereichVon, istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261229e18';
+import { bereichVon, istMehrfachItems, MENGE_VERALTET_TEXT, mengeVeraltet, ohneAltsystem, restEinheitSatz, zeilenMenge, zeilenTermine } from './sitzung-abgleich.js?v=20261230h1';
 
 /**
  * Bindet Sitzungszeilen an einen Termin.
@@ -225,6 +225,42 @@ export async function bindeSitzungenAnTermin(supabase, bookingId, sessionIds, { 
       ? bindungsFehlerText({ erwartet, gebunden: geschrieben.size, dbMeldung: '' })
       : '',
   };
+}
+
+/**
+ * Legt für einen Termin die Einheit einer Ergo-Blankoverordnung an. Warum: Dort gibt es keine feste Terminzahl und daher
+ * keine vorbereiteten Zeilen; ohne Einheit ließe sich der Termin nicht abschließen (KEINE_SITZUNG).
+ * Zuerst benutzt: Terminmaske (dashboard.js) und `aktualisiereBindungBeimSpeichern()`.
+ * @param {any} supabase @param {string} bookingId @param {string} rxId
+ * @param {{ emit?: (name: string, daten?: any) => void }} [opt]
+ * @returns {Promise<{ ok: boolean, gebunden: number, meldung: string }>}
+ */
+export async function bindeBlankoAnTermin(supabase, bookingId, rxId, { emit } = {}) {
+  const nein = (/** @type {string} */ grund) => ({ ok: false, gebunden: 0, meldung: `Termin gespeichert, aber der Blankoverordnung NICHT zugeordnet: ${grund}` });
+  const [{ data: rx, error: rxFehler }, { data: termin }, { data: da, error: daFehler }] = await Promise.all([
+    supabase.from('prescriptions').select('id, status, ausstellungsdatum').eq('id', rxId).maybeSingle(),
+    supabase.from('bookings').select('start_time').eq('id', bookingId).maybeSingle(),
+    supabase.from('prescription_sessions').select('id, status, prescription_id').eq('booking_id', bookingId),
+  ]);
+  if (rxFehler || daFehler || !rx) return nein('Die Verordnung konnte nicht geprüft werden.');
+  const aktiv = (da || []).filter((/** @type {any} */ s) => s.status !== 'cancelled');
+  if (aktiv.some((/** @type {any} */ s) => s.prescription_id === rxId)) return { ok: true, gebunden: 0, meldung: '' };
+  // Zwei Verordnungen an einem Termin: Der Abschluss mit Leistungen wäre mehrdeutig (LEISTUNGEN_MEHRDEUTIG).
+  if (aktiv.length) return nein('An diesem Termin hängt schon eine andere Verordnung. Bitte einen eigenen Termin anlegen.');
+  if (!['confirmed', 'in_therapy'].includes(rx.status)) return nein('Die Verordnung ist nicht aktiv.');
+  const datum = pruefeTerminVoDatum(termin?.start_time, rx.ausstellungsdatum);
+  if (!datum.ok) return nein(datum.fehler || '');
+  // Zwei Plätze können gleichzeitig buchen: Bei vergebener Nummer einmal mit der nächsten versuchen.
+  for (let versuch = 0; versuch < 2; versuch++) {
+    const { data: letzte, error } = await supabase.from('prescription_sessions').select('session_number')
+      .eq('prescription_id', rxId).order('session_number', { ascending: false }).limit(1);
+    if (error) return nein('Die Einheiten konnten nicht geladen werden.');
+    const { data: neu, error: fehler } = await supabase.from('prescription_sessions')
+      .insert({ prescription_id: rxId, booking_id: bookingId, session_number: (letzte?.[0]?.session_number || 0) + 1, status: 'planned' }).select('id');
+    if (!fehler && neu?.length) { emit?.('verordnungen:changed'); return { ok: true, gebunden: 1, meldung: '' }; }
+    if (fehler?.code !== '23505') return nein('Bitte den Termin öffnen und die Verordnung erneut wählen.');
+  }
+  return nein('Bitte den Termin öffnen und die Verordnung erneut wählen.');
 }
 
 /**

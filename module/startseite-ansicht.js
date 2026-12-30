@@ -5,10 +5,10 @@
 import { begruessung, heutigeTermine, alsNaechstes, abstandText, dauerMin, tageszeile, zuErledigen, nutzbareLuecken } from './startseite-darstellung.js?v=20261113f603';
 import { uhrzeitBerlin } from './termin-heute.js?v=20261004m113';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261229e18';
+import { createHandlungsbedarfKarte, handlungsbedarfHtml } from './startseite-handlungsbedarf-karte.js?v=20261230h1';
 import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229e18';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261229e18';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261230h1';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261230h1';
 import { on } from './signal.js?v=20260813';
 import { zeigeUpdatekarte } from './testbox-updatekarte.js?v=20261230tu1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

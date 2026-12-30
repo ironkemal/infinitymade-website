@@ -5143,6 +5143,188 @@ textarea {
 }
 .blanko-bar-stat { font-size: 12px; font-weight: 600; text-align: right; }
 
+/* ── Ergo Blanko § 125a: Ampel, Heilmittelwahl, Terminabschluss (E9b1) ───── */
+.blanko-ampel-bar {
+  margin: 8px 0 10px;
+}
+.blanko-ampel-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-main);
+}
+.blanko-ampel-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 14px;
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card-solid);
+}
+.blanko-ampel-badge.ist-gruen { background: var(--success-dim); border-color: var(--success); }
+.blanko-ampel-badge.ist-gelb  { background: var(--warning-dim); border-color: var(--warning-text); }
+.blanko-ampel-badge.ist-rot   { background: var(--danger-dim);  border-color: var(--danger); }
+.blanko-ampel-zahl { font-size: 12px; color: var(--text-main); }
+.blanko-ampel-track {
+  position: relative;
+  height: 10px;
+  background: var(--border);
+  border-radius: 5px;
+  overflow: visible;
+}
+.blanko-ampel-fill {
+  height: 100%;
+  border-radius: 5px;
+  max-width: 100%;
+}
+.blanko-ampel-fill.ist-gruen { background: var(--success); }
+.blanko-ampel-fill.ist-gelb  { background: var(--warning-text); }
+.blanko-ampel-fill.ist-rot   { background: var(--danger); }
+.blanko-ampel-marker {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 14px;
+  background: var(--text-main);
+  opacity: 0.45;
+  border-radius: 1px;
+}
+.blanko-ampel-hinweis {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-radius: 6px;
+  color: var(--text-main);
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-strong);
+}
+.blanko-ampel-hinweis.ist-gelb { border-left: 3px solid var(--warning-text); background: var(--warning-dim); }
+.blanko-ampel-hinweis.ist-rot  { border-left: 3px solid var(--danger); background: var(--danger-dim); }
+.blanko-hinweis-box {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--warning-dim);
+  border: 1px solid var(--warning-text);
+}
+.blanko-hm-wahl {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+.blanko-hm-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.blanko-hm-meta { font-size: 12px; color: var(--text-main); opacity: 0.85; }
+.blanko-hm-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.blanko-hm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 12px;
+  cursor: pointer;
+}
+.blanko-hm-chip.ist-aktiv { border-color: var(--success); background: var(--success-dim); }
+.blanko-hm-chip.ist-gesperrt { opacity: 0.8; cursor: default; }
+.blanko-hm-aktionen {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.blanko-hm-fehler {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.blanko-abschluss-block {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+.blanko-abschluss-titel {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text-main);
+}
+.blanko-abschluss-zeile {
+  margin-bottom: 10px;
+}
+.blanko-abschluss-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-main);
+}
+.blanko-min-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.blanko-min-btn {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.blanko-min-btn.ist-aktiv {
+  background: var(--success);
+  color: var(--bg-card-solid);
+  border-color: var(--success);
+}
+.blanko-vn-zeile {
+  margin-top: 8px;
+}
+.blanko-summe {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+}
+
 /* ── Messreihen Panel ──────────────────────────────────────────────────────── */
 .mess-form-bar {
   padding: 14px 20px;

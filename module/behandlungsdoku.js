@@ -15,7 +15,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261229e18';
+} from './behandlungsdoku-daten.js?v=20261230h1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
@@ -23,6 +23,7 @@ import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229e13';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228m3';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
+import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verdrahteBlankoAbschluss } from './ergo-blanko-behandlung.js?v=20261230h1';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
@@ -445,17 +446,27 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
   const mitNotiz = ctx.darf();
   const istLogo = mitNotiz && terminIstLogo(booking, ctx.sektor?.());
   const istErgo = mitNotiz && !istLogo && terminIstErgo(booking, ctx.sektor?.());
+  const blankoRx = findeErgoBlankoRx(booking);
   let logoModus = false;
   let ergoModus = false;
-  if (istLogo || istErgo) {
+  let blankoStand = { verfuegbar: true, spalteFehlt: false, sitzungen: /** @type {any[] | null} */ ([]) };
+  if (istLogo || istErgo || blankoRx) {
     abschlussWirdGeoeffnet = true;
     try {
-      const da = await dokuTabelleDa(ctx.supabase, ctx.getOwnerId());
+      const [da, bl] = await Promise.all([
+        (istLogo || istErgo) ? dokuTabelleDa(ctx.supabase, ctx.getOwnerId()) : Promise.resolve(false),
+        blankoRx ? ladeBlankoLeistungen(ctx.supabase, blankoRx.id) : Promise.resolve(blankoStand),
+      ]);
       logoModus = istLogo && da;
       ergoModus = istErgo && da;
+      blankoStand = bl;
     } finally { abschlussWirdGeoeffnet = false; }
   }
   if (document.getElementById('dokuFenster')) return null;
+
+  const blankoHtml = blankoRx
+    ? baueBlankoAbschlussBlock({ rx: blankoRx, sitzungen: blankoStand.sitzungen, spalteFehlt: blankoStand.spalteFehlt, bookingId: booking.id })
+    : '';
 
   const strukturModus = logoModus || ergoModus;
   const leistungStart = ergoModus ? leistungVorschlagFuerTermin(booking) : '';
@@ -488,15 +499,20 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
   return new Promise((fertig) => {
     /** @type {{ prescriptionIds: string[], notiz: string } | null} */
     let ergebnis = null;
+    /** @type {ReturnType<typeof verdrahteBlankoAbschluss> | null} */
+    let blankoCtrl = null;
     const { ov, schliesse, fehler, sperre } = baueFenster({
       titel: fb('Sitzung abschließen'), was: 'Die Dokumentation', frage: ctx.frage,
-      inhalt: `${mitNotiz ? formularInhalt : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
+      inhalt: `${blankoHtml}${mitNotiz ? formularInhalt : ''}<p class="doku-meta">Die zugeordnete Einheit wird als erbracht gezählt.</p>`,
       fuss: '<button type="button" class="btn-primary" data-abschliessen>Abschließen</button>',
-      geaendert: () => (ergoModus
+      geaendert: () => !!blankoCtrl?.hatAenderung() || (ergoModus
         ? text() !== leistungStart || !!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!umfeldText() || !!uebungText()
         : !!text() || (logoModus && (!!wirkungWert() || !!wirkungFreitext() || !!besonderheitText() || !!uebungText()))),
       zu: () => { geschlossen = true; fertig(ergebnis); },
     });
+    if (blankoRx) {
+      blankoCtrl = verdrahteBlankoAbschluss(ov, { rx: blankoRx, sitzungen: blankoStand.sitzungen, spalteFehlt: blankoStand.spalteFehlt, bookingId: booking.id, startzeit: booking.start_time });
+    }
     const feld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-text]'));
     const wirkungFeld = /** @type {HTMLInputElement|HTMLTextAreaElement|null} */ (ov.querySelector('[data-wirkung-text]'));
     const besFeld = /** @type {HTMLTextAreaElement|null} */ (ov.querySelector('[data-besonderheit]'));
@@ -553,6 +569,14 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
       if (diktatLaeuft(ov)) { fehler(DIKTAT_LAEUFT); return; }   // vor `speichert`, sonst bliebe der Knopf gesperrt
       speichert = true;
       fehler('');
+      if (blankoCtrl) {
+        const blankoPruefung = blankoCtrl.pruefe();
+        if (!blankoPruefung.ok) {
+          speichert = false;
+          fehler(blankoPruefung.error);
+          return;
+        }
+      }
       const notiz = notizFuerServer();
       if (strukturModus && notiz.length > MAX_TEXT) {
         speichert = false;
@@ -579,10 +603,13 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
         }
         const { data: { session } } = await ctx.supabase.auth.getSession();
         if (!session?.access_token) { fehler(`Bitte erneut anmelden.${zusatzHinweis()}`); return; }
+        const payload = blankoCtrl
+          ? { startzeit: booking.start_time, notiz, leistungen: blankoCtrl.leseLeistungen() }
+          : { startzeit: booking.start_time, notiz };
         const res = await fetch(`${apiBase}/booking/${encodeURIComponent(booking.id)}/sitzung-abschliessen`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ startzeit: booking.start_time, notiz }),
+          body: JSON.stringify(payload),
           signal: AbortSignal.timeout(30000),   // wiederholen ist gefahrlos: Die Datenbank erkennt den zweiten Versuch
         });
         const antwort = await res.json().catch(() => null);

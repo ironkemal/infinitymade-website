@@ -30,8 +30,9 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 import { ausTopf, statusAusTopf, PODO_ARBEITSLISTE_OR } from './verordnung-topf.js?v=20260930c';
 import { RX_FELDER } from './termin-laden.js?v=20261229e8b';
-import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, verfallenText, zaehlerMenge } from './sitzung-abgleich.js?v=20261229e18';
+import { altsystemSumme, erbrachteTermine, gesamtMenge, gleicheSitzungenAb, planbareSitzungen, terminZielToplam, verfallenText, zaehlerMenge } from './sitzung-abgleich.js?v=20261230h1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
+import { bindeBlankoAnTermin } from './sitzung-bindung.js?v=20261230h1';
 import { sitzungVonMenge } from './sitzung-nummer.js?v=20261228m3';
 
 const TERMIN_SITZUNGSFELDER = 'id,session_number,heilmittel_index,status,booking_id,done_at';
@@ -312,6 +313,10 @@ export function serieOhneVerordnung(rxId) {
  *
  * deps: { escapeHtml, aufDienstleistung(rx), aufAbwahl(), erneut(rx, sessions), behalteSerie }
  */
+/** @param {any} rx */
+const blankoBuchbar = (rx) => (rx?.is_blanko === true || rx?.rezept_typ === 'blanko') && /^ergo/i.test(String(rx.therapie_bereich || ''))
+  && ['confirmed', 'in_therapy'].includes(rx.status);
+
 export async function waehleVerordnung(rx, sessions, deps = {}) {
   const { aufDienstleistung, sb, ownerId, leadId } = deps;
 
@@ -506,6 +511,11 @@ export async function waehleVerordnung(rx, sessions, deps = {}) {
       }
       setzeWert('bkSelectedSessionId', '');
       window._pendingRxSession = null;
+      // Blankoverordnung Ergo: keine feste Terminzahl, die Einheit entsteht erst mit diesem Termin (sitzung-bindung.js).
+      if (blankoBuchbar(rx) && !verfallen) {
+        window._pendingRxSession = { blankoRxId: rx.id };
+        if (infoEl) infoEl.textContent = 'Termin wird der Blankoverordnung zugeordnet.';
+      }
       if (typeof aufDienstleistung === 'function') aufDienstleistung(rx);
     }
   }
@@ -763,6 +773,10 @@ export function verdrahteAbwahl() {
 export async function aktualisiereBindungBeimSpeichern(sb, bookingId, { emit, binde } = {}) {
   if (typeof window === 'undefined') return null;
   const pend = window._pendingRxSession;
+  if (pend?.blankoRxId) {
+    window._pendingRxSession = null;
+    return bindeBlankoAnTermin(sb, bookingId, pend.blankoRxId, { emit });
+  }
   const gewaehlt = pend?.podoVordId || null;
   const orig = window._bkUrspruenglicheVordId || null;
   const rxFeld = typeof document !== 'undefined' ? document.getElementById('bkSelectedRxId') : null;

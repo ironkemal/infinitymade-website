@@ -4,7 +4,7 @@ import { pruefeAbrechnungssperre, korrigiereNoShow } from './booking-status-korr
 
 function supabaseDoppel({ abrechnungStatus = null, schreibFehler = null, links = null,
   freieSitzungen = [], rezepte = {}, liveSitzungen = [], snapshotSitzungen,
-  lesefehler = null, termin = {}, fehlendeVerordnung = false } = {}) {
+  lesefehler = null, termin = {}, fehlendeVerordnung = false, rezeptMehr = {} } = {}) {
   const geschrieben = { bookings: [], sessions: [], korrekturen: [], gebunden: [] };
   const kette = (tabelle, istUpdate = false) => {
     const f = {};
@@ -14,7 +14,7 @@ function supabaseDoppel({ abrechnungStatus = null, schreibFehler = null, links =
         if (tabelle === 'bookings') return { data: { id: 'b1', owner_id: 'o1', status: 'no_show',
           verordnung_id: null, no_show_session_links: links, ...termin }, error: null };
         if (tabelle === 'prescriptions') return { data: fehlendeVerordnung ? null
-          : { therapie_bereich: 'podo', abrechnung_status: Object.hasOwn(rezepte, f.id) ? rezepte[f.id] : abrechnungStatus }, error: null };
+          : { therapie_bereich: 'podo', abrechnung_status: Object.hasOwn(rezepte, f.id) ? rezepte[f.id] : abrechnungStatus, ...rezeptMehr }, error: null };
         if (tabelle === 'sessions') return { data: f.ids
           ? (snapshotSitzungen ?? (links || []).map(l => ({ id: l.session_id, prescription_id: l.prescription_id })))
           : liveSitzungen, error: null };
@@ -203,4 +203,14 @@ test('Inzwischen korrigierter Termin wird nicht erneut geschrieben', async () =>
   const { supabase, geschrieben } = supabaseDoppel({ termin: { status: 'completed' } });
   assert.equal(await korrigiereNoShow({ supabase, showToast: toast().fn }, { id: 'b1', status: 'no_show' }), false);
   assert.equal(geschrieben.bookings.length, 0);
+});
+
+test('Ergo-Blankoverordnung: Korrektur öffnet den Termin nur wieder, erbracht wird er erst mit Leistungen', async () => {
+  const { supabase, geschrieben } = supabaseDoppel({ liveSitzungen: [{ id: 's1', prescription_id: 'r1' }],
+    rezeptMehr: { therapie_bereich: 'ergo', is_blanko: true, rezept_typ: 'blanko' } });
+  const t = toast();
+  assert.equal(await korrigiereNoShow({ supabase, showToast: t.fn }, { id: 'b1', owner_id: 'o1' }), true);
+  assert.equal(geschrieben.bookings[0].status, 'confirmed');
+  assert.deepEqual(geschrieben.sessions, [{ status: 'planned', done_at: null }]);
+  assert.match(t.calls.at(-1).msg, /Leistungen eintragen/);
 });

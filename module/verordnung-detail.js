@@ -76,22 +76,23 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 // angewandt — „gleiches Urteil, wo auch immer geklickt wird" (siehe
 // verordnung-pruefen-knopf.js). PHYSIO_ABGESCHLOSSEN/PODO_AKTIV von dort
 // übernommen statt einer dritten eigenen „ist das noch aktiv"-Liste.
-import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261230g1';
+import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261230h1';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261229e9a';
-import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261229e18';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261230g1';
+import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261230h1';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261230h1';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e18';
-import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261229e18';
+import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261230h1';
+import { einheitenAenderungErlaubt, pruefeNeueMenge, speichereEinheiten, physioKorrekturErlaubt, oeffnePhysioEinheitenDialog } from './verordnung-einheiten.js?v=20261230h1';
 import { ladePodoTermine, terminZaehler, istVergeben, bindeTermin, loeseTermin } from './verordnung-termine.js?v=20261102a';
 import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
-import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261229e18';
+import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261230h1';
+import { istErgoBlankoRx, ladeBlankoLeistungen, mountBlankoSteuerung } from './ergo-blanko-behandlung.js?v=20261230h1';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e18';
-import { frequenzAenderungHtml, verdrahteFrequenzAenderung } from './ergo-frequenz.js?v=20261230g1';
-import { pausengrundHtml, verdrahtePausengrund } from './ergo-pausengrund.js?v=20261230g1';
-import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230g1';
+import { frequenzAenderungHtml, verdrahteFrequenzAenderung } from './ergo-frequenz.js?v=20261230h1';
+import { pausengrundHtml, verdrahtePausengrund } from './ergo-pausengrund.js?v=20261230h1';
+import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230h1';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
 // eine podologische Zeile in den Wortschatz, den `_felderPodo()` und die
@@ -100,15 +101,15 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Die untere Hälfte zeigt seit dem 06.09.2026 nicht mehr Text, sondern die
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
-import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261230g1';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261230g1';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261230g1';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261230g1';
+import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261230h1';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261230h1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261230h1';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261230h1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
-import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261229e18';
+import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261230h1';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261229e18';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261230h1';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 
@@ -528,7 +529,12 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
   const sitzungen = aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : [])
     .slice()
     .sort((a, b) => (a.session_number || 0) - (b.session_number || 0));
-  if (!sitzungen.length) return _spaltenKasten('Termine', _LEER(rx.status === 'parsed' ? fb('Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.') : fb('Keine Sitzungszeilen angelegt.'), esc), esc);
+  if (!sitzungen.length) {
+    const leerText = istErgoBlankoRx(verordnung)
+      ? 'Blankoverordnung: Termine werden nach Bedarf ohne feste Anzahl geplant.'
+      : (rx.status === 'parsed' ? fb('Entwurf. Erst nach Bestätigung werden die Sitzungen angelegt.') : fb('Keine Sitzungszeilen angelegt.'));
+    return _spaltenKasten('Termine', _LEER(leerText, esc), esc);
+  }
 
   const verfallen = ergoSperre(verordnung), gesperrt = new Set(verfallen?.gesperrt);
   const rest = verfallen ? verfallenText(verordnung) : restEinheitSatz(verordnung);
@@ -952,6 +958,7 @@ export function verordnungDetailHtml(rx, opt = {}) {
     </div>
     ${_merkmale(rx, esc, quelle, opt.pruefung)}
     ${renderBlankoHinweis(rx, aktiveSitzungszeilen(Array.isArray(rx.prescription_sessions) ? rx.prescription_sessions : []).filter(s => s.status === 'done' || s.status === 'completed').length)}
+    <div data-blanko-steuerung></div>
     ${mengeVeraltetHtml(rx)}${_klaerungBlock(rx, esc)}
     ${_freitextBlock('Zur Information', serverHinweise(rx.warnings).join('\n'), esc)}
     <div data-klaerung-hinweise></div>
@@ -1432,6 +1439,19 @@ export async function zeigeVerordnungDetail(ctx) {
         supabase, apiBase: ctx.apiBase, rx, veraltet: istVeraltet, neuLaden: () => zeigeVerordnungDetail(ctx),
         toast: (text, art) => ctx.toast?.(text, art), zeichne: (t, text) => _freitextBlock(t, text, escapeHtml),
       }).catch(e => console.warn('[zeigeVerordnungDetail] Klärung:', e?.message));
+      if (istErgoBlankoRx(rx)) {
+        ladeBlankoLeistungen(supabase, rx.id).then(({ sitzungen, spalteFehlt }) => {
+          if (istVeraltet()) return;
+          const hostBlanko = inhalt.querySelector('[data-blanko-steuerung]');
+          if (hostBlanko) {
+            mountBlankoSteuerung(hostBlanko, {
+              supabase, apiBase: ctx.apiBase || '', rx, sitzungen, spalteFehlt,
+              frage: ctx.frage || null, toast: (text, art) => ctx.toast?.(text, art),
+              neuLaden: () => zeigeVerordnungDetail(ctx),
+            });
+          }
+        }).catch(e => console.warn('[zeigeVerordnungDetail] Blanko:', e?.message));
+      }
     }
 
     // Nicht abwarten: die Berichtsliste ist ein Zusatz, die Verordnung steht schon.
