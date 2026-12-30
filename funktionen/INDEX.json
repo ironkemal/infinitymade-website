@@ -1,7 +1,7 @@
 {
  "erzeugt": "2026-12-30",
  "dateien": 1133,
- "funktionen": 10047,
+ "funktionen": 10049,
  "module": [
   "abrechnung",
   "anamnese",
@@ -424,6 +424,7 @@
     "saveVisToggle",
     "saveVorlage",
     "schliesseErgoGruppeAb",
+    "schliesseSitzungAb",
     "schreibeBeschwerde",
     "schritt1",
     "schritt3",
@@ -1881,7 +1882,8 @@
     "kioskAudit",
     "mountBegleitzettelNeuRoutes",
     "noopMiddleware",
-    "physioPublikationV1Create"
+    "physioPublikationV1Create",
+    "protokolliereBlanko"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -36520,8 +36522,8 @@
    "lang": "js",
    "file": "api-backend/billing/codes/ergo-schienen-zeilen.js",
    "start": 46,
-   "end": 83,
-   "lines": 38,
+   "end": 87,
+   "lines": 42,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -36536,8 +36538,10 @@
     "berlinHeute",
     "get",
     "halt",
+    "hatMotorischOderSensomotorisch",
     "parse",
     "pruefeSchienenAbrechnung",
+    "pruefeSchienenEingabe",
     "schienePositionFuer",
     "set",
     "sperreErgo",
@@ -36556,8 +36560,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/billing/codes/ergo-schienen-zeilen.js",
-   "start": 49,
-   "end": 51,
+   "start": 53,
+   "end": 55,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [],
@@ -67116,8 +67120,8 @@
    "lang": "js",
    "file": "api-backend/booking/sitzung-abschliessen.js",
    "start": 39,
-   "end": 148,
-   "lines": 110,
+   "end": 149,
+   "lines": 111,
    "spiegelHinweis": null,
    "tables": [
     "prescription_sessions",
@@ -67148,9 +67152,11 @@
     "setzeAnalyse",
     "status",
     "warn",
+    "warnungOhneAnalyse",
     "zaehleBeratungsTermine"
    ],
    "calledBy": [
+    "(datei) api-backend/lib/ergo-analyse.js",
     "clientFuerToken"
    ],
    "modules": [],
@@ -67162,8 +67168,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/booking/sitzung-abschliessen.js",
-   "start": 154,
-   "end": 168,
+   "start": 155,
+   "end": 169,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -67194,8 +67200,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/booking/sitzung-abschliessen.js",
-   "start": 202,
-   "end": 232,
+   "start": 203,
+   "end": 233,
    "lines": 31,
    "spiegelHinweis": null,
    "tables": [],
@@ -67229,8 +67235,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/booking/sitzung-abschliessen.js",
-   "start": 255,
-   "end": 296,
+   "start": 256,
+   "end": 297,
    "lines": 42,
    "spiegelHinweis": null,
    "tables": [],
@@ -67265,8 +67271,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/booking/sitzung-abschliessen.js",
-   "start": 303,
-   "end": 337,
+   "start": 304,
+   "end": 338,
    "lines": 35,
    "spiegelHinweis": null,
    "tables": [],
@@ -80103,9 +80109,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/ergo-analyse.js",
-   "start": 52,
-   "end": 86,
-   "lines": 35,
+   "start": 53,
+   "end": 89,
+   "lines": 37,
    "spiegelHinweis": null,
    "tables": [
     "prescription_sessions",
@@ -80145,8 +80151,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/ergo-analyse.js",
-   "start": 54,
-   "end": 55,
+   "start": 55,
+   "end": 56,
    "lines": 2,
    "spiegelHinweis": null,
    "tables": [],
@@ -80220,8 +80226,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/ergo-analyse.js",
-   "start": 55,
-   "end": 55,
+   "start": 56,
+   "end": 56,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -80310,8 +80316,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/lib/ergo-analyse.js",
-   "start": 89,
-   "end": 93,
+   "start": 92,
+   "end": 96,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -80336,9 +80342,9 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/lib/ergo-analyse.js",
-   "start": 96,
-   "end": 115,
-   "lines": 20,
+   "start": 99,
+   "end": 124,
+   "lines": 26,
    "spiegelHinweis": null,
    "tables": [
     "prescription_diagnostik"
@@ -80346,6 +80352,7 @@
    "rpcs": [],
    "writes": [
     "prescription_diagnostik:delete",
+    "prescription_diagnostik:update",
     "prescription_diagnostik:insert"
    ],
    "endpoints": [],
@@ -80355,8 +80362,36 @@
    "domRender": false,
    "calls": [
     "istOhneDiagnostik",
-    "leseAnalyseStand"
+    "leseAnalyseStand",
+    "update"
    ],
+   "calledBy": [
+    "createSitzungsabschluss"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
+   "name": "warnungOhneAnalyse",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/lib/ergo-analyse.js",
+   "start": 131,
+   "end": 137,
+   "lines": 7,
+   "spiegelHinweis": null,
+   "tables": [
+    "prescription_diagnostik"
+   ],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [],
    "calledBy": [
     "createSitzungsabschluss"
    ],
@@ -85678,6 +85713,7 @@
    ],
    "calledBy": [
     "bereinigeSchienenFuerDb",
+    "haltBeiSchienen",
     "pruefeSchienenEingabe",
     "schienenBereichHtml"
    ],
@@ -86044,7 +86080,8 @@
     "push"
    ],
    "calledBy": [
-    "(datei) api-backend/server.js"
+    "(datei) api-backend/server.js",
+    "haltBeiSchienen"
    ],
    "modules": [],
    "gemeinsam": false,
@@ -115273,12 +115310,39 @@
    "uiPfad": []
   },
   {
+   "name": "protokolliereBlanko",
+   "kind": "function",
+   "lang": "js",
+   "file": "api-backend/server.js",
+   "start": 3228,
+   "end": 3232,
+   "lines": 5,
+   "spiegelHinweis": null,
+   "tables": [],
+   "rpcs": [],
+   "writes": [],
+   "endpoints": [],
+   "storage": [],
+   "domIds": [],
+   "domRenderIds": [],
+   "domRender": false,
+   "calls": [
+    "logAccess"
+   ],
+   "calledBy": [
+    "(datei) api-backend/server.js"
+   ],
+   "modules": [],
+   "gemeinsam": false,
+   "uiPfad": []
+  },
+  {
    "name": "kioskScrypt",
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3665,
-   "end": 3673,
+   "start": 3675,
+   "end": 3683,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -115306,8 +115370,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3675,
-   "end": 3679,
+   "start": 3685,
+   "end": 3689,
    "lines": 5,
    "spiegelHinweis": null,
    "tables": [],
@@ -115333,8 +115397,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3681,
-   "end": 3693,
+   "start": 3691,
+   "end": 3703,
    "lines": 13,
    "spiegelHinweis": null,
    "tables": [],
@@ -115360,8 +115424,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3714,
-   "end": 3728,
+   "start": 3724,
+   "end": 3738,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -115387,8 +115451,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3895,
-   "end": 3897,
+   "start": 3905,
+   "end": 3907,
    "lines": 3,
    "spiegelHinweis": null,
    "tables": [
@@ -115417,8 +115481,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 3965,
-   "end": 3973,
+   "start": 3975,
+   "end": 3983,
    "lines": 9,
    "spiegelHinweis": null,
    "tables": [],
@@ -115444,8 +115508,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4292,
-   "end": 4302,
+   "start": 4302,
+   "end": 4312,
    "lines": 11,
    "spiegelHinweis": null,
    "tables": [
@@ -115551,8 +115615,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4304,
-   "end": 4318,
+   "start": 4314,
+   "end": 4328,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -115581,8 +115645,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4347,
-   "end": 4379,
+   "start": 4357,
+   "end": 4389,
    "lines": 33,
    "spiegelHinweis": null,
    "tables": [
@@ -115611,8 +115675,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4395,
-   "end": 4414,
+   "start": 4405,
+   "end": 4424,
    "lines": 20,
    "spiegelHinweis": null,
    "tables": [
@@ -115636,8 +115700,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4480,
-   "end": 4486,
+   "start": 4490,
+   "end": 4496,
    "lines": 7,
    "spiegelHinweis": null,
    "tables": [
@@ -115663,8 +115727,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4514,
-   "end": 4532,
+   "start": 4524,
+   "end": 4542,
    "lines": 19,
    "spiegelHinweis": null,
    "tables": [
@@ -115747,8 +115811,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4551,
-   "end": 4565,
+   "start": 4561,
+   "end": 4575,
    "lines": 15,
    "spiegelHinweis": null,
    "tables": [],
@@ -116091,8 +116155,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4552,
-   "end": 4565,
+   "start": 4562,
+   "end": 4575,
    "lines": 14,
    "spiegelHinweis": null,
    "tables": [],
@@ -116162,8 +116226,8 @@
    "kind": "function",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4951,
-   "end": 5005,
+   "start": 4961,
+   "end": 5015,
    "lines": 55,
    "spiegelHinweis": null,
    "tables": [
@@ -116192,8 +116256,8 @@
    "kind": "arrow",
    "lang": "js",
    "file": "api-backend/server.js",
-   "start": 4953,
-   "end": 4953,
+   "start": 4963,
+   "end": 4963,
    "lines": 1,
    "spiegelHinweis": null,
    "tables": [],
@@ -133528,6 +133592,7 @@
     "saveVisToggle",
     "saveVorlage",
     "schliesseErgoGruppeAb",
+    "schliesseSitzungAb",
     "schreibeBeschwerde",
     "schritt1",
     "schritt3",
@@ -234630,8 +234695,8 @@
    "lang": "js",
    "file": "module/behandlungsdoku.js",
    "start": 445,
-   "end": 657,
-   "lines": 213,
+   "end": 658,
+   "lines": 214,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -234680,6 +234745,7 @@
     "pruefe",
     "resolve",
     "schliesse",
+    "showToast",
     "speichereEintrag",
     "sperre",
     "tag",
@@ -235534,8 +235600,8 @@
    "kind": "function",
    "lang": "js",
    "file": "module/behandlungsdoku.js",
-   "start": 636,
-   "end": 655,
+   "start": 637,
+   "end": 656,
    "lines": 20,
    "spiegelHinweis": null,
    "tables": [],
@@ -272547,6 +272613,7 @@
    ],
    "calledBy": [
     "bereinigeSchienenFuerDb",
+    "haltBeiSchienen",
     "pruefeSchienenEingabe",
     "schienenBereichHtml"
    ],
@@ -273696,8 +273763,8 @@
    "lang": "js",
    "file": "module/ergo-schiene.js",
    "start": 524,
-   "end": 661,
-   "lines": 138,
+   "end": 662,
+   "lines": 139,
    "spiegelHinweis": null,
    "tables": [],
    "rpcs": [],
@@ -285204,6 +285271,7 @@
     "sel",
     "sendeLauf",
     "senden",
+    "setzeAnalyse",
     "setzeOeffnungstag",
     "setzeRaumAktiv",
     "setzeStandard",
@@ -322331,6 +322399,7 @@
     "saveVisToggle",
     "saveVorlage",
     "schliesseErgoGruppeAb",
+    "schliesseSitzungAb",
     "schreibeBeschwerde",
     "schritt1",
     "schritt3",
@@ -347301,6 +347370,7 @@
     "sel",
     "sendeLauf",
     "senden",
+    "setzeAnalyse",
     "setzeOeffnungstag",
     "setzeRaumAktiv",
     "setzeStandard",
@@ -701947,7 +702017,7 @@
     "api-backend/lib/rechnung-pdf.js:128",
     "api-backend/lib/rechnung-snapshot.js:15",
     "api-backend/lib/therapiebericht.js:140",
-    "api-backend/server.js:4551",
+    "api-backend/server.js:4561",
     "dashboard.js:533",
     "module/anamnese.js:1294",
     "module/bezugspersonen.js:32",
@@ -702529,7 +702599,7 @@
   {
    "name": "schliesse",
    "orte": [
-    "api-backend/server.js:4292",
+    "api-backend/server.js:4302",
     "module/behandlungsdoku.js:277",
     "module/ergo-gruppe-abschluss.js:486",
     "module/kalender-kontextmenue.js:107",
@@ -702864,7 +702934,7 @@
   {
    "name": "tagVon",
    "orte": [
-    "api-backend/billing/codes/ergo-schienen-zeilen.js:49",
+    "api-backend/billing/codes/ergo-schienen-zeilen.js:53",
     "api-backend/billing/utils/behandlungstage.js:33",
     "api-backend/lib/ergo-analyse.js:18",
     "api-backend/lib/ergo-sperre.js:11",
@@ -703092,7 +703162,7 @@
     "api-backend/lib/terminerinnerung-job.js:220",
     "api-backend/merkez-istemci/ip-abgleich.js:290",
     "api-backend/merkez-istemci/lizenz.js:493",
-    "api-backend/server.js:4304",
+    "api-backend/server.js:4314",
     "dashboard.js:11209",
     "sosyal/yayinci/yayinci.mjs:223"
    ],
@@ -703150,7 +703220,7 @@
    "name": "daten",
    "orte": [
     "api-backend/kundenbereich/gemeinsam.js:12",
-    "api-backend/lib/ergo-analyse.js:55",
+    "api-backend/lib/ergo-analyse.js:56",
     "tools/browser-probe/ergo-befund-probe.mjs:17",
     "tools/browser-probe/ergo-beiblatt-probe.mjs:11",
     "tools/browser-probe/ergo-bezug-probe.mjs:12",
@@ -704715,7 +704785,7 @@
    "name": "https",
    "orte": [
     "api-backend/lib/mail-signatur.js:23",
-    "api-backend/server.js:4552",
+    "api-backend/server.js:4562",
     "module/mail-signatur.js:23"
    ],
    "aynalar": []
@@ -704886,7 +704956,7 @@
    "name": "nein",
    "orte": [
     "api-backend/lib/blanko-plan-pruefung.js:8",
-    "api-backend/lib/ergo-analyse.js:54",
+    "api-backend/lib/ergo-analyse.js:55",
     "module/sitzung-bindung.js:239"
    ],
    "aynalar": []
@@ -707331,7 +707401,7 @@
   {
    "name": "leistungen",
    "orte": [
-    "api-backend/server.js:4395",
+    "api-backend/server.js:4405",
     "tools/browser-probe/geteilte-ansicht-rest-probe.mjs:211"
    ],
    "aynalar": []
@@ -708454,7 +708524,7 @@
   {
    "name": "setzen",
    "orte": [
-    "api-backend/server.js:4953",
+    "api-backend/server.js:4963",
     "module/rechnung-druck.js:119"
    ],
    "aynalar": []
@@ -708886,7 +708956,7 @@
   {
    "name": "unbekannt",
    "orte": [
-    "api-backend/server.js:4514",
+    "api-backend/server.js:4524",
     "module/startseite-handlungsbedarf.js:79"
    ],
    "aynalar": []

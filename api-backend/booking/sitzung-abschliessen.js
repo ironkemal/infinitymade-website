@@ -1,4 +1,4 @@
-import { istOhneDiagnostik, leseAnalyseStand, setzeAnalyse } from '../lib/ergo-analyse.js';
+import { istOhneDiagnostik, leseAnalyseStand, setzeAnalyse, warnungOhneAnalyse } from '../lib/ergo-analyse.js';
 import { berlinHeute } from '../lib/berlin-tag.js';
 import { intervalleAmTag, istErgoBlankoVerordnung, pruefeBlankoLeistungen, zaehleBeratungsTermine } from '../lib/ergo-blanko-behandlung.js';
 
@@ -138,7 +138,8 @@ export function createSitzungsabschluss({ clientFuerToken }) {
         throw error;
       }
       if (!Array.isArray(data)) throw new Error('ABSCHLUSS_UNBESTAETIGT');
-      return res.json({ prescriptionIds: data });
+      const warnung = analyse === true ? await warnungOhneAnalyse(client, id) : null;
+      return res.json({ prescriptionIds: data, ...(warnung ? { warnung } : {}) });
     } catch (error) {
       const err = /** @type {any} */ (error);
       console.warn('[sitzungsabschluss]', err?.code || err?.name || 'FEHLER');
@@ -157,8 +158,8 @@ export function createAnalyseStand({ clientFuerToken }) {
     if (!UUID.test(id)) return res.status(400).json({ error: 'Ungültiger Termin.' });
     if (!req.auth?.tenantId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
     try {
-      const { moeglich, gesetzt, grund, hinweis, position } = await leseAnalyseStand(clientFuerToken(token), id);
-      return res.json({ moeglich, gesetzt, grund, hinweis, position });
+      const { moeglich, gesetzt, grund, hinweis, umfeld, position } = await leseAnalyseStand(clientFuerToken(token), id);
+      return res.json({ moeglich, gesetzt, grund, hinweis, umfeld, position });
     } catch (error) {
       if (istOhneDiagnostik(error)) return res.json({ moeglich: false, gesetzt: false, grund: null, hinweis: null, position: null });
       console.warn('[analyse-stand]', /** @type {any} */ (error)?.code || 'FEHLER');

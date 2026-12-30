@@ -3223,12 +3223,21 @@ app.post('/api/rezept/:id/frequenz-aenderung', requireAuthAI, async (req, res) =
   }
 });
 
+// Wer hat Geldangaben einer Blankoverordnung geändert? Der Service-Client hinterlässt im Änderungsprotokoll keinen Nutzer.
+// Nur Weg und Nummer, keine Inhalte. Zuerst benutzt: blanko-heilmittel und therapieplan.
+function protokolliereBlanko(req, status, was) {
+  if (status !== 200) return;
+  logAccess(supabase, { userId: req.auth.userId, ownerId: req.auth.tenantId, ip: req.ip, userAgent: req.headers['user-agent'], method: req.method,
+    path: req.path, resource: 'prescriptions', resourceId: req.params.id, action: 'update', statusCode: status, metadata: { was } });
+}
+
 // Ergo-Blanko: Heilmittelauswahl speichern, ohne die übrige Verordnung anzufassen. Regeln und Ablage: lib/blanko-heilmittel.js.
 app.post('/api/rezept/:id/blanko-heilmittel', requireAuthAI, async (req, res) => {
   try {
     const { status, body } = await speichereBlankoHeilmittel(supabase, {
       tenantId: req.auth.tenantId, id: req.params.id, items: req.body?.heilmittel_items ?? null, erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
     });
+    protokolliereBlanko(req, status, 'blanko-heilmittel');
     return res.status(status).json(body);
   } catch (err) {
     console.error('[rezept/blanko-heilmittel]', err instanceof Error ? err.name : 'Fehler');
@@ -3251,6 +3260,7 @@ app.post('/api/rezept/:id/therapieplan', requireAuthAI, async (req, res) => {
     const { status, body } = await speichereTherapieplan(supabase, {
       tenantId: req.auth.tenantId, id: req.params.id, plan: req.body?.therapieplan ?? null, erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
     });
+    protokolliereBlanko(req, status, 'therapieplan');
     return res.status(status).json(body);
   } catch (err) {
     console.error('[rezept/therapieplan]', err instanceof Error ? err.name : 'Fehler');

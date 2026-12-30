@@ -12,7 +12,7 @@ import { hausbesuchAnPraxis } from './ergo-hausbesuch-praxis.js?v=20261230j2';
 import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261230j2';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230j2';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230k1';
 import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261230j2';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261230j2';
 import { emit } from './signal.js?v=20260813';

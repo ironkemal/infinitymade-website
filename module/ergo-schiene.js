@@ -282,16 +282,15 @@ export function schienenAbrechnungHinweis(rx) {
 /**
  * Speichert `prescriptions.schienen` über Supabase (mit RLS + Trigger 0196).
  * @param {any} supabase @param {any} rx @param {any[]} liste
- * @returns {Promise<{ ok: boolean, schienen?: any[] | null, fehler?: string }>}
+ * @returns {Promise<{ ok: boolean, schienen?: any[] | null, updated_at?: string, fehler?: string }>}
  */
 export async function speichereSchienen(supabase, rx, liste) {
   const pruef = bereinigeSchienenFuerDb(liste, rx);
   if (!pruef.ok) return { ok: false, fehler: pruef.fehler };
   if (!supabase || !rx?.id) return { ok: false, fehler: 'Verordnung konnte nicht zugeordnet werden.' };
-  const { error } = await supabase
-    .from('prescriptions')
-    .update({ schienen: pruef.schienen })
-    .eq('id', rx.id);
+  const schreiben = supabase.from('prescriptions').update({ schienen: pruef.schienen }).eq('id', rx.id);
+  // Den Zeitstempel setzt ein Trigger. Hat inzwischen jemand anderes gespeichert, trifft die Änderung keine Zeile.
+  const { data, error } = await (rx.updated_at ? schreiben.eq('updated_at', rx.updated_at) : schreiben).select('id, updated_at');
   if (error) {
     const code = String(error.code || '');
     const msg = String(error.message || '');
@@ -306,7 +305,8 @@ export async function speichereSchienen(supabase, rx, liste) {
     }
     return { ok: false, fehler: 'Schienen konnten nicht gespeichert werden. Bitte noch einmal versuchen.' };
   }
-  return { ok: true, schienen: pruef.schienen };
+  if (!data?.length) return { ok: false, fehler: 'Nicht gespeichert: Die Verordnung wurde inzwischen geändert oder ist für Sie gesperrt. Bitte neu laden und noch einmal eintragen.' };
+  return { ok: true, schienen: pruef.schienen, updated_at: data[0].updated_at };
 }
 
 // ── Kostenvoranschlag als eigenes Druckblatt (Punkt 4) ───────────────────────
@@ -647,6 +647,7 @@ export function verdrahteSchienen(wurzel, { supabase, rx, praxis = {}, defaultAb
           if (fEl) fEl.textContent = res.fehler || 'Speichern fehlgeschlagen.';
         } else {
           rx.schienen = res.schienen;
+          if (res.updated_at) rx.updated_at = res.updated_at;
           liste = (res.schienen || []).map((s) => ({ ...s, kva: s?.kva ? { ...s.kva } : null }));
           zeichneListe();
           if (sEl) sEl.textContent = 'Gespeichert';

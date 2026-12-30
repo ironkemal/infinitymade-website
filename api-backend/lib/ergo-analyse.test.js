@@ -9,7 +9,7 @@ const T1 = '11111111-1111-4111-8111-111111111111', T0 = '11111111-1111-4111-8111
 const RX = { id: 'r1', patient_id: 'p1', arzt_id: 'a1', status: 'confirmed', therapie_bereich: 'ergo', rezeptart: 'kassen', is_blanko: false, ausstellungsdatum: '2026-10-01', diagnosegruppe: 'EN1', icd10: 'F82.1', entlassmanagement: false, hinweise: null };
 
 /** Kleine Datenbank im Speicher: filtert, schreibt, löscht. @param {any} o */
-function datenbank({ rx = {}, andere = [], sitzungen = [], analysen = [], rpcFehler = null, ohneTabelle = false } = {}) {
+function datenbank({ rx = {}, andere = [], sitzungen = [], analysen = [], rpcFehler = null, ohneTabelle = false, verloren = false } = {}) {
   /** @type {Record<string, any[]>} */
   const t = { prescriptions: [{ ...RX, ...rx }, ...andere], prescription_diagnostik: [...analysen],
     prescription_sessions: [{ id: 's1', prescription_id: 'r1', booking_id: T1, status: 'planned', done_at: null, bookings: { start_time: '2026-10-05T09:00:00Z' }, prescriptions: {} }, ...sitzungen] };
@@ -20,18 +20,21 @@ function datenbank({ rx = {}, andere = [], sitzungen = [], analysen = [], rpcFeh
     /** @type {any} */ const k = { select: () => k,
       eq: (/** @type {string} */ s, /** @type {any} */ w) => { f.push((/** @type {any} */ z) => z[s] === w); return k; },
       neq: (/** @type {string} */ s, /** @type {any} */ w) => { f.push((/** @type {any} */ z) => z[s] !== w); return k; },
+      is: (/** @type {string} */ s, /** @type {any} */ w) => { f.push((/** @type {any} */ z) => (z[s] ?? null) === w); return k; },
+      update: (/** @type {any} */ z) => { art = 'anders'; neu = z; return k; },
       insert: (/** @type {any} */ z) => { art = 'neu'; neu = { id: 'd-neu', ...z }; return k; },
       delete: () => { art = 'weg'; return k; },
       then: (/** @type {any} */ ok) => {
         if (ohneTabelle && name === 'prescription_diagnostik') return Promise.resolve({ data: null, error: { code: 'PGRST205', message: 'fehlt' } }).then(ok);
         let data = treffer();
         if (art === 'neu') { t[name].push(neu); data = [neu]; }
+        if (art === 'anders') data.forEach((z) => Object.assign(z, neu));
         if (art === 'weg') t[name] = t[name].filter((z) => !data.includes(z));
         return Promise.resolve({ data, error: null }).then(ok);
       } };
     return k;
   };
-  const rpc = async (/** @type {string} */ name, /** @type {any} */ args) => { rufe.push([name, args, t.prescription_diagnostik.map((d) => d.status)]); return rpcFehler ? { data: null, error: rpcFehler } : { data: ['r1'], error: null }; };
+  const rpc = async (/** @type {string} */ name, /** @type {any} */ args) => { rufe.push([name, args, t.prescription_diagnostik.map((d) => d.status)]); if (!rpcFehler && !verloren) t.prescription_diagnostik.forEach((d) => { if (d.booking_id === T1 && d.status === 'planned') d.status = 'done'; }); return rpcFehler ? { data: null, error: rpcFehler } : { data: ['r1'], error: null }; };
   return { client: { from, rpc }, t, rufe };
 }
 const stand = (/** @type {any} */ o) => leseAnalyseStand(datenbank(o).client, T1);
@@ -104,6 +107,21 @@ test('Abschluss: scheitert er, bleibt keine Vormerkung zurück; abgehakt nimmt e
   assert.equal((await abschluss({ analysen: geplant }, { analyse: true })).t.prescription_diagnostik.length, 1);
 });
 
+test('Vormerkung eines abgesagten Termins zieht um; scheitert der Abschluss, ist sie wieder frei', async () => {
+  const frei = () => [{ id: 'd', prescription_id: 'r1', booking_id: null, art: 'analyse', status: 'planned' }];
+  assert.equal((await stand({ analysen: frei() })).moeglich, true);
+  const r = await abschluss({ analysen: frei() }, { analyse: true });
+  assert.deepEqual([r.status, r.t.prescription_diagnostik.length, r.t.prescription_diagnostik[0].booking_id, r.t.prescription_diagnostik[0].status], [200, 1, T1, 'done']);
+  const f = await abschluss({ analysen: frei(), rpcFehler: { code: 'PT409', message: 'STATUS' } }, { analyse: true });
+  assert.deepEqual([f.status, f.t.prescription_diagnostik[0].booking_id], [409, null]);
+  assert.match(String((await stand({ analysen: [{ id: 'd', prescription_id: 'r1', booking_id: T0, art: 'analyse', status: 'planned' }] })).grund), /anderen Termin/);
+});
+
+test('Abschluss: ging die Vormerkung verloren, warnt die Antwort, statt still zu gelingen', async () => {
+  assert.match(String((await abschluss({ verloren: true }, { analyse: true })).json.warnung), /nicht bestätigt/);
+  assert.equal((await abschluss({}, { analyse: true })).json.warnung, undefined);
+});
+
 test('Abschluss: nicht zulässig oder ältere Praxis-Box hält an, ohne abzuschließen', async () => {
   const n = await abschluss({ andere: [frueher()], sitzungen: [{ id: 'alt', prescription_id: 'r0', booking_id: T0, status: 'done', done_at: '2026-07-03T09:00:00Z' }] }, { analyse: true });
   assert.deepEqual([n.status, n.json.code, n.rufe.length], [422, 'ANALYSE_NICHT_MOEGLICH', 0]);
@@ -119,6 +137,11 @@ test('Frage im Fenster: ohne Tabelle fragt sie nicht, statt zu scheitern', async
   const db = datenbank({ ohneTabelle: true });
   await createAnalyseStand({ clientFuerToken: () => db.client })(/** @type {any} */ ({ params: { id: T1 }, headers: { authorization: 'Bearer x' }, auth: { tenantId: 't' } }), res, () => {});
   assert.equal(json.moeglich, false);
+  // Der Hinweis zur Beratung im Umfeld kommt auch in der Antwort an, nicht nur in der Bibliothek.
+  const hb = datenbank({ rx: { hausbesuch: false } });
+  hb.t.prescription_sessions[0].bookings.hausbesuch = true;
+  await createAnalyseStand({ clientFuerToken: () => hb.client })(/** @type {any} */ ({ params: { id: T1 }, headers: { authorization: 'Bearer x' }, auth: { tenantId: 't' } }), res, () => {});
+  assert.match(String(json.umfeld), /54107/);
 });
 
 test('Jede Geldabfrage mit Pausen liest auch die Analyse, die Vorprüfung dazu den Status', () => {

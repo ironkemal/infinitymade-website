@@ -13,7 +13,7 @@ import {
   berechneKvaIntervalle,
   pruefeKvaAbweichung,
   brauchtKva,
-  schieneDruckKvaHtml, schienenAbrechnungHinweis } from './ergo-schiene.js';
+  schieneDruckKvaHtml, schienenAbrechnungHinweis, speichereSchienen } from './ergo-schiene.js';
 import { neuerErgoZustand, baueErgoDaten } from './ergo-befund-logik.js';
 import { ergoFormularHtml, ergoLesenHtml, ergoDruckHtml } from './ergo-befund-ansicht.js';
 
@@ -97,4 +97,16 @@ test('Freigabe: Schiene ohne Abgabedatum hält an', () => {
   const rx = (abgegeben_am) => ({ therapie_bereich: 'ergo', schienen: [{ betrag_cent: 18000, abgegeben_am }] });
   assert.equal(schienenAbrechnungHinweis(rx('2026-11-02')).gesperrt, false);
   assert.match(schienenAbrechnungHinweis(rx('')).grund, /Abgabedatum/);
+});
+
+test('Speichern im Terminfenster: veralteter Stand oder fehlendes Recht gilt nicht als gespeichert', async () => {
+  /** @type {any[]} */ const filter = [];
+  const db = (/** @type {any[]} */ zeilen) => { /** @type {any} */ const k = { from: () => k, update: () => k, eq: (/** @type {string} */ s, /** @type {any} */ w) => { filter.push([s, w]); return k; }, select: async () => ({ data: zeilen, error: null }) }; return k; };
+  const rx = { id: 'r1', updated_at: 'alt', therapie_bereich: 'ergo', heilmittel_position: 'X4102' };
+  const liste = [{ art: 'lagerung', koerperteil: 'Hand', seite: 'rechts', material: 'Thermoplast', minuten: 30, betrag_cent: 18000, abgegeben_am: '2026-10-05', vorgang: 'neu' }];
+  const nein = await speichereSchienen(db([]), rx, liste);
+  assert.equal(nein.ok, false);
+  assert.match(String(nein.fehler), /neu laden/);
+  assert.deepEqual(filter, [['id', 'r1'], ['updated_at', 'alt']]);
+  assert.equal((await speichereSchienen(db([{ id: 'r1', updated_at: 'neu' }]), rx, liste)).updated_at, 'neu');
 });

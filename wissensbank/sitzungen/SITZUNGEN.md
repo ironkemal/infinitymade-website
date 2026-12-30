@@ -9,6 +9,8 @@ tags: [sitzung, uebersicht]
 
 **Bei „Was ist noch offen?“:** [[2026-12-14_ops-419_physio-gesamtstand-chats-tests-journal]] (Physio, Stand 14.12.2026 abends), [[2026-12-13_ops419-abschluss-und-offene-aufgaben]] (Gesamtstand vom 13.12.2026) und [[2026-11-11_offene-punkte-wiederaufnahme]] zuerst lesen, dann neuere Belege und führende Restmatrix abgleichen. Enthält Restpunkte, Zuständigkeiten, externe Mitwirkung und Rückstellungen.
 
+Aktuelle Ergänzung (30.12., Ergotherapie, `35ac9416`): [[2026-12-30_ergo-gesamtstand-und-kurzanleitung]] — was live ist, was noch nicht geht, was vor dem ersten Kunden nötig ist, dazu die Kurzanleitung.
+
 Aktuelle Ergänzung (27.12., KI-Vorschau für Mail-Entwürfe live, `22cc75ee`): [[2026-12-27_ki-vorschau-mail-entwuerfe-lesbar]] — Dialog lesbar statt Rohtext, Live-Test im Testkonto; Sperre bei Patient „Kasse“ behoben (`5a042069`); verworfene KI-Antworten behoben (`0f04b6e2`, 28.12., live 20 von 20); offen: Patienten mit Alltagswort als Name (Kurz, Montag).
 
 **⏳ Antwort erwartet (seit 27.12.):** [[2026-12-27_anfrage-annahmestelle-therapiefrequenz]] — Anfrage an die Datenannahmestelle zur Therapiefrequenz; Melih gibt die Antwort weiter, dort steht, was dann zu tun ist.
@@ -204,3 +206,4 @@ Aktuelle Bugfix-Übergabe: [[2026-11-17_praxura-bugfix-uebergabe]] — P1–P3 l
 | 2026-12-14 | Physio-Restplan Releases B–E / QA-Abnahme / Migrationen 0181–0183 | [[2026-12-14_physio-restplan-releases-b-e-abnahme]] | Zuzahlung ab Termin 1, THEORG-Parallelbetrieb (extern), Offene Posten, Abschluss zurücknehmen, Erstattung + Storno nur bei Saldo 0 · bis `0a0b2652` · Abnahme 2 Durchgänge als Inhaber, Urteil: Start mit Auflagen · offen: Rollen Empfang/Therapeut, Handy 390 px, Testbox |
 | 2026-12-16 | Testbox / Box-Abnahme / O-33 / O-222 | [[2026-12-16_testbox-abnahme-zaehler-dashboard-update-paar]] | Zähler `publication_uye_tablo` ohne Realtime-Partitionen (`c244d1c6`) · Box-Dashboard startete nicht (`405f9840`, Null-Prüfungen + Wächtertest) · A1 Lizenz ✅ · **offen:** Box-Update hängt an O-222 (API-/Frontend-Revision ungleich), Phase A/B |
 | 2026-12-27 | Startansicht alle geteilten Seiten / E-Mail am Patienten | [[2026-12-27_startansicht-alle-seiten]] | Beim Öffnen niemand vorgewählt, Startansicht mit Anzahlen, Einstellungen mit Startseite, „E-Mail schreiben“ mit KI-Anlässen · live `7b34fbd7`, angemeldet durchgeklickt, KI-Entwurf live geprüft · offen: echter Versand/Handy, Mitarbeiter-Konto live, VVT Nr. 9 Nachbesserung 28.12. live (Breite, Tablet, Ladefehler, KI-Sicht) |
+| 2026-12-30 | Ergotherapie: Gesamtstand und Kurzanleitung | [[2026-12-30_ergo-gesamtstand-und-kurzanleitung]] | Blanko-Abrechnung live; offen Testlauf mit Annahmestelle, Umfeldberatung § 125, Empfangsrechte |

@@ -8,7 +8,7 @@
  * Zuerst benutzt: mapPrescriptionToDtaShape (abrechnung.routes.js) und betraegeDerKassendatei (verordnung-soll.js).
  */
 import { berlinHeute } from '../../lib/berlin-tag.js';
-import { istSchienePosition, pruefeSchienenAbrechnung, schienePositionFuer } from '../../lib/ergo-schiene.js';
+import { hatMotorischOderSensomotorisch, istSchienePosition, pruefeSchienenAbrechnung, schienePositionFuer } from '../../lib/ergo-schiene.js';
 import { sperreErgo } from '../../lib/ergo-sperre.js';
 
 const halt = (/** @type {string} */ message, /** @type {string} */ code, status = 422) => Object.assign(new Error(message), { status, code });
@@ -46,6 +46,10 @@ export function schienenZeilen(rx) {
 export function haltBeiSchienen({ rx, fertig, heute }) {
   const schienen = Array.isArray(rx?.schienen) ? rx.schienen : [];
   if (!schienen.length) return;
+  // Das Terminfenster speichert Schienen direkt in die Datenbank. Die Regel aus pruefeSchienenEingabe() muss deshalb auch hier halten.
+  if (!hatMotorischOderSensomotorisch(rx)) {
+    throw halt('Eine temporäre Schiene ist nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung abrechenbar. Bitte die Schiene in der Verordnung entfernen oder das Heilmittel prüfen.', 'SCHIENE_OHNE_HAUPTLEISTUNG');
+  }
   const tagVon = (/** @type {any} */ s) => (s?.done_at && !Number.isNaN(Date.parse(s.done_at)) ? berlinHeute(new Date(s.done_at)) : '');
   const abschlusstag = [...fertig.map(tagVon), ...schienen.map(abgabetag)].filter(Boolean).sort().at(-1) || null;
   const { abrechenbar } = sperreErgo(rx, fertig, 'ergo');

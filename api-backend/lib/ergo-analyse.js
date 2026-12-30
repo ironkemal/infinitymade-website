@@ -46,12 +46,13 @@ const RX_FELDER = 'id, patient_id, arzt_id, status, therapie_bereich, rezeptart,
 /**
  * Darf an diesem Termin eine Analyse eingetragen werden? Läuft mit dem Nutzer-Client, RLS gilt.
  * @param {{ from: (table: string) => any }} client @param {string} bookingId
- * @returns {Promise<{ moeglich: boolean, gesetzt: boolean, grund: string | null, hinweis: string | null, umfeld: string | null, position: string | null, prescriptionId: string | null }>}
+ * @returns {Promise<{ moeglich: boolean, gesetzt: boolean, grund: string | null, hinweis: string | null, umfeld: string | null, position: string | null, prescriptionId: string | null, freieId: string | null }>}
+ *   freieId: Vormerkung, deren Termin abgesagt wurde. Sie zieht an den neuen Termin um, sonst bliebe die Analyse für immer blockiert
  *   umfeld: Hausbesuch ohne Verordnung nach § 125. Vermutlich eine Beratung im Umfeld, die Praxura noch nicht erfasst
  */
 export async function leseAnalyseStand(client, bookingId) {
   /** @type {string | null} */ let umfeld = null;
-  const nein = (/** @type {string | null} */ grund, mehr = {}) => ({ moeglich: false, gesetzt: false, grund, hinweis: null, umfeld, position: null, prescriptionId: null, ...mehr });
+  const nein = (/** @type {string | null} */ grund, mehr = {}) => ({ moeglich: false, gesetzt: false, grund, hinweis: null, umfeld, position: null, prescriptionId: null, freieId: null, ...mehr });
   const daten = async (/** @type {any} */ abfrage) => { const { data, error } = await abfrage; if (error) throw error; return data || []; };
   const hier = await daten(client.from('prescription_sessions').select('prescription_id, bookings:booking_id(start_time, hausbesuch)').eq('booking_id', bookingId).neq('status', 'cancelled'));
   const ids = [...new Set(hier.map((/** @type {any} */ s) => s.prescription_id))];
@@ -65,7 +66,9 @@ export async function leseAnalyseStand(client, bookingId) {
     daten(client.from('prescription_sessions').select('booking_id, done_at').eq('prescription_id', rx.id).eq('status', 'done')),
   ]);
   const eigene = analysen.find((/** @type {any} */ a) => a.booking_id === bookingId);
-  if (analysen.length && !eigene) return nein(null, { position });   // schon an einem anderen Termin eingetragen
+  const frei = eigene ? null : analysen.find((/** @type {any} */ a) => a.status === 'planned' && !a.booking_id);
+  const fremde = analysen.find((/** @type {any} */ a) => a !== eigene && a !== frei);
+  if (fremde && !eigene) return nein(fremde.status === 'planned' ? `Die Analyse ${position} ist schon an einem anderen Termin dieser Verordnung vorgemerkt.` : null, { position });
   const tag = berlinHeute(new Date(hier[0].bookings?.start_time ?? NaN));
   const vorher = sitzungen.some((/** @type {any} */ s) => s.booking_id !== bookingId && s.done_at && berlinHeute(new Date(s.done_at)) < tag);
   if (vorher || altsystemEinheiten(rx).some((n) => n > 0)) return nein(null, { position });
@@ -82,7 +85,7 @@ export async function leseAnalyseStand(client, bookingId) {
     if (imFall.length) hinweis = 'Im selben Verordnungsfall gibt es eine frühere Verordnung ohne Behandlung in Praxura. Bitte prüfen, ob die Analyse dort schon abgerechnet wurde.';
     else if (verwandt && (!fall || fall.unklar)) hinweis = 'Es gibt eine frühere Verordnung mit derselben Diagnose. Bitte prüfen, ob ein neuer Verordnungsfall vorliegt.';
   }
-  return { moeglich: true, gesetzt: !!eigene, grund: null, hinweis, umfeld, position, prescriptionId: rx.id };
+  return { moeglich: true, gesetzt: !!eigene, grund: null, hinweis, umfeld, position, prescriptionId: rx.id, freieId: frei?.id ?? null };
 }
 
 /** Ältere Praxis-Box ohne die Tabelle (Migration 0202)? @param {any} e */
@@ -106,10 +109,29 @@ export async function setzeAnalyse(client, bookingId, an) {
   }
   if (!stand.moeglich) return { fehler: { status: 422, body: { code: 'ANALYSE_NICHT_MOEGLICH', error: stand.grund || 'Die Analyse ist an diesem Termin nicht abrechenbar. Bitte das Häkchen entfernen.' } } };
   if (stand.gesetzt) return {};
+  if (stand.freieId) {
+    const { data, error } = await client.from('prescription_diagnostik').update({ booking_id: bookingId }).eq('id', stand.freieId).eq('status', 'planned').is('booking_id', null).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('ANALYSE_UNBESTAETIGT');
+    return { zurueck: async () => { await client.from('prescription_diagnostik').update({ booking_id: null }).eq('id', stand.freieId).eq('status', 'planned'); } };
+  }
   const { data, error } = await client.from('prescription_diagnostik').insert({ prescription_id: stand.prescriptionId, booking_id: bookingId, art: 'analyse', status: 'planned' }).select('id');
   if (error?.code === '23505') return { fehler: { status: 409, body: { code: 'ANALYSE_NICHT_MOEGLICH', error: 'Die Analyse ist an dieser Verordnung schon eingetragen. Bitte neu laden.' } } };
   if (error) throw error;
   const id = data?.[0]?.id;
   if (!id) throw new Error('ANALYSE_UNBESTAETIGT');
   return { zurueck: async () => { await client.from('prescription_diagnostik').delete().eq('id', id).eq('status', 'planned'); } };
+}
+
+/**
+ * Ist die angekreuzte Analyse nach dem Abschluss wirklich erbracht? Zwei gleichzeitige Abschlüsse können sich die Vormerkung
+ * wegnehmen. Wirft nie: Der Termin ist dann schon abgeschlossen. Zuerst benutzt: createSitzungsabschluss().
+ * @param {{ from: (table: string) => any }} client @param {string} bookingId @returns {Promise<string | null>}  Warnung oder null
+ */
+export async function warnungOhneAnalyse(client, bookingId) {
+  try {
+    const { data, error } = await client.from('prescription_diagnostik').select('id').eq('booking_id', bookingId).eq('art', 'analyse').eq('status', 'done');
+    if (!error && data?.length) return null;
+  } catch { /* unten */ }
+  return 'Der Termin ist abgeschlossen, die Analyse ist aber nicht bestätigt. Bitte den Abschluss zurücknehmen und mit Analyse neu abschließen.';
 }

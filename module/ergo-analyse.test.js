@@ -28,3 +28,9 @@ test('Scheitert die Prüfung, sagt das Fenster es; andere Fachbereiche fragen ga
   assert.equal(s?.unklar, true); assert.match(analyseHtml(s), /konnte nicht geprüft werden/);
   assert.equal(await ladeAnalyseStand({ supabase, apiBase: '/api', bookingId: 'b', istErgo: false }), null);
 });
+
+test('Hinweis zur Beratung im Umfeld steht im Fenster, auch wenn keine Analyse möglich ist', () => {
+  const stand = { gesetzt: false, grund: null, hinweis: null, umfeld: 'Beratung im Umfeld <54107>', position: '54002' };
+  assert.match(analyseHtml({ ...stand, moeglich: false }), /data-umfeld-hinweis>Beratung im Umfeld &lt;54107&gt;/);
+  assert.match(analyseHtml({ ...stand, moeglich: true }), /data-umfeld-hinweis/);
+});

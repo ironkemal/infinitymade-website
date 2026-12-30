@@ -465,6 +465,12 @@ test('Punkt 9: Blanko-Schiene geht als 54445 in die Kassendatei, zuzahlungsfrei'
   assert.deepEqual(sessions.map((/** @type {any} */ s) => [s.positionsnummer, s.anzahl, s.einzelbetrag, s.zuzahlungProPos]), [['54142', 3, 19.76, 1.98], ['54445', 1, 180, 0]]);
 });
 
+test('Kassendatei hält an, wenn die Verordnung keine motorische oder sensomotorische Behandlung trägt, auch wenn die Schiene schon gespeichert ist', () => {
+  const rx = basisErgoRx({ heilmittel: 'Hirnleistungstraining', heilmittel_feld_text: null, heilmittel_position: 'X4104', heilmittel_items: [{ code: 'X4104', bezeichnung: 'Hirnleistungstraining' }], prescription_sessions: macheSitzungen(1),
+    schienen: [{ art: 'lagerung', koerperteil: 'Hand', seite: 'rechts', material: 'Thermoplast', minuten: 30, betrag_cent: 18000, abgegeben_am: '2026-10-05', vorgang: 'neu' }] });
+  assert.throws(() => mapPrescriptionToDtaShape(rx, rx.leads, rx.aerzte, null, 'ergotherapie'), { status: 422, code: 'SCHIENE_OHNE_HAUPTLEISTUNG' });
+});
+
 // ── Unverändert: Physio, Podologie und Logopädie ──
 
 test('Physio, Podologie und Logopädie bleiben von Schienen-Logik unberührt', () => {

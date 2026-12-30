@@ -621,6 +621,7 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
           fehler(`${fb(antwort?.error || '') || fb('Der Sitzungsabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.')}${zusatzHinweis()}`);
           return;
         }
+        if (antwort.warnung) ctx.showToast(antwort.warnung, 'error');
         ergebnis = { prescriptionIds: antwort.prescriptionIds, notiz };
         schliesse();
       } catch {
