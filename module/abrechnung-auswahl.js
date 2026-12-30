@@ -71,10 +71,10 @@ import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230m1';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230n1';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230m1';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230m1';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230n1';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230n1';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261230of2';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';

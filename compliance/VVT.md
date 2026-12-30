@@ -8,8 +8,8 @@
 | **Inhaber / DSB** | Yavuz Kemal Demir, ironkemal5@gmail.com |
 | **Adresse** | Industriestraße 33, 53721 Siegburg, Deutschland |
 | **Aufsichtsbehörde** | Landesbeauftragter für Datenschutz NRW |
-| **Letzte Aktualisierung** | 2026-12-30 (Verarbeitung 10: Überarbeitung von Behandlungsnotizen, gesperrt); davor 2026-12-08 (Verarbeitungen 9–14 und Sub-Prozessoren nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
-| **Version** | 1.4 |
+| **Letzte Aktualisierung** | 2026-12-30 (Verarbeitungen 2, 3 und 11: Ergotherapie, Bezugspersonen; Verarbeitung 10: Überarbeitung von Behandlungsnotizen, gesperrt); davor 2026-12-08 (Verarbeitungen 9–14 und Sub-Prozessoren nach DSGVO-Gesamtaudit, `legal-reviews/2026-12-08-dsgvo-gesamt.md`) |
+| **Version** | 1.5 |
 
 Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 - als **Verantwortlicher** für eigene Geschäftskunden-Daten (B2B-Stammdaten, Login, Abrechnung)
@@ -41,9 +41,9 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Rolle** | Auftragsverarbeiter (gem. AVV mit Praxis) |
 | **Zwecke** | Terminbuchung, Behandlungsdokumentation, Rezept-Verwaltung — ausschließlich nach Weisung des Verantwortlichen |
 | **Rechtsgrundlage** | Art. 6 Abs. 1 lit. b + Art. 9 Abs. 2 lit. h DSGVO (Gesundheitsversorgung) — durch den Verantwortlichen |
-| **Datenkategorien** | Name, Geburtsdatum, Kontakt, **Versichertennummer (KVNR)**, **Versichertenstatus**, Adresse |
+| **Datenkategorien** | Name, Geburtsdatum, Kontakt, **Versichertennummer (KVNR)**, **Versichertenstatus**, Adresse. **Ergänzung 30.12.2026 (Ergotherapie):** Bezugspersonen (Name, Beziehung zur behandelten Person, Kontakt), z. B. Eltern, Angehörige, gesetzliche Vertretung, Kita, Schule, Heim |
 | **Besondere Kategorien (Art. 9)** | ja — Gesundheitsdaten (siehe Verarbeitung 3) |
-| **Betroffene** | Patient*innen der angeschlossenen Praxen |
+| **Betroffene** | Patient*innen der angeschlossenen Praxen, darunter Kinder; seit 30.12.2026 auch deren Bezugspersonen |
 | **Empfänger** | Keine — Daten verbleiben in der Mandantenisolation des Verantwortlichen |
 | **Drittland-Übermittlung** | Keine |
 | **Speicherdauer** | Nach Weisung des Verantwortlichen, max. gesetzliche Aufbewahrung Heilberufe (10 Jahre) |
@@ -58,7 +58,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | **Rolle** | Auftragsverarbeiter |
 | **Zwecke** | EDIFACT-Dateierstellung für DMRZ, OCR-gestützte Datenerfassung aus Verordnungen, Diagnose-Plausibilitätsprüfung |
 | **Rechtsgrundlage** | Art. 9 Abs. 2 lit. h + § 22 Abs. 1 Nr. 1 lit. b BDSG (Gesundheitsvorsorge) |
-| **Datenkategorien** | ICD-10-Diagnose, Diagnosetext, Diagnosegruppe, Heilmittel-Positionsnummern, Verordnungsart, Leitsymptomatik, Therapiefrequenz, Behandlungssitzungen mit Datum. **Ergänzung 25.12.2026 (Migration 0193):** Bildkopie der Verordnungsvorderseite (Muster 13, mit Name, Anschrift, Kassendaten und Unterschrift der verordnenden Person), abgelegt nach der Bestätigung durch die Praxis, abwählbar |
+| **Datenkategorien** | ICD-10-Diagnose, Diagnosetext, Diagnosegruppe, Heilmittel-Positionsnummern, Verordnungsart, Leitsymptomatik, Therapiefrequenz, Behandlungssitzungen mit Datum. **Ergänzung 25.12.2026 (Migration 0193):** Bildkopie der Verordnungsvorderseite (Muster 13, mit Name, Anschrift, Kassendaten und Unterschrift der verordnenden Person), abgelegt nach der Bestätigung durch die Praxis, abwählbar. **Ergänzung 30.12.2026 (Ergotherapie):** Diagnostik- und Analysetermine (`prescription_diagnostik`), Therapieplan und Zeitintervalle der Blankoverordnung, temporäre Schienen (Art, Körperteil, Material, Betrag), Unterbrechungen mit Grund, Behandlungsort |
 | **Betroffene** | Patient*innen |
 | **Zugriff innerhalb der Praxis** | Inhaber*in vollständig; angestellte Therapeut*innen derselben Praxis **lesend** auf Verordnungen und Behandlungsdokumentation, im Umfang der Behandlungsdurchführung (Art. 9 Abs. 3 DSGVO — Personal unter Geheimhaltungspflicht; § 203 Abs. 1 Nr. 1 und Abs. 3 StGB). Technisch über RLS erzwungen, nicht über die Oberfläche. Entscheidung 03.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 17.09.2026:** ebenfalls **lesend** freigegeben sind die Patientennotizen (`patient_notes`) — Schreiben bleibt beim Inhaber, solange die Tabelle keine Verfasserspalte und keine Versionierung führt (§ 630f Abs. 1 S. 2 BGB); die Warteliste (`warteliste`, Terminorganisation) ist für Angestellte **lesend und schreibend** freigegeben, **ohne Löschrecht** (Art. 5 Abs. 1 lit. d — Stornieren über `status`). Entscheidung 17.09.2026, siehe LEGAL_DECISIONS.md. **Ergänzung 24.12.2026 (Migration 0190):** Die Behandlungsdokumentation Physio/Ergo/Logo (`behandlungsnotizen` samt Anhängen) dürfen angestellte Therapeut*innen mit dem Modulrecht `notes` lesen **und schreiben**; Verfasser und Fassungen führt die Datenbank, korrigieren und stornieren können nur die Verfasser*in und die Inhaber*in |
 | **Empfänger** | Microsoft Azure OpenAI (Region Sweden Central, EU) — nur für OCR/Strukturierung; Verarbeitung bei Microsoft Azure in Schweden (EU), Unterauftragsverarbeiter gemäß AVV; Datenannahmestelle (DMRZ o.ä.) als gesetzlich vorgesehener Empfänger |
@@ -192,7 +192,7 @@ Yavuz Kemal Demir – InfinityMade tritt **doppelt** in Erscheinung:
 | Feld | Inhalt |
 |---|---|
 | Zweck | Anamnesebogen und Einwilligungen digital erfassen, auch durch Patient*innen am Praxistablet (Kiosk-Modus) |
-| Daten | Gesundheitsangaben, Unterschrift (Bild), Zeitpunkt |
+| Daten | Gesundheitsangaben, Unterschrift (Bild), Zeitpunkt. **Ergänzung 30.12.2026 (Ergotherapie):** Angaben zu Kindern und ihrem Umfeld (Familie, Kita, Schule), Notizen zu Gesprächen mit dem Umfeld; damit auch Angaben über Dritte |
 | Rechtsgrundlage (Praxis) | Art. 9 Abs. 2 lit. h DSGVO, § 630f BGB |
 | Rolle Praxura | Auftragsverarbeiter (SaaS); in der Box keine Rolle |
 | Löschung | Behandlungsdokumentation, 10 Jahre (§ 630f Abs. 3 BGB), Sperre über `aufbewahrung_sperre` |

@@ -6,7 +6,7 @@
  * Alles gibt die Praxis ein, nichts wird vorgeschlagen. Eigener Weg, weil PATCH /api/rezept/:id fehlende Felder leert.
  * Zuerst benutzt: GET und POST /api/rezept/:id/therapieplan.
  */
-import { blankoPlanZeilen } from '../billing/codes/ergo-blanko-zeilen.js';
+import { blankoErsterTag, blankoPlanZeilen } from '../billing/codes/ergo-blanko-zeilen.js';
 import { fachbereichKanon } from '../billing/codes/fachbereich.js';
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { haengeBefreiungenAn } from '../billing/zuzahlung/tagesstatus.js';
@@ -16,7 +16,7 @@ import { pruefeTherapieplan } from './blanko-plan-pruefung.js';
 import { hatGesetzlicheZuzahlung, standVeraltet } from './rezept-felder.js';
 
 const FELDER = 'id, owner_id, patient_id, updated_at, therapie_bereich, rezeptart, is_blanko, diagnosegruppe, status, abrechnung_status, belegnummer, abrechnung_id, '
-  + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hausbesuch, hausbesuch_ort, zuzahlung_befreit, heilmittel_items, therapieplan, leads:patient_id (geburtsdatum), prescription_sessions (status, done_at)';
+  + 'extern_abgerechnet_am, ausstellungsdatum, behandlungsbeginn, hausbesuch, hausbesuch_ort, zuzahlung_befreit, heilmittel_items, therapieplan, leads:patient_id (geburtsdatum), prescription_sessions (status, done_at, bookings:booking_id (start_time, status))';
 const KONFLIKT = { code: 'KONFLIKT_VERALTET', error: 'Diese Verordnung wurde zwischenzeitlich geändert. Bitte neu laden und erneut eintragen.' };
 
 /**
@@ -28,10 +28,8 @@ const KONFLIKT = { code: 'KONFLIKT_VERALTET', error: 'Diese Verordnung wurde zwi
 export function voraussichtlicheZuzahlung(rx, heute = berlinHeute()) {
   const leer = { betrag: null, blatt: 0, anteil: 0 };
   if (!hatGesetzlicheZuzahlung(rx)) return { ...leer, betrag: 0, grund: 'keine_gesetzliche' };
-  const tag = (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done' && s.done_at)
-    .map((/** @type {any} */ s) => berlinHeute(new Date(s.done_at))).sort()[0] || heute;
   try {
-    const sitzungen = blankoPlanZeilen(rx, tag);
+    const sitzungen = blankoPlanZeilen(rx, blankoErsterTag(rx, heute));
     if (!sitzungen) return { ...leer, grund: 'kein_plan' };
     const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht: { podo: false, sitzungen }, sector: 'ergotherapie', heute });
     if (zeilen.some((z) => !z.gefunden)) return { ...leer, grund: 'ohne_preis' };

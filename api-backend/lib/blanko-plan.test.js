@@ -15,6 +15,12 @@ test('Zuzahlung nach Handrechnung, Blattbetrag nach dem ersten Behandlungstag', 
   assert.deepEqual(voraussichtlicheZuzahlung(RX, '2026-12-30'), { betrag: 89.20, grund: null, blatt: 10, anteil: 79.20 });
   // ab 2027 15 € je Verordnung: 94,20 €
   assert.equal(voraussichtlicheZuzahlung(RX, '2027-01-04').betrag, 94.20);
+  // Druck im Dezember, erster Termin im Januar: schon der neue Blattbetrag; ein abgesagter Termin zählt nicht.
+  const termin = (/** @type {string} */ start_time, status = 'confirmed') => ({ status: 'planned', bookings: { start_time, status } });
+  assert.equal(voraussichtlicheZuzahlung(mit({ prescription_sessions: [termin('2027-01-05T09:00:00Z')] }), '2026-12-30').blatt, 15);
+  assert.equal(voraussichtlicheZuzahlung(mit({ prescription_sessions: [termin('2026-12-31T09:00:00Z', 'cancelled'), termin('2027-01-05T09:00:00Z')] }), '2026-12-30').blatt, 15);
+  assert.equal(voraussichtlicheZuzahlung(mit({ prescription_sessions: [termin('2026-12-31T23:30:00Z')] }), '2026-12-30').blatt, 15, 'Berliner Kalendertag');
+  assert.equal(voraussichtlicheZuzahlung(mit({ prescription_sessions: [termin('2026-12-31T09:00:00Z')] }), '2026-12-30').blatt, 10);
   // schon 2026 begonnen: es bleibt bei 10 €
   assert.equal(voraussichtlicheZuzahlung(mit({ prescription_sessions: [{ status: 'done', done_at: '2026-12-30T09:00:00Z' }] }), '2027-01-04').betrag, 89.20);
   // Analyse zu Beginn: 4,97 € dazu; ohne Angabe gibt es keinen Plan

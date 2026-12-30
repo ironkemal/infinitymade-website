@@ -11,6 +11,7 @@
  * - Vertrag § 125 SGB V § 18 Abs. 5 Z. 1350–1354 (9 Kalendermonate Frist), Abs. 11 (keine Teilabrechnung)
  */
 
+import { brandingAus } from './branding.js?v=20261214c1';
 import { esc } from './start-aufgaben.js?v=20261225bt2';
 
 /** Kostenvoranschlagsgrenze je Schiene in ganzen Cent (400,00 €). */
@@ -326,7 +327,7 @@ export function schieneDruckKvaHtml({ praxis = {}, patient = {}, verordnung = {}
   const pos = schienePositionFuer(schiene, !!(verordnung.is_blanko || verordnung.rezept_typ === 'blanko'));
   const absender = [
     praxis.name ? `<strong>${esc(praxis.name)}</strong>` : '',
-    esc([praxis.strasse, praxis.ort].filter(Boolean).join(', ')),
+    esc([praxis.strasse, praxis.plzOrt].filter(Boolean).join(', ')),
     praxis.ik ? `IK: ${esc(praxis.ik)}` : '',
   ].filter(Boolean).join('<br>');
 
@@ -346,6 +347,7 @@ export function schieneDruckKvaHtml({ praxis = {}, patient = {}, verordnung = {}
     <table>
       <tr><th>Patient</th><td>${esc(patient.name || '—')}</td></tr>
       ${patient.geburtsdatum ? `<tr><th>Geburtsdatum</th><td>${esc(datumDe(patient.geburtsdatum))}</td></tr>` : ''}
+      ${patient.versichertennummer ? `<tr><th>Versichertennummer</th><td>${esc(patient.versichertennummer)}</td></tr>` : ''}
       ${patient.krankenkasse ? `<tr><th>Krankenkasse</th><td>${esc(patient.krankenkasse)}</td></tr>` : ''}
       ${verordnung.ausstellungsdatum ? `<tr><th>Verordnungsdatum</th><td>${esc(datumDe(verordnung.ausstellungsdatum))}</td></tr>` : ''}
       ${verordnung.diagnosegruppe || verordnung.icd10 ? `<tr><th>Diagnosegruppe / ICD-10</th><td>${esc([verordnung.diagnosegruppe, verordnung.icd10].filter(Boolean).join(' · '))}</td></tr>` : ''}
@@ -519,9 +521,9 @@ export function schienenBereichHtml(rx, { kompakt = false, prefix = 'vo' } = {})
 /**
  * Verdrahtet den Schienen-Bereich in `wurzel` (Verordnung oder Terminpanel).
  * @param {HTMLElement} wurzel
- * @param {{ supabase: any, rx: any, praxis?: any, defaultAbgabeDatum?: string, kompakt?: boolean, prefix?: string, onGespeichert?: (schienen: any[] | null) => void }} opts
+ * @param {{ supabase: any, rx: any, defaultAbgabeDatum?: string, kompakt?: boolean, prefix?: string, onGespeichert?: (schienen: any[] | null) => void }} opts
  */
-export function verdrahteSchienen(wurzel, { supabase, rx, praxis = {}, defaultAbgabeDatum = '', kompakt = false, prefix = 'vo', onGespeichert } = /** @type {any} */ ({})) {
+export function verdrahteSchienen(wurzel, { supabase, rx, defaultAbgabeDatum = '', kompakt = false, prefix = 'vo', onGespeichert } = /** @type {any} */ ({})) {
   const bereich = wurzel?.querySelector?.('[data-ergo-schienen]');
   if (!bereich || !rx) return;
   /** @type {any[]} */
@@ -593,6 +595,29 @@ export function verdrahteSchienen(wurzel, { supabase, rx, praxis = {}, defaultAb
     }
   });
 
+  /** Der Kostenvoranschlag geht an die Kasse: ohne Absender, IK, Versichertennummer oder Betrag wird er nicht gedruckt. @param {any} sc */
+  const druckeKva = async (sc) => {
+    const fEl = fehlerEl();
+    const melde = (/** @type {string} */ text) => { if (fEl) fEl.textContent = text; };
+    melde('');
+    if (!Number.isInteger(sc.kva?.betrag_cent ?? sc.betrag_cent)) { melde('Bitte zuerst den Betrag des Kostenvoranschlags eintragen.'); return; }
+    // Vor dem Laden öffnen, sonst blockiert der Browser das Fenster.
+    const win = window.open('', '_blank', 'width=820,height=900');
+    if (!win) { melde('Das Fenster wurde blockiert. Bitte Fenster für diese Seite erlauben.'); return; }
+    const [{ data: p }, { data: profil }] = await Promise.all([
+      supabase.from('leads').select('first_name, last_name, geburtsdatum, versichertennummer, krankenkasse').eq('id', rx.patient_id).maybeSingle(),
+      supabase.from('profiles').select('id, business_name, street, house_number, plz, zip, city, ik_number').eq('id', rx.owner_id).maybeSingle(),
+    ]).catch(() => [{ data: null }, { data: null }]);
+    if (!p || !profil) { win.close(); melde('Patient oder Praxisdaten konnten nicht geladen werden.'); return; }
+    const praxis = brandingAus(profil);
+    const fehlt = [!praxis.name && 'Name der Praxis', !(praxis.strasse && praxis.plzOrt) && 'Anschrift der Praxis', !praxis.ik && 'IK der Praxis',
+      !p.versichertennummer && 'Versichertennummer'].filter(Boolean);
+    if (fehlt.length) { win.close(); melde(`Für den Kostenvoranschlag fehlt: ${fehlt.join(', ')}.`); return; }
+    win.document.open();
+    win.document.write(schieneDruckKvaHtml({ praxis, patient: { ...p, name: [p.first_name, p.last_name].filter(Boolean).join(' ') }, verordnung: rx, schiene: sc }));
+    win.document.close();
+  };
+
   bereich.addEventListener('click', async (e) => {
     const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('button'));
     if (!btn) return;
@@ -611,19 +636,7 @@ export function verdrahteSchienen(wurzel, { supabase, rx, praxis = {}, defaultAb
       const idx = Number(btn.getAttribute('data-schiene-kva-druck'));
       const sc = liste[idx];
       if (!sc) return;
-      const p = rx.leads || {};
-      const html = schieneDruckKvaHtml({
-        praxis,
-        patient: {
-          name: [p.first_name, p.last_name].filter(Boolean).join(' ') || rx.patient_name || '',
-          geburtsdatum: p.geburtsdatum || '',
-          krankenkasse: p.krankenkasse || rx.krankenkasse || '',
-        },
-        verordnung: rx,
-        schiene: sc,
-      });
-      const win = typeof window !== 'undefined' ? window.open('', '_blank', 'width=820,height=900') : null;
-      if (win) { win.document.open(); win.document.write(html); win.document.close(); }
+      await druckeKva(sc);
       return;
     }
     if (btn.hasAttribute('data-schiene-speichern')) {

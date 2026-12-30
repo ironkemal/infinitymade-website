@@ -71,7 +71,7 @@ import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './re
 import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261230of2';
 import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261230of2';
-import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230m1';
+import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230n1';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 

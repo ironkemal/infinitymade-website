@@ -99,7 +99,7 @@ export function zuzahlungInfoHtml({ rx, praxis: roh, zuzahlung, jetzt = new Date
 <p>Bei einer Blankoverordnung entscheidet die Praxis nach medizinisch-therapeutischen Gesichtspunkten über Auswahl und Dauer der Therapie und über die Frequenz der Termine. Deshalb kann sich die Höhe der gesetzlichen Zuzahlung ändern.</p>
 <p>Geplant sind ${esc(plan.termine)} ${plan.termine === 1 ? 'Termin' : 'Termine'}, Frequenz: ${esc(plan.frequenz)}.</p><ul>${plan.analyse ? '<li>Analyse des ergotherapeutischen Bedarfs: einmal zu Beginn</li>' : ''}${zeilen}</ul>${beratungOhneHausbesuch(rx, plan) ? '<p>Findet die Beratung im häuslichen oder sozialen Umfeld vor Ort statt, kommt ein Mehraufwand mit gesetzlicher Zuzahlung hinzu. Er ist im Betrag nicht enthalten.</p>' : ''}
 <p class="betrag">${esc(zuzahlungSatz(zuzahlung))}</p>
-<p>Haben Sie am Ende zu viel gezahlt, erstattet die Praxis Ihnen den Betrag und ändert die Quittung.</p>
+<p>Haben Sie am Ende zu viel gezahlt, erstattet die Praxis Ihnen den Betrag und ändert die Quittung. Werden mehr oder andere Leistungen erbracht als geplant, kann sich die Zuzahlung erhöhen.</p>
 <p>${esc(heute)}</p><div class="linie">Erhalten: Unterschrift der versicherten Person oder ihrer Vertretung</div>
 <script>window.addEventListener('load', function () { window.print(); });<\/script></body></html>`;
 }

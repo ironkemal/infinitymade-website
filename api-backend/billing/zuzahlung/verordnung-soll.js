@@ -34,7 +34,7 @@ import { verrechnetesGuthaben, zuzahlungAbzug } from './bezahlt.js';
 import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiungenAn, zuzahlungFuerKassendatei } from './tagesstatus.js';
 import { mitAltsystemSitzungen, pruefeAltsystemStand } from './altsystem-sitzungen.js';
 import { istErgoBlankoVerordnung } from '../../lib/ergo-blanko-behandlung.js';
-import { blankoPlanZeilen, haltBeiLaufenderBlanko, istBlankoBeendet } from '../codes/ergo-blanko-zeilen.js';
+import { blankoErsterTag, blankoPlanZeilen, haltBeiLaufenderBlanko, istBlankoBeendet } from '../codes/ergo-blanko-zeilen.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
 import { DIAGNOSTIK_FELDER } from '../../lib/ergo-analyse.js';
@@ -499,7 +499,7 @@ function berechneZuzahlungSoll({ rx, vorrang, erbracht, sector, heute }) {
     const { sperre: ende } = sperreErgo(rx, fertig, 'ergo', heute);
     if (ende && !vorrang.zeile) sperreHinweis = sperrSatz(ende);
     const plan = vorrang.zeile || ende || istBlankoBeendet(rx) || istAbgebrochen(rx, vorrang.korrektur?.grund_code || null, true) ? null
-      : blankoPlanZeilen(rx, ersterBehandlungstagAus(fertig.map((/** @type {any} */ s) => s.done_at)) || heute);
+      : blankoPlanZeilen(rx, blankoErsterTag(rx, heute));
     // Schon mehr erbracht als geplant: Dann zählt das Erbrachte.
     const ohneAnalyse = (/** @type {any[]} */ z) => z.filter((x) => x.art !== 'analyse');
     if (plan && ohneAnalyse(plan).length >= ohneAnalyse(erbracht.sitzungen).length) {

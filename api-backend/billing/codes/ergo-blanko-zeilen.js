@@ -10,6 +10,7 @@
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { intervalleAmTag, istBeratung125a, istErgoBlankoVerordnung, istOhneZi125a, pruefeBlankoLeistungen, zaehleBeratungsTermine } from '../../lib/ergo-blanko-behandlung.js';
 import { pruefeTherapieplan } from '../../lib/blanko-plan-pruefung.js';
+import { ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
 import { ERGO_125A_POSITIONS_2026 } from './ergo-125a.js';
 
 /** Einsatzpauschalen § 125a. 59974 gilt auch für Tagespflege und betreutes Wohnen (Anlage 2). @type {Record<string, string>} */
@@ -113,6 +114,18 @@ export function blankoPlanZeilen(rx, tag) {
   const hb = hausbesuchPosition(rx);
   if (hb) dazu(hb, p.plan.termine, 'hausbesuch');
   return zeilen;
+}
+
+/**
+ * Tag, nach dem sich der Blattbetrag des Therapieplans richtet: erster erbrachter, sonst erster geplanter Termin, sonst heute.
+ * Beginnt die Behandlung erst im neuen Jahr, gilt schon beim Druck im alten Jahr der neue Betrag.
+ * @param {any} rx @param {string} heute JJJJ-MM-TT @returns {string}
+ */
+export function blankoErsterTag(rx, heute) {
+  const alle = rx?.prescription_sessions || [];
+  return ersterBehandlungstagAus(alle.filter((/** @type {any} */ s) => s.status === 'done').map((/** @type {any} */ s) => s.done_at))
+    || ersterBehandlungstagAus(alle.filter((/** @type {any} */ s) => s.status === 'planned' && !['cancelled', 'no_show'].includes(s.bookings?.status))
+      .map((/** @type {any} */ s) => s.bookings?.start_time)) || heute;
 }
 
 /** Abgerechnet wird erst die beendete Verordnung (Vertrag § 125a, § 9 Abs. 2). @param {any} rx */

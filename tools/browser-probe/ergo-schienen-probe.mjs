@@ -129,6 +129,8 @@ Object.assign(tabellen, ${JSON.stringify({
     { code: 'EN1', label: 'EN1', bereich: 'ergotherapie', aktiv: true, hoechstmenge: 10, untergruppen: ['a', 'b', 'c'], icd_accept: [], icd_exclude: [], icd_accept_unsicher: [], icd_auto_select: [], icd_ranges: [], icd_enforcement: 'warn', sort: 2 },
   ],
 })});
+for (const p of tabellen.profiles) Object.assign(p, { business_name: 'Praxis Test', street: 'Testweg', house_number: '1', plz: '53721', city: 'Siegburg', ik_number: '440000001' });
+for (const l of tabellen.leads) l.versichertennummer ||= 'A123456780';
 tabellen.services = ${JSON.stringify(dienste)}.map((d) => ({ ...tabellen.services[0], ...d }));
 {
   const t = tabellen, leadVon = (id) => clone(t.leads.find((l) => l.id === id) || null);
@@ -285,6 +287,15 @@ async function verordnung({ breite, theme, name }) {
   await neuItem.locator('[data-schiene-abw]').waitFor();
   assert.match(await neuItem.locator('[data-schiene-abw]').innerText(), /mehr als 10 %/);
   await bild(page, `${name}-2-kva-abweichung`);
+
+  // Druck für die Kasse: mit Absender, IK und Versichertennummer
+  const [blatt] = await Promise.all([page.waitForEvent('popup'), kvaBox.locator('[data-schiene-kva-druck]').click()]);
+  await blatt.getByText('Kostenvoranschlag – Ergotherapeutische').waitFor();
+  const druck = await blatt.locator('body').innerText();
+  assert.match(druck, /IK: 440000001/, `${name}: IK der Praxis auf dem Kostenvoranschlag`);
+  assert.match(druck, /Versichertennummer\s+\S+/);
+  assert.match(druck, /500,00 €/);
+  await blatt.close();
 
   // Speichern
   await kasten.locator('[data-schiene-speichern]').click();

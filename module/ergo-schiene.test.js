@@ -32,8 +32,8 @@ test('Frontend Schiene: Grenzwerte, KVA-Intervalle, ±10 % und Druckblatt', () =
   assert.equal(pruefeKvaAbweichung(50000, 55001).ok, false);
 
   const html = schieneDruckKvaHtml({
-    praxis: { name: 'Praxis Ergo Test', ik: '440000001' },
-    patient: { name: 'Muster, Erika', geburtsdatum: '1960-05-10', krankenkasse: 'AOK Test' },
+    praxis: { name: 'Praxis Ergo Test', strasse: 'Testweg 1', plzOrt: '53721 Siegburg', ik: '440000001' },
+    patient: { name: 'Muster, Erika', geburtsdatum: '1960-05-10', versichertennummer: 'A123456780', krankenkasse: 'AOK Test' },
     verordnung: { ausstellungsdatum: '2026-10-01', diagnosegruppe: 'SB1', icd10: 'M18.1' },
     schiene: {
       art: 'funktion', koerperteil: 'Handgelenk', seite: 'rechts', material: 'Thermoplast 2,4 mm', minuten: 31,
@@ -44,6 +44,8 @@ test('Frontend Schiene: Grenzwerte, KVA-Intervalle, ±10 % und Druckblatt', () =
   assert.match(html, /Funktionsschiene Handgelenk rechts/);
   assert.match(html, /3\s*×\s*15\s*Min|3 Intervalle/i);
   assert.match(html, /500,00/);
+  assert.match(html, /Praxis Ergo Test<\/strong><br>Testweg 1, 53721 Siegburg<br>IK: 440000001/);
+  assert.match(html, /Versichertennummer<\/th><td>A123456780/);
   assert.doesNotMatch(html, /MDR-konform/i);
 });
 
