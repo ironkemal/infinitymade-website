@@ -51,7 +51,7 @@ import { ladeDateieinheiten, dateieinheitVon } from './podologie-dateieinheit.js
 import { on } from './signal.js?v=20260813';
 import { alsISODatum } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { eingangFehler, zahlungFaelligAm, zahlungsfrist, ZAHLUNGSFRIST_TAGE } from './abrechnung-frist.js?v=20261230j2';
+import { eingangFehler, zahlungFaelligAm, zahlungsfrist, ZAHLUNGSFRIST_TAGE } from './abrechnung-frist.js?v=20261230of2';
 import { zeigeDateiversionen } from './abrechnung-artefakte.js?v=20261005c';
 import { mehrMenue, paareHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';

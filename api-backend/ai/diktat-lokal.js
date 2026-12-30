@@ -8,7 +8,7 @@
  * - Weder Ton noch Text erscheinen in Log, Audit oder Fehlermeldung.
  */
 import { lookup } from 'node:dns/promises';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, totalmem } from 'node:os';
 import { BlockList } from 'node:net';
 import { istKutu } from '../lib/dagitim.js';
 import { gleicheFachwoerterAn } from './diktat-fachwoerter.js';
@@ -27,6 +27,16 @@ export function lokalesDiktatAktiv() {
   if (istKutu()) return true;
   if (!gemeldet) { gemeldet = true; console.warn('[ai/diktat] DIKTAT_LOKAL_NUR_BOX'); }
   return false;
+}
+
+/**
+ * Warum das Diktat auf einer Box aus ist. Dieselbe Schwelle wie onprem/diktat.sh und update.sh (7 volle GB).
+ * @param {number} [bytes] Arbeitsspeicher des Servers
+ * @returns {'speicher' | 'aus' | null} null = eingeschaltet oder keine Box
+ */
+export function lokalesDiktatGrund(bytes = totalmem()) {
+  if (!istKutu() || lokalesDiktatAktiv()) return null;
+  return Math.floor(bytes / 1024 ** 3) < 7 ? 'speicher' : 'aus';
 }
 
 /** @param {string} code */

@@ -147,6 +147,7 @@ const ERLAUBT = {
   'module/abrechnungsstatus.js': /Physiotherapie · Ergotherapie · Logopädie/,
   'module/heilmittel-zeilen.js': /Physiotherapie und Ergotherapie/,
   'module/verordnung-einheiten.js': /Physiotherapie und Ergotherapie/,
+  'module/rezept-text-scan.js': /^(Krankengymnastik( am Gerät)?|Manuelle (Therapie|Lymphdrainage))$/,   // Vergleichsliste für gelesene Namen, nicht sichtbar
   'module/rezept-barcode.js': /Nur Physiotherapie \(1\), Podologie \(2\) und Ergotherapie/,
   'module/anamnese-formulare.js': /^(Physiotherapie|Rezept-Sitzungen|Anamnese Physiotherapie)$/,   // nur Physio-Bogen
   'module/anfrage-behandlungsart.js': /^(Physiotherapie|Krankengymnastik.*|Manuelle Therapie \(MT\)|Lymphdrainage \(MLD\)|Bin mir unsicher \/ steht auf dem Rezept)$/,

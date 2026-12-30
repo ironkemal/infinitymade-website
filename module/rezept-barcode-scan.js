@@ -2,8 +2,8 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230j2';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230of2';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of2';
 import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
 import { liesBarcodeStark } from './barcode-stark.js?v=20261230bc1';
@@ -191,28 +191,38 @@ async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false) {
   return texte;
 }
 
+/** Den einen gelesenen Barcode auswerten. `null`: keiner da oder nicht auswertbar, dann wird der Text gelesen. */
+function ausBarcode(texte) {
+  if(texte.size!==1) return null;
+  try {return {...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};}
+  catch {return null;}
+}
+
 /**
  * Das eine Foto vom Handy (module/verordnung-kamera.js): Barcode suchen, sonst den gedruckten Text lesen.
  * Der Vergleich Barcode ↔ Text läuft danach wie bei jeder Datei neben der Maske (module/rezept-abgleich.js).
  * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite; sie wird der Beleg
- * @param {import('./blatt-erkennung.js').Ecken} ecken @param {{ signal?: AbortSignal }} [o]
+ * @param {import('./blatt-erkennung.js').Ecken} ecken
+ * @param {{ signal?: AbortSignal, festerRand?: boolean }} [o] `festerRand`: Der Mensch hat den Rand gesetzt, außerhalb wird nicht gesucht
  */
-export async function liesBlattfoto(foto, seite, ecken, { signal } = {}) {
+export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = false } = {}) {
   let texte=await leseBarcodeFelder(foto,seite,ecken,signal);
   if(!texte.size) texte=await leseLeinwand(seite,signal);
   if(texte.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.'));
   abbrechen(signal);
-  let ergebnis;
-  if(texte.size) ergebnis={...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};
-  else {
-    const textScan=await import('./rezept-text-scan.js?v=20261230j2');
-    const parsed=await textScan.liesRezeptBildtext(seite,signal);
-    if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
-    ergebnis={parsed,quelle:'lokaltext'};
+  let ergebnis=ausBarcode(texte), bild=seite;
+  if(!ergebnis) {
+    // Kein Barcode, oder keiner, den wir auswerten können (andere Formularversion): Dann zählt der gedruckte Text.
+    const textScan=await import('./rezept-text-scan.js?v=20261230of2');
+    const gelesen=await textScan.liesRezeptFoto(seite,festerRand ? seite : foto,signal);
+    if(!gelesen.parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+    ergebnis={parsed:gelesen.parsed,quelle:'lokaltext'};bild=gelesen.bild;
   }
-  const beleg=await belegAusLeinwand(seite);
-  abbrechen(signal);
-  return {...ergebnis,dataUri:seite.toDataURL('image/jpeg',0.85),beleg};
+  try {
+    const beleg=await belegAusLeinwand(bild);
+    abbrechen(signal);
+    return {...ergebnis,dataUri:bild.toDataURL('image/jpeg',0.85),beleg};
+  } finally {if(bild!==seite && bild!==foto) bild.width=bild.height=0;}
 }
 
 /** PDF lokal öffnen. `stop` räumt auf und gehört in `finally`; ein Abbruch räumt selbst auf. */
@@ -283,6 +293,31 @@ export async function seiteAlsLeinwand(datei) {
 }
 
 /**
+ * Nicht lesbar heißt nicht verloren: das Blatt als Bild für die Akte, ohne Angaben daraus.
+ * @param {string|File} quelle @returns {Promise<{ dataUri: string, beleg: import('./rezept-beleg.js').Beleg | null } | null>}
+ */
+export async function nurScanAus(quelle) {
+  let bild=null, seite=null;
+  try {
+    bild=quelle instanceof Blob ? await seiteAlsLeinwand(quelle) : await bildAlsLeinwand(quelle);
+    const ecken=sucheInQuelle(bild,bild.width,bild.height);
+    seite=ecken ? await richteGerade(bild,ecken) : bild;
+    return {dataUri:seite.toDataURL('image/jpeg',0.85),beleg:await belegAusLeinwand(seite)};
+  } catch {return null;}
+  finally {for(const c of [bild,seite]) if(c) c.width=c.height=0;}
+}
+
+const FEST=['icd10','diagnosegruppe','heilmittel'];
+/** Wie viel von einer Verordnung steht auf der Seite? Die Rückseite von Muster 13 trägt dieselben Wörter, aber keine Angaben. */
+const gehalt=p=>FEST.filter(k=>p?.rezept?.[k]).length + (p?.arzt?.ausstellungsdatum ? 1:0) + (p?.patient?.versichertennummer ? 1:0);
+/** Die Textschicht eines PDFs ist genau, das gelesene Bild ergänzt, was darin fehlt. */
+function ergaenzt(genau, gelesen) {
+  if(!genau || !gelesen) return genau || gelesen;
+  const voll=o=>Object.fromEntries(Object.entries(o || {}).filter(([,w])=>w!=null && w!==''));
+  return {...gelesen,...genau,arzt:{...gelesen.arzt,...voll(genau.arzt)},rezept:{...gelesen.rezept,...voll(genau.rezept)}};
+}
+
+/**
  * @param {string|File} quelle
  * @param {{ signal?: AbortSignal, textFallback?: boolean, mitBeleg?: boolean }} [optionen]
  *   `mitBeleg`: die gelesene Seite zusätzlich als `beleg` liefern (Kopie für die Akte, module/rezept-beleg.js).
@@ -294,7 +329,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
   const gefunden=new Map();
   let textErgebnis;
   let beleg=null;
-  // `ecken`: gründlich lesen, wie beim Foto am Handy. Nur bei der Dateiauswahl, nicht im laufenden Kamerabild.
+  // `ecken`: gründlich lesen, wie beim Foto am Handy. Nur für PDF-Seiten; Bilder gehen über liesBlattfoto.
   async function lesen(canvas, seite=null, ecken=null) {
     const texte=seite ? await leseBarcodeFelder(canvas,seite,ecken,signal) : await leseLeinwand(canvas,signal);
     for(const text of texte) {
@@ -304,6 +339,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
     }
     if(gefunden.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.'));
   }
+  const auswertbar=()=>!!ausBarcode(new Set(gefunden.keys()));
   if(mime===PDF_MIME) {
     const {task,pdfFehler,stop}=await oeffnePdf(datei,bytes,signal);
     try {
@@ -325,8 +361,9 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
           }
         } finally { page.cleanup(); }
       }
-      if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261230j2');
+      if(textFallback && !auswertbar()) {
+        const textScan=await import('./rezept-text-scan.js?v=20261230of2');
+        let bisher=0;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -339,15 +376,21 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
           try {
             await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler);
             await lesen(canvas,canvas,ganzesBild(canvas.width,canvas.height));
-            if(gefunden.size) continue;
-            parsed ??= await textScan.liesRezeptBildtext(canvas,signal);
-            if(!parsed) continue;
-            if(textErgebnis) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
-            textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
-            if(mitBeleg) beleg=await belegAusLeinwand(canvas);
+            if(auswertbar()) continue;
+            const gelesen=await textScan.liesRezeptFoto(canvas,canvas,signal), bild=gelesen.bild;
+            try {
+              parsed=ergaenzt(parsed,gelesen.parsed);
+              const n=gehalt(parsed);
+              if(!parsed || (textErgebnis && !n)) continue;
+              if(bisher>=2 && n>=2) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
+              if(textErgebnis && n<=bisher) continue;
+              bisher=n;
+              textErgebnis={parsed,dataUri:bild.toDataURL('image/jpeg',0.85),quelle:'lokaltext'};
+              if(mitBeleg) beleg=await belegAusLeinwand(bild);
+            } finally {if(bild!==canvas) bild.width=bild.height=0;}
           } finally { canvas.width=canvas.height=0;page.cleanup(); }
         }
-        if(gefunden.size) textErgebnis=null;
+        if(auswertbar()) textErgebnis=null;
         else if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
       }
     } finally { await stop(); }
@@ -355,21 +398,13 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
     const canvas=await bildAlsLeinwand(datei || quelle,signal);
     try {
       await lesen(canvas);
-      if(textFallback && !gefunden.size) {
+      if(textFallback && !auswertbar()) {
         // Ein hochgeladenes Handyfoto ist so schräg wie eines aus der Kamera: gleiches Vorgehen (30.12.2026).
         const ecken=sucheInQuelle(canvas,canvas.width,canvas.height);
         const seite=ecken ? await richteGerade(canvas,ecken,{signal}) : canvas;
         try {
-          await lesen(canvas,seite,ecken || ganzesBild(canvas.width,canvas.height));
-          if(!gefunden.size) {
-            const textScan=await import('./rezept-text-scan.js?v=20261230j2');
-            let parsed=await textScan.liesRezeptBildtext(seite,signal), quelle=seite;
-            // Ein Kasten im Formular kann wie ein Blattrand aussehen. Dann zählt das ganze Bild.
-            if(!parsed && ecken) {parsed=await textScan.liesRezeptBildtext(canvas,signal);quelle=canvas;}
-            if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
-            textErgebnis={parsed,dataUri:quelle.toDataURL('image/png'),quelle:'lokaltext'};
-            if(mitBeleg) beleg=await belegAusLeinwand(quelle);
-          }
+          const {beleg:kopie,...ergebnis}=await liesBlattfoto(canvas,seite,ecken || ganzesBild(canvas.width,canvas.height),{signal});
+          return mitBeleg ? {...ergebnis,beleg:kopie} : ergebnis;
         } finally {if(seite!==canvas) seite.width=seite.height=0;}
       }
     } finally {canvas.width=canvas.height=0;}

@@ -1,9 +1,9 @@
-import { scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230j2';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230j2';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230j2';
-import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230j2';
+import { nurScanAus, scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261230of2';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261230of2';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261230of2';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261230of2';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261225rb1';
+import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261230of2';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
 
 export function initBarcodeDialog(deps) {
@@ -44,6 +44,7 @@ export function initBarcodeDialog(deps) {
       // Testbox 23.11.2026: die verständliche Meldung des Lesers („kein Barcode“, „zu groß“, „mehrere“)
       // wurde hier durch einen Sammeltext ersetzt — Nutzer hielt ein Bild ohne Barcode für einen Lesefehler.
       failed=true;chooser();error(leseFehler && e?.message ? e.message : 'Verordnung konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.');
+      if(leseFehler) void bieteScanAn(quelle,token);
     } finally {if(handoff===token) handoff=null;if(token===epoch) reading=false;}
   }
   async function uebernehmen(result, token, scanController) {
@@ -58,24 +59,35 @@ export function initBarcodeDialog(deps) {
       chooser();deps.wahl?.();error(text);
     }
   }
+  async function mitLauf(tun) {
+    const token=begin();if(token==null) return;
+    try {await tun(token,controller);}
+    catch {if(token===epoch) deps.meldung?.('Verordnung konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.','error');}
+    finally {if(handoff===token) handoff=null;if(token===epoch) reading=false;}
+  }
+  /** Leere Maske mit dem Blatt daneben: nichts gelesen, aber das Bild kommt in die Akte. */
+  const nurBild=bild=>mitLauf(async token=>{
+    zaehleBarcode('fallback_manuell');failed=false;handoff=token;const lead=anlegenFuerLead();deps.schliessen();
+    if(await deps.maske(lead)!==false && token===epoch && !g('rezeptModal')?.hidden) uebernehmeNurScan(bild);
+  });
+  /** Unlesbar heißt nicht verloren (Kemal 30.12.2026): das Blatt trotzdem behalten und daneben abtippen. */
+  async function bieteScanAn(quelle, token) {
+    const bild=await nurScanAus(quelle);
+    if(!bild || token!==epoch || g('rxScanError').style.display==='none') return;
+    const knopf=document.createElement('button');knopf.type='button';knopf.className='btn btn-secondary';knopf.id='rxScanBehaltenBtn';
+    knopf.textContent='Scan behalten, von Hand ausfüllen';knopf.style.cssText='display:block;min-height:44px;margin-top:10px;';
+    knopf.addEventListener('click',()=>void nurBild(bild));
+    g('rxScanError').append(knopf);
+  }
   // Am Handy ersetzt die Kamera die Wahl: ein Foto, alles Weitere im Hintergrund (Kemal 26.12.2026).
   setzeKameraWeg(()=>{
     if(!mobilJetzt() || !deps.sichtbar()) return false;
     cancel();failed=false;
     const vonHand=()=>g('rxScanManuellBtn').click();
-    const mitLauf=async tun=>{
-      const token=begin();if(token==null) return;
-      try {await tun(token,controller);}
-      catch {if(token===epoch) deps.meldung?.('Verordnung konnte nicht übernommen werden. Bitte erneut versuchen oder von Hand erfassen.','error');}
-      finally {if(handoff===token) handoff=null;if(token===epoch) reading=false;}
-    };
     oeffneVerordnungKamera({
       vonHand,
       fertig:ergebnis=>mitLauf((token,lauf)=>uebernehmen(ergebnis,token,lauf)),
-      nurBild:bild=>mitLauf(async token=>{
-        zaehleBarcode('fallback_manuell');handoff=token;
-        if(await deps.maske(anlegenFuerLead())!==false && token===epoch && !g('rezeptModal')?.hidden) uebernehmeNurScan(bild);
-      }),
+      nurBild,
     });
     return true;
   });

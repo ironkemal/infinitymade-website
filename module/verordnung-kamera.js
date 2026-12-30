@@ -4,14 +4,16 @@
  *
  * Kemal, 26.12.2026: keine zwei Schritte (erst Barcode, dann Blatt) und kein Auswahlmenü davor. Man fotografiert
  * das Blatt wie zum Abheften. Zuschneiden, Barcode und Text laufen danach von selbst; links liegt die
- * Dateiauswahl, rechts das Eintippen von Hand. Am Computer bleibt die Wahl (module/verordnung-anlegen.js).
+ * Dateiauswahl, rechts das Eintippen von Hand. Während gelesen wird, stehen unter dem Blatt „Neu aufnehmen“ und
+ * „Rand anpassen“; wer nichts antippt, landet von selbst in der Maske (30.12.2026). Am Computer bleibt die Wahl (module/verordnung-anlegen.js).
  *
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261230j2';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261230of2';
 import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261230of2';
+import { montiereRand } from './blatt-rand.js?v=20261230of2';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 
@@ -21,15 +23,23 @@ const ICON = {
   licht: SVG('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
   datei: SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 14.5l3-3 3 3"/>'),
   hand: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  ok: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   neu: SVG('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
 };
 const TEXT = {
   suchen: 'Ganze Vorderseite ins Bild halten',
   erkannt: 'Blatt erkannt. Jetzt aufnehmen',
+  halten: 'Bitte kurz ruhig halten …',
   liest: 'Verordnung wird gelesen …',
+  gelesen: 'Gelesen. Bitte gleich prüfen',
+  rand: 'Die vier Punkte auf die Ecken des Blatts ziehen',
+  randFalsch: 'So ergibt sich kein Blatt. Bitte jeden Punkt auf seine Blattecke ziehen',
 };
-/** So lange darf die Kamera für ein Foto in voller Auflösung brauchen; danach nehmen wir das laufende Bild. */
-const FOTO_FRIST = 4000;
+/** So lange darf die Kamera für ein Foto in voller Auflösung brauchen (Scharfstellen eingerechnet); danach nehmen wir das laufende Bild. */
+const FOTO_FRIST = 8000;
+/** Lange Kante der Vorschau: so fein wie ein Handybildschirm, sonst wirkt die Aufnahme nach dem Auslösen matschig. */
+const VORSCHAU_KANTE = 2400;
+const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Reine Hilfe (testbar): Warum ging die Kamera nicht auf, und was hilft? @param {string} name */
 export function kameraFehlerText(name) {
@@ -65,6 +75,18 @@ async function vollesFoto(spur) {
   return blob ? seiteAlsLeinwand(/** @type {any} */ (blob)).catch(() => null) : null;
 }
 
+/** Wie viel feine Zeichnung steckt in der Bildmitte? Beide Bilder werden gleich groß verglichen. @param {HTMLCanvasElement} bild */
+export function schaerfe(bild) {
+  const s = Math.min(bild.width, bild.height) * 0.6, n = 420, c = document.createElement('canvas'); c.width = c.height = n;
+  try {
+    const ctx = c.getContext('2d', { willReadFrequently: true }); if (!ctx) return 0;
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bild, (bild.width - s) / 2, (bild.height - s) / 2, s, s, 0, 0, n, n);
+    const d = ctx.getImageData(0, 0, n, n).data; let summe = 0;
+    for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = 4 * (y * n + x) + 1, k = 4 * d[i] - d[i - 4] - d[i + 4] - d[i - 4 * n] - d[i + 4 * n]; summe += k * k; }
+    return summe / (n * n);
+  } finally { c.width = c.height = 0; }
+}
+
 /** @type {(() => void) | null} */
 let offen = null;
 /** Offene Kamera schließen (z. B. wenn die Seite wechselt). */
@@ -93,6 +115,8 @@ export function oeffneVerordnungKamera(k) {
       <svg class="px-kam-rahmen" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><polygon points=""/></svg>
       <img alt="Aufgenommene Verordnung" hidden>
       <span class="px-kam-strahl" aria-hidden="true"></span>
+      <span class="px-kam-blitz" aria-hidden="true"></span>
+      <span class="px-kam-haken" aria-hidden="true">${ICON.ok}</span>
     </div>
     <p class="px-kam-hinweis" role="status"></p>
     <div class="px-kam-wahl"></div>
@@ -108,11 +132,15 @@ export function oeffneVerordnungKamera(k) {
 
   /** @type {MediaStream | null} */ let strom = null;
   /** @type {AbortController} */ let lauf = new AbortController();
+  /** Das Foto bleibt in voller Güte da, bis es übernommen oder neu aufgenommen ist. @type {{ foto: HTMLCanvasElement, ecken: Ecken } | null} */
+  let aufnahme = null;
+  /** @type {ReturnType<typeof montiereRand> | null} */ let rand = null;
+  /** @type {HTMLCanvasElement | null} */ let stand = null;
   let stufe = 'start', zu = false, uhr = 0, verfehlt = 0;
   const suchLeinwand = document.createElement('canvas');
 
   const sage = (/** @type {string} */ t) => { if (hinweis.textContent !== t) hinweis.textContent = t; };
-  const setze = (/** @type {'start' | 'kamera' | 'liest' | 'fehler'} */ s) => {
+  const setze = (/** @type {'start' | 'kamera' | 'liest' | 'rand' | 'fehler'} */ s) => {
     stufe = s; dialog.dataset.stufe = s;
     ausloeser.disabled = s !== 'kamera';
     if (s !== 'fehler') wahl.replaceChildren();
@@ -123,9 +151,17 @@ export function oeffneVerordnungKamera(k) {
     strom = null; video.srcObject = null; licht.hidden = true; licht.setAttribute('aria-pressed', 'false'); vieleck.setAttribute('points', '');
     delete dialog.dataset.blatt;
   }
+  const ohneRand = () => { rand?.entferne(); rand = null; };
+  const ohneStand = () => { stand?.remove(); stand = null; };
+  /** Alles zum letzten Foto freigeben. */
+  function vergiss() {
+    ohneRand(); ohneStand();
+    if (aufnahme) aufnahme.foto.width = aufnahme.foto.height = 0;
+    aufnahme = null; bild.hidden = true; bild.removeAttribute('src'); delete dialog.dataset.bild; delete dialog.dataset.fertig;
+  }
   function schliesse(/** @type {(() => unknown) | undefined} */ danach) {
     if (zu) return;
-    zu = true; offen = null; lauf.abort(); stoppe();
+    zu = true; offen = null; lauf.abort(); stoppe(); vergiss();
     suchLeinwand.width = suchLeinwand.height = 0;
     document.removeEventListener('visibilitychange', sichtbarkeit); window.removeEventListener('pagehide', weg);
     if (dialog.open) dialog.close();
@@ -149,9 +185,8 @@ export function oeffneVerordnungKamera(k) {
 
   // ── Kamera ──
   async function starteKamera() {
-    lauf.abort(); lauf = new AbortController(); stoppe();
+    lauf.abort(); lauf = new AbortController(); stoppe(); vergiss();
     const signal = lauf.signal;
-    bild.hidden = true; bild.removeAttribute('src');
     setze('start'); sage('Kamera wird geöffnet …');
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'SecurityError');
@@ -204,22 +239,27 @@ export function oeffneVerordnungKamera(k) {
     if (stufe !== 'kamera' || !spur || !video.videoWidth) return;
     lauf.abort(); lauf = new AbortController();
     const signal = lauf.signal;
-    clearTimeout(uhr); setze('liest'); sage('Foto wird aufgenommen …');
+    clearTimeout(uhr); setze('liest'); sage(TEXT.halten);
     // Das laufende Bild sofort sichern: Es ist Standbild und Ersatz zugleich.
     const standbild = document.createElement('canvas');
     standbild.width = video.videoWidth; standbild.height = video.videoHeight;
     standbild.getContext('2d')?.drawImage(video, 0, 0);
     video.pause();
+    // Das Standbild bleibt stehen, bis die fertige Seite erscheint: kein schwarzer Moment, kein Sprung.
+    ohneStand(); stand = standbild; standbild.className = 'px-kam-stand'; standbild.setAttribute('aria-hidden', 'true'); video.after(standbild);
+    if (!ruhig()) $('.px-kam-blitz').animate([{ opacity: 0.75 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
     const foto = await vollesFoto(spur);
-    if (signal.aborted) { standbild.width = 0; return; }
+    if (signal.aborted) { standbild.remove(); standbild.width = 0; if (foto) foto.width = 0; return; }
     stoppe();
-    if (foto) standbild.width = standbild.height = 0;
-    await verarbeite(foto || standbild, signal);
+    // Das Einzelfoto ist feiner, außer die Hand hat gewackelt: Dann zählt das schärfere Bild.
+    const beste = foto && schaerfe(foto) >= 0.2 * schaerfe(standbild) ? foto : standbild;
+    if (foto && beste !== foto) foto.width = foto.height = 0;
+    await verarbeite(beste, signal);
   }
   async function nimmDatei(/** @type {File} */ datei) {
     lauf.abort(); lauf = new AbortController();
     const signal = lauf.signal;
-    stoppe(); setze('liest'); sage(TEXT.liest); bild.hidden = true;
+    stoppe(); vergiss(); setze('liest'); sage(TEXT.liest);
     const pdf = datei.type === 'application/pdf' || /\.pdf$/i.test(datei.name);
     try {
       if (pdf) {
@@ -236,41 +276,70 @@ export function oeffneVerordnungKamera(k) {
       if (!signal.aborted) await gescheitert(e, seite);
     }
   }
-  async function verarbeite(/** @type {HTMLCanvasElement} */ foto, /** @type {AbortSignal} */ signal) {
+  /** @param {HTMLCanvasElement} foto @param {AbortSignal} signal @param {Ecken | null} [vonHand] selbst gesetzter Blattrand */
+  async function verarbeite(foto, signal, vonHand = null) {
     /** @type {HTMLCanvasElement | null} */ let seite = null;
     try {
-      const ecken = sucheInQuelle(foto, foto.width, foto.height) || ganzesBild(foto.width, foto.height);
+      const ecken = vonHand || sucheInQuelle(foto, foto.width, foto.height) || ganzesBild(foto.width, foto.height);
+      aufnahme = { foto, ecken };
       seite = await richteGerade(foto, ecken, { signal });
       zeige(seite); sage(TEXT.liest);
+      knoepfe([{ text: 'Neu aufnehmen', tun: starteKamera }, { text: 'Rand anpassen', tun: passeRandAn }]);
       await new Promise((weiter) => requestAnimationFrame(() => setTimeout(weiter, 0)));   // Seite erst zeigen, dann rechnen
-      const ergebnis = await liesBlattfoto(foto, seite, ecken, { signal });
+      const ergebnis = await liesBlattfoto(foto, seite, ecken, { signal, festerRand: !!vonHand });
+      if (signal.aborted) return;
+      dialog.dataset.fertig = ''; sage(TEXT.gelesen);
+      if (!ruhig()) await new Promise((weiter) => setTimeout(weiter, 420));   // kurz sehen, dass es geklappt hat
       if (!signal.aborted) schliesse(() => k.fertig(ergebnis));
     } catch (e) {
       if (!signal.aborted) { await gescheitert(e, seite); seite = null; }
     } finally {
-      foto.width = foto.height = 0;
       if (seite) seite.width = seite.height = 0;
     }
   }
+  /** Das ganze Foto mit vier Ecken zum Ziehen; danach wird neu zugeschnitten und gelesen. */
+  function passeRandAn() {
+    if (!aufnahme) return;
+    lauf.abort(); lauf = new AbortController();
+    const { foto, ecken } = aufnahme, signal = lauf.signal;
+    ohneRand(); ohneStand(); setze('rand'); sage(TEXT.rand);
+    bild.hidden = true; delete dialog.dataset.fertig; dialog.dataset.bild = '';
+    rand = montiereRand($('.px-kam-bild'), foto, ecken, (gut) => { if (gut) sage(TEXT.rand); });
+    knoepfe([
+      { text: 'Ganzes Foto', tun: () => { rand?.ganz(); sage(TEXT.rand); } },
+      { text: 'Übernehmen', haupt: true, tun: () => {
+        const neu = rand?.ecken();
+        if (!neu) { sage(TEXT.randFalsch); return; }
+        setze('liest'); sage(TEXT.liest); void verarbeite(foto, signal, neu);
+      } },
+    ]);
+  }
   function zeige(/** @type {HTMLCanvasElement} */ seite) {
-    const f = Math.min(1, 1200 / Math.max(seite.width, seite.height)), klein = document.createElement('canvas');
+    const f = Math.min(1, VORSCHAU_KANTE / Math.max(seite.width, seite.height)), klein = document.createElement('canvas');
     klein.width = Math.max(1, Math.round(seite.width * f)); klein.height = Math.max(1, Math.round(seite.height * f));
-    klein.getContext('2d')?.drawImage(seite, 0, 0, klein.width, klein.height);
-    bild.src = klein.toDataURL('image/jpeg', 0.8); bild.hidden = false;
+    const ctx = klein.getContext('2d');
+    if (ctx) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(seite, 0, 0, klein.width, klein.height); }
+    bild.src = klein.toDataURL('image/jpeg', 0.9); bild.hidden = false; dialog.dataset.bild = '';
     klein.width = klein.height = 0;
+    ohneRand();
+    if (ruhig()) { ohneStand(); return; }
+    // Das Blatt hebt sich aus dem Foto heraus.
+    stand?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+    bild.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' }).finished.then(ohneStand, () => {});
   }
   /** Nicht lesbar: Das Foto ist trotzdem brauchbar, abgetippt wird dann daneben. */
   async function gescheitert(/** @type {unknown} */ e, /** @type {HTMLCanvasElement | null} */ seite) {
     const signal = lauf.signal;
     const beleg = seite ? await belegAusLeinwand(seite) : null;
     const dataUri = seite ? seite.toDataURL('image/jpeg', 0.85) : '';
-    if (seite) { zeige(seite); seite.width = seite.height = 0; }
+    if (seite) { if (bild.hidden) zeige(seite); seite.width = seite.height = 0; } else { ohneRand(); ohneStand(); }
     if (signal.aborted) return;
     setze('fehler');
     sage(e instanceof Error && e.message ? e.message : 'Die Angaben waren nicht lesbar.');
     knoepfe([
       { text: seite ? 'Neu aufnehmen' : 'Mit Kamera aufnehmen', haupt: true, tun: starteKamera },
       ...(seite ? [{ text: 'Foto behalten, von Hand ausfüllen', tun: () => schliesse(() => k.nurBild({ dataUri, beleg })) }] : []),
+      ...(aufnahme ? [{ text: 'Rand anpassen', tun: passeRandAn }] : []),
     ]);
   }
 

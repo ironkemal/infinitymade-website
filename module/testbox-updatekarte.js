@@ -14,11 +14,26 @@ export function istTestbox(host) { return TESTBOXEN.includes(String(host || '').
 /** Der Mikrofon-Knopf entsteht erst, wenn der Server das lokale Diktat gemeldet hat. @param {Document} doc */
 export function mikrofonDa(doc) { return Boolean(/** @type {any} */ (doc.getElementById('notesTherapist'))?._diktatController); }
 
+const AUS = 'Mikrofon ist auf diesem Server nicht eingeschaltet.';
+/** @type {Record<string, string>} */
+export const GRUND_TEXT = Object.freeze({
+  speicher: 'Mikrofon ist aus: Dieser Server hat zu wenig Arbeitsspeicher. Nötig sind 8 GB.',
+  aus: 'Mikrofon ist aus: Der Arbeitsspeicher reicht, das Diktat ist aber noch nicht eingeschaltet. Der Grund steht im Update-Protokoll des Servers.',
+});
+
+/** @param {() => Promise<string | null | undefined>} getToken */
+async function grundVomServer(getToken) {
+  try {
+    const r = await fetch('/api/ai/_healthstate', { headers: { Authorization: `Bearer ${await getToken()}` } });
+    return GRUND_TEXT[(await r.json()).diktat_lokal_grund] || AUS;
+  } catch { return AUS; }
+}
+
 /**
  * @param {HTMLElement} vor Element, vor dem die Karte steht
- * @param {{ host?: string, doc?: Document, versuche?: number, abstandMs?: number }} [o]
+ * @param {{ host?: string, doc?: Document, versuche?: number, abstandMs?: number, getToken?: () => Promise<string | null | undefined> }} [o]
  */
-export function zeigeUpdatekarte(vor, { host = globalThis.location?.hostname, doc = document, versuche = 20, abstandMs = 1000 } = {}) {
+export function zeigeUpdatekarte(vor, { host = globalThis.location?.hostname, doc = document, versuche = 20, abstandMs = 1000, getToken } = {}) {
   if (!vor || !istTestbox(host || '')) return null;
   const karte = doc.createElement('section');
   karte.id = 'pxTestUpdate';
@@ -34,7 +49,7 @@ export function zeigeUpdatekarte(vor, { host = globalThis.location?.hostname, do
   let n = 0;
   const pruefe = () => {
     if (mikrofonDa(doc)) { zeile.textContent = 'Mikrofon ist eingeschaltet. Sie finden es an den Notizfeldern.'; return; }
-    if (++n >= versuche) { zeile.textContent = 'Mikrofon ist auf diesem Server nicht eingeschaltet.'; return; }
+    if (++n >= versuche) { zeile.textContent = AUS; if (getToken) void grundVomServer(getToken).then((t) => { zeile.textContent = t; }); return; }
     setTimeout(pruefe, abstandMs);
   };
   pruefe();
