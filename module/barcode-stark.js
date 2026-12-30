@@ -61,7 +61,7 @@ async function ladeWasm() {
 /** Ein Leser für ein Foto: Worker auf, mehrere Bilder nacheinander, wieder zu. */
 async function oeffneLeser() {
   const bytes = (await ladeWasm()).slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230pp1', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231a', import.meta.url), { type: 'module' });
   let nr = 0, erstes = true;
   return {
     /** @param {ImageData} bild @returns {Promise<Uint8Array[]>} */

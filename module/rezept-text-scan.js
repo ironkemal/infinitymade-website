@@ -1,12 +1,14 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261230pp1';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231a';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230pp1';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261230pp1';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261230pp1';
-import { liesKreuze } from './rezept-kreuze.js?v=20261230pp1';
-import { liesBild } from './rezept-leser.js?v=20261230pp1';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231a';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231a';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231a';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231a';
+import { legeAnLinien } from './rezept-linien.js?v=20261231a';
+import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231a';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231a';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -198,7 +200,7 @@ async function ladeOcrDatei(name) {
 
 
 const MEDIZIN = ['icd10', 'icd10_2', 'diagnosegruppe', 'heilmittel', 'anzahl_einheiten', 'frequenz'];
-const PATIENT = ['last_name', 'first_name', 'geburtsdatum', 'versichertennummer', 'krankenkasse_ik', 'versichertenstatus', 'street', 'plz', 'city'];
+const PATIENT = ['krankenkasse', 'last_name', 'first_name', 'geburtsdatum', 'versichertennummer', 'krankenkasse_ik', 'versichertenstatus', 'street', 'plz', 'city'];
 const ARZT = ['bsnr', 'lanr', 'ausstellungsdatum'];
 
 /**
@@ -207,8 +209,9 @@ const ARZT = ['bsnr', 'lanr', 'ausstellungsdatum'];
  * @param {{ text: string, woerter: any[], width: number, height: number }[]} lesungen dieselbe Seite, verschieden aufbereitet
  * @param {import('./rezept-felder.js').Funde[]} [zusatz] Funde aus einem vergrößerten Ausschnitt
  * @param {ReturnType<typeof liesKreuze>} [kreuze] angekreuzte Kästchen
+ * @param {boolean} [erkannt] der Vordruck ist an seinen Linien erkannt, seine Wörter braucht es dann nicht
  */
-export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}) {
+export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}, erkannt = false) {
   const koepfe = await Promise.all(lesungen.map(l => liesPersonalienfeld(l, orteZu)));
   const felder = lesungen.map((l, i) => {
     const { patient, arzt } = koepfe[i], f = felderAus(l);
@@ -227,8 +230,13 @@ export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}) {
   if (voll) felder.forEach(f => { if (f.anschrift?.wert.startsWith('|')) delete f.anschrift; });
   const v = vereinige(felder);
   if (v.anschrift) { const [street, plz, city] = v.anschrift.split('|'); Object.assign(v, { plz, city, ...(street ? { street } : {}) }); }
+  // Straße strittig: Ort und Postleitzahl bleiben, wenn sie für sich feststehen.
+  else if (v.plzort) { const [plz, city] = v.plzort.split('|'); Object.assign(v, { plz, city }); }
   const nimm = namen => Object.fromEntries(namen.filter(k => v[k]).map(k => [k, v[k]]));
   const kopf = { patient: nimm(PATIENT), arzt: nimm(ARZT) }, rezept = nimm(MEDIZIN);
+  // Die Diagnosegruppe steht dicht unter der Diagnose: „UI2“ sieht aus wie der Kode U12, „SB1“ wie S81.
+  const wieKode = t => String(t || '').toUpperCase().replace(/I/g, '1').replace(/B/g, '8').replace(/O/g, '0');
+  if (rezept.icd10_2 && wieKode(rezept.icd10_2) === wieKode(rezept.diagnosegruppe)) delete rezept.icd10_2;
   // Bei zwei Heilmitteln wäre jede Zuordnung geraten.
   if (v.mehrere) { delete rezept.heilmittel; delete rezept.anzahl_einheiten; }
   if (rezept.heilmittel) rezept.heilmittel = heilmittelName(rezept.heilmittel);
@@ -244,7 +252,7 @@ export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}) {
   if (blanko) { rezept.is_blanko = true; delete rezept.anzahl_einheiten; if (bereich === 'ergo') delete rezept.heilmittel; }
   const text = lesungen.map(l => l.text).join('\n');
   const etwas = Object.keys(rezept).length || Object.keys(kopf.patient).length || Object.keys(kopf.arzt).length;
-  const parsed = etwas && istVordruck(text) ? { arzt: kopf.arzt, rezept: ergoErgaenzt(rezept, blanko), ...(Object.keys(kopf.patient).length ? { patient: kopf.patient } : {}) } : null;
+  const parsed = etwas && (erkannt || istVordruck(text)) ? { arzt: kopf.arzt, rezept: ergoErgaenzt(rezept, blanko), ...(Object.keys(kopf.patient).length ? { patient: kopf.patient } : {}) } : null;
   const menge = !v.anzahl_einheiten && !v.mehrere && !blanko ? felder.map(f => f._menge?.wert).find(Boolean) : undefined;
   return { parsed, kopf, ik: ikAufPapier(text), ...(menge ? { menge } : {}), ...(diagnose ? { diagnose } : {}) };
 }
@@ -416,12 +424,62 @@ let neuerLeser = true;
 /** Wo auf Muster 13 etwas steht, das in die Maske gehört, mit reichlich Rand. Nicht dabei: Kästchentexte rechts oben, Freitext, Stempel. */
 const ZONEN = [[0, 0, 0.66, 0.39], [0, 0.44, 1, 0.72], [0, 0.92, 0.42, 1]];
 
-/** Die Seite einmal ganz lesen, dann die Felder ausgerichtet ein zweites Mal. Zwei verschiedene Bilder derselben Schrift stützen sich. */
+/** So viele gedruckte Linien müssen am erwarteten Ort liegen, damit Feld für Feld gelesen wird, und so viele, damit es ohne die Beschriftungen geht. */
+const SITZT = 0.6, SITZT_SICHER = 0.93;
+
+/** Beide Lesungen: Gehen genug Prüfziffern auf, und sind die Felder da, die fast jede Verordnung hat? */
+function belegt(funde) {
+  const v = vereinige(funde), sicher = k => funde.some(f => f[k]?.sicher >= 0.8);
+  return ['krankenkasse_ik', 'versichertennummer', 'lanr', 'ausstellungsdatum', 'geburtsdatum'].filter(sicher).length >= 4
+    && ['last_name', 'first_name', 'anschrift', 'icd10', 'diagnosegruppe', 'heilmittel', 'anzahl_einheiten', 'frequenz'].every(k => v[k]);
+}
+
+/**
+ * Zuerst liegt der Vordruck an seinen Linien, dann wird jedes Feld einzeln gelesen. Reichen die Linien allein nicht (Blattrand falsch
+ * erkannt), zeigen die gelesenen Beschriftungen, wo ungefähr der Vordruck liegt, und die Linien besorgen den Rest.
+ */
 async function liesNeu(canvas, signal, erkannt) {
-  const lies = zonen => liesBild(bereite(canvas, { breite: 2100, kanal: 'grau', roh: true }), SUCHE, signal, zonen);
-  let ganz = await lies(ZONEN), lage = legeVorlage(ganz);
-  // Falsch zugeschnitten oder verrutscht: Dann liegen die Felder woanders, und es zählt die ganze Seite.
-  if (!lage && vordruckWoerter(ganz.text) > 0) { ganz = await lies(); lage = legeVorlage(ganz); }
+  let linien = legeAnLinien(canvas), ganz, lage;
+  const lies = async () => { const gelesen = await liesFeldweise(canvas, linien, (bild, kaesten) => liesZeilen(bild, kaesten, signal)); return { gelesen, funde: await fundeAus(gelesen, passenderOrt(orteZu)) }; };
+  // Mäßig ausgerichtet, aber die Prüfziffern gehen auf und nichts Wichtiges fehlt: Dann saßen die Felder richtig.
+  let stand = linien.guete > 0.8 ? await lies() : null;
+  if (linien.guete < SITZT_SICHER && !(stand && belegt(stand.funde))) {
+    const seite = zonen => liesBild(bereite(canvas, { breite: 2100, kanal: 'grau', roh: true }), SUCHE, signal, zonen);
+    ganz = await seite(ZONEN); lage = legeVorlage(ganz);
+    // Falsch zugeschnitten oder verrutscht: Dann liegen die Felder woanders, und es zählt die ganze Seite.
+    if (!lage && vordruckWoerter(ganz.text) > 0) { ganz = await seite(); lage = legeVorlage(ganz); }
+    if (lage) { const zweite = legeAnLinien(canvas, lage.bild); if (zweite.guete > linien.guete) { linien = zweite; stand = null; } }
+    if (linien.guete < SITZT || !(lage || linien.guete > 0.8)) return liesNachSchildern(canvas, ganz, lage, signal, erkannt);
+  }
+  erkannt?.();
+  const { gelesen, funde } = stand ?? await lies();
+  const kreuze = gelesen.kreuze ? kreuzeAuswerten(gelesen.kreuze) : liesKreuze(canvas, linien);
+  const { menge: _, ...ergebnis } = await werteSeiteAus(ganz ? [aufVorlage(ganz, linien)] : [], funde, kreuze, true);
+  // Die Zahl der Behandlungen zählt nur, wenn das Feld selbst sie zeigt. Eine einzelne Ziffer auf der ganzen Seite ist zu oft falsch.
+  const r = ergebnis.parsed?.rezept;
+  if (r?.anzahl_einheiten && !funde.some(f => f.anzahl_einheiten)) {
+    const zeile = gelesen.farbig || !ganz ? null : felderAus(aufVorlage(ganz, linien))._menge?.wert, p = zeile && linien.bild(0.8, zeile.y), q = zeile && linien.bild(0.955, zeile.y);
+    if (!p || await liesMenge(canvas, { x: p.x, y: (p.y + q.y) / 2, bis: q.x }, signal) !== r.anzahl_einheiten) delete r.anzahl_einheiten;
+  }
+  if (ergebnis.parsed) {
+    const { width, height, pixels } = gelesen.stempel, { woerter } = await liesBild({ pixels: pixels.buffer, width, height }, width, signal), name = arztAus(stempelZeilen(woerter));
+    if (name) ergebnis.parsed.arzt = { ...ergebnis.parsed.arzt, name };
+  }
+  return { ...ergebnis, ausgerichtet: Math.round(100 * linien.guete) };
+}
+
+/** Wörter des Stempels zu Zeilen, von oben nach unten. */
+function stempelZeilen(woerter) {
+  const reihen = [];
+  for (const w of [...woerter].sort((a, b) => a.rect.left - b.rect.left)) {
+    const m = (w.rect.top + w.rect.bottom) / 2, h = w.rect.bottom - w.rect.top, r = reihen.find(z => { const l = z.at(-1); return Math.abs((l.rect.top + l.rect.bottom) / 2 - m) < 0.5 * h; });
+    if (r) r.push(w); else reihen.push([w]);
+  }
+  return reihen.sort((a, b) => a[0].rect.top - b[0].rect.top).map(z => ({ text: z.map(w => w.text).join(' '), sicher: Math.min(...z.map(w => w.confidence)) }));
+}
+
+/** Ohne brauchbare Linien: Lage nur aus den Beschriftungen, die Felder ausgerichtet ein zweites Mal. Zwei verschiedene Bilder derselben Schrift stützen sich. */
+async function liesNachSchildern(canvas, ganz, lage, signal, erkannt) {
   if (!istVordruck(ganz.text)) return werteSeiteAus([ganz]);
   if (!lage) return werteSeiteAus([ganz]);
   erkannt?.();
@@ -528,7 +586,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230pp1', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231a', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

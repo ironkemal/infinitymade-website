@@ -31,16 +31,16 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { merkeIkVomPapier } from './rezept-ik.js?v=20261230pp1';
+import { merkeIkVomPapier } from './rezept-ik.js?v=20261231a';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230pp1';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261231a';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261230pp1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261230pp1';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261231a';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261231a';
 import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230pp1';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231a';
 
 const g = (id) => document.getElementById(id);
 
@@ -79,8 +79,8 @@ export function zeigePatientBefund(status, lead) {
 }
 
 /** Felder, die der gedruckte Text füllen kann (module/rezept-text-scan.js). */
-const TEXT_FELDER = ['rzPatName', 'rzPatVorname', 'rzPatGeb', 'rzPatStrasse', 'rzPatOrt', 'rzPatVersNr', 'rzPatStatus', 'rzPatKasseIk',
-  'rzLanr', 'rzBsnr', 'rzAusstDate', 'rzIcd', 'rzIcd2', 'rzDg', 'rzHm', 'rzAnzahl', 'rzFreq'];
+const TEXT_FELDER = ['rzPatName', 'rzPatVorname', 'rzPatGeb', 'rzPatStrasse', 'rzPatOrt', 'rzPatVersNr', 'rzPatStatus', 'rzPatKasse', 'rzPatKasseIk',
+  'rzArztName', 'rzLanr', 'rzBsnr', 'rzAusstDate', 'rzIcd', 'rzIcd2', 'rzDg', 'rzHm', 'rzAnzahl', 'rzFreq'];
 
 /**
  * Das Ergebnis eines Scans in die Maske uebernehmen.
@@ -108,7 +108,7 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   //    Rest einer vorherigen Eingabe sein.
   fuelleMuster13(ocrAlsVerordnung(parsed), { alsVorlage: false, lokalerScan });
 
-  void ergaenzeArztname(deps.arztname);
+  void ergaenzeArztname(deps.arztname, lokalerScan ? parsed.arzt?.name : '');
 
   // Erst hier, denn `oeffneMaske()` oben verwirft den Beleg der vorherigen Verordnung.
   if ('beleg' in payload) { merkeBeleg(payload.beleg); zeichneAblage(payload.beleg); } else zeichneAblage(undefined);
@@ -171,15 +171,16 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
 }
 
 /**
- * Den Arztnamen aus dem eigenen Ärzte-Register holen, wenn das Papier nur die Nummer hergab. Nur in ein leeres Feld, und nur
- * solange noch dieselbe Nummer dasteht.
- * @param {((lanr: string, bsnr: string) => Promise<string>) | undefined} arztname
+ * Den Arztnamen aus dem eigenen Ärzte-Register holen. Er geht einem vom Stempel gelesenen Namen vor, denn den hat schon einmal
+ * jemand geprüft. Was der Anwender eingetippt hat, bleibt stehen, und es gilt nur, solange noch dieselbe Nummer dasteht.
+ * @param {((lanr: string, bsnr: string) => Promise<string>) | undefined} arztname @param {string} [vomStempel]
  */
-async function ergaenzeArztname(arztname) {
+async function ergaenzeArztname(arztname, vomStempel = '') {
   const lanr = g('rzLanr')?.value.trim() || '', feld = g('rzArztName');
-  if (!arztname || !lanr || !feld || feld.value.trim()) return;
+  const frei = () => !feld.value.trim() || feld.value.trim() === vomStempel;
+  if (!arztname || !lanr || !feld || !frei()) return;
   const name = await arztname(lanr, g('rzBsnr')?.value.trim() || '').catch(() => '');
-  if (name && !feld.value.trim() && g('rzLanr')?.value.trim() === lanr) feld.value = name;
+  if (name && frei() && g('rzLanr')?.value.trim() === lanr) feld.value = name;
 }
 
 /**

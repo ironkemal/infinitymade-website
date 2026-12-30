@@ -18,7 +18,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261230pp1';
+import { pruefeZuzahlungsBezug } from './rechnung-editor.js?v=20261231a';
 import { kasseExtern, TEXT_KASSE_EXTERN } from './extern-betrieb.js?v=20261214c1';
 
 function xmlEscape(s) {

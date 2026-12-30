@@ -18,7 +18,7 @@ async function liesBarcode({ nr, ladeWasm, pixels, width, height }) {
 let zeilenleser;
 async function liesZeilen(data) {
   try {
-    const pfad = './leser.js?v=20261230pp1';
+    const pfad = './leser.js?v=20261231a';
     zeilenleser ??= import(pfad);
     (await zeilenleser).nachricht(data);
   } catch {

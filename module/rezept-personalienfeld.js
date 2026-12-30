@@ -53,6 +53,17 @@ function aehnlich(a, b) {
   return reihe[b.length] <= Math.floor(Math.max(a.length, b.length) / 5);
 }
 
+/**
+ * Den gelesenen Ort am amtlichen prüfen. @param {(plz: string) => Promise<string[]>} orteZu
+ * @returns {(plz: string, ort: string) => Promise<string>} amtlicher Name, oder '' wenn keiner passt
+ */
+export const passenderOrt = (orteZu) => async (plz, ort) => {
+  const amtlich = await orteZu(plz), g = glatt(ort);
+  // Auf unscharfen Fotos fehlen die Punkte: „Bobingen“ ist Böbingen.
+  const ohne = (/** @type {string} */ t) => t.toLowerCase().normalize('NFD').replace(/ß/g, 'ss').replace(/[^a-z]/g, '');
+  return (amtlich.find((o) => glatt(o) === g || ohne(o) === ohne(ort)) ?? amtlich.find((o) => aehnlich(glatt(o), g) || (g.length > 3 && glatt(o).startsWith(g)))) || '';
+};
+
 /** 08.03.75 oder 08.03.1975 als ISO. Zweistellig: nie in der Zukunft. @param {string} t @param {Date} [heute] */
 export function kurzesDatum(t, heute = new Date()) {
   const m = t.replace(/\s/g, '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/);
@@ -84,9 +95,7 @@ export async function liesPersonalienfeld({ woerter, width, height }, orteZu, he
     const z = ab < 0 ? zeile : zeile.slice(ab);
     const m = alsText(z).match(/^(?:D[-–\s]?)?(\d{5})\s+(\p{L}[\p{L} .()/-]+)$/u);
     if (!m) continue;
-    const amtlich = await orteZu(m[1]);
-    const ort = amtlich.find((o) => glatt(o) === glatt(m[2])) ?? amtlich.find((o) => aehnlich(glatt(o), glatt(m[2]))
-      || (glatt(m[2]).length > 3 && glatt(o).startsWith(glatt(m[2]))));
+    const ort = await passenderOrt(orteZu)(m[1], m[2]);
     if (!ort || ort.length > MAX_ORT) continue;
     adressen.push({ z, plz: m[1], ort });
   }

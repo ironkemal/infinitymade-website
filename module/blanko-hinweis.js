@@ -1,10 +1,10 @@
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf (Cache-Busting, siehe CLAUDE.md)
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { datumDe, alsISODatum } from './datum.js?v=20261001a';
-import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261230pp1';
-import { istErgoBlankoDg, ERGO_BLANKO_TEXTE } from './katalog-regeln.js?v=20261230pp1';
-import { renderBlankoAmpelHtml } from './ergo-blanko-behandlung.js?v=20261230pp1';
-export { ladeBlankoAmpeln } from './ergo-blanko-behandlung.js?v=20261230pp1';
+import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261231a';
+import { istErgoBlankoDg, ERGO_BLANKO_TEXTE } from './katalog-regeln.js?v=20261231a';
+import { renderBlankoAmpelHtml } from './ergo-blanko-behandlung.js?v=20261231a';
+export { ladeBlankoAmpeln } from './ergo-blanko-behandlung.js?v=20261231a';
 
 /**
  * Bewusst keine Vergütungsampel: Vertragsgrenzen und Zählbasis sind noch nicht

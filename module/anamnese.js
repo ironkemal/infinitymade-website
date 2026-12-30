@@ -30,7 +30,7 @@
  *   Laden/Speichern hier fehl. Siehe anamnese-daten.js.
  */
 
-import { altsystemSumme, erbrachteTermine, gesamtMenge } from './sitzung-abgleich.js?v=20261230pp1';
+import { altsystemSumme, erbrachteTermine, gesamtMenge } from './sitzung-abgleich.js?v=20261231a';
 import { alsISODatum, datumDe } from './datum.js?v=20261001a';
 import {
   formular, fachbereichAusSektor, FACHBEREICH_LABEL, ENTWURF_HINWEIS, istSichtbar, istPflicht,

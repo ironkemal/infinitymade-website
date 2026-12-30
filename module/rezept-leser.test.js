@@ -9,8 +9,8 @@ const lies = (pfad) => readFileSync(new URL(pfad, import.meta.url));
 test('Stand des Lesers gehört zu genau diesen Dateien', () => {
   const summe = createHash('sha256');
   for (const name of ['finden.onnx', 'lesen.onnx', 'ort.wasm', 'zeichen.txt']) summe.update(lies(`../modelle/rezept/${name}`));
-  const stand = lies('./rezept-leser.js').toString().match(/const STAND = '(\w+)'/)?.[1];
-  assert.equal(`${stand} ${summe.digest('hex').slice(0, 16)}`, '20261230pp1 7edef7ae33718e8b', 'Datei geändert: STAND in rezept-leser.js erhöhen, dann diese Zeile anpassen');
+  const quelle = lies('./rezept-leser.js').toString(), stand = quelle.match(/const STAND = '(\w+)'/)?.[1], modelle = quelle.match(/const MODELLE = '(\w+)'/)?.[1];
+  assert.equal(`${modelle} ${summe.digest('hex').slice(0, 16)}`, '20261230pp1 7edef7ae33718e8b', 'Datei geändert: MODELLE in rezept-leser.js erhöhen, dann diese Zeile anpassen');
   // Alle Teile des Lesers nennen denselben Stand.
   for (const datei of ['../tools/vendor/rezept-text-worker.mjs', '../vendor/rezept-ocr/worker.js']) assert.ok(lies(datei).toString().includes(`leser.js?v=${stand}`), datei);
 });

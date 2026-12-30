@@ -22,11 +22,11 @@ import { beiEntfernen, ergaenzeVomPapier, nimmBestaetigungZurueck } from './reze
 
 import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 // @ts-ignore TS2307
-import { ikAbweichung } from './rezept-ik.js?v=20261230pp1';
+import { ikAbweichung } from './rezept-ik.js?v=20261231a';
 // @ts-ignore TS2307
 import { ocrAlsPatientkopf } from './verordnung-aus-ocr.js?v=20261228m3';
 // @ts-ignore TS2307
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261230pp1';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231a';
 
 /** Maskenfeld je verglichener Angabe. @type {Record<string, string>} */
 const FELD = { heilmittel: 'rzHm', einheiten: 'rzAnzahl', diagnosegruppe: 'rzDg', icd10: 'rzIcd', ausstellungsdatum: 'rzAusstDate', frequenz: 'rzFreq' };
@@ -191,7 +191,7 @@ function ueberschrift() {
  */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230pp1');
+  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261231a');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

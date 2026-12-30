@@ -36,7 +36,7 @@
  * Server ihn zulässt (der lädt sie über `owner_id` nach).
  */
 
-import { druckeBeiblatt } from './ergo-beiblatt.js?v=20261230pp1';
+import { druckeBeiblatt } from './ergo-beiblatt.js?v=20261231a';
 
 /**
  * Nur noch die Zuzahlungsrechnung (quittung_zuzahlung) unterliegt der Vorprüfung;

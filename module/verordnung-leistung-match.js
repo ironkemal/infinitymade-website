@@ -14,7 +14,7 @@
  */
 
 import { ergoPosition } from './ergo-logo-gkv-katalog.js?v=20261228m3';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261230pp1';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261231a';
 
 /**
  * @param {{heilmittel?:?string, heilmittel_position?:?string}} rx  Verordnungszeile

@@ -112,7 +112,7 @@ Aufrufer: `module/barcode-stark.js`. `zxing.js` bleibt für PDF und laufendes Ka
 Seit dem 30.12.2026 liest zuerst `leser.js` das Foto: `onnxruntime-web@1.31.1` (MIT, nur CPU) mit den
 Modellen PP-OCRv6 small (Apache-2.0). Tesseract springt ein, wenn dieser Leser nicht startet. Die vier großen Dateien
 liegen in `modelle/rezept/` und dürfen im Browser ein Jahr liegen bleiben. Wer eine ändert, ändert auch
-`STAND` in `module/rezept-leser.js`; `module/rezept-leser.test.js` prüft das. Herkunft und SHA-256:
+`MODELLE` in `module/rezept-leser.js`; `module/rezept-leser.test.js` prüft das. Herkunft und SHA-256:
 `onprem/NOTICE-QUELLEN.txt`.
 
 Die Lizenztexte liegen unter `rezept-ocr/` und gesammelt in `LICENSES.txt`.

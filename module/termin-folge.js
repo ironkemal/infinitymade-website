@@ -25,7 +25,7 @@
  */
 
 import { alsDatetimeLocal } from './datum.js?v=20261001a';
-import { sollAbstand } from './frequenz-pruefung.js?v=20261230pp1';
+import { sollAbstand } from './frequenz-pruefung.js?v=20261231a';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { POD_EINGANGSBEFUNDUNG } from './eingangsbefundung-regel.js?v=20261003a';
 import { hpnrVonDienst, setzeLeistungen, schlageBefundungVor } from './termin-leistungen.js?v=20261228m3';

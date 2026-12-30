@@ -33,10 +33,12 @@ async function finde(seite) {
 
 async function lies(liste) {
   const { lesen, alphabet } = await netze, woerter = [];
-  for (const k of liste) {
+  for (const [nr, k] of liste.entries()) {
     const { daten, breite } = zeileAlsEingabe(bild, breit, hoch, k);
     const aus = Object.values(await lesen.run({ [lesen.inputNames[0]]: new ort.Tensor('float32', daten, [1, 3, ZEILENHOEHE, breite]) }))[0];
-    woerter.push(...woerterAus(aus.data, aus.dims[1], aus.dims[2], alphabet, k));
+    // Steht fest, was in einem Feld stehen darf (nur Ziffern), entscheidet das Netz auch nur zwischen diesen Zeichen.
+    const erlaubt = k.nur ? alphabet.filter((c) => c.z === ' ' || new RegExp(k.nur).test(c.z)) : alphabet;
+    woerter.push(...woerterAus(aus.data, aus.dims[1], aus.dims[2], erlaubt, k).map((w) => ({ ...w, zeile: k.nr ?? nr })));
     aus.dispose();
   }
   return woerter;

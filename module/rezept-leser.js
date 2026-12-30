@@ -10,10 +10,12 @@
  * @typedef {{ text: string, woerter: Wort[], width: number, height: number }} Lesung
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { alsZeilentext } from './rezept-zeilen.js?v=20261230pp1';
+import { alsZeilentext } from './rezept-zeilen.js?v=20261231a';
 
-/** Gilt für alle Dateien des Lesers. Sie dürfen ein Jahr im Zwischenspeicher liegen: Wer eine ändert, ändert auch diesen Stand. */
-const STAND = '20261230pp1';
+/** Stand des Programms: worker.js und leser.js. */
+const STAND = '20261231a';
+/** Stand der Modelle (45 MB). Sie dürfen ein Jahr im Zwischenspeicher liegen: Wer eine dieser Dateien ändert, ändert auch ihn. */
+const MODELLE = '20261230pp1';
 /** So lange bleibt der Leser nach dem letzten Bild im Speicher: Oft folgt gleich die nächste Verordnung. */
 const RUHE_MS = 60_000;
 
@@ -27,7 +29,7 @@ let nummer = 0, laufend = 0;
 /** @param {string} name */
 async function hole(name) {
   // Nur feste Dateien der eigenen Herkunft.
-  const antwort = await fetch(new URL(`../modelle/rezept/${name}?v=${STAND}`, import.meta.url), { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(90_000) });
+  const antwort = await fetch(new URL(`../modelle/rezept/${name}?v=${MODELLE}`, import.meta.url), { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(90_000) });
   if (!antwort.ok) throw new Error(`Leser: ${name} fehlt`);
   return antwort;
 }
@@ -84,9 +86,22 @@ function frage(h, auftrag, mit = []) {
  * @param {number} seite längste Seite, auf der nach Zeilen gesucht wird; 0: das Bild ist genau eine Zeile @param {AbortSignal} [signal]
  * @param {number[][]} [zonen] nur Zeilen lesen, deren Mitte hier liegt: links, oben, rechts, unten als Anteil des Bilds @returns {Promise<Lesung>}
  */
-export function liesBild({ pixels, width, height }, seite, signal, zonen) {
+export function liesBild(bild, seite, signal, zonen) { return auftrag(bild, seite, signal, zonen); }
+
+/**
+ * Zeilen lesen, deren Ort schon bekannt ist. @param {{ pixels: ArrayBufferLike, width: number, height: number }} bild
+ * @param {(import('./rezept-zeilen.js').Kasten & { nur?: string })[]} kaesten `nur`: erlaubte Zeichen als Muster @param {AbortSignal} [signal]
+ * @returns {Promise<Wort[][]>} je Kasten seine Wörter
+ */
+export async function liesZeilen(bild, kaesten, signal) {
+  const { woerter } = await auftrag(bild, kaesten.map((k, nr) => ({ ...k, nr })), signal);
+  return kaesten.map((_, nr) => woerter.filter((w) => /** @type {any} */ (w).zeile === nr));
+}
+
+/** @param {{ pixels: ArrayBufferLike, width: number, height: number }} bild @param {number | any[]} seite @param {AbortSignal} [signal] @param {number[][]} [zonen] @returns {Promise<Lesung>} */
+function auftrag({ pixels, width, height }, seite, signal, zonen) {
   laufend++; clearTimeout(ruhe);
-  const auftrag = reihe.then(async () => {
+  const lauf = reihe.then(async () => {
     signal?.throwIfAborted();
     const l = starte(), [erster, ...weitere] = l.helfer, ende = new AbortController();
     const abbruch = new Promise((_, schlecht) => {
@@ -105,13 +120,13 @@ export function liesBild({ pixels, width, height }, seite, signal, zonen) {
         return { text: alsZeilentext(woerter), woerter, width, height };
       }
       const kopien = weitere.map(() => pixels.slice(0));
-      /** @type {import('./rezept-zeilen.js').Kasten[]} */ let kaesten = await oder(frage(erster, { ...bild, pixels, finden: seite }, [/** @type {ArrayBuffer} */ (pixels)]));
+      /** @type {import('./rezept-zeilen.js').Kasten[]} */ let kaesten = Array.isArray(seite) ? seite : await oder(frage(erster, { ...bild, pixels, finden: seite }, [/** @type {ArrayBuffer} */ (pixels)]));
       // Lesen kostet je Zeile, Finden nur einmal: Was in keiner gefragten Zone liegt, bleibt ungelesen.
       if (zonen) kaesten = kaesten.filter((k) => zonen.some(([x0, y0, x1, y1]) => k.cx > x0 * width && k.cx < x1 * width && k.cy > y0 * height && k.cy < y1 * height));
       // Die Arbeit wächst mit der Länge der Zeile: die längsten zuerst, jeweils an den mit der wenigsten Arbeit.
       const stapel = l.helfer.map(() => ({ last: 0, liste: /** @type {typeof kaesten} */ ([]) }));
       for (const k of kaesten.sort((a, b) => b.b / b.h - a.b / a.h)) { const s = stapel.reduce((a, b) => (b.last < a.last ? b : a)); s.liste.push(k); s.last += k.b / k.h; }
-      const teile = await oder(Promise.all(l.helfer.map((h, i) => (i ? frage(h, { ...bild, pixels: kopien[i - 1], lesen: stapel[i].liste }, [/** @type {ArrayBuffer} */ (kopien[i - 1])]) : frage(h, { lesen: stapel[0].liste })))));
+      const teile = await oder(Promise.all(l.helfer.map((h, i) => (i ? frage(h, { ...bild, pixels: kopien[i - 1], lesen: stapel[i].liste }, [/** @type {ArrayBuffer} */ (kopien[i - 1])]) : (Array.isArray(seite) ? frage(h, { ...bild, pixels, lesen: stapel[0].liste }, [/** @type {ArrayBuffer} */ (pixels)]) : frage(h, { lesen: stapel[0].liste }))))));
       const woerter = teile.flat();
       return { text: alsZeilentext(woerter), woerter, width, height };
     } catch (e) {
@@ -120,6 +135,6 @@ export function liesBild({ pixels, width, height }, seite, signal, zonen) {
       throw e;
     } finally { clearTimeout(zeit); ende.abort(); }
   }).finally(() => { if (!--laufend && leser) ruhe = setTimeout(beendeLeser, RUHE_MS); });
-  reihe = auftrag.catch(() => {});
-  return auftrag;
+  reihe = lauf.catch(() => {});
+  return lauf;
 }

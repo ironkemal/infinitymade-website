@@ -290,7 +290,7 @@ async function lauf({ breite, theme, name }) {
 
   // 5. Echtes Abschlussfenster (schliesseSitzungAb über Termin-Abschluss)
   await page.evaluate(async (bookingId) => {
-    const mod = await import('/module/behandlungsdoku.js?v=20261230pp1');
+    const mod = await import('/module/behandlungsdoku.js?v=20261231a');
     const { data: b } = await window.__sb().from('bookings').select('*').eq('id', bookingId).maybeSingle();
     window.__e9b1AbschlussPromise = mod.schliesseSitzungAb({
       supabase: window.__sb(),

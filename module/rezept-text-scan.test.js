@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMuster13Text } from './rezept-text-scan.js';
+import { werteSeiteAus } from './rezept-text-scan.js';
 
 const verordnung = `Heilmittelverordnung · Muster 13
 Podologische Therapie
@@ -57,4 +58,11 @@ test('Ergo: ohne gelesenes Kästchen zählt die Diagnosegruppe, fremde Gruppen w
 test('Ergo: „Blankoverordnung“ im Feld Heilmittel ist Blanko ohne Menge', () => {
   const r = ergoText('BLANKOVERORDNUNG', 'Ergotherapie\n', 'PS3');
   assert.deepEqual([r.is_blanko, r.heilmittel, r.anzahl_einheiten, r.heilmittel_position], [true, 'Blankoverordnung', undefined, undefined]);
+});
+
+test('Die Diagnosegruppe wird nicht zur zweiten Diagnose', async () => {
+  const lies = async (icd10_2, diagnosegruppe) => (await werteSeiteAus([], [0, 1].map(() => Object.fromEntries(Object.entries({ icd10: 'L60.0', icd10_2, diagnosegruppe }).map(([k, wert]) => [k, { wert, sicher: 0.95 }]))), {}, true)).parsed.rezept.icd10_2;
+  assert.equal(await lies('U12', 'UI2'), undefined);
+  assert.equal(await lies('S81', 'SB1'), undefined);
+  assert.equal(await lies('M54.4', 'UI2'), 'M54.4');
 });
