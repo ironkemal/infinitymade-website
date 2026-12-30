@@ -96,7 +96,8 @@ test('Kassendatei: geänderte Frequenz statt der verordneten, sonst wie bisher',
 
 test('Wächter: Jede Abfrage für die Kassendatei lädt die geänderte Frequenz', () => {
   const quelle = readFileSync(new URL('../billing/api/abrechnung.routes.js', import.meta.url), 'utf8');
-  const listen = quelle.match(/\$\{mitEntlass \? '[^']*'/g) || [];
+  // Nur die Felder der Verordnung; die Felder der Sitzung (Gruppengröße, E10) stehen in einer eigenen Liste.
+  const listen = (quelle.match(/\$\{mitEntlass \? '[^']*'/g) || []).filter((l) => /entlassmanagement/.test(l));
   assert.equal(listen.length, 2, 'Kassendatei und Vorprüfung');
   for (const l of listen) assert.match(l, /frequenz_geaendert/);
 });

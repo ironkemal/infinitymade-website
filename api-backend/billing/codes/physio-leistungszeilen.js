@@ -23,6 +23,81 @@
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { sperreErgo } from '../../lib/ergo-sperre.js';
 import { kuerzeAufDeckel, mengenDeckel } from '../../lib/mengendeckel.js';
+import { ERGO_POSITIONS } from './ergo_positions.js';
+
+/**
+ * Zuordnung Einzel ↔ Gruppe je Ergotherapie-Heilmittel, abgeleitet aus den Bezeichnungstexten in `ergo_positions.js`
+ * (vor dem Doppelpunkt, ohne Integrationsberatung). Schlüssel sind die 4 Ziffern nach dem Statuspräfix (`X`/`5`/`6`/`8`).
+ */
+const ERGO_GRUPPE_ZUORDNUNG = (() => {
+  /** @type {Map<string, { einzel?: string, gruppe?: string }>} */
+  const nachFamilie = new Map();
+  /** @type {Map<string, string>} */
+  const familieZuSuffix = new Map();
+  for (const p of ERGO_POSITIONS) {
+    if (!p?.x || !p?.label || /Integration/i.test(p.label)) continue;
+    if (!['Einzeltherapie', 'Parallelbehandlung', 'Gruppentherapie'].includes(p.kat)) continue;
+    const prefix = p.label.split(':')[0].trim();
+    const schluessel = `${prefix}|${p.telemed ? 'tm' : 'pr'}`;
+    const suffix = String(p.x).slice(1);
+    const eintrag = nachFamilie.get(schluessel) || {};
+    if (p.kat === 'Einzeltherapie') eintrag.einzel = suffix;
+    if (p.kat === 'Gruppentherapie') eintrag.gruppe = suffix;
+    nachFamilie.set(schluessel, eintrag);
+    familieZuSuffix.set(suffix, schluessel);
+  }
+  return { nachFamilie, familieZuSuffix };
+})();
+
+/**
+ * Löst die abrechenbare Positionsnummer einer Ergotherapie-Einheit anhand von `gruppe_teilnehmer` auf (Vertrag § 125
+ * Anlage 1/2, HeilM-RL § 16 Abs. 6). Ohne `gruppe_teilnehmer` bleibt die Position unverändert.
+ * @param {string} code
+ * @param {number | string | null | undefined} gruppeTeilnehmer
+ * @param {PhysioRxInput} rx
+ * @returns {string}
+ */
+export function ergoGruppenPosition(code, gruppeTeilnehmer, rx) {
+  if (gruppeTeilnehmer == null || gruppeTeilnehmer === '') return code;
+  const n = Number(gruppeTeilnehmer);
+  if (!Number.isInteger(n) || n < 1) {
+    throw fehler(`Ungültige Teilnehmerzahl (${gruppeTeilnehmer}) an einer Gruppenbehandlung.`, 'ERGO_GRUPPE_UNGUELTIG');
+  }
+  if (n > 6) {
+    throw fehler(
+      `Gruppenbehandlung in der Ergotherapie ist nur mit 3 bis 6 Anwesenden zulässig (erfasst: ${n}). Bitte Teilnehmerzahl prüfen oder den Gruppenabschluss zurücknehmen.`,
+      'ERGO_GRUPPE_ZU_GROSS',
+    );
+  }
+  if (n === 2) {
+    throw fehler(
+      'Bei 2 Anwesenden liegt eine Parallelbehandlung vor. Parallelbehandlung hat eigene Voraussetzungen und ist noch nicht freigeschaltet.',
+      'ERGO_PARALLEL_GESPERRT',
+    );
+  }
+  const roh = String(code || '').trim();
+  const praefix = roh.slice(0, 1);
+  const suffix = roh.slice(1);
+  const familie = ERGO_GRUPPE_ZUORDNUNG.familieZuSuffix.get(suffix);
+  const paar = familie ? ERGO_GRUPPE_ZUORDNUNG.nachFamilie.get(familie) : null;
+  if (n === 1) {
+    // Im selben Feld stehen Therapieziele und Vermerke. Als Begründung zählt nur, was die Gruppe nennt.
+    if (!/grupp|teilnehm/i.test(String(rx?.hinweise || ''))) {
+      throw fehler(
+        'Bei 1 Anwesendem statt Gruppe darf die Einzelposition nur mit Begründung auf der Verordnung abgerechnet werden (HeilM-RL § 16 Abs. 6). Bitte im Feld „Hinweise“ der Verordnung eintragen, warum die Gruppe nicht zustande kam, zum Beispiel „Gruppe: übrige Teilnehmende abgesagt“, und die Arztpraxis informieren.',
+        'ERGO_EINZEL_OHNE_BEGRUENDUNG',
+      );
+    }
+    if (!paar?.einzel) {
+      throw fehler(`Position ${roh} hat keine zugehörige Einzelposition für die Ergotherapie.`, 'ERGO_GRUPPE_POSITION_UNZULAESSIG');
+    }
+    return praefix + paar.einzel;
+  }
+  if (!paar?.gruppe) {
+    throw fehler(`Position ${roh} kann nicht als Ergotherapie-Gruppenbehandlung (3 bis 6 Personen) abgerechnet werden.`, 'ERGO_GRUPPE_POSITION_UNZULAESSIG');
+  }
+  return praefix + paar.gruppe;
+}
 
 export const HAUSBESUCH_POSITION = Object.freeze({
   haeuslich: 'X9950',
@@ -75,6 +150,7 @@ function fehler(msg, code) {
  *   done_at?: string | null,
  *   ergaenzend_erbracht?: boolean | null,
  *   heilmittel_index?: number | null,
+ *   gruppe_teilnehmer?: number | null,
  *   bookings?: { hausbesuch?: boolean | null } | null,
  *   ohneTermin?: boolean,
  *   altsystem?: boolean,
@@ -84,6 +160,7 @@ function fehler(msg, code) {
 /**
  * @typedef {{
  *   id?: string,
+ *   hinweise?: string | null,
  *   heilmittel_position?: string | null,
  *   ergaenzend_position?: string | null,
  *   ergaenzend_einheiten?: number | string | null,
@@ -248,11 +325,12 @@ export function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
       const anzahl = Math.max(1, Math.min(anzahlVorrangig, rest));
       verbrauchtJeItem[idx] += anzahl;
 
-      const code = item.code || item.position;
-      if (typeof code !== 'string' || !code.trim()) {
+      const basisCode = item.code || item.position;
+      if (typeof basisCode !== 'string' || !basisCode.trim()) {
         throw fehler(`Verordnung ${String(rx?.id || '').slice(0, 8)}: ausgewähltes Heilmittel ${idx} hat keine Positionsnummer.`,
           'HEILMITTEL_POSITION_FEHLT');
       }
+      const code = bereich === 'ergo' ? ergoGruppenPosition(basisCode, s.gruppe_teilnehmer, rx) : basisCode;
       zeilen.push({ ...basis, id: s.id, code, anzahl, art: 'vorrangig' });
 
       if (s.ergaenzend_erbracht) {
@@ -289,7 +367,8 @@ export function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
     }
     const anzahl = Math.max(1, Math.min(s.altsystem ? 1 : anzahlVorrangig, verordnet - verbraucht));
     verbraucht += anzahl;
-    zeilen.push({ ...basis, id: s.id, code: vorrangig, anzahl, art: 'vorrangig' });
+    const code = bereich === 'ergo' ? ergoGruppenPosition(vorrangig, s.gruppe_teilnehmer, rx) : vorrangig;
+    zeilen.push({ ...basis, id: s.id, code, anzahl, art: 'vorrangig' });
 
     if (s.ergaenzend_erbracht) {
       if (!rx?.ergaenzend_position) {

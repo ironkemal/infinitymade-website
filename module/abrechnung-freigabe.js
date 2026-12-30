@@ -31,7 +31,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e18';
 import { altsystemLetzterTag, ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
 import { fehlendeAngaben, sperrSatz } from './ergo-gueltigkeit.js?v=20261229e18';
-import { schienenAbrechnungHinweis } from './ergo-schiene.js?v=20261230f3';
+import { schienenAbrechnungHinweis } from './ergo-schiene.js?v=20261230g1';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?

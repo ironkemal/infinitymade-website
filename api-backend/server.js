@@ -72,7 +72,7 @@ import { istPraxisPfad } from './lib/storage-pfad.js';
 import { validiereBarcodeErfassung, computedMitErfassung } from './lib/rezept-erfassung.js';
 import { statusAusAbrechnungStatus } from './billing/utils/einreichbar.js';
 import { requireAuth as requireAuthAI } from './ai/auth.js';
-import { createSitzungsabschluss, createSitzungsruecknahme } from './booking/sitzung-abschliessen.js';
+import { createGruppenabschluss, createGruppenruecknahme, createSitzungsabschluss, createSitzungsruecknahme } from './booking/sitzung-abschliessen.js';
 import { fetchWithTimeout } from './lib/fetch-with-timeout.js';
 import { sendeUeberGmail } from './lib/gmail-senden.js';
 import { startWarnungen } from './lib/start-pruefungen.js';
@@ -741,6 +741,8 @@ const clientFuerToken = (/** @type {string} */ token) => createClient(supabaseUr
 });
 app.post('/api/booking/:id/sitzung-abschliessen', requireAuthAI, createSitzungsabschluss({ clientFuerToken }));
 app.post('/api/booking/:id/sitzung-zuruecknehmen', requireAuthAI, createSitzungsruecknahme({ clientFuerToken }));
+app.post('/api/booking/:id/gruppe-abschliessen', requireAuthAI, createGruppenabschluss({ clientFuerToken }));
+app.post('/api/booking/:id/gruppe-zuruecknehmen', requireAuthAI, createGruppenruecknahme({ clientFuerToken }));
 
 // 1. Google OAuth Routes
 app.get('/api/calendar/google-auth', requireAuthAI, (req, res) => {

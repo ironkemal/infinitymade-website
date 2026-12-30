@@ -42,7 +42,7 @@ import { haltBeiSchienen, schienenZeilen } from '../codes/ergo-schienen-zeilen.j
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
 
 /** Spalten für `ladeVerordnungFuerSoll`; die Druckwege lesen dieselben Sitzungsfelder mit `*`. */
-export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
+export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
 export const SOLL_FELDER = 'schienen, id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
@@ -136,9 +136,10 @@ export function loeseSitzungenAuf(rx, erbracht, sector) {
       betrag_eur: s.betrag_eur ?? null,
     });
     const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
+    const code = /** @type {{ hpnr?: string } | null} */ (katalogPosition)?.hpnr || s.code;
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
     const label = erbracht.podo || (s.art && s.art !== 'vorrangig') ? katalogText : '';
-    return { session: s, preis_eur, zuzahlung_eur, position_frei, label, gefunden: !!katalogPosition };
+    return { session: s, code, preis_eur, zuzahlung_eur, position_frei, label, gefunden: !!katalogPosition };
   });
 }
 
@@ -432,7 +433,10 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
     return { datei: null, dateiGrund: /** @type {Error} */ (e).message };
   }
   const { zeilen, live } = gerechnet;
+  // Nur Ergotherapie: Dort entscheidet die Zahl der Anwesenden über die Position (Gruppe oder Einzel).
+  const dateiPositionen = fachbereichDerVerordnung(rx, sector) !== 'ergo' ? [] : [...new Set(zeilen.filter((z) => !z.session.art || z.session.art === 'vorrangig').map((z) => z.code).filter(Boolean))];
   return { datei: zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung }, dateiGrund: null,
+    ...(dateiPositionen.length ? { dateiPositionen } : {}),
     ...(hinweise.length ? { dateiHinweise: hinweise } : {}) };
 }
 

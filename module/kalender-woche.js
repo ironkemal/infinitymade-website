@@ -39,14 +39,14 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20261226ks1';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261228m3';
-import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261229e18';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261230g1';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261202p5';
-import { zeigeAbsagen } from './kalender-status.js?v=20261229e18';
+import { zeigeAbsagen } from './kalender-status.js?v=20261230g1';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
-import { statusTriggerHtml } from './kalender-block.js?v=20261229e18';
+import { statusTriggerHtml } from './kalender-block.js?v=20261230g1';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -253,6 +253,7 @@ export async function renderWoche({
   setzeDatumsLabel,
   neuLaden = () => {},
   anzahlTage = leseWochenUmfang(),
+  sektor = null,
 }) {
   const meins = ++laufendeAbfrage;
   const tageAlle = wochenTage(dateStr, 7);
@@ -478,7 +479,7 @@ export async function renderWoche({
       const wer = mitarbeiterKuerzel(person);
       block.title = `${name}\n${zeit} · ${leistung}${status ? ' · Nicht erschienen' : ''}${person ? `\n${person}` : ''}`;
       block.innerHTML = `<span class="wv-booking-name">${escapeHtml(name)}</span>
-        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b)}`;
+        <span class="wv-booking-meta"><span class="wv-booking-zeit">${escapeHtml(zeit)}</span>${status || `<span class="wv-booking-leistung">${escapeHtml(kuerzel)}</span>`}${wer ? `<span class="kal-wer">${escapeHtml(wer)}</span>` : ''}</span>${statusTriggerHtml(b, { sektor })}`;
 
       // Ohne stopPropagation zählt der Klick zusätzlich als Klick auf das
       // Rasterfeld darunter — im Verschieben-Modus würde der Termin dabei auf

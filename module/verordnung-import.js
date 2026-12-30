@@ -32,16 +32,16 @@ import { isValidLanr, LANR_ERSATZWERT } from './lanr-pruefung.js?v=20260929r';
 import { POD_KATALOG, BEREICHE, regelnFuerBereich } from './verordnung-regeln.js?v=20261229e9a';
 import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js?v=20261002a';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261229e9a';
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261230f3';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261230g1';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261229e13';
-import { sendeAnServer } from './verordnung-maske.js?v=20261230f3';
+import { sendeAnServer } from './verordnung-maske.js?v=20261230g1';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261229e18';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261228m3';
 import { ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261229e9a';
 import { csvZelle, echteZeilennummern, ergoFelder, ergoSpalten, leseErgoZeile, VORLAGE_DATEI_ERGO, VO_VORLAGE_CSV_ERGO } from './verordnung-import-ergo.js?v=20261229e18';
 import { ladeAlleSeiten } from './alle-seiten.js?v=20261227ef2';
-import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230f3';
+import { normalizeBereich, pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230g1';
 
 // ── Spalten ─────────────────────────────────────────────────────────────
 

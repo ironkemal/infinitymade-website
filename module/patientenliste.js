@@ -26,7 +26,7 @@ import { eintragHtml, esc, istSchmal, kachelnLadenHtml, knoepfeHtml, markiere, m
 import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261230f3';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261230g1';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261229e18';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';

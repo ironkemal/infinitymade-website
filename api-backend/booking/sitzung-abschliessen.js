@@ -64,6 +64,7 @@ const RUECKNAHME_MELDUNGEN = new Map(/** @type {Array<[string, [number, string]]
   ['NICHT_ABGESCHLOSSEN', [409, 'Dieser Termin ist nicht mehr abgeschlossen. Bitte neu laden.']],
   ['PODO', [409, 'Podologische Behandlungen bitte in der Tagesdokumentation stornieren.']],
   ['GRUPPE', [409, 'Bitte den Abschluss am Termin des jeweiligen Gruppenteilnehmers zurücknehmen.']],
+  ['GRUPPE_GANZ', [409, 'Dieser Termin gehört zu einer abgeschlossenen Gruppe. Bitte den Abschluss am Gruppentermin im Ganzen zurücknehmen.']],
   ['KEINE_SITZUNG', [409, 'Zu diesem Termin ist keine erbrachte Einheit gespeichert.']],
   ['VERORDNUNG_FEHLT', [409, 'Die verknüpfte Verordnung konnte nicht geprüft werden.']],
   ['GRUND', [400, 'Bitte einen Grund mit mindestens 3 Zeichen angeben.']],
@@ -114,6 +115,111 @@ export function createSitzungsruecknahme({ clientFuerToken }) {
       const err = /** @type {any} */ (error);
       console.warn('[sitzungsruecknahme]', err?.code || err?.name || 'FEHLER');
       return res.status(503).json({ error: 'Die Rücknahme konnte nicht bestätigt werden. Bitte den Termin neu öffnen und prüfen.' });
+    }
+  };
+}
+
+/** Ablehnungen von `gruppe_abschliessen` (0204 Abschnitt 5). */
+const GRUPPE_MELDUNGEN = new Map([
+  ...MELDUNGEN,
+  ['TEILNEHMER_UNGUELTIG', 'Ungültige Teilnehmerangaben für den Gruppenabschluss.'],
+  ['NOTIZ_GRUPPENTEXT', 'Alle Anwesenden haben denselben Verlaufstext. Bitte bei jeder Person die individuelle Wirkung ergänzen.'],
+  ['KEINE_GRUPPE', 'Dieser Termin ist kein Gruppentermin.'],
+  ['TEILNEHMER_GEAENDERT', 'Die Teilnehmerliste wurde geändert. Bitte neu öffnen und prüfen.'],
+  ['GRUPPE_LEER', 'In dieser Gruppe sind keine aktiven Teilnehmenden gebucht.'],
+  ['EINHEIT_VORHANDEN', 'Für diese Person ist bereits eine Verordnungseinheit verknüpft.'],
+  ['GRUPPE_GEAENDERT', 'Die Teilnehmerzahl wurde bereits abweichend festgeschrieben. Bitte zuerst die ganze Gruppe zurücknehmen.'],
+  ['ABGESCHLOSSEN', 'Ein Teilnehmender ist bereits abgeschlossen. Bitte neu öffnen.'],
+  ['ABGERECHNET', 'Mindestens eine Verordnung ist bereits abgerechnet.'],
+  ['EXTERN', 'Mindestens eine Verordnung ist als extern abgerechnet markiert.'],
+  ['RECHNUNG', 'Zu mindestens einer Verordnung gibt es eine abgeschlossene Rechnung.'],
+]);
+
+/**
+ * Schließt eine Gruppe in einer Transaktion über `gruppe_abschliessen` (0204) ab.
+ * @param {{ clientFuerToken: (token: string) => any }} deps
+ * @returns {import('express').RequestHandler}
+ */
+export function createGruppenabschluss({ clientFuerToken }) {
+  return async (req, res) => {
+    const id = req.params.id;
+    const { startzeit, teilnehmer } = req.body || {};
+    const erwarteterStart = typeof startzeit === 'string' ? Date.parse(startzeit) : NaN;
+    if (!UUID.test(id) || !Number.isFinite(erwarteterStart) || !Array.isArray(teilnehmer)) {
+      return res.status(400).json({ error: 'Ungültige Angaben zum Gruppenabschluss.' });
+    }
+    const { tenantId, userId } = req.auth || {};
+    const authHeader = req.headers.authorization;
+    const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!tenantId || !userId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
+
+    try {
+      const { data, error } = await clientFuerToken(token).rpc('gruppe_abschliessen', {
+        p_gruppe_id: id, p_startzeit: startzeit, p_teilnehmer: teilnehmer,
+      });
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') {
+          return res.status(503).json({ code: 'UPDATE_NOETIG', error: 'Für den Gruppenabschluss ist zuerst das Praxis-Update nötig.' });
+        }
+        if (['PT401', 'PT404', 'PT409'].includes(error.code) && GRUPPE_MELDUNGEN.has(error.message)) {
+          return res.status(Number(error.code.slice(2))).json({
+            code: error.message,
+            error: GRUPPE_MELDUNGEN.get(error.message),
+            ...(error.details ? { detail: error.details } : {}),
+          });
+        }
+        if (error.message === 'PRAXIS_NUR_LESEN' && error.code === 'P0001') {
+          return res.status(403).json({ error: 'Die Praxis ist auf „Nur Lesen“ gestellt. Es wurde nichts gespeichert.' });
+        }
+        throw error;
+      }
+      if (!data || typeof data.anwesend !== 'number') throw new Error('GRUPPENABSCHLUSS_UNBESTAETIGT');
+      return res.json(data);
+    } catch (error) {
+      const err = /** @type {any} */ (error);
+      console.warn('[gruppenabschluss]', err?.code || err?.name || 'FEHLER');
+      return res.status(503).json({ error: 'Der Gruppenabschluss konnte nicht bestätigt werden. Bitte erneut versuchen.' });
+    }
+  };
+}
+
+/**
+ * Nimmt den Abschluss einer ganzen Gruppe über `gruppe_zuruecknehmen` (0204) zurück.
+ * @param {{ clientFuerToken: (token: string) => any }} deps
+ * @returns {import('express').RequestHandler}
+ */
+export function createGruppenruecknahme({ clientFuerToken }) {
+  return async (req, res) => {
+    const id = req.params.id;
+    const { startzeit, grund, nurPruefen } = req.body || {};
+    if (!UUID.test(id) || typeof startzeit !== 'string' || !Number.isFinite(Date.parse(startzeit))
+        || (grund != null && typeof grund !== 'string') || (nurPruefen != null && typeof nurPruefen !== 'boolean')) {
+      return res.status(400).json({ error: 'Ungültige Angaben zur Gruppenrücknahme.' });
+    }
+    const { tenantId, userId } = req.auth || {};
+    const authHeader = req.headers.authorization;
+    const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!tenantId || !userId || !token) return res.status(401).json({ error: 'Bitte erneut anmelden.' });
+
+    try {
+      const { data, error } = await clientFuerToken(token).rpc('gruppe_zuruecknehmen', {
+        p_gruppe_id: id, p_startzeit: startzeit, p_grund: grund || null, p_nur_pruefen: nurPruefen === true,
+      });
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') {
+          return res.status(503).json({ code: 'UPDATE_NOETIG', error: 'Für die Gruppenrücknahme ist zuerst das Praxis-Update nötig.' });
+        }
+        if (error.message === 'KEINE_GRUPPE') return res.status(409).json({ error: 'Dieser Termin ist kein Gruppentermin.' });
+        const bekannt = RUECKNAHME_MELDUNGEN.get(error.message) || RUECKNAHME_MELDUNGEN.get(error.code);
+        if (bekannt) return res.status(bekannt[0]).json({ error: bekannt[1] });
+        throw error;
+      }
+      if (!data || data.zurueckgenommen !== (nurPruefen !== true)) throw new Error('GRUPPENRUECKNAHME_UNBESTAETIGT');
+      return res.json(data);
+    } catch (error) {
+      const err = /** @type {any} */ (error);
+      console.warn('[gruppenruecknahme]', err?.code || err?.name || 'FEHLER');
+      return res.status(503).json({ error: 'Die Gruppenrücknahme konnte nicht bestätigt werden. Bitte den Termin neu öffnen und prüfen.' });
     }
   };
 }

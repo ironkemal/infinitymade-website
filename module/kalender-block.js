@@ -56,8 +56,9 @@ export function therapiezeitEtikett(code, katalog = []) {
  * @param {object} b
  * @returns {string}
  */
-export function statusTriggerHtml(b) {
-  if (!b || b.is_group || b.status === 'cancelled' || istInternerBlocker(b)) return '';
+export function statusTriggerHtml(b, opts = {}) {
+  if (!b || b.status === 'cancelled' || istInternerBlocker(b)) return '';
+  if (b.is_group && opts?.sektor !== 'ergotherapie') return '';
   return '<button type="button" class="kb-status-trigger" data-cal-status-btn aria-haspopup="menu" aria-expanded="false" aria-label="Terminstatus und Aktionen" title="Status &amp; Aktionen">⋮</button>';
 }
 
@@ -72,7 +73,7 @@ export function statusTriggerHtml(b) {
  * @param {object[]} [deps.katalog]  Leistungskatalog des Sektors (für die Therapiezeit)
  * @param {boolean} [deps.kalender]  Kompakte Beschriftung im Terminkalender
  */
-export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [], kalender = false }) {
+export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [], kalender = false, sektor = null }) {
   const esc = escapeHtml;
   const sess = (b.prescription_sessions && b.prescription_sessions[0]) || null;
   const rx = sess?.prescriptions || null;
@@ -87,7 +88,7 @@ export function blockInhalt(b, kinder = [], { ICON = {}, escapeHtml, katalog = [
   const symbolLeiste = symbole
     ? `<span class="bk-icon-strip" style="position:absolute;top:4px;right:6px;display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>`
     : '';
-  const trigger = kalender ? statusTriggerHtml(b) : '';
+  const trigger = kalender ? statusTriggerHtml(b, { sektor }) : '';
   const rechtsLeiste = kalender
     ? ((symbole || trigger)
       ? `<span class="kb-rechts-leiste">${symbole ? `<span class="bk-icon-strip" style="display:flex;gap:3px;font-size:11px;line-height:1;pointer-events:none;">${symbole}</span>` : ''}${trigger}</span>`

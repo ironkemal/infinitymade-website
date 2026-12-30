@@ -70,17 +70,17 @@ import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230f3';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261230g1';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230f3';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230f3';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230g1';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261230g1';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e18';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
 import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261229e18';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261230f3';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261230g1';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
@@ -117,11 +117,23 @@ export async function serverBetraegeUebernehmen(zeilen, lade) {
       const z = offen[naechste++];
       const s = await lade(z.id);
       if (nurServer(z)) {
+        if (s?.ladefehler && s?.status === 422) {
+          z.betragFehlt = true; z.brutto = 0; z.zuzahlung = 0; z.soll = 0;
+          z.betragGrund = s.ladefehler.message || undefined;
+          z.blockiert = true;
+          if (s.ladefehler.message && !(z.hinweise || []).some((h) => h.text === s.ladefehler.message)) {
+            (z.hinweise ||= []).push({ art: 'stop', text: s.ladefehler.message });
+          }
+          continue;
+        }
         const d = s?.ladefehler ? null : s?.datei;
         const ohne = !Number.isFinite(d?.brutto) || !Number.isFinite(d?.zuzahlung);
         z.betragFehlt = ohne && !z.nichtsAbrechenbar;
         z.brutto = ohne ? 0 : d.brutto; z.zuzahlung = ohne ? 0 : d.zuzahlung;
         z.soll = kassenanteil(z.brutto, z.zuzahlung);
+        if (Array.isArray(s?.dateiPositionen) && s.dateiPositionen.length) {
+          z.positionCode = s.dateiPositionen.join(', ');
+        }
         z.betragGrund = (z.betragFehlt && !s?.ladefehler && s?.dateiGrund) || undefined;
         // Über der zulässigen Menge, nach Ablauf oder nach einer zu langen Pause erbracht, steht nicht in der Datei.
         for (const text of nichtAbrechenbarSaetze(s?.nicht_abrechenbar)) {

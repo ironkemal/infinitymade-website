@@ -33,7 +33,7 @@
  * eine Abrechnung, die nie kommt.
  */
 
-import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261229e18';
+import { abschlussSperrgrund } from './termin-aktionsleiste.js?v=20261230g1';
 import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { verdrahteAuswahl } from './kalender-auswahl.js?v=20261224m1';
@@ -54,7 +54,7 @@ export const AUSLOESER_SELEKTOR = '[data-cal-status-btn]';
  * bauen. `deaktiviert` statt Weglassen: ein Menü, dessen Einträge je nach
  * Termin die Plätze tauschen, trifft man nicht mehr blind.
  */
-export function eintraegeFuer(termin) {
+export function eintraegeFuer(termin, opts = {}) {
   // Interner Eintrag ohne Patient: weder „wahrgenommen“ noch „nicht erschienen“ noch Absage mit Ausfallrechnung.
   if (istInternerBlocker(termin)) return [{ id: 'oeffnen', label: 'Eintrag bearbeiten' }];
 
@@ -62,9 +62,14 @@ export function eintraegeFuer(termin) {
   const offen = status === 'confirmed';
   const sperre = abschlussSperrgrund(termin);
 
-  // Gruppentermine: die Handlungen betreffen die Kinder-Buchungen, nicht den
-  // Kopf. Bis das geklärt ist, führt hier nur der Weg ins Panel.
+  // Gruppentermine: in der Ergotherapie direkt ins Gruppen-Abschlussfenster; sonst weiter ins Panel.
   if (termin?.is_group && !termin?.group_parent_id) {
+    if (opts?.sektor === 'ergotherapie') {
+      return [
+        { id: 'wahrgenommen', label: sperre || 'Gruppe abschließen', deaktiviert: !offen || Boolean(sperre) },
+        { id: 'oeffnen', label: 'Termin öffnen' },
+      ];
+    }
     return [{ id: 'oeffnen', label: 'Termin öffnen' }];
   }
 
@@ -144,7 +149,7 @@ function oeffne(termin, x, y, aktionen, ausloeser = null) {
   menue.setAttribute('role', 'menu');
   menue.tabIndex = -1;
 
-  for (const eintrag of eintraegeFuer(termin)) {
+  for (const eintrag of eintraegeFuer(termin, { sektor: aktionen.getSektor?.() })) {
     if (eintrag.id === 'trenner') {
       const linie = document.createElement('div');
       linie.className = 'kal-kontextmenue-trenner';

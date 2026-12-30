@@ -1268,7 +1268,7 @@ router.post('/abrechnung/create', async (req, res) => {
       .select(`
         id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
-        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
+        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe, hinweise,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden, diagnose_freitext,
@@ -1280,7 +1280,7 @@ router.post('/abrechnung/create', async (req, res) => {
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
         aerzte:arzt_id   (lanr, bsnr, arzt_name),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer,' : ''}
           bookings:booking_id (
             id, user_id, service_id, hausbesuch,
             services:service_id (id, required_certificate)
@@ -4477,7 +4477,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
       .select(`
         id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
-        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
+        ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe, hinweise,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
         is_dringend, hausbesuch, is_blanko, is_lhb_bvb, rezept_typ,
         hausbesuch_ort, doppelbehandlung, ergaenzend_position, ergaenzend_einheiten, vorrangig_einheiten, unterschrift_vorhanden, diagnose_freitext,
@@ -4489,7 +4489,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
         leads:patient_id (first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, krankenkasse, patientennummer, street, plz, city),
         aerzte:arzt_id   (lanr, bsnr, arzt_name),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,${mitEntlass ? ' gruppe_teilnehmer,' : ''}
           bookings:booking_id (
             id, user_id, service_id, hausbesuch,
             services:service_id (id, required_certificate)
@@ -5743,7 +5743,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
         leads:patient_id (id, first_name, last_name, geburtsdatum, versichertennummer, versichertenstatus, patientennummer, street, plz, city),
         aerzte:arzt_id   (id, arzt_name, lanr, bsnr),
         prescription_sessions (
-          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht,
+          id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, gruppe_teilnehmer,
           bookings:booking_id ( id, user_id, service_id, hausbesuch, services:service_id (id, required_certificate) )
         )
       `)

@@ -71,7 +71,7 @@ import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './re
 import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
 import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261229e18';
-import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230f3';
+import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230g1';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 
@@ -167,7 +167,9 @@ export async function ladeZuzahlungSoll({ sb, apiBase, rxId }) {
     const res = await fetch(`${apiBase}/billing/zuzahlung/soll/${encodeURIComponent(rxId)}`, {
       headers: { Authorization: `Bearer ${session?.access_token || ''}` } });
     const body = await res.json().catch(() => null);
-    if (!res.ok || !Number.isFinite(body?.forderung)) throw new Error(body?.error || 'Die Zuzahlung konnte nicht geladen werden.');
+    if (!res.ok || !Number.isFinite(body?.forderung)) {
+      return { ladefehler: { message: body?.error || 'Die Zuzahlung konnte nicht geladen werden.' }, status: res.status, code: body?.code || null };
+    }
     return body;
   } catch (e) {
     return { ladefehler: { message: e?.message || 'Die Zuzahlung konnte nicht geladen werden.' } };

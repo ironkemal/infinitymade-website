@@ -7,7 +7,7 @@ import { ERGO_PREISFENSTER } from '../api-backend/billing/codes/ergo_positions.j
 import { LOGO_PREISFENSTER } from '../api-backend/billing/codes/logo_positions.js';
 import { fachbereichAusSektor as serverBereich } from '../api-backend/billing/codes/fachbereich.js';
 import { ERGO_GKV_KATALOG, LOGO_GKV_KATALOG } from './ergo-logo-gkv-katalog.js';
-import { normalizeBereich as zeilenBereich } from './heilmittel-zeilen.js?v=20261230f3';
+import { normalizeBereich as zeilenBereich } from './heilmittel-zeilen.js?v=20261230g1';
 import { bereichSchluessel } from './verordnung-regeln.js';
 import { fachbereichAusSektor as anamneseBereich } from './anamnese-formulare.js';
 import { normalizeBereich as sucheBereich } from '../katalog-suche.js';

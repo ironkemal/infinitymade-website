@@ -52,7 +52,7 @@ import { befundArt } from './befund-art.js?v=20261229m5';
 import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e18';
 import { istErgoBg, bgBezugsText, bgGueltigBis, istBgLangzeit } from './ergo-bg.js?v=20261229m5';
 import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261229e18';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230f3';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230g1';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
   istErgoBlankoDg, blankoZusatzangabenVorhanden, ERGO_BLANKO_TEXTE,

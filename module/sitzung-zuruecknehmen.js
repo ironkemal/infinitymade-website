@@ -16,12 +16,13 @@ import { alsBerlinDatum } from './berlin-datum.js';
 /**
  * Wer sieht den Menüpunkt? Therapeut: eigener Termin, heute. Inhaber: immer. Die Datenbank prüft erneut.
  * Ohne verknüpfte Verordnungseinheit (Selbstzahler) gibt es nichts zurückzunehmen; fehlt der Join, entscheidet die Datenbank.
- * @param {{status?: string|null, start_time?: string, user_id?: string, prescription_sessions?: Array<any>|null}|null|undefined} termin
+ * @param {{status?: string|null, start_time?: string, user_id?: string, is_group?: boolean|null, group_parent_id?: string|null, prescription_sessions?: Array<any>|null}|null|undefined} termin
  * @param {{userId?: string|null, isOwner?: boolean, podologie?: boolean, heute?: string}} opts
  */
 export function ruecknahmeSichtbar(termin, { userId, isOwner = false, podologie = false, heute = alsBerlinDatum(new Date()) } = {}) {
   if (!termin || podologie || termin.status !== 'completed') return false;
-  if (Array.isArray(termin.prescription_sessions) && !termin.prescription_sessions.length) return false;
+  const istGruppenKopf = Boolean(termin.is_group && !termin.group_parent_id);
+  if (!istGruppenKopf && Array.isArray(termin.prescription_sessions) && !termin.prescription_sessions.length) return false;
   if (isOwner) return true;
   return Boolean(userId) && termin.user_id === userId && Boolean(termin.start_time)
     && alsBerlinDatum(termin.start_time) === heute;
@@ -73,15 +74,20 @@ export async function nimmAbschlussZurueck(ctx, termin) {
   if (!termin || laeuft) return false;
   laeuft = true;
   try {
+    const istGruppenKopf = Boolean(termin.is_group && !termin.group_parent_id);
+    const pfad = istGruppenKopf ? 'gruppe-zuruecknehmen' : 'sitzung-zuruecknehmen';
     const ruf = async (/** @type {object} */ zusatz) => {
       const { data: { session } } = await ctx.supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Bitte erneut anmelden.');
-      const res = await fetch(`${ctx.apiBase}/booking/${encodeURIComponent(termin.id)}/sitzung-zuruecknehmen`, {
+      const res = await fetch(`${ctx.apiBase}/booking/${encodeURIComponent(termin.id)}/${pfad}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ startzeit: termin.start_time, ...zusatz }),
       }).catch(() => null);
       const antwort = await res?.json().catch(() => null);
+      if (istGruppenKopf && (res?.status === 404 || antwort?.code === 'UPDATE_NOETIG')) {
+        throw new Error('Für die Gruppenrücknahme ist zuerst das Praxis-Update nötig.');
+      }
       if (!res?.ok || !antwort) throw new Error(antwort?.error || 'Die Rücknahme konnte nicht bestätigt werden. Bitte den Termin neu öffnen und prüfen.');
       return antwort;
     };
