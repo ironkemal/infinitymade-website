@@ -30,8 +30,8 @@
     "uygulanabilir": false
   },
   "mesajId": 47,
-  "hatirlatma": 6,
-  "sonHatirlatma": "2026-12-27T13:52:24.138Z",
+  "hatirlatma": 7,
+  "sonHatirlatma": "2026-12-30T14:39:43.342Z",
   "gecmis": [
     {
       "zaman": "2026-12-08T17:40:27.926Z",
@@ -59,6 +59,10 @@
     },
     {
       "zaman": "2026-12-27T13:52:24.138Z",
+      "eylem": "hatirlat"
+    },
+    {
+      "zaman": "2026-12-30T14:39:43.342Z",
       "eylem": "hatirlat"
     }
   ]
