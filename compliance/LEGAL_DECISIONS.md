@@ -1022,6 +1022,7 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 ## 2026-12-27 — KI überarbeitet Behandlungsnotizen sprachlich: nur Test mit erfundenen Patienten (legal-de, guvenlik S-109)
 - Sachverhalt: Notiztext wird maskiert (Namen, Kontaktdaten, ICD-Codes, Kasse) an Azure OpenAI gesendet; Diagnosen in Worten bleiben lesbar. Auch ohne Namen bleiben es personenbezogene Gesundheitsdaten (Art. 4 Nr. 5, Art. 9 DSGVO), weil die Praxis sie zuordnen kann.
 - Entscheidung: **Live-Test nur im eigenen Testkonto mit erfundenen Patienten, keine umbenannten echten Fälle.** Technisch erzwungen durch die Server-Liste `AI_NOTIZ_MANDANTEN`; leer = für alle zu, Lizenz und Freitext-Schalter öffnen sie nicht.
+- Nachtrag 30.12.2026 (guvenlik, kein Veto): zweiter Weg für genau eine Box, Kemals eigene Testbox, feste Adresse im Code, befristet bis 31.01.2027. Vor dem ersten Lauf bestätigt die Person am Knopf, dass nur erfundene Patienten erfasst sind. Keine Freigabe für echte Patientendaten.
 - **Echte Patienten: gesperrt.** SaaS: Veto (kein C5-Nachweis für die Datenbank). Box: erst nach neuer ausdrücklicher Risikoentscheidung des Gründers (die vom 30.10.2026 nennt Mail und Sprache, nicht Behandlungsnotizen), unterschriebenem AVV „KI-Zusatzmodul“, neuer Patienten- und Inhaber-Information.
 - Bei Freigabe nachzuziehen: VVT, DSFA, TOM, AVV/`dpa.html`, UNTERAUFTRAGSVERARBEITER, ROLLENMATRIX-SAAS-BOX, `module/einwilligung-texte.js`. Langfristziel ist ein lokales Modell in der Box; dann entfällt die Übermittlung.
 

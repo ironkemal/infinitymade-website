@@ -45,7 +45,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fehler.push(m.text()); });
   page.on('request', (r) => { if (!r.url().startsWith(url)) fehler.push(`fremd: ${r.url()}`); });
   await page.goto(url); await page.waitForFunction('window.fertig === true');
-  const knopf = page.getByRole('button', { name: 'Text sprachlich überarbeiten (KI)' });
+  const knopf = page.getByRole('button', { name: 'Mit KI verbessern' });
   const feld = page.locator('#notesTherapist'), status = page.locator('.notiz-ki [role=status]');
   assert.equal(await knopf.count(), 1);
   const alt = 'Knie links geschwolen kein Druckschmerz', neu = 'Knie links geschwollen, kein Druckschmerz.';
@@ -53,6 +53,8 @@ try {
 
   antwort = { status: 200, body: { success: true, text: neu } };
   await feld.fill(alt); await knopf.click();
+  assert.equal(anfragen.length, 0, 'ohne Bestätigung geht nichts hinaus');
+  await page.getByRole('button', { name: 'Ja, nur erfundene Patienten' }).click();
   const dialog = page.locator('#kiVorschauModal');
   await dialog.locator('.ki-vd-text').first().waitFor();
   assert.match(await dialog.innerText(), /Ihre Notiz wird dabei nicht gespeichert/);

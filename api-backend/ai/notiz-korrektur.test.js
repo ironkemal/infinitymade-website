@@ -61,6 +61,11 @@ test('Freigabe: leer, fehlerhaft oder fremd = zu; nur genannte Mandanten; Lizenz
     { AI_NOTIZ_MANDANTEN: `${T1},kaputt` }, { AI_NOTIZ_MANDANTEN: `${T1},` }, { AI_ALLOW_FREETEXT: '1' }]) assert.equal(notizKorrekturFreigegeben(T1, env), false, JSON.stringify(env));
   assert.equal(notizKorrekturFreigegeben(T1, { AI_NOTIZ_MANDANTEN: ` ${T2} , ${T1.toUpperCase()} ` }), true);
   assert.equal(notizKorrekturFreigegeben(undefined, { AI_NOTIZ_MANDANTEN: T1 }), false);
+  const box = 'https://tinte-baum-60.box.praxura.de';
+  assert.equal(notizKorrekturFreigegeben(T1, { SUPABASE_PUBLIC_URL: box, SITE_URL: box }, Date.parse('2027-01-31T12:00:00Z')), true);
+  for (const zeit of [Date.parse('2027-02-01T00:00:01Z'), NaN]) assert.equal(notizKorrekturFreigegeben(T1, { SUPABASE_PUBLIC_URL: box, SITE_URL: box }, zeit), false);
+  for (const env of [{ SITE_URL: box }, { SUPABASE_PUBLIC_URL: box }, { SUPABASE_PUBLIC_URL: 'https://x', SITE_URL: 'https://schnee-strand-29.box.praxura.de' }, { SUPABASE_PUBLIC_URL: box, SITE_URL: `${box}.example.com` }, { SUPABASE_PUBLIC_URL: box, SITE_URL: `${box}/` }, { SUPABASE_PUBLIC_URL: box, SITE_URL: box.replace('https', 'http') }]) assert.equal(notizKorrekturFreigegeben(T1, env, Date.parse('2027-01-01T00:00:00Z')), false, JSON.stringify(env));
+  assert.equal(notizKorrekturFreigegeben(undefined, { SUPABASE_PUBLIC_URL: box, SITE_URL: box }, Date.parse('2027-01-01T00:00:00Z')), false);
   const frei = { alleGesperrt: false, gesperrt: [] };
   assert.ok(!aufgabenListe(frei).some((a) => a.id === 'notiz'));
   assert.ok(aufgabenListe(frei, { notiz: true }).some((a) => a.id === 'notiz'));

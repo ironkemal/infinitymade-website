@@ -105,3 +105,41 @@ test('diktat.sh: gleiche Sperre wie update.sh, prüft Speicher, stellt bei Fehls
   assert.match(s, /!= "healthy" \]; then\n\s+setze_schalter 0/);
   assert.equal(spawnSync('bash', ['-n', posix(path.join(root, 'onprem/diktat.sh'))]).status ?? 0, 0);
 });
+
+/** Testbox-Block aus update.sh mit nachgestelltem docker. @param {import('node:test').TestContext} t @param {{url:string, merker?:boolean, scheitert?:boolean, ramKb?:number}} o */
+function testbox(t, { url, merker = false, scheitert = false, ramKb = 8000000 }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'testbox-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, '.env'), `SITE_URL=${url}\nDIKTAT_LOKAL=0\nB=2\n`);
+  fs.writeFileSync(path.join(dir, 'mem'), `MemTotal: ${ramKb} kB\n`);
+  if (merker) fs.writeFileSync(path.join(dir, 'diktat-testbox'), '');
+  const teil = lies('update.sh').match(/# TESTBOX-DIKTAT-ANFANG[\s\S]*?# TESTBOX-DIKTAT-ENDE/)?.[0];
+  assert.ok(teil);
+  fs.writeFileSync(path.join(dir, 'lauf.sh'), `set -euo pipefail
+cd "$1"; SCRIPT_DIR="$1"; STAND_DIR="$1"; ENV_FILE="$1/.env"; LOG_FILE="$1/log"; MEMINFO="$1/mem"
+log() { echo "$*"; }; warn() { echo "[warn] $*"; }
+env_wert() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2-; }
+df() { printf 'x\\nx 1 1 99999999 1 /\\n'; }
+docker() { return ${scheitert ? 1 : 0}; }
+${teil}
+echo ende
+`);
+  const r = spawnSync('bash', [posix(path.join(dir, 'lauf.sh')), posix(dir)], { encoding: 'utf8' });
+  if (r.error && /** @type {NodeJS.ErrnoException} */ (r.error).code === 'ENOENT') { t.skip('bash nicht gefunden'); return null; }
+  assert.match(r.stdout, /ende/, r.stderr);
+  return fs.readFileSync(path.join(dir, '.env'), 'utf8');
+}
+
+test('Testbox (O-302): nur diese eine Adresse, nur einmal, nur mit Image und genug Speicher', (t) => {
+  const url = 'https://tinte-baum-60.box.praxura.de';
+  const an = testbox(t, { url });
+  if (an === null) return;
+  assert.match(an, /^DIKTAT_LOKAL=1$/m);
+  assert.match(an, /^B=2$/m);
+  for (const o of [{ url: 'https://schnee-strand-29.box.praxura.de' }, { url: `${url}.example.com` }, { url, merker: true }, { url, scheitert: true }, { url, ramKb: 4000000 }]) {
+    assert.match(testbox(t, o) || '', /^DIKTAT_LOKAL=0$/m, JSON.stringify(o));
+  }
+  const u = lies('update.sh');
+  assert.ok(u.indexOf('# TESTBOX-DIKTAT-ENDE') < u.indexOf('\ndocker compose up -d --remove-orphans'));
+  assert.ok(u.indexOf(': > "$STAND_DIR/diktat-testbox"') > u.lastIndexOf('if [ "$sonuc" = "ok" ]; then'));
+});

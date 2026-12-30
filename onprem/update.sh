@@ -996,6 +996,33 @@ else
   warn "lib-setup-jeton.sh fehlt — Jeton-Bereinigung übersprungen"
 fi
 
+# TESTBOX-DIKTAT-ANFANG (O-302, 30.12.2026, vorübergehend)
+# Kemals eigene Testbox bekommt das lokale Diktat EINMAL über das nächtliche Update eingeschaltet, um den
+# Update-Weg zu prüfen. Alle anderen Boxen: unverändert aus. Erst das Image holen, dann .env ändern, sonst
+# stünde ein Mikrofon ohne Dienst da. Merker erst nach grünem Ergebnis; danach gilt nur 'diktat.sh an|aus'.
+# Der Snapshot (Schritt 6) liegt davor, ein Rollback stellt .env zurück. Das folgende up -d übernimmt den Wert.
+testbox_diktat_vorbereiten() {
+  [ "$(env_wert SITE_URL)" = "https://tinte-baum-60.box.praxura.de" ] || return 0
+  [ ! -f "$STAND_DIR/diktat-testbox" ] || return 0
+  [ "$(env_wert DIKTAT_LOKAL)" != "1" ] || return 0
+  local ram frei tmp
+  ram=$(( $(awk '/^MemTotal:/{print $2}' "${MEMINFO:-/proc/meminfo}") / 1024 / 1024 ))
+  frei=$(( $(df -Pk "$SCRIPT_DIR" | awk 'NR==2{print $4}') / 1024 / 1024 ))
+  if [ "$ram" -lt 7 ] || [ "$frei" -lt 5 ]; then
+    warn "Testbox: Diktat bleibt aus (${ram} GB RAM, ${frei} GB frei; nötig 7 und 5)"; return 0
+  fi
+  if ! docker compose --profile diktat pull diktat >>"$LOG_FILE" 2>&1; then
+    warn "Testbox: Diktat-Image nicht geladen, nächster Versuch beim nächsten Update"; return 0
+  fi
+  tmp="$ENV_FILE.tmp"
+  { grep -v '^DIKTAT_LOKAL=' "$ENV_FILE" || true; printf 'DIKTAT_LOKAL=1\n'; } > "$tmp"
+  chmod 600 "$tmp"; chown --reference="$ENV_FILE" "$tmp" 2>/dev/null || true
+  mv "$tmp" "$ENV_FILE"
+  log "  Lokales Diktat für die Testbox eingeschaltet (O-302)"
+}
+testbox_diktat_vorbereiten || warn "Testbox: Diktat nicht vorbereitet"
+# TESTBOX-DIKTAT-ENDE
+
 # ── Schritt 9 — pull + up ───────────────────────────────────────────────────
 # ⚠️ `up -d` burada `set -e`'ye bırakılmaz (`|| true` ile yumuşatılır): image
 # geçersizse (ör. bozuk bir :stable etiketi) komut doğrudan başarısız olur ve
@@ -1113,6 +1140,8 @@ if [ "$sonuc" = "ok" ]; then
   # Optionales lokales Diktat erst NACH grünem Ergebnis nachziehen: sein Ausfall ändert `sonuc` nie.
   # Vor dem Aufräumen, damit das ersetzte alte Image nicht mehr benutzt wird.
   if declare -F diktat_abgleichen >/dev/null 2>&1; then diktat_abgleichen || true; fi
+  # O-302: nur einmal je Testbox; ein späteres 'diktat.sh aus' bleibt gültig.
+  if [ "$(env_wert SITE_URL)" = "https://tinte-baum-60.box.praxura.de" ] && [ "$(env_wert DIKTAT_LOKAL)" = "1" ]; then : > "$STAND_DIR/diktat-testbox" || true; fi
   # O-213 (b) (23.11.2026): Ersetzte alte Images + dangling-Schichten aufräumen —
   # ausschließlich nach grüner Gesundheit + Bereitschaft (sonuc=ok). Kein -a,
   # kein --filter until= (schützt fremde Container/Images auf dem Host).

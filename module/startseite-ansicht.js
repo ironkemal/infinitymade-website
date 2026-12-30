@@ -10,6 +10,7 @@ import { ladeGeld, geldHtml } from './startseite-geld.js?v=20261225sa2';
 import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261229e18';
 import { dokuOffenKarteHtml } from './doku-offen.js?v=20261229e18';
 import { on } from './signal.js?v=20260813';
+import { zeigeUpdatekarte } from './testbox-updatekarte.js?v=20261230tu1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SVG = (p, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
@@ -205,6 +206,7 @@ export function montiereStartansicht(k) {
  // Nur markieren; ausgeblendet wird ausschließlich unter data-design="neu" (design/startseite.css), Alt bleibt gleich.
  if(!voNeu && k.sektor?.()==='podologie')panel.querySelector('#physioRezKpi .rez-kpi-active')?.setAttribute('data-px-start-aus','');
  panel.prepend(root);
+ zeigeUpdatekarte(root.querySelector('.px-start-raster')); // vorübergehend, nur Testboxen (O-302)
  const bedarfKontext = () => {
   const ownerId = hb.ownerId?.(), gemeinsam = hb.patientsGemeinsam?.(), rolle = k.rolle?.(), uid = k.uid?.();
   return { rolle, uid, ownerId, businessId: hb.businessId?.() ?? null, patientsGemeinsam: typeof gemeinsam === 'boolean' ? gemeinsam : null,

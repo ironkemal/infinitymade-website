@@ -7718,3 +7718,13 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Kutuda ne olur** | Kommt mit dem Image, läuft vor `app.listen`. Kein Dienst, keine Env, kein Job. Ein älteres Image startet danach nur in Wartung; Rückweg ist eine neue, höhere Version. |
 | **Auflagen (umgesetzt)** | Server kennt `NOTIZ_NICHT_SPEICHERBAR` schon vorher. Zähler, Register, Löschkonzept im selben Commit. Gemessen mit `vollkette-pg17.sh` und `vollkette-box.sh` (Ledger 198|0208); `0210` berichtigt nur die Rundung in `heilmittel_sitzungen` (Ledger 199|0210). Die ausgelassenen Nummern 0198–0200, 0203, 0205–0207, 0209 sind vergeben; ihre Nachlieferung ergibt dasselbe Schema (geprüft). Spätere Migrationen ersetzen `sitzung_abschliessen` nur mit vier Angaben (sonst PGRST203). |
 | **Durum** | Offen; Abschluss nach Update auf einer echten Box. |
+
+### O-302 — Update-Probe auf Kemals Testbox: Diktat, Notiz-KI, Startseitenkarte (Ön kontrol 30.12.2026) **GEÇER, KAYITLA** — vorübergehend
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Nur `tinte-baum-60`: (1) `update.sh` schaltet das lokale Diktat (O-297) einmalig ein; (2) `ai/ki-notiz-freigabe.js` öffnet `notiz-korrektur` (O-299) für diese eine Adresse, bis 31.01.2027; (3) `module/testbox-updatekarte.js` zeigt „Update ist angekommen" auf der Startseite. |
+| **Tip** | C + F |
+| **Kutuda ne olur** | Andere Boxen und SaaS: unverändert aus, keine Karte. Testbox: Image zuerst, dann `.env`; Rollback stellt `.env` zurück und der nächste Lauf versucht es erneut. Merker `.praxura-stand/diktat-testbox` erst nach `sonuc=ok`, danach gilt `diktat.sh an/aus`. |
+| **Auflagen** | Nur erfundene Patienten (S-109), Vorschau/Maske/Inhaltsprüfung unverändert. |
+| **Durum** | Offen: nach dem Test alle drei Teile entfernen. Das Diktat bleibt auf der Testbox danach an, bis `diktat.sh aus` läuft. |

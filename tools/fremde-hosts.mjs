@@ -57,6 +57,7 @@ export const ERLAUBT = {
   'app.infinitymade.de': { klasse: 'verweis', grund: 'CORS-Ursprung (server.js)' },
   'www.infinitymade.de': { klasse: 'verweis', grund: 'CORS-Ursprung (server.js)' },
   'www.praxura.de': { klasse: 'verweis', grund: 'CORS-Ursprung (server.js)' },
+  'tinte-baum-60.box.praxura.de': { klasse: 'verweis', grund: 'Nur Vergleich mit SITE_URL (ki-notiz-freigabe.js), kein Aufruf; vorübergehend, O-302' },
   'trustcenter-data.itsg.de': { klasse: 'verweis', grund: 'Herkunftstext der ITSG-Trust-Anchors; Abruf nur offline im CI, nie zur Laufzeit' },
   // ── Backend: Ziele, die auf der Box nie aktiv werden
   'api.stripe.com': { klasse: 'nur-saas', grund: 'nur mit STRIPE_SECRET_KEY; Box verkauft ohne Stripe', env: ['STRIPE_SECRET_KEY'] },

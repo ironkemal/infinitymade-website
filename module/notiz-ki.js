@@ -1,5 +1,5 @@
 /**
- * notiz-ki.js — „Text sprachlich überarbeiten (KI)“ an Behandlungsnotizen (27.12.2026).
+ * notiz-ki.js — „Mit KI verbessern“ (Stern-Knopf) an Behandlungsnotizen (27.12.2026).
  *
  * Warum: diktierte Notizen sind ungeordnet. Ablauf: Pflichtvorschau (ki-client.js) → Vorschlag neben dem Original,
  * jede Änderung markiert → ausdrückliches Übernehmen. Gespeichert wird nie automatisch.
@@ -8,8 +8,12 @@
 import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261228m3';
 
 export const NOTIZ_KI_HINWEIS = 'Korrigiert Rechtschreibung, Grammatik und Satzbau. Der Text wird dafür maskiert an Microsoft Azure (EU) übermittelt. Diagnosen und Beschwerden bleiben lesbar.';
+// Die Aufgabe ist überall nur für Tests frei (S-109). Der Hinweis steht deshalb immer da, die Bestätigung kommt vor dem ersten Lauf.
+export const NOTIZ_KI_NUR_TEST = 'Nur mit erfundenen Patienten testen.';
+let nurErfundeneBestaetigt = false;
 export const NOTIZ_KI_PRUEFEN = 'KI-Vorschlag. Bitte mit dem Original vergleichen, besonders Diagnosen, Seitenangaben, Zahlen und Verneinungen. Gespeichert wird erst, wenn Sie übernehmen und speichern.';
 const MAX_ZEICHEN = 4000;
+const STERN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z"/><path d="M18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
 
 /**
  * Wortweiser Vergleich (längste gemeinsame Folge). Leerraum zählt nicht als Änderung.
@@ -45,9 +49,10 @@ export function haengeNotizKiAn(feld, deps) {
 
   const wurzel = neu('div', '', 'margin-top:8px;display:flex;flex-direction:column;gap:8px;color:var(--text-main);');
   wurzel.className = 'notiz-ki';
-  const start = knopf('Text sprachlich überarbeiten (KI)', 'btn-ghost btn-sm', () => { starte(); });
-  start.style.alignSelf = 'flex-start';
-  const hinweis = neu('p', NOTIZ_KI_HINWEIS, 'margin:0;font-size:12.5px;line-height:1.45;color:var(--text-muted);');
+  const start = knopf('Mit KI verbessern', 'btn-ghost btn-sm', () => { starte(); });
+  start.style.cssText += 'align-self:flex-start;display:inline-flex;align-items:center;gap:8px;';
+  start.insertAdjacentHTML?.('afterbegin', STERN);
+  const hinweis = neu('p', `${NOTIZ_KI_NUR_TEST} ${NOTIZ_KI_HINWEIS}`, 'margin:0;font-size:12.5px;line-height:1.45;color:var(--text-muted);');
   const status = neu('p', '', 'margin:0;font-size:13px;line-height:1.45;');
   status.setAttribute('role', 'status');
   const ergebnis = neu('div');
@@ -64,6 +69,12 @@ export function haengeNotizKiAn(feld, deps) {
     if (feld.disabled) return;
     if (!original.trim()) { melde('Bitte zuerst eine Notiz eingeben.', true); return; }
     if (original.length > MAX_ZEICHEN) { melde(`Die Notiz ist zu lang. Möglich sind ${MAX_ZEICHEN} Zeichen.`, true); return; }
+    if (!nurErfundeneBestaetigt) {
+      melde('Sind auf diesem Testzugang ausschließlich erfundene Patienten erfasst? Echte Patientendaten, auch umbenannte, dürfen hier nicht an die KI.');
+      const ja = knopf('Ja, nur erfundene Patienten', 'btn-primary btn-sm', () => { nurErfundeneBestaetigt = true; ergebnis.replaceChildren(); melde(); starte(); });
+      ja.style.alignSelf = 'flex-start'; ergebnis.append(ja); ja.focus();
+      return;
+    }
     const meiner = ++lauf;
     const guard = createKiSourceGuard([feld], () => [feld.value, ziel()]);
     const veraltet = () => meiner !== lauf || !wurzel.isConnected || guard.isSourceEdited();
