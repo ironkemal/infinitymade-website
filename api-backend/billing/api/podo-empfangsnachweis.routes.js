@@ -1,6 +1,7 @@
 import express from 'express';
 import { enthaeltHpnr78040 } from '../utils/podo-empfangsnachweis.js';
 import { KONTO_ZUGANG_FELDER, pruefeKontoZugang } from '../../lib/konto-zugang.js';
+import { hatAbrechnungsRechtUeberall, KEIN_ABRECHNUNGSRECHT } from '../../lib/modulrecht.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -63,6 +64,7 @@ async function resolveAuth(req, supabase) {
   return {
     user,
     profile,
+    token,
     tenantId: zugang.tenantId,
     isOwner: false,
     isEmployee: true,
@@ -71,9 +73,9 @@ async function resolveAuth(req, supabase) {
 
 /**
  * Erzeugt den Router für podologische Empfangsnachweise (Dependency Injected).
- * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient<any> }} deps
+ * @param {{ supabase: import('@supabase/supabase-js').SupabaseClient<any>, rpc?: typeof import('../../lib/modulrecht.js').rechteAbfrage }} deps  rpc: nur für Tests
  */
-export function createPodoEmpfangsnachweisRouter({ supabase }) {
+export function createPodoEmpfangsnachweisRouter({ supabase, rpc }) {
   if (!supabase) {
     throw new Error('createPodoEmpfangsnachweisRouter erfordert { supabase }');
   }
@@ -106,6 +108,15 @@ export function createPodoEmpfangsnachweisRouter({ supabase }) {
       }
       if (!treatment) {
         return res.status(404).json({ error: 'Behandlung nicht gefunden' });
+      }
+
+      // Mitarbeit: Recht „Abrechnung“ an der Praxis der Verordnung. Lässt sie sich nicht lesen: nein.
+      if (!auth.isOwner) {
+        const { user, token, tenantId } = auth;
+        const { data: rx, error: rxErr } = await supabase.from('prescriptions').select('business_id')
+          .eq('id', treatment.verordnung_id).eq('owner_id', auth.tenantId).maybeSingle();
+        if (rxErr || !user || !tenantId || !(await hatAbrechnungsRechtUeberall({ db: supabase, auth: { userId: user.id, role: 'employee' }, ownerId: tenantId,
+          businessIds: [rx?.business_id], token: token || null, rpc }))) return res.status(403).json(KEIN_ABRECHNUNGSRECHT);
       }
 
       const { data: event, error: evErr } = await supabase

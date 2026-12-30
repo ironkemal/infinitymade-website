@@ -43,3 +43,29 @@ export async function hatModulRecht({ modul, auth, ownerId, businessIds, token, 
 
 /** @param {Omit<Parameters<typeof hatModulRecht>[0], 'modul'>} p @returns {Promise<boolean>} */
 export const hatAbrechnungsRecht = (p) => hatModulRecht({ ...p, modul: 'abrechnung' });
+
+export const KEIN_ABRECHNUNGSRECHT = { code: 'KEINE_BERECHTIGUNG', error: 'Für die Abrechnung fehlt die Berechtigung „Abrechnung“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.' };
+
+/**
+ * Recht „Abrechnung“ an JEDER der übergebenen Praxen. Warum: hatAbrechnungsRecht() ist schon mit einer passenden Praxis
+ * zufrieden, wer nur Standort A abrechnen darf, hätte sonst auch Standort B abgerechnet. Die Praxen kommen aus der Datenbank,
+ * nie aus der Anfrage. Ohne Praxis (NULL) ist offen, wessen Vorgang es ist: dann zählen alle Praxen des Inhabers
+ * (wie GET /offene-posten). Keine Praxis oder Lesefehler: nein.
+ * Zuerst benutzt: POST /abrechnung/create.
+ * @param {Omit<Parameters<typeof hatAbrechnungsRecht>[0], 'businessIds'> & { db: any, businessIds: Array<string | null | undefined> }} p
+ * @returns {Promise<boolean>}
+ */
+export async function hatAbrechnungsRechtUeberall({ db, businessIds, ...p }) {
+  if (p.auth?.role === 'owner' && p.auth.userId === p.ownerId) return true;
+  const praxen = new Set(businessIds.filter((id) => typeof id === 'string' && id));
+  if (businessIds.some((id) => !id)) {
+    try {
+      const { data, error } = await db.from('businesses').select('id').eq('owner_id', p.ownerId);
+      if (error || !data?.length) return false;
+      for (const b of data) praxen.add(b.id);
+    } catch { return false; }
+  }
+  if (!praxen.size) return false;
+  for (const id of praxen) if (!(await hatAbrechnungsRecht({ ...p, businessIds: [/** @type {string} */ (id)] }))) return false;
+  return true;
+}

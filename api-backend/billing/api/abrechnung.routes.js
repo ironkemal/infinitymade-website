@@ -111,7 +111,7 @@ import { mountZuzahlungsforderungRoutes } from './zuzahlungsforderung.routes.js'
 import { pruefePodologieEmpfangsnachweise } from '../utils/podo-empfangsnachweis.js';
 import { mountPodoEmpfangsnachweisRoutes } from './podo-empfangsnachweis.routes.js';
 import { sammleAbrechnungStand } from './abrechnung-stand.js';
-import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
+import { hatAbrechnungsRecht, hatAbrechnungsRechtUeberall, KEIN_ABRECHNUNGSRECHT } from '../../lib/modulrecht.js';
 import { praxenFuerPruefung } from './verordnung-status.routes.js';
 
 const router = express.Router();
@@ -1241,7 +1241,7 @@ router.post('/abrechnung/create', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
+        id, owner_id, patient_id, arzt_id, business_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnose_freitext, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -1271,6 +1271,7 @@ router.post('/abrechnung/create', async (req, res) => {
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
       return res.status(400).json({ error: 'Einige Rezepte wurden nicht gefunden oder gehören nicht zu Ihnen.' });
     }
+    if (profile.role !== 'owner' && await ohneRechtAnAllenPraxen(res, { userId: u.user.id, role: profile.role, tenantId, token }, rxRows)) return;
     if (rxRows.some(r => r.status === 'parsed')) {
       return res.status(409).json({ code: 'VERORDNUNG_ENTWURF', error: 'Entwürfe können nicht abgerechnet werden. Bitte Verordnung ergänzen, erneut prüfen und speichern.' });
     }
@@ -3358,11 +3359,12 @@ router.patch('/prescription/:id/position', async (req, res) => {
     // Tenant + status guard: only the owner's prescriptions, only while still 'bereit'.
     const { data: rx, error: rxErr } = await supabase
       .from('prescriptions')
-      .select('id, owner_id, abrechnung_status, therapie_bereich, is_blanko')
+      .select('id, owner_id, business_id, abrechnung_status, therapie_bereich, is_blanko')
       .eq('id', req.params.id)
       .maybeSingle();
-    if (rxErr || !rx) return res.status(404).json({ error: 'Prescription not found' });
-    if (rx.owner_id !== tenantId) return res.status(403).json({ error: 'Forbidden' });
+    // Fremder Mandant: dieselbe Antwort wie „gibt es nicht“.
+    if (rxErr || !rx || rx.owner_id !== tenantId) return res.status(404).json({ error: 'Prescription not found' });
+    if (profile.role !== 'owner' && await ohneRechtAnAllenPraxen(res, { userId: u.user.id, role: profile.role, tenantId, token }, [rx])) return;
     if (rx.abrechnung_status !== 'bereit') {
       return res.status(409).json({
         error: `Prescription nicht mehr änderbar (status: ${rx.abrechnung_status || 'offen'})`,
@@ -4142,6 +4144,20 @@ router.post('/belegliste', async (req, res) => {
       if (invoice_id) return res.status(409).json({ error: 'Rechnungszahlung kann hier nicht storniert werden: Zahlungsbuchung und Rechnungsstatus müssen gemeinsam korrigiert werden.' });
     }
 
+    // „rechnung“ und „ausfall“ sind Abrechnung, „zuzahlung“ kassiert der Empfang. Die Praxis kommt aus der Verordnung;
+    // hängt der Beleg an keiner oder zusätzlich an einer Abrechnung, braucht es das Recht an allen Praxen.
+    if (profile.role !== 'owner' && (type === 'rechnung' || type === 'ausfall')) {
+      const betroffen = [];
+      if (prescription_id) {
+        const { data: rx, error: rxErr } = await supabase.from('prescriptions').select('business_id').eq('id', prescription_id).eq('owner_id', tenantId).maybeSingle();
+        if (rxErr) throw rxErr;
+        if (!rx) return res.status(404).json({ error: 'Verordnung nicht gefunden.' });
+        betroffen.push(rx);
+      }
+      if (!prescription_id || abrechnung_id) betroffen.push({ business_id: null });
+      if (await ohneRechtAnAllenPraxen(res, { userId: u.user.id, role: profile.role, tenantId, token }, betroffen)) return;
+    }
+
     const validation = validateBelegEntry(type, amount_eur, zahlart);
     if (!validation.isValid) {
       return res.status(400).json({ error: validation.error });
@@ -4455,7 +4471,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
+        id, owner_id, patient_id, arzt_id, business_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnose_freitext, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -4485,6 +4501,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
       return res.status(400).json({ error: 'Einige Rezepte wurden nicht gefunden.' });
     }
+    if (profile.role !== 'owner' && await ohneRechtAnAllenPraxen(res, { userId: u.user.id, role: profile.role, tenantId, token }, rxRows)) return;
     // Gleicher Riegel wie /abrechnung/create: dieser Preflight prüft mit dem
     // PHYSIO-Mapper — eine podologische Zeile bekäme falsche Positionsnummern
     // vorgerechnet.
@@ -4878,6 +4895,7 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
         error: `Verordnung(en) nicht gefunden: ${fehlend.map(id => String(id).slice(0,8)).join(', ')}`,
       });
     }
+    if (profile.role !== 'owner' && await ohneRechtAnAllenPraxen(res, { userId: u.user.id, role: profile.role, tenantId, token }, vordsRoh)) return;
 
     // Ab hier spricht diese Route weiter podologisch (`v.status` statt
     // `v.abrechnung_status`) — uebersetzt wird nur hier, SPIEGEL von
@@ -5574,7 +5592,15 @@ router.post('/abrechnung/create-podologie', async (req, res) => {
 async function ohneAbrechnungsRecht(res, { userId, role, tenantId, token }) {
   const praxen = role === 'employee' ? await praxenFuerPruefung(supabase, { userId, ownerId: tenantId, businessId: null }) : [];
   if (await hatAbrechnungsRecht({ auth: { userId, role }, ownerId: tenantId, businessIds: praxen, token })) return false;
-  res.status(403).json({ code: 'KEINE_BERECHTIGUNG', error: 'Für die Abrechnung fehlt die Berechtigung „Abrechnung“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.' });
+  res.status(403).json(KEIN_ABRECHNUNGSRECHT);
+  return true;
+}
+
+/** Dasselbe für bestimmte Verordnungen: Recht an jeder ihrer Praxen, sonst 403. Zuerst benutzt: POST /abrechnung/create.
+ * @param {any} res @param {{ userId: string, role: string, tenantId: string, token: string }} wer @param {Array<{ business_id?: string | null }>} zeilen */
+async function ohneRechtAnAllenPraxen(res, { userId, role, tenantId, token }, zeilen) {
+  if (await hatAbrechnungsRechtUeberall({ db: supabase, auth: { userId, role }, ownerId: tenantId, businessIds: zeilen.map((z) => z.business_id), token })) return false;
+  res.status(403).json(KEIN_ABRECHNUNGSRECHT);
   return true;
 }
 

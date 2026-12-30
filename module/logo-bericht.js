@@ -7,7 +7,7 @@
  * Beide Vorlagen liegen gleichzeitig in der Maske und werden nur aus- und eingeblendet. Beim Wechsel geht nichts verloren.
  * Zuerst benutzt: mountTherapiebericht() in therapiebericht.js bei Verordnungen der Logopädie.
  */
-import { berichtText, ladeDoku } from './behandlungsdoku-daten.js?v=20261228zm';
+import { berichtText, gehoertZuVerordnung, ladeDoku } from './behandlungsdoku-daten.js?v=20261230g1';
 
 'use strict';
 
@@ -69,7 +69,7 @@ export const baueAnfrage = ({ aktion, rxId, berichtId, werte }) => ({
 
 /**
  * Dokumentation dieser einen Verordnung als Text für das Feld Verlauf.
- * Warum nicht ladeBerichtDoku(): Dort zählt auch, was am selben Termin ausdrücklich zu einer anderen Verordnung gehört.
+ * Warum nicht ladeBerichtDoku(): Hier ist eine fehlende Tabelle ein Fehler, dort zeigt sie die alten Notizen.
  * Zuerst benutzt: Knopf „Dokumentation einfügen" im Fenster unten. @param {any} sb @param {string} rxId
  */
 export async function ladeDokuText(sb, rxId) {
@@ -79,12 +79,7 @@ export async function ladeDokuText(sb, rxId) {
   if (!rx.patient_id) return '';
   const { gruppen, sitzungen, fehler: unbekannt, verfuegbar } = await ladeDoku(sb, { ownerId: rx.owner_id, leadId: rx.patient_id });
   if (unbekannt || !verfuegbar) throw fehler();
-  const termine = new Set(sitzungen.filter((s) => s.prescription_id === rxId && s.booking_id).map((s) => s.booking_id));
-  // Ein Termin kann zwei Verordnungen tragen: Was ausdrücklich zur anderen gehört, bleibt draußen. Alte Notizen führt
-  // gruppiere() zusammen, sie zählen, wenn eine Einheit dieser Verordnung denselben Text trägt.
-  const meine = (/** @type {any} */ e) => e.prescriptionId === rxId || (e.alt
-    ? sitzungen.some((s) => s.prescription_id === rxId && s.booking_id && s.booking_id === e.bookingId && String(s.notes || '').trim() === e.text)
-    : !e.prescriptionId && termine.has(e.bookingId));
+  const meine = gehoertZuVerordnung(rxId, sitzungen);
   return berichtText(gruppen.map((g) => ({ ...g, eintraege: g.eintraege.filter(meine) })));
 }
 

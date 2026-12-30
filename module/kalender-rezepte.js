@@ -53,9 +53,9 @@ export function bereitePlanungsListeAuf(verordnungen, { heute = '', standortId =
     if (!v || v.entwurf) continue;
     const podo = v.quelle === 'podologie';
     if (v.status === 'extern_abgerechnet' || (podo ? RUHT_PODO : RUHT_PHYSIO).includes(v.status)) continue;
-    // Logopädie: `offen` zählt Termine. Bei Doppelbehandlung deckt ein Termin zwei Einheiten, sonst stünde eine
-    // ungeplante Verordnung über 10 Einheiten als „5/10 verplant“ da. Physio und Ergo zählen vorerst wie bisher.
-    const verordnet = Number(v.bereich === 'stimme' && v.termineZiel || v.verordnet) || 0;
+    // `offen` zählt Termine. Bei Doppelbehandlung deckt ein Termin zwei Einheiten, sonst stünde eine ungeplante
+    // Verordnung über 10 Einheiten als „5/10 verplant“ da. Podologie hat kein `termineZiel` und zählt Einheiten.
+    const verordnet = Number(v.termineZiel || v.verordnet) || 0;
     const erbracht = Number(v.erbracht) || 0;
     // `offen === null` heißt „Termine nicht geladen“ — dann nichts über offene Einheiten behaupten.
     if (v.offen === null) continue;

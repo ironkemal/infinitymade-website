@@ -481,11 +481,11 @@ test('C2 Listenabfrage lädt alle Prüffelder des Mappers (beide Töpfe)', async
   }
 });
 
-test('Logopädie: „verplant“ zählt Termine, auch bei Doppelbehandlung und zwei Zeilen mit Mengendeckel', async () => {
+for (const bereich of ['stimme', 'physio', 'ergo', null]) test(`„Zu planen“ (${bereich}): „verplant“ zählt Termine, auch bei Doppelbehandlung und zwei Zeilen mit Mengendeckel`, async () => {
   const lead = { first_name: 'Erika', last_name: 'Probe', patientennummer: 1 };
   const zeile = (/** @type {number} */ n, /** @type {number} */ i, geplant = false) => ({ id: `s${n}`, session_number: n, heilmittel_index: i, status: 'planned',
     booking_id: geplant ? `b${n}` : null, bookings: geplant ? { start_time: '2027-01-11T09:00:00Z', status: 'confirmed' } : null });
-  const rx = (/** @type {string} */ id, /** @type {any} */ extra) => ({ id, owner_id: 'o1', patient_id: 'p1', therapie_bereich: 'stimme', status: 'confirmed', rezeptart: 'kassen',
+  const rx = (/** @type {string} */ id, /** @type {any} */ extra) => ({ id, owner_id: 'o1', patient_id: 'p1', therapie_bereich: bereich, status: 'confirmed', rezeptart: 'kassen',
     ausstellungsdatum: '2026-12-20', anzahl_einheiten: 10, leads: lead, prescription_sessions: [], ...extra });
   const zwei = [{ code: 'X3010', einheiten: 6, einheiten_zulaessig: 6 }, { code: 'X3103', einheiten: 4 }];
   const daten = [

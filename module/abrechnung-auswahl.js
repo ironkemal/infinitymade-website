@@ -86,8 +86,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261228zm';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261228zm';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261228zm';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261230g1';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261230g1';
 
 /** Fachliche Halte des Solls, deren Satz die Praxis statt eines Betrags lesen muss. */
 const GRUND_VOM_SERVER = new Set(['ZUZAHLUNG_ALTERSWECHSEL_OFFEN', 'LOGO_ZWEI_AM_TAG', 'LOGO_KEIN_HEILMITTEL', 'LOGO_GEBURTSDATUM_FEHLT', 'LOGO_GRUPPE_OHNE_TERMIN', 'LOGO_GRUPPE_OHNE_ABSCHLUSS']);

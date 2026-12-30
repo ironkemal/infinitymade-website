@@ -14,13 +14,13 @@
 
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, filtere, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261228zm';
+} from './behandlungsdoku-daten.js?v=20261230g1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261228zm';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261224bd1';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228zm';
-import { oeffneDruckauswahl } from './logo-akte-druck.js?v=20261229ak';
+import { oeffneDruckauswahl } from './logo-akte-druck.js?v=20261230g1';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261225bt4';
 

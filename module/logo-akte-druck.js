@@ -11,7 +11,7 @@
  */
 'use strict';
 
-import { KATEGORIEN, heuteBerlin, ladeDoku } from './behandlungsdoku-daten.js?v=20261228zm';
+import { KATEGORIEN, heuteBerlin, ladeDoku } from './behandlungsdoku-daten.js?v=20261230g1';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { brandingAus } from './branding.js?v=20261214c1';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261228zm';

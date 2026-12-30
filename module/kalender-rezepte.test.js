@@ -58,3 +58,14 @@ test('fristHinweis unterscheidet überfällig, heute, knapp, normal und fehlend'
   assert.deepEqual(fristHinweis({ frist: null, dringend: true }, HEUTE), { text: '', eilig: true });
   assert.deepEqual(fristHinweis({}, HEUTE), { text: '', eilig: false });
 });
+
+test('Doppelbehandlung mit 6 Einheiten: 0/3 statt 3/6, sortiert als ungeplant; Podologie zählt Einheiten wie bisher', () => {
+  const basis = { status: 'confirmed', erbracht: 0, verordnet: 6 };
+  const { eintraege } = bereitePlanungsListeAuf([
+    { ...basis, id: 'einzeln', quelle: 'physio', bereich: 'physio', termineZiel: 6, offen: 5, datum: '2026-12-15' },
+    { ...basis, id: 'doppel', quelle: 'physio', bereich: 'physio', termineZiel: 3, offen: 3, datum: '2026-12-20' },
+    { ...basis, id: 'ergo', quelle: 'physio', bereich: 'ergo', termineZiel: 3, offen: 1, datum: '2026-12-21' },
+    { ...basis, id: 'podo', quelle: 'podologie', status: 'aktiv', offen: 4, datum: '2026-12-22' },
+  ], { heute: HEUTE });
+  assert.deepEqual(eintraege.map((e) => [e.id, verplantText(e)]), [['doppel', '0/3 verplant'], ['einzeln', '1/6 verplant'], ['ergo', '2/3 verplant'], ['podo', '2/6 verplant']]);
+});

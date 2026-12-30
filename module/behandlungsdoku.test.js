@@ -141,6 +141,22 @@ test('Bericht: gleichlautende Notiz einer anderen Verordnung am selben Tag verdr
   assert.equal(berichtText(d.gruppen), '01.12.2026: wie gehabt');
 });
 
+test('Bericht: zwei Verordnungen am selben Termin: ausdrücklich Fremdes bleibt draußen, Eigenes und nicht Zugeordnetes bleibt', async () => {
+  const doku = (rxId) => ladeBerichtDoku(sbMit({ prescriptions: RX, behandlungsnotizen: { data: [zeile(),
+    zeile({ id: 'n2', eintrag_id: 'e2', prescription_id: 'r2', text: 'Knie mobilisiert' }),
+    zeile({ id: 'n3', eintrag_id: 'e3', prescription_id: null, text: 'ohne Verordnung' }),
+    zeile({ id: 'n4', eintrag_id: 'e4', prescription_id: null, booking_id: 'b9', text: 'anderer Termin' })], error: null },
+    prescription_sessions: { data: [sitzung({ notes: 'alt eigen' }), sitzung({ id: 's2', prescription_id: 'r2', notes: 'alt fremd' })], error: null } }), rxId);
+  const texte = async (rxId) => (await doku(rxId)).gruppen.flatMap((g) => g.eintraege).map((e) => e.text).sort();
+  assert.deepEqual(await texte('r1'), ['MT LWS', 'alt eigen', 'ohne Verordnung']);
+  assert.deepEqual(await texte('r2'), ['Knie mobilisiert', 'alt fremd', 'ohne Verordnung']);
+});
+
+test('Bericht: dieselbe alte Notiz an beiden Verordnungen eines Termins steht in beiden Berichten genau einmal', async () => {
+  const beide = { data: [sitzung({ notes: 'wie gehabt' }), sitzung({ id: 's2', prescription_id: 'r2', notes: 'wie gehabt' })], error: null };
+  for (const rxId of ['r1', 'r2']) assert.equal(berichtText((await ladeBerichtDoku(sbMit({ prescriptions: RX, prescription_sessions: beide }), rxId)).gruppen), '01.12.2026: wie gehabt', rxId);
+});
+
 test('Bericht: jeder Lesefehler heißt „unbekannt“, nie „nichts dokumentiert“', async () => {
   const weg = { data: null, error: { code: '57014' } };
   for (const t of ['prescriptions', 'prescription_sessions', 'behandlungsnotizen', 'bookings']) {

@@ -179,6 +179,21 @@ export function berichtText(gruppen) {
 }
 
 /**
+ * Gehört ein Eintrag zu dieser Verordnung? Ein Termin kann zwei Verordnungen tragen: Ihr eigener Eintrag zählt, einer ohne
+ * Verordnung nur an ihrem Termin, was ausdrücklich zur anderen gehört nie. Alte Notizen führt gruppiere() zusammen, sie
+ * zählen, wenn eine Einheit dieser Verordnung denselben Text trägt.
+ * Zuerst benutzt: ladeBerichtDoku() unten und ladeDokuText() in logo-bericht.js, damit beide Berichte dasselbe zeigen.
+ * @param {string} rxId @param {any[]} sitzungen @returns {(e: any) => boolean}
+ */
+export function gehoertZuVerordnung(rxId, sitzungen) {
+  const eigene = sitzungen.filter((s) => s.prescription_id === rxId && s.booking_id);
+  const termine = new Set(eigene.map((s) => s.booking_id));
+  return (e) => e.prescriptionId === rxId || (e.alt
+    ? eigene.some((s) => s.booking_id === e.bookingId && String(s.notes || '').trim() === e.text)
+    : !e.prescriptionId && termine.has(e.bookingId));
+}
+
+/**
  * Dokumentation einer Verordnung zum Nachlesen neben dem Therapiebericht: Einträge ihrer Termine, neue wie alte, ohne Storniertes.
  * Fehlt die Tabelle noch (Box vor 0190), kommen die alten Sitzungsnotizen; solche ohne Datum stehen immer am Ende.
  * `fehler=true`: Stand unbekannt — nie „nichts dokumentiert“ anzeigen.
@@ -200,12 +215,12 @@ export async function ladeBerichtDoku(sb, rxId) {
     // Weder Abschluss noch Termin bekannt: ohne Datum zeigen, nicht mit dem heutigen.
     const datiert = (/** @type {any} */ s) => !!(s.done_at || s.bookings?.start_time);
     const ohneDatum = notizen.filter((/** @type {any} */ s) => !datiert(s)).map((/** @type {any} */ s) => altEintrag(s, ''));
-    const termine = new Set((doku?.sitzungen || []).filter((s) => s.prescription_id === rxId && s.booking_id).map((s) => s.booking_id));
+    const meine = gehoertZuVerordnung(rxId, doku?.sitzungen || []);
     // Erst auf die Verordnung eingrenzen, dann gruppieren: Beim Gruppieren fällt eine gleichlautende Notiz am selben Tag weg,
     // auch wenn sie zu einer anderen Verordnung gehört.
     const gruppen = gruppiere({
-      eintraege: (doku?.gruppen || []).flatMap((g) => g.eintraege).filter((e) => !e.alt && !e.storno && (e.prescriptionId === rxId || termine.has(e.bookingId))),
-      sitzungen: (doku?.verfuegbar ? doku.sitzungen.filter((s) => s.prescription_id === rxId || termine.has(s.booking_id)) : notizen).filter(datiert),
+      eintraege: (doku?.gruppen || []).flatMap((g) => g.eintraege).filter((e) => !e.alt && !e.storno && meine(e)),
+      sitzungen: (doku?.verfuegbar ? doku.sitzungen.filter((s) => s.prescription_id === rxId) : notizen).filter(datiert),
       termine: doku?.termine || [],
     });
     return { fehler: false, namen: doku?.namen || {},

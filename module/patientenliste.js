@@ -29,7 +29,7 @@ import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261228zm';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261228zm';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261230g1';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */

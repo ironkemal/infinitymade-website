@@ -91,8 +91,20 @@ async function patientZuRechnung(tenantId, inv) {
 }
 
 /**
- * Überfällige Privatrechnungen mit offenem Rest. Mitarbeiter sehen nur Rechnungen der Praxen, für die sie das Recht
- * „abrechnung“ haben, Rechnungen ohne Praxis nur der Inhaber — wie die Datenbankregel für `invoices`.
+ * Nur Forderungen der Praxen, für die der Mitarbeiter das Recht „abrechnung“ hat; ohne Praxis sieht sie nur der Inhaber —
+ * wie die Datenbankregel für `invoices`. Zuerst benutzt: faelligeRechnungen(), dann alle Arten in GET /mahnwesen/offene.
+ * @param {any[]} zeilen mit business_id @param {{ tenantId: string, user: any, role: string, token: string | null }} p
+ */
+async function nurErlaubtePraxen(zeilen, { tenantId, user, role, token }) {
+  if (role === 'owner' && user.id === tenantId) return zeilen;
+  const praxen = [...new Set(zeilen.map((/** @type {any} */ r) => r.business_id).filter(Boolean))];
+  const erlaubt = new Set((await Promise.all(praxen.map(async (id) => (
+    await hatAbrechnungsRecht({ auth: { userId: user.id, role }, ownerId: tenantId, businessIds: [id], token }) ? id : null)))).filter(Boolean));
+  return zeilen.filter((/** @type {any} */ r) => erlaubt.has(r.business_id));
+}
+
+/**
+ * Überfällige Privatrechnungen mit offenem Rest.
  * @param {{ tenantId: string, user: any, role: string, token: string | null }} p
  */
 async function faelligeRechnungen({ tenantId, user, role, token }) {
@@ -100,13 +112,7 @@ async function faelligeRechnungen({ tenantId, user, role, token }) {
     .eq('owner_id', tenantId).eq('status', 'sent').is('storno_von', null)
     .in('invoice_type', MAHNBARE_RECHNUNGSARTEN).lt('faellig_am', berlinHeute())
     .order('id', { ascending: true }).range(a, z));
-  let zeilen = alle.filter((/** @type {any} */ r) => !mahnHindernis(r));
-  if (!(role === 'owner' && user.id === tenantId)) {
-    const praxen = [...new Set(zeilen.map((/** @type {any} */ r) => r.business_id).filter(Boolean))];
-    const erlaubt = new Set((await Promise.all(praxen.map(async (id) => (
-      await hatAbrechnungsRecht({ auth: { userId: user.id, role }, ownerId: tenantId, businessIds: [id], token }) ? id : null)))).filter(Boolean));
-    zeilen = zeilen.filter((/** @type {any} */ r) => erlaubt.has(r.business_id));
-  }
+  const zeilen = await nurErlaubtePraxen(alle.filter((/** @type {any} */ r) => !mahnHindernis(r)), { tenantId, user, role, token });
   if (!zeilen.length) return [];
   const gezahlt = await gezahltJeRechnung(supabase, tenantId, zeilen.map((/** @type {any} */ r) => r.id));
   const patienten = await inBloecken([...new Set(zeilen.map((/** @type {any} */ r) => r.lead_id || r.patient_id).filter(Boolean))],
@@ -128,6 +134,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     const auth = await resolveAuth(req, res);
     if (!auth) return;
     const { tenantId } = auth;
+    const wer = { tenantId, user: auth.user, role: auth.profile.role, token: leseBearerToken(req) };
 
     // 1. Fetch prescriptions with unpaid Zuzahlung that have been billed.
     //    Alle Lesungen hier seitenweise bzw. in ID-Blöcken (PostgREST endet still nach
@@ -135,7 +142,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
     const rxAlle = await alleSeiten((a, z) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
+        id, owner_id, business_id, patient_id, zuzahlung_eur, zuzahlung_befreit,
         abrechnung_id, ausstellungsdatum, zuzahlung_kassiert_am,
         leads:patient_id (first_name, last_name, versichertennummer, street, plz, city)
       `)
@@ -148,7 +155,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       .order('id', { ascending: true }).range(a, z));
     // Zuzahlung extern kassiert (0181): Praxura kennt die Zahlungen nicht und mahnt sie nicht. Ausfallrechnungen bleiben.
     const { zuzahlung: zuzahlungExtern } = await ladeExternBetrieb(supabase, tenantId);
-    const rxRows = zuzahlungExtern ? [] : rxAlle;
+    const rxRows = zuzahlungExtern ? [] : await nurErlaubtePraxen(rxAlle, wer);
 
     // Kein frueher Ausstieg mehr, wenn es keine offenen Rezepte gibt — sonst
     // blieben die Ausfallrechnungen weiter unsichtbar.
@@ -187,7 +194,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       afRows = await alleSeiten((von, bis) => supabase
         .from('ausfallrechnungen')
         .select(`
-          id, rechnung_nr, amount_eur, status, created_at, faellig_am, leistung_datum, service_name,
+          id, business_id, rechnung_nr, amount_eur, status, created_at, faellig_am, leistung_datum, service_name,
           leads:patient_id (first_name, last_name, street, plz, city)
         `)
         .eq('owner_id', tenantId)
@@ -198,10 +205,10 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       return res.status(500).json({ error: 'ausfallrechnungen: ' + (afErr instanceof Error ? afErr.message : String(afErr)) });
     }
 
-    const afFaellig = (afRows || []).filter(af => ausfallIstFaellig(af));
+    const afFaellig = await nurErlaubtePraxen((afRows || []).filter(af => ausfallIstFaellig(af)), wer);
 
     // 3b. Privatrechnungen mit abgelaufenem Zahlungsziel (0194). Altbelege ohne gespeichertes Ziel bleiben draußen.
-    const reFaellig = await faelligeRechnungen({ tenantId, user: auth.user, role: auth.profile.role, token: leseBearerToken(req) });
+    const reFaellig = await faelligeRechnungen(wer);
 
     // 4. Bisherige Mahnungen zu allen Forderungsarten
     const afIds = afFaellig.map(a => a.id);

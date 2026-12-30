@@ -41,6 +41,10 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
   };
   /** @type {any} */
   let mockExistingEvent = null;
+  /** Praxen mit Recht „Abrechnung“ für die Mitarbeit; `null` = die Rechteabfrage scheitert. @type {string[] | null} */
+  let mockRechte = ['b1'];
+  /** @type {string | null} */
+  let mockPraxis = 'b1';
 
   const fakeSupabase = /** @type {any} */ ({
     auth: {
@@ -75,6 +79,10 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
           },
         };
       }
+      if (table === 'prescriptions') {
+        return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { business_id: mockPraxis }, error: null }; } };
+      }
+      if (table === 'businesses') return { select: () => ({ eq: async () => ({ data: [{ id: 'b1' }, { id: 'b2' }], error: null }) }) };
       if (table === 'podologie_behandlungen') {
         /** @type {Record<string, any>} */
         const filter = {};
@@ -121,7 +129,8 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
   before(async () => {
     const app = express();
     app.use(express.json());
-    const router = createPodoEmpfangsnachweisRouter({ supabase: fakeSupabase });
+    const router = createPodoEmpfangsnachweisRouter({ supabase: fakeSupabase, rpc: /** @type {any} */ (async (/** @type {string} */ _t, /** @type {string} */ praxis) => (
+      mockRechte ? { data: [{ module: 'abrechnung', has_access: mockRechte.includes(praxis) }], error: null } : { data: null, error: { code: 'XX000' } })) });
     app.use(router);
 
     await new Promise((/** @type {(value?: void) => void} */ resolve, reject) => {
@@ -172,7 +181,7 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
     assert.match(body.error, /Nur Praxisinhaber/);
   });
 
-  test('200 wenn Employee einen GET-Request absetzt (Team read)', async () => {
+  test('200 wenn Employee mit Recht „Abrechnung“ einen GET-Request absetzt', async () => {
     mockExistingEvent = null;
     const res = await fetch(`${baseUrl}/podologie/behandlungen/${validTreatmentId}/empfangsnachweis`, {
       headers: { Authorization: 'Bearer valid-employee-token' },
@@ -180,6 +189,22 @@ describe('Podo Empfangsnachweis Routes (Integration via Express)', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.deepEqual(body, { nachweis: null });
+  });
+
+  test('GET als Mitarbeit: ohne Recht, Recht an anderer Praxis oder Abfragefehler 403 ohne Nachweis; fremde Behandlung bleibt 404', async () => {
+    mockExistingEvent = { id: 'e', therapeuteninitialen: 'TH' };
+    const hole = async (/** @type {string[] | null} */ rechte, /** @type {string | null} */ praxis, id = validTreatmentId) => {
+      mockRechte = rechte; mockPraxis = praxis;
+      const res = await fetch(`${baseUrl}/podologie/behandlungen/${id}/empfangsnachweis`, { headers: { Authorization: 'Bearer valid-employee-token' } });
+      return { status: res.status, body: await res.json() };
+    };
+    for (const [rechte, praxis] of /** @type {Array<[string[] | null, string | null]>} */ ([[[], 'b1'], [['b1'], 'b2'], [null, 'b1'], [['b1'], null]])) {
+      const r = await hole(rechte, praxis);
+      assert.deepEqual([r.status, r.body.code, r.body.nachweis], [403, 'KEINE_BERECHTIGUNG', undefined], JSON.stringify([rechte, praxis]));
+    }
+    assert.equal((await hole(['b1', 'b2'], null)).status, 200, 'ohne Praxis: Recht an allen');
+    assert.equal((await hole([], 'b1', '99999999-9999-4999-8999-999999999999')).status, 404);
+    mockRechte = ['b1']; mockPraxis = 'b1'; mockExistingEvent = null;
   });
 
   test('400 bei ungültiger UUID in der URL', async () => {

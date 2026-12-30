@@ -1,8 +1,8 @@
 {
- "erzeugt": "2026-12-29",
+ "erzeugt": "2026-12-30",
  "quellen": {
   "schema": "db/SCHEMA.sql (Stand 2026-12-14)",
-  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-29)",
+  "funktionskarte": "funktionen/INDEX.json (erzeugt 2026-12-30)",
   "register": "db/REGISTER.md"
  },
  "anzahl": 120,
@@ -21,6 +21,7 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/_lib/access-log.js",
+    "api-backend/billing/api/abrechnung-rechte.route.test.js",
     "api-backend/billing/api/absetzung-sperre-k3.route.test.js",
     "api-backend/billing/api/absetzung-sperre-vkz01.route.test.js",
     "api-backend/billing/api/absetzung-sperre-wege.route.test.js",
@@ -33,7 +34,9 @@
     "api-backend/billing/api/ergo-befunde-e6c.test.js",
     "api-backend/billing/api/korrektur-teil.route.test.js",
     "api-backend/billing/api/mahnwesen-rechnung.test.js",
+    "api-backend/billing/api/mahnwesen-rechte.test.js",
     "api-backend/billing/api/nachforderung.route.test.js",
+    "api-backend/billing/api/podo-empfangsnachweis.routes.test.js",
     "api-backend/billing/api/podo-entwurf-bereinigung.test.js",
     "api-backend/billing/api/rechnung-zahlung-security.test.js",
     "api-backend/billing/api/rechnung-zahlung.routes.js",
@@ -156,7 +159,7 @@
     {
      "name": "handleEmpfaengerPruefung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2705,
+     "start": 2706,
      "module": [],
      "uiPfad": []
     },
@@ -264,7 +267,7 @@
     {
      "name": "mandantUndAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2968,
+     "start": 2969,
      "module": [],
      "uiPfad": []
     },
@@ -372,7 +375,7 @@
     {
      "name": "verarbeiteVerschluesselungsSchritt",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2110,
+     "start": 2111,
      "module": [],
      "uiPfad": []
     },
@@ -3974,7 +3977,7 @@
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 245,
+     "start": 260,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4021,7 +4024,7 @@
     {
      "name": "ladeOffeneDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 448,
+     "start": 463,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4122,7 +4125,7 @@
     {
      "name": "offen",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 469,
+     "start": 484,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4171,7 +4174,7 @@
     {
      "name": "speichereEintrag",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 310,
+     "start": 325,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4221,7 +4224,7 @@
     {
      "name": "stornoAbfrage",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 329,
+     "start": 344,
      "module": [
       "abrechnung",
       "anamnese",
@@ -4538,6 +4541,7 @@
    ],
    "schreiber": [],
    "dateien": [
+    "api-backend/billing/api/abrechnung-rechte.route.test.js",
     "api-backend/billing/api/abrechnung.routes.js",
     "api-backend/billing/api/belegliste.routes.test.js",
     "api-backend/billing/api/datev.routes.js",
@@ -6081,7 +6085,7 @@
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 245,
+     "start": 260,
      "module": [
       "abrechnung",
       "anamnese",
@@ -9890,7 +9894,9 @@
    "dsgvoAnonymisiert": false,
    "erwaehnt": [
     "api-backend/attendance-report.test.js",
+    "api-backend/billing/api/abrechnung-rechte.route.test.js",
     "api-backend/billing/api/ausfall-atomar.test.js",
+    "api-backend/billing/api/podo-empfangsnachweis.routes.test.js",
     "api-backend/booking/slot-parameter.test.js",
     "api-backend/dsgvo/klassifikation.js",
     "api-backend/lib/praxis-nutzung.test.js",
@@ -10016,6 +10022,13 @@
      "name": "getAvailableSlots",
      "file": "api-backend/server.js",
      "start": 862,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "hatAbrechnungsRechtUeberall",
+     "file": "api-backend/lib/modulrecht.js",
+     "start": 58,
      "module": [],
      "uiPfad": []
     },
@@ -10595,6 +10608,7 @@
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/booking/termin-planung.js",
     "api-backend/dsgvo/loeschen.js",
+    "api-backend/lib/modulrecht.js",
     "api-backend/lib/praxis-nutzung.js",
     "api-backend/lib/terminerinnerung-job.js",
     "api-backend/merkez-istemci/lizenz.js",
@@ -12393,7 +12407,7 @@
     {
      "name": "ladeEmpfaengerZertifikat",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1912,
+     "start": 1913,
      "module": [],
      "uiPfad": []
     }
@@ -14376,7 +14390,7 @@
     {
      "name": "faelligeRechnungen",
      "file": "api-backend/billing/api/mahnwesen.routes.js",
-     "start": 98,
+     "start": 110,
      "module": [],
      "uiPfad": []
     },
@@ -16058,6 +16072,7 @@
     "api-backend/ai/ki-woerterbuch.js",
     "api-backend/ai/ki-woerterbuch.test.js",
     "api-backend/billing/api/mahnwesen-rechnung.test.js",
+    "api-backend/billing/api/mahnwesen-rechte.test.js",
     "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/api/warteliste-security.test.js",
     "api-backend/booking/lead-aus-anfrage.test.js",
@@ -16297,7 +16312,7 @@
     {
      "name": "faelligeRechnungen",
      "file": "api-backend/billing/api/mahnwesen.routes.js",
-     "start": 98,
+     "start": 110,
      "module": [],
      "uiPfad": []
     },
@@ -19019,7 +19034,7 @@
     {
      "name": "mahnungenZu",
      "file": "api-backend/billing/api/mahnwesen.routes.js",
-     "start": 213,
+     "start": 220,
      "module": [],
      "uiPfad": []
     }
@@ -20849,7 +20864,7 @@
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 245,
+     "start": 260,
      "module": [
       "abrechnung",
       "anamnese",
@@ -21934,7 +21949,7 @@
     {
      "name": "createPodoEmpfangsnachweisRouter",
      "file": "api-backend/billing/api/podo-empfangsnachweis.routes.js",
-     "start": 76,
+     "start": 78,
      "module": [],
      "uiPfad": []
     },
@@ -23042,7 +23057,7 @@
     {
      "name": "createPodoEmpfangsnachweisRouter",
      "file": "api-backend/billing/api/podo-empfangsnachweis.routes.js",
-     "start": 76,
+     "start": 78,
      "module": [],
      "uiPfad": []
     },
@@ -24262,7 +24277,7 @@
     {
      "name": "ladeBerichtDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 188,
+     "start": 203,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24309,7 +24324,7 @@
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 245,
+     "start": 260,
      "module": [
       "abrechnung",
       "anamnese",
@@ -24410,7 +24425,7 @@
     {
      "name": "ladeOffeneDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 448,
+     "start": 463,
      "module": [
       "abrechnung",
       "anamnese",
@@ -25708,6 +25723,7 @@
     "api-backend/billing/api/mahnwesen-restbetrag.test.js",
     "api-backend/billing/api/mahnwesen-viele.test.js",
     "api-backend/billing/api/podo-empfangsnachweis-gates.harness.mjs",
+    "api-backend/billing/api/podo-empfangsnachweis.routes.test.js",
     "api-backend/billing/api/podo-entwurf-bereinigung.test.js",
     "api-backend/billing/api/statistik.routes.test.js",
     "api-backend/billing/api/verordnung-entwurf-routes.test.js",
@@ -26046,6 +26062,13 @@
      "name": "createDatevRouter",
      "file": "api-backend/billing/api/datev.routes.js",
      "start": 15,
+     "module": [],
+     "uiPfad": []
+    },
+    {
+     "name": "createPodoEmpfangsnachweisRouter",
+     "file": "api-backend/billing/api/podo-empfangsnachweis.routes.js",
+     "start": 78,
      "module": [],
      "uiPfad": []
     },
@@ -26590,7 +26613,7 @@
     {
      "name": "ladeBerichtDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 188,
+     "start": 203,
      "module": [
       "abrechnung",
       "anamnese",
@@ -26933,7 +26956,7 @@
     {
      "name": "ladeRx",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 4455,
+     "start": 4471,
      "module": [],
      "uiPfad": []
     },
@@ -28811,7 +28834,7 @@
     {
      "name": "nimmZurueck",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 5388,
+     "start": 5406,
      "module": [],
      "uiPfad": [],
      "ops": [
@@ -29136,6 +29159,7 @@
     "api-backend/billing/api/extern-abgerechnet.routes.js",
     "api-backend/billing/api/mahnwesen.routes.js",
     "api-backend/billing/api/nachforderung.js",
+    "api-backend/billing/api/podo-empfangsnachweis.routes.js",
     "api-backend/billing/api/statistik.routes.js",
     "api-backend/billing/api/verordnung-status.routes.js",
     "api-backend/billing/api/zuzahlung.routes.js",
@@ -29264,6 +29288,7 @@
     "api-backend/billing/api/empfaenger-pruefung.test.js",
     "api-backend/billing/api/fachbereich-abrechnung.test.js",
     "api-backend/billing/api/mahnwesen-rechnung.test.js",
+    "api-backend/billing/api/mahnwesen-rechte.test.js",
     "api-backend/billing/api/mahnwesen-restbetrag.test.js",
     "api-backend/billing/api/mahnwesen-viele.test.js",
     "api-backend/billing/api/podo-empfangsnachweis-gates.harness.mjs",
@@ -29669,7 +29694,7 @@
     {
      "name": "handleEmpfaengerPruefung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2705,
+     "start": 2706,
      "module": [],
      "uiPfad": []
     },
@@ -29885,7 +29910,7 @@
     {
      "name": "ladeDoku",
      "file": "module/behandlungsdoku-daten.js",
-     "start": 245,
+     "start": 260,
      "module": [
       "abrechnung",
       "anamnese",
@@ -30443,7 +30468,7 @@
     {
      "name": "mandantUndAbrechnung",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 2968,
+     "start": 2969,
      "module": [],
      "uiPfad": []
     },
@@ -30558,7 +30583,7 @@
     {
      "name": "nurInhaber",
      "file": "api-backend/billing/api/abrechnung.routes.js",
-     "start": 1676,
+     "start": 1677,
      "module": [],
      "uiPfad": []
     },
@@ -30910,7 +30935,7 @@
     {
      "name": "resolveAuth",
      "file": "api-backend/billing/api/podo-empfangsnachweis.routes.js",
-     "start": 15,
+     "start": 16,
      "module": [],
      "uiPfad": []
     },
