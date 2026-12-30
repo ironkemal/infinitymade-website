@@ -75,7 +75,7 @@ ${tag('ICD10', prescription?.icd10 || '')}
 ${tag('Diagnosegruppe', prescription?.diagnosegruppe || '')}
 ${tag('Heilmittel', prescription?.heilmittel || '')}
 ${tag('AnzahlEinheiten', prescription?.anzahl_einheiten || '')}
-${tag('Frequenz', prescription?.frequenz || '')}
+${tag('Frequenz', prescription?.frequenz_geaendert || prescription?.frequenz || '')}
 ${tag('Hausbesuch', prescription?.hausbesuch ? 'true' : 'false')}
 ${tag('Dringend', prescription?.is_dringend ? 'true' : 'false')}
   </Verordnung>
@@ -145,7 +145,7 @@ export async function downloadDmrzForInvoice(deps) {
     if (eP) throw new Error(eP.message);
 
     const { data: prescription, error: e2 } = await supabase.from('prescriptions')
-      .select('id,arzt_id,rezept_typ,ausstellungsdatum,behandlungsbeginn,icd10,diagnosegruppe,heilmittel,anzahl_einheiten,frequenz,hausbesuch,is_dringend').eq('id', invoice.prescription_id).maybeSingle();
+      .select('id,arzt_id,rezept_typ,ausstellungsdatum,behandlungsbeginn,icd10,diagnosegruppe,heilmittel,anzahl_einheiten,frequenz,frequenz_geaendert,hausbesuch,is_dringend').eq('id', invoice.prescription_id).maybeSingle();
     if (e2 || !prescription) {
       showToast(fb('DMRZ-Export nicht möglich: Das verknüpfte Rezept wurde nicht gefunden.'), 'error');
       return;

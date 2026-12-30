@@ -40,7 +40,7 @@ const rx = (/** @type {string} */ id, /** @type {any} */ mehr = {}) => ({ id, pa
 const ARZT = '70000000-0000-4000-8000-000000000001';
 const verordnungen = [
   rx(VO.akte, { zuzahlung_eur: 69.3 }), rx(VO.laeuft),
-  rx(VO.entlass, { ausstellungsdatum: '2026-11-04', behandlungsbeginn: '2026-11-09', entlassmanagement: true, entlassungsdatum: '2026-11-05' }),
+  rx(VO.entlass, { hausbesuch: true, hausbesuch_ort: 'haeuslich', ausstellungsdatum: '2026-11-04', behandlungsbeginn: '2026-11-09', entlassmanagement: true, entlassungsdatum: '2026-11-05' }),
   rx(VO.abrechnung, { abrechnung_status: 'bereit' }),
   rx(VO.nichts, { abrechnung_status: 'bereit', unterschrift_vorhanden: false, icd10: null, icd10_2: null, diagnose_freitext: null, ausstellungsdatum: '2026-10-19', behandlungsbeginn: '2026-11-10', entlassmanagement: true, entlassungsdatum: '2026-10-20' }),
   rx(VO.aelter, { arzt_id: ARZT }), rx(VO.neuer, { arzt_id: ARZT, status: 'confirmed', ausstellungsdatum: '2026-11-16', behandlungsbeginn: null }),
@@ -75,8 +75,12 @@ tabellen.services = ${JSON.stringify(dienste)}.map((d) => ({ ...tabellen.service
   t.bookings = bk.map((b) => { const l = leadVon(b.lead_id); return { ...b, customer_name: l?.name, customer_phone: l?.phone, leads: l, services: t.services.find((s) => s.id === b.service_id) || null, prescription_sessions: t.prescription_sessions.filter((s) => s.booking_id === b.id) }; });
 }
 window.__e8a = true;
+// L-36: Diese Patientin wohnt an der Anschrift der Praxis.
+for (const p of [].concat(tabellen.profiles)) Object.assign(p, { street: 'Musterstraße', house_number: '1', zip: '53721' });
+Object.assign(tabellen.leads.find((l) => l.id === '20000000-0000-4000-8000-000000000003') || {}, { street: 'Musterstr. 1', plz: '53721', behandlungsort: null });
 // Pausengründe schreiben und lesen, dazu der Fehlerfall „schon abgerechnet“.
 window.__pausen = [];
+window.__rxZeile = (id) => tabellen.prescriptions.find((r) => r.id === id);
 window.__rsAntwort = ({ tabelle, roh, schreib, daten }) => {
   if (tabelle !== 'prescription_unterbrechungen') return undefined;
   if (window.__pausenFehler) return { data: null, error: { code: 'PT409', message: 'ABGERECHNET' } };
@@ -159,6 +163,7 @@ async function akte({ breite, theme, name }) {
 
   await oeffne(VO.entlass);
   await pruefe(/nach der Frist im Entlassmanagement/, '4-entlassfrist');
+  await pruefe(/dieselbe Anschrift wie die Praxis[\s\S]*zahlt die Kasse keinen Hausbesuch/, '5a-hausbesuch-praxis');
   await oeffne(VO.neuer);
   await pruefe(/Es läuft noch eine Verordnung mit derselben Diagnose[\s\S]*2\. Verordnung derselben Ärztin oder desselben Arztes/, '5-doppelte-verordnung');
   ok(`${name}: Entlassfrist und zweite Verordnung an der Verordnung`);
@@ -212,6 +217,41 @@ async function pausengrund({ breite, theme, name }) {
   await zu(app, name);
 }
 
+/** E18c: mit der Arztpraxis geänderte Frequenz eintragen, Fehler des Servers am Knopf, entfernen. */
+async function frequenz({ breite, theme, name }) {
+  const app = await seite({ breite, theme, erlaubt: [{ muster: /422/, grund: 'gewollter Fehlerfall: Datum vor der Ausstellung' }] }); const { page } = app;
+  const detail = page.locator('#vordDetailContent'), gesendet = /** @type {any[]} */ ([]);
+  await page.route('**/rezept/*/frequenz-aenderung', async (r) => {
+    const rumpf = r.request().postDataJSON(); gesendet.push(rumpf);
+    if (rumpf.am && rumpf.am < '2026-10-02') return r.fulfill({ status: 422, json: { code: 'DATUM_UNGUELTIG', error: 'Das Datum der Absprache muss zwischen Ausstellungsdatum und heute liegen.' } });
+    await page.evaluate(([id, f, am]) => { Object.assign(/** @type {any} */ (window).__rxZeile(id), { frequenz_geaendert: f, frequenz_geaendert_am: am }); }, [VO.akte, rumpf.frequenz, rumpf.am]);
+    return r.fulfill({ json: { success: true } });
+  });
+  await wechsle(page, 'verordnungen');
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('#vordFilter [data-filter="alle"]'))?.click());
+  await page.locator(`#vordTbody [data-vord-id="${VO.akte}"]`).click();
+  const auf = page.locator('#vordKurz [data-ga-akt="oeffnen"]');
+  await detail.locator('#rzMaskeWrap').or(auf).first().waitFor();
+  if (await auf.isVisible()) await auf.click();
+  const kasten = detail.locator('[data-frequenz-aenderung]'); await kasten.waitFor(); await ruhe(page, 500);
+  const knopf = kasten.locator('[data-frequenz-speichern]'), fehler = detail.locator('[data-termin-fehler]');
+  assert.equal(await knopf.isVisible(), false, `${name}: zugeklappt, stört den Alltag nicht`);
+  await kasten.locator('summary').click(); await lesbar(page, kasten, `${name}/Frequenz`); await bild(page, `${name}-13-frequenz-leer`);
+  await knopf.click(); await fehler.getByText(/neue Frequenz und das Datum/).waitFor();
+  assert.equal(gesendet.length, 0, `${name}: Unvollständiges geht nicht zum Server`);
+  await kasten.locator('[data-frequenz-neu]').fill('2x pro Woche'); await kasten.locator('[data-frequenz-am]').fill('2026-09-30');
+  await knopf.click(); await fehler.getByText(/zwischen Ausstellungsdatum und heute/).waitFor(); await lesbar(page, fehler, `${name}/Fehler Frequenz`);
+  assert.equal(await kasten.locator('[data-frequenz-neu]').inputValue(), '2x pro Woche', `${name}: Eingabe bleibt nach dem Fehler`);
+  await kasten.locator('[data-frequenz-am]').fill('2026-10-12'); await knopf.click();
+  const stand = kasten.locator('[data-frequenz-stand]'); await stand.getByText(/2x pro Woche, mit der Arztpraxis vereinbart am 12\.10\.2026\. Verordnet: 1x wöchentlich/).waitFor(); await ruhe(page, 400);
+  await lesbar(page, stand, `${name}/Frequenz eingetragen`); await bild(page, `${name}-14-frequenz-da`);
+  assert.equal(gesendet.at(-1).expected_updated_at, '2026-10-02T08:00:00Z', `${name}: gelesener Stand geht mit`);
+  await kasten.locator('[data-frequenz-weg]').click(); await kasten.locator('summary').waitFor();
+  assert.deepEqual([gesendet.at(-1).frequenz, gesendet.at(-1).am], [null, null]);
+  ok(`${name}: geänderte Frequenz eintragen, Fehler, entfernen`);
+  await zu(app, name);
+}
+
 async function abrechnung({ breite, theme, name }) {
   const app = await seite({ breite, theme }); const { page } = app;
   await wechsle(page, 'abrechnung');
@@ -261,7 +301,7 @@ async function folgetermin({ breite, theme, name }) {
 }
 
 const groessen = (process.env.PROBE_BREITEN || '1280,1280d,390,390d').split(',').map((b) => ({ breite: parseInt(b, 10), theme: b.endsWith('d') ? 'dunkel' : 'hell' }));
-const auftraege = groessen.flatMap((g) => [akte, pausengrund, abrechnung, folgetermin].filter((f) => !process.env.PROBE_NUR || process.env.PROBE_NUR.split(',').includes(f.name)).map((f) => () => f({ ...g, name: `${g.breite}-${g.theme}` }).catch((e) => { throw new Error(`${f.name} ${g.breite}-${g.theme}: ${e.message}`); })));
+const auftraege = groessen.flatMap((g) => [akte, pausengrund, frequenz, abrechnung, folgetermin].filter((f) => !process.env.PROBE_NUR || process.env.PROBE_NUR.split(',').includes(f.name)).map((f) => () => f({ ...g, name: `${g.breite}-${g.theme}` }).catch((e) => { throw new Error(`${f.name} ${g.breite}-${g.theme}: ${e.message}`); })));
 const rot = /** @type {string[]} */ ([]);
 try {
   await Promise.all(Array.from({ length: 2 }, async () => { for (let a = auftraege.shift(); a; a = auftraege.shift()) await a().catch((e) => rot.push(e.message)); }));

@@ -28,7 +28,7 @@ import { heilmittelText } from './heilmittel-anzeige.js?v=20261228m3';
 
 import { bgEmpfaengerBlock, bgAusZeile, mitKassenfeldern } from './bg-angaben.js?v=20261229m5';
 import { brandingAus, ausstellerSnapshot } from './branding.js?v=20261214c1';
-import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261229e13';
+import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261230e19';
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261229e18';

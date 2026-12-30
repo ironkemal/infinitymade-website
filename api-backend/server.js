@@ -80,6 +80,7 @@ import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
 import { itemsMitDeckel, itemsNachAenderung, mengenDeckel } from './lib/mengendeckel.js';
+import { speichereFrequenzAenderung } from './lib/frequenz-aenderung.js';
 import { bestaetigeMenge, mitGespeicherterBestaetigung, passeAnTermineAn, rechneMengeNeu } from './lib/mengen-klaerung.js';
 import { ladeKimlik } from './merkez-istemci/kimlik.js';
 import { erzeugeLizenzDienst, starteLizenzJob } from './merkez-istemci/lizenz.js';
@@ -3144,6 +3145,20 @@ app.post('/api/rezept/:id/menge-bestaetigen', requireAuthAI, async (req, res) =>
   } catch (err) {
     console.error('[rezept/menge-bestaetigen]', err instanceof Error ? err.name : 'Fehler');
     return res.status(500).json({ error: 'Die Bestätigung konnte nicht gespeichert werden.' });
+  }
+});
+
+// Ergotherapie: mit der Arztpraxis geänderte Frequenz. Regeln und Ablage: lib/frequenz-aenderung.js.
+app.post('/api/rezept/:id/frequenz-aenderung', requireAuthAI, async (req, res) => {
+  try {
+    const { status, body } = await speichereFrequenzAenderung(supabase, {
+      tenantId: req.auth.tenantId, id: req.params.id, frequenz: req.body?.frequenz ?? null, am: req.body?.am ?? null,
+      erwartetUpdatedAt: req.body?.expected_updated_at ?? null,
+    });
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[rezept/frequenz-aenderung]', err instanceof Error ? err.name : 'Fehler');
+    return res.status(500).json({ error: 'Die Frequenz konnte nicht gespeichert werden.' });
   }
 });
 

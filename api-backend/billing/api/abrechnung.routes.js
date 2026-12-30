@@ -23,6 +23,7 @@ import { aktualisiereAuftragsdateiFuerVerschluesselung } from '../dta/auftragsda
 import { leitsymptomatikAlsBitmaske } from '../dta/leitsymptomatik.js';
 import { befundpauschaleRegeln } from '../dta/befundpauschale-regeln.js';
 import { hausbesuchRegeln } from '../dta/hausbesuch-regeln.js';
+import { geltendeFrequenz } from '../../lib/frequenz-aenderung.js';
 import { verordnungsartFuer, verordnungsbesonderheitFuer, heilmittelBereichFuer, therapiefrequenzAusText, therapiefrequenzFuer } from '../dta/zhe-kennzeichen.js';
 import { ergoSperre } from '../codes/ergo-125a.js';
 import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
@@ -811,7 +812,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       patLeitsymptomatik:       rx.pat_leitsymptomatik || '',
       dringend:                 !!rx.is_dringend,
       heilmittelBereich:        heilmittelBereichFuer(sector),
-      therapiefrequenz:         therapiefrequenzFuer(sector, therapiefrequenzAusText(rx.frequenz)),
+      therapiefrequenz:         therapiefrequenzFuer(sector, therapiefrequenzAusText(geltendeFrequenz(rx))),
       // O-101 (onprem/REGISTER.md, gkv-302-Review 14.09.2026): '0' bedeutete hier
       // "zuzahlungspflichtig" — Anlage 3 TP5 §8.1.3 sagt '0' = "keine gesetzliche
       // Zuzahlung" (ein eigener Rechtsbegriff), der Wert für den Normalfall ist '3'
@@ -1259,7 +1260,7 @@ router.post('/abrechnung/create', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -3855,7 +3856,8 @@ router.get('/prescription/:id/rechnung', async (req, res) => {
       arzt: rx.aerzte?.arzt_name || 'Hausarzt',
       icd10: icdOhneStrich(rx.icd10),
       heilmittel: leistungFuerMenschen(sektorDerVerordnung(rx, tenantSector), { text: rx.heilmittel }).text,
-      frequenz: rx.frequenz || '',
+      // Das Papier zeigt beides, sonst sähe die geänderte Frequenz wie die verordnete aus.
+      frequenz: rx.frequenz_geaendert ? `${rx.frequenz_geaendert} (verordnet: ${rx.frequenz || 'keine Angabe'})` : rx.frequenz || '',
       // Eingefrorene Nummer hat Vorrang; ist noch keine vergeben (Rezept noch
       // nicht abgerechnet), wird sie aus den beiden Zaehlern gebildet. Der
       // UUID-Fallback aus buildBelegnummer() gehoert bewusst NICHT aufs Papier —
@@ -4465,7 +4467,7 @@ router.post('/abrechnung/preflight', async (req, res) => {
     const ladeRx = (mitEntlass) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,

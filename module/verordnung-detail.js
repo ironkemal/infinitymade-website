@@ -89,6 +89,7 @@ import { pruefeTerminVoDatum } from './termin-vo-datum.js?v=20261102a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261229e18';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261229e18';
+import { frequenzAenderungHtml, verdrahteFrequenzAenderung } from './ergo-frequenz.js?v=20261230e19';
 import { pausengrundHtml, verdrahtePausengrund } from './ergo-pausengrund.js?v=20261229e18';
 import { emit } from './signal.js?v=20260813';
 // Seit 04.09.2026 EIN Verordnungstopf (`prescriptions`). `ausTopf()` übersetzt
@@ -99,7 +100,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
 import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261229e18';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261230bc1';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261230e19';
 import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261230bc1';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261230bc1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
@@ -598,7 +599,7 @@ function _termine(verordnung, esc, quelle, termine, katalog = null) {
     ${vergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;">${vergeben.map(s => zeile(s, true, nummer.get(s))).join('')}</div>` : ''}
     ${unvergeben.length ? `<div style="border-top:1px solid var(--border);padding-top:4px;margin-top:4px;">${unvergeben.map(s => zeile(s, false, nummer.get(s))).join('')}</div>` : ''}`;
 
-  return _spaltenKasten('Termine', `${inhalt}${pausengrundHtml(verordnung, esc)}
+  return _spaltenKasten('Termine', `${inhalt}${pausengrundHtml(verordnung, esc)}${frequenzAenderungHtml(verordnung, esc)}
     <div data-termin-fehler role="alert" style="font-size:11px;color:var(--danger,#ef4444);margin-top:6px;"></div>`, esc);
 }
 
@@ -1151,6 +1152,7 @@ function _verdrahteTermine(wurzel, { supabase, vord }) {
   });
 
   verdrahtePausengrund(wurzel, { supabase, vord, lauf });
+  verdrahteFrequenzAenderung(wurzel, { supabase, vord, lauf });
 
   // Stift: öffnet nur den Dialog, schreibt hier nichts — kein `lauf()`. Das
   // Panel selbst zieht nach, sobald der Dialog speichert: `bookings:changed`
@@ -1463,7 +1465,7 @@ export async function zeigeVerordnungDetail(ctx) {
     } else {
       _verdrahteEinheiten(inhalt, { supabase, vord: rx, ctx, quelle });
       _verdrahteSitzungsHeilmittelTausch(inhalt, { supabase, rx, ctx });
-      _verdrahteTermine(inhalt, { supabase, vord: rx, ctx });   // hier nur die Pausengründe (Ergotherapie)
+      _verdrahteTermine(inhalt, { supabase, vord: rx, ctx });   // hier nur Pausengründe und Frequenz (Ergotherapie)
     }
     if (panel && typeof panel.scrollIntoView === 'function') {
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

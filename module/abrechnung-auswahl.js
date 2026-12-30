@@ -72,7 +72,7 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261229e18';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230bc1';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261230e19';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261229e18';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261229e18';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
@@ -595,7 +595,7 @@ export async function ladeAbrechnungAuswahl({ behalteProtokoll = false } = {}) {
         id, patient_id, kostentraeger_ik, krankenkasse_ik, heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten,
         zuzahlung_eur, zuzahlung_befreit, ausstellungsdatum, behandlungsbeginn, icd10, is_blanko, is_lhb_bvb,
         bericht_angefordert, bericht_status, belegnummer, therapie_bereich, abrechnung_status,
-        diagnosegruppe, frequenz, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
+        diagnosegruppe, frequenz, frequenz_geaendert, leitsymptomatik, arzt_id, doctor_lanr, doctor_bsnr,
         icd10_2, diagnose_freitext, unterschrift_vorhanden, is_dringend, rezeptart, hinweise, doppelbehandlung,
         leads:patient_id(first_name,last_name,geburtsdatum,versichertenstatus,krankenkasse,versichertennummer,patientennummer),
         prescription_sessions (
@@ -1157,7 +1157,7 @@ function zeileDetailHtml(z) {
   };
   const icd10 = istPodo ? (Array.isArray(roh.icd10) ? roh.icd10 : []).join(', ')
                         : [roh.icd10, roh.icd10_2].filter(Boolean).join(', ');
-  const frequenz = istPodo ? roh.therapiefrequenz : roh.frequenz;
+  const frequenz = istPodo ? roh.therapiefrequenz : roh.frequenz_geaendert || roh.frequenz;
   const felder = [
     feld('Kostenträger-IK', roh.kostentraeger_ik),
     feld('Versichertennummer', roh.versichertennummer || lead.versichertennummer),

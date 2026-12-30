@@ -8,6 +8,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e18';
 import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261229e18';
+import { hausbesuchAnPraxis } from './ergo-hausbesuch-praxis.js?v=20261230e19';
 import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261229e18';
@@ -264,12 +265,14 @@ export async function mountKlaerung(wurzel, { supabase, apiBase, rx, toast, neuL
         .map((/** @type {any} */ s) => alsBerlinDatum(new Date(s.done_at))),
     }).map((h) => h.msg)
     : [];
-  const [nicht, zweite] = await Promise.all([
+  const [nicht, zweite, anPraxis] = await Promise.all([
     nichtAbrechenbar(supabase, apiBase, rx).catch(() => []),
     zweiteVerordnung(supabase, rx).catch((e) => { console.warn('[verordnung-klaerung]', e?.message); return []; }),
+    hausbesuchAnPraxis(supabase, rx).catch((e) => { console.warn('[verordnung-klaerung]', e?.message); return []; }),
   ]);
   if (veraltet()) return;
   ziel.innerHTML = zeichne('BG / DGUV', bgTexte.join('\n'))
     + zeichne('Nicht mit der Kasse abrechenbar', nicht.join('\n'))
+    + zeichne('Hausbesuch prüfen', anPraxis.join('\n'))
     + zeichne('Weitere Verordnung', zweite.join('\n'));
 }
