@@ -111,3 +111,10 @@ test('Wächter: Wer Entlassfelder oder die ganze Zeile mit Sitzungen lädt, läd
   }
   assert.ok(gefunden >= 14, `nur ${gefunden} Stellen erkannt`);
 });
+
+test('Schiene 15 Tage nach dem letzten Termin: Grund lässt sich eintragen, bei 14 Tagen nicht nötig', () => {
+  const h = html(vo(VIER, { schienen: [{ abgegeben_am: '2026-11-10' }] }));
+  assert.match(h, /data-pause-eintragen data-von="2026-10-26" data-bis="2026-11-10"/);
+  assert.match(html(vo(VIER, { schienen: [{ abgegeben_am: '2026-11-10' }], unterbrechungen: [{ ...PAUSE, grund: 'K' }] })), /Begründet: 15/);
+  assert.equal(html(vo(VIER, { schienen: [{ abgegeben_am: '2026-11-09' }] })), '');
+});

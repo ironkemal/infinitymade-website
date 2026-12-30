@@ -2,6 +2,7 @@
  * Ergotherapie-Regeln (Scheibe E2): Browser = Server = geprüfte Datenquelle.
  * Jeder Fall läuft durch beide Motoren; verglichen werden die Befund-Codes.
  */
+import { pruefeSchienenEingabe } from '../api-backend/lib/ergo-schiene.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -400,13 +401,13 @@ test('Andere Bereiche bekommen keine Ergo-Befunde', () => {
 
 // ── Schiene, Server-Eingabe, gespeicherte Zeile ─────────────────────────────
 
-test('Eine temporäre Schiene gilt nicht als vorrangiges Heilmittel', () => {
+test('Eine temporäre Schiene in den Heilmittelzeilen wird an den Bereich „Schienen“ verwiesen, nicht als vorrangig gewertet', () => {
   // SB1 lässt nur MFB zu: zählte die Schiene als vorrangig, käme HM_NICHT_ZULAESSIG.
   const items = [
     { code: '54102', bezeichnung: NAME.MFB, einheiten: 9 },
     { code: '54405', bezeichnung: 'Ergotherapeutische temporäre Schiene', einheiten: 1 },
   ];
-  assert.deepEqual(beide(fall('SB1', { heilmittelItems: items, anzahl: 10 })).befunde, []);
+  assert.deepEqual(beide(fall('SB1', { heilmittelItems: items, anzahl: 10 })).befunde, ['HEILMITTEL_FEHLER']);
 });
 
 test('Server-Eingabe: alle Felder aus Verordnung, Arzt und Patient', () => {
@@ -544,8 +545,12 @@ test('Thermotherapie nur neben motorisch-funktioneller oder sensomotorisch-perze
 
 test('Temporäre Schiene nur zur motorisch-funktionellen oder sensomotorisch-perzeptiven Behandlung', () => {
   const mit = (code, bezeichnung) => [{ code, bezeichnung, einheiten: 5 }, { code: '54405', bezeichnung: 'Temporäre Schiene', einheiten: 1 }];
-  assert.deepEqual(beide(fall('SB1', { heilmittelItems: mit('54102', NAME.MFB) })).befunde, []);
-  assert.deepEqual(beide(fall('PS2', { heilmittelItems: mit('54105', NAME.PFB) })).befunde, ['HM_ERGAENZEND_OHNE_MFB_SPB']);
+  // In den Heilmittelzeilen wird sie seit E7 abgelehnt; im Bereich „Schienen“ prüft pruefeSchienenEingabe() dieselbe Bindung.
+  assert.deepEqual(beide(fall('SB1', { heilmittelItems: mit('54102', NAME.MFB) })).befunde, ['HEILMITTEL_FEHLER']);
+  const schiene = { art: 'lagerung', koerperteil: 'Hand', seite: 'links', material: 'Thermoplast', minuten: 30, betrag_cent: null, abgegeben_am: null, vorgang: 'neu' };
+  const pruefe = (code) => pruefeSchienenEingabe([schiene], { therapie_bereich: 'ergo', heilmittel_items: [{ code, einheiten: 5 }] }).ok;
+  assert.deepEqual([pruefe('54102'), pruefe('54103'), pruefe('54105')], [true, true, false]);
+  assert.deepEqual(beide(fall('PS2', { heilmittelItems: mit('54105', NAME.PFB) })).befunde, ['HEILMITTEL_FEHLER', 'HM_ERGAENZEND_OHNE_MFB_SPB']);
 });
 
 test('LHB/BVB-Liste im Browser = Server, bisherige und künftige Fassung', () => {

@@ -35,6 +35,7 @@
 // alle Rezepte — mit einer zweiten Karten-IK ergab das still falsche Summen.
 
 import { calcSessionZuzahlung, blattgebuehrFuer, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
+import { ohneSchienen } from '../codes/ergo-schienen-zeilen.js';
 import { assertNichtSoftwareHerstellerIkAlsAbsender } from './software-hersteller-ik.js';
 import {
   buildUNB, buildUNH, buildUNT, buildUNZ,
@@ -405,7 +406,7 @@ export function calcAbrechnungsfallTotals(item, vkz = '01') {
   let prozZuzahlung = 0, pauschZuzahlung = 0;
   // Verordnungsblattgebühr: 10 € / ab 01.01.2027 15 € je ERSTEM Behandlungstag
   // (§ 61 Satz 3 SGB V i. d. F. BGBl. 2026 I Nr. 228, wissensbank W-43; Ops #415).
-  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(sessions.map(s => s?.datumLeistung)));
+  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(ohneSchienen(sessions).map(s => s?.datumLeistung)));
 
   if (effectiveVkz === '03') {
     const kz = String(verordnung.zuzahlungskennzeichen ?? '').trim();

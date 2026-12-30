@@ -33,7 +33,7 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { zeigeBezugspersonen } from './bezugspersonen.js?v=20261229bez';
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261229e18';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261230f3';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch, normalisiereBehandlungsort } from './lead-felder.js?v=20261229ort';
 import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';

@@ -31,6 +31,7 @@ import { alsBerlinDatum } from './berlin-datum.js';
 import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261229e18';
 import { altsystemLetzterTag, ergoSperre, istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
 import { fehlendeAngaben, sperrSatz } from './ergo-gueltigkeit.js?v=20261229e18';
+import { schienenAbrechnungHinweis } from './ergo-schiene.js?v=20261230f3';
 
 /**
  * Ist für dieses Rezept ein Bericht angefordert, aber keiner geschrieben?
@@ -98,8 +99,14 @@ export function checkPrescriptionCompliance(rx, therapistCertsMap) {
   const erbracht = istErgo ? (rx.prescription_sessions || []).filter((/** @type {any} */ s) => s.status === 'done').map((/** @type {any} */ s) => s.done_at) : [];
   const ersterTag = [...erbracht, altsystemLetzterTag(rx) && rx.behandlungsbeginn].filter(Boolean).map((t) => alsBerlinDatum(new Date(t))).filter(Boolean).sort()[0];
 
+  const ergoFehlt = istErgo ? fehlendeAngaben(rx, rx.leads, ersterTag) : [];
+  if (istErgo) {
+    const schienenSperre = schienenAbrechnungHinweis(rx);
+    if (schienenSperre.gesperrt) ergoFehlt.push({ feld: 'schienen', art: 'stop', satz: schienenSperre.grund });
+  }
+
   const issues = {
-    ergoFehlt: istErgo ? fehlendeAngaben(rx, rx.leads, ersterTag) : [],
+    ergoFehlt,
     ergoSperrText: verfallen ? sperrSatz(verfallen.sperre) : '',
     ergoNichts: !!verfallen && !verfallen.abrechenbar.length,
     has14DayGap: false,

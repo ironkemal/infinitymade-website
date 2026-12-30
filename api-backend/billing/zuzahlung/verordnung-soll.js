@@ -35,6 +35,8 @@ import { befreiungsgrundJeTag, ersterBehandlungstagDerVerordnung, haengeBefreiun
 import { mitAltsystemSitzungen, pruefeAltsystemStand } from './altsystem-sitzungen.js';
 import { erbrachteAusSitzungen, flacheBehandlungen, ladeErbrachteSitzungen } from './erbrachte-sitzungen.js';
 import { ergoGeldsperre, hatGesetzlicheZuzahlung } from '../../lib/rezept-felder.js';
+import { istFehlendeSchienenSpalte } from '../../lib/ergo-schiene.js';
+import { haltBeiSchienen, schienenZeilen } from '../codes/ergo-schienen-zeilen.js';
 
 /** Fachbereiche mit voller Zuzahlung ab dem ersten Termin. */
 const VOLLE_MENGE = new Set(['physio', 'ergo']);
@@ -43,11 +45,14 @@ const VOLLE_MENGE = new Set(['physio', 'ergo']);
 export const SOLL_SITZUNGSFELDER = 'id, session_number, status, done_at, heilmittel_index, ergaenzend_erbracht, '
   + 'bookings:booking_id (hausbesuch, start_time, status)';
 
-export const SOLL_FELDER = 'id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
+export const SOLL_FELDER = 'schienen, id, owner_id, patient_id, status, therapie_bereich, rezeptart, zuzahlung_befreit, zuzahlung_altsystem_eur, ausstellungsdatum, behandlungsbeginn, hinweise, '
   + 'icd10, icd10_2, diagnosegruppe, frequenz, is_lhb_bvb, entlassmanagement, entlassungsdatum, unterbrechungen:prescription_unterbrechungen(von,bis,grund), belegnummer, '
   + 'heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, vorrangig_einheiten, doppelbehandlung, '
   + 'ergaenzend_position, ergaenzend_einheiten, hausbesuch, hausbesuch_ort, is_blanko, abrechnung_status, abrechnung_status_manuell_am, extern_abgerechnet_am, '
   + `leads:patient_id (geburtsdatum), prescription_sessions (${SOLL_SITZUNGSFELDER})`;
+
+/** Ältere Praxis-Box ohne Migration 0196. */
+const SOLL_FELDER_OHNE_SCHIENEN = SOLL_FELDER.replace('schienen, ', '');
 
 /** @param {unknown} v */
 const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
@@ -79,8 +84,12 @@ export function volleMengeAbErstemTermin(rx, sector = null) {
  * @returns {Promise<any | null>} null = gibt es bei diesem Mandanten nicht
  */
 export async function ladeVerordnungFuerSoll(supabase, id, tenantId) {
-  const { data, error } = await supabase.from('prescriptions').select(SOLL_FELDER)
+  let { data, error } = await supabase.from('prescriptions').select(SOLL_FELDER)
     .eq('id', id).eq('owner_id', tenantId).maybeSingle();
+  if (error && istFehlendeSchienenSpalte(error)) {
+    ({ data, error } = await supabase.from('prescriptions').select(SOLL_FELDER_OHNE_SCHIENEN)
+      .eq('id', id).eq('owner_id', tenantId).maybeSingle());
+  }
   wirf(error, 'Verordnung');
   return data || null;
 }
@@ -124,6 +133,7 @@ export function loeseSitzungenAuf(rx, erbracht, sector) {
       abrechnungscode,
       blanko: rx.is_blanko,
       rezeptart: rx.rezeptart,
+      betrag_eur: s.betrag_eur ?? null,
     });
     const katalogText = /** @type {{ label?: string } | null} */ (katalogPosition)?.label || '';
     // Podologie: Bezeichnung je HPNR aus dem Katalog, nicht das Heilmittel der Verordnung (canli-test 10.10.2026).
@@ -360,14 +370,15 @@ export function rechneLeistungszeilen({ rx, erbracht, sector, heute }) {
   const grundDer = (/** @type {any} */ s) => grundAm((!s.geplant && kalendertag(s.done_at)) || heute);
   const zeilen = loeseSitzungenAuf(rx, erbracht, sector)
     .map((z) => ({ ...z, tag_frei: grundDer(z.session) !== null }));
-  const geleistet = ersterBehandlungstagDerVerordnung(rx, erbracht.sitzungen.filter(s => !(/** @type {any} */ (s)).geplant).map(s => s.done_at), heute);
-  const alleFrei = zeilen.length ? zeilen.every(z => z.tag_frei) : grundAm(heute) !== null;
+  const behandelt = erbracht.sitzungen.filter((/** @type {any} */ s) => s.art !== 'schiene');
+  const geleistet = ersterBehandlungstagDerVerordnung(rx, behandelt.filter(s => !(/** @type {any} */ (s)).geplant).map(s => s.done_at), heute);
+  const alleFrei = zeilen.length ? zeilen.every(z => z.tag_frei || z.session.art === 'schiene') : grundAm(heute) !== null;
   const live = /** @type {any} */ (calcAbrechnungsfallZuzahlung({
     sessions: zeilen.map(({ preis_eur, zuzahlung_eur, position_frei, tag_frei }) => ({
       preis_eur, zuzahlung_eur_position: (tag_frei || position_frei) ? 0 : zuzahlung_eur, position_frei: tag_frei || position_frei,
     })),
     // Blattgebühr 10/15 € (#415): erster Behandlungstag, sonst der erste geplante
-    ersterBehandlungstag: geleistet || ersterBehandlungstagAus(erbracht.sitzungen.map(s => s.done_at)),
+    ersterBehandlungstag: geleistet || ersterBehandlungstagAus(behandelt.map(s => s.done_at)),
     // Die Pauschale hängt an der Verordnung, nicht an der Position — wie dta/builder.js.
     pauschaleFrei: grundAm(geleistet || heute) !== null,
     verordnung_zuzahlungsfrei: alleFrei,
@@ -399,6 +410,7 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
   try {
     // Reihenfolge wie in mapPrescriptionToDtaShape: Bei mehreren offenen Fragen nennen beide dieselbe zuerst.
     const bereich = fachbereichDerVerordnung(rx, sector);
+    if (bereich === 'ergo') haltBeiSchienen({ rx, fertig, heute });
     zuzahlungFuerKassendatei({ rx, geburtsdatum, tage: abrechenbareTage(rx, fertig, bereich) });
     haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum });
     if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilenVorDeckelErgo(rx, fertig), geburtsdatum });
@@ -408,7 +420,18 @@ export function betraegeDerKassendatei({ rx, sector, heute = berlinHeute() }) {
     if (fehler?.status !== 422) throw e;
     return { datei: null, dateiGrund: fehler.message, ...(PHYSIO_MENGENSPERREN.has(fehler.code) ? { dateiCode: fehler.code } : {}) };
   }
-  const { zeilen, live } = rechneLeistungszeilen({ rx, erbracht, sector, heute });
+  // Schienen stehen nur in der Datei: zuzahlungsfrei und kein Behandlungstag (codes/ergo-schienen-zeilen.js).
+  /** @type {any[]} */
+  const inDatei = [...erbracht.sitzungen];
+  if (fachbereichDerVerordnung(rx, sector) === 'ergo') {
+    for (const z of schienenZeilen(rx)) for (let i = 0; i < z.anzahl; i++) inDatei.push({ id: `${z.id}:${i}`, done_at: z.done_at, code: z.code, art: z.art, betrag_eur: z.betrag_eur });
+  }
+  let gerechnet;
+  try { gerechnet = rechneLeistungszeilen({ rx, erbracht: { podo: erbracht.podo, sitzungen: inDatei }, sector, heute }); } catch (e) {
+    if (/** @type {any} */ (e)?.code !== 'PREIS_NICHT_FESTGELEGT') throw e;
+    return { datei: null, dateiGrund: /** @type {Error} */ (e).message };
+  }
+  const { zeilen, live } = gerechnet;
   return { datei: zeilen.some((z) => !z.gefunden) ? null : { brutto: live.brutto, zuzahlung: live.gesZuzahlung }, dateiGrund: null,
     ...(hinweise.length ? { dateiHinweise: hinweise } : {}) };
 }

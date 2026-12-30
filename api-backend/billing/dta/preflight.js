@@ -21,6 +21,7 @@ import {
   ABRECHNUNGSCODE,
   SUMMENSTATUS,
 } from '../codes/anlage3_v22.js';
+import { ohneSchienen } from '../codes/ergo-schienen-zeilen.js';
 import { istGueltigerLegs, GUELTIGE_LEGS } from '../codes/legs.js';
 import { LEITSYMPTOMATIK_MUSTER } from './leitsymptomatik.js';
 import { icdFuerDta } from '../utils/icd-code.js';
@@ -907,7 +908,7 @@ export function preflight(input) {
       if (kanon === 'ergo') {
         // Ergotherapie: eigene Regel (lib/ergo-gueltigkeit.js). Der Abbilder nimmt verfallene Termine vorher heraus; hier hält nur,
         // was auf anderem Weg hereinkommt. Berichtsgebühren (X9702 / 59702 / 69702 / 89702) sind keine Behandlungstermine.
-        const behandlungsSitzungen = p.sessions.filter(s => !/^[568X]9702$/i.test(String(s.positionsnummer || '').trim()));
+        const behandlungsSitzungen = ohneSchienen(p.sessions).filter(s => !/^[568X]9702$/i.test(String(s.positionsnummer || '').trim()));
         const { sperre } = teileErgoTermine({
           termine: behandlungsSitzungen.map(s => ({ tag: parseDate(s.datumLeistung)?.toISOString().slice(0, 10) ?? null })),
           unterbrechungen: /** @type {any[] | undefined} */ (p.verordnung?.unterbrechungen), blanko: p.verordnung?.verordnungsart === '05',
@@ -1137,7 +1138,7 @@ export function preflight(input) {
       const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
       const explicitPausch = v?.pauschZuzahlung ?? p?.pauschZuzahlung;
       // Verordnungsblattgebühr: 10 € / ab 01.01.2027 15 € je ERSTEM Behandlungstag (#415, W-43)
-      const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus((p.sessions || []).map(s => s?.datumLeistung)));
+      const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(ohneSchienen(p.sessions || []).map(s => s?.datumLeistung)));
 
       if (isVkz03) {
         const pProzZu = r2(pZu);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pruefeHeilmittelZeilen, normalizeBereich, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261228m3';
+import { pruefeHeilmittelZeilen, normalizeBereich, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261230f3';
 
 test('normalizeBereich normalisiert Fachbereiche korrekt', () => {
   // Physio-Varianten

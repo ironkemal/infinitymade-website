@@ -98,3 +98,15 @@ export const TEST_VORSCHLAEGE = ['COPM', 'DASH', 'Nine-Hole-Peg-Test', 'Box-and-
 
 /** Höchstzahl je Liste (Betätigungsprobleme, Ziele, Testergebnisse). */
 export const MAX_ZEILEN = 3;
+
+/** Freiwillige Produktangaben zur temporären Schiene (Punkt 7, legal-1.md § 4). */
+export const SCHIENE_CE = [
+  { id: 'ja', label: 'ja' },
+  { id: 'nein', label: 'nein' },
+];
+
+export const SCHIENE_EINORDNUNG = [
+  { id: 'offen', label: 'offen' },
+  { id: 'angepasst', label: 'angepasstes Serienprodukt' },
+  { id: 'sonderanfertigung', label: 'Sonderanfertigung' },
+];

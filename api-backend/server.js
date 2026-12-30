@@ -79,6 +79,7 @@ import { startWarnungen } from './lib/start-pruefungen.js';
 import { anmeldungFrisch, REAUTH_MINUTEN } from './lib/frische-anmeldung.js';
 import { createAiConfig } from './ai/ki-config.js';
 import { pruefeHeilmittelItems } from './lib/heilmittel-items-pruefen.js';
+import { pruefeSchienenEingabe, istFehlendeSchienenSpalte, istFestschreibungSchienenFehler } from './lib/ergo-schiene.js';
 import { itemsMitDeckel, itemsNachAenderung, mengenDeckel } from './lib/mengendeckel.js';
 import { speichereFrequenzAenderung } from './lib/frequenz-aenderung.js';
 import { bestaetigeMenge, mitGespeicherterBestaetigung, passeAnTermineAn, rechneMengeNeu } from './lib/mengen-klaerung.js';
@@ -2714,16 +2715,24 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
     const finalAnzahl = itemsPruefung.summeEinheiten ?? (rezept.anzahl_einheiten ?? null);
     const finalVorrangig = (itemsPruefung.items && itemsPruefung.items[0]?.einheiten) ?? rezept.vorrangig_einheiten ?? null;
 
+    let schienenInsert = {};
+    if (rezept.schienen !== undefined) {
+      const schienenPruef = pruefeSchienenEingabe(rezept.schienen, {
+        ...rezept, therapie_bereich: therapieBereich, heilmittel_items: finalItems, heilmittel_position: heilmittelPosition,
+      });
+      if (!schienenPruef.ok) return res.status(422).json({ code: schienenPruef.code, error: schienenPruef.error, field: 'schienen' });
+      schienenInsert = { schienen: schienenPruef.schienen };
+    }
+
     // --- Insert prescription row ---
-    const { data: rx, error: rxErr } = await supabase
-      .from('prescriptions')
-      .insert({
+    const insertPayload = {
         owner_id: tenantId,
         patient_id: patientId,
         arzt_id: arztId,
         ...entlassFelder,
         ...artFelder,   // rezeptart (ausdrücklich), behandlungsanlass, nagel — PE-006 A
         ...bgFelder,    // bg_* (nur bei BG) — PE-006 B
+        ...schienenInsert,
         image_storage_path: storage_path || null,
         image_uploaded_at: storage_path ? new Date().toISOString() : null,
         status: entwurf ? 'parsed' : 'confirmed',
@@ -2774,10 +2783,21 @@ app.post('/api/rezept/confirm', requireAuthAI, async (req, res) => {
         confirmed_at: entwurf ? null : new Date().toISOString(),
         proceed_anyway: !!proceed_anyway,
         total_bonuses_eur: validation.computed?.total_bonuses_eur ?? null,
-      })
+    };
+    let { data: rx, error: rxErr } = await supabase
+      .from('prescriptions')
+      .insert(insertPayload)
       .select('id, updated_at')
       .single();
+    if (rxErr && istFehlendeSchienenSpalte(rxErr)) {
+      if (schienenInsert.schienen?.length) {
+        return res.status(503).json({ code: 'SCHIENEN_SPALTE_FEHLT', error: 'Schienen können erst gespeichert werden, wenn Datenbank-Migration 0196 eingespielt ist.' });
+      }
+      const { schienen: _weg, ...ohneSchienen } = insertPayload;
+      ({ data: rx, error: rxErr } = await supabase.from('prescriptions').insert(ohneSchienen).select('id, updated_at').single());
+    }
     if (rxErr?.code === '23514' && /prescriptions_entlass/.test(rxErr.message || '')) return res.status(422).json({ code: 'ENTLASSDATEN_UNGUELTIG', error: 'Entlassdaten widersprechen dem gespeicherten Verordnungstyp.', field: 'entlassmanagement' });
+    if (rxErr?.code === '23514' && /prescriptions_schienen/.test(rxErr.message || '')) return res.status(422).json({ code: 'SCHIENEN_UNGUELTIG', error: 'Ungültige Angaben zu den Schienen.', field: 'schienen' });
     if (rxErr) throw rxErr;
 
     // --- Validation snapshot (audit trail) ---
@@ -3028,6 +3048,18 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     validation = await mitGespeicherterBestaetigung(supabase, { id, bereich: bestehend.therapie_bereich || rezept.therapiebereich, validation,
       rx: { ...neuerStand, heilmittel_items: patchItemsFelder.heilmittel_items } });
 
+    let patchSchienenFelder = {};
+    if (rezept.schienen !== undefined) {
+      const schienenPruef = pruefeSchienenEingabe(rezept.schienen, {
+        ...rezept,
+        therapie_bereich: bestehend.therapie_bereich || rezept.therapiebereich,
+        heilmittel_items: 'heilmittel_items' in patchItemsFelder ? patchItemsFelder.heilmittel_items : bestehend.heilmittel_items,
+        heilmittel_position: heilmittelPosition,
+      });
+      if (!schienenPruef.ok) return res.status(422).json({ code: schienenPruef.code, error: schienenPruef.error, field: 'schienen' });
+      patchSchienenFelder = { schienen: schienenPruef.schienen };
+    }
+
     const { entwurf, gruende: entwurfGruende } = entwurfStand({ proceedAnyway: proceed_anyway, validation });
     const validationFuerDb = ohneAbgeleitetenBeginn(validation, nurAbgeleiteterTag);
     const status = entwurf ? 'parsed' : (bestehend.status === 'parsed' ? 'confirmed' : bestehend.status);
@@ -3039,6 +3071,7 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
       ...entlassFelder,
       ...artFelder,   // rezeptart, behandlungsanlass, nagel — nur was mitkam
       ...bgFelder,    // bg_* — nur bei BG bzw. beim ausdrücklichen Wechsel weg von BG (leert)
+      ...patchSchienenFelder, // nur wenn schienen im PATCH mitkam (Punkt 8: weggelassen = bleibt unverändert)
       ...(statusZuruecksetzen || (entwurf && bestehend.abrechnung_status === 'bereit') ? { abrechnung_status: null } : {}),
       arzt_id: arztId,
       icd10: rezept.icd10 || null,
@@ -3088,9 +3121,21 @@ app.patch('/api/rezept/:id', requireAuthAI, async (req, res) => {
     // Treffer meldet sonst keinen Fehler, nur eine leere Zeilenliste.
     // Der gelesene Stand steht noch einmal in der Bedingung: Zwischen Lesen und Schreiben kann jemand anders gespeichert haben.
     const schreiben = supabase.from('prescriptions').update(patch).eq('id', id).eq('owner_id', tenantId);
-    const { data: upd, error: upErr } = await (bestehend.updated_at ? schreiben.eq('updated_at', bestehend.updated_at) : schreiben.is('updated_at', null))
+    let { data: upd, error: upErr } = await (bestehend.updated_at ? schreiben.eq('updated_at', bestehend.updated_at) : schreiben.is('updated_at', null))
       .select('id, updated_at');
+    if (upErr && istFehlendeSchienenSpalte(upErr)) {
+      if (patch.schienen?.length) {
+        return res.status(503).json({ code: 'SCHIENEN_SPALTE_FEHLT', error: 'Schienen können erst gespeichert werden, wenn Datenbank-Migration 0196 eingespielt ist.' });
+      }
+      const { schienen: _weg, ...ohneSchienen } = patch;
+      const q2 = supabase.from('prescriptions').update(ohneSchienen).eq('id', id).eq('owner_id', tenantId);
+      ({ data: upd, error: upErr } = await (bestehend.updated_at ? q2.eq('updated_at', bestehend.updated_at) : q2.is('updated_at', null)).select('id, updated_at'));
+    }
+    if (upErr && istFestschreibungSchienenFehler(upErr)) {
+      return res.status(409).json({ code: 'VERORDNUNG_FESTGESCHRIEBEN', error: 'Diese Verordnung ist bereits abgerechnet. Angaben zu Schienen können nicht mehr geändert werden (GoBD, § 302 SGB V).' });
+    }
     if (upErr?.code === '23514' && /prescriptions_entlass/.test(upErr.message || '')) return res.status(422).json({ code: 'ENTLASSDATEN_UNGUELTIG', error: 'Entlassdaten widersprechen dem gespeicherten Verordnungstyp.', field: 'entlassmanagement' });
+    if (upErr?.code === '23514' && /prescriptions_schienen/.test(upErr.message || '')) return res.status(422).json({ code: 'SCHIENEN_UNGUELTIG', error: 'Ungültige Angaben zu den Schienen.', field: 'schienen' });
     if (upErr) return res.status(500).json({ error: upErr.message });
     if (!upd || !upd.length) {
       const { data: noch, error: nochErr } = await supabase.from('prescriptions').select('id').eq('id', id).eq('owner_id', tenantId).maybeSingle();

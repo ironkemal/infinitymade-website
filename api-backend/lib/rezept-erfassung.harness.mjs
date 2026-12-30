@@ -12,6 +12,7 @@ import { mitGespeicherterBestaetigung, passeAnTermineAn } from './mengen-klaerun
 import { statusAusAbrechnungStatus } from '../billing/utils/einreichbar.js';
 import { normalisiereGeschlecht } from './geschlecht.js';
 import { pruefeHeilmittelItems } from './heilmittel-items-pruefen.js';
+import { pruefeSchienenEingabe, istFehlendeSchienenSpalte, istFestschreibungSchienenFehler } from './ergo-schiene.js';
 import { istPraxisPfad } from './storage-pfad.js';
 import { rezeptEingabe } from '../ai/validators/rezept-eingabe.js';
 import { abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, leitetBeginnAb } from './behandlungsbeginn.js';
@@ -119,7 +120,7 @@ export function fixture({ existing, foreignPatient=false, validationOk=true, pre
     heilmittelPositionAufloesen, ersatzBereichLaden, ergoSperreBeimSpeichern, kartenIkNormalisieren, artFelderAusRezept,
     rezeptartWechselPruefen, bgFelderAusRezept, bgAenderungGesperrt, entlassFelderAusRezept, behandlungsbeginnFuerPatch, rezeptTypFuerPatch, entwurfStand, pruefungNachArt, standVeraltet,
     ermittleGueltigBis, therapieBereichAusRezept,
-    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, passeAnTermineAn,
+    statusAusAbrechnungStatus, normalisiereGeschlecht, pruefeHeilmittelItems, pruefeSchienenEingabe, istFehlendeSchienenSpalte, istFestschreibungSchienenFehler, rezeptEingabe, abgeleiteterBeginn, ohneAbgeleitetenBeginn, pruefeMitBeginn, itemsMitDeckel, itemsNachAenderung, mitGespeicherterBestaetigung, passeAnTermineAn,
     kostentraegerIkAufloesen:async()=>null,
     /** @param {unknown} _db @param {string} tenantId @param {unknown} input @param {Record<string, any>} options */
     resolveOrCreateArzt:async(_db, tenantId, input, options)=>{

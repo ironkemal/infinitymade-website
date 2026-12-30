@@ -49,11 +49,11 @@ import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 import { zeichneKoerperkarte } from './koerperkarte.js?v=20261209g1';
 import { behandeltVonErmitteln, behandeltVonFeldHtml, behandeltVonLesen, behandeltVonFehlerText, BEHANDELT_VON_PFLICHT_TEXT } from './behandelt-von.js?v=20261209bl2';
 import { fachbereichAusVerordnung } from './anamnese-formulare.js?v=20261229e4b';
-import { ERGO_FORM_VERSION } from './ergo-befund-katalog.js?v=20261229e4b';
+import { ERGO_FORM_VERSION } from './ergo-befund-katalog.js?v=20261230f3';
 import {
   neuerErgoZustand, uebernehmeVonErgoVorbefund, validiereErgo, baueErgoDaten, wendeVerordnungAn,
-} from './ergo-befund-logik.js?v=20261229e4b';
-import { zeichneErgoFormular, ergoLeseHtml, ergoDruckHtml } from './ergo-befund-ansicht.js?v=20261229e4b';
+} from './ergo-befund-logik.js?v=20261230f3';
+import { zeichneErgoFormular, ergoLeseHtml, ergoDruckHtml } from './ergo-befund-ansicht.js?v=20261230f3';
 
 /**
  * HTML-Escaping fuer sichere Textausgabe.

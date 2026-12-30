@@ -9,6 +9,7 @@
  * Es wird nichts vorausgewählt: Ob ein Grund vorliegt und das Therapieziel nicht gefährdet ist, entscheidet nur die Praxis.
  */
 import { PAUSE_OHNE_GRUND, PAUSEN_SUMME, tageZwischen } from './ergo-gueltigkeit.js?v=20261229e18';
+import { alsBerlinDatum } from './berlin-datum.js';
 import { pausenLage } from './sitzung-abgleich.js?v=20261229e18';
 
 /** Buchstaben und Bedeutung wie im Vertrag. */
@@ -25,12 +26,24 @@ const datumDe = (/** @type {string} */ tag) => tag.split('-').reverse().join('.'
 const istFest = (rx) => !!(rx.belegnummer || rx.abrechnung_id || rx.extern_abgerechnet_am || rx.status === 'billed');
 
 /**
+ * Eine Schiene nach dem letzten Termin zählt hier wie ein Termin: Liegt ihre Abgabe über 14 Tage später, braucht auch
+ * diese Pause einen Grund (api-backend/billing/codes/ergo-schienen-zeilen.js). @param {any} rx
+ */
+function mitSchienentag(rx) {
+  const sitzungen = rx.prescription_sessions || [];
+  const letzter = sitzungen.filter((/** @type {any} */ s) => s.status === 'done' && s.done_at).map((/** @type {any} */ s) => alsBerlinDatum(s.done_at)).sort().at(-1);
+  const tag = (Array.isArray(rx.schienen) ? rx.schienen : []).map((/** @type {any} */ sc) => String(sc?.abgegeben_am || '').slice(0, 10)).sort().at(-1);
+  if (!letzter || !tag || tag <= letzter) return rx;
+  return { ...rx, prescription_sessions: [...sitzungen, { id: 'schiene', status: 'done', done_at: `${tag}T12:00:00Z` }] };
+}
+
+/**
  * Pausen der Verordnung samt Eingabe, leer ohne lange Pause.
  * @param {any} rx  ganze Zeile aus `prescriptions` mit prescription_sessions und unterbrechungen
  * @param {(s: string) => string} esc
  */
 export function pausengrundHtml(rx, esc) {
-  const lage = pausenLage(rx);
+  const lage = pausenLage(mitSchienentag(rx));
   if (!lage) return '';
   const fest = istFest(rx);
   /** @type {{ von: string, bis: string, grund: string }[]} */

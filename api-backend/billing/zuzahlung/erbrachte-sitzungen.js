@@ -77,7 +77,13 @@ export function erbrachteAusSitzungen(rx, sector = null) {
   const sitzungen = [];
   for (const z of physioLeistungszeilen(rx, erbrachtSortiert, fachbereichDerVerordnung(rx, sector))) {
     for (let i = 0; i < z.anzahl; i++) {
-      sitzungen.push({ id: i ? `${z.id}:${i + 1}` : z.id, done_at: z.done_at, code: z.code, art: z.art, ...(z.session.altsystem ? { altsystem: true } : {}) });
+      sitzungen.push({
+        id: i ? `${z.id}:${i + 1}` : z.id,
+        done_at: z.done_at,
+        code: z.code,
+        art: z.art,
+        ...(z.session.altsystem ? { altsystem: true } : {}),
+      });
     }
   }
   return { podo: false, sitzungen };

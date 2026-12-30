@@ -93,15 +93,28 @@ function fehler(msg, code) {
  *   hausbesuch?: boolean | null,
  *   hausbesuch_ort?: string | null,
  *   heilmittel_items?: HeilmittelItemInput[] | null,
+ *   schienen?: Array<{
+ *     id?: string, art?: string, koerperteil?: string, seite?: string, material?: string,
+ *     minuten?: number | null, betrag_cent?: number | null, abgegeben_am?: string | null,
+ *     vorgang?: string, kva?: any,
+ *   }> | null,
+ *   is_blanko?: boolean | null,
  * }} PhysioRxInput
+ */
+
+/**
+ * @typedef {{
+ *   id: string, sessionId: string, done_at: string | null, code: string,
+ *   anzahl: number, art: 'vorrangig' | 'ergaenzend' | 'hausbesuch',
+ *   session: PhysioSessionInput,
+ * }} Leistungszeile
  */
 
 /**
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
- * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
- *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
+ * @returns {Leistungszeile[]}
  */
 export function physioLeistungszeilen(rx, sessions, bereich = 'physio') {
   return teileLeistungen(rx, sessions, bereich).zeilen;
@@ -169,11 +182,10 @@ export function leistungszeilenVorDeckelErgo(rx, sessions) {
  * @param {PhysioRxInput} rx prescriptions-Zeile
  * @param {PhysioSessionInput[]} sessions erbrachte Sitzungen, chronologisch
  * @param {string} [bereich]  Fachbereich der Verordnung (codes/fachbereich.js)
- * @returns {Array<{ id:string, sessionId:string, done_at:string|null, code:string,
- *                   anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>}
+ * @returns {Leistungszeile[]}
  */
 export function verordneteLeistungszeilen(rx, sessions, bereich = 'physio') {
-  /** @type {Array<{ id:string, sessionId:string, done_at:string|null, code:string, anzahl:number, art:'vorrangig'|'ergaenzend'|'hausbesuch', session:PhysioSessionInput }>} */
+  /** @type {Leistungszeile[]} */
   const zeilen = [];
   const ortKey = rx?.hausbesuch_ort;
   const hbMap = HAUSBESUCH_JE_BEREICH[bereich] || HAUSBESUCH_POSITION;

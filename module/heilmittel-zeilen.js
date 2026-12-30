@@ -8,6 +8,11 @@
 
 import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261228m3';
 
+const SCHIENE_CODES = new Set([
+  '54405', '54406', '64405', '64406', '84405', '84406', 'X4405', 'X4406',
+  '54445', '54446', 'X4445', 'X4446',
+]);
+
 export function normalizeBereich(bereich) {
   const b = String(bereich || '').trim().toLowerCase();
   if (['physio', 'physiotherapie', 'physiotherapy'].includes(b)) return 'physio';
@@ -63,6 +68,11 @@ export function pruefeHeilmittelZeilen({ bereich, zeilen = [], ergaenzend = null
     const bez = String(z.bezeichnung || '').trim();
     const einhRoh = z.einheiten != null ? String(z.einheiten).trim() : '';
     const einh = parseInt(einhRoh, 10);
+
+    if (SCHIENE_CODES.has(code)) {
+      fehler.push('Temporäre Schienen gehören nicht in die Heilmittelzeilen, sondern in den Bereich „Schienen“ der Verordnung.');
+      continue;
+    }
 
     // Einheit vorhanden, aber Heilmittel (Code und Bezeichnung) leer
     if (einhRoh !== '' && !code && !bez) {

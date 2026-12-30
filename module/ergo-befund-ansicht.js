@@ -7,11 +7,11 @@
 import { esc } from './start-aufgaben.js?v=20261225bt2';
 import {
   NICHT_GEPRUEFT, SKALA4, TONUS, BEREICHE, HILFE, ZIEL_STAND, SOZIALFORM, DOMINANZ, BLOECKE,
-  TEST_VORSCHLAEGE, MAX_ZEILEN,
-} from './ergo-befund-katalog.js?v=20261229e4b';
+  TEST_VORSCHLAEGE, MAX_ZEILEN, SCHIENE_CE, SCHIENE_EINORDNUNG,
+} from './ergo-befund-katalog.js?v=20261230f3';
 import {
   leeresProblem, leeresZiel, leererTest, leererGelenkwert, alleUnauffaellig,
-} from './ergo-befund-logik.js?v=20261229e4b';
+} from './ergo-befund-logik.js?v=20261230f3';
 
 const label = (liste, id) => liste.find((x) => x.id === id)?.label ?? String(id ?? '');
 const datumDe = (w) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(w || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(w || ''); };
@@ -144,7 +144,28 @@ function testsHtml(state) {
     </div>`).join('') + weiterKnopf('ergoTestNeu', state.tests, 'Weiteres Testergebnis');
 }
 
-/** Alle Abschnitte 2–8; Abschnitt 1 (Basisdaten) gehört dem Rahmen. */
+function schieneHtml(state) {
+  const sc = state.schiene || {};
+  const schalter = `<div class="ergo-bf-chips"><label class="ergo-bf-chip"><input type="checkbox" id="ergoSchieneAktiv" data-schiene-aktiv ${state.schieneAktiv ? 'checked' : ''}><span>Produktangaben zur temporären Schiene erfassen</span></label></div>`;
+  if (!state.schieneAktiv) return schalter;
+  return schalter + `<div class="ergo-bf-zeile">
+    ${feld({ id: 'ergoSchieneMerkmale', titel: 'Merkmale laut Verordnung', pfad: 'schiene.merkmale_verordnung', wert: sc.merkmale_verordnung })}
+    ${feld({ id: 'ergoSchieneMaterial', titel: 'Material mit Hersteller und Charge', pfad: 'schiene.material_hersteller_charge', wert: sc.material_hersteller_charge })}
+    ${wahl({ name: 'ergoSchieneCe', titel: 'CE-Kennzeichnung', pfad: 'schiene.ce_kennzeichnung', liste: SCHIENE_CE, wert: sc.ce_kennzeichnung, ohne: 'keine Angabe' })}
+    <div class="ergo-bf-raster">
+      ${feld({ id: 'ergoSchieneVon', titel: 'Hergestellt von', pfad: 'schiene.hergestellt_von', wert: sc.hergestellt_von })}
+      ${feld({ id: 'ergoSchieneAm', titel: 'Hergestellt am', pfad: 'schiene.hergestellt_am', wert: sc.hergestellt_am, typ: 'date' })}
+      ${feld({ id: 'ergoSchieneAbgabe', titel: 'Abgegeben am', pfad: 'schiene.abgegeben_am', wert: sc.abgegeben_am, typ: 'date' })}
+    </div>
+    <div class="ergo-bf-chips"><label class="ergo-bf-chip"><input type="checkbox" id="ergoSchieneTrage" data-pfad="schiene.trageanweisung_mitgegeben" data-typ="bool" ${sc.trageanweisung_mitgegeben ? 'checked' : ''}><span>Trageanweisung mitgegeben</span></label></div>
+    ${feld({ id: 'ergoSchieneKontrolle', titel: 'Haut- und Sitzkontrolle', pfad: 'schiene.haut_sitz_kontrolle', wert: sc.haut_sitz_kontrolle })}
+    ${feld({ id: 'ergoSchieneAenderungen', titel: 'Änderungen', pfad: 'schiene.aenderungen', wert: sc.aenderungen })}
+    ${feld({ id: 'ergoSchieneVorkommnis', titel: 'Vorkommnis', pfad: 'schiene.vorkommnis', wert: sc.vorkommnis })}
+    ${wahl({ name: 'ergoSchieneEinordnung', titel: 'Einordnung durch die Praxis', pfad: 'schiene.einordnung', liste: SCHIENE_EINORDNUNG, wert: sc.einordnung || 'offen' })}
+  </div>`;
+}
+
+/** Alle Abschnitte 2–9; Abschnitt 1 (Basisdaten) gehört dem Rahmen. */
 export function ergoFormularHtml(state) {
   return `<div class="ergo-bf">
     ${karte('ergoH2', '2. Anliegen', feld({ id: 'ergoAnliegen', titel: 'Anliegen von Patient oder Eltern *', pfad: 'anliegen', wert: state.anliegen, zeilen: 2 }))}
@@ -154,6 +175,7 @@ export function ergoFormularHtml(state) {
     ${karte('ergoH6', '6. Umfeld', feld({ id: 'ergoUmfeld', titel: 'Was hilft, was hindert', pfad: 'umfeld', wert: state.umfeld, zeilen: 2 }))}
     ${karte('ergoH7', '7. Funktionsbefund', funktionHtml(state), 'Vorausgewählt nach der Diagnosegruppe der Verordnung.')}
     ${karte('ergoH8', '8. Testergebnis', testsHtml(state), 'Nur Name, Datum, Wert und eigene Einordnung.')}
+    ${karte('ergoH9', '9. Temporäre Schiene (freiwillig)', schieneHtml(state), 'Freiwillige Produktangaben der Praxis; Einordnung und Nachweise bleiben Verantwortung der Praxis.')}
   </div>`;
 }
 
@@ -188,7 +210,8 @@ export function zeichneErgoFormular(host, state) {
     const pfad = el.dataset?.pfad;
     if (!pfad) return;
     const leer = el.value === '' && (el.type === 'radio' || el.dataset.typ === 'zahl');
-    setze(state, pfad, leer ? null : el.dataset.typ === 'zahl' ? Number(el.value) : el.value);
+    const wert = el.dataset.typ === 'bool' ? el.checked : (leer ? null : el.dataset.typ === 'zahl' ? Number(el.value) : el.value);
+    setze(state, pfad, wert);
     if (pfad.startsWith('therapieplan.') && pfad !== 'therapieplan.besprochen_am') state.angefasst.therapieplan = true;
   };
   host.addEventListener('input', eingabe);
@@ -197,6 +220,9 @@ export function zeichneErgoFormular(host, state) {
     if (el.dataset?.block) {
       state.bloecke[el.dataset.block] = el.checked;
       state.angefasst.bloecke = true;
+      zeichne(el.id);
+    } else if (el.dataset?.schieneAktiv !== undefined) {
+      state.schieneAktiv = el.checked;
       zeichne(el.id);
     } else eingabe(e);
   });
@@ -256,11 +282,29 @@ export function ergoLeseHtml(daten) {
     ${BLOECKE.filter((b) => d[b.id]).map((b) => leseBlock(b, d[b.id])).join('')}
     ${(d.tests || []).length ? abschnitt('Testergebnis', d.tests.map((t) => `
       <div class="ergo-bf-eintrag"><strong>${esc(t.verfahren)}</strong>${werte([['Datum', datumDe(t.datum)], ['Wert', t.wert], ['Einordnung', t.einordnung]])}</div>`).join('')) : ''}
+    ${d.schiene ? abschnitt('Temporäre Schiene', werte([
+      ['Merkmale laut Verordnung', d.schiene.merkmale_verordnung],
+      ['Material / Hersteller / Charge', d.schiene.material_hersteller_charge],
+      ['CE-Kennzeichnung', d.schiene.ce_kennzeichnung && label(SCHIENE_CE, d.schiene.ce_kennzeichnung)],
+      ['Hergestellt von', d.schiene.hergestellt_von],
+      ['Hergestellt am', datumDe(d.schiene.hergestellt_am)],
+      ['Abgegeben am', datumDe(d.schiene.abgegeben_am)],
+      ['Trageanweisung mitgegeben', d.schiene.trageanweisung_mitgegeben ? 'ja' : 'nein'],
+      ['Haut- und Sitzkontrolle', d.schiene.haut_sitz_kontrolle],
+      ['Änderungen', d.schiene.aenderungen],
+      ['Vorkommnis', d.schiene.vorkommnis],
+      ['Einordnung durch die Praxis', d.schiene.einordnung && label(SCHIENE_EINORDNUNG, d.schiene.einordnung)],
+    ])) : ''}
   </div>`;
 }
 
+export { ergoLeseHtml as ergoLesenHtml };
+
 /** Eigenständiger Druckbogen (neues Fenster, ohne App-Stile). */
-export function ergoDruckHtml({ daten, titel, patient, kopf = [], praxis = {}, befundDatum = '', behandler = '', gedrucktAm = '' }) {
+export function ergoDruckHtml({ daten, eintrag = null, titel = 'Ergotherapeutischer Befund', patient = '', kopf = [], praxis = {}, befundDatum = '', behandler = '', gedrucktAm = '' }) {
+  const inhaltDaten = daten || eintrag?.daten || {};
+  const patientName = typeof patient === 'object' && patient !== null ? (patient.name || '') : String(patient || '');
+  const datumWert = befundDatum || eintrag?.created_at || '';
   const absender = [
     praxis.name ? `<strong>${esc(praxis.name)}</strong>` : '',
     esc([praxis.strasse, praxis.ort].filter(Boolean).join(', ')),
@@ -275,9 +319,9 @@ export function ergoDruckHtml({ daten, titel, patient, kopf = [], praxis = {}, b
   </style></head><body>
     ${absender ? `<header>${absender}</header>` : ''}
     <h1>${esc(titel)}</h1>
-    <p><strong>${esc(patient)}</strong></p>
+    <p><strong>${esc(patientName)}</strong></p>
     ${kopf.filter(Boolean).map((z) => `<p>${esc(z)}</p>`).join('')}
-    ${werte([['Befunddatum', datumDe(befundDatum)], ['Behandelt von', behandler], ['Gedruckt am', datumDe(gedrucktAm)]])}
-    ${ergoLeseHtml(daten)}
+    ${werte([['Befunddatum', datumDe(datumWert)], ['Behandelt von', behandler], ['Gedruckt am', datumDe(gedrucktAm)]])}
+    ${ergoLeseHtml(inhaltDaten)}
   </body></html>`;
 }

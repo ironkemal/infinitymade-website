@@ -134,6 +134,7 @@ const DRUCK_SKRIPT = `
  *     patient_name?: string,   // ganzer Name, wenn Vor- und Nachname nicht getrennt vorliegen; geht vor
  *     verordnungsdatum?: Date | string | null,
  *     brutto?: number | string | null,
+ *     hat_kva?: boolean,
  *   }>,
  *   blatt?: { nummer: number, von: number } | null,
  *   bereich?: string | null,
@@ -252,6 +253,7 @@ function renderBlatt({ praxis = {}, abrechnung = {}, belege = [], blatt = null, 
       <li>Alle ${escapeHtml(String(belege.length))} Original-Verordnungen dieser Gesamtrechnung liegen in der angegebenen Reihenfolge bei.</li>
       <li>Jede Verordnung ist von der/dem Versicherten an jeder Behandlung mit Datum und Unterschrift quittiert.</li>
       <li>Bei Hausbesuch-Pauschalen (${bereich === 'ergo' ? ['X9952', 'X9953'].map((x) => positionsnummerFuer('ergo', x)).join('/') : 'X9922/X9950/X9951'}) ist der Hausbesuchsnachweis beigefügt.</li>
+      ${belege.some((b) => b.hat_kva) ? '<li><strong>Kostenvoranschlag / Leistungszusage der Krankenkasse</strong> liegt im Original bei (Schiene nach Kostenvoranschlag).</li>' : ''}
       <li>Verschlüsselte DTA-Datei <strong>${escapeHtml(abrechnung.dateiname || '')}</strong> und Auftragsdatei <strong>${escapeHtml(abrechnung.dateiname ? `${abrechnung.dateiname}.AUF` : '')}</strong> wurden per E-Mail an die Datenannahmestelle übermittelt.</li>
       <li>Belege sind nach Belegnummer aufsteigend sortiert (Rechnungs-/Belegnummern gemäß Tabelle oben).</li>
       <li><strong>Versandhinweis (F11):</strong> Urbelege per <strong>Einwurfeinschreiben</strong> versenden (Nachweis für die 9-Monate-Ausschlussfrist nach Vertrag § 18 Abs. 5 ab Ende des Monats, in dem die Behandlung abgeschlossen wurde).</li>

@@ -71,6 +71,7 @@ import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './re
 import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261229e18';
 import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
 import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261229e18';
+import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261230f3';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 
@@ -569,6 +570,32 @@ export function verdrahteGeldzeile({ el, rx, booking, erbracht, deps }) {
   // Das Element steht fest im HTML. Ohne diese Marke schriebe die späte Antwort der vorigen Verordnung ins neue Panel.
   const lauf = {};
   if (el) laufendeGeldzeile.set(el, lauf);
+
+  // Temporäre Schienen am Termin der Anpassung (Ergotherapie, Scheibe E7) — direkt unter der Geldzeile in #bkRxInfoCard.
+  const kartenHost = el?.parentElement || null;
+  if (kartenHost && typeof kartenHost.querySelector === 'function') {
+    let schienenWrap = /** @type {HTMLElement | null} */ (kartenHost.querySelector('[data-bk-ergo-schienen]'));
+    const schienenHtml = schienenBereichHtml(rx, { kompakt: true, prefix: 'bk' });
+    if (schienenHtml) {
+      if (!schienenWrap) {
+        schienenWrap = kartenHost.ownerDocument.createElement('div');
+        schienenWrap.setAttribute('data-bk-ergo-schienen', '1');
+        schienenWrap.style.padding = '0 10px 10px';
+        kartenHost.appendChild(schienenWrap);
+      }
+      schienenWrap.innerHTML = schienenHtml;
+      verdrahteSchienen(schienenWrap, {
+        supabase: sb,
+        rx,
+        kompakt: true,
+        prefix: 'bk',
+        defaultAbgabeDatum: booking?.start_time ? String(booking.start_time).slice(0, 10) : '',
+        onGespeichert: () => { zeichne(); },
+      });
+    } else if (schienenWrap) {
+      schienenWrap.remove();
+    }
+  }
   /** @type {any} */ let stand = null;
   /** @type {((stand:any, lead:any) => void) | null} */ let melde = null;
   const zeichne = () => {

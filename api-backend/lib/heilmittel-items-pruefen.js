@@ -16,6 +16,7 @@
  */
 
 import { normalizeBereich } from '../billing/codes/fachbereich.js';
+import { istSchienePosition } from './ergo-schiene.js';
 
 export { normalizeBereich };
 
@@ -100,6 +101,14 @@ export function pruefeHeilmittelItems(items, { therapie_bereich, einzelEinheiten
         ok: false,
         status: 422,
         error: `Ungültige Positionsnummer „${it.code || ''}“ an Position ${i + 1}: 4 bis 6 alphanumerische Zeichen erwartet.`
+      };
+    }
+
+    if (istSchienePosition(code)) {
+      return {
+        ok: false,
+        status: 422,
+        error: 'Temporäre Schienen gehören nicht in die Heilmittelzeilen, sondern in den Bereich „Schienen“ der Verordnung.'
       };
     }
 

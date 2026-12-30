@@ -20,6 +20,7 @@ declare module './ergo-frequenz.js?v=*';
 declare module './ergo-hausbesuch-praxis.js?v=*';
 declare module './verordnung-maske.js?v=*';
 declare module './ergo-pausengrund.js?v=*';
+declare module './ergo-schiene.js?v=*';
 declare module './belegnummer.js?v=*';
 declare module './branding.js?v=*';
 declare module './rezeptart.js?v=*';

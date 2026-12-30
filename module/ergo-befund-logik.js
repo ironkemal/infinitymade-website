@@ -4,7 +4,7 @@
  */
 
 import { BEFUNDARTEN } from './physio-befund-katalog.js';
-import { BLOECKE, NICHT_GEPRUEFT } from './ergo-befund-katalog.js?v=20261229e4b';
+import { BLOECKE, NICHT_GEPRUEFT } from './ergo-befund-katalog.js?v=20261230f3';
 
 const text = (w) => String(w ?? '').trim();
 
@@ -12,6 +12,19 @@ export const leeresProblem = () => ({ betaetigung: '', bereich: null, hilfe: nul
 export const leeresZiel = () => ({ text: '', bis: '', stand: null, uebernommen: false });
 export const leererTest = () => ({ verfahren: '', datum: '', wert: '', einordnung: '' });
 export const leererGelenkwert = () => ({ gelenk: '', wert: '' });
+export const leereBefundSchiene = () => ({
+  merkmale_verordnung: '',
+  material_hersteller_charge: '',
+  ce_kennzeichnung: '',
+  hergestellt_von: '',
+  hergestellt_am: '',
+  abgegeben_am: '',
+  trageanweisung_mitgegeben: false,
+  haut_sitz_kontrolle: '',
+  aenderungen: '',
+  vorkommnis: '',
+  einordnung: 'offen',
+});
 
 /** Vorauswahl der Blöcke nach Diagnosegruppe: SB → Hand, EN → Neuro, PS → Psyche. */
 export function blockWahl(diagnosegruppe) {
@@ -56,6 +69,8 @@ export function neuerErgoZustand({ befundart = 'erst', datum = null, therapeutId
     neuro: { tonus: null, ...skala('neuro') },
     psyche: { ...skala('psyche'), text: '' },
     tests: [leererTest()],
+    schieneAktiv: false,
+    schiene: leereBefundSchiene(),
     angefasst: { therapieplan: false, bloecke: false },
   };
   return wendeVerordnungAn(state, verordnung);
@@ -147,5 +162,21 @@ export function baueErgoDaten(state) {
   };
   for (const id of daten.bloecke) daten[id] = { ...state[id] };
   if (daten.hand) daten.hand.gelenkwerte = state.hand.gelenkwerte.filter(gefuellt.gelenk).map((g) => ({ ...g }));
+  if (state.schieneAktiv) {
+    const sc = state.schiene || leereBefundSchiene();
+    daten.schiene = {
+      merkmale_verordnung: text(sc.merkmale_verordnung),
+      material_hersteller_charge: text(sc.material_hersteller_charge),
+      ce_kennzeichnung: sc.ce_kennzeichnung === 'ja' || sc.ce_kennzeichnung === 'nein' ? sc.ce_kennzeichnung : '',
+      hergestellt_von: text(sc.hergestellt_von),
+      hergestellt_am: text(sc.hergestellt_am),
+      abgegeben_am: text(sc.abgegeben_am),
+      trageanweisung_mitgegeben: Boolean(sc.trageanweisung_mitgegeben),
+      haut_sitz_kontrolle: text(sc.haut_sitz_kontrolle),
+      aenderungen: text(sc.aenderungen),
+      vorkommnis: text(sc.vorkommnis),
+      einordnung: ['offen', 'angepasst', 'sonderanfertigung'].includes(sc.einordnung) ? sc.einordnung : 'offen',
+    };
+  }
   return daten;
 }

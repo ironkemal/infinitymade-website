@@ -21,6 +21,7 @@
 // SLLA, spätere je Gesamtrechnung eine SLLA mit einem Block je Verordnung.
 
 import { createHash } from 'node:crypto';
+import { ohneSchienen } from '../codes/ergo-schienen-zeilen.js';
 import { segmenteTrennen, felderTrennen, pruefeDatenstrom } from './preflight.js';
 import { berlinHeute, istStichtag } from '../../lib/berlin-tag.js';
 import { blattgebuehrFuer, ersterBehandlungstagAus } from '../zuzahlung/calculator.js';
@@ -1167,7 +1168,7 @@ export function parseOriginalDtaMessage({
   }
   pflichtigBrutto = Math.round(pflichtigBrutto * 100) / 100;
   // Deckel = Verordnungsblattgebühr am ERSTEN Behandlungstag der Original-EHE (10 € / ab 01.01.2027 15 €, #415)
-  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(allSessions.map(s => s.datumLeistung)));
+  const blattgebuehr = blattgebuehrFuer(ersterBehandlungstagAus(ohneSchienen(allSessions).map(s => s.datumLeistung)));
   const expectedPauschPflichtig = Math.round(Math.min(blattgebuehr, Math.max(0, pflichtigBrutto - originalProzZuzahlung)) * 100) / 100;
 
   if (origZuzahlungskennzeichen === '3' || origZuzahlungskennzeichen === '4' || origZuzahlungskennzeichen === '5') {

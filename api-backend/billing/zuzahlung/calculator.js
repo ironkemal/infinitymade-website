@@ -170,7 +170,7 @@ export function calcSessionZuzahlung({ preis_eur, zuzahlung_eur_position, positi
  *   3. Position gar nicht gefunden (unbekannter/leerer Code) → wir wissen es
  *      nicht und rechnen ersatzweise mit 10 % vom Bruttopreis.
  *
- * @param {{ preis?: number, zuzahlung?: number|string|null }|null|undefined} pos  Treffer aus findPosition/findPodologiePosition
+ * @param {{ preis?: number|null, zuzahlung?: number|string|null }|null|undefined} pos  Treffer aus findPosition/findPodologiePosition
  * @param {number} priceUnit           Bruttopreis je Einheit
  * @returns {{ preisUnit: number, zuzahlungUnit: number, positionFrei: boolean, gefunden: boolean }}
  */

@@ -66,6 +66,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
  * @param {boolean} [opts.abrechnung=false]
  * @param {boolean | null} [opts.blanko=false]  Blankoverordnung (`prescriptions.is_blanko`); wirkt nur in der Ergotherapie
  * @param {string | null} [opts.rezeptart=null] Verordnungsart (`bg` sperrt in der Ergotherapie den § 125-Kassenpreis)
+ * @param {number | null} [opts.betrag_eur=null]  freier Betrag für Positionen ohne Festpreis (temporäre Schiene)
  *
  * @returns {{
  *   preis_eur: number, zuzahlung_eur: number, position_frei: boolean,
@@ -83,6 +84,7 @@ export function resolvePreis({
   abrechnung = false,
   blanko = false,
   rezeptart = null,
+  betrag_eur = null,
 } = /** @type {{ code: string }} */ ({})) {
   if (abrechnung && !istStichtag(datum)) {
     /** @type {PreisError} */
@@ -149,17 +151,28 @@ export function resolvePreis({
   }
 
   // Schienen in der Ergotherapie haben laut Anlage 2 keinen festen Preis. 0 € wäre eine falsche
-  // Rechnung, deshalb auch in der Vorschau ein Fehler.
+  // Rechnung, deshalb auch in der Vorschau ein Fehler, solange kein Betrag > 0 mitgegeben wird.
+  let preis_eur;
+  let quelle;
   if (katalogPosition && katalogPosition.preis == null) {
-    /** @type {PreisError} */
-    const error = new Error(`Für die Position ${code} ist im Vertrag kein fester Preis hinterlegt.`);
-    error.status = 422;
-    error.code = 'PREIS_NICHT_FESTGELEGT';
-    throw error;
+    const frei = betrag_eur != null ? Number(betrag_eur) : NaN;
+    if (!Number.isFinite(frei) || frei <= 0) {
+      /** @type {PreisError} */
+      const error = new Error(
+        katalogPosition.kat === 'Schiene'
+          ? `Für die temporäre Schiene (${code}) fehlt der Betrag (muss größer als 0,00 € sein). Bitte den Betrag in der Verordnung eintragen.`
+          : `Für die Position ${code} ist im Vertrag kein fester Preis hinterlegt.`
+      );
+      error.status = 422;
+      error.code = 'PREIS_NICHT_FESTGELEGT';
+      throw error;
+    }
+    preis_eur = r2(frei);
+    quelle = 'eingabe';
+  } else {
+    preis_eur = r2(katalogPosition?.preis ?? 0);
+    quelle = katalogPosition ? 'katalog' : 'unbekannt';
   }
-
-  const preis_eur = r2(katalogPosition?.preis ?? 0);
-  const quelle = katalogPosition ? 'katalog' : 'unbekannt';
 
   // 2. Zuzahlung — immer über den Katalog. Zuzahlungsfreie Positionen
   //    bleiben frei; der veröffentlichte exakte Betrag gilt, solange die

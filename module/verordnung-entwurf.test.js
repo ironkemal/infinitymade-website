@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261229e18';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261228m3';
+import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261230f3';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261230f3';
 import { validateRezept } from '../api-backend/ai/validators/validate.js';
 
 const PHYSIO_PROFIL = {

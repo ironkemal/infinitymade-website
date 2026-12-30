@@ -30,6 +30,8 @@ import { hausbesuchKonflikteErgo } from '../codes/ergo-hausbesuch-tag.js';
 import { validatePhysioAbrechnung } from '../dta/physio-verfahren.js';
 import { haltBeiEntlass } from '../dta/entlass-pruefung.js';
 import { sperrSatz } from '../../lib/ergo-gueltigkeit.js';
+import { istFehlendeSchienenSpalte } from '../../lib/ergo-schiene.js';
+import { haltBeiSchienen, schienenZeilen } from '../codes/ergo-schienen-zeilen.js';
 import { haltBeiHoechstmengeErgo } from '../codes/ergo-hoechstmenge.js';
 import { haltBeiHoechstmengePhysio } from '../codes/physio-hoechstmenge.js';
 import { hoechstmengePodo } from '../codes/podo-hoechstmenge.js';
@@ -678,12 +680,13 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
   // Logopädie: Erbrachtes über der zulässigen Menge oder nach Ablauf kommt nicht in die Datei. Ergotherapie hält bei der Menge unten an;
   // Termine nach einer Pause oder der Entlassfrist fallen heraus, die davor werden abgerechnet (lib/ergo-sperre.js).
   const { zeilen: leistungszeilen, nicht: nichtAbrechenbar } = teileLeistungen(mitLead, doneSessions, bereich);
+  if (bereich === 'ergo') haltBeiSchienen({ rx: mitLead, fertig: doneSessions, heute: berlinHeute() });
   haltBeiKreuzOhneAnspruch({ rx, bereich, geburtsdatum: lead?.geburtsdatum });
   if (bereich === 'ergo') haltBeiHoechstmengeErgo({ rx, zeilen: leistungszeilenVorDeckelErgo(mitLead, doneSessions), geburtsdatum: lead?.geburtsdatum });
   const mengenHinweise = bereich === 'physio' ? haltBeiHoechstmengePhysio({ rx, zeilen: leistungszeilen, geburtsdatum: lead?.geburtsdatum }) : [];
   const verfallen = nichtAbrechenbar.filter(n => n.sperre);
   const sperrHinweis = verfallen[0]?.sperre ? sperrSatz(verfallen[0].sperre) : null;
-  const sessions = leistungszeilen.map(z => {
+  const sessions = [...leistungszeilen, ...(bereich === 'ergo' ? schienenZeilen(rx) : [])].map(z => {
     const s = z.session;
     const booking = s.bookings || s.booking_id || {};
     const service = booking.services || booking.service_id || booking.service || {};
@@ -694,8 +697,9 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
     const certSet = therapistCerts ? therapistCerts.get(therapistId) : null;
     const hasCert = requiredCert ? !!(certSet && certSet.has(requiredCert)) : true;
 
-    const dateStr = s.done_at && !Number.isNaN(new Date(s.done_at).getTime())
-      ? berlinHeute(new Date(s.done_at)) : null;
+    const dateStr = z.art === 'schiene' && z.done_at && /^\d{4}-\d{2}-\d{2}$/.test(z.done_at)
+      ? z.done_at
+      : (s.done_at && !Number.isNaN(new Date(s.done_at).getTime()) ? berlinHeute(new Date(s.done_at)) : null);
 
     // Preis + Zuzahlung zentral (billing/preise/resolver.js) — derselbe Aufruf,
     // den auch die Druckrouten benutzen. Vorher liefen beide Wege auseinander.
@@ -708,6 +712,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       abrechnung: true,
       blanko: rx.is_blanko,
       rezeptart: rx.rezeptart,
+      betrag_eur: z.betrag_eur ?? null,
     });
 
     return {
@@ -715,7 +720,7 @@ function mapPrescriptionToDtaShape(rx, lead, doctor, therapistCerts = null, prax
       datumLeistung: dateStr,
       anzahl: z.anzahl,
       einzelbetrag,
-      zuzahlungProPos: zuz.freiAm(dateStr) ? 0 : zuzahlungProPos,
+      zuzahlungProPos: (z.art === 'schiene' || zuz.freiAm(dateStr)) ? 0 : zuzahlungProPos,
       therapistId,
       requiredCert,
       hasCert,
@@ -996,8 +1001,9 @@ async function physioPublikationV1Create({ req, res, userId, tenantId, profile, 
     const belege = rxRows.map((r, i) => {
       const np = nameParts(r.leads);
       const brutto = prescriptions[i].sessions.reduce((a, s) => a + Number(s.einzelbetrag) * Number(s.anzahl || 1), 0).toFixed(2);
+      const hat_kva = prescriptions[i].sessions.some(s => s.positionsnummer === '54406' || s.positionsnummer === '54446');
       return { belegnummer: buildBelegnummer(r, r.leads?.patientennummer), patient_nachname: np.nachname,
-        patient_vorname: np.vorname, verordnungsdatum: r.ausstellungsdatum, brutto };
+        patient_vorname: np.vorname, verordnungsdatum: r.ausstellungsdatum, brutto, hat_kva };
     });
     const begleitHtml = await baueBegleitzettel({ dta, belege, kk, kostentraegerIk, now, praxis,
       sammelRechnungsnummer: rs.rechnungsnummer, bereich: tenantSector, eigenerAbrechnungscode: abrechnungscodeFuer(tenantSector) });
@@ -1256,11 +1262,11 @@ router.post('/abrechnung/create', async (req, res) => {
     }
 
     // ---- fetch prescriptions joined with patient & doctor & sessions & bookings & services ----
-    // Entlassmerkmal (Migration 0112): Spalten nur lesen, wenn sie live existieren (42703 -> ohne).
-    const ladeRx = (mitEntlass) => supabase
+    // Entlassmerkmal (Migration 0112) & Schienen (Migration 0196): Spalten nur lesen, wenn sie live existieren (42703 -> ohne).
+    const ladeRx = (mitEntlass, mitSchienen) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -1283,8 +1289,9 @@ router.post('/abrechnung/create', async (req, res) => {
       `)
       .eq('owner_id', tenantId)
       .in('id', prescriptionIds);
-    let { data: rxRows, error: rxErr } = await ladeRx(true);
-    if (rxErr?.code === '42703') ({ data: rxRows, error: rxErr } = await ladeRx(false));
+    let { data: rxRows, error: rxErr } = await ladeRx(true, true);
+    if (rxErr && istFehlendeSchienenSpalte(rxErr)) ({ data: rxRows, error: rxErr } = await ladeRx(true, false));
+    if (rxErr?.code === '42703') ({ data: rxRows, error: rxErr } = await ladeRx(false, false));
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
@@ -1558,6 +1565,7 @@ router.post('/abrechnung/create', async (req, res) => {
         patient_vorname:    np.vorname,
         verordnungsdatum:   r.ausstellungsdatum,
         brutto,
+        hat_kva:            prescriptions[i].sessions.some(s => s.positionsnummer === '54406' || s.positionsnummer === '54446'),
       };
     });
 
@@ -4463,11 +4471,11 @@ router.post('/abrechnung/preflight', async (req, res) => {
     }
 
     // ---- fetch prescriptions joined with patient & doctor & sessions & bookings & services ----
-    // Entlassmerkmal wie in /abrechnung/create (42703 -> ohne): Ohne die Spalten hielte die Vorprüfung jede Verordnung daran an.
-    const ladeRx = (mitEntlass) => supabase
+    // Entlassmerkmal & Schienen wie in /abrechnung/create (42703 -> ohne): Ohne die Spalten hielte die Vorprüfung jede Verordnung daran an.
+    const ladeRx = (mitEntlass, mitSchienen) => supabase
       .from('prescriptions')
       .select(`
-        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}
+        id, owner_id, patient_id, arzt_id, kostentraeger_ik, krankenkasse_ik,${mitEntlass ? ' entlassmanagement, entlassungsdatum, frequenz_geaendert, unterbrechungen:prescription_unterbrechungen(von,bis,grund),' : ''}${mitSchienen ? ' schienen,' : ''}
         verordnungsnummer, belegnummer,
         ausstellungsdatum, behandlungsbeginn, icd10, icd10_2, diagnosegruppe,
         heilmittel, heilmittel_position, heilmittel_items, anzahl_einheiten, frequenz,
@@ -4490,8 +4498,9 @@ router.post('/abrechnung/preflight', async (req, res) => {
       `)
       .eq('owner_id', tenantId)
       .in('id', prescriptionIds);
-    let { data: rxRows, error: rxErr } = await ladeRx(true);
-    if (rxErr?.code === '42703') ({ data: rxRows, error: rxErr } = await ladeRx(false));
+    let { data: rxRows, error: rxErr } = await ladeRx(true, true);
+    if (rxErr && istFehlendeSchienenSpalte(rxErr)) ({ data: rxRows, error: rxErr } = await ladeRx(true, false));
+    if (rxErr?.code === '42703') ({ data: rxRows, error: rxErr } = await ladeRx(false, false));
 
     if (rxErr) return res.status(500).json({ error: rxErr.message });
     if (!rxRows || rxRows.length !== prescriptionIds.length) {
@@ -5923,6 +5932,7 @@ router.post('/abrechnung/korrektur', async (req, res) => {
       patient_vorname:  p.patient.vorname,
       verordnungsdatum: p.verordnung.ausstellungsdatum,
       brutto: p.sessions.reduce((a, s) => a + Number(s.einzelbetrag) * Number(s.anzahl || 1), 0).toFixed(2),
+      hat_kva: p.sessions.some(s => s.positionsnummer === '54406' || s.positionsnummer === '54446'),
       _i: i,
     }));
     const begleitHtml = await baueBegleitzettel({
