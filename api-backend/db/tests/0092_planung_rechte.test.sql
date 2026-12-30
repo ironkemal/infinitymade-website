@@ -88,7 +88,8 @@ EXCEPTION WHEN check_violation THEN NULL; END $$;
 DO $$ BEGIN
   UPDATE public.bookings SET owner_id='22222222-2222-4222-8222-222222222222' WHERE id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
   RAISE EXCEPTION 'Mandantenwechsel mit Raum erlaubt';
-EXCEPTION WHEN check_violation THEN NULL; END $$;
+-- Seit 0198 greift die Mandantenpruefung (42501) schon vor der Raumpruefung.
+EXCEPTION WHEN check_violation OR insufficient_privilege THEN NULL; END $$;
 DO $$ BEGIN
   INSERT INTO public.bookings(user_id,owner_id,customer_name,start_time,end_time,status,room_id) VALUES
     ('11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','QA',

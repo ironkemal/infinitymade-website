@@ -101,13 +101,15 @@ export async function loadTenantDictionary(supabase, auth) {
     }
     throw createDictError('Unvollständiges Wörterbuch blockiert');
   }
-  const leads = await readAll('leads', 'first_name, last_name, title', 'owner_id', 20_000);
+  const leads = await readAll('leads', 'first_name, last_name, rufname, title', 'owner_id', 20_000);
 
   for (const l of leads) {
     if (l.first_name) addTerm(l.first_name);
     if (l.last_name) addTerm(l.last_name);
+    if (l.rufname) addTerm(l.rufname);
     if (l.title) addTerm(l.title);
     if (l.first_name && l.last_name) addTerm(`${l.first_name} ${l.last_name}`);
+    if (l.rufname && l.last_name) addTerm(`${l.rufname} ${l.last_name}`);
   }
 
   // 1b. Patients table (vorname, nachname) — minimal columns, strictly filtered by owner_id, fail-closed (B2, O-283)

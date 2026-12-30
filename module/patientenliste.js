@@ -33,6 +33,7 @@ import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261230of5';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
+import { istVerstorben, rufnamePasst, rufnameVon, verstorbenText } from './patient-stammdaten.js?v=20261230sd2';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */
@@ -109,9 +110,9 @@ export function trifft(r, suche, passt, status = '') {
  * @type {Record<string, { titel: string, text: string, trifft: (r: Patient, termin: string) => boolean }>}
  */
 export const LUECKEN = {
-  termin: { titel: 'Ohne nächsten Termin', text: 'Folgetermin vereinbaren', trifft: (_r, termin) => !termin },
-  telefon: { titel: 'Ohne Telefonnummer', text: 'Bei Absagen nicht erreichbar', trifft: (r) => ![r.phone, r.handy].some((t) => String(t || '').trim()) },
-  email: { titel: 'Ohne E-Mail-Adresse', text: 'Beim nächsten Besuch nachfragen', trifft: (r) => !String(r.email || '').trim() },
+  termin: { titel: 'Ohne nächsten Termin', text: 'Folgetermin vereinbaren', trifft: (r, termin) => !termin && !istVerstorben(r) },
+  telefon: { titel: 'Ohne Telefonnummer', text: 'Bei Absagen nicht erreichbar', trifft: (r) => !istVerstorben(r) && ![r.phone, r.handy].some((t) => String(t || '').trim()) },
+  email: { titel: 'Ohne E-Mail-Adresse', text: 'Beim nächsten Besuch nachfragen', trifft: (r) => !istVerstorben(r) && !String(r.email || '').trim() },
 };
 
 /**
@@ -273,8 +274,8 @@ function zeichneListe() {
     const name = displayName(r), start = terminVon(r), tag = start && tagUndZeit(start).datum;
     // Gleicher Name: das Geburtsdatum unterscheidet, sonst öffnet man leicht die falsche Akte.
     const geboren = Number(wieOft.get(name)) > 1 && geburtsdatum(r) ? `geb. ${datumDe(geburtsdatum(r))}` : '';
-    const termin = tag ? `Nächster Termin um ${tagUndZeit(start).zeit} Uhr${istReserviert(r) ? ` (${RESERVIERT_TEXT})` : ''}` : naechste ? 'Kein Termin' : '';
-    return eintragHtml({ id: r.id, name, rechts: tag ? `${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : '', unten: [geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
+    const termin = tag ? `Nächster Termin um ${tagUndZeit(start).zeit} Uhr${istReserviert(r) ? ` (${RESERVIERT_TEXT})` : ''}` : naechste && !istVerstorben(r) ? 'Kein Termin' : '';
+    return eintragHtml({ id: r.id, name, rechts: tag ? `${TAG_KURZ(tag)} ${MONATSTAG(tag)}` : '', unten: [rufnameVon(r) && `Rufname ${rufnameVon(r)}`, verstorbenText(r), geboren, termin].filter(Boolean).join(', '), aktiv: r.id === gewaehlt, klasse: 'lead-row', daten: { 'lead-id': r.id } }).replace('>', () => `>${personenBild(r, 'klein')}`);   // hinter das öffnende <button>: Attribute sind escaped, das erste > ist seins
   }).join('');
   zeigeFilter(el('patGeteilt'), luecke?.titel || '', treffer.length);
   // „Keine Patienten" und „die Suche passt nicht" sind zwei Dinge; das zweite sah am 15.08. wie Datenverlust aus.
@@ -368,11 +369,11 @@ function zeichneDetail() {
   const r = aktueller();
   box.hidden = !r;
   if (!r) { box.innerHTML = ''; return; }
-  const { rechte, helfer } = ctx, start = terminVon(r), ohneTermin = !start && !!naechste;
+  const { rechte, helfer } = ctx, start = terminVon(r), tot = istVerstorben(r), ohneTermin = !start && !!naechste && !tot;
   const planen = ohneTermin && rechte.termin;   // ohne Kalenderrecht weder Zeiten noch „Termin buchen"
   const nummern = [...new Set([r.phone, r.handy].map((t) => String(t || '').trim()).filter(Boolean))];
   const geboren = helfer.geburtsdatum(r);
-  const kopf = [geboren && esc(`geboren ${datumDe(geboren)}`), ...nummern.map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`)].filter(Boolean).join(', ');
+  const kopf = [tot && `<b>${esc(verstorbenText(r))}</b>`, rufnameVon(r) && esc(`Rufname ${rufnameVon(r)}`), geboren && esc(`geboren ${datumDe(geboren)}`), ...nummern.map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`)].filter(Boolean).join(', ');
   const vo = verordnungen.get(r.id), l = vo ? laufende(vo.liste) : [];
   const offen = (postenStand?.daten?.posten || []).filter((/** @type {any} */ p) => p.patient_id === r.id).reduce((/** @type {number} */ s, /** @type {any} */ p) => s + Math.round(Number(p.betrag) * 100), 0) / 100;
   const buchen = { akt: 'festlegen', text: 'Termin buchen' }, akte = { akt: 'akte', text: 'Akte öffnen' };
@@ -389,7 +390,7 @@ function zeichneDetail() {
     ['Notiz', !rechte.notiz ? '' : notiz?.id === r.id ? notiz.text : { html: '<button type="button" class="ga-link" data-ga-akt="notiz-zeigen">Notiz anzeigen</button>' }, 'notiz'],
   ])}<div id="patZeiten"></div>${knoepfeHtml(planen
     ? { haupt: buchen, neben: [akte, ...mail] }
-    : { haupt: akte, neben: [...(rechte.termin ? [buchen] : []), ...mail, ...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : [])] })}
+    : { haupt: akte, neben: [...(rechte.termin && !tot ? [buchen] : []), ...(tot ? [] : mail), ...(rechte.notiz ? [{ akt: 'notiz-schreiben', text: 'Notiz schreiben' }] : [])] })}
     <details class="ga-alles"${warAuf ? ' open' : ''}><summary>Alle Angaben</summary>${alleAngaben(r)}</details>`;
   mehr?.einsetzen(box);
   if (fokusZiel) /** @type {HTMLElement | null} */ (box.querySelector(fokusZiel))?.focus({ preventScroll: true });
@@ -540,6 +541,7 @@ export function patientPasstZurSuche(lead, q, helfer) {
   if (!query) return true;
   if (helfer.nameMitGeburt(lead).toLowerCase().includes(query)) return true;
   if ((lead.title || '').toLowerCase().includes(query)) return true;
+  if (rufnamePasst(lead, query)) return true;
 
   const bd = helfer.geburtsdatum(lead);
   let iso = '', de = '', deKurz = '';

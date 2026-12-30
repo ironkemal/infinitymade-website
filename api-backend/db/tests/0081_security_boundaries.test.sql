@@ -45,10 +45,13 @@ INSERT INTO public.services(id,owner_id,user_id,title,is_internal) VALUES
 (pg_temp.id('service'),pg_temp.id('owner'),pg_temp.id('allowed'),'Synthetic internal',true),
 (pg_temp.id('legacy-service'),NULL,pg_temp.id('owner'),'Synthetic legacy',false),
 (pg_temp.id('foreign-service'),pg_temp.id('foreign'),pg_temp.id('owner'),'Synthetic foreign',false);
+-- Altzeilen von vor 0198 (ohne owner_id bzw. fremde Zuordnung) nachstellen: Neuanlage lehnt der Trigger ab.
+ALTER TABLE public.bookings DISABLE TRIGGER bookings_behandler_mandant;
 INSERT INTO public.bookings(id,owner_id,user_id,customer_name,start_time,end_time) VALUES
 (pg_temp.id('booking'),pg_temp.id('owner'),pg_temp.id('allowed'),'Synthetic team','2026-12-01 10:00Z','2026-12-01 10:30Z'),
 (pg_temp.id('legacy-booking'),NULL,pg_temp.id('owner'),'Synthetic legacy','2026-12-02 10:00Z','2026-12-02 10:30Z'),
 (pg_temp.id('foreign-booking'),pg_temp.id('foreign'),pg_temp.id('owner'),'Synthetic foreign','2026-12-03 10:00Z','2026-12-03 10:30Z');
+ALTER TABLE public.bookings ENABLE TRIGGER bookings_behandler_mandant;
 INSERT INTO public.invoices(id,owner_id,business_id,patient_name,total_patient,status,aussteller_snapshot,empfaenger_snapshot)
 SELECT pg_temp.id(x),pg_temp.id('owner'), CASE x WHEN 'invoice-null' THEN NULL WHEN 'invoice-foreign-business' THEN pg_temp.id('foreign-business') ELSE pg_temp.id('business') END,
 'Synthetic invoice',100,'draft','{"name":"Synthetic"}','{"name":"Synthetic"}'

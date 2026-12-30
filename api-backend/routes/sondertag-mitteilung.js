@@ -51,7 +51,7 @@ export async function ladeLage(supabase, tenantId, von, bis, { env = process.env
   const leadIds = [...new Set(liste.map(x => x.termin.lead_id).filter(Boolean))];
   const bookingIds = liste.map(x => x.termin.id);
   const [leadsR, einwR, protR, profR] = await Promise.all([
-    leadIds.length ? supabase.from('leads').select('id,email').eq('owner_id', tenantId).in('id', leadIds) : { data: [] },
+    leadIds.length ? supabase.from('leads').select('id,email,verstorben').eq('owner_id', tenantId).in('id', leadIds) : { data: [] },
     leadIds.length ? supabase.from('patient_consents').select('patient_id,consent_type,text_version,text_snapshot,consented_at,revoked_at')
       .eq('owner_id', tenantId).eq('consent_type', 'datenschutz').in('patient_id', leadIds) : { data: [] },
     bookingIds.length ? supabase.from('termin_mitteilungen').select('booking_id,termin_beginn,status,fehler_code').eq('owner_id', tenantId).eq('anlass', ANLASS).in('booking_id', bookingIds) : { data: [] },

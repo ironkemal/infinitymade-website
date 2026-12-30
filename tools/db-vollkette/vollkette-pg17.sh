@@ -70,6 +70,9 @@ run_t 0194_rechnung_zahlungsziel.test.sql
 run_t 0195_vorgabegruppe_empfang.test.sql
 run_t 0196_ergo_befund_schiene_ort.test.sql
 run_t 0197_bezugspersonen.test.sql
+run_t 0198_termin_behandler_mandant.test.sql
+run_t 0199_mandantengrenze_schreibrechte.test.sql
+run_t 0200_patient_rufname_verstorben.test.sql
 run_t 0204_sitzungsfunktionen.test.sql
 run_t 0210_ergo_doppelbehandlung_abrunden.test.sql
 run_t 0176_vertretung_azubi.test.sql

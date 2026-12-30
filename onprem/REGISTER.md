@@ -7729,3 +7729,14 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Auflagen** | Nur erfundene Patienten (S-109), Vorschau/Maske/Inhaltsprüfung unverändert. |
 | **Nachtrag 30.12.2026** | Diktat blieb aus. `lokalesDiktatGrund()` (`ai/diktat-lokal.js`) meldet auf der Box `speicher`/`aus` über `_healthstate`, die Karte zeigt den Grund: **GEÇER**, keine Env, kein Aufruf nach außen. `os.totalmem()` liefert im Container den Host-Speicher (gemessen, WSL-Testumgebung, `--memory 1200m`: 7813 MB). `aus` umfasst auch „unter 5 GB Platte frei" und „Image nicht geladen"; genau steht es nur im Update-Log. Schwelle 7 GB bleibt: Diktat Spitze 1,4 GB, Limit 2 GB ohne Swap; der Verbrauch der ganzen Box auf 4 GB ist nie gemessen (O-254 b). Merkez kennt den Speicher der Box nicht (`merkez/db.js`, Tabelle der Boxen). |
 | **Durum** | Offen: nach dem Test alle drei Teile entfernen. Das Diktat bleibt auf der Testbox danach an, bis `diktat.sh aus` läuft. |
+
+### O-303 — Behandler-Mandant, Schreibrechte, Rufname/Verstorben (0198, 0199, 0200, Ön kontrol 29.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Ein Trigger auf `bookings`, strengere Policies auf `attendance`, `services` und `fahrten`, drei Spalten an `leads`. Die Policies aus 0199 kamen nach der Ön kontrol dazu und wurden von `guvenlik` geprüft. |
+| **Nerede** | `api-backend/db/migrations/0198_…`, `0199_…`, `0200_…` · `api-backend/lib/verstorben.js` |
+| **Tip** | D (şema) |
+| **Kutuda ne olur** | Kommt mit dem Image, läuft vor `app.listen`. Kein Dienst, keine Env, kein Job. Unpassende Altzeilen werden nur gezählt (WARNING), sie halten den Start nicht an. |
+| **Auflagen (umgesetzt)** | Kein `lock_timeout` in der Datei. Gemessen mit `vollkette-pg17.sh` (Ledger 202|0210) und `vollkette-box.sh` (202 angewandt, zweiter Lauf 0). |
+| **Durum** | Offen; Abschluss nach Update auf einer echten Box. |

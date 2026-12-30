@@ -34,14 +34,10 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.versuche(text, text) TO authenticated, anon;
 
--- 1. Struktur: keine Schreib-Policy fuer Angestellte auf attendance, owner_update_team mit WITH CHECK
+-- 1. Struktur: seit 0199 schreibt kein Client mehr auf attendance (0177 erlaubte noch owner_update_team)
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance'
-             AND policyname IN ('employee_insert_own', 'employee_update_own')) THEN
-    RAISE EXCEPTION 'FAIL: Angestellten-Schreib-Policy auf attendance noch da'; END IF;
-  IF (SELECT with_check FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance'
-      AND policyname = 'owner_update_team') IS NULL THEN
-    RAISE EXCEPTION 'FAIL: owner_update_team ohne WITH CHECK'; END IF;
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance' AND cmd <> 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: Schreib-Policy auf attendance noch da'; END IF;
   RAISE NOTICE 'PASS: Struktur';
 END $$;
 
@@ -61,18 +57,18 @@ SELECT pg_temp.versuche($q$INSERT INTO public.attendance(employee_id, owner_id, 
 RESET ROLE;
 DO $$ BEGIN RAISE NOTICE 'PASS: Mitarbeit legt keine Anwesenheit an (auch nicht mit fremder owner_id)'; END $$;
 
--- 3. Inhaber A darf korrigieren, aber nicht in fremden Mandanten verschieben
+-- 3. Inhaber A liest das Team, korrigiert aber nur ueber den Server (seit 0199)
 SELECT pg_temp.als('59000000-0000-4000-8000-000000000001');
 SET LOCAL ROLE authenticated;
 DO $$ DECLARE n int; BEGIN
   UPDATE public.attendance SET check_out_at = now() WHERE id = '59100000-0000-4000-8000-000000000001';
   GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: Inhaber korrigiert nicht (% Zeilen)', n; END IF;
-  RAISE NOTICE 'PASS: Inhaber korrigiert eigenes Team';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: Inhaber schreibt direkt (% Zeilen)', n; END IF;
+  SELECT count(*) INTO n FROM public.attendance WHERE id = '59100000-0000-4000-8000-000000000001';
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: Inhaber liest Team nicht mehr'; END IF;
+  RAISE NOTICE 'PASS: Inhaber liest Team, schreibt nicht direkt';
 END $$;
-SELECT pg_temp.versuche($q$UPDATE public.attendance SET owner_id = '59000000-0000-4000-8000-000000000004' WHERE id = '59100000-0000-4000-8000-000000000001'$q$, '42501');
 RESET ROLE;
-DO $$ BEGIN RAISE NOTICE 'PASS: Zeile bleibt im Mandanten'; END $$;
 
 -- 4. S-89: Mitarbeit A1 aendert Zuordnung von A2 nicht, die eigene schon
 SELECT pg_temp.als('59000000-0000-4000-8000-000000000002');

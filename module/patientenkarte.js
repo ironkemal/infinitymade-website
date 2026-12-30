@@ -42,6 +42,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
+import { rufnameVon, zeigeVerstorbenHinweis } from './patient-stammdaten.js?v=20261230sd2';
 
 const DE = (iso) => {
   if (!iso) return '—';
@@ -65,6 +66,8 @@ function esc(s) {
  */
 export function renderStammdaten(grid, lead, deps = {}) {
   if (!grid) return;
+  zeigeVerstorbenHinweis(grid, lead, deps).catch(e => console.warn('[akte] Termine nach Sterbetag', e));
+  const ruf = rufnameVon(lead);
   const md = lead.metadata || {};
   const name = deps.name ? deps.name(lead) : `${lead.first_name || ''} ${lead.last_name || ''}`.trim();
 
@@ -99,6 +102,7 @@ export function renderStammdaten(grid, lead, deps = {}) {
       ? `<span style="font-family:monospace;font-weight:600;">${esc(lead.patientennummer)}</span>`
       : '—'],
     ['Name', esc(name) || '—'],
+    ...(ruf ? [['Rufname', esc(ruf)]] : []),
     ['Geburtsdatum', geburt ? `${datumDe(geburt, '—')}${alter ? ` <span style="color:var(--text-muted);font-size:11px;">${alter} J.</span>` : ''}` : '—'],
     ['Geschlecht', esc(sex)],
     ['Krankenkasse', esc(lead.krankenkasse || md.krankenkasse || '—')],
@@ -143,6 +147,7 @@ function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
   /** @type {Array<[import('./person-bloecke.js').BlockArt, string, Array<[string, string]>]>} */
   const bloecke = [
     ['person', 'Person', [
+      ...(rufnameVon(lead) ? /** @type {Array<[string, string]>} */ ([['Rufname', esc(rufnameVon(lead))]]) : []),
       ['Geboren', geburt ? `${datumDe(geburt, '—')}${alter !== null ? leise(`${alter} Jahre`) : ''}` : ''],
       ['Geschlecht', esc(sex)],
       ['Patienten-Nr.', lead.patientennummer != null ? esc(lead.patientennummer) : ''],

@@ -4,19 +4,19 @@
 --
 -- ENVIRONMENT:        saas
 -- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
--- FORTGESCHRIEBEN:    0210 live 29.12.2026, nur Funktion heilmittel_sitzungen (SCHEMA-RLS.sql)
+-- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       123
---   table_columns:       1779
+--   table_columns:       1782
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        211
---   functions:           231
---   triggers:            302
+--   rls_policies:        210
+--   functions:           232
+--   triggers:            303
 --   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -575,13 +575,6 @@ CREATE POLICY owner_read_team ON public.attendance
   TO PUBLIC
   USING ((auth.uid() = owner_id));
 
-CREATE POLICY owner_update_team ON public.attendance
-  AS PERMISSIVE
-  FOR UPDATE
-  TO PUBLIC
-  USING ((auth.uid() = owner_id))
-  WITH CHECK ((auth.uid() = owner_id));
-
 CREATE POLICY ausfallrechnungen_insert ON public.ausfallrechnungen
   AS PERMISSIVE
   FOR INSERT
@@ -1079,7 +1072,7 @@ CREATE POLICY "fahrten update policy" ON public.fahrten
   FOR UPDATE
   TO PUBLIC
   USING (((user_id = auth.uid()) OR (owner_id = auth.uid())))
-  WITH CHECK (((user_id = auth.uid()) OR (owner_id = auth.uid())));
+  WITH CHECK ((((user_id = auth.uid()) OR (owner_id = auth.uid())) AND (owner_id = ( SELECT auth_tenant_id() AS auth_tenant_id)) AND (services_konto_mandant(user_id) = owner_id)));
 
 CREATE POLICY fahrten_aenderungen_select ON public.fahrten_aenderungen
   AS PERMISSIVE
@@ -1715,7 +1708,7 @@ CREATE POLICY "Kullanıcılar kendi hizmetlerini ekleyebilir" ON public.services
   AS PERMISSIVE
   FOR INSERT
   TO PUBLIC
-  WITH CHECK (((auth.uid() = user_id) OR (auth.uid() = owner_id)));
+  WITH CHECK ((((auth.uid() = user_id) OR (auth.uid() = owner_id)) AND (services_konto_mandant(COALESCE(owner_id, user_id)) = ( SELECT auth_tenant_id() AS auth_tenant_id)) AND ((user_id IS NULL) OR (services_konto_mandant(user_id) = ( SELECT auth_tenant_id() AS auth_tenant_id)))));
 
 CREATE POLICY "Kullanıcılar kendi hizmetlerini silebilir" ON public.services
   AS PERMISSIVE
@@ -1741,7 +1734,8 @@ CREATE POLICY services_update ON public.services
   TO PUBLIC
   USING (((auth.uid() = user_id) OR (auth.uid() = owner_id) OR (EXISTS ( SELECT 1
    FROM profiles
-  WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id = services.owner_id) AND (profiles.role = 'employee'::text))))));
+  WHERE ((profiles.id = auth.uid()) AND (profiles.owner_id = services.owner_id) AND (profiles.role = 'employee'::text))))))
+  WITH CHECK (((services_konto_mandant(COALESCE(owner_id, user_id)) = ( SELECT auth_tenant_id() AS auth_tenant_id)) AND ((user_id IS NULL) OR (services_konto_mandant(user_id) = ( SELECT auth_tenant_id() AS auth_tenant_id)))));
 
 CREATE POLICY zertifikat_delete ON public.terapeut_zertifikat
   AS PERMISSIVE
@@ -3935,6 +3929,34 @@ END;
 $function$
 ;
 ALTER FUNCTION public.belegliste_storno_pruefen() OWNER TO postgres;
+
+CREATE OR REPLACE FUNCTION public.booking_behandler_mandant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id
+     AND NEW.owner_id IS NOT DISTINCT FROM OLD.owner_id THEN
+    RETURN NEW;
+  END IF;
+  -- BEFORE-Trigger laufen vor der RLS-Prüfung: Ein Client mit fremder owner_id bekommt deshalb schon hier
+  -- denselben Fehler, bevor irgendetwas über die andere Praxis nachgeschlagen wird.
+  IF COALESCE(auth.role(), '') IN ('anon', 'authenticated')
+     AND public.auth_tenant_id() IS DISTINCT FROM NEW.owner_id THEN
+    RAISE EXCEPTION 'BEHANDLER_FREMDE_PRAXIS' USING ERRCODE = '42501';
+  END IF;
+  -- Ein Text für „fremd“ und „unbekannt“: Die Meldung darf nichts über andere Praxen verraten.
+  IF NOT EXISTS (SELECT 1 FROM public.profiles p
+                  WHERE p.id = NEW.user_id AND COALESCE(p.owner_id, p.id) = NEW.owner_id) THEN
+    RAISE EXCEPTION 'BEHANDLER_FREMDE_PRAXIS' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.booking_behandler_mandant() OWNER TO postgres;
 
 CREATE OR REPLACE FUNCTION public.booking_gruppe_raum_nachziehen()
  RETURNS trigger
@@ -12201,6 +12223,8 @@ CREATE TRIGGER trg_set_business_id BEFORE INSERT ON booking_status_korrekturen F
 
 CREATE TRIGGER bookings_archivierten_standort_schuetzen AFTER INSERT OR UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION archivierten_standort_schuetzen();
 
+CREATE TRIGGER bookings_behandler_mandant BEFORE INSERT OR UPDATE OF user_id, owner_id ON bookings FOR EACH ROW EXECUTE FUNCTION booking_behandler_mandant();
+
 CREATE TRIGGER bookings_traeger_behandler BEFORE INSERT OR UPDATE OF user_id ON bookings FOR EACH ROW EXECUTE FUNCTION bookings_traeger_behandler();
 
 CREATE TRIGGER codex_192_booking_after_cancel AFTER UPDATE OF status ON bookings FOR EACH ROW WHEN (new.status = 'cancelled'::text) EXECUTE FUNCTION codex_192_booking_after_cancel();
@@ -14102,6 +14126,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=behandlungsnotizen_schutz() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=belegliste_storno_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=booking_behandler_mandant() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=booking_behandler_mandant() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_gruppe_raum_nachziehen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_gruppe_raum_nachziehen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=booking_leistung_raum_nachpruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

@@ -80,7 +80,7 @@ export async function mandantLauf(supabase, profil, { jetzt, morgen, grenzen, tr
   const leadIds = /** @type {string[]} */ ([...new Set(liste.map(x => x.termin.lead_id).filter(Boolean))]);
   const bookingIds = /** @type {string[]} */ (liste.map(x => x.termin.id).filter(Boolean));
   const [leadsR, einwR, protR, bizR] = await Promise.all([
-    ladeInBloecken(leadIds, ids => supabase.from('leads').select('id,email').eq('owner_id', tenantId).in('id', ids)),
+    ladeInBloecken(leadIds, ids => supabase.from('leads').select('id,email,verstorben').eq('owner_id', tenantId).in('id', ids)),
     ladeInBloecken(leadIds, ids => supabase.from('patient_consents').select('patient_id,consent_type,text_version,text_snapshot,consented_at,revoked_at')
       .eq('owner_id', tenantId).eq('consent_type', 'datenschutz').in('patient_id', ids)),
     ladeInBloecken(bookingIds, ids => supabase.from('termin_mitteilungen').select('booking_id,termin_beginn,status,fehler_code')

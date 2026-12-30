@@ -53,6 +53,7 @@ const SUCHE_AB = 12;
  * @property {string} [bezahltAm]
  * @property {string} [ziel]           Rechnung: gespeichertes Zahlungsziel JJJJ-MM-TT
  * @property {boolean} [minderjaehrig] der Brief geht an die gesetzliche Vertretung
+ * @property {boolean} [verstorben]  Patient als verstorben eingetragen: nicht mahnbar
  * @property {{ id: string, level: number, status: string, sent_at: string } | null} mahnung  die letzte
  * @property {any} [posten]       derselbe Posten in „Offene Posten"
  */
@@ -78,7 +79,7 @@ export function forderungenAus(offene, ausfaelle, posten) {
       name: `${r.patient?.first_name || ''} ${r.patient?.last_name || ''}`.trim() || af?.patient_name || 'Ohne Namen',
       betrag: Number(r.zuzahlung_eur) || 0, gesamt: Number(r.zuzahlung_gesamt) || 0, gezahlt: Number(r.bereits_gezahlt) || 0,
       faellig: true, status: 'offen', nummer: r.rechnung_nr, datum: tag(r.ausstellungsdatum), leistungDatum: tag(r.leistung_datum),
-      leistung: r.service_name, grund: af?.reason, mahnung: r.latest_mahnung || null, posten: postenVon.get(schluessel),
+      leistung: r.service_name, grund: af?.reason, mahnung: r.latest_mahnung || null, posten: postenVon.get(schluessel), ...(r.verstorben === true ? { verstorben: true } : {}),
       ...(art === 'rechnung' ? { ziel: tag(r.faellig_am), minderjaehrig: r.minderjaehrig === true } : {}),
     });
   });
@@ -106,6 +107,7 @@ export function lageVon(f, heute) {
       : f.status === 'storniert' ? 'Storniert' : f.status === 'abgeschrieben' ? 'Abgeschrieben' : f.status;
     return { satz, zuTun: false, haupt: f.status === 'offen' ? 'kassieren' : 'drucken', stufe: null };
   }
+  if (f.verstorben) return { satz: 'Patient verstorben, keine Mahnung möglich', zuTun: false, haupt: 'kassieren', stufe: null };
   const m = f.mahnung, stufe = !m ? 1 : m.level >= 3 ? null : m.level + 1;
   if (!m) {
     const am = faelligAm(f), seit = tag(f.posten?.datum);

@@ -40,6 +40,7 @@ declare module './lhb-bvb-liste.js?v=*';
 declare module './ergo-logo-gkv-katalog.js?v=*';
 declare module './kopf-menue.js?v=*';
 declare module './datum.js?v=*';
+declare module './patient-stammdaten.js?v=*';
 declare module './extern-betrieb.js?v=*';
 declare module './geld.js?v=*';
 declare module './liste-werkzeug.js?v=*';

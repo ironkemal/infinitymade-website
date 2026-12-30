@@ -99,6 +99,8 @@ INSERT INTO erg VALUES ('c_sicht', pg_temp.sicht());
 RESET ROLE;
 
 -- 5. Gegenprobe: alte Policy zurück → X kommt wieder durch (Test erkennt das Loch)
+-- Seit 0198 faengt zusaetzlich ein Trigger diesen Fall ab; fuer die Gegenprobe der Policy ausgeschaltet.
+ALTER TABLE public.bookings DISABLE TRIGGER bookings_behandler_mandant;
 CREATE POLICY "Kullanıcılar kendi aldıkları randevuları görebilir" ON public.bookings
   AS PERMISSIVE FOR ALL TO PUBLIC USING ((auth.uid() = user_id));
 SELECT pg_temp.als('71000000-0000-4000-8000-0000000000ff');

@@ -39,7 +39,7 @@ const ANREDEN = ['frau', 'herr', 'hr', 'fr', 'herrn', 'patient', 'patientin'];
 
 /**
  * Baut aus Kartei-Zeilen die Suchphrasen (bereits normalisiert, mit Rand-Leerzeichen).
- * @param {Array<{ first_name?: string|null, last_name?: string|null, title?: string|null }>} zeilen
+ * @param {Array<{ first_name?: string|null, last_name?: string|null, rufname?: string|null, title?: string|null }>} zeilen
  * @returns {string[]}
  */
 export function namensPhrasen(zeilen) {
@@ -48,9 +48,10 @@ export function namensPhrasen(zeilen) {
   for (const z of zeilen || []) {
     const v = normalisiere(z?.first_name).trim();
     const n = normalisiere(z?.last_name).trim();
-    if (v.length >= MIN_NAME && n.length >= MIN_NAME) {
-      out.add(` ${v} ${n} `);
-      out.add(` ${n} ${v} `);
+    for (const vor of [v, normalisiere(z?.rufname).trim()]) {
+      if (vor.length < MIN_NAME || n.length < MIN_NAME) continue;
+      out.add(` ${vor} ${n} `);
+      out.add(` ${n} ${vor} `);
     }
     if (n.length >= MIN_NAME) for (const a of ANREDEN) out.add(` ${a} ${n} `);
     const t = normalisiere(z?.title).trim();
@@ -92,7 +93,7 @@ export async function ladePatientenPhrasen(supabase, tenantId) {
     const von = zeilen.length;
     const { data, error, count } = await supabase
       .from('leads')
-      .select('first_name, last_name, title', seite === 0 ? { count: 'exact' } : undefined)
+      .select('first_name, last_name, rufname, title', seite === 0 ? { count: 'exact' } : undefined)
       .eq('owner_id', tenantId)
       .order('id', { ascending: true })
       .range(von, von + SEITE - 1);

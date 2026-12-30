@@ -5,6 +5,7 @@
 import { attachPatientSearch } from '../patient-suche.js?v=20261214g7';
 import { createDokumentSuche, dokumenteErlaubt, dokumentHinweis, dokumentScopeKey, mitFehlerMelder } from './kopf-dokumente.js?v=20261230of5';
 import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261230of5';
+import { namensZusatz } from './patient-stammdaten.js?v=20261230sd2';
 
 const ART_TEXT = { patient: 'Patient', verordnung: 'Verordnung', rechnung: 'Rechnung' };
 const ART_PLATZ = { patient: 'Patient suchen', verordnung: 'Verordnung suchen (Nummer oder Name)', rechnung: 'Rechnung suchen (Nummer oder Name)' };
@@ -81,6 +82,7 @@ export function montierePatientensuche(k, aktiv) {
     // Dokumenttreffer tragen `art`; so passt jede Zeile zu ihrer eigenen Quelle, auch wenn die Auswahl währenddessen wechselt.
     matches: (row, query) => erlaubt() && (row.art ? art === row.art && row.suchtext.includes(query) : art === 'patient' && k.patientMatchesQuery(row, query)),
     labelOf: row => row.art ? row.label : k.displayNameWithBirth(row),
+    badgeOf: row => (row.art ? '' : namensZusatz(row)),
     onSelect: row => {
       if (!erlaubt()) return; feld.value = ''; feld.blur(); oeffne(false);
       if (row.art) doks?.oeffnen(row); else k.oeffnePatient(row.id);

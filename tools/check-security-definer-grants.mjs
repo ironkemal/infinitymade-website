@@ -55,6 +55,7 @@ export const PROTECTED = [
   'lizenz_jetzt', 'behandler_zahl', 'azubi_setzen', 'vertretung_aktivieren', // 0176 Vertretung/Azubi (nur service_role)
   'profiles_behandler_grenze',
   'bookings_traeger_behandler',
+  'booking_behandler_mandant',
   'businesses_standort_grenze',
   'businesses_standort_saas',
   'podologie_behandlungen_behandler',

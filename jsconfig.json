@@ -180,6 +180,8 @@
     "module/passwort-regel.js",
     "module/passwort-regel.test.js",
     "module/patient-dublette.js",
+    "module/patient-stammdaten.js",
+    "module/patient-stammdaten.test.js",
     "module/patient-notizen.js",
     "module/patient-pflichtfelder.js",
     "module/patient-termine.js",

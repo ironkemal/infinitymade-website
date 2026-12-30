@@ -16,6 +16,7 @@ import { passendFuerLuecke, passtZumSlot, pruefeLuecke, pruefeZusatzfelder, slot
 import { planungLaden } from '../../booking/termin-planung.js';
 import { terminPruefen } from '../../booking/termin-pruefung.js';
 import { berlinTagesgrenzen } from '../../lib/berlin-tag.js';
+import { istVerstorben } from '../../lib/verstorben.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -66,7 +67,7 @@ async function hydrateTenantLinks(entries, tenantId, includeServices = false) {
   // Begrenzte IN-Listen halten auch große Wartelisten unter HTTP-URL-Limits.
   for (let offset = 0; offset < leadIds.length; offset += 100) {
     const { data, error } = await supabase.from('leads')
-      .select('id, first_name, last_name, phone, email')
+      .select('id, first_name, last_name, phone, email, verstorben')
       .eq('owner_id', tenantId).in('id', leadIds.slice(offset, offset + 100));
     if (error) throw error;
     for (const { id, ...contact } of data || []) leads.set(id, contact);
@@ -354,7 +355,7 @@ async function lueckeAbgleichen(res, tenantId, eingabe) {
   // Erst die billigen Wunschkriterien; nur wer sie erfüllt, braucht Planungsdaten (slot.dauer ist hier null).
   const vorab = (kandidaten || []).filter((e) => warumNichtPassend(e, slot) === null);
   if (vorab.length) {
-    const mitLeistung = await hydrateTenantLinks(vorab, tenantId, true);
+    const mitLeistung = (await hydrateTenantLinks(vorab, tenantId, true)).filter((e) => !istVerstorben(e.leads));
     const tag = berlinTagesgrenzen(slot.datum);
     if (!tag) return res.status(400).json({ error: 'Ungültige Startzeit.' });
     /** @type {Awaited<ReturnType<typeof planungLaden>>} */
@@ -419,7 +420,9 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
     if (cErr) return res.status(500).json({ error: cErr.message });
 
     // 4. Filter (lib/warteliste-abgleich.js): Leistung, Tag, Uhrzeit, Standort, Behandler:in, Dauer, Ablauf
-    const matched = (candidates || []).filter((entry) => passtZumSlot(entry, slot));
+    // Verstorbene nie als Nachrücker vorschlagen; der Eintrag bleibt sichtbar in der Liste.
+    const matched = (await hydrateTenantLinks((candidates || []).filter((entry) => passtZumSlot(entry, slot)), tenantId))
+      .filter((entry) => !istVerstorben(entry.leads));
 
     return res.json({
       booking: {
@@ -429,7 +432,7 @@ router.post('/match', async (/** @type {import('express').Request} */ req, /** @
         weekday: slot.wochentag,
         time: slot.zeit,
       },
-      candidates: await hydrateTenantLinks(matched, tenantId),
+      candidates: matched,
       total: matched.length,
     });
   } catch (e) {

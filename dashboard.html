@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261230gp2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261230sd2" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261228sh1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
@@ -4434,6 +4434,23 @@
             <label for="lead-geburtsdatum" class="form-label">Geburtsdatum <span class="req">*</span></label>
             <input class="form-input" id="lead-geburtsdatum" type="date" required min="1900-01-01" />
           </div>
+          <div class="form-group">
+            <label for="lead-rufname" class="form-label">Rufname</label>
+            <input class="form-input" id="lead-rufname" type="text" maxlength="80" autocomplete="off" aria-describedby="lead-rufname-hinweis" />
+            <div id="lead-rufname-hinweis" style="font-size:12px; color:var(--text-muted); margin-top:4px;">Nur zur Ansprache im Team. Dokumente und Abrechnung nutzen den Vornamen.</div>
+          </div>
+        </div>
+        <div class="form-row" id="lead-verstorben-row" hidden>
+          <div class="form-group">
+            <label class="form-label" style="display:flex; align-items:center; gap:8px; cursor:pointer; min-height:44px;">
+              <input type="checkbox" id="lead-verstorben" />
+              <span>Verstorben</span>
+            </label>
+          </div>
+          <div class="form-group" id="lead-verstorben-am-feld" hidden>
+            <label for="lead-verstorben-am" class="form-label">Sterbetag (falls bekannt)</label>
+            <input class="form-input" id="lead-verstorben-am" type="date" min="1900-01-01" />
+          </div>
         </div>
         <!-- Der frühere CRM-Status (Neu/Kontaktiert/Termin/Gewonnen/Verloren) stand
              hier als Auswahlfeld. In einer Praxis wird kein Patient „gewonnen".
@@ -5839,7 +5856,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261230uf1"></script>
+  <script type="module" src="dashboard.js?v=20261230sd2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

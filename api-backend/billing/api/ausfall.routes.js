@@ -20,6 +20,7 @@ import { ausfallFaelligAm, gespeicherteAusfallFaelligkeit } from '../ausfall/fae
 import { istInternerBlocker } from '../../lib/kalender-blocker.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { praxenFuerPruefung } from './verordnung-status.routes.js';
+import { ausfallSperreVerstorben } from '../../lib/verstorben.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -228,7 +229,7 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
       .select(`
         id, owner_id, user_id, business_id, lead_id, customer_name, start_time, status,
         services:service_id (title, code),
-        leads:lead_id (id, first_name, last_name, street, plz, city, geburtsdatum, metadata, ausfallvereinbarung_am)
+        leads:lead_id (id, first_name, last_name, street, plz, city, geburtsdatum, metadata, ausfallvereinbarung_am, verstorben, verstorben_am)
       `)
       .eq('id', bookingId)
       .maybeSingle();
@@ -247,6 +248,8 @@ router.post('/ausfall/create', async (/** @type {import('express').Request} */ r
     if (booking.status === 'pending') {
       return res.status(422).json({ error: 'Dieser Termin ist nur reserviert. Für nicht bestätigte Termine gibt es keine Ausfallrechnung.', grund: 'termin_nicht_bestaetigt', uebersteuerbar: false });
     }
+    const verstorbenSperre = ausfallSperreVerstorben(booking.leads, booking.start_time);
+    if (verstorbenSperre) return res.status(422).json({ error: verstorbenSperre, grund: 'patient_verstorben', uebersteuerbar: false });
 
     // 1b. Darf für diesen Termin überhaupt abgerechnet werden? (Lücke L1)
     // Bis hierher lief die Prüfung nur im Browser — direkt abgesetzte Aufrufe

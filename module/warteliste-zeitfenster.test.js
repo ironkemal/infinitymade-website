@@ -12,7 +12,7 @@ test('Actual Warteliste picker clears hidden id on typing, keeps explicit select
  const input={dataset:{},addEventListener(type,fn){this[type]=fn;}}, hidden={value:'A'};
  let cfg; const doc={getElementById:id=>id==='wlPatientSearch'?input:id==='wlPatientId'?hidden:{}};
  const q={select(){return this;},eq(){return this;},order(){return Promise.resolve({data:[]});}};
- const context=vm.createContext({document:doc,getOwnerId:()=> 'owner',supabase:{from:()=>q},bizScope:q=>q,attachPatientSearch:(el,c)=>{cfg=c;},patientMatchesQuery(){},displayNameWithBirth(){}});
+ const context=vm.createContext({document:doc,getOwnerId:()=> 'owner',supabase:{from:()=>q},bizScope:q=>q,attachPatientSearch:(el,c)=>{cfg=c;},patientMatchesQuery(){},displayNameWithBirth(){},namensZusatz(){},warneVerstorben(){},showToast(){}});
  vm.runInContext(decl('initWlPatientAutocomplete')+'\nglobalThis.init = initWlPatientAutocomplete;',context);
  await context.init(); input.input(); assert.equal(hidden.value,''); cfg.onSelect({id:'B'}); assert.equal(hidden.value,'B');
 });
@@ -35,7 +35,7 @@ test('Editing first initializes actual patient picker and services before showin
   const context = vm.createContext({
     window: {}, document: { getElementById: id => dom[id], querySelectorAll: () => [] },
     getOwnerId: () => 'owner', supabase: { from: () => query }, bizScope: q => q,
-    attachPatientSearch: (input, config) => { picker = config; }, patientMatchesQuery() {}, displayNameWithBirth() {},
+    attachPatientSearch: (input, config) => { picker = config; }, patientMatchesQuery() {}, displayNameWithBirth() {}, namensZusatz() {}, warneVerstorben() {},
     populateWlServices: async () => { servicesLoaded++; }, showToast() {},
     fuelleWartelisteZusatz: async () => {}, teamMembers: [],   // Phase D (module/warteliste-zusatzfelder.js)
     setzeWartelisteLeistung: (sel, id) => { sel.value = id || ''; },   // 09.12.2026 (module/warteliste-ansicht.js)

@@ -21,7 +21,7 @@
  * Zuordnung der Spalten: `zuordnungsSchritt()` aus patienten-import.js.
  */
 
-import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261229e13';
+import { leseCsv, leseDatum, norm, teileName, esc, BTN, SPALTEN, zuordnungsSchritt, dekodiereDateiText } from './patienten-import.js?v=20261230sd2';
 import { nameGeburtSchluessel } from './patient-dublette.js?v=20261202p5';
 import { verordnungPatientenAbgleich } from './verordnung-patient-abgleich.js?v=20261228m3';
 import { kartenIkNormalisieren } from './krankenkasse-suche.js?v=20261228m3';

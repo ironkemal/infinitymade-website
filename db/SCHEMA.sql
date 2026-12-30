@@ -4,19 +4,19 @@
 --
 -- ENVIRONMENT:        saas
 -- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
--- FORTGESCHRIEBEN:    0210 live 29.12.2026, nur Funktion heilmittel_sitzungen (SCHEMA-RLS.sql)
+-- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       123
---   table_columns:       1779
+--   table_columns:       1782
 --   view_columns:        38
 --   matview_columns:     0
---   rls_policies:        211
---   functions:           231
---   triggers:            302
+--   rls_policies:        210
+--   functions:           232
+--   triggers:            303
 --   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -2514,7 +2514,10 @@ CREATE TABLE public.leads (
   podo_vorgeschichte_78100_am date,
   podo_vorgeschichte_naegel jsonb,
   podo_vorgeschichte_erfasst_am timestamp with time zone,
-  behandlungsort text
+  behandlungsort text,
+  rufname text,
+  verstorben boolean DEFAULT false NOT NULL,
+  verstorben_am date
 );
 --   FK arzt_id -> aerzte(id)
 --   FK business_id -> businesses(id)
@@ -2535,6 +2538,9 @@ COMMENT ON COLUMN public.leads.podo_vorgeschichte_78100_am IS 'Letzte 78100 im A
 COMMENT ON COLUMN public.leads.podo_vorgeschichte_naegel IS 'Je Nagel (Schlüssel wie prescriptions.nagel): {"erstbefundung":{"code":"78100|78110","am":"YYYY-MM-DD"},"abschluss_78520_am":"YYYY-MM-DD"} (§ 3b lit. a).';
 COMMENT ON COLUMN public.leads.podo_vorgeschichte_erfasst_am IS 'Wann die Vorgeschichte erfasst wurde (Beleg).';
 COMMENT ON COLUMN public.leads.behandlungsort IS 'Abweichender Ort (Heim, Kita, Schule) als Freitext. NULL = Praxis oder Wohnadresse. Keine Personen, kein Telefon.';
+COMMENT ON COLUMN public.leads.rufname IS 'Rufname zur Ansprache im Team. Nie in Abrechnung, Rechnung, Mahnung, Leistungsnachweis oder Therapiebericht: dort nur first_name/last_name.';
+COMMENT ON COLUMN public.leads.verstorben IS 'true: keine Erinnerung, keine Warteliste, keine Mahnung, keine Ausfallrechnung ab Sterbetag. Löst keine Löschung aus (§ 630f Abs. 3 BGB).';
+COMMENT ON COLUMN public.leads.verstorben_am IS 'Sterbetag, NULL = unbekannt. Nur zusammen mit verstorben = true.';
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_arzt_id_fkey FOREIGN KEY (arzt_id) REFERENCES aerzte(id);
@@ -2562,6 +2568,12 @@ ALTER TABLE ONLY public.leads
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_podo_vorgeschichte_naegel_check CHECK (podo_vorgeschichte_naegel IS NULL OR jsonb_typeof(podo_vorgeschichte_naegel) = 'object'::text);
+
+ALTER TABLE ONLY public.leads
+  ADD CONSTRAINT leads_rufname_check CHECK (rufname IS NULL OR rufname = btrim(rufname) AND char_length(rufname) >= 1 AND char_length(rufname) <= 80);
+
+ALTER TABLE ONLY public.leads
+  ADD CONSTRAINT leads_verstorben_am_check CHECK (verstorben_am IS NULL OR verstorben);
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_status_check CHECK (status = ANY (ARRAY['new'::text, 'contacted'::text, 'booked'::text, 'won'::text, 'lost'::text]));

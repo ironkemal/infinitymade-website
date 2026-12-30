@@ -64,7 +64,7 @@ test('Liste: überfällige Rechnung mit Rest, Zahlungsziel und letzter Mahnung',
   const r = await ruf('/mahnwesen/offene', {}, { zahlungen: [zahlung(40)], mahnungen: [{ id: 'm9', prescription_id: null, ausfallrechnung_id: null, invoice_id: 're1', level: 1, status: 'offen', sent_at: '2026-02-01T10:00:00Z' }] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, [{ art: 'rechnung', id: 're1', patient: { first_name: 'Erika', last_name: 'Testfrau' }, zuzahlung_eur: 60, zuzahlung_gesamt: 100, bereits_gezahlt: 40,
-    rechnung_nr: 'INV-2026-0007', ausstellungsdatum: '2026-01-02', faellig_am: '2026-01-16', minderjaehrig: false, latest_mahnung: { id: 'm9', level: 1, status: 'offen', sent_at: '2026-02-01T10:00:00Z' } }]);
+    rechnung_nr: 'INV-2026-0007', ausstellungsdatum: '2026-01-02', faellig_am: '2026-01-16', minderjaehrig: false, verstorben: false, latest_mahnung: { id: 'm9', level: 1, status: 'offen', sent_at: '2026-02-01T10:00:00Z' } }]);
 });
 test('Liste: vollständig gezahlt fehlt; Lesefehler bei Zahlungen bricht ab', async () => {
   assert.deepEqual((await ruf('/mahnwesen/offene', {}, { zahlungen: [zahlung(100)] })).body, []);
@@ -113,4 +113,10 @@ test('Nichts wird geschrieben: nicht mahnbar, inzwischen bezahlt, Stufe überspr
   const zwei = await ruf('/mahnwesen/create', { invoiceId: 're1', prescriptionId: 'rx', level: 1 }); assert.deepEqual([zwei.status, zwei.inserts.length], [400, 0]);
   const team = await mahne({ role: 'employee', rechte: ['b1'] }); assert.deepEqual([team.status, team.inserts.length], [403, 0]);
   const fehler = await mahne({ zahlungFehler: true }); assert.deepEqual([fehler.status, fehler.inserts.length], [500, 0]);
+});
+test('Verstorben: Liste kennzeichnet, Mahnung gesperrt, nichts geschrieben', async () => {
+  const patient = { ...PAT, verstorben: true };
+  assert.equal((await ruf('/mahnwesen/offene', {}, { patient })).body[0].verstorben, true);
+  const r = await mahne({ patient });
+  assert.deepEqual([r.status, r.body.code, r.inserts.length], [409, 'PATIENT_VERSTORBEN', 0]);
 });

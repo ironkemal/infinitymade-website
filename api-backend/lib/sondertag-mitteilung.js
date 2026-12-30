@@ -8,6 +8,8 @@
 // Alte Einwilligungen (<= v5) decken nur Erinnerungen -> Anrufliste. Text: Praxis, Datum, Uhrzeit, „entfaellt",
 // Rueckrufbitte. Keine Namensanrede, kein Grund, keine Behandlungsangaben.
 
+import { istVerstorben } from './verstorben.js';
+
 const DATUM_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Genau eine Adresse, genau ein @, keine Leer-/Steuerzeichen, kein Komma/Semikolon (Altdaten mit Adresslisten, S-56).
@@ -175,7 +177,7 @@ export function protokollZustand(zeilen) {
  * Dedup je Buchung UND Beginn: ein verschobener Termin ist eine neue Lage und wird wieder angeboten.
  * Unklarer Versandstatus (Reservierung ohne Abschluss) -> Anrufliste, nie automatisch erneut senden.
  * @param {Array<{ termin: SondertagTermin, tag: CustomDayZeile | null }>} liste aus betroffene()
- * @param {Map<string, { email?: string | null }>} leads  id -> Lead
+ * @param {Map<string, { email?: string | null, verstorben?: boolean | null }>} leads  id -> Lead
  * @param {Map<string, Array<EinwilligungZeile>>} einwilligungen  lead id -> Einwilligungen
  * @param {Map<string, string> | null | undefined} protokoll  aus protokollZustand()
  * @param {boolean} versandMoeglich
@@ -194,6 +196,7 @@ export function einteilen(liste, leads, einwilligungen, protokoll, versandMoegli
     const lead = termin.lead_id ? leads.get(termin.lead_id) : null;
     let grund = null;
     if (!termin.lead_id || !lead) grund = 'kein_patient';
+    else if (istVerstorben(lead)) grund = 'verstorben';
     else if (!mailErlaubt(einwilligungen.get(termin.lead_id))) grund = 'keine_einwilligung';
     else if (!istEinzelneEmail(lead.email)) grund = 'keine_email';
     else if (!versandMoeglich) grund = 'versand_nicht_eingerichtet';
@@ -204,6 +207,7 @@ export function einteilen(liste, leads, einwilligungen, protokoll, versandMoegli
 
 export const GRUND_TEXT = {
   kein_patient: 'kein Patientenbezug',
+  verstorben: 'als verstorben eingetragen, Termin bitte absagen',
   keine_einwilligung: 'keine Einwilligung für Mail',
   keine_email: 'keine gültige E-Mail',
   versand_nicht_eingerichtet: 'E-Mail-Versand nicht eingerichtet',

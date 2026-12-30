@@ -19,6 +19,7 @@ import { alleSeiten, inBloecken } from '../../lib/praxis-nutzung.js';
 import { berlinHeute } from '../../lib/berlin-tag.js';
 import { hatAbrechnungsRecht } from '../../lib/modulrecht.js';
 import { MAHNBARE_RECHNUNGSARTEN, RECHNUNG_FELDER, gezahltJeRechnung, istMinderjaehrig, mahnHindernis, rechnungsRest } from '../mahnwesen/rechnung-forderung.js';
+import { istVerstorben, MAHNSPERRE_VERSTORBEN } from '../../lib/verstorben.js';
 
 const router = express.Router();
 /** @type {import('@supabase/supabase-js').SupabaseClient<any>} */
@@ -104,7 +105,7 @@ const ladeKorrekturen = (tenantId, ids) => inBloecken(ids, (teil, a, z) => supab
 async function patientZuRechnung(tenantId, inv) {
   const id = inv.lead_id || inv.patient_id;
   if (id) {
-    const { data, error } = await supabase.from('leads').select('first_name, last_name, street, plz, city, geburtsdatum')
+    const { data, error } = await supabase.from('leads').select('verstorben, first_name, last_name, street, plz, city, geburtsdatum')
       .eq('id', id).eq('owner_id', tenantId).maybeSingle();
     if (error) throw error;
     if (data?.last_name || data?.first_name) return data;
@@ -133,7 +134,7 @@ async function faelligeRechnungen({ tenantId, user, role, token }) {
   if (!zeilen.length) return [];
   const gezahlt = await gezahltJeRechnung(supabase, tenantId, zeilen.map((/** @type {any} */ r) => r.id));
   const patienten = await inBloecken([...new Set(zeilen.map((/** @type {any} */ r) => r.lead_id || r.patient_id).filter(Boolean))],
-    (teil, a, z) => supabase.from('leads').select('id, first_name, last_name, geburtsdatum').eq('owner_id', tenantId).in('id', teil)
+    (teil, a, z) => supabase.from('leads').select('id, verstorben, first_name, last_name, geburtsdatum').eq('owner_id', tenantId).in('id', teil)
       .order('id', { ascending: true }).range(a, z));
   const person = new Map(patienten.map((/** @type {any} */ p) => [p.id, p]));
   return zeilen.map((/** @type {any} */ inv) => ({ inv, ...rechnungsRest(inv, gezahlt.get(inv.id)), patient: person.get(inv.lead_id || inv.patient_id) || null }))
@@ -160,7 +161,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
       .select(`
         id, owner_id, patient_id, therapie_bereich, zuzahlung_eur, zuzahlung_altsystem_eur, zuzahlung_befreit,
         abrechnung_id, ausstellungsdatum, zuzahlung_kassiert_am,
-        leads:patient_id (first_name, last_name, versichertennummer, street, plz, city)
+        leads:patient_id (verstorben, first_name, last_name, versichertennummer, street, plz, city)
       `)
       .eq('owner_id', tenantId)
       .gt('zuzahlung_eur', 0)
@@ -206,7 +207,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         .from('ausfallrechnungen')
         .select(`
           id, rechnung_nr, amount_eur, status, created_at, faellig_am, leistung_datum, service_name,
-          leads:patient_id (first_name, last_name, street, plz, city)
+          leads:patient_id (verstorben, first_name, last_name, street, plz, city)
         `)
         .eq('owner_id', tenantId)
         .eq('status', 'offen')
@@ -271,6 +272,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         bereits_gezahlt:  stand.gezahlt,
         abrechnung_id:    rx.abrechnung_id,
         ausstellungsdatum: rx.ausstellungsdatum,
+        verstorben:       istVerstorben(rx.leads),
         latest_mahnung:   latestMahnung.get(rx.id) || null,
       }));
 
@@ -291,6 +293,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         leistung_datum:   af.leistung_datum,
         service_name:     af.service_name,
         ausstellungsdatum: af.created_at,
+        verstorben:       istVerstorben(af.leads),
         latest_mahnung:   latestMahnung.get(af.id) || null,
       });
     }
@@ -309,6 +312,7 @@ router.get('/mahnwesen/offene', async (/** @type {import('express').Request} */ 
         ausstellungsdatum: inv.issued_at,
         faellig_am:       inv.faellig_am,
         minderjaehrig:    istMinderjaehrig(patient?.geburtsdatum, berlinHeute()),
+        verstorben:       istVerstorben(patient),
         latest_mahnung:   latestMahnung.get(inv.id) || null,
       });
     }
@@ -364,7 +368,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         .from('ausfallrechnungen')
         .select(`
           id, owner_id, patient_id, amount_eur, status, created_at, faellig_am, rechnung_nr,
-          leads:patient_id (first_name, last_name, street, plz, city)
+          leads:patient_id (verstorben, first_name, last_name, street, plz, city)
         `)
         .eq('id', ausfallrechnungId)
         .maybeSingle();
@@ -393,7 +397,7 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
         .select(`
           id, owner_id, patient_id, therapie_bereich, zuzahlung_eur, zuzahlung_befreit,
           abrechnung_id, ausstellungsdatum, zuzahlung_kassiert_am,
-          leads:patient_id (first_name, last_name, street, plz, city, versichertennummer)
+          leads:patient_id (verstorben, first_name, last_name, street, plz, city, versichertennummer)
         `)
         .eq('id', prescriptionId)
         .maybeSingle();
@@ -406,6 +410,8 @@ router.post('/mahnwesen/create', async (/** @type {import('express').Request} */
       }
       rx = data; patientRow = data.leads; quelleId = data.id;
     }
+
+    if (istVerstorben(patientRow)) return res.status(409).json({ error: MAHNSPERRE_VERSTORBEN, code: 'PATIENT_VERSTORBEN' });
 
     // 1b. Mahnstufe gegen die Historie prüfen. Vorher bestimmte der Aufrufer sie
     //     frei — Stufe 3 ("letzte Mahnung", kündigt Folgen an) liess

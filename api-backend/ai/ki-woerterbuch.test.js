@@ -135,7 +135,7 @@ test('asserts exact minimal columns and strict tenant filters', async () => {
   // Assert queries made
   const leadsCall = mockDb.calls.find(c => c.table === 'leads');
   assert.ok(leadsCall);
-  assert.equal(leadsCall.selected, 'first_name, last_name, title');
+  assert.equal(leadsCall.selected, 'first_name, last_name, rufname, title');
   assert.equal(leadsCall.eqField, 'owner_id');
   assert.equal(leadsCall.eqValue, VALID_TENANT_ID);
 
@@ -248,7 +248,7 @@ test('pagination includes names beyond first 1000 without losing tenant filters'
   assert.ok(dictionary.includes('Family1200'));
   const pages = db.calls.filter(call => call.table === 'leads');
   assert.deepEqual(pages.map(page => page.range), [[0, 499], [500, 999], [1000, 1499]]);
-  for (const page of pages) { assert.equal(page.eqField, 'owner_id'); assert.equal(page.eqValue, VALID_TENANT_ID); assert.equal(page.selected, 'first_name, last_name, title'); }
+  for (const page of pages) { assert.equal(page.eqField, 'owner_id'); assert.equal(page.eqValue, VALID_TENANT_ID); assert.equal(page.selected, 'first_name, last_name, rufname, title'); }
 });
 
 test('every paged query has a fixed order so no name is skipped between pages', async () => {

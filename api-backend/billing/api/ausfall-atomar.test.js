@@ -140,3 +140,13 @@ test('Reservierter Termin: keine Ausfallrechnung, auch nicht mit override', asyn
     assert.equal(r.insert, undefined);
   }
 });
+
+test('Verstorben: keine Ausfallrechnung ab dem Sterbetag, auch nicht mit override; davor erlaubt', async () => {
+  const lead = { id: 1, first_name: 'Test', last_name: 'Patient', verstorben: true };
+  const body = { bookingId: 'booking-test', amountEur: 30, reason: 'no_show', override: true };
+  for (const verstorben_am of ['2026-01-01', '2025-12-20', null]) {
+    const r = await call('/ausfall/create', body, { leads: { ...lead, verstorben_am } });
+    assert.deepEqual([r.status, r.body.grund, r.body.uebersteuerbar, r.insert], [422, 'patient_verstorben', false, undefined]);
+  }
+  assert.equal((await call('/ausfall/create', body, { leads: { ...lead, verstorben_am: '2026-01-02' } })).status, 200);
+});

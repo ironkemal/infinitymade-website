@@ -703,6 +703,7 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
           google_url: null,
           notes: null,
           besondere_wuensche: null,
+          rufname: null,   // nur Ansprache; verstorben/verstorben_am bleiben beim Beleg (Aufbewahrung, Konsey 3a)
           metadata: {},
           categories: null,
           category_name: null,

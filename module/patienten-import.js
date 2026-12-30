@@ -129,7 +129,8 @@ export const norm = (s) => String(s ?? '').trim().toLowerCase()
 
 /** Feld → mögliche Spaltenüberschriften (normalisiert). Reihenfolge = Vorrang. */
 export const SPALTEN = {
-  vorname: ['vorname', 'firstname', 'rufname'],
+  vorname: ['vorname', 'firstname'],
+  rufname: ['rufname', 'spitzname'],
   nachname: ['nachname', 'name', 'familienname', 'lastname', 'zuname'],
   vollname: ['patient', 'patientenname', 'patname', 'patientname', 'vollername', 'namevorname', 'vornamename', 'nachnamevorname'],
   geburtsdatum: ['geburtsdatum', 'gebdatum', 'geboren', 'geburtstag', 'dob', 'birthdate', 'gebdat', 'geb', 'gebam'],
@@ -155,7 +156,7 @@ export const SPALTEN = {
 
 /** Beschriftung der Zielfelder für die Zuordnung von Hand. Reihenfolge = Liste. */
 export const FELDER = {
-  nachname: 'Nachname', vorname: 'Vorname', vollname: 'Name komplett (Vor- + Nachname)',
+  nachname: 'Nachname', vorname: 'Vorname', vollname: 'Name komplett (Vor- + Nachname)', rufname: 'Rufname',
   geburtsdatum: 'Geburtsdatum', geschlecht: 'Geschlecht / Anrede',
   strasse: 'Straße', hausnummer: 'Hausnummer', plz: 'PLZ', ort: 'Ort (auch „PLZ Ort")',
   telefon: 'Telefon', handy: 'Handy', email: 'E-Mail',
@@ -276,6 +277,7 @@ export function zeileZuPatient(werte, zuordnung) {
     first_name: vor,
     last_name: nach,
     title: `${vor} ${nach}`.trim(),
+    rufname: w('rufname').replace(/\s+/g, ' ').slice(0, 80).trim() || null,
     geburtsdatum,
     geschlecht,
     street: [w('strasse'), w('hausnummer')].filter(Boolean).join(' ') || null,
