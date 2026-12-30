@@ -84,15 +84,15 @@ temporären Verzeichnis ausführen und das Paket dort entpacken. Aus dem
 Repository das Bundle bauen und die Fallback-Datei unverändert kopieren:
 
 ```bash
-node_modules/.bin/esbuild tools/vendor/rezept-text-worker.mjs --bundle --format=esm --minify \
-  --alias:tesseract-wasm=/absoluter/pfad/zum/entpackten/package/dist/lib.js \
-  --outfile=vendor/rezept-ocr/worker.js
+node tools/vendor/build-rezept-worker.mjs <tesseract-wasm/package> <zxing-wasm/package>
 ```
 
 SHA-256 der ausgelieferten Dateien:
 
 ```text
-5b763d1bae06ca39f7071ea16e526c5eb6ad3516b7f204f60cf6577b7365bfc6  worker.js
+a8511eaf0cfb38fe1d01bcfb770db54b67c6a480abd7cf6793fd16946df5a8a8  worker.js
+38d123a21b7a0f2eecb2debdf3fbe78867a5a5952cdecd6cbf2f7615c4f91db8  barcode.js
+98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1  zxing-reader.wasm
 94d9ce820d31a75814d0b4e5d099405b8738b11633bcef8c0d078a53b2b1ded2  tesseract-core-fallback.wasm
 19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d  deu.traineddata
 ```
@@ -100,6 +100,12 @@ SHA-256 der ausgelieferten Dateien:
 Buildgrundlage für die WASM-Datei:
 [tesseract-wasm v0.11.0](https://github.com/robertknight/tesseract-wasm/tree/v0.11.0)
 und dessen `third_party_versions.mk` für Tesseract, Leptonica und Emscripten.
+
+Seit dem 30.12.2026 liest derselbe Worker auch PDF417 von Handyfotos: `barcode.js` und
+`zxing-reader.wasm` stammen aus `zxing-wasm@3.1.9` (MIT, enthält ZXing-C++, Apache-2.0),
+geladen erst beim ersten Foto. Die CDN-Voreinstellung der Bibliothek entfernt das Buildskript.
+Aufrufer: `module/barcode-stark.js`. `zxing.js` bleibt für PDF und laufendes Kamerabild.
+
 Die Lizenztexte liegen unter `rezept-ocr/` und gesammelt in `LICENSES.txt`.
 
 ### Cropper.js

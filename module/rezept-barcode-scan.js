@@ -2,10 +2,11 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261229e13';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261230bc1';
 import { belegAusLeinwand } from './rezept-beleg.js?v=20261225rb1';
-import { abbildung, richteGerade } from './blatt-erkennung.js?v=20261226ks1';
+import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
+import { liesBarcodeStark } from './barcode-stark.js?v=20261230bc1';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -94,6 +95,9 @@ export function bildMass(breite, hoehe) {
   return { breite: Math.floor(breite * f), hoehe: Math.floor(hoehe * f) };
 }
 
+/** Ganzes Bild als Blatt, wenn kein Rand zu erkennen ist (Scan, enger Ausschnitt). */
+const ganzesBild=(b,h)=>[{x:0,y:0},{x:b,y:0},{x:b,y:h},{x:0,y:h}];
+
 function abbrechen(signal) {
   if (signal?.aborted) throw new DOMException('Abgebrochen', 'AbortError');
 }
@@ -147,8 +151,9 @@ function liesGrau(lib, canvas, scharf) {
  * Barcode auf dem Foto eines ganzen Blatts: Feld suchen, aus dem ORIGINALFOTO vergrößert ausschneiden, dann lesen.
  * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite
  * @param {import('./blatt-erkennung.js').Ecken} ecken Lage der Seite im Foto @param {AbortSignal} [signal]
+ * @param {boolean} [ganzesFoto] zweiter Durchgang ohne Blattrand
  */
-async function leseBarcodeFelder(foto, seite, ecken, signal) {
+async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false) {
   const lib=await zxing(), texte=new Set();
   const f=Math.min(1,1400/Math.max(seite.width,seite.height)), klein=neueLeinwand(seite.width*f,seite.height*f);
   let felder;
@@ -158,9 +163,19 @@ async function leseBarcodeFelder(foto, seite, ecken, signal) {
     felder=findeBarcodeFelder(ctx.getImageData(0,0,klein.width,klein.height).data,klein.width,klein.height);
   } finally { klein.width=klein.height=0; }
   const m=abbildung(ecken), punkt=(u,v)=>{const w=m.g*u+m.h*v+1;return {x:(m.a*u+m.b*v+m.c)/w,y:(m.d*u+m.e*v+m.f)/w};};
-  for(const {x,y,b,h,hoch} of felder) {
-    let q=[punkt(x,y),punkt(x+b,y),punkt(x+b,y+h),punkt(x,y+h)];
-    if(hoch) q=[q[3],q[0],q[1],q[2]];
+  const lagen=felder.map(({x,y,b,h,hoch})=>{
+    const q=[punkt(x,y),punkt(x+b,y),punkt(x+b,y+h),punkt(x,y+h)];
+    return hoch ? [q[3],q[0],q[1],q[2]] : q;
+  });
+  const stark=await liesBarcodeStark(foto,lagen,decodeLatin15,signal);
+  if(stark.size) return stark;
+  // Ein harter Schatten kann das Blatt zu klein erkennen lassen, dann liegt der Barcode außerhalb: noch einmal im ganzen Foto suchen.
+  if(seite!==foto && !ganzesFoto) {
+    const alles=await leseBarcodeFelder(foto,foto,ganzesBild(foto.width,foto.height),signal,true);
+    if(alles.size) return alles;
+  }
+  if(ganzesFoto) return texte;
+  for(const q of lagen) {
     const breit=Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y), tief=Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y);
     // Reihenfolge nach Messung vom 26.12.2026. Ist schon einer gelesen, genügt für die übrigen Felder ein kurzer Blick (zweites Rezept im Bild?).
     for(const [stufe,scharf] of texte.size ? [[2,3]] : [[2,3],[1.5,2],[3,4],[1.5,0],[3,0]]) {
@@ -190,7 +205,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal } = {}) {
   let ergebnis;
   if(texte.size) ergebnis={...parseMuster13Barcode([...texte][0]),storage_path:null,ocr_confidence:null};
   else {
-    const textScan=await import('./rezept-text-scan.js?v=20261229e9a');
+    const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
     const parsed=await textScan.liesRezeptBildtext(seite,signal);
     if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed,quelle:'lokaltext'};
@@ -279,11 +294,13 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
   const gefunden=new Map();
   let textErgebnis;
   let beleg=null;
-  async function lesen(canvas) {
-    for(const text of await leseLeinwand(canvas,signal)) {
+  // `ecken`: gründlich lesen, wie beim Foto am Handy. Nur bei der Dateiauswahl, nicht im laufenden Kamerabild.
+  async function lesen(canvas, seite=null, ecken=null) {
+    const texte=seite ? await leseBarcodeFelder(canvas,seite,ecken,signal) : await leseLeinwand(canvas,signal);
+    for(const text of texte) {
       if(gefunden.has(text)) continue;
       gefunden.set(text,canvas.toDataURL('image/png'));
-      if(mitBeleg) beleg=await belegAusLeinwand(canvas);
+      if(mitBeleg) beleg=await belegAusLeinwand(seite || canvas);
     }
     if(gefunden.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept auswählen.'));
   }
@@ -309,7 +326,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261229e9a');
+        const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -321,6 +338,8 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
           const canvas=neueLeinwand(viewport.width,viewport.height);
           try {
             await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler);
+            await lesen(canvas,canvas,ganzesBild(canvas.width,canvas.height));
+            if(gefunden.size) continue;
             parsed ??= await textScan.liesRezeptBildtext(canvas,signal);
             if(!parsed) continue;
             if(textErgebnis) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
@@ -328,7 +347,8 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
             if(mitBeleg) beleg=await belegAusLeinwand(canvas);
           } finally { canvas.width=canvas.height=0;page.cleanup(); }
         }
-        if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
+        if(gefunden.size) textErgebnis=null;
+        else if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
       }
     } finally { await stop(); }
   } else {
@@ -336,11 +356,21 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
     try {
       await lesen(canvas);
       if(textFallback && !gefunden.size) {
-        const textScan=await import('./rezept-text-scan.js?v=20261229e9a');
-        const parsed=await textScan.liesRezeptBildtext(canvas,signal);
-        if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
-        textErgebnis={parsed,dataUri:canvas.toDataURL('image/png'),quelle:'lokaltext'};
-        if(mitBeleg) beleg=await belegAusLeinwand(canvas);
+        // Ein hochgeladenes Handyfoto ist so schräg wie eines aus der Kamera: gleiches Vorgehen (30.12.2026).
+        const ecken=sucheInQuelle(canvas,canvas.width,canvas.height);
+        const seite=ecken ? await richteGerade(canvas,ecken,{signal}) : canvas;
+        try {
+          await lesen(canvas,seite,ecken || ganzesBild(canvas.width,canvas.height));
+          if(!gefunden.size) {
+            const textScan=await import('./rezept-text-scan.js?v=20261230bc1');
+            let parsed=await textScan.liesRezeptBildtext(seite,signal), quelle=seite;
+            // Ein Kasten im Formular kann wie ein Blattrand aussehen. Dann zählt das ganze Bild.
+            if(!parsed && ecken) {parsed=await textScan.liesRezeptBildtext(canvas,signal);quelle=canvas;}
+            if(!parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+            textErgebnis={parsed,dataUri:quelle.toDataURL('image/png'),quelle:'lokaltext'};
+            if(mitBeleg) beleg=await belegAusLeinwand(quelle);
+          }
+        } finally {if(seite!==canvas) seite.width=seite.height=0;}
       }
     } finally {canvas.width=canvas.height=0;}
   }

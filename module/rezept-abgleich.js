@@ -17,7 +17,13 @@
 import { normalizeIcd, normDgCode } from '../icd-dg-match.js?v=20261001b';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 // @ts-ignore TS2307
-import { beiEntfernen, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261229e13';
+import { beiEntfernen, ergaenzeVomPapier, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
+
+import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
+// @ts-ignore TS2307
+import { ikAbweichung } from './rezept-ik.js?v=20261230bc1';
+// @ts-ignore TS2307
+import { ocrAlsPatientkopf } from './verordnung-aus-ocr.js?v=20261228m3';
 
 /**
  * @typedef {'gleich' | 'anders' | 'nachtrag' | 'ansehen' | 'unlesbar'} Stand
@@ -157,17 +163,31 @@ function ueberschrift() {
   return titel;
 }
 
-/** Text auf dem Scan lesen. @param {Blob} blob @param {AbortSignal} signal @returns {Promise<any>} */
+/**
+ * Text auf dem Scan lesen.
+ * @param {Blob} blob @param {AbortSignal} signal
+ * @returns {Promise<{ parsed: any, kopf?: { patient: any }, ik?: string }>}
+ */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptBildtext } = await import('./rezept-text-scan.js?v=20261229e9a');
+  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261230bc1');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {
     signal.throwIfAborted();
     canvas.width = bild.width; canvas.height = bild.height;
     /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')).drawImage(bild, 0, 0);
-    return await liesRezeptBildtext(canvas, signal);
+    // Der Beleg einer Datei ist das ganze Foto, oft schräg und mit Tisch. Gelesen wird das begradigte Blatt; fehlt darin
+    // die Anschrift, zählt das ganze Bild (ein Kasten im Formular kann wie ein Blattrand aussehen).
+    const ecken = sucheInQuelle(canvas, canvas.width, canvas.height);
+    if (ecken) {
+      const seite = await richteGerade(canvas, ecken, { signal });
+      try {
+        const gelesen = await liesRezeptSeite(seite, signal);
+        if (gelesen.parsed || gelesen.kopf.patient.plz) return gelesen;
+      } finally { seite.width = seite.height = 0; }
+    }
+    return await liesRezeptSeite(canvas, signal);
   } finally { bild.close(); canvas.width = canvas.height = 0; }
 }
 
@@ -186,9 +206,19 @@ export async function starteAbgleich({ wrap, parsed, beleg, lies = liesText }) {
   wrap.insertBefore(host, wrap.querySelector(':scope > label'));
   const abbruch = new AbortController();
   beiEntfernen(() => abbruch.abort());
-  let text = null;
+  /** @type {Awaited<ReturnType<typeof liesText>> | null} */ let text = null;
   try { text = await lies(beleg.blob, abbruch.signal); } catch { /* unlesbar oder Leser nicht verfügbar: gleicher Hinweis */ }
   if (abbruch.signal.aborted || !host.isConnected) return;
   // Wer schon bestätigt hat, kannte den Unterschied nicht.
-  if (zeichneAbgleich(host, vergleicheVerordnung(parsed, text))) nimmBestaetigungZurueck();
+  if (zeichneAbgleich(host, vergleicheVerordnung(parsed, text?.parsed))) nimmBestaetigungZurueck();
+  // Anschrift: Der Barcode kennt sie nicht, sie steht nur gedruckt im Feld oben links.
+  const kopf = ocrAlsPatientkopf({ patient: text?.kopf?.patient });
+  const anschrift = [kopf.rzPatStrasse, kopf.rzPatOrt].filter(Boolean).join(', ');
+  if (ergaenzeVomPapier({ rzPatStrasse: kopf.rzPatStrasse, rzPatOrt: kopf.rzPatOrt })) {
+    host.append(satz(`Anschrift vom Papier eingetragen: ${anschrift}. Bitte vergleichen.`));
+  } else if (!anschrift && !/** @type {HTMLInputElement | null} */ (document.getElementById('rzPatOrt'))?.value) {
+    host.append(satz('Die Anschrift war nicht sicher lesbar. Bitte vom Papier eintragen.'));
+  }
+  const ik = ikAbweichung(text?.ik, /** @type {HTMLInputElement | null} */ (document.getElementById('rzIkLE'))?.value);
+  if (ik) host.append(satz(ik));
 }

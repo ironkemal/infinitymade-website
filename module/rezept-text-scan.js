@@ -2,14 +2,18 @@ import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261229e9a';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld } from './rezept-personalienfeld.js?v=20261230bc1';
+import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
 const OCR_NICHT_VERFUEGBAR = 'Lokale Texterkennung nicht verfügbar. Bitte ein PDF mit Textschicht wählen oder von Hand erfassen.';
-export const KEIN_REZEPTTEXT = 'Keine Verordnungsangaben zuverlässig erkannt. Bitte die ganze Vorderseite schärfer aufnehmen oder von Hand erfassen.';
+export const KEIN_REZEPTTEXT = 'Die Verordnung war nicht lesbar. Bitte das Papier flach hinlegen, bei gutem Licht das ganze Blatt bildfüllend und ohne Schatten aufnehmen. Fotos vom Bildschirm und Ausdrucke von Fotos sind oft zu unscharf: Haben Sie die Datei, wählen Sie bitte „Datei“.';
 
-const DATUM = String.raw`(\d{1,2}\.\s*\d{1,2}\.\s*\d{4}|\d{4}-\d{2}-\d{2})(?!\d)`;
+// Auf Muster 13 druckt das Arztprogramm TT.MM.JJ. Ohne das zweistellige Jahr blieb jede echte Verordnung ohne Datum.
+const DATUM = String.raw`(\d{1,2}\.\s*\d{1,2}\.\s*(?:\d{4}|\d{2})|\d{4}-\d{2}-\d{2})(?![\d.])`;
 const ICD = /^[A-Z]\d{2}(?:\.\d{1,2})?$/;
-const DG = /^[A-Z]{1,3}\d{0,2}$/;
+// Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen.
+const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;
 const BEREICHE = [
   ['physio', /\bPhysiotherapie\b/i],
   ['podo', /\bPodologische Therapie\b/i],
@@ -38,10 +42,15 @@ function ergoErgaenzt(rezept, blankoZeile) {
 }
 
 function leseDatum(wert) {
-  const iso = alsIsoDatum(wert.replace(/\s/g, ''));
+  const iso = kurzesDatum(wert) ?? alsIsoDatum(wert.replace(/\s/g, ''));
   const datum = new Date(iso);
   return Number.isFinite(datum.getTime()) && datum.toISOString().slice(0, 10) === iso ? iso : undefined;
 }
+
+/** @param {string} text */
+const leseFrequenz = text => eindeutigerWert(text, /\b(?:Therapie)?frequenz[: ]+(\d{1,2}(?: *[-–] *\d{1,2})?(?: *(?:x|×|mal)(?![a-wyz])[^\n|;]{0,40})?)(?= *(?:\n|$|\||;))/gi,
+    // Mit Einheit bleibt der Wortlaut; die nackte Zahl sagt nicht, ob je Woche.
+    wert => /[x×]|mal/i.test(wert) ? wert.trim() : wert.replace(/\s/g, '').replace('–', '-'));
 
 /** Read only values with recognizable labels on a single Muster-13 front page. */
 export function parseMuster13Text(rohtext) {
@@ -73,9 +82,7 @@ export function parseMuster13Text(rohtext) {
   const therapiebereich = fachbereiche.length === 1 ? fachbereiche[0][0] : undefined;
   const heilmittel_position = therapiebereich === 'podo' && heilmittel
     ? podologiePositionFuerText(heilmittel) || undefined : undefined;
-  const frequenz = eindeutigerWert(text, /\b(?:Therapie)?frequenz[: ]+(\d{1,2}(?: *[-–] *\d{1,2})?(?: *(?:x|×|mal)(?![a-wyz])[^\n|;]{0,40})?)(?= *(?:\n|$|\||;))/gi,
-    // Mit Einheit bleibt der Wortlaut; die nackte Zahl sagt nicht, ob je Woche.
-    wert => /[x×]|mal/i.test(wert) ? wert.trim() : wert.replace(/\s/g, '').replace('–', '-'));
+  const frequenz = leseFrequenz(text);
 
   const blankoZeile = /^[ "„]*Blankoverordnung["“ .]*$/im.test(text);
 
@@ -90,14 +97,16 @@ export function parseMuster13Text(rohtext) {
  * Preprinted title and column labels anchor this separate layout. OCR boxes
  * tie units to their row and prevent values from neighbouring fields mixing.
  */
-function parseMuster13Vordruck({ text, woerter, width, height }) {
+function parseMuster13Vordruck({ text, woerter, width, height }, mindestens = 2) {
   if ((text.match(/\bHeilmittelverordnung\s+1\s*3\b/gi) || []).length !== 1) return null;
   const x = width / 100;
   const y = height / 100;
   const s = woerter.filter(wort => wort.confidence >= 0.78);
-  const icd = s.find(wort => /^ICD-?10$/i.test(wort.text));
-  const menge = s.find(wort => /^Behandlungseinheiten$/i.test(wort.text));
-  const dg = s.find(wort => /^Diagnose-?(?:gruppe)?$/i.test(wort.text)
+  // Beschriftungen stehen im festen Wortlaut da. Wer genau so heißt, ist es auch bei schwacher Schrift.
+  const schilder = woerter.filter(wort => wort.confidence >= 0.4);
+  const icd = schilder.find(wort => /^ICD-?10$/i.test(wort.text));
+  const menge = schilder.find(wort => /^Behandlungseinheiten$/i.test(wort.text));
+  const dg = schilder.find(wort => /^Diagnose-?(?:gruppe)?$/i.test(wort.text)
     && wort.rect.top > (icd?.rect.top ?? height) && wort.rect.top < (menge?.rect.top ?? 0));
   if (!icd || !menge) return null;
 
@@ -121,7 +130,7 @@ function parseMuster13Vordruck({ text, woerter, width, height }) {
     dg.rect.right, dg.rect.top - y, dg.rect.left + 17*x, dg.rect.bottom + 2*y,
   ), DG);
 
-  const ergaenzend = s.find(wort => /^Ergänzendes$/i.test(wort.text) && wort.rect.top > menge.rect.top);
+  const ergaenzend = schilder.find(wort => /^Ergänzendes$/i.test(wort.text) && wort.rect.top > menge.rect.top);
   // Ohne Grenze zum Ergänzungsfeld bleibt nur die erste Zeile eindeutig.
   const unten = ergaenzend?.rect.top ?? menge.rect.bottom + 4*y;
   const mengenWoerter = felder(menge.rect.left - x, menge.rect.bottom, width, unten);
@@ -129,7 +138,8 @@ function parseMuster13Vordruck({ text, woerter, width, height }) {
   const einheiten = anzahl && mengenWoerter.find(wort => wort.text === anzahl);
   const teile = einheiten
     ? felder(icd.rect.left - x, menge.rect.bottom, menge.rect.left - x, unten)
-      .filter(wort => /\p{L}{2}|\d/u.test(wort.text) && wort.rect.bottom - wort.rect.top <= 3*y)
+      // „Heilmittel“ allein ist die Spaltenbeschriftung, kein Eintrag.
+      .filter(wort => /\p{L}{2}|\d/u.test(wort.text) && wort.text !== 'Heilmittel' && wort.rect.bottom - wort.rect.top <= 3*y)
     : [];
   const passendeZeile = einheiten ? teile.filter(wort => Math.abs(wort.rect.bottom - einheiten.rect.bottom) <= y) : [];
   const heilmittel = passendeZeile.length === teile.length
@@ -137,8 +147,8 @@ function parseMuster13Vordruck({ text, woerter, width, height }) {
     : '';
   const anzahl_einheiten = /\p{L}{2}/u.test(heilmittel) ? Number(anzahl) : undefined;
 
-  if ([diagnosegruppe, icd10, ausstellungsdatum, anzahl_einheiten].filter(Boolean).length < 2) return null;
-  return { arzt: { ausstellungsdatum }, rezept: ergoErgaenzt({ diagnosegruppe, icd10, heilmittel: anzahl_einheiten ? heilmittel : undefined, anzahl_einheiten },
+  if ([diagnosegruppe, icd10, ausstellungsdatum, anzahl_einheiten].filter(Boolean).length < mindestens) return null;
+  return { arzt: { ausstellungsdatum }, rezept: ergoErgaenzt({ diagnosegruppe, icd10, heilmittel: anzahl_einheiten ? heilmittel : undefined, anzahl_einheiten, frequenz: leseFrequenz(text) },
     s.some(wort => /^["„]?Blankoverordnung["“]?$/i.test(wort.text))) };
 }
 
@@ -170,8 +180,65 @@ async function ladeOcrDatei(name) {
   return antwort.arrayBuffer();
 }
 
-/** Read a raster with a new, bounded worker and release its memory after use. */
+/** Nur die Verordnung, `null` = nichts sicher lesbar. Angaben aus dem Personalienfeld hängen als `patient` und `arzt` daran. */
 export async function liesRezeptBildtext(canvas, signal) {
+  return (await liesRezeptSeite(canvas, signal)).parsed;
+}
+
+/**
+ * Text und Wortkästen einer Seite auswerten. Das Personalienfeld zählt auch, wenn die Verordnung selbst nicht lesbar war.
+ * @param {{ text: string, woerter: any[], width: number, height: number }} seite
+ * @param {{ patient: Record<string, string>, arzt: Record<string, string> }} [genau] dasselbe Feld aus der Nahaufnahme
+ */
+export async function werteSeiteAus({ text, woerter, width, height }, genau) {
+  const kopf = await liesPersonalienfeld({ woerter, width, height }, orteZu);
+  if (genau) {
+    const { plz, city, street } = genau.patient;
+    // Eine Anschrift stammt immer ganz aus einer Lesung, nie halb aus der einen und halb aus der anderen.
+    const anschrift = plz && city && (street || !kopf.patient.plz) ? { plz, city, ...(street ? { street } : {}) } : {};
+    kopf.patient = { ...genau.patient, ...kopf.patient, ...anschrift };
+    kopf.arzt = { ...genau.arzt, ...kopf.arzt };
+  }
+  // Mit geprüfter Versichertennummer und Anschrift ist es sicher eine lesbare Verordnung: Dann reicht jede einzelne Angabe,
+  // das Übrige bleibt leer und wird ergänzt. Ohne das ginge auch das Gelesene verloren.
+  const mindestens = kopf.patient.versichertennummer && kopf.patient.plz ? 0 : 2;
+  const parsed = parseMuster13Text(text) ?? parseMuster13Vordruck({ text, woerter, width, height }, mindestens);
+  if (parsed) {
+    parsed.arzt = { ...kopf.arzt, ...Object.fromEntries(Object.entries(parsed.arzt).filter(([, wert]) => wert)) };
+    if (Object.keys(kopf.patient).length) parsed.patient = kopf.patient;
+  }
+  return { parsed, kopf, ik: ikAufPapier(text) };
+}
+
+/** Anteil der Seite, in dem das Personalienfeld liegt. */
+const FELD = { breite: 0.62, hoehe: 0.36 };
+
+/**
+ * Eine Seite lesen. Fehlt danach die Anschrift, wird das Personalienfeld noch einmal allein und größer gelesen: Auf einem
+ * Handyfoto ist die Schrift für die ganze Seite oft zu klein (30.12.2026).
+ */
+export async function liesRezeptSeite(canvas, signal) {
+  const seite = await leseText(canvas, signal);
+  const ergebnis = await werteSeiteAus(seite);
+  if (ergebnis.kopf.patient.street || !/Heilmittel|Krankenkasse|Versicherten/i.test(seite.text)) return ergebnis;
+  const b = Math.round(canvas.width * FELD.breite), h = Math.round(canvas.height * FELD.hoehe);
+  const nah = document.createElement('canvas');
+  const f = Math.min(2, Math.sqrt(MAX_OCR_PIXELS / (b * h)));
+  nah.width = Math.floor(b * f); nah.height = Math.floor(h * f);
+  try {
+    const ctx = nah.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, b, h, 0, 0, nah.width, nah.height);
+    const { woerter, width, height } = await leseText(nah, signal, true);
+    const genau = await liesPersonalienfeld({ woerter, width: width / FELD.breite, height: height / FELD.hoehe }, orteZu);
+    return await werteSeiteAus(seite, genau);
+  } catch (e) {
+    signal?.throwIfAborted();   // der zweite Blick ist eine Zugabe, sein Fehler zählt nicht
+  } finally { nah.width = nah.height = 0; }
+  return ergebnis;
+}
+
+/** Read a raster with a new, bounded worker and release its memory after use. */
+async function leseText(canvas, signal, feld = false) {
   signal?.throwIfAborted();
   ocrDaten ??= Promise.all([ladeOcrDatei('tesseract-core-fallback.wasm'), ladeOcrDatei('deu.traineddata')])
     .catch(() => { ocrDaten = undefined; throw new Error(OCR_NICHT_VERFUEGBAR); });
@@ -195,7 +262,7 @@ export async function liesRezeptBildtext(canvas, signal) {
   }
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261130tx1', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261230bc1', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {
@@ -205,13 +272,13 @@ export async function liesRezeptBildtext(canvas, signal) {
     worker.onmessage = ({ data }) => {
       try {
         if (typeof data?.text !== 'string' || !Array.isArray(data.woerter)) throw new Error(OCR_NICHT_VERFUEGBAR);
-        resolve(parseMuster13Text(data.text) ?? parseMuster13Vordruck({ ...data, width, height }));
+        resolve({ text: data.text, woerter: data.woerter, width, height });
       } catch {
         reject(new Error(OCR_NICHT_VERFUEGBAR));
       }
     };
     worker.onerror = event => { event.preventDefault(); reject(new Error(OCR_NICHT_VERFUEGBAR)); };
-    worker.postMessage({ wasm, model, pixels, width, height }, [wasm, model, pixels]);
+    worker.postMessage({ wasm, model, pixels, width, height, feld }, [wasm, model, pixels]);
   }).finally(() => {
     aufraeumen.abort();
     clearTimeout(timeout);

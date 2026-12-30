@@ -36,8 +36,10 @@ export async function ladePatientenCache({ supabase, bizScope, getOwnerId }) {
     const ownerId = getOwnerId();
     // bizScope ist Pflicht — sonst stehen im Rezept-Kopf Patienten aller
     // Standorte zur Auswahl, obwohl die Freigabe abgeschaltet sein kann.
+    // Anschrift und Kasse gehören dazu: `verordnungPatientenAbgleich()` füllt nur leere Felder der Akte. Ohne diese
+    // Spalten hielt es jede Akte für leer und überschrieb eine gespeicherte Anschrift mit der vom Papier (30.12.2026).
     const { data, error } = await bizScope(supabase.from('leads')
-      .select('id,first_name,last_name,title,geburtsdatum,phone,metadata,versichertennummer')
+      .select('id,first_name,last_name,title,geburtsdatum,phone,metadata,versichertennummer,street,plz,city,krankenkasse,krankenkasse_ik,versichertenstatus')
       .eq('owner_id', ownerId)
       .order('last_name', { ascending: true }), 'patients');
     if (error) throw error;

@@ -342,3 +342,10 @@ test('Physio- und Podologie-Barcode bleiben beim alten Ergebnis', () => {
   }
   assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 15: '1', 18: 'WS', 21: 'Blankoverordnung', 22: '' })), /Anzahl/);
 });
+
+test('ICD-10 mit Seite ohne Diagnosesicherheit („L60.0 B“) verwirft nicht den ganzen Barcode', () => {
+  // 30.12.2026: Ein echter Ausdruck trug nur die Seite. Vorher hieß es „Ungültiges Format“ und kein Feld kam an.
+  const r = parseMuster13Barcode(erstelleBarcode({ 16: 'L60.0 B', 17: 'E11.74 G R' })).parsed.rezept;
+  assert.equal(r.icd10, 'L60.0 B'); assert.equal(r.icd10_2, 'E11.74 G R');
+  assert.throws(() => parseMuster13Barcode(erstelleBarcode({ 16: 'L60.0 X' })));
+});

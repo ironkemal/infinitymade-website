@@ -10,6 +10,7 @@ import { fb } from './fachbereich-begriffe.js?v=20261229e13';
  *   quelle: 'barcode' | 'lokaltext';
  *   blankoOffen?: boolean;
  *   check?: (() => void) | null;
+ *   neuerStand?: (() => void) | null;
  * }} BarcodeState
  */
 
@@ -37,6 +38,24 @@ export function nimmBestaetigungZurueck() {
   const cb = /** @type {HTMLInputElement | null} */ (g('rzBarcodeBestaetigt'));
   if (!state || !cb || cb.closest('[inert]')) return;
   state.bestaetigt = false; cb.checked = false;
+}
+/**
+ * Leere Maskenfelder mit Angaben füllen, die erst nach dem Barcode vom Papier gelesen wurden (Anschrift). Das ist keine
+ * Korrektur des Barcodes, die Herkunft bleibt „barcode“. Wer schon bestätigt hat, sah die Werte nicht: Das Häkchen fällt.
+ * Alles oder nichts: Steht in einem der Felder schon etwas, gehört es womöglich zu einer anderen Anschrift.
+ * @param {Record<string, string>} werte Feld-ID → Wert @returns {boolean} eingetragen?
+ */
+export function ergaenzeVomPapier(werte) {
+  const cb = g('rzBarcodeBestaetigt');
+  if (!state || !cb || cb.closest('[inert]')) return false;
+  const paare = Object.entries(werte).filter(([, wert]) => wert);
+  const felder = Object.keys(werte).map((id) => /** @type {HTMLInputElement | null} */ (g(id)));
+  if (!paare.length || felder.some((f) => !f || f.disabled || f.value.trim() || f === document.activeElement)) return false;
+  state.check?.();   // eine Änderung von Hand kurz zuvor zählt weiter als Korrektur
+  for (const [id, wert] of paare) /** @type {HTMLInputElement} */ (g(id)).value = wert;
+  nimmBestaetigungZurueck();
+  state.neuerStand?.();
+  return true;
 }
 export function istBarcodeAktiv() { return !!state; }
 export function istLokalerRezepttextAktiv() { return state?.quelle === 'lokaltext'; }
@@ -119,7 +138,7 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
   wrap.append(fields);
   const pruefhinweise = lokaltext
     ? ['Patient auswählen. Fehlende Felder, Unterschrift und alle Kästchen anhand der Vorlage prüfen und ergänzen.']
-    : ['Barcode enthält keine Anschrift oder Unterschrift. Fehlende Angaben bitte am Papier prüfen.',
+    : ['Die Anschrift steht nicht im Barcode. Sie wird vom gedruckten Text gelesen und kann Lesefehler haben. Anschrift und Unterschrift bitte am Papier prüfen.',
       'Handschriftliche Korrekturen benötigen Arztunterschrift und Datum auf dem Original.'];
   // Am Handy eingeklappt: Erst die Werte und die Häkchen, die Erklärung auf einen Tipp. Am Rechner steht sie offen da.
   const mehr = document.createElement('details'); mehr.className = 'rz-bb-mehr'; mehr.open = !document.documentElement?.dataset?.pxMobil;
@@ -156,7 +175,8 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
   const snapshot = () => [
     ...critical.map(id => id === 'rzHausbesuch' ? !!val(id) : String(val(id) ?? '')),
     ...Array.from(root.querySelectorAll('input,select,textarea'))
-      .filter(el => !wrap.contains(el))
+      // Die eigene IK kommt aus den Einstellungen und kann später eintreffen. Sie ist keine Angabe vom Rezept.
+      .filter(el => !wrap.contains(el) && el.id !== 'rzIkLE')
       .map(el => [el.id, /** @type {HTMLInputElement} */ (el).value, /** @type {HTMLInputElement} */ (el).checked]),
   ];
   /** @type {any[] | null} */
@@ -199,5 +219,6 @@ export function mountBarcodeBestaetigung({ container, parsed = {}, hinweise = []
   };
   const timer = setInterval(check, 200);
   teardown = () => { clearInterval(timer); root.removeEventListener('input', changed); root.removeEventListener('change', changed); };
-  if (state) state.check = check; root.prepend(wrap); refresh(); return wrap;
+  if (state) { state.check = check; state.neuerStand = () => { accepted = null; previous = snapshot(); refresh(); }; }
+  root.prepend(wrap); refresh(); return wrap;
 }

@@ -336,11 +336,12 @@ export function parseMuster13Barcode(text) {
   }
   const therapiebereich = sektor === '1' ? 'physio' : (sektor === '4' ? 'ergo' : 'podo');
 
-  // Feld 17: ICD-10-GM-Code (<= 10 a)
+  // Feld 17: ICD-10-GM-Code (<= 10 a), dahinter wahlfrei Diagnosesicherheit und Seite. Manche Arztprogramme
+  // drucken nur die Seite („L60.0 B“, Papierbefund vom 30.12.2026).
   let icd10 = null;
   const icd1Roh = fields[16].trim();
   if (icd1Roh) {
-    if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA](\s+[RLB])?)?$/.test(icd1Roh)) {
+    if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA])?(\s+[RLB])?$/.test(icd1Roh)) {
       throw new Error('Ungültiges Format für ersten ICD-10-Code');
     }
     icd10 = icd1Roh;
@@ -350,7 +351,7 @@ export function parseMuster13Barcode(text) {
   let icd10_2 = null;
   const icd2Roh = fields[17].trim();
   if (icd2Roh) {
-    if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA](\s+[RLB])?)?$/.test(icd2Roh)) {
+    if (!/^[A-Z]\d{2}(\.[A-Z0-9]{1,4})?(\s+[GVZA])?(\s+[RLB])?$/.test(icd2Roh)) {
       throw new Error('Ungültiges Format für zweiten ICD-10-Code');
     }
     icd10_2 = icd2Roh;

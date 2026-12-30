@@ -1,4 +1,5 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
+import { ikVorbelegen } from './rezept-ik.js?v=20261230bc1';
 import { datumDe } from './datum.js?v=20261001a';
 /**
  * verordnung-podo.js — Podologie-Feinschliff der Muster-13-Maske (`rezeptModal`).
@@ -433,37 +434,7 @@ export function heilmittelAuswahlUebernehmen(it, posFeldId) {
   pruefeHpnrWahl(it?.code);
 }
 
-// ─── 2. IK des Leistungserbringers ─────────────────────────────────────────
-//
-// Die IK der Praxis ist auf jeder Verordnung dieselbe. Quelle ist die
-// Einstellung „Abrechnung" (`profiles.ik_number`); ist dort nichts gepflegt,
-// greifen wir auf die IK aus dem hinterlegten Zertifikat zurück
-// (`terapeut_zertifikat.ik_nummer`) — dieselbe Reihenfolge wie in den
-// Einstellungen selbst.
-
-async function ikVorbelegen(supabase, ctx) {
-  const feld = $('rzIkLE');
-  if (!feld || !istPodo()) return;
-  if (feld.value.trim() && feld.dataset.auto !== '1') return;  // Hand geht vor
-
-  let ik = String(ctx?.getProfile?.()?.ik_number || '').trim();
-
-  if (!ik) {
-    const ownerId = ctx?.getOwnerId?.();
-    if (ownerId) {
-      const { data } = await supabase
-        .from('terapeut_zertifikat')
-        .select('ik_nummer')
-        .eq('owner_id', ownerId)
-        .maybeSingle();          // optionaler Lookup — niemals .single(), das gibt 406
-      ik = String(data?.ik_nummer || '').trim();
-    }
-  }
-
-  if (!ik) return;
-  feld.value = ik;
-  feld.dataset.auto = '1';
-}
+// ─── 2. IK des Leistungserbringers: module/rezept-ik.js (alle Fachbereiche) ─
 
 // ─── 3. ICD → gültige Diagnosegruppen ──────────────────────────────────────
 //
@@ -1071,6 +1042,7 @@ async function sitzungsplanAktualisieren(supabase, ctx) {
 // ─── Zusammenlauf ──────────────────────────────────────────────────────────
 
 async function aktualisieren(supabase, ctx) {
+  ikVorbelegen(supabase, ctx).catch(e => console.warn('[rezept-ik]', e));
   ergaenzendesUmschalten();
   leitsymptomatikBeschriften();
 
@@ -1081,7 +1053,6 @@ async function aktualisieren(supabase, ctx) {
     return;
   }
 
-  await ikVorbelegen(supabase, ctx);
   await dgAuswahlEingrenzen(supabase);   // nur die Auswahlliste einengen, s. dort
   const lsMeldung = leitsymptomatikAnwenden();
 
@@ -1107,7 +1078,7 @@ async function aktualisieren(supabase, ctx) {
 
 /** Eingriffe zurücknehmen, wenn der Bereich weg von Podologie wechselt. */
 function _aufraeumen() {
-  ['rzHm', 'rzIkLE', 'rzDg'].forEach(id => {
+  ['rzHm', 'rzDg'].forEach(id => {
     const el = $(id);
     if (el && el.dataset.auto === '1') { el.value = ''; delete el.dataset.auto; }
   });

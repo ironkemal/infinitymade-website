@@ -99,9 +99,9 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
 import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261229e18';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261229e18';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261229e18';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261229e18';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261230bc1';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261230bc1';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261230bc1';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261229e18';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261228m3';

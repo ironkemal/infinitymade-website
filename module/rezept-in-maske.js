@@ -32,13 +32,13 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261229e18';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261230bc1';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
 import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261225rb1';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261229e13';
-import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261229e13';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261230bc1';
+import { mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
 
 const g = (id) => document.getElementById(id);
 
@@ -109,8 +109,9 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
     setzeScanHerkunft(null);
     setzePatientNeu(false);
     zeigeScanBeleg(payload.dataUri || null, null);
+    const befund = uebernehmeGelesenenKopf(parsed, deps.patienten?.() || []);
     mountBarcodeBestaetigung({ parsed, quelle: 'lokaltext' });
-    return { status: 'auswahl', kandidaten: [] };
+    return befund;
   }
 
   // Beleg und Vertrauen an die Maske haengen — sie schreibt sie mit.
@@ -153,6 +154,32 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
     void starteAbgleich({wrap,parsed,beleg:payload.beleg});
   }
 
+  return befund;
+}
+
+/**
+ * Ohne Barcode: der Patientenkopf aus dem gedruckten Text. Einen neuen Patienten legt dieser Weg nie von selbst an, denn
+ * Namen lassen sich nicht nachrechnen („Müller“ wird leicht zu „Muller“). Zugeordnet wird nur über die Versichertennummer
+ * mit gültiger Prüfziffer, sonst wählt der Mensch.
+ * @param {any} parsed @param {any[]} patienten
+ */
+function uebernehmeGelesenenKopf(parsed, patienten) {
+  const offen = { status: 'auswahl', kandidaten: [] };
+  if (!parsed.patient) return offen;
+  for (const [id, wert] of Object.entries(ocrAlsPatientkopf(parsed))) {
+    const el = g(id);
+    if (el && wert) el.value = wert;
+  }
+  const { versichertennummer } = ocrAlsPatientensuche(parsed);
+  const befund = versichertennummer ? patientAbgleichAusOcr({ versichertennummer }, patienten) : offen;
+  const treffer = befund.status === 'gefunden' ? befund.kandidaten[0] : null;
+  zeigePatientBefund(treffer ? 'gefunden' : 'unbekannt', treffer);
+  if (!treffer) return offen;
+  if (g('rzPatientId')) g('rzPatientId').value = treffer.id;
+  if (g('rzPatientSearch')) g('rzPatientSearch').value = patientLabel(treffer);
+  // Die Nummer belegt, wer es ist: Der Name kommt aus der Akte.
+  if (g('rzPatVorname') && treffer.first_name) g('rzPatVorname').value = treffer.first_name;
+  if (g('rzPatName') && treffer.last_name) g('rzPatName').value = treffer.last_name;
   return befund;
 }
 
