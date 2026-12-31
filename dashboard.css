@@ -10295,3 +10295,32 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .kim-bericht-vorschau dl { display: grid; gap: 10px; margin: 12px 0 0; font-size: 13px; }
 .kim-bericht-aktionen { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .kim-bericht-aktionen button { min-height: 40px; }
+
+/* Hilfe „Wie geht das?“ (module/hilfe.js, 31.12.2026) */
+.hilfe-knopf { width: 44px; height: 44px; flex: none; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--text-main); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.hilfe-knopf:hover { background: var(--bg-card); }
+.hilfe-dialog { width: min(520px, calc(100vw - 32px)); max-height: min(680px, calc(100dvh - 32px)); margin: auto; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card-solid); color: var(--text-main); overflow-y: auto; }
+.hilfe-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.hilfe-karte-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hilfe-karte-kopf h2 { margin: 0; font-size: 19px; }
+.hilfe-zu { width: 44px; height: 44px; flex: none; margin: -8px -8px -8px 0; border: 0; background: transparent; color: var(--text-sub); font-size: 18px; cursor: pointer; }
+#hilfeSuche { width: 100%; min-height: 48px; margin-top: 14px; font-size: 16px; }
+.hilfe-stand { margin: 14px 0 8px; color: var(--text-sub); font-size: 14px; }
+.hilfe-liste { display: grid; gap: 6px; }
+.hilfe-eintrag { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-main); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.hilfe-eintrag:hover { background: var(--bg-card); }
+.hilfe-marke { flex: none; color: var(--text-sub); font-size: 12px; }
+.hilfe-link { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: var(--text-main); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+/* Über allen Fenstern und Rückfragen (#confirmModal 100001, steht früher im DOM), aber unter Meldungen (100002). */
+.hilfe-rahmen { position: fixed; z-index: 100001; border: 3px solid #f59e0b; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); pointer-events: none; }
+.hilfe-rahmen[hidden] { display: none; }
+.hilfe-karte { position: fixed; z-index: 100001; width: min(360px, calc(100vw - 24px)); padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card-solid); color: var(--text-main); box-shadow: 0 16px 40px rgba(0, 0, 0, .3); }
+.hilfe-zaehler { color: var(--text-sub); font-size: 13px; }
+.hilfe-text { margin: 10px 0 0; font-size: 17px; line-height: 1.45; outline: none; }
+.hilfe-tipp { margin: 10px 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.45; }
+.hilfe-fuss { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.hilfe-fuss > button:not(.hilfe-link) { min-height: 44px; }
+.hilfe-tipp[hidden], .hilfe-ende[hidden] { display: none; }
+.hilfe-ende { margin-top: 4px; }
+@media (max-width: 599px) { .hilfe-knopf { display: none; } }
+@media print { .hilfe-rahmen, .hilfe-karte, .hilfe-knopf { display: none !important; } }

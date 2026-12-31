@@ -12,8 +12,9 @@
  * - Streng ohne Patientendaten (PHI) — klarer Datenschutz-Hinweis in der UI.
  */
 import { API_BASE, IST_KUTU, SUPABASE_URL } from '../supabase-config.js';
-import { montiereNeuigkeiten } from './neuigkeiten.js?v=20261228nf1';
+import { montiereNeuigkeiten } from './neuigkeiten.js?v=20261231h1';
 import { montiereFernhilfe } from './fernhilfe.js?v=20261228nf1';
+import { montiereHilfe } from './hilfe.js?v=20261231h1';
 
 export const SUPPORT_ADRESSE = 'support@praxura.de';
 
@@ -701,6 +702,8 @@ export function mountSupportKontakt({
       }
     },
   });
+
+  montiereHilfe({ istKutu, zeigeSupport: () => wechsleTab('support') });
 
   if (panel.classList.contains('active')) {
     void loadTickets();

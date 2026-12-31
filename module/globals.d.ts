@@ -80,6 +80,9 @@ declare module './raum-auswahl.js?v=*';
 declare module './raum-plan.js?v=*';
 declare module './neuigkeiten.js?v=*';
 declare module './fernhilfe.js?v=*';
+declare module './textbausteine.js?v=*';
+declare module './hilfe.js?v=*';
+declare module './hilfe-themen.js?v=*';
 declare module './support-kontakt.js?v=*';
 declare module './geraete-plan.js?v=*';
 

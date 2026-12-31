@@ -28,6 +28,13 @@ export const NEUIGKEITEN_KATEGORIEN = Object.freeze({
 /** Neueste Einträge stehen oben (ID wird zum Merken des Lesestands genutzt). @type {readonly Neuigkeit[]} */
 export const NEUIGKEITEN = Object.freeze([
   Object.freeze({
+    id: '2026-12-31-hilfe-wie-geht-das',
+    datum: '2026-12-31',
+    kategorie: 'praxis',
+    titel: 'Hilfe, die Ihnen den richtigen Knopf zeigt',
+    text: 'Tippen Sie oben auf das Fragezeichen und schreiben Sie, was Sie suchen. Praxura führt Sie Schritt für Schritt und markiert den Knopf. Am Handy: Feedback & Support, dann „Wie geht das?“.',
+  }),
+  Object.freeze({
     id: '2026-12-28-fristen-startseite',
     datum: '2026-12-28',
     kategorie: 'praxis',
