@@ -42,22 +42,22 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { parseIcdList, matchIcdToDg, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261231a';
-import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261231a';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261231b';
+import { dgWurzel, bereichSchluessel, icdInBereichen } from './verordnung-regeln.js?v=20261231b';
 import { POD_HEILMITTEL_KATALOG, POD_HEILMITTEL_DGS } from './podo-heilmittel-katalog.js?v=20261001g';
 import { lanrPruefzifferWarnung } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
-import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261231a';
+import { behandlungsbeginnFuerPruefung } from './behandlungsbeginn-pruefung.js?v=20261231b';
 import { befundArt } from './befund-art.js?v=20261229m5';
-import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261231a';
+import { beginnAuswege, folgeBeginnGilt, blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261231b';
 import { istErgoBg, bgBezugsText, bgGueltigBis, istBgLangzeit } from './ergo-bg.js?v=20261229m5';
-import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261231a';
-import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261231a';
+import { mengeBestaetigt } from './sitzung-abgleich.js?v=20261231b';
+import { pruefeHeilmittelZeilen } from './heilmittel-zeilen.js?v=20261231b';
 import {
   pruefeKatalog, pruefeErgoPositionen, leitsymptomatikListe, lhbEintrag, lhbGrenze, istBlankoText,
   istErgoBlankoDg, blankoZusatzangabenVorhanden, ERGO_BLANKO_TEXTE,
   bereichsRegeln, lhbAnspruch, mengeFuerHoechstmenge, ueberHoechstmengeText, lhbKreuzHindernis, hatGueltigeLhbGenehmigung, LHB_NICHT_AUF_LISTE_LOGO,
-} from './katalog-regeln.js?v=20261231a';
+} from './katalog-regeln.js?v=20261231b';
 
 /** Dringlichkeit der Meldung. `blocker` heisst: so geht die Verordnung nicht durch. */
 export const SCHWERE = { blocker: 'blocker', warnung: 'warnung', hinweis: 'hinweis' };

@@ -8,9 +8,9 @@
  *
  * Es wird nichts vorausgewählt: Ob ein Grund vorliegt und das Therapieziel nicht gefährdet ist, entscheidet nur die Praxis.
  */
-import { PAUSE_OHNE_GRUND, PAUSEN_SUMME, tageZwischen } from './ergo-gueltigkeit.js?v=20261231a';
+import { PAUSE_OHNE_GRUND, PAUSEN_SUMME, tageZwischen } from './ergo-gueltigkeit.js?v=20261231b';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { pausenLage } from './sitzung-abgleich.js?v=20261231a';
+import { pausenLage } from './sitzung-abgleich.js?v=20261231b';
 
 /** Buchstaben und Bedeutung wie im Vertrag. */
 export const PAUSEN_GRUENDE = /** @type {const} */ ({

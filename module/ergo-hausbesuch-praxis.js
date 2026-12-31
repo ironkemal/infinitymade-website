@@ -6,8 +6,8 @@
  * eigene Wohnung sein, das weiß nur die Praxis.
  * Zuerst benutzt: verordnung-klaerung.js `mountKlaerung()`.
  */
-import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261231a';
-import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231a';
+import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261231b';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231b';
 
 const text = (/** @type {unknown} */ v) => String(v ?? '').trim();
 

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arztAus, BREITE, fundeAus, kreuzeIn } from './rezept-feldweise.js';
+import { arztAus, BREITE, fundeAus, kreuzeIn, zuzahlungAus } from './rezept-feldweise.js';
 import { vereinige } from './rezept-felder.js';
 
 const orte = async (plz, ort) => ({ 53721: 'Siegburg', 73560: 'Böbingen an der Rems' })[plz] || '';
@@ -63,4 +63,49 @@ test('Kästchen werden auch um eine ganze Kästchenbreite verrutscht gefunden', 
     assert.deepEqual(kreuzeIn(k, BREITE, druck).leit, { a: false, b: true, c: false, d: false }, `dx ${dx}`);
   }
   assert.equal(kreuzeIn(new Float32Array(BREITE * H), BREITE, new Float32Array(BREITE * H)).leit.a, null);
+});
+
+/** Seite mit Kästchenrahmen; `kreuz` und `balken` malen in Einheiten der Vorlage. */
+function seite() {
+  const F = BREITE / 631.5, n = BREITE * Math.round(BREITE * 883.6 / 631.5), k = new Float32Array(n), druck = new Float32Array(n);
+  const pixel = (feld, x, y, wert) => { const i = Math.round((x + 5.5) * F), j = Math.round((y + 5.3) * F); for (const a of [0, 1, 2]) for (const b of [0, 1, 2]) feld[(j + b) * BREITE + i + a] = wert; };
+  for (const [x, y] of [[393, 54], [393, 82], [393, 109], [393, 136], [393, 163], [305, 299], [349, 299], [393, 299], [578, 299], [262, 571], [316.5, 571], [33, 607], [33, 571]]) {
+    for (let i = 0; i <= 22; i += 0.3) { if (i <= 21) { pixel(druck, x + i, y, 0.4); pixel(druck, x + i, y + 22, 0.4); } pixel(druck, x, y + i, 0.4); pixel(druck, x + 21, y + i, 0.4); }
+  }
+  const kreuz = (mx, my) => { for (let i = -5; i <= 5; i += 0.2) { pixel(k, mx + i, my + i, 0.8); pixel(k, mx - i, my + i, 0.8); } };
+  const balken = (x, y) => { for (let i = 0; i <= 9; i += 0.3) pixel(k, x, y - i, 0.8); for (let i = 0; i <= 5; i += 0.3) { pixel(k, x + i, y, 0.8); pixel(k, x + i, y - 9, 0.8); } };
+  return { k, druck, kreuz, balken };
+}
+
+test('Verrutschter Druck: Kreuze neben der Mitte gehören zum richtigen Kästchen', () => {
+  for (const [dx, dy] of [[0, 0], [11, 6], [-12, -8], [9, 11]]) {
+    const s = seite(); for (const [x, y] of [[403.5, 93], [359.5, 310], [327, 582], [43.5, 582]]) s.kreuz(x + dx, y + dy);
+    const r = kreuzeIn(s.k, BREITE, s.druck);
+    assert.deepEqual(r.bereich, { physio: false, podo: true, stimme: false, ergo: false, ernaehrung: false }, `${dx},${dy}`);
+    assert.deepEqual(r.leit, { a: false, b: true, c: false, d: false }); assert.deepEqual(r.hausbesuch, { ja: false, nein: true }); assert.equal(r.bericht.ja, true); assert.equal(r.dringend.ja, false);
+  }
+});
+
+test('Ein einzelnes Kreuz genau zwischen zwei Kästchen gehört keinem', () => {
+  const s = seite(); s.kreuz(403.5, 79);
+  const { physio, podo } = kreuzeIn(s.k, BREITE, s.druck).bereich;
+  assert.ok(physio !== true && podo !== true);
+});
+
+test('Das Kreuz bei der Zuzahlung wird nicht Teil des Namens', () => {
+  const zeilen = [37, 76, 90, 104, 118], schreibe = (s) => { for (const y of zeilen) for (let i = 0; i < 7; i++) s.balken(38 + i * 8, y); };
+  for (const [y, name] of [[26.5, 'frei'], [70, 'pflicht']]) {
+    const s = seite(); schreibe(s); const ohne = s.k.slice(); s.kreuz(24, y);
+    assert.deepEqual(zuzahlungAus(s.k, BREITE), { [name]: true }); assert.deepEqual(s.k, ohne, 'nur das Kreuz ist weg');
+  }
+  const leer = seite(); schreibe(leer); assert.deepEqual(zuzahlungAus(leer.k, BREITE), {});
+});
+
+test('Zuzahlung und Text der Leitsymptomatik', async () => {
+  const v = async (zeilen, zuzahlung) => vereinige(await fundeAus({ zeilen, mengen: [], farbig: true, zuzahlung }, orte, heute));
+  assert.equal((await v([], { pflicht: true })).zuzahlung, 'pflicht'); assert.equal((await v([], { frei: true })).zuzahlung, 'frei');
+  assert.equal((await v([], { frei: true, pflicht: true })).zuzahlung, undefined);
+  assert.equal((await v([z('leit', 354, 'Schädigung der Bewegungs-'), z('leit', 366, 'segmentfunktionen')])).pat_leitsymptomatik, 'Schädigung der Bewegungssegmentfunktionen');
+  assert.equal((await v([z('leit', 354, 'Schmerzen', 'Schmerzcn', 0.6)])).pat_leitsymptomatik, undefined, 'Halbgelesenes bleibt weg');
+  assert.equal((await v([z('leit', 344, 'Leitsymptomatik (als Freitext angeben)')])).pat_leitsymptomatik, undefined, 'Beschriftung');
 });

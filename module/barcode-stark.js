@@ -35,6 +35,8 @@ export function bestaetigt(stimmen, gelesen) {
   }
   return neu;
 }
+/** Nach so vielen Versuchen am wahrscheinlichsten Feld ist ein lesbarer Barcode fast immer gelesen. */
+const GENUEGT = 20;
 const FRIST = 9000, JE_BILD = 4000, MAX_BREITE = 2600;
 
 /** Kanten anheben, ohne Rauschen stark zu verstärken. @param {ImageData} bild */
@@ -61,7 +63,7 @@ async function ladeWasm() {
 /** Ein Leser für ein Foto: Worker auf, mehrere Bilder nacheinander, wieder zu. */
 async function oeffneLeser() {
   const bytes = (await ladeWasm()).slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231a', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231b', import.meta.url), { type: 'module' });
   let nr = 0, erstes = true;
   return {
     /** @param {ImageData} bild @returns {Promise<Uint8Array[]>} */
@@ -85,13 +87,14 @@ async function oeffneLeser() {
  * @param {[Punkt, Punkt, Punkt, Punkt][]} felder Lage im Foto, erste Kante entlang der Leserichtung, wahrscheinlichstes zuerst
  * @param {(bytes: Uint8Array) => string} alsText
  * @param {AbortSignal} [signal]
+ * @param {() => boolean} [genug] Liegt die Verordnung schon vollständig aus dem Text vor? Dann genügen die aussichtsreichsten Versuche.
  * @returns {Promise<Set<string>>} leer, wenn nichts lesbar oder der Leser nicht verfügbar ist
  */
-export async function liesBarcodeStark(foto, felder, alsText, signal) {
+export async function liesBarcodeStark(foto, felder, alsText, signal, genug) {
   /** @type {Set<string>} */ const texte = new Set();
   if (!felder.length) return texte;
   const ende = performance.now() + FRIST;
-  let leser;
+  let leser, versuche = 0;
   try { leser = await oeffneLeser(); } catch { signal?.throwIfAborted(); return texte; }
   const ausschnitt = document.createElement('canvas'), bild = document.createElement('canvas');
   try {
@@ -108,7 +111,7 @@ export async function liesBarcodeStark(foto, felder, alsText, signal) {
       /** @type {Map<string, number>} */ const stimmen = new Map();
       for (const [grad, stufe, scharf] of i || texte.size ? VERSUCHE.slice(0, 5) : VERSUCHE) {
         signal?.throwIfAborted();
-        if (performance.now() > ende) return texte;
+        if (performance.now() > ende || (versuche++ >= GENUEGT && genug?.())) return texte;
         const s = Math.min(stufe, MAX_BREITE / (breit * 1.1));
         bild.width = Math.max(1, Math.round(breit * 1.1 * s)); bild.height = Math.max(1, Math.round(tief * 1.4 * s));
         const ctx = /** @type {CanvasRenderingContext2D} */ (bild.getContext('2d', { willReadFrequently: true }));

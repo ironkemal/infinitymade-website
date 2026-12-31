@@ -31,16 +31,16 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { merkeIkVomPapier } from './rezept-ik.js?v=20261231a';
+import { merkeIkVomPapier } from './rezept-ik.js?v=20261231b';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261231a';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261231b';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261231a';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261231a';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261231b';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261231b';
 import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231a';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231b';
 
 const g = (id) => document.getElementById(id);
 
@@ -80,7 +80,7 @@ export function zeigePatientBefund(status, lead) {
 
 /** Felder, die der gedruckte Text füllen kann (module/rezept-text-scan.js). */
 const TEXT_FELDER = ['rzPatName', 'rzPatVorname', 'rzPatGeb', 'rzPatStrasse', 'rzPatOrt', 'rzPatVersNr', 'rzPatStatus', 'rzPatKasse', 'rzPatKasseIk',
-  'rzArztName', 'rzLanr', 'rzBsnr', 'rzAusstDate', 'rzIcd', 'rzIcd2', 'rzDg', 'rzHm', 'rzAnzahl', 'rzFreq'];
+  'rzArztName', 'rzLanr', 'rzBsnr', 'rzAusstDate', 'rzIcd', 'rzIcd2', 'rzDg', 'rzLsDText', 'rzHm', 'rzAnzahl', 'rzFreq'];
 
 /**
  * Das Ergebnis eines Scans in die Maske uebernehmen.

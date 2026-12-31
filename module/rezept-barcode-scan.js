@@ -2,11 +2,11 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231a';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231a';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231b';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231b';
 import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
-import { liesBarcodeStark } from './barcode-stark.js?v=20261231a';
+import { liesBarcodeStark } from './barcode-stark.js?v=20261231b';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -152,9 +152,10 @@ function liesGrau(lib, canvas, scharf) {
  * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite
  * @param {import('./blatt-erkennung.js').Ecken} ecken Lage der Seite im Foto @param {AbortSignal} [signal]
  * @param {boolean} [ganzesFoto] zweiter Durchgang ohne Blattrand
+ * @param {{ fertig: boolean, ergebnis: Promise<any> } | null} [text] das Lesen des Texts nebenher; ist er vollständig, entfallen die letzten, seltenen Versuche
  */
-async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false) {
-  const lib=await zxing(), texte=new Set();
+async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false, text=null) {
+  const texte=new Set();
   const f=Math.min(1,1400/Math.max(seite.width,seite.height)), klein=neueLeinwand(seite.width*f,seite.height*f);
   let felder;
   try {
@@ -167,14 +168,15 @@ async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false) {
     const q=[punkt(x,y),punkt(x+b,y),punkt(x+b,y+h),punkt(x,y+h)];
     return hoch ? [q[3],q[0],q[1],q[2]] : q;
   });
-  const stark=await liesBarcodeStark(foto,lagen,decodeLatin15,signal);
+  const stark=await liesBarcodeStark(foto,lagen,decodeLatin15,signal,() => !!text?.fertig);
   if(stark.size) return stark;
   // Ein harter Schatten kann das Blatt zu klein erkennen lassen, dann liegt der Barcode außerhalb: noch einmal im ganzen Foto suchen.
-  if(seite!==foto && !ganzesFoto) {
-    const alles=await leseBarcodeFelder(foto,foto,ganzesBild(foto.width,foto.height),signal,true);
+  if(seite!==foto && !ganzesFoto && !text?.fertig) {
+    const alles=await leseBarcodeFelder(foto,foto,ganzesBild(foto.width,foto.height),signal,true,text);
     if(alles.size) return alles;
   }
-  if(ganzesFoto) return texte;
+  if(ganzesFoto || (await text?.ergebnis)?.vollstaendig) return texte;
+  const lib=await zxing();
   for(const q of lagen) {
     const breit=Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y), tief=Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y);
     // Reihenfolge nach Messung vom 26.12.2026. Ist schon einer gelesen, genügt für die übrigen Felder ein kurzer Blick (zweites Rezept im Bild?).
@@ -203,20 +205,32 @@ function ausBarcode(texte) {
  * Der Vergleich Barcode ↔ Text läuft danach wie bei jeder Datei neben der Maske (module/rezept-abgleich.js).
  * @param {HTMLCanvasElement} foto @param {HTMLCanvasElement} seite begradigte Seite; sie wird der Beleg
  * @param {import('./blatt-erkennung.js').Ecken} ecken
- * @param {{ signal?: AbortSignal, festerRand?: boolean, melde?: (schritt: 'text' | 'felder') => void }} [o] `festerRand`: Der Mensch hat den
+ * @param {{ signal?: AbortSignal, festerRand?: boolean, melde?: (schritt: 'felder') => void }} [o] `festerRand`: Der Mensch hat den
  *   Rand gesetzt, außerhalb wird nicht gesucht. `melde`: für die Anzeige, was gerade geschieht
  */
 export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = false, melde } = {}) {
-  let texte=await leseBarcodeFelder(foto,seite,ecken,signal);
-  if(!texte.size) texte=await leseLeinwand(seite,signal);
-  if(texte.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.'));
-  abbrechen(signal);
-  let ergebnis=ausBarcode(texte), bild=seite;
-  if(!ergebnis) {
+  // Barcode und Text zugleich: Die Barcodesuche rechnet in einem eigenen Worker, nacheinander dauerte es auf dem Telefon doppelt so lang.
+  // Wird der Barcode gelesen, gilt er allein, und das Lesen des Texts hört sofort auf.
+  const nurText=new AbortController(), weiter=() => nurText.abort(signal?.reason);
+  if(signal?.aborted) weiter(); else signal?.addEventListener('abort',weiter,{once:true});
+  let textScan;
+  const lesen=(async () => {
+    textScan=await import('./rezept-text-scan.js?v=20261231b');
+    return textScan.liesRezeptFoto(seite,festerRand ? seite : foto,nurText.signal,() => melde?.('felder'));
+  })();
+  const text={fertig:false,ergebnis:lesen.catch(() => null)};
+  void text.ergebnis.then(t => {text.fertig=!!t?.vollstaendig;});
+  let ergebnis=null, bild=seite, gelesen=null;
+  try {
+    let texte=await leseBarcodeFelder(foto,seite,ecken,signal,false,text);
+    if(!texte.size && !(await text.ergebnis)?.vollstaendig) texte=await leseLeinwand(seite,signal);
+    if(texte.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.'));
+    abbrechen(signal);
+    ergebnis=ausBarcode(texte);
     // Kein Barcode, oder keiner, den wir auswerten können (andere Formularversion): Dann zählt der gedruckte Text.
-    melde?.('text');
-    const textScan=await import('./rezept-text-scan.js?v=20261231a');
-    const gelesen=await textScan.liesRezeptFoto(seite,festerRand ? seite : foto,signal,() => melde?.('felder'));
+    if(!ergebnis) gelesen=await lesen;
+  } finally { nurText.abort(); signal?.removeEventListener('abort',weiter); }
+  if(!ergebnis) {
     if(!gelesen.parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};bild=gelesen.bild;
   }
@@ -364,7 +378,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261231a');
+        const textScan=await import('./rezept-text-scan.js?v=20261231b');
         let bisher=0;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);

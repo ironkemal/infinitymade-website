@@ -10,10 +10,10 @@
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231a';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231b';
 import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261226ks1';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231a';
-import { montiereRand } from './blatt-rand.js?v=20261231a';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231b';
+import { montiereRand } from './blatt-rand.js?v=20261231b';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 
@@ -31,7 +31,6 @@ const TEXT = {
   erkannt: 'Blatt erkannt. Jetzt aufnehmen',
   halten: 'Bitte kurz ruhig halten …',
   liest: 'Verordnung wird gelesen …',
-  text: 'Kein Barcode. Der gedruckte Text wird gelesen …',
   felder: 'Vordruck erkannt. Die Felder werden gelesen …',
   gelesen: 'Gelesen. Bitte gleich prüfen',
   rand: 'Die vier Punkte auf die Ecken des Blatts ziehen',
@@ -291,7 +290,7 @@ export function oeffneVerordnungKamera(k) {
       knoepfe([{ text: 'Neu aufnehmen', tun: starteKamera }, { text: 'Rand anpassen', tun: passeRandAn }]);
       await new Promise((weiter) => requestAnimationFrame(() => setTimeout(weiter, 0)));   // Seite erst zeigen, dann rechnen
       const ergebnis = await liesBlattfoto(foto, seite, ecken, { signal, festerRand: !!vonHand,
-        melde: (schritt) => { if (!signal.aborted) { sage(TEXT[schritt]); weit(schritt === 'text' ? 62 : 90); } } });
+        melde: () => { if (!signal.aborted) { sage(TEXT.felder); weit(80); } } });
       if (signal.aborted) return;
       dialog.dataset.fertig = ''; sage(TEXT.gelesen);
       if (!ruhig()) await new Promise((weiter) => setTimeout(weiter, 420));   // kurz sehen, dass es geklappt hat
@@ -371,4 +370,6 @@ export function oeffneVerordnungKamera(k) {
   dialog.showModal();
   $('#pxKamTitel').focus({ preventScroll: true });
   void starteKamera();
+  // Den Leser schon starten, während noch fotografiert wird: Das spart nach dem Auslösen Sekunden.
+  void import('./rezept-leser.js?v=20261231b').then((m) => m.waermeLeser()).catch(() => {});
 }

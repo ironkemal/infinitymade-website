@@ -1,14 +1,14 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231a';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231b';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231a';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231a';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231a';
-import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231a';
-import { legeAnLinien } from './rezept-linien.js?v=20261231a';
-import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231a';
-import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231a';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231b';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231b';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231b';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231b';
+import { legeAnLinien } from './rezept-linien.js?v=20261231b';
+import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231b';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231b';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -246,6 +246,9 @@ export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}, erkannt 
   const bereich = jeDg && jeKreuz && jeDg !== jeKreuz ? undefined : jeDg || jeKreuz;
   if (bereich) rezept.therapiebereich = bereich;
   Object.assign(rezept, uebrige);
+  if (v.zuzahlung) rezept.zuzahlung_befreit = v.zuzahlung === 'frei';
+  // Text ohne Kreuz: „0000“, sonst sähe die Maske darin ein Kreuz bei „patientenindividuell“.
+  if (v.pat_leitsymptomatik) { rezept.pat_leitsymptomatik = v.pat_leitsymptomatik; rezept.leitsymptomatik ??= '0000'; }
   const position = (!bereich || bereich === 'podo') && rezept.heilmittel ? podologiePositionFuerText(rezept.heilmittel) : null;
   if (position) rezept.heilmittel_position = position;
   const blanko = rezept.heilmittel === 'Blankoverordnung';
@@ -465,7 +468,7 @@ async function liesNeu(canvas, signal, erkannt) {
     const { width, height, pixels } = gelesen.stempel, { woerter } = await liesBild({ pixels: pixels.buffer, width, height }, width, signal), name = arztAus(stempelZeilen(woerter));
     if (name) ergebnis.parsed.arzt = { ...ergebnis.parsed.arzt, name };
   }
-  return { ...ergebnis, ausgerichtet: Math.round(100 * linien.guete) };
+  return { ...ergebnis, vollstaendig: !!ergebnis.parsed && belegt(funde), ausgerichtet: Math.round(100 * linien.guete) };
 }
 
 /** Wörter des Stempels zu Zeilen, von oben nach unten. */
@@ -586,7 +589,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231a', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231b', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

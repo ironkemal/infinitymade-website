@@ -66,3 +66,12 @@ test('Die Diagnosegruppe wird nicht zur zweiten Diagnose', async () => {
   assert.equal(await lies('S81', 'SB1'), undefined);
   assert.equal(await lies('M54.4', 'UI2'), 'M54.4');
 });
+
+test('Text ohne Kreuz bei der Leitsymptomatik, Zuzahlung nur wenn gelesen', async () => {
+  const lies = async (f, kreuze = {}) => (await werteSeiteAus([], [0, 1].map(() => Object.fromEntries(Object.entries({ icd10: 'L60.0', ...f }).map(([k, wert]) => [k, { wert, sicher: 0.95 }]))), kreuze, true)).parsed.rezept;
+  const nurText = await lies({ pat_leitsymptomatik: 'Druckschmerz' });
+  assert.deepEqual([nurText.leitsymptomatik, nurText.pat_leitsymptomatik], ['0000', 'Druckschmerz']);
+  assert.equal((await lies({ pat_leitsymptomatik: 'Druckschmerz' }, { leitsymptomatik: '1000' })).leitsymptomatik, '1000');
+  assert.equal((await lies({ zuzahlung: 'frei' })).zuzahlung_befreit, true); assert.equal((await lies({ zuzahlung: 'pflicht' })).zuzahlung_befreit, false);
+  assert.equal('zuzahlung_befreit' in await lies({}), false);
+});

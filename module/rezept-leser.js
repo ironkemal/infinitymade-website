@@ -10,10 +10,10 @@
  * @typedef {{ text: string, woerter: Wort[], width: number, height: number }} Lesung
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { alsZeilentext } from './rezept-zeilen.js?v=20261231a';
+import { alsZeilentext } from './rezept-zeilen.js?v=20261231b';
 
 /** Stand des Programms: worker.js und leser.js. */
-const STAND = '20261231a';
+const STAND = '20261231b';
 /** Stand der Modelle (45 MB). Sie dürfen ein Jahr im Zwischenspeicher liegen: Wer eine dieser Dateien ändert, ändert auch ihn. */
 const MODELLE = '20261230pp1';
 /** So lange bleibt der Leser nach dem letzten Bild im Speicher: Oft folgt gleich die nächste Verordnung. */
@@ -34,10 +34,19 @@ async function hole(name) {
   return antwort;
 }
 
-/** Mehrere Worker teilen sich die Zeilen. Schwache Geräte und Telefone bekommen einen: Jeder braucht 100 bis 250 MB. */
+/** Steht während des Lesens. Ist es beim Start noch da, hat das Gerät die Seite beim letzten Mal mittendrin beendet. */
+const MERKER = 'px-leser-laeuft';
+const merke = (/** @type {string | null} */ wert) => { try { if (wert) localStorage.setItem(MERKER, wert); else localStorage.removeItem(MERKER); } catch { /* kein Speicher: dann ohne */ } };
+let knapp = (() => { try { return !!localStorage.getItem(MERKER); } catch { return false; } })();
+
+/**
+ * Mehrere Worker teilen sich die Zeilen. Schwache Geräte bekommen einen: Jeder braucht 100 bis 250 MB. Telefone bekommen höchstens
+ * zwei, und nur einen, wenn dort schon einmal der Speicher ausging. Safari nennt seinen Speicher nicht.
+ */
 function anzahl() {
   const kerne = navigator.hardwareConcurrency || 1, speicher = /** @type {any} */ (navigator).deviceMemory ?? 4;
-  if (kerne < 4 || speicher < 4 || matchMedia('(pointer: coarse)').matches) return 1;
+  if (kerne < 4 || speicher < 4 || knapp) return 1;
+  if (matchMedia('(pointer: coarse)').matches) return 2;
   return kerne >= 8 && speicher >= 8 ? 3 : 2;
 }
 
@@ -81,6 +90,12 @@ function frage(h, auftrag, mit = []) {
   return new Promise((gut, schlecht) => { h.offen.set(nr, { gut, schlecht }); h.worker.postMessage({ art: 'zeilen', nr, ...auftrag }, mit); });
 }
 
+/** Schon laden und starten, während noch fotografiert wird. Bleibt es dabei, gibt sich der Speicher von selbst wieder frei. */
+export function waermeLeser() {
+  const l = starte(); clearTimeout(ruhe); if (!laufend) ruhe = setTimeout(beendeLeser, 3 * RUHE_MS);
+  return l.bereit.catch(() => {});
+}
+
 /**
  * @param {{ pixels: ArrayBufferLike, width: number, height: number }} bild RGBA; der Speicher geht an den Worker über
  * @param {number} seite längste Seite, auf der nach Zeilen gesucht wird; 0: das Bild ist genau eine Zeile @param {AbortSignal} [signal]
@@ -100,7 +115,7 @@ export async function liesZeilen(bild, kaesten, signal) {
 
 /** @param {{ pixels: ArrayBufferLike, width: number, height: number }} bild @param {number | any[]} seite @param {AbortSignal} [signal] @param {number[][]} [zonen] @returns {Promise<Lesung>} */
 function auftrag({ pixels, width, height }, seite, signal, zonen) {
-  laufend++; clearTimeout(ruhe);
+  laufend++; clearTimeout(ruhe); merke('1');
   const lauf = reihe.then(async () => {
     signal?.throwIfAborted();
     const l = starte(), [erster, ...weitere] = l.helfer, ende = new AbortController();
@@ -134,7 +149,7 @@ function auftrag({ pixels, width, height }, seite, signal, zonen) {
       if (signal?.aborted && leser === l) beendeLeser();
       throw e;
     } finally { clearTimeout(zeit); ende.abort(); }
-  }).finally(() => { if (!--laufend && leser) ruhe = setTimeout(beendeLeser, RUHE_MS); });
+  }).finally(() => { if (!--laufend) merke(null); if (!laufend && leser) ruhe = setTimeout(beendeLeser, RUHE_MS); });
   reihe = lauf.catch(() => {});
   return lauf;
 }

@@ -14,11 +14,11 @@
  * @typedef {{ text: string, sicher: number, woerter: Wort[] }} Gelesen
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231a';
+import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231b';
 // @ts-ignore TS2307
-import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231a';
+import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231b';
 // @ts-ignore TS2307
-import { ohneLinien } from './rezept-vordruck.js?v=20261231a';
+import { ohneLinien } from './rezept-vordruck.js?v=20261231b';
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 
 export const BREITE = 1800;
@@ -208,24 +208,101 @@ function sucheKaestchen(druck, b) {
   return aus;
 }
 
+/** Sieht der Fleck aus wie ein Kreuz? Es hat Tinte in der Mitte; Reste von Rahmen und Linien sind dort leer. @param {Float32Array} k @param {number} b @param {number} schwelle @param {Fleck} f */
+function istKreuzfleck(k, b, schwelle, f) {
+  const B = f.r - f.l, H = f.u - f.o;
+  if (B < 4 * F || H < 4 * F || B > 26 * F || H > 26 * F || B > 2.2 * H || H > 2.2 * B) return false;
+  let mitte = 0; for (let y = Math.round(f.o + H / 3); y < f.o + 2 * H / 3; y++) for (let x = Math.round(f.l + B / 3); x < f.l + 2 * B / 3; x++) if (k[y * b + x] > schwelle) mitte++;
+  return mitte > 0.25 * B * H / 9;
+}
+
 /**
- * Kreuze: Tinte, die in einem Kästchen liegt.
+ * Kreuze. Der Drucker trifft den Vordruck selten genau, das Kreuz sitzt dann neben der Mitte oder halb auf dem Rahmen. Darum
+ * zählt nicht nur Tinte im Kästchen: Ein freistehendes Kreuz gehört zu dem Kästchen, dessen Mitte ihm am nächsten liegt.
  * @param {Float32Array} k @param {number} b @param {Float32Array} druck
  */
 export function kreuzeIn(k, b, druck) {
   const orte = sucheKaestchen(druck, b);
   /** @type {Record<string, Record<string, boolean | null>>} */ const aus = {};
   const { voll } = schwelleIn(k, b, [px(28), py(8), px(604), py(630)]), schwelle = Math.max(0.13, voll * 0.4);
-  for (const [gruppe, felder] of Object.entries(KAESTCHEN)) {
-    aus[gruppe] = {};
-    for (const name of Object.keys(felder)) {
-      const ort = orte[gruppe][name]; if (!ort) { aus[gruppe][name] = null; continue; }
+  /** @type {{ gruppe: string, name: string, x: number, y: number, innen: number, kreuz: number, offen?: boolean }[]} */ const alle = [];
+  for (const { g: gruppe, n } of RUDEL) {
+    // Ein einzelnes Kästchen ohne erkennbaren Rahmen steht dort, wo seine Nachbarn es erwarten lassen.
+    const da = n.filter((name) => orte[gruppe][name]), ruck = [0, 1].map((i) => da.reduce((s, name) => s + /** @type {[number, number]} */ (orte[gruppe][name])[i] - KAESTCHEN[gruppe][name][i], 0) / (da.length || 1));
+    for (const name of n) {
+      const [x0, y0] = KAESTCHEN[gruppe][name], ort = orte[gruppe][name] || (da.length > 1 ? [x0 + ruck[0], y0 + ruck[1]] : null);
+      (aus[gruppe] ??= {})[name] = null; if (!ort) continue;
       const [x, y] = ort;
       // Gezählt wird innen: Vom Rahmen bleibt manchmal ein Rest stehen.
       let tinte = 0; for (let j = Math.round(py(y + 3.5)); j < py(y + 18.5); j++) for (let i = Math.round(px(x + 3.5)); i < px(x + 17.5); i++) if (k[j * b + i] > schwelle) tinte++;
-      const n = tinte / F / F;
-      aus[gruppe][name] = n >= 10 ? true : n <= 5 ? false : null;
+      alle.push({ gruppe, name, x: x + 10.5, y: y + 11, innen: tinte / F / F, kreuz: 0 });
     }
+  }
+  /** @type {{ x: number, y: number, n: number }[]} */ const kreuze = [];
+  for (const a of alle) {
+    const feld = [px(a.x - 38), py(a.y - 34), px(a.x + 38), py(a.y + 34)], nahe = flecke(k, b, feld, schwelle);
+    for (const f of nahe) {
+      const x = (f.l + f.r) / 2 / F - 5.5, y = (f.o + f.u) / 2 / F - 5.3;
+      // Am Rand des Ausschnitts ist der Fleck nur ein Stück von etwas Größerem.
+      if (f.l <= feld[0] + 1 || f.o <= feld[1] + 1 || f.r >= feld[2] - 1 || f.u >= feld[3] - 1 || f.n < 8 * F * F) continue;
+      if (kreuze.some((q) => Math.hypot(q.x - x, q.y - y) < 1) || !istKreuzfleck(k, b, schwelle, f) || nahe.some((q) => istNachbar(q, f))) continue;
+      kreuze.push({ x, y, n: f.n / F / F });
+    }
+  }
+  // Und alle sind gleich kräftig: Was viel blasser ist, ist Schmutz oder ein Rest vom Vordruck.
+  const stark = 0.4 * Math.max(0, ...kreuze.map((c) => c.n)); for (let i = kreuze.length; i--;) if (kreuze[i].n < stark) kreuze.splice(i, 1);
+  // Alle Kreuze sind im selben Durchgang gedruckt, also gleich weit verrutscht. Gesucht ist die Verschiebung, bei der die meisten
+  // auf einem Kästchen sitzen, bei Gleichstand die kleinste.
+  const wege = kreuze.flatMap((c) => alle.map((a) => [c.x - a.x, c.y - a.y])).filter(([dx, dy]) => Math.abs(dx) < 17 && Math.abs(dy) < 17).map(([dx, dy]) => {
+    const wer = kreuze.map((c) => { let best = 9, wo = null; for (const a of alle) { const d = Math.hypot(c.x - a.x - dx, c.y - a.y - dy); if (d < best) { best = d; wo = a; } } return { wo, d: best }; });
+    return { wer, wert: wer.reduce((s, q) => s + 1 - q.d / 9, 0) - 0.012 * Math.hypot(dx, 1.2 * dy) };
+  }).sort((p, q) => q.wert - p.wert);
+  // Liegt überall Tinte herum, ist die Farbtrennung misslungen: Dann zählt nur, was eindeutig im Kästchen steht.
+  const treffer = wege[0]?.wer.filter((w) => w.wo).length ?? 0;
+  if (kreuze.length - treffer <= Math.max(2, treffer)) kreuze.forEach((c, i) => {
+    const a = wege[0]?.wer[i].wo; if (!a) return;
+    // Genau zwischen zwei Kästchen: keines.
+    const anders = wege.find((w) => w.wer[i].wo && w.wer[i].wo !== a);
+    if (anders && wege[0].wert - anders.wert < 0.05) { a.offen = true; if (anders.wer[i].wo) anders.wer[i].wo.offen = true; } else a.kreuz += c.n;
+  });
+  // Viel weniger Tinte als im kräftigsten Kästchen derselben Reihe: eher Schmutz als ein zweites Kreuz.
+  for (const a of alle) if (!a.kreuz && a.innen > 5 && a.innen < 0.4 * Math.max(...alle.filter((q) => q.gruppe === a.gruppe).map((q) => q.innen))) a.offen = true;
+  for (const a of alle) aus[a.gruppe][a.name] = a.offen ? null : a.kreuz >= 8 || a.innen >= 10 ? true : a.innen <= 5 ? false : null;
+  return aus;
+}
+/** Ein dichter Nachbar von ähnlicher Höhe macht aus dem Kreuz einen Buchstaben in einem Wort. @param {Fleck} q @param {Fleck} f */
+function istNachbar(q, f) {
+  const a = q.u - q.o, h = f.u - f.o, luecke = Math.max(q.l - f.r, f.l - q.r);
+  return q !== f && a > 0.6 * h && a < 1.5 * h && a > 4.5 * F && q.r - q.l > 2.5 * F && luecke < 0.6 * h && luecke > -0.2 * h && Math.min(q.u, f.u) - Math.max(q.o, f.o) > 0.5 * h;
+}
+
+/** Links neben dem Personalienfeld, von oben: Mitte je Kästchen. */
+const ZUZAHLUNG = { frei: 26.5, pflicht: 68.5, unfall: 111.5, bvg: 154.5 };
+/**
+ * Die vier Kästchen links neben dem Personalienfeld. Bei verrutschtem Druck stehen ihre Kreuze vor Name oder Kasse und läsen sich
+ * wie ein Buchstabe. Was links vom gemeinsamen Zeilenanfang frei steht, ist aber keine Schrift dieser Zeilen. Entfernt die Kreuze aus `k`.
+ * @param {Float32Array} k @param {number} b @returns {Record<string, boolean>}
+ */
+export function zuzahlungAus(k, b) {
+  /** @type {Record<string, boolean>} */ const aus = {};
+  const anfang = zeilenIn(k, b, [0, 6, 388, 219]).map((z) => {
+    // Der Zeilenanfang ist der erste Buchstabe, dem dicht ein zweiter folgt.
+    const t = z.flecke.filter((f) => f.u - f.o > 4 * F), i = t.findIndex((f, n) => t[n + 1] && t[n + 1].l - f.r < 0.6 * z.h);
+    return t.length > 3 && i >= 0 ? t[i].l : Infinity;
+  }).filter((l) => l < px(75)).sort((a, c) => a - c);
+  if (anfang.length < 3) return aus;
+  const links = anfang[anfang.length >> 1], { voll } = schwelleIn(k, b, [px(28), py(8), px(604), py(630)]), schwelle = Math.max(0.13, voll * 0.4);
+  // Neben dem Blatt liegt manchmal der dunkle Tisch: Er geht senkrecht durch und klebt sonst am Kreuz.
+  let rand = 0; for (let x = 0; x < px(14); x++) { let n = 0; for (let y = Math.round(py(4)); y < py(184); y++) if (k[y * b + x] > schwelle) n++; if (n > 0.5 * 180 * F) rand = x + 1; }
+  const alle = flecke(k, b, [rand, py(4), links - 0.5 * F, py(184)], schwelle).filter((f) => f.n > 1.5 * F * F);
+  // Der Aufdruck in diesen Kästchen ist klein und rot. Bleibt von ihm etwas stehen, ist es blasser als ein Kreuz und in Stücken.
+  const kraft = (/** @type {Fleck} */ f) => { let v = 0, n = 0; for (let j = f.o; j < f.u; j++) for (let i = f.l; i < f.r; i++) { const t = k[j * b + i]; if (t > schwelle) { v += t; n++; } } return v / n; };
+  const kreuze = alle.filter((f) => f.r <= links - 2 * F && f.l > 1 && f.u - f.o > 5.5 * F && f.n > 9 * F * F && istKreuzfleck(k, b, schwelle, f) && kraft(f) > 0.6 * voll && !alle.some((q) => istNachbar(q, f)));
+  const klar = kreuze.length <= 2 && alle.length - kreuze.length <= 4;
+  for (const f of kreuze) {
+    const y = (f.o + f.u) / 2 / F - 5.3, [name, mitte] = Object.entries(ZUZAHLUNG).sort((p, q) => Math.abs(p[1] - y) - Math.abs(q[1] - y))[0];
+    if (klar && Math.abs(mitte - y) <= 19) aus[name] = true;
+    for (let j = Math.max(0, f.o - 2); j < f.u + 2; j++) for (let i = Math.max(0, f.l - 2); i < f.r + 2; i++) k[j * b + i] = 0;
   }
   return aus;
 }
@@ -243,6 +320,7 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
     const g = new Uint8ClampedArray(4 * k.length); for (let i = 0; i < k.length; i++) g[4 * i] = 255 * (1 - k[i]);
     ohneLinien(g, b, HOEHE, 205); for (let i = 0; i < k.length; i++) if (g[4 * i] === 255) k[i] = 0;
   }
+  const zuzahlung = farbig ? zuzahlungAus(k, b) : {};
   /** @type {{ feld: string, z: Zeile, nur?: string }[]} */ const plan = [];
   const nimm = (/** @type {string} */ feld, /** @type {Zeile | null | undefined} */ z, /** @type {string} */ nur = '') => { if (z) plan.push({ feld, z, nur }); };
 
@@ -251,8 +329,8 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
   const einheit = (/** @type {Zeile} */ z) => z.y / F - 5.3;
   const nah = (/** @type {number} */ y, /** @type {number} */ tol) => kopf.filter((z) => Math.abs(einheit(z) - y) < tol && z.r - z.l > 40 * F).sort((a, c) => (c.r - c.l) - (a.r - a.l))[0];
   const nummern = nah(159, 13), arzt = nah(195, 13);
-  if (nummern) { const [a, v, s] = spalten(nummern, [150, 290]); nimm('ik', a, ZIFFERN); nimm('kvnr', v); nimm('status', s, ZIFFERN); nimm('nummern', nummern); }
-  if (arzt) { const [a, l, d] = spalten(arzt, [150, 268]); nimm('bsnr', a, ZIFFERN); nimm('lanr', l, ZIFFERN); nimm('datum', d, DATUM); nimm('arztzeile', arzt); }
+  if (nummern) { const [a, v, s] = spalten(nummern, [150, 290]); nimm('ik', a, ZIFFERN); nimm('kvnr', v); nimm('status', s, ZIFFERN); }
+  if (arzt) { const [a, l, d] = spalten(arzt, [150, 268]); nimm('bsnr', a, ZIFFERN); nimm('lanr', l, ZIFFERN); nimm('datum', d, DATUM); }
   // Nur bei Name und Anschrift stört der Rahmen; bei den Nummern schnitte der engere Rand die erste Ziffer ab.
   const oben = (farbig ? kopf : inKopf(rand)).filter((z) => einheit(z) < (nummern ? einheit(nummern) - 9 : 146));
   oben.forEach((z) => {
@@ -264,12 +342,17 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
 
   // ── Verordnung ──
   zeilenIn(k, b, [27, 236, 147, 298]).slice(0, 3).forEach((z) => nimm('icd', z));
-  zeilenIn(k, b, [96, 296, 149, 327]).slice(0, 2).forEach((z) => nimm('dg', z));
+  // Nur wo der Vordruck ausgeblendet ist: Auf Kopien stünden sonst die Beschriftungen mit im Ausschnitt.
+  // Verrutscht der Druck, rückt die Zeile um bis zu einer halben Zeilenhöhe: Der Ausschnitt ist weiter, es entscheidet ihre Mitte.
+  const mitte = (/** @type {number[]} */ feld, /** @type {number} */ ab, /** @type {number} */ bis) => zeilenIn(k, b, feld).filter((z) => einheit(z) > ab && einheit(z) < bis);
+  if (farbig) mitte([84, 270, 152, 345], 297, 331).sort((p, q) => Math.abs(einheit(p) - 312) - Math.abs(einheit(q) - 312)).slice(0, 2).forEach((z) => nimm('dg', teile(z, 0.9).at(-1)));
+  else zeilenIn(k, b, [96, 296, 149, 327]).slice(0, 2).forEach((z) => nimm('dg', z));
+  mitte([farbig ? 25 : 30, 332, farbig ? 606 : 597, 408], farbig ? 340 : 343, 400).filter((z) => z.r - z.l > 20 * F).slice(0, 4).forEach((z) => nimm('leit', z));
   // Die Menge steht rechts vom Strich, aber der Druck kann verrutscht sein: Es trennt die breite Lücke in der Nähe des Strichs.
   /** @type {Zeile[]} */ const mengen = [];
-  for (const z of zeilenIn(k, b, [27, 427, 606, 516])) { const [name, zahl] = spalten(z, [498]); nimm('heilmittel', name); if (zahl && zahl.r - zahl.l < 40 * F && !(!farbig && strichDabei(zahl))) mengen.push(zahl); }
-  zeilenIn(k, b, [27, 528, 500, 561]).slice(0, 1).forEach((z) => nimm('ergaenzend', z));
-  zeilenIn(k, b, [449, 563, 608, 600]).forEach((z) => nimm('frequenz', z));
+  for (const z of farbig ? mitte([25, 424, 608, 524], 430, 511) : zeilenIn(k, b, [27, 427, 606, 516])) { const [name, zahl] = spalten(z, [498]); nimm('heilmittel', name); if (zahl && zahl.r - zahl.l < 40 * F && !(!farbig && strichDabei(zahl))) mengen.push(zahl); }
+  zeilenIn(k, b, [farbig ? 25 : 27, 528, 500, farbig ? 564 : 561]).slice(0, 1).forEach((z) => nimm('ergaenzend', z));
+  (farbig ? mitte([436, 556, 608, 610], 566, 602) : zeilenIn(k, b, [449, 563, 608, 600])).forEach((z) => nimm('frequenz', z));
 
   // Eine einzelne Ziffer liest niemand sicher: Sie steht dreimal nebeneinander, in zwei Größen, und muss jedes Mal gleich sein.
   const ZUSATZ = 80, hoehe = HOEHE + ZUSATZ * Math.max(1, mengen.length * 2);
@@ -292,14 +375,30 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
   const sx = Math.round(px(386)), sy = Math.round(py(686)), sb = Math.round(222 * F), sh = Math.min(HOEHE - sy, Math.round(168 * F)), stempel = { pixels: new Uint8ClampedArray(4 * sb * sh), width: sb, height: sh };
   for (let y = 0; y < sh; y++) stempel.pixels.set(daten.subarray(4 * ((sy + y) * b + sx), 4 * ((sy + y) * b + sx + sb)), 4 * y * sb);
 
-  const kaesten = plan.map(({ z, nur }) => alsKasten(z, nur));
-  const eins = await liesZeilen({ pixels: frei.buffer, width: b, height: hoehe }, [...kaesten, ...streifen]), zwei = await liesZeilen({ pixels: daten.buffer, width: b, height: HOEHE }, kaesten);
   const alsGelesen = (/** @type {Wort[]} */ w) => ({ text: w.map((x) => x.text).join(' '), sicher: w.length ? w.reduce((s, x) => s + x.confidence * x.text.length, 0) / w.reduce((s, x) => s + x.text.length, 0) : 0, woerter: w });
+  const eins = await liesZeilen({ pixels: frei.buffer, width: b, height: hoehe }, [...plan.map(({ z, nur }) => alsKasten(z, nur)), ...streifen]);
+  const zeilenZahl = plan.length, steht = plan.map(({ feld }, i) => stehtFest(feld, alsGelesen(eins[i])));
+  // Eine Spalte unklar: Dann hilft die ganze Zeile, sofern dort die Lücken zu sehen sind.
+  const unklar = (/** @type {string[]} */ ...felder) => felder.some((x) => !plan.some(({ feld }, i) => feld === x && (steht[i] || (['bsnr', 'status'].includes(x) && /^(?:\d{9}|[135]\d{4,6})$/.test(alsGelesen(eins[i]).text.replace(/\D/g, ''))))));
+  if (nummern && unklar('ik', 'kvnr', 'status')) nimm('nummern', nummern);
+  if (arzt && unklar('bsnr', 'lanr')) nimm('arztzeile', arzt);
+  // Der zweite Blick, auf das Foto wie es ist, nur für Zeilen, die nach dem ersten noch offen sind.
+  const offen = plan.map((_, i) => i).filter((i) => !steht[i]), zweite = offen.length ? await liesZeilen({ pixels: daten.buffer, width: b, height: HOEHE }, offen.map((i) => alsKasten(plan[i].z, plan[i].nur))) : [];
+  const zwei = plan.map((_, i) => (steht[i] ? eins[i] : zweite[offen.indexOf(i)]));
   return {
-    farbig, stempel, kreuze: farbig ? kreuzeIn(k, b, druck) : null,
-    zeilen: plan.map(({ feld, z }, i) => ({ feld, y: einheit(z), x: z.l / F - 5.5, h: z.h / F, lesungen: [alsGelesen(eins[i]), alsGelesen(zwei[i])] })),
-    mengen: mengen.map((z, i) => ({ y: einheit(z), lesungen: [0, 1].map((j) => alsGelesen(eins[plan.length + 2 * i + j])) })),
+    farbig, stempel, zuzahlung, kreuze: farbig ? kreuzeIn(k, b, druck) : null,
+    zeilen: plan.map(({ feld, z }, i) => ({ feld, y: einheit(z), x: z.l / F - 5.5, h: z.h / F, lesungen: [alsGelesen(i < zeilenZahl ? eins[i] : []), alsGelesen(zwei[i])] })),
+    mengen: mengen.map((z, i) => ({ y: einheit(z), lesungen: [0, 1].map((j) => alsGelesen(eins[zeilenZahl + 2 * i + j])) })),
   };
+}
+
+/** Genügt eine Lesung? Ja, wo eine Prüfziffer sie bestätigt, und bei freiem Text in sauberer Schrift. @param {string} feld @param {Gelesen} l */
+function stehtFest(feld, { text, sicher }) {
+  const ziffern = text.replace(/\D/g, '');
+  if (feld === 'ik') return ikStimmt(ziffern);
+  if (feld === 'lanr') return /^\d{9}$/.test(ziffern) && isValidLanr(ziffern);
+  if (feld === 'kvnr') return (alsKvnr(text.replace(/[^\p{L}\d]/gu, ''))?.sicher ?? 0) >= 0.9;
+  return feld === 'leit' && sicher >= 0.9;
 }
 
 /** @param {string} t */
@@ -312,11 +411,11 @@ const NAME = /^\p{L}[\p{L}'’.-]*(?: [\p{L}'’.-]+){0,4}$/u;
 
 /**
  * Angaben aus den gelesenen Zeilen, je Lesung ein Satz Funde für `vereinige` (rezept-felder.js).
- * @param {Awaited<ReturnType<typeof liesFeldweise>>} gelesen @param {(plz: string, ort: string) => Promise<string>} ortZu amtlicher Ort, oder '' wenn er nicht passt
+ * @param {Pick<Awaited<ReturnType<typeof liesFeldweise>>, 'zeilen' | 'mengen' | 'farbig'> & { zuzahlung?: Record<string, boolean> }} gelesen @param {(plz: string, ort: string) => Promise<string>} ortZu amtlicher Ort, oder '' wenn er nicht passt
  * @param {Date} [heute]
  * @returns {Promise<import('./rezept-felder.js').Funde[]>}
  */
-export async function fundeAus({ zeilen, mengen, farbig }, ortZu, heute = new Date()) {
+export async function fundeAus({ zeilen, mengen, farbig, zuzahlung = {} }, ortZu, heute = new Date()) {
   const heuteIso = heute.toISOString().slice(0, 10);
   return Promise.all([0, 1].map(async (v) => {
     /** @type {import('./rezept-felder.js').Funde} */ const f = {};
@@ -371,6 +470,11 @@ export async function fundeAus({ zeilen, mengen, farbig }, ortZu, heute = new Da
     if (icd[0]) setze('icd10', icd[0].kode, icd[0].s);
     if (icd[1] && icd[1].kode !== icd[0].kode) setze('icd10_2', icd[1].kode, icd[1].s);
     for (const z of alle('dg')) { const t = DG_LESEFEHLER(z.text.replace(/[^\p{L}\d|]/gu, '')); if (DG.test(t)) setze('diagnosegruppe', t, z.sicher); }
+    // Freier Text: je Zeile die bessere der beiden Lesungen. Handschrift und Halbgelesenes bleibt weg.
+    const leit = zeilen.filter((x) => x.feld === 'leit').map((x) => x.lesungen.reduce((p, q) => (q.sicher > p.sicher ? q : p))).filter((x) => /\p{L}{3}/u.test(x.text) && !/Leitsymptomatik|als Freitext|Ma(?:ß|ss|B)gabe des/i.test(x.text));
+    if (leit.length && leit.every((x) => x.sicher >= 0.75)) setze('pat_leitsymptomatik', leit.map((x) => x.text.trim()).join('\n').replace(/(\p{Ll})-\n(?=\p{Ll})/gu, '$1').replace(/\n/g, ' '), Math.min(...leit.map((x) => x.sicher)));
+    // Zuzahlungsfrei oder -pflichtig: Sind beide angekreuzt, gilt keines.
+    if (!!zuzahlung.frei !== !!zuzahlung.pflicht) setze('zuzahlung', zuzahlung.frei ? 'frei' : 'pflicht', 1);
     const hm = alle('heilmittel').map((z) => ({ ...z, text: z.text.replace(/^[^\p{L}\d]+|[^\p{L}\d).]+$/gu, '') })).filter((z) => /\p{L}{2}/u.test(z.text) && z.sicher >= 0.6);
     if (hm[0]) {
       const dahinter = mengen.length ? null : hm[0].text.match(/^(.*\p{L}.*?) +([1-9]\d?)$/u);

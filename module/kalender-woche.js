@@ -39,14 +39,14 @@ import { alsISODatum } from './datum.js?v=20261001a';
 import { aufLangenDruck } from './langer-druck.js?v=20260822';
 import { mitDeckkraft } from './kalender-farben.js?v=20261228rv1';
 import { ladeAbwesenheiten, istAbwesend, abwesendeMitarbeiterIds, abwesenheitsGrund } from './abwesenheit.js?v=20261228m3';
-import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261231a';
+import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './kalender-verfuegbarkeit.js?v=20261231b';
 import { termineDesStandorts } from './standort-plan-laden.js?v=20261209sr1';
 import { zeigeStandortHinweis, zeigeKalenderFehler } from './kalender-standort-hinweis.js?v=20261225bt2';
-import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261231a';
+import { kuerzelAusKatalog } from './heilmittel-kuerzel.js?v=20261231b';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
-import { zeigeAbsagen } from './kalender-status.js?v=20261231a';
+import { zeigeAbsagen } from './kalender-status.js?v=20261231b';
 import { mitarbeiterKuerzel } from './raum-streifen.js?v=20261214e1';
-import { statusTriggerHtml } from './kalender-block.js?v=20261231a';
+import { statusTriggerHtml } from './kalender-block.js?v=20261231b';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
