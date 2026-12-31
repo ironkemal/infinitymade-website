@@ -19,7 +19,7 @@
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 // @ts-ignore TS2307
-import { kurzesDatum } from './rezept-personalienfeld.js?v=20261231b';
+import { kurzesDatum } from './rezept-personalienfeld.js?v=20261231c';
 
 /** Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen. */
 export const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;
@@ -305,7 +305,7 @@ export function vereinige(lesungen) {
     // „Zo“ und „Zoë“: Unbekannte Zeichen lässt der Leser am Ende weg, der längere Name ist der gelesene.
     if (b && /_name$/.test(k)) {
       const lang = [a, b].sort((p, q) => String(q.wert).length - String(p.wert).length), [mehr, weniger] = lang.map((x) => glatt(String(x.wert)));
-      if (mehr.startsWith(weniger) && mehr.length - weniger.length === 1) { aus[k] = lang[0].wert; continue; }
+      if (a.n === b.n && mehr.startsWith(weniger) && mehr.length - weniger.length === 1) { aus[k] = lang[/[a-z]$/i.test(String(lang[0].wert)) && lang[1].s >= 0.97 ? 1 : 0].wert; continue; }
     }
     if (b && a.n === b.n && a.s - b.s < 0.1) continue;
     if (a.n < 1 || (streng && a.mal < 2 && PERSON.includes(k))) continue;

@@ -14,7 +14,7 @@ const BUCHSTABEN = ['A', 'B', 'C', 'D'];
 /** @param {string} prefix @returns {{ code: string | null, patText: string | null }} */
 export function lsCollect(prefix) {
   const code = BUCHSTABEN.map((b) => (g(`${prefix}Ls${b}`)?.checked ? '1' : '0')).join('');
-  const patText = g(`${prefix}LsDText`)?.value.trim() || null;
+  const patText = g(`${prefix}LsDText`)?.value.replace(/\s+/g, ' ').trim() || null;
   return { code: code === '0000' && !patText ? null : code, patText };
 }
 
@@ -33,6 +33,19 @@ export function lsFlags(value, patText, boxes) {
   return flags;
 }
 
+/** So viele Zeichen fasst das Feld in der Abrechnungsdatei (Anlage 1 TP5 V21, Leitsymptomatik ..70 AN). */
+const MAX_DATEI = 70;
+
+/** Die Zeile so hoch wie ihr Text, damit alles auf einen Blick zu lesen ist. @param {string} prefix */
+function lsHoehe(prefix) {
+  const txt = g(`${prefix}LsDText`), hinweis = document.getElementById(`${prefix}LsDHinweis`);
+  if (!txt) return;
+  const n = txt.value.trim().length;
+  txt.toggleAttribute?.('data-lang', n > MAX_DATEI);
+  if (txt.style && txt.scrollHeight) { txt.style.height = 'auto'; txt.style.height = `${txt.scrollHeight + 2}px`; }
+  if (hinweis) hinweis.textContent = n > MAX_DATEI ? `${n} Zeichen. In die Abrechnung passen höchstens ${MAX_DATEI}, ${['A', 'B', 'C'].some((x) => g(`${prefix}Ls${x}`)?.checked) ? 'bitte kürzen oder leeren, der Buchstabe genügt' : 'bitte sinngemäß kürzen'}.` : '';
+}
+
 /** @param {string} prefix */
 function lsTextzeile(prefix) {
   const txt = g(`${prefix}LsDText`);
@@ -40,6 +53,7 @@ function lsTextzeile(prefix) {
   const [a, b, c, d] = BUCHSTABEN.map((x) => !!g(`${prefix}Ls${x}`)?.checked);
   txt.disabled = (a || b || c) && !d && !txt.value.trim();
   txt.placeholder = txt.disabled ? 'nicht nötig, der Buchstabe genügt' : '';
+  lsHoehe(prefix);
 }
 
 /** @param {string} prefix @param {any} value @param {string | null} [patText] @param {Record<string, boolean> | null} [boxes] */
@@ -57,4 +71,7 @@ export function lsWireToggle(prefix) {
   txt.dataset.lsWired = '1';
   for (const b of BUCHSTABEN) g(`${prefix}Ls${b}`)?.addEventListener('change', () => lsTextzeile(prefix));
   txt.addEventListener('change', () => lsTextzeile(prefix));
+  txt.addEventListener('input', () => lsHoehe(prefix));
+  // Gefüllt wird oft, bevor die Maske zu sehen ist; und am Telefon ändert Drehen die Breite.
+  if (typeof ResizeObserver === 'function') { let breit = 0; new ResizeObserver(([e]) => { const b = Math.round(e.contentRect.width); if (b !== breit) { breit = b; lsHoehe(prefix); } }).observe(txt); }
 }

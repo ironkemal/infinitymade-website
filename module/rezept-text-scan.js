@@ -1,14 +1,14 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231b';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231c';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231b';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231b';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231b';
-import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231b';
-import { legeAnLinien } from './rezept-linien.js?v=20261231b';
-import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231b';
-import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231b';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231c';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231c';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231c';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231c';
+import { legeAnLinien } from './rezept-linien.js?v=20261231c';
+import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231c';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231c';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -430,10 +430,12 @@ const ZONEN = [[0, 0, 0.66, 0.39], [0, 0.44, 1, 0.72], [0, 0.92, 0.42, 1]];
 /** So viele gedruckte Linien müssen am erwarteten Ort liegen, damit Feld für Feld gelesen wird, und so viele, damit es ohne die Beschriftungen geht. */
 const SITZT = 0.6, SITZT_SICHER = 0.93;
 
+/** Wie viele Angaben sind durch Prüfziffer oder Datum bestätigt? Ab drei steht fest, dass Vordruck und Felder richtig getroffen sind. */
+function geprueft(funde) { return ['krankenkasse_ik', 'versichertennummer', 'lanr', 'ausstellungsdatum', 'geburtsdatum'].filter(k => funde.some(f => f[k]?.sicher >= 0.8)).length; }
 /** Beide Lesungen: Gehen genug Prüfziffern auf, und sind die Felder da, die fast jede Verordnung hat? */
 function belegt(funde) {
-  const v = vereinige(funde), sicher = k => funde.some(f => f[k]?.sicher >= 0.8);
-  return ['krankenkasse_ik', 'versichertennummer', 'lanr', 'ausstellungsdatum', 'geburtsdatum'].filter(sicher).length >= 4
+  const v = vereinige(funde);
+  return geprueft(funde) >= 4
     && ['last_name', 'first_name', 'anschrift', 'icd10', 'diagnosegruppe', 'heilmittel', 'anzahl_einheiten', 'frequenz'].every(k => v[k]);
 }
 
@@ -468,7 +470,7 @@ async function liesNeu(canvas, signal, erkannt) {
     const { width, height, pixels } = gelesen.stempel, { woerter } = await liesBild({ pixels: pixels.buffer, width, height }, width, signal), name = arztAus(stempelZeilen(woerter));
     if (name) ergebnis.parsed.arzt = { ...ergebnis.parsed.arzt, name };
   }
-  return { ...ergebnis, vollstaendig: !!ergebnis.parsed && belegt(funde), ausgerichtet: Math.round(100 * linien.guete) };
+  return { ...ergebnis, genuegt: !!ergebnis.parsed && geprueft(funde) >= 3, ausgerichtet: Math.round(100 * linien.guete) };
 }
 
 /** Wörter des Stempels zu Zeilen, von oben nach unten. */
@@ -589,7 +591,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231b', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231c', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

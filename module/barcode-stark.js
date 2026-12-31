@@ -37,7 +37,8 @@ export function bestaetigt(stimmen, gelesen) {
 }
 /** Nach so vielen Versuchen am wahrscheinlichsten Feld ist ein lesbarer Barcode fast immer gelesen. */
 const GENUEGT = 20;
-const FRIST = 9000, JE_BILD = 4000, MAX_BREITE = 2600;
+export const FRIST = 9000;
+const JE_BILD = 4000, MAX_BREITE = 2600;
 
 /** Kanten anheben, ohne Rauschen stark zu verstärken. @param {ImageData} bild */
 function schaerfe(bild) {
@@ -63,7 +64,7 @@ async function ladeWasm() {
 /** Ein Leser für ein Foto: Worker auf, mehrere Bilder nacheinander, wieder zu. */
 async function oeffneLeser() {
   const bytes = (await ladeWasm()).slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231b', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231c', import.meta.url), { type: 'module' });
   let nr = 0, erstes = true;
   return {
     /** @param {ImageData} bild @returns {Promise<Uint8Array[]>} */
@@ -87,13 +88,13 @@ async function oeffneLeser() {
  * @param {[Punkt, Punkt, Punkt, Punkt][]} felder Lage im Foto, erste Kante entlang der Leserichtung, wahrscheinlichstes zuerst
  * @param {(bytes: Uint8Array) => string} alsText
  * @param {AbortSignal} [signal]
- * @param {() => boolean} [genug] Liegt die Verordnung schon vollständig aus dem Text vor? Dann genügen die aussichtsreichsten Versuche.
+ * @param {() => boolean} [genug] Liegt die Verordnung schon aus dem Text vor? Dann genügen die aussichtsreichsten Versuche.
+ * @param {number} [ende] Zeitpunkt (performance.now), zu dem die Suche aufhört; mehrere Durchgänge teilen sich eine Frist
  * @returns {Promise<Set<string>>} leer, wenn nichts lesbar oder der Leser nicht verfügbar ist
  */
-export async function liesBarcodeStark(foto, felder, alsText, signal, genug) {
+export async function liesBarcodeStark(foto, felder, alsText, signal, genug, ende = performance.now() + FRIST) {
   /** @type {Set<string>} */ const texte = new Set();
   if (!felder.length) return texte;
-  const ende = performance.now() + FRIST;
   let leser, versuche = 0;
   try { leser = await oeffneLeser(); } catch { signal?.throwIfAborted(); return texte; }
   const ausschnitt = document.createElement('canvas'), bild = document.createElement('canvas');

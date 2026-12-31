@@ -64,3 +64,10 @@ test('Abbildung trifft alle vier Ecken', () => {
     assert.ok(Math.abs((m.d * u + m.e * v + m.f) / w - SCHRAEG[i].y) < 1e-6);
   });
 });
+
+test('Tisch fast so hell wie das Blatt an einer Seite: Der Rand läuft nicht auf den Tisch aus', () => {
+  // Licht von oben: Dort ist der Tisch so hell wie weiter unten das Papier.
+  const extra = (x, y, f) => f.map((v) => v * (1.05 - 0.55 * y / H));
+  const e = findeBlatt(bild(SCHRAEG, { tisch: [172, 150, 142], extra }), B, H);
+  assert.ok(nah(e, SCHRAEG, 6), JSON.stringify(e));
+});

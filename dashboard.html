@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
   <link rel="stylesheet" href="design/kalender.css?v=20261228gp1">
-  <link rel="stylesheet" href="design/formulare.css?v=20261231b">
+  <link rel="stylesheet" href="design/formulare.css?v=20261231c">
   <link rel="stylesheet" href="design/startseite.css?v=20261228m3">
   <link rel="stylesheet" href="design/seiten.css?v=20261226mo1">
   <link rel="stylesheet" href="design/leistungen.css?v=20261227st7">
@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="geteilte-ansicht.css?v=20261227st6">
   <link rel="stylesheet" href="design/geteilte-praxis.css?v=20261227st7">
   <link rel="stylesheet" href="termin-picker-karte.css?v=20261223kd1">
-  <link rel="stylesheet" href="design/mobil.css?v=20261231b">
+  <link rel="stylesheet" href="design/mobil.css?v=20261231c">
   <link rel="stylesheet" href="design/mobil-seiten.css?v=20261228m3">
   <link rel="stylesheet" href="fonts/system-fonts.css" />
   <!-- Cropper.js lokal statt cdnjs (27.08.2026) — gleiche Datei, gleiche Version,
@@ -3670,7 +3670,8 @@
               </div>
               <div class="m13-gkv" style="margin-top:12px;">
                 <div class="m13-cap">Leitsymptomatik (patientenindividuelle Leitsymptomatik als Freitext angeben)</div>
-                <input class="m13-v m13-uline" id="rzLsDText" placeholder="" maxlength="70" aria-label="Leitsymptomatik als Text">
+                <textarea class="m13-v m13-uline m13-ta m13-lstext" id="rzLsDText" rows="1" placeholder="" maxlength="500" aria-label="Leitsymptomatik als Text" aria-describedby="rzLsDHinweis"></textarea>
+                <div class="m13-lshinweis" id="rzLsDHinweis" aria-live="polite"></div>
               </div>
             </div>
 
@@ -3883,6 +3884,11 @@
     }
     /* .m13-ta ist bewusst randlos ("Papier"-Zeile) — nur Farbe absichern */
     .m13-sheet .m13-ta{ color:#0f1f38; }
+    /* Leitsymptomatik als Text: wächst mit, damit alles ohne Rollen zu lesen ist; langer Text etwas kleiner. */
+    .m13-sheet .m13-lstext{ display:block; width:100%; resize:none; overflow:hidden; line-height:1.35; field-sizing:content; min-height:0; }
+    .m13-sheet .m13-lstext[data-lang]{ font-size:13px; }
+    .m13-sheet .m13-lshinweis{ font-size:12px; line-height:1.35; color:#8a4b08; }
+    .m13-sheet .m13-lshinweis:empty{ display:none; }
     .m13-sheet .form-select option,
     .m13-sheet select option{ background:#ffffff; color:#0f1f38; }
     .m13-sheet .form-select:focus,
@@ -5946,7 +5952,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261231kim3"></script>
+  <script type="module" src="dashboard.js?v=20261231c"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

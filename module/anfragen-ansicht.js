@@ -17,7 +17,7 @@ import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-a
 import { zeitenWahl, MONATSTAG, TAG_KURZ } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { anfrageLeistungText } from './ueberblick-listen.js?v=20261231b';
+import { anfrageLeistungText } from './ueberblick-listen.js?v=20261231c';
 import { istDoppelteAnfrage } from './anfrage-bearbeiten.js?v=20261229e13';
 import { ladeFreieZeiten, heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';

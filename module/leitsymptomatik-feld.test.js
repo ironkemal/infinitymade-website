@@ -6,7 +6,7 @@ import { lsApply, lsCollect, lsFlags, lsWireToggle } from './leitsymptomatik-fel
 let el;
 beforeEach(() => {
   el = {};
-  for (const id of ['xLsA', 'xLsB', 'xLsC', 'xLsD', 'xLsDText']) {
+  for (const id of ['xLsA', 'xLsB', 'xLsC', 'xLsD', 'xLsDText', 'xLsDHinweis']) {
     const h = {};
     el[id] = { checked: false, value: '', disabled: false, placeholder: '', dataset: {}, addEventListener: (n, f) => { h[n] = f; }, aendere(w) { Object.assign(this, w); h.change?.(); } };
   }
@@ -41,4 +41,14 @@ test('Textzeile bleibt stehen und ist nur neben a, b, c gesperrt', () => {
   el.xLsA.aendere({ checked: true }); assert.equal(el.xLsDText.disabled, true);
   el.xLsD.aendere({ checked: true }); assert.equal(el.xLsDText.disabled, false);
   el.xLsD.aendere({ checked: false }); el.xLsA.aendere({ checked: false }); assert.equal(el.xLsDText.disabled, false);
+});
+
+test('Langer Text bleibt vollständig, und der Hinweis nennt die Grenze der Abrechnung', () => {
+  const lang = 'Schmerzhafte Bewegungseinschränkung durch Gelenkfunktionsstörung, auch bei Bandscheibenprolaps';
+  lsApply('x', '0000', lang);
+  assert.equal(el.xLsDText.value, lang);
+  assert.match(el.xLsDHinweis.textContent, /höchstens 70, bitte sinngemäß kürzen/);
+  lsApply('x', '1000', lang); assert.match(el.xLsDHinweis.textContent, /der Buchstabe genügt/);
+  lsApply('x', '0000', 'Kurzer Text'); assert.equal(el.xLsDHinweis.textContent, '');
+  el.xLsDText.value = 'erste Zeile\nzweite  Zeile'; assert.equal(lsCollect('x').patText, 'erste Zeile zweite Zeile');
 });

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arztAus, BREITE, fundeAus, kreuzeIn, zuzahlungAus } from './rezept-feldweise.js';
+import { arztAus, BREITE, fundeAus, kreuzeIn, schriftOhneVordruck, woerterIn, zeilenIn, zuzahlungAus } from './rezept-feldweise.js';
 import { vereinige } from './rezept-felder.js';
 
 const orte = async (plz, ort) => ({ 53721: 'Siegburg', 73560: 'Böbingen an der Rems' })[plz] || '';
@@ -108,4 +108,43 @@ test('Zuzahlung und Text der Leitsymptomatik', async () => {
   assert.equal((await v([z('leit', 354, 'Schädigung der Bewegungs-'), z('leit', 366, 'segmentfunktionen')])).pat_leitsymptomatik, 'Schädigung der Bewegungssegmentfunktionen');
   assert.equal((await v([z('leit', 354, 'Schmerzen', 'Schmerzcn', 0.6)])).pat_leitsymptomatik, undefined, 'Halbgelesenes bleibt weg');
   assert.equal((await v([z('leit', 344, 'Leitsymptomatik (als Freitext angeben)')])).pat_leitsymptomatik, undefined, 'Beschriftung');
+});
+
+/** Buchstaben als Balken. @param {[number, number][]} orte x und y in Einheiten */
+function balken(orte) {
+  const F = BREITE / 631.5, k = new Float32Array(BREITE * Math.round(BREITE * 883.6 / 631.5));
+  for (const [x, y] of orte) for (let j = Math.round((y + 5.3) * F); j < (y + 14.3) * F; j++) for (let i = Math.round((x + 5.5) * F); i < (x + 10) * F; i++) k[j * BREITE + i] = 0.9;
+  return k;
+}
+
+test('Eine gewölbte Zeile wird nur einmal ausgeschnitten, zwei Zeilen bleiben zwei', () => {
+  // Vorn und hinten auf einer Höhe, dazwischen abwechselnd um fast eine halbe Schrifthöhe versetzt.
+  const eine = Array.from({ length: 24 }, (_, i) => [30 + 6 * i, 350 + (i % 2 ? 4.6 : 0)]);
+  assert.equal(zeilenIn(balken(eine), BREITE, [3, 332, 606, 408]).length, 1);
+  const zwei = [0, 15].flatMap((d) => Array.from({ length: 24 }, (_, i) => [30 + 6 * i, 350 + d]));
+  assert.equal(zeilenIn(balken(zwei), BREITE, [3, 332, 606, 408]).length, 2);
+});
+
+test('Wörter trennt der größere Abstand, auch wenn der Leser die Leerzeichen übergeht', () => {
+  let x = 30; const orte = []; for (const n of [12, 10, 3, 7]) { for (let i = 0; i < n; i++, x += 5.6) orte.push([x, 350]); x += 3.4; }
+  const [zeile] = zeilenIn(balken(orte), BREITE, [3, 332, 606, 408]);
+  assert.equal(woerterIn(zeile).length, 4);
+});
+
+test('Farbsaum neben roten Linien ist keine Schrift', () => {
+  const b = 400, h = 400, d = new Uint8ClampedArray(4 * b * h).fill(235);
+  const setze = (x, f) => { for (let y = 100; y < 300; y++) for (let i = x; i < x + 3; i++) d.set(f, 4 * (y * b + i)); };
+  setze(100, [150, 228, 228]); setze(200, [40, 40, 45]);
+  const { k } = schriftOhneVordruck(d, b, h);
+  // Ohne erkannten roten Vordruck gilt die Dunkelheit selbst: Der Saum ist auch dann blass, die Schrift voll.
+  assert.ok(k[200 * b + 101] < 0.2); assert.ok(k[200 * b + 201] > 0.6);
+});
+
+test('Widersprechen sich zwei Lesungen des Namens, entscheidet die dritte', async () => {
+  const strittig = z('kopf', 67, 'Beispiel', 'Bcispicl'), zeilen = KOPF.map((x) => (x.y === 67 ? strittig : x));
+  assert.equal((await lies(zeilen)).last_name, undefined);
+  strittig.lesungen.push({ text: 'Beispiel', sicher: 0.95, woerter: [] });
+  assert.equal((await lies(zeilen)).last_name, 'Beispiel');
+  // Ein Rest der Beschriftung hängt sich als Buchstabe an: Die saubere Lesung gilt.
+  assert.equal((await lies(KOPF.map((x) => (x.y === 67 ? z('kopf', 67, 'Beispiel', 'Beispiela') : x)))).last_name, 'Beispiel');
 });

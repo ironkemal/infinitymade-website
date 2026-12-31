@@ -174,7 +174,7 @@ p('der Klick meldet sich', ev4.some(e => e.was === 'vk-anlegen' && e.lage === 'v
 
 // Bestehende aktive Bindung darf auch jenseits der fünf Vorschläge sichtbar bleiben.
 const bindung = await page.evaluate(async () => {
-  const { zeigeVerordnungenFuerTermin } = await import('../../module/termin-verordnung.js?v=20261231b');
+  const { zeigeVerordnungenFuerTermin } = await import('../../module/termin-verordnung.js?v=20261231c');
   const rxs = Array.from({ length: 7 }, (_, i) => ({
     id: `lokale-rx-${i + 1}`, patient_id: 'synthetischer-patient', status: 'active',
     heilmittel: `Testverordnung ${i + 1}`, anzahl_einheiten: 6, prescription_sessions: [],

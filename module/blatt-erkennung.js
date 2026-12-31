@@ -36,10 +36,13 @@ function otsu(grau) {
   return schwelle;
 }
 
-/** Kleinster Farbkanal, leicht geglättet: Holz, Haut und bunte Unterlagen werden dunkel, Papier (auch rosa) bleibt hell. */
-function helligkeit(/** @type {Uint8ClampedArray} */ rgba, /** @type {number} */ b, /** @type {number} */ h) {
+/**
+ * Helligkeit, leicht geglättet. Kleinster Farbkanal: Holz, Haut und bunte Unterlagen werden dunkel, Papier (auch rosa) bleibt hell.
+ * Rotkanal: trennt rosa Papier von grüner, blauer und grauer Unterlage, auch bei warmem Licht.
+ */
+function helligkeit(/** @type {Uint8ClampedArray} */ rgba, /** @type {number} */ b, /** @type {number} */ h, nurRot = false) {
   const roh = new Uint8Array(b * h), glatt = new Uint8Array(b * h);
-  for (let i = 0, j = 0; j < roh.length; i += 4, j++) roh[j] = Math.min(rgba[i], rgba[i + 1], rgba[i + 2]);
+  for (let i = 0, j = 0; j < roh.length; i += 4, j++) roh[j] = nurRot ? rgba[i] : Math.min(rgba[i], rgba[i + 1], rgba[i + 2]);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < b; x++) {
       let s = 0, n = 0;
@@ -162,25 +165,63 @@ function istBlatt(e, b, h) {
 }
 
 /**
+ * Wie deutlich ist es entlang der vier Kanten innen heller als außen? 0 bis 1. Läuft die Fläche über den Blattrand hinaus auf den
+ * Tisch, liegt mindestens eine Kante im Leeren oder am Bildrand und zählt fast nichts.
+ * @param {Uint8Array} grau @param {number} b @param {number} h @param {Ecken} e
+ */
+function kantenTreue(grau, b, h, e) {
+  const mx = e.reduce((s, p) => s + p.x, 0) / 4, my = e.reduce((s, p) => s + p.y, 0) / 4;
+  const an = (/** @type {number} */ x, /** @type {number} */ y) => { const i = Math.floor(x), j = Math.floor(y); return i < 0 || j < 0 || i >= b || j >= h ? -1 : grau[j * b + i]; };
+  let summe = 0, schwach = 1;
+  for (let k = 0; k < 4; k++) {
+    const p = e[k], q = e[(k + 1) % 4], l = abstand(p, q) || 1;
+    let nx = (q.y - p.y) / l, ny = (p.x - q.x) / l;
+    if ((mx - p.x) * nx + (my - p.y) * ny < 0) { nx = -nx; ny = -ny; }
+    let s = 0; const n = 40;
+    for (let i = 0; i < n; i++) {
+      const t = 0.04 + 0.92 * (i + 0.5) / n, x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t;
+      const innen = Math.max(an(x + 3 * nx, y + 3 * ny), an(x + 5 * nx, y + 5 * ny)), aussen = an(x - 3 * nx, y - 3 * ny);
+      s += innen < 0 || aussen < 0 ? 0.2 : Math.max(-0.5, Math.min(1, (innen - aussen) / (0.12 * innen + 3)));
+    }
+    summe += s / n; schwach = Math.min(schwach, s / n);
+  }
+  return Math.max(0, 0.6 * summe / 4 + 0.4 * schwach);
+}
+
+/**
  * Das Blatt in einem (kleinen) Bild suchen.
  * @param {Uint8ClampedArray} rgba @param {number} breite @param {number} hoehe
+ * @param {boolean} [gruendlich] auch bei starkem Lichtgefälle suchen; für die laufende Vorschau zu langsam
  * @returns {Ecken | null} Ecken in Bildpunkten dieses Bildes
  */
-export function findeBlatt(rgba, breite, hoehe) {
-  const grau = helligkeit(rgba, breite, hoehe), mitte = otsu(grau);
+export function findeBlatt(rgba, breite, hoehe, gruendlich = true) {
   /** @type {Ecken | null} */ let best = null;
-  let groesste = 0;
-  // Ein Schatten auf dem Blatt halbiert es bei einer einzigen Schwelle. Darum mehrere, die größte gültige Fläche gewinnt.
-  for (const schwelle of [mitte - 45, mitte - 30, mitte - 15, mitte, mitte + 15, mitte + 30]) {
-    if (schwelle < 30 || schwelle > 240) continue;
-    const { anzahl, rand } = groessteFlaeche(grau, breite, hoehe, schwelle);
-    if (anzahl < 0.1 * breite * hoehe) continue;
-    const h = huelle(rand), vier = vierEcken(h);
-    if (!vier) continue;
-    const e = ordneEcken(vier), f = flaeche(e), hf = flaeche(h);
-    // Umriss muss fast ein Viereck sein und weitgehend aus Papier bestehen (Druck und Schrift sind Löcher).
-    if (hf / f < 0.93 || anzahl / hf < 0.62 || !istBlatt(e, breite, hoehe)) continue;
-    if (f > groesste) { groesste = f; best = e; }
+  let bester = 0, treue = 0;
+  const karten = [helligkeit(rgba, breite, hoehe), helligkeit(rgba, breite, hoehe, true)];
+  // Fällt das Licht von einer Seite, ist der Tisch dort so hell wie das Papier gegenüber: Ist noch kein Rand deutlich, das Gefälle ausgleichen.
+  for (const [dx, dy] of [[0, 0], [0, 0.8], [0, -0.8], [0.8, 0], [-0.8, 0], [0, 1.3], [0, -1.3], [1.3, 0], [-1.3, 0]]) for (const karte of karten) {
+    if ((dx || dy) && (treue > 0.8 || !gruendlich)) return best;
+    const grau = dx || dy ? karte.map((v, i) => Math.min(255, v * Math.exp(dx * ((i % breite) / breite - 0.5) + dy * (i / breite / hoehe - 0.5)))) : karte, mitte = otsu(grau);
+    // Ein Schatten halbiert das Blatt bei einer einzigen Schwelle, eine helle Unterlage läuft mit hinein. Darum viele Schwellen;
+    // es gewinnt nicht die größte Fläche, sondern die mit den deutlichsten Kanten.
+    for (let schritt = -7; schritt <= 7; schritt++) {
+      const schwelle = Math.round(mitte + schritt * Math.max(3, mitte * 0.06));
+      if (schwelle < 12 || schwelle > 245) continue;
+      const { anzahl, rand } = groessteFlaeche(grau, breite, hoehe, schwelle);
+      if (anzahl < 0.1 * breite * hoehe) continue;
+      const h = huelle(rand), vier = vierEcken(h);
+      if (!vier) continue;
+      const e = ordneEcken(vier), f = flaeche(e), hf = flaeche(h);
+      // Umriss muss fast ein Viereck sein und weitgehend aus Papier bestehen (Druck und Schrift sind Löcher).
+      if (hf / f < 0.93 || anzahl / hf < 0.62 || !istBlatt(e, breite, hoehe)) continue;
+      // Verordnungen sind DIN-Blätter. Ein halbes Blatt (Schatten, Falz) hat ein anderes Seitenverhältnis.
+      const breit = (abstand(e[0], e[1]) + abstand(e[3], e[2])) / 2, hoch = (abstand(e[1], e[2]) + abstand(e[0], e[3])) / 2, schief = (Math.max(breit, hoch) / Math.min(breit, hoch) - Math.SQRT2) / 0.3;
+      const deutlich = kantenTreue(karte, breite, hoehe, e);
+      // Das Ausgleichen kann Ränder vortäuschen. Darum zählt der Rand im Foto selbst.
+      if ((dx || dy) && deutlich < 0.6) continue;
+      const wert = deutlich * Math.sqrt(f / (breite * hoehe)) / (1 + schief * schief);
+      if (wert > bester) { bester = wert; best = e; treue = deutlich / (1 + schief * schief); }
+    }
   }
   return best;
 }
@@ -210,7 +251,7 @@ export function sucheInQuelle(quelle, b, h, /** @type {HTMLCanvasElement} */ can
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.drawImage(quelle, 0, 0, canvas.width, canvas.height);
-  const e = findeBlatt(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+  const e = findeBlatt(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, kante >= SUCH_KANTE);
   return e && /** @type {Ecken} */ (e.map((p) => ({ x: p.x / canvas.width * b, y: p.y / canvas.height * h })));
 }
 
