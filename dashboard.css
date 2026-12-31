@@ -10368,3 +10368,16 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .hilfe-ende { margin-top: 4px; }
 @media (max-width: 599px) { .hilfe-knopf { display: none; } }
 @media print { .hilfe-rahmen, .hilfe-karte, .hilfe-knopf { display: none !important; } }
+
+.kim-demo-abruf { margin-inline-start: auto; }
+.kim-demo-anlage { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+@media (max-width: 460px) {
+  .kim-demo-abruf { margin-inline-start: 0; }
+}
+
+.kim-bericht-adresse { overflow-wrap: anywhere; color: var(--text-muted); font-size: 12px; }
+.kim-demo-adressbuch { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.kim-demo-adressbuch summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.kim-demo-adressbuch .form-label { margin-top: 8px; }
+.kim-demo-adressbuch-treffer { display: grid; gap: 4px; margin-top: 6px; }
+.kim-demo-adressbuch-treffer button { text-align: start; white-space: normal; }

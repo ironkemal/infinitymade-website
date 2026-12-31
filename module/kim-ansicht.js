@@ -14,20 +14,114 @@ const BEISPIELE = {
       text: 'Guten Tag, die Behandlungsserie ist angelaufen. Nach dem Abschluss reichen wir den Therapiebericht nach.' },
   ],
 };
+const DEMO_ADRESSBUCH = Object.freeze([
+  { name: 'Hausarztpraxis Beispiel', ort: 'Beispielstadt', adresse: 'hausarzt@beispiel.kim.telematik-test' },
+  { name: 'Praxis für Orthopädie Muster', ort: 'Musterstadt', adresse: 'orthopaedie@muster.kim.telematik-test' },
+  { name: 'Beispielpraxis für Ergotherapie', ort: 'Beispielstadt', adresse: 'ergotherapie@beispiel.kim.telematik-test' },
+]);
 const DEMO_BERICHT = Object.freeze({
-  partner: 'Hausarztpraxis Beispiel',
   betreff: 'Therapiebericht · Beispiel',
   zeit: 'Gerade eben · Demo',
   text: 'Der Versand wurde simuliert. Hier können Sie den Beispielbericht erneut öffnen.',
   bericht: true,
 });
+const DEMO_EMPFANG = Object.freeze({
+  partner: 'Hausarztpraxis Beispiel',
+  betreff: 'Befund zur Therapie · Beispiel',
+  zeit: 'Gerade eben · Demo',
+  text: 'Im Anhang finden Sie einen fiktiven Kurzbefund für die Beispielakte DEMO-01.',
+  empfangsanlage: true,
+});
 const montiert = new WeakSet();
+
+function verdrahteDemoEmpfang(panel, { postfach, oeffneEingang, status }) {
+  const abrufen = panel.querySelector('#kimDemoAbrufen');
+  const oeffnen = panel.querySelector('#kimDemoEmpfangsanlage');
+  const anlageDialog = panel.querySelector('#kimEmpfangAnlageDialog');
+  const akte = panel.querySelector('#kimAkteDialog');
+  const ablegen = panel.querySelector('#kimEmpfangAblegen');
+
+  abrufen.addEventListener('click', () => {
+    if (!postfach.includes(DEMO_EMPFANG)) postfach.unshift(DEMO_EMPFANG);
+    oeffneEingang();
+    status.hidden = false;
+    status.textContent = 'Beispielnachricht mit Anlage im Posteingang.';
+  });
+  oeffnen.addEventListener('click', () => anlageDialog.showModal());
+  panel.querySelector('#kimAkteStart').addEventListener('click', () => akte.showModal());
+  panel.querySelector('#kimAkteAnlageOeffnen').addEventListener('click', () => {
+    akte.close();
+    anlageDialog.showModal();
+  });
+  ablegen.addEventListener('click', () => {
+    if (ablegen.disabled) return;
+    ablegen.disabled = true;
+    ablegen.textContent = 'In Beispielakte abgelegt';
+    panel.querySelector('#kimAkteLeer').hidden = true;
+    panel.querySelector('#kimAkteAnlage').hidden = false;
+    anlageDialog.close();
+    akte.showModal();
+    status.hidden = false;
+    status.textContent = 'Beispielbefund in DEMO-01 abgelegt.';
+  });
+}
+
+
+
+function verdrahteDemoAdressbuch(panel) {
+  const adressbuch = panel.querySelector('#kimDemoAdressbuch');
+  const suche = panel.querySelector('#kimDemoAdressbuchSuche');
+  const treffer = panel.querySelector('#kimDemoAdressbuchTreffer');
+  const leer = panel.querySelector('#kimDemoAdressbuchLeer');
+  const empfaenger = panel.querySelector('#kimBerichtEmpfaenger');
+  const adresse = panel.querySelector('#kimBerichtAdresse');
+  let auswahl = DEMO_ADRESSBUCH[0];
+
+  function waehle(eintrag) {
+    auswahl = eintrag;
+    empfaenger.textContent = eintrag.name;
+    adresse.textContent = eintrag.adresse;
+  }
+
+  function zeichneTreffer() {
+    const term = suche.value.trim().toLocaleLowerCase('de-DE');
+    const passend = DEMO_ADRESSBUCH.filter(({ name, ort }) => (name + ' ' + ort).toLocaleLowerCase('de-DE').includes(term));
+    treffer.replaceChildren(...passend.map((eintrag) => {
+      const knop = panel.ownerDocument.createElement('button');
+      knop.type = 'button';
+      knop.className = 'btn-secondary';
+      knop.textContent = eintrag.name + ' · ' + eintrag.ort;
+      knop.addEventListener('click', () => {
+        waehle(eintrag);
+        suche.value = '';
+        zeichneTreffer();
+        adressbuch.open = false;
+        adressbuch.querySelector('summary').focus();
+      });
+      return knop;
+    }));
+    leer.hidden = passend.length > 0;
+  }
+
+  suche.addEventListener('input', zeichneTreffer);
+  suche.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  waehle(auswahl);
+  zeichneTreffer();
+  return () => {
+    adressbuch.hidden = true;
+    return auswahl;
+  };
+}
 
 export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, oeffneEinstellungen }) {
   if (!panel) return;
   const einstellung = panel.querySelector('#kimEinstellungen');
   const start = panel.querySelector('#kimBerichtStart');
   start.hidden = istKutu;
+  panel.querySelector('#kimDemoAbrufen').hidden = istKutu;
+  panel.querySelector('#kimAkteStart').hidden = istKutu;
   einstellung.hidden = !istOwner;
   void mountKimBetaEinstellungen(panel, { istKutu, istOwner, apiBase, getToken });
   if (montiert.has(panel)) return;
@@ -40,7 +134,9 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
   const partner = panel.querySelector('#kimDemoPartner');
   const zeit = panel.querySelector('#kimDemoZeit');
   const inhalt = panel.querySelector('#kimDemoInhalt');
+  const eingang = [...BEISPIELE.eingang];
   const ausgang = [...BEISPIELE.ausgang];
+  const empfangsanlage = panel.querySelector('#kimDemoEmpfangsanlage');
   const anlage = panel.querySelector('#kimDemoAnlage');
 
   function zeige(typ, nachricht, aktiv) {
@@ -53,12 +149,13 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
     zeit.textContent = nachricht.zeit;
     inhalt.textContent = nachricht.text;
     anlage.hidden = !nachricht.bericht;
+    empfangsanlage.hidden = !nachricht.empfangsanlage;
   }
 
   function oeffneOrdner(aktiv) {
     const typ = aktiv.dataset.kimOrdner;
     for (const knopf of ordner) knopf.setAttribute('aria-pressed', String(knopf === aktiv));
-    const nachrichten = typ === 'ausgang' ? ausgang : BEISPIELE.eingang;
+    const nachrichten = typ === 'ausgang' ? ausgang : eingang;
     const knoepfe = nachrichten.map((nachricht) => {
       const knopf = panel.ownerDocument.createElement('button');
       knopf.type = 'button';
@@ -84,14 +181,16 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
 
   const dialog = panel.querySelector('#kimBerichtDialog');
   const status = panel.querySelector('#kimBerichtStatus');
+  verdrahteDemoEmpfang(panel, { postfach: eingang, oeffneEingang: () => oeffneOrdner(ordner[0]), status });
   const simulieren = panel.querySelector('#kimBerichtSimulieren');
-  panel.querySelector('#kimBerichtEmpfaenger').textContent = DEMO_BERICHT.partner;
+  const uebernehmeEmpfaenger = verdrahteDemoAdressbuch(panel);
   panel.querySelector('#kimBerichtBetreff').textContent = DEMO_BERICHT.betreff;
   start.addEventListener('click', () => dialog.showModal());
   anlage.addEventListener('click', () => dialog.showModal());
   simulieren.addEventListener('click', () => {
-    if (ausgang.includes(DEMO_BERICHT)) return;
-    ausgang.unshift(DEMO_BERICHT);
+    if (simulieren.disabled) return;
+    const empfaenger = uebernehmeEmpfaenger();
+    ausgang.unshift({ ...DEMO_BERICHT, partner: empfaenger.name });
     simulieren.disabled = true;
     simulieren.textContent = 'Bereits simuliert';
     dialog.close();

@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261231k2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261231kim4" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261228sh1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
@@ -2301,6 +2301,7 @@
               </div>
               <div class="kim-titel-aktionen">
                 <button id="kimEinstellungen" class="btn-secondary" type="button" hidden>TI-Einstellungen</button>
+                <button id="kimAkteStart" class="btn-secondary" type="button" hidden>Beispielakte</button>
                 <button id="kimBerichtStart" class="btn-primary" type="button" hidden>Therapiebericht testen</button>
               </div>
             </div>
@@ -2310,6 +2311,7 @@
               <div class="kim-ordner" role="group" aria-label="Postfachordner">
                 <button class="btn-secondary" type="button" data-kim-ordner="eingang" aria-pressed="true">Posteingang</button>
                 <button class="btn-secondary" type="button" data-kim-ordner="ausgang" aria-pressed="false">Gesendet</button>
+                <button id="kimDemoAbrufen" class="btn-secondary kim-demo-abruf" type="button" hidden>Beispielnachricht abrufen</button>
               </div>
               <div class="kim-postfach">
                 <div id="kimDemoListe" class="kim-liste" role="group" aria-label="Beispielnachrichten"></div>
@@ -2318,6 +2320,7 @@
                   <div class="kim-detail-meta"><span id="kimDemoPartner"></span><span id="kimDemoZeit"></span></div>
                   <p id="kimDemoInhalt" class="kim-detail-text"></p>
                   <button id="kimDemoAnlage" class="btn-secondary" type="button" hidden>Beispielbericht ansehen</button>
+                  <button id="kimDemoEmpfangsanlage" class="btn-secondary kim-demo-anlage" type="button" hidden>Anlage öffnen · Beispielbefund</button>
                 </article>
               </div>
             </div>
@@ -2333,9 +2336,17 @@
                 </header>
                 <div class="kim-bericht-inhalt">
                   <dl class="kim-bericht-daten">
-                    <div><dt>Empfänger</dt><dd id="kimBerichtEmpfaenger"></dd></div>
+                    <div><dt>Empfänger</dt><dd id="kimBerichtEmpfaenger"></dd><dd id="kimBerichtAdresse" class="kim-bericht-adresse"></dd></div>
                     <div><dt>Betreff</dt><dd id="kimBerichtBetreff"></dd></div>
                   </dl>
+
+                  <details id="kimDemoAdressbuch" class="kim-demo-adressbuch">
+                    <summary>Demo-Adressbuch</summary>
+                    <label class="form-label" for="kimDemoAdressbuchSuche">Name oder Ort</label>
+                    <input id="kimDemoAdressbuchSuche" class="form-input" type="search" autocomplete="off" placeholder="z. B. Musterstadt" />
+                    <div id="kimDemoAdressbuchTreffer" class="kim-demo-adressbuch-treffer" role="group" aria-label="Demo-Empfänger"></div>
+                    <p id="kimDemoAdressbuchLeer" class="form-hint" hidden>Keine Beispielpraxis gefunden.</p>
+                  </details>
                   <article class="kim-bericht-vorschau" aria-label="Vorschau des Beispielberichts">
                     <h4>Beispiel-Therapiebericht</h4>
                     <dl>
@@ -2348,6 +2359,49 @@
                 <footer class="kim-bericht-aktionen">
                   <button class="btn-secondary" value="schliessen" autofocus>Schließen</button>
                   <button id="kimBerichtSimulieren" class="btn-primary" type="button">Versand simulieren</button>
+                </footer>
+              </form>
+            </dialog>
+
+
+            <dialog id="kimEmpfangAnlageDialog" class="kim-bericht-dialog" aria-labelledby="kimEmpfangAnlageTitel">
+              <form method="dialog" class="kim-bericht-form">
+                <header class="kim-bericht-kopf">
+                  <h3 id="kimEmpfangAnlageTitel">Beispielbefund</h3>
+                  <p>Demo-Anlage für die Beispielakte DEMO-01.</p>
+                </header>
+                <div class="kim-bericht-inhalt">
+                  <article class="kim-bericht-vorschau" aria-label="Vorschau der Demo-Anlage">
+                    <h4>Fiktiver Kurzbefund</h4>
+                    <dl>
+                      <div><dt>Anlass</dt><dd>Abstimmung zum geplanten Therapieverlauf.</dd></div>
+                      <div><dt>Hinweis</dt><dd>Die Übungen können schrittweise an den Verlauf angepasst werden.</dd></div>
+                    </dl>
+                  </article>
+                </div>
+                <footer class="kim-bericht-aktionen">
+                  <button class="btn-secondary" value="schliessen" autofocus>Schließen</button>
+                  <button id="kimEmpfangAblegen" class="btn-primary" type="button">In Beispielakte ablegen</button>
+                </footer>
+              </form>
+            </dialog>
+
+            <dialog id="kimAkteDialog" class="kim-bericht-dialog" aria-labelledby="kimAkteTitel">
+              <form method="dialog" class="kim-bericht-form">
+                <header class="kim-bericht-kopf">
+                  <h3 id="kimAkteTitel">Beispielakte · DEMO-01</h3>
+                  <p>Diese Demo-Akte enthält ausschließlich Beispieldaten und wird beim Neuladen zurückgesetzt.</p>
+                </header>
+                <div class="kim-bericht-inhalt">
+                  <p id="kimAkteLeer" class="form-hint">Es sind noch keine Dokumente abgelegt.</p>
+                  <article id="kimAkteAnlage" class="kim-bericht-vorschau" hidden aria-labelledby="kimAkteDokumentTitel">
+                    <h4 id="kimAkteDokumentTitel">Beispielbefund</h4>
+                    <p class="form-hint">Aus dem KIM-Demo-Posteingang</p>
+                    <button id="kimAkteAnlageOeffnen" class="btn-secondary" type="button">Abgelegte Anlage ansehen</button>
+                  </article>
+                </div>
+                <footer class="kim-bericht-aktionen">
+                  <button class="btn-secondary" value="schliessen" autofocus>Schließen</button>
                 </footer>
               </form>
             </dialog>
@@ -5955,7 +6009,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261231k2"></script>
+  <script type="module" src="dashboard.js?v=20261231kim4"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';
