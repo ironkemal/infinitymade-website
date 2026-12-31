@@ -449,15 +449,17 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         }
       }
       const rezeptId = inv.prescription_id || inv.verordnung_id;
-      const [patR, rxR, profR] = await Promise.all([
+      const [patR, rxR, profR, origR] = await Promise.all([
         inv.patient_id ? supabase.from('leads').select('first_name,last_name,title,geburtsdatum,street,plz,city,email')
           .eq('id', inv.patient_id).eq('owner_id', tenantId).maybeSingle() : Promise.resolve({ data: null }),
         rezeptId ? supabase.from('prescriptions').select('heilmittel,icd10,diagnosegruppe,ausstellungsdatum')
           .eq('id', rezeptId).eq('owner_id', tenantId).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from('profiles').select('business_name,owner_first_name,owner_last_name,street,house_number,zip,plz,city,phone,email,ik_number,tax_exempt_note,steuernummer,ust_id,invoice_footer_text')
           .eq('id', tenantId).maybeSingle(),
+        inv.storno_von ? supabase.from('invoices').select('invoice_number,issued_at').eq('id', inv.storno_von).eq('owner_id', tenantId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
-      const daten = { inv, patient: patR.data, rx: rxR.data, profil: profR.data || {} };
+      if (origR.error) throw origR.error;
+      const daten = { inv, original: origR.data, patient: patR.data, rx: rxR.data, profil: profR.data || {} };
       const dateiname = rechnungDateiname(inv);
       if (aktion === 'vorschau') {
         const pdf = await erzeugeRechnungPdf(daten);
@@ -469,8 +471,9 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
       const pdf = await erzeugeRechnungPdf(daten, { passwort });
       const praxis = (inv.aussteller_snapshot?.name) || profR.data?.business_name || '';
       const praxisMail = inv.aussteller_snapshot?.email || profR.data?.email || '';
-      const betreff = `Ihre Rechnung${inv.invoice_number ? ' ' + inv.invoice_number : ''}${praxis ? ' – ' + praxis : ''}`;
-      const text = 'Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung als PDF. '
+      const belegArt = inv.storno_von ? 'Stornorechnung' : 'Rechnung';
+      const betreff = `Ihre ${belegArt}${inv.invoice_number ? ' ' + inv.invoice_number : ''}${praxis ? ' – ' + praxis : ''}`;
+      const text = 'Guten Tag,\n\nanbei erhalten Sie Ihre ' + belegArt + ' als PDF. '
         + 'Das PDF ist passwortgeschützt; das Passwort teilen wir Ihnen persönlich oder telefonisch mit.\n\n'
         + `Mit freundlichen Grüßen\n${praxis}`;
       const kanal = await dokumentKanal(supabase, tenantId, env, kutu());

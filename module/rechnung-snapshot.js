@@ -12,7 +12,7 @@
  */
 import { ausstellerSnapshot } from './branding.js?v=20261214c1';
 import { empfaengerSnapshot } from './bg-angaben.js?v=20261229m5';
-import { dritterFuerEntwurf } from './rechnungsempfaenger.js?v=20261231re1';
+import { dritterFuerEntwurf } from './rechnungsempfaenger.js?v=20261231ak2';
 
 /** `leads`-Spalten, die der Empfängerblock druckt (gleiche Auswahl wie die Rechnungsansicht, ohne Telefon/E-Mail). */
 export const EMPFAENGER_PATIENT_SPALTEN = 'first_name,last_name,title,geburtsdatum,street,plz,city,versichertennummer,krankenkasse';

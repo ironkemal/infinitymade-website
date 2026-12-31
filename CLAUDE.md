@@ -97,6 +97,8 @@
 - Cache busting `?v=YYYYMMDD`, aynı sürüm tekrar kullanılmaz.
 - Yerel: `node dev_server.cjs` → http://localhost:8081 (`/api/config`'i de verir).
   Login'siz tarayıcı probu: `npm run probe`.
+- **İş tamamlığı:** kullanıcıya dokunan her özellikte kodlamadan önce akış kartı, sonra ana sayfadan uçtan uca yürüyüş
+  (`canli-test/AKIS-KURALLARI.md`, ajan `akis-ustasi`). Girişi ya da çıkışı eksik özellik bitmiş sayılmaz.
 - Yeni ekran ya da büyük test turu: `canli-test/PRUEFREGELN.md` (13 evet/hayır kuralı) uygulanır.
 
 ## Vertikal sıralaması
@@ -122,7 +124,7 @@
 - `guvenlik/` gitignore'lu; public repoya çıkmaz, aktarım Drive üzerinden.
 
 ## Ajanlar
-- `fonksiyon-ustasi`, `db-ustasi`, `onprem` ve `/konsey` kalıcı yetkilidir — izin sorulmadan
+- `fonksiyon-ustasi`, `db-ustasi`, `onprem`, `akis-ustasi` ve `/konsey` kalıcı yetkilidir — izin sorulmadan
   çağrılır (genel "kullanıcı istemedikçe ajan çağırma" kısıtını ezer). Fonksiyon/tablo yazmadan
   önce sor; yazdıktan sonra "niye yazıldı + ilk nerede kullanıldı" bildir.
 - `legal-de` ve `gkv-302` ⛔'ü sert vetodur. `guvenlik` dört konuda veto eder: sırrı yayına

@@ -30,6 +30,9 @@ BAKILMAYACAK: <bilinçli dışarıda bırakılanlar>
 Başlamadan önce `konsey/KARARLAR.md`'de akışı ara ve kapanmış kararların başlıklarını bloğa ekle.
 Ops panosunda aynı konuda açık kart varsa onları da ekle ki yeniden bulunmasın.
 
+**İş tamamlığı turu** ("mantığı tamam mı", "köprü eksik mi"): her turda `akis-ustasi` da oturur; ölçüt
+`canli-test/AKIS-KURALLARI.md`, sonuç Kesin / Güzel olur / Gereksiz diye ayrılır.
+
 ## Aşama 1 — Uzmanları seç
 
 En az 3, en çok 6 uzman. Hepsini her akışa oturtma.

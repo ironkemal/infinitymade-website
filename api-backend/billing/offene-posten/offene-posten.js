@@ -35,6 +35,8 @@ const ZUZAHLUNGS_TYPEN = new Set(['zuzahlung', 'gkv']);
  * @property {string | null} nummer
  * @property {string | null} patient_id
  * @property {string} patient
+ * @property {string} [empfaenger]       Rechnung geht an diese Person oder Firma statt an den Patienten
+ * @property {boolean} [kosten_dritter]  schriftliche Kostenübernahme: dort nachfragen, keine Mahnung
  * @property {string | null} datum       JJJJ-MM-TT, ab dann offen
  * @property {number | null} tage
  * @property {number} gesamt
@@ -78,7 +80,7 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
 
   const [rechnungen, ausfaelle, verordnungen] = await Promise.all([
     alleSeiten((von, bis) => supabase.from('invoices')
-      .select('id, invoice_number, invoice_type, issued_at, created_at, total_patient, status, payment_status, storno_von, patient_name, lead_id, patient_id, business_id, prescription_id, verordnung_id')
+      .select('id, invoice_number, invoice_type, issued_at, created_at, total_patient, status, payment_status, storno_von, patient_name, empfaenger_snapshot, lead_id, patient_id, business_id, prescription_id, verordnung_id')
       .eq('owner_id', tenantId).eq('status', 'sent').is('storno_von', null)
       .order('id', { ascending: true }).range(von, bis)),
     alleSeiten((von, bis) => supabase.from('ausfallrechnungen')
@@ -122,6 +124,7 @@ export async function ladeOffenePosten({ supabase, tenantId, heute = berlinHeute
     merke({
       art: 'rechnung', id: r.id, bezeichnung: rechnungsBezeichnung(r.invoice_type), nummer: r.invoice_number || null,
       patient_id: r.lead_id || r.patient_id || null, patient: String(r.patient_name || '').trim() || 'Ohne Namen',
+      ...(r.empfaenger_snapshot?.art === 'dritter' ? { empfaenger: r.empfaenger_snapshot.name, kosten_dritter: !!r.empfaenger_snapshot.kostenuebernahme_am } : {}),
       datum: tag(r.issued_at || r.created_at), business_id: r.business_id || null,
     }, cent(r.total_patient), gezahlt.get(r.id) || 0);
   }

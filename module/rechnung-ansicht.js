@@ -32,7 +32,7 @@ import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261231
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261231e';
-import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261231re1';
+import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261231ak2';
 import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261231e';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
@@ -312,9 +312,9 @@ function renderInvListAlt(tbody, empty, liste) {
     const zahlung = zahlungsknopfZeigen(inv)
       ? `<button class="btn-ghost-sm inv-pay-btn" data-id="${esc(inv.id)}" title="Zahlungseingang verbuchen">Zahlung buchen</button>`
       : '';
-    return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''}`)}">
+    return `<tr data-status="${s.key}" data-suche="${esc(`${nr} ${inv.patient_name || ''} ${dritterName(inv)}`)}">
       <td>${inv.invoice_number ? `<span class="inv-nr">${esc(nr)}</span>` : '<span class="inv-nr hw-leise">ohne Nr.</span>'}${typ}</td>
-      <td>${esc(inv.patient_name || '')}</td>
+      <td>${esc(inv.patient_name || '')}${anHtml(inv)}</td>
       <td class="hw-zahl-links">${datumDe(inv.issued_at || inv.created_at)}</td>
       <td class="hw-zahl">${betragZelleHtml(inv, d.formatEur)}</td>
       <td><span class="hw-pille${s.ton ? ' hw-pille-' + s.ton : ''}"${inv.payment_method && s.key === 'bezahlt' ? ` title="${esc(inv.payment_method)}"` : ''}>${s.label}</span></td>
@@ -323,6 +323,16 @@ function renderInvListAlt(tbody, empty, liste) {
     </tr>`;
   }).join('');
   invFilterAnwenden();
+}
+
+/** „an Muster GmbH“ unter dem Patientennamen: Auf dem Kontoauszug steht der Empfänger, nicht der Patient. */
+const anHtml = (inv) => (dritterName(inv) ? `<div style="font-size:11px;color:var(--text-muted);">an ${d.escapeHtml(dritterName(inv))}</div>` : '');
+
+/** Rechnung aus Akte oder Verordnung öffnen: Entwürfe zum Bearbeiten, ausgestellte in der Ansicht (dort sind Druck, E-Mail, Zahlung, Storno). */
+export async function oeffneRechnung(id, bearbeite) {
+  const finde = () => d.liste().find(i => i.id === id);
+  if (!finde()) await d.neuLaden?.();
+  return (finde()?.status || 'draft') === 'draft' ? bearbeite(id) : openInvView(id);
 }
 
 /** Gesamtbetrag und ggf. abweichenden Patientenanteil gemeinsam darstellen (Prüfbericht 20.12.2026, Mittel #4). */
@@ -387,7 +397,7 @@ export function renderInvList() {
       : '';
     return `<tr>
       <td><strong>${d.escapeHtml(inv.invoice_number || 'ohne Nr.')}</strong>${invTypeBadgeHtml}</td>
-      <td>${d.escapeHtml(inv.patient_name || '')}</td>
+      <td>${d.escapeHtml(inv.patient_name || '')}${anHtml(inv)}</td>
       <td>${date}</td>
       <td style="white-space:nowrap;">${total}</td>
       <td><span class="badge ${tonCls[st.ton] || 'badge-gray'}"${inv.payment_method && st.key === 'bezahlt' ? ` title="${d.escapeHtml(inv.payment_method)}"` : ''}>${st.label}</span></td>
@@ -430,8 +440,8 @@ function knoepfeVerdrahten(tbody) {
   });
 }
 
-import { zeigeRechnungsPraxisHinweis } from './rechnung-snapshot.js?v=20261231re1';
-import { druckfassung, monate, pruefeDritten } from './rechnungsempfaenger.js?v=20261231re1';
+import { zeigeRechnungsPraxisHinweis } from './rechnung-snapshot.js?v=20261231ak2';
+import { druckfassung, monate, pruefeDritten, dritterName, empfaengerNachAkte } from './rechnungsempfaenger.js?v=20261231ak2';
 
 export async function openInvView(invoiceId) {
   if (!invoiceId) return;
@@ -511,6 +521,16 @@ export async function openInvView(invoiceId) {
     || (istEntwurfDruck ? 'wird beim Abschluss vergeben' : '—');
   document.getElementById('invvDate').textContent = datumDe(inv.issued_at || inv.created_at);
   const istGegenbeleg = Boolean(inv.storno_von);
+  // Der Stornobeleg nennt immer selbst, welche Rechnung er aufhebt (§ 31 Abs. 5 UStDV): Freitext entfällt bei Firmen.
+  const artEl = document.getElementById('invvDoctype');
+  if (artEl) artEl.textContent = istGegenbeleg ? 'Stornorechnung' : 'Rechnung';
+  const zuEl = document.getElementById('invvStornoZu');
+  if (zuEl) {
+    zuEl.hidden = !istGegenbeleg;
+    const original = !istGegenbeleg ? null : invListCache.find(i => i.id === inv.storno_von)
+      || (await d.supabase.from('invoices').select('invoice_number, issued_at').eq('id', inv.storno_von).maybeSingle()).data;
+    zuEl.textContent = original?.invoice_number ? `zu Rechnung Nr. ${original.invoice_number}${original.issued_at ? ` vom ${datumDe(original.issued_at)}` : ''}` : '';
+  }
   const zahlung = document.getElementById('invvPaymentTerms');
   if (zahlung) zahlung.textContent = istGegenbeleg
     ? 'Stornobeleg — kein Zahlungsziel. Hebt die zugehörige Originalrechnung auf.'
@@ -677,7 +697,10 @@ export async function openInvView(invoiceId) {
   const druckBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvPrintBtn'));
   const sperre = dritter ? await pruefeDritten(d.supabase, inv.patient_id, dritter, (inv.status || 'draft') === 'draft') : '';
   if (druckBtn) { druckBtn.disabled = !!sperre; druckBtn.title = sperre; }
-  if (sperre) d.showToast(`${sperre} Diese Rechnung kann so nicht gedruckt oder versendet werden.`, 'error');
+  if (sperre) {
+    d.showToast(`${sperre} Diese Rechnung kann so nicht gedruckt oder versendet werden. ${(inv.status || 'draft') === 'draft'
+      ? 'Bitte „Bearbeiten“ und neu speichern.' : 'Nächster Schritt: stornieren und „Als neuen Entwurf kopieren“ oder die Einwilligung in der Akte erfassen.'}`, 'error');
+  }
 
   setzeDmrzKnopf(document.getElementById('invvDmrzBtn'), inv);
   // F-01 / K-2 (#419, Konsey 13.12.2026): Entwürfe direkt abschließbar (draft -> sent);
@@ -708,9 +731,13 @@ export async function openInvView(invoiceId) {
       const altHinweis = istAltentwurfOhneSitzungen(inv)
         ? '\n\nHinweis: ' + fb('Dieser ältere Entwurf enthält keine Sitzungsverknüpfung') + ' — bitte vor dem Abschließen prüfen, ob alle Leistungen tatsächlich erbracht wurden.'
         : '';
+      // Empfänger vor dem Festschreiben nennen; Akte und Entwurf können auseinanderlaufen (Empfänger erst nach dem Speichern eingetragen).
+      const akte = dritter || !d.supabase?.from ? null : await empfaengerNachAkte(d.supabase, { patientId: inv.patient_id, invoiceType: inv.invoice_type }).catch(() => null);
+      const anWen = dritter ? `Rechnungsempfänger: ${dritter.name}\n\n`
+        : akte?.name ? `Achtung: Diese Rechnung geht an die Patientin bzw. den Patienten. In der Akte ist ${akte.name} als Rechnungsempfänger eingetragen. Zum Ändern abbrechen, „Bearbeiten“ und speichern.\n\n` : '';
       const ok = await d.bestaetige?.({
         title: 'Rechnung abschließen?',
-        message: 'Die Rechnung erhält jetzt ihre Rechnungsnummer und das heutige Datum. Danach ist sie festgeschrieben (GoBD): nicht mehr änderbar, nur noch stornierbar.' + altHinweis,
+        message: anWen + 'Die Rechnung erhält jetzt ihre Rechnungsnummer und das heutige Datum. Danach ist sie festgeschrieben (GoBD): nicht mehr änderbar, nur noch stornierbar.' + altHinweis,
         confirmText: 'Abschließen',
       });
       if (ok !== true) return;
@@ -810,6 +837,12 @@ export async function openInvView(invoiceId) {
       merkeRechnungFuerMail(inv);
       await d.neuLaden?.();
       await openInvView(inv.id);
+      // Nach dem Storno folgt fast immer die richtige Rechnung: den nächsten Schritt anbieten statt suchen lassen.
+      if (typeof d.alsEntwurfKopieren === 'function' && await d.bestaetige?.({
+        title: 'Neue Rechnung vorbereiten?',
+        message: 'Die Rechnung ist storniert. Sie können die Positionen jetzt in einen neuen Entwurf übernehmen. Anschrift und Rechnungsempfänger kommen aus der Patientenakte.',
+        confirmText: 'Neuen Entwurf öffnen', cancelText: 'Nein',
+      }) === true) await d.alsEntwurfKopieren(inv.id);
     } : null;
   }
   // Schritt 8 (#419 Phase 3): „Als neuen Entwurf kopieren“ für abgeschlossene oder stornierte Rechnungen.
@@ -820,7 +853,15 @@ export async function openInvView(invoiceId) {
   const copyBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvCopyDraftBtn'));
   if (copyBtn) {
     copyBtn.hidden = !kannKopieren;
-    copyBtn.onclick = kannKopieren ? () => d.alsEntwurfKopieren(inv.id) : null;
+    copyBtn.onclick = kannKopieren ? async () => {
+      // Zwei gültige Rechnungen für dieselbe Leistung vermeiden (§ 14c UStG).
+      if (inv.status !== 'cancelled' && await d.bestaetige?.({
+        title: 'Rechnung ist noch gültig',
+        message: 'Soll der neue Entwurf diese Rechnung ersetzen, stornieren Sie sie bitte zuerst. Sonst gibt es zwei Rechnungen für dieselbe Leistung.',
+        confirmText: 'Trotzdem kopieren', cancelText: 'Abbrechen', variant: 'warning',
+      }) !== true) return;
+      return d.alsEntwurfKopieren(inv.id);
+    } : null;
   }
   d.merkeRechnung(inv.id);
   merkeRechnungFuerMail(inv);

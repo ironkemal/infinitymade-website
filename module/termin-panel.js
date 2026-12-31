@@ -30,8 +30,8 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
-import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261231e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231ak2';
+import { ladeVerlauf, renderVerlauf } from './patientenkarte.js?v=20261231ak2';
 
 function escapeHtml(x) {
   return String(x ?? '').replace(/[&<>"']/g, c =>

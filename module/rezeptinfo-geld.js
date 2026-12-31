@@ -70,7 +70,7 @@ import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261229m5';
 import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231e';
 import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
-import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261231e';
+import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261231ak2';
 import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261231e';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);

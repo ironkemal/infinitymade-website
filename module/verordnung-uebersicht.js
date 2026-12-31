@@ -1,7 +1,7 @@
 import { datumDe } from './datum.js?v=20261001a';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231ak2';
 import { anzeigeStatus, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 /**
  * verordnung-uebersicht.js — die aktiven Verordnungen eines Patienten,
@@ -91,7 +91,7 @@ import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261231e';
 import { ladeFolgeTermine } from './verordnung-fristen-laden.js?v=20261231e';
 import { on } from './signal.js?v=20260813';
 import { hatBeiblatt } from './ergo-beiblatt.js?v=20261231e';
-import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261231e';
+import { druckenMenueHtml, verdrahteDruckenMenue } from './rechnung-zur-verordnung.js?v=20261231ak2';
 import { istKasse, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { istBehandlungseinheit, istVergeben, podoBelegung } from './verordnung-termine.js?v=20261102a';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';

@@ -33,16 +33,16 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import { zeigeBezugspersonen } from './bezugspersonen.js?v=20261229bez';
 import { geschlechtLabel } from './geschlecht.js?v=20260816';
-import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261231e';
+import { zeigeVerordnungsUebersicht } from './verordnung-uebersicht.js?v=20261231ak2';
 import { mountBehandlungsbestaetigung } from './behandlungsbestaetigung.js?v=20260930x';
 import { leadGeburtsdatum, leadHausbesuch, normalisiereBehandlungsort } from './lead-felder.js?v=20261229ort';
 import { fehlerHtml, zeigeFehler } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231ak2';
 import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
-import { rufnameVon, zeigeVerstorbenHinweis } from './patient-stammdaten.js?v=20261231re1';
+import { rufnameVon, zeigeVerstorbenHinweis } from './patient-stammdaten.js?v=20261231ak2';
 
 const DE = (iso) => {
   if (!iso) return '—';
@@ -123,6 +123,7 @@ export function renderStammdaten(grid, lead, deps = {}) {
   }
   const ort = normalisiereBehandlungsort(lead.behandlungsort);
   if (ort) felder.push(['Behandlungsort', esc(ort)]);
+  if (lead.rechnung_an_name) felder.push(['Rechnung an', esc(lead.rechnung_an_name)]);
 
   grid.innerHTML = felder.map(([label, wert]) => `
     <div>
@@ -162,6 +163,7 @@ function zeichneBloecke(grid, lead, { geburt, alter, sex, adresse, auto }) {
       ['Adresse', esc(adresse === '—' ? '' : adresse)],
       ...(leadHausbesuch(lead) ? /** @type {Array<[string, string]>} */ ([['Hausbesuch', `${auto ? `<span class="svg-icon pk-auto">${auto}</span>` : ''}Ja${km}`]]) : []),
       ...(normalisiereBehandlungsort(lead.behandlungsort) ? /** @type {Array<[string, string]>} */ ([['Behandlungsort', esc(normalisiereBehandlungsort(lead.behandlungsort))]]) : []),
+      ...(lead.rechnung_an_name ? /** @type {Array<[string, string]>} */ ([['Rechnung an', esc(lead.rechnung_an_name)]]) : []),
     ]],
   ];
   grid.innerHTML = bloecke.map(([art, titel, zeilen]) => zeilenBlock(art, titel, zeilen)).join('');

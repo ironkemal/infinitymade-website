@@ -86,8 +86,8 @@ async function oeffnen() {
       Die Rechnung geht als passwortgeschütztes PDF. Das Passwort sehen Sie nach dem Senden –
       bitte teilen Sie es ${dritter ? 'dem Empfänger' : 'dem Patienten'} persönlich oder telefonisch mit, nicht per E-Mail.<br>
       Bei Versand über Gmail: ein Google-Workspace-Konto mit Auftragsverarbeitungsvertrag ist Pflicht der Praxis.</p>
-    <label id="rmBestaetigenFeld" style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:13px;" hidden>
-      <input type="checkbox" id="rmBestaetigen"> <span>Diese Adresse gehört zu ${esc(dritter?.name || '')}.</span></label>
+    <label id="rmBestaetigenFeld" style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:13px;">
+      <input type="checkbox" id="rmBestaetigen"> <span>Diese Adresse gehört zu ${esc(dritter?.name || '')} oder zur behandelten Person.</span></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
       <button class="btn-ghost" type="button" data-rm-schliessen>Abbrechen</button>
       <button class="btn-primary" type="button" id="rmSenden">Senden</button>

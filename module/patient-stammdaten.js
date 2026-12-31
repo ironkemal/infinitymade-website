@@ -10,9 +10,9 @@
  */
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { fuelleEmpfaenger, ladeEinwilligung, empfaengerFehler } from './rechnungsempfaenger.js?v=20261231re1';
+import { fuelleEmpfaenger, ladeEinwilligung, empfaengerFehler } from './rechnungsempfaenger.js?v=20261231ak2';
 
-export { speichereEmpfaenger } from './rechnungsempfaenger.js?v=20261231re1';
+export { speichereEmpfaenger } from './rechnungsempfaenger.js?v=20261231ak2';
 
 const berlinHeute = () => alsBerlinDatum(new Date()) || '';
 

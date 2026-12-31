@@ -581,6 +581,17 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Falls Steuerberater abweicht:** Behandlungstage ergänzen, dafür neue Fassung des Einwilligungstextes.
 - **Ergebnis Steuerberater:**
 
+### ST-07 — Buchungstag im DATEV-Export
+- **Frage:** Ist im Export der Tag des Geldeingangs richtig, auch wenn die Zahlung erst später eingegeben wurde und der frühere
+  Zeitraum dafür noch einmal exportiert werden muss? Und: Darf eine steuerpflichtige Zeile auf einer Firmenrechnung allgemein
+  „Podologische Behandlung“ heißen (Ergänzung zu ST-06)?
+- **Kontext:** `api-backend/billing/api/datev.routes.js`; § 11 EStG, § 14 UStG.
+- **Unsere Prognose:** ja; ja. Sicherheit: **hoch** beim Zahlungstag, **mittel** bei der Bezeichnung.
+- **Unsere Entscheidung:** Zahlungstag zählt; Hinweis zum erneuten Export steht in den Einstellungen.
+- **Umsetzung:** umgesetzt 31.12.2026.
+- **Falls der Steuerberater abweicht:** Buchungstag nehmen und den Zahlungstag in den Buchungstext schreiben.
+- **Ergebnis Steuerberater:**
+
 ---
 
 ## Prognosen mit Sicherheit „niedrig“ (vor dem Termin besonders beachten)

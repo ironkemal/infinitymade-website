@@ -16,6 +16,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { attachPlzOrt } from './plz.js?v=20260814';
 import { sha256Hex } from './einwilligung-texte.js?v=20261229er1';
+import { on } from './signal.js?v=20260813';
 
 /** Nur diese Rechnungsarten gehen an Dritte. */
 export const ARTEN_MIT_DRITTEM = ['privat', 'selbstzahler'];
@@ -81,7 +82,8 @@ export function dritterSnapshot({ patient, empfaenger: e, invoiceType, bereich, 
   const vertretung = !firma && !brauchtEinwilligung(e, patient.geburtsdatum, heute);
   const bezug = [`Behandelte Person: ${name}`];
   if (!firma && invoiceType === 'privat' && patient.geburtsdatum) bezug.push(`Geboren: ${datumDe(patient.geburtsdatum)}`);
-  if (!e.rechnung_an_kostenuebernahme_am && e.rechnung_an_beziehung !== 'vertretung') bezug.push(`Leistungsempfänger: ${name}`);
+  // Wer bestellt hat, bleibt Leistungsempfänger, auch wenn eine Firma die Kosten zusagt (ST-06).
+  if (firma || (!e.rechnung_an_kostenuebernahme_am && e.rechnung_an_beziehung !== 'vertretung')) bezug.push(`Leistungsempfänger: ${name}`);
   return {
     v: 1, art: 'dritter', typ: e.rechnung_an_art, beziehung: e.rechnung_an_beziehung || null,
     name: e.rechnung_an_name, strasse: e.rechnung_an_strasse, plzOrt: `${e.rechnung_an_plz} ${e.rechnung_an_ort}`,
@@ -110,6 +112,30 @@ export async function pruefeDritten(sb, leadId, snap, entwurf) {
   return fehlerText(data);
 }
 
+/** Name des abweichenden Empfängers einer Rechnung, sonst ''. @param {any} inv @returns {string} */
+export const dritterName = (inv) => (inv?.empfaenger_snapshot?.art === 'dritter' && inv.empfaenger_snapshot.name) || '';
+
+/**
+ * Wer bekäme diese Rechnung nach Stand der Akte? `name` leer = Patient. `fehler` gesetzt = eingetragen, aber (noch) nicht zulässig.
+ * @param {any} sb @param {{ patientId: string|null, rezeptId?: string|null, invoiceType?: string|null, sektor?: string|null }} q
+ * @returns {Promise<{ snap: any, fehler: string, name: string, firma: boolean }>}
+ */
+export async function empfaengerNachAkte(sb, { patientId, rezeptId, invoiceType, sektor }) {
+  const patient = { snap: null, fehler: '', name: '', firma: false };
+  if (!patientId || !ARTEN_MIT_DRITTEM.includes(String(invoiceType))) return patient;
+  const { data, error } = await sb.from('leads').select(`first_name,last_name,title,geburtsdatum,${SPALTEN}`).eq('id', patientId).maybeSingle();
+  if (error) return { ...patient, fehler: fehlerText('LESEFEHLER') };
+  if (!data?.rechnung_an_art) return patient;
+  const firma = data.rechnung_an_art === 'firma';
+  let bereich = sektor;
+  if (firma && rezeptId) {
+    const rx = await sb.from('prescriptions').select('therapie_bereich').eq('id', rezeptId).maybeSingle();
+    bereich = rx.data?.therapie_bereich || sektor;
+  }
+  const snap = dritterSnapshot({ patient: data, empfaenger: data, invoiceType, bereich });
+  return { snap, fehler: await pruefeDritten(sb, patientId, snap, true), name: data.rechnung_an_name, firma };
+}
+
 /**
  * Beim Entwurfsspeichern: Empfänger aus der Akte statt des Patienten, wenn einer eingetragen und zulässig ist.
  * @param {any} sb
@@ -118,19 +144,8 @@ export async function pruefeDritten(sb, leadId, snap, entwurf) {
  * @returns {Promise<{ snap: any } | null>}  snap null = an den Patienten; null = nicht speichern
  */
 export async function dritterFuerEntwurf(sb, { patientId, rezeptId, invoiceType, sektor }, bestaetige) {
-  if (!patientId || !ARTEN_MIT_DRITTEM.includes(String(invoiceType))) return { snap: null };
-  const { data, error } = await sb.from('leads').select(`first_name,last_name,title,geburtsdatum,${SPALTEN}`).eq('id', patientId).maybeSingle();
-  if (!error && !data?.rechnung_an_art) return { snap: null };
-  let snap = null, fehler = fehlerText('LESEFEHLER');
-  if (!error) {
-    let bereich = sektor;
-    if (data.rechnung_an_art === 'firma' && rezeptId) {
-      const rx = await sb.from('prescriptions').select('therapie_bereich').eq('id', rezeptId).maybeSingle();
-      bereich = rx.data?.therapie_bereich || sektor;
-    }
-    snap = dritterSnapshot({ patient: data, empfaenger: data, invoiceType, bereich });
-    fehler = await pruefeDritten(sb, patientId, snap, true);
-  }
+  if (typeof document !== 'undefined' && feld('invDiesmalPatient')?.checked) return { snap: null };   // bewusst im Editor gewählt
+  const { snap, fehler } = await empfaengerNachAkte(sb, { patientId, rezeptId, invoiceType, sektor });
   if (!fehler) return { snap };
   const ok = await bestaetige?.({
     title: 'Rechnung an die Patientin bzw. den Patienten?',
@@ -162,6 +177,44 @@ export function druckfassung(inv) {
   return leistung ? { ...i, line_items: neutraleZeilen(i.line_items, leistung), notes: null } : inv;
 }
 
+// ── Rechnungseditor: Wer bekommt die Rechnung? ───────────────────────────────
+
+/** @typedef {{ sb: any, patientId: string|null, rezeptId?: string|null, typ: string|null, sektor?: string|null, oeffneAkte: (id: string) => Promise<any> }} Ziel */
+/** @type {Ziel|null} */
+let ziel = null;
+let zielLauf = 0;
+
+/** Zeile „Rechnung geht an … · Ändern“ unter der Patientenwahl. Bei jedem Wechsel von Patient oder Rechnungsart. @param {Ziel} q */
+export async function zeigeRechnungsziel(q) {
+  const box = typeof document === 'undefined' ? null : feld('invEmpfaenger');
+  if (!box) return;
+  const lauf = ++zielLauf, diesmal = ziel?.patientId === q.patientId && !!feld('invDiesmalPatient')?.checked;
+  ziel = q;
+  if (!q.patientId || !ARTEN_MIT_DRITTEM.includes(String(q.typ))) { box.hidden = true; box.innerHTML = ''; return; }
+  const e = await empfaengerNachAkte(q.sb, { patientId: q.patientId, rezeptId: q.rezeptId, invoiceType: q.typ, sektor: q.sektor });
+  if (lauf !== zielLauf) return;
+  box.innerHTML = `<div class="re-ziel"><span>Rechnung geht an: <strong id="invZielName"></strong></span>
+      <button type="button" class="btn-ghost-sm" id="invZielAendern">${e.name ? 'Ändern' : 'Andere Person oder Firma'}</button></div>
+    ${e.name ? '<label class="re-haken"><input type="checkbox" id="invDiesmalPatient"> <span>Diese Rechnung an die Patientin bzw. den Patienten</span></label>' : ''}
+    <p class="re-hinweis" id="invZielHinweis" role="status"></p>`;
+  const zeige = () => {
+    const anPatient = !e.name || !!feld('invDiesmalPatient')?.checked;
+    feld('invZielName').textContent = anPatient ? 'Patientin bzw. Patient' : e.name;
+    feld('invZielHinweis').textContent = anPatient ? (e.name ? '' : e.fehler) : e.fehler
+      || (e.firma ? 'Die Firma sieht nur allgemeine Leistung, Monat, Anzahl und Betrag. Notizen werden nicht gedruckt.' : 'Notizen stehen auf der Rechnung. Bitte keine Diagnose eintragen.');
+  };
+  if (e.name) { feld('invDiesmalPatient').checked = diesmal; feld('invDiesmalPatient').addEventListener('change', zeige); }
+  zeige();
+  feld('invZielAendern').addEventListener('click', async () => {
+    await q.oeffneAkte(String(q.patientId));
+    if (!e.name && feld('reAn') && !feld('reAn').checked) feld('reAn').click();
+    feld('lead-rechnung-an')?.scrollIntoView({ block: 'center' });
+    feld(e.name ? 'reName' : 'reArt')?.focus({ preventScroll: true });
+  });
+  box.hidden = false;
+}
+on('leads:changed', () => { if (ziel && typeof document !== 'undefined' && feld('invEmpfaenger') && !feld('invEmpfaenger').hidden) zeigeRechnungsziel(ziel); });
+
 // ── Patientenfenster ─────────────────────────────────────────────────────────
 
 const feld = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
@@ -172,6 +225,7 @@ const FORMULAR = `
   <label class="form-label re-haken"><input type="checkbox" id="reAn"> <span>Rechnung geht an eine andere Person oder Firma</span></label>
   <div id="reFelder" hidden>
     <p class="re-hinweis">Gilt für Privat- und Selbstzahlerrechnungen. Zuzahlungs-, Ausfall- und BG-Rechnungen bleiben unverändert. Zahlungspflichtig bleibt die Patientin bzw. der Patient, solange keine schriftliche Kostenübernahme vorliegt.</p>
+    <p class="re-hinweis">Soll die Rechnung bei einer privaten Krankenversicherung oder der Beihilfe eingereicht werden, stellen Sie sie bitte auf die Patientin bzw. den Patienten aus. Bezahlen kann sie trotzdem jemand anderes.</p>
     <div class="form-row">
       <div class="form-group"><label class="form-label" for="reArt">Empfänger</label>
         <select class="form-select" id="reArt"><option value="person">Person</option><option value="firma">Firma</option></select></div>

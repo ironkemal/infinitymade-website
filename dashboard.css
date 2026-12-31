@@ -10105,6 +10105,8 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .rechnung-an .re-text { margin: 8px 0 12px; font-size: 13px; line-height: 1.55; max-width: 75ch; overflow-wrap: anywhere; }
 .rechnung-an .re-einwilligung .form-label { display: block; }
 .rechnung-an .re-einwilligung .btn-ghost { min-height: 44px; margin-bottom: 12px; }
+.rechnung-an .re-ziel { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-height: 44px; margin-top: 8px; font-size: 14px; color: var(--text-main); overflow-wrap: anywhere; }
+.rechnung-an .re-ziel button { min-height: 44px; }
 @media (max-width: 600px) { .rechnung-an .form-row, .rechnung-an .re-anschrift { grid-template-columns: 1fr; } }
 
 /* ── Eltern und Ansprechpersonen (E17, module/bezugspersonen.js) ───────────── */

@@ -50,6 +50,7 @@ export const KONTENRAHMEN = Object.freeze({
  *   zahlart?: string | null,
  *   amount_eur: number | string,
  *   created_at: string | number | Date,
+ *   zahlungsdatum?: string | null,
  *   invoice_id?: string | null,
  *   storno_von?: string | null,
  *   prescription_id?: string | null,
@@ -213,7 +214,7 @@ export function buchungenAus({ belege = [], invoiceTypen = new Map(), invoiceNr 
     const art = BELEG_ART[type] || type;
     const bezeichnung = b.type === 'storno' ? `Storno ${art}` : b.type === 'erstattung' ? BELEG_ART.erstattung : art;
     const text = `${bezeichnung} Beleg ${b.beleg_nr}${nr ? ' ' + nr : ''}`;
-    push(b.amount_eur, geld, e.erloeskonten[schluessel], datumBerlin(b.created_at), String(b.beleg_nr), text, kost1);
+    push(b.amount_eur, geld, e.erloeskonten[schluessel], b.zahlungsdatum || datumBerlin(b.created_at), String(b.beleg_nr), text, kost1);
   }
 
   /** @type {Record<string, string>} */

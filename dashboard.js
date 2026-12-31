@@ -19,13 +19,13 @@ import { erstelleUeberweisungUpload } from './module/patient-ueberweisung-upload
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE, IST_KUTU, DESIGN_VORSCHAU } from './supabase-config.js';
 import { initLeadSuche } from './module/lead-suche.js?v=20261208b15';
-import { holeFahrzeitBeimSpeichern } from './module/hausbesuch-route.js?v=20261021r'; import './module/support-kontakt.js?v=20261231k2'; import { composeMailEinbinden } from './module/mail-entwurf.js?v=20261223ha2'; // A2/A4 Sendeweg & Kopierdialog
+import { holeFahrzeitBeimSpeichern } from './module/hausbesuch-route.js?v=20261021r'; import './module/support-kontakt.js?v=20261231ak2'; import { composeMailEinbinden } from './module/mail-entwurf.js?v=20261223ha2'; // A2/A4 Sendeweg & Kopierdialog
 import { attachDiagnoseSearch, attachHeilmittelSearch } from './katalog-suche.js?v=20261228m3';
 import { NAV_REGISTRY, resolveSector, menueFuerFachbereich } from './nav-registry.js?v=20261231kim2';
 import { attachPatientSearch } from './patient-suche.js?v=20261214g7';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261230bc1';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261228rv1';
-import { wireAboButtons } from './module/subscription-ui.js?v=20261231k2'; import { mountPaketAbo } from './module/paket-abo.js?v=20261223kb1'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung, ladeAbrechnungsdateien } from './module/nur-lesen.js?v=20261209nl3';
+import { wireAboButtons } from './module/subscription-ui.js?v=20261231ak2'; import { mountPaketAbo } from './module/paket-abo.js?v=20261223kb1'; import { nurLesenAktiv, zeigeNurLesenBanner, nurLesenMeldung, ladeAbrechnungsdateien } from './module/nur-lesen.js?v=20261209nl3';
 import { emit, on } from './module/signal.js?v=20260813';
 import { verdrahtePasswortAendern } from './module/passwort-aendern.js?v=20261206pw2';
 import { podoArztHinweise } from './module/podo-arztangaben.js?v=20261010zc'; import { icdSpeicherHinweise } from './module/verordnung-speichern-hinweise.js?v=20261231e'; import { aktualisiereArztSperreBanner, installiereArztSperreBanner } from './module/arztangaben-banner.js?v=20261010zd'; import { minPasswortLaenge } from './module/passwort-regel.js?v=20261006';
@@ -34,7 +34,7 @@ import { attachKvnrPruefung } from './module/kvnr.js?v=20260814';
 import { attachPlzOrt } from './module/plz.js?v=20260814';
 import { attachKrankenkasseSuche, verwerfeKassenCache, kartenIkHinweise, kasseAbrechnungsbereit, kartenIkNormalisieren, tazeleIkHinweis } from './module/krankenkasse-suche.js?v=20261228m3';
 import { attachLeadKartenIk, pruefeLeadKartenIk } from './module/lead-karten-ik.js?v=20261228m3';
-import { hatBezugspersonen } from './module/bezugspersonen.js?v=20261229bez'; import { renderPatientenkarte } from './module/patientenkarte.js?v=20261231e';
+import { hatBezugspersonen } from './module/bezugspersonen.js?v=20261229bez'; import { renderPatientenkarte } from './module/patientenkarte.js?v=20261231ak2';
 import { leadGeburtsdatum, leadHausbesuch, leadMetadataZusammenfuehren, normalisiereAusfallvereinbarungDatum, normalisiereBehandlungsort, besuchsort } from './module/lead-felder.js?v=20261229ort';
 import { ermittleSitzungKuerzel, kuerzelAusKatalog } from './module/heilmittel-kuerzel.js?v=20261231e';
 import { initAnfrageBearbeiten, oeffneAnfrageBearbeiten, oeffneAnfrageAblehnen, ladeAnfragenDaten } from './module/anfrage-bearbeiten.js?v=20261231k3'; import { montiereAnfragenAnsicht, zeichneAnfragen, zeigeAnfrage } from './module/anfragen-ansicht.js?v=20261231k3';
@@ -46,11 +46,11 @@ import { istBerichtOffen, frageBerichtFreigabe } from './module/abrechnung-freig
 // §302-Bildschirm: ein Einstieg, eine Auswahlliste fuer alle vier Fachbereiche (archive/rapor/ABRECHNUNG_BILDSCHIRM_PLAN.md Phase 1). fmtEur kommt ab jetzt aus module/geld.js — die lokale Kopie hier ist mit dem alten Assistenten entfallen.
 import { fmtEur } from './module/geld.js?v=20260909';
 import { zeigeAbrechnungAnsicht, wireAbrechnungAnsicht, aktuelleAbrechnungAnsicht } from './module/abrechnung-ansicht.js?v=20261223kd1';
-import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261231k3';
+import { initAbrechnungAuswahl, ladeAbrechnungAuswahl } from './module/abrechnung-auswahl.js?v=20261231ak2';
 import { initAbrechnungVerlauf, ladeAbrechnungVerlauf } from './module/abrechnung-verlauf.js?v=20261231e';
 import { initAbrechnungDetail, downloadAbrechnungFile, dasGuideVersandKlick } from './module/abrechnung-detail.js?v=20261231e';
 import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, openDasGuideModalController, onDasGuideModalClosed } from './module/abrechnung-empfaenger.js?v=20261229e13'; import { entschluesseleP12UndSigniere, base64ToUint8 } from './module/dta-signatur.js?v=20261126f1';
-import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261231k3'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261225bt2'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261231k3'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261231e'; import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261231e'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261231e'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261231e'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261226ss1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
+import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261231ak2'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261225bt2'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261231ak2'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261231e'; import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261231e'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261231e'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261231e'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261226ss1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261231e';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261229e13';
 import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag, fussbefundVerlassenErlaubt } from './module/fussbefund.js?v=20261231k2';
@@ -58,7 +58,7 @@ import { renderFussbefundArchiv } from './module/fussbefund-archiv.js?v=20261209
 import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260906'; import { renderRechtslinksSettings } from './module/praxis-rechtslinks-einstellungen.js?v=20261220p3'; import { renderMitarbeiterAppSettings } from './module/mitarbeiter-app-einstellungen.js?v=20261221pa1'; import { mountTerminZeitauswahl } from './module/termin-zeitauswahl.js?v=20261220p3'; if (typeof document !== 'undefined') mountTerminZeitauswahl();
 import { initExternBetrieb, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN, anzeigeStatus } from './module/extern-betrieb.js?v=20261214c1'; import { renderExternSettings } from './module/extern-abgerechnet.js?v=20261225sa5'; import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261225nd2';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
-import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261231k2'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, BEFUND_WAECHTER } from './module/physio-befund.js?v=20261231e';
+import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261231ak2'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, BEFUND_WAECHTER } from './module/physio-befund.js?v=20261231e';
 import { erstelleAkteRueckweg } from './module/akte-rueckweg.js?v=20261225sa4'; import { buendleAbrechnung } from './module/abrechnung-reiter.js?v=20261225mr1'; import { setzeAkteReiter, erstelleAkteOeffner } from './module/akte-podo.js?v=20261228m3'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261231k3'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261231k3'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261227st5';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261214c1';
 import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln.js?v=20261210team1';
@@ -80,16 +80,16 @@ import { zeigeBestaetigungsDialog } from './module/bestaetigungs-dialog.js?v=202
 import { installiereModalEscape } from './module/modal-escape.js?v=20261214b1'; import { fokusHinein, beobachteAlleDialoge, gebauterDialogOffen } from './module/fokus-falle.js?v=20261225bt4';
 import { montiereVerwerfenSchutz, darfVerwerfen } from './module/verwerfen-schutz.js?v=20261229e13'; import { verdrahteM13Kaestchen } from './module/m13-kaestchen.js?v=20261214b1';
 import { belegnummerText } from './module/belegnummer.js?v=20260817';
-import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261231k3';
-import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261231k3';
+import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/verordnung-liste.js?v=20261231ak2';
+import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261231ak2';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261231e';
-import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
-import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261231re1'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261227ef2'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261225mr1'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261231re1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261225bt2';
-import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261231e'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261231e';
-import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261231e';
-import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261228m3';
+import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261231ak2'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
+import { mountRechnungsansicht, renderInvList, oeffneRechnung, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261231ak2'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261227ef2'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261225mr1'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261231ak2'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261225bt2';
+import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261231ak2'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261231e';
+import { zeigeRechnungsziel, dritterName } from './module/rechnungsempfaenger.js?v=20261231ak2'; import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261231e';
+import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261231ak2';
 import { oeffneBelegDruck, abrechnungsprofilCacheLeeren, fehlendePflichtangaben } from './module/beleg-druck.js?v=20261231e';
-import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261231e';
+import { druckenMenueHtml, verdrahteDruckenMenue, oeffneRechnungZurVerordnung, bgSperreBeimSpeichern } from './module/rechnung-zur-verordnung.js?v=20261231ak2';
 import { leereTerminAuswahl, baueLeistungszeile, verdrahteRechnungspositionen, rechnungsLeistungPreis, aggregateInvLines, terminAuswahlLaden, leererEditorZustand, gewaehlteTerminpositionen, zeigeRechnungsQuellen, terminBeschriftung, terminCheckboxenHtml, pruefeZuzahlungsBezug } from './module/rechnung-editor.js?v=20261231e';
 import { verordnungenLaden, verordnungenRendern, verordnungAuswahl, verordnungAuswahlLeeren, verordnungVormerken } from './module/rechnung-verordnung.js?v=20261231e';
 import { waehleLeistung } from './module/rechnung-leistung-picker.js?v=20260815b';
@@ -100,19 +100,19 @@ import { initTaxExemptDropdown, getTaxExemptValue, berechneSteuer, steuerhinweis
 import { behandlungenVerknuepfen, starteRechnungAusVerordnung, istPrivatRezeptart, zahlertypAusRezeptart } from './module/rechnung-bruecke.js?v=20261229m5';
 import { oeffneBefreiungsFormular, verdrahteZuzahlungsbefreitCheckbox, ladeBefreiungen } from './module/zuzahlung-befreiung.js?v=20261229e13';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './module/sitzungen-ansicht.js?v=20261225bt3';
-import { findePosition as findeRxPosition, ermittleGeldstand, kassierbarerBetrag, ladeZuzahlungSoll, verdrahteGeldzeile, warnzeileStand } from './module/rezeptinfo-geld.js?v=20261231e';
+import { findePosition as findeRxPosition, ermittleGeldstand, kassierbarerBetrag, ladeZuzahlungSoll, verdrahteGeldzeile, warnzeileStand } from './module/rezeptinfo-geld.js?v=20261231ak2';
 import { ladePodoPositionen } from './module/podologie-positionen.js?v=20261101u';
-import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261231e';
+import { setzeAktionsSichtbarkeit, zeichneTerminkarte, zeichnePatientAbzeichen, zeichneAnamnese, rendereNotizen, zeichneVerlauf, standardVerordnung, zeichneSitzungenLeer, zeigeSitzungenArbeit } from './module/termin-panel.js?v=20261231ak2';
 import { initKioskMode as mountKiosk, bieteKioskPinEinrichtungAn } from './module/kiosk.js?v=20261231k3';
 import { initAnamnese, loadAnamnese, bindAnamneseEvents, ladePatientenAnamnese, oeffneAnamneseFuer, ladeFuerTerminkarte, darfWarnzeichen } from './module/anamnese.js?v=20261231e'; import { fachbereichAusSektor } from './module/anamnese-formulare.js?v=20261229e4b';
 import { rendereVeroKarten, ladeTerminVerordnungen, ladePatientenEntwuerfe, waehleVerordnung, zeigeDienstleistungsfeld, setzeRezeptartInMaske, rezeptartAusMaske, zeigeVerordnungenFuerTermin, resetVerordnungFelder, verdrahteAbwahl, aktualisiereBindungBeimSpeichern, serieOhneVerordnung, vergissVerordnungskarte } from './module/termin-verordnung.js?v=20261231e';
 import { passendeLeistungId } from './module/verordnung-leistung-match.js?v=20261231e';
-import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261231e';
+import { oeffneAnlegenWahl, schliesseAnlegenWahl, verdrahteAnlegenWahl, bindeAnTerminNachAnlage } from './module/verordnung-anlegen.js?v=20261231ak2';
 import { terminVorgabeAusMaske } from './module/rezept-in-maske.js?v=20261231k3';
-import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261231k3';
+import { initBarcodeDialog } from './module/rezept-barcode-dialog.js?v=20261231ak2';
 import { verdrahteLhbNachweis, ladeLhbNachweisHoch } from './module/verordnung-nachweis.js?v=20261224sp1'; import { haengeBelegAn } from './module/rezept-beleg.js?v=20261231e'; import { zeigeBelegeInAkte } from './module/verordnung-belege.js?v=20261231k3';
 import { mountTerminLeistungen, wechsleLeistungsoptionen, setzeLeistungen, speichereLeistungen, speichereLeistungenFuerErstellte, leseLeistungen, schlageBefundungVor } from './module/termin-leistungen.js?v=20261228m3';
-import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261231e';
+import { zeichnePodoEinheiten, bindePodoAnTermin, meldePodoSerienBindung } from './module/podo-einheiten.js?v=20261231ak2';
 import { oeffneMailAngebotModal, istPodoOhneRechnung } from './module/termin-mail-angebot.js?v=20260929a';
 import { leseDauer, setzeDauer, gelernteDauer, STANDARD_DAUER_MIN, mountTerminDauer, uebernehmeDauerQuelle, dauerQuelle, setzeDauerQuelleZurueck, merkeDauerVerordnung, heilmittelDerVerordnung, ergoDauer } from './module/termin-dauer.js?v=20261228m3';
 import { pruefeFrequenz, pruefeErsttermin } from './module/frequenz-pruefung.js?v=20261231e';
@@ -124,7 +124,7 @@ import { normalisiereGeschlecht, fuelleGeschlechtSelects } from './module/geschl
 import { DV_SLOT_MIN, DV_SLOT_PX, WV_SLOT_PX, moveVersatzMinuten, zeitPlusMinuten, rasterStunden } from './module/kalender-raster.js?v=20261021p';
 import { blockInhalt } from './module/kalender-block.js?v=20261231e';
 import { teamReihenfolge, renderEmpChips, terminTraegerListe } from './module/kalender-team.js?v=20261214e1';
-import { renderWoche } from './module/kalender-woche.js?v=20261231e'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261231k3'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261230gp1'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
+import { renderWoche } from './module/kalender-woche.js?v=20261231e'; import { montiereKalenderRezepte } from './module/kalender-rezepte.js?v=20261231ak2'; import { montiereKalenderBlocker, oeffneAlsBlocker } from './module/kalender-blocker.js?v=20261230gp1'; import { istInternerBlocker, blockerKlasse, blockerTyp } from './module/kalender-blocker-regel.js?v=20261228bi1';
 import { renderMonat } from './module/kalender-monat.js?v=20261231e'; import { ladeVerfuegbarkeit, zeichneBaender, zeigeLegende } from './module/kalender-verfuegbarkeit.js?v=20261231e';
 import { verdrahteHeuteButton } from './module/kalender-heute.js?v=20260905b';
 import { alsISODatum as toISODate, alsDatetimeLocal, zeitpunktAusFeld, datumDe } from './module/datum.js?v=20261001a';
@@ -140,12 +140,12 @@ import { verdrahteKontextmenue } from './module/kalender-kontextmenue.js?v=20261
 import { TERMIN_SELECT, RX_JOIN, ladeTerminVollstaendig } from './module/termin-laden.js?v=20261229e8b';
 import { holeNachruecker, zeigeNachrueckerModal, uebernimmSlot, machtWiederWartend, vermerkeKontakt } from './module/warteliste-nachruecker.js?v=20261212tc1';
 import { showAbsagegrundModal } from './module/absagegrund-modal.js?v=20260904';
-import { offerAusfallrechnung as offerAusfallrechnungModal, setzeAusfallStatus, druckeAusfallrechnung } from './module/ausfallrechnung.js?v=20261225sa5'; import { montiereOffenePosten, offeneTeileText, zeigeOffenePosten, offeneRechnungsReste } from './module/offene-posten.js?v=20261226ss1';
+import { offerAusfallrechnung as offerAusfallrechnungModal, setzeAusfallStatus, druckeAusfallrechnung } from './module/ausfallrechnung.js?v=20261225sa5'; import { montiereOffenePosten, offeneTeileText, zeigeOffenePosten, offeneRechnungsReste } from './module/offene-posten.js?v=20261231ak2';
 import { erstelleNotizenController, oeffneNotizenDokumentation } from './module/patient-notizen.js?v=20261223kd1'; import { bewacheEinstellungen } from './module/einstellungen-wache.js?v=20261229e13'; import { schuetzeBereich, bereichVerlassenErlaubt, warneVorSchliessen } from './module/bereich-verlassen.js?v=20261229e13'; import { oeffneNotizen, notizGespeichert } from './module/notizen-ansicht.js?v=20261227st5'; import { oeffneVorlagen, setzeStandard } from './module/vorlagen-ansicht.js?v=20261227st5'; import { klartext } from './module/fehler-klartext.js?v=20261225bt2'; import { zeigeFehler } from './module/liste-werkzeug.js?v=20261225bt2'; import { zeichnePost } from './module/post-ansicht.js?v=20261227st5'; import { zeichneLeistungen, zeigeFormular } from './module/leistungen-ansicht.js?v=20261227st5'; import { renderLeistungenAnsicht, zeigeLeistungenFehlerNeu } from './module/leistungen-praxis.js?v=20261227st5'; import { oeffneFahrtenbuch, ladeFahrtenbuch } from './module/fahrtenbuch-ansicht.js?v=20261227st5'; import { oeffneVerfuegbarkeit, sondertageGeladen } from './module/verfuegbarkeit-ansicht.js?v=20261229e13'; import { renderFormulareSettings } from './module/formular-editor.js?v=20261202notizen1';
 import { erstelleZahlungsjournalLader } from './module/zahlungsjournal-laden.js?v=20261227mf1';
 import { wartelisteZeitfensterGueltig } from './module/warteliste-zeitfenster.js?v=20261014a';
 import { rendereWarteliste, wartelisteStatus, setzeWartelisteStatus, fuelleWartelisteZusatz, leseWartelisteZusatz, setzeWartelisteLeistung } from './module/warteliste-ansicht.js?v=20261227st5';
-import { ladeMahnwesen } from './module/mahnwesen-ansicht.js?v=20261230sd2';
+import { ladeMahnwesen } from './module/mahnwesen-ansicht.js?v=20261231ak2';
 import { oeffneWartelisteEinbuchen, freieZeitenFuerEintrag } from './module/warteliste-einbuchen.js?v=20261223kd1';
 import {
   BK_PANEL_OFFSET, setzeAktionsKopf, verdrahteAktionsPatientensuche, setzeTerminAuswahlLabel,
@@ -6804,7 +6804,7 @@ async function loadPatientDetailRezepte(leadId) {
 /** Ein Eintrag aus „Drucken ▾" — Rezeptliste und Verordnungskarte der Akte (module/rechnung-zur-verordnung.js). */
 async function belegOeffnen(rxId, typ, leadId) {
   if (typ !== 'rechnung') return oeffneBelegDruck({ rxId, typ }, belegDruckDeps());
-  return oeffneRechnungZurVerordnung({ rxId, leadId }, { supabase, switchPanel, openInvEditor, rechnungAusVerordnung, ladePodVerordnung: (id) => ladePodVerordnung(supabase, id), podVerordnungVorhanden: (id) => !!getPodVerordnung(id), verordnungVormerken, toast: showToast });
+  return oeffneRechnungZurVerordnung({ rxId, leadId }, { supabase, switchPanel, openInvEditor, oeffneRechnung, rechnungAusVerordnung, ladePodVerordnung: (id) => ladePodVerordnung(supabase, id), podVerordnungVorhanden: (id) => !!getPodVerordnung(id), verordnungVormerken, toast: showToast });
 }
 
 import { bereitschaftsFehler } from './module/verordnung-bereitschaft.js?v=20261231e';
@@ -7215,7 +7215,7 @@ async function loadPatientDetailUeberweisung(leadId) {
 
 async function loadPatientDetailRechnungen(leadId) {
   const { data, error } = await supabase.from('invoices')
-    .select('id,invoice_number,status,issued_at,total_patient,eigenanteil_eur,kassenzuzahlung,subtotal')
+    .select('id,invoice_number,status,issued_at,total_patient,eigenanteil_eur,kassenzuzahlung,subtotal,empfaenger_snapshot')
     .eq('patient_id', leadId)
     .order('issued_at', { ascending: false });
   const content = document.getElementById('pdRechContent');
@@ -7234,7 +7234,7 @@ async function loadPatientDetailRechnungen(leadId) {
         <span>${inv.issued_at ? fmtDate(inv.issued_at) : '—'}</span>
         <span class="pd-rech-total">${inv.total_patient != null ? inv.total_patient + ' €' : '—'}</span>
       </div>
-      ${inv.eigenanteil_eur ? `<div class="pd-rech-detail">Eigenanteil: ${inv.eigenanteil_eur} €</div>` : ''}
+      ${dritterName(inv) ? `<div class="pd-rech-detail">an ${escapeHtml(dritterName(inv))}</div>` : ''}${inv.eigenanteil_eur ? `<div class="pd-rech-detail">Eigenanteil: ${inv.eigenanteil_eur} €</div>` : ''}
       ${inv.kassenzuzahlung ? `<div class="pd-rech-detail">Kassenzuzahlung: ${inv.kassenzuzahlung} €</div>` : ''}
     </div>
   `).join('');
@@ -7248,7 +7248,7 @@ async function loadPatientDetailRechnungen(leadId) {
         if (invData) invListCache.push(invData);
       }
       switchPanel('rechnungen');
-      openInvEditor(invId);
+      oeffneRechnung(invId, openInvEditor);
     });
   });
 }
@@ -7440,7 +7440,7 @@ document.querySelectorAll('input[name="lead_insurance_type"]').forEach(r => {
   });
 });
 
-import { fuelleZusatz, leseZusatz, namensZusatz, speichereEmpfaenger, warneVerstorben } from './module/patient-stammdaten.js?v=20261231re1'; import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261202p5';
+import { fuelleZusatz, leseZusatz, namensZusatz, speichereEmpfaenger, warneVerstorben } from './module/patient-stammdaten.js?v=20261231ak2'; import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261202p5';
 const leadSaveGuard = createPendingGuard(() => document.getElementById('leadSaveBtn'), e => showToast(e.message || t('err_generic'), 'error'));
 document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveGuard(async () => {
   const id = document.getElementById('lead-id').value;
@@ -11236,7 +11236,7 @@ async function loadRechnungen() {
 }
 
 async function printArea() {
-  const inv = document.getElementById('invoicePrintArea');
+  const inv = document.getElementById('invoicePrintArea'); if (activePanel === 'rechnungen' && !document.getElementById('invView').hidden && document.getElementById('invvPrintBtn').disabled) return; // Empfänger gesperrt (0211)
   const anam = document.getElementById('anamnesePrintArea');
   const warnung = activePanel === 'rechnungen' && !document.getElementById('invView').hidden && document.getElementById('invViewPraxisHinweis')?.textContent;
   if (warnung && !await showConfirmModal({ title: 'Rechnung drucken?', message: warnung, confirmText: 'Drucken', cancelText: 'Abbrechen', variant: 'warning' })) return;
@@ -11286,7 +11286,7 @@ function updateInvForInsuranceType(zuruecksetzen = false) {
     typ: invPatientInsuranceType, profil: ownerProfile || currentProfile, rezeptId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId,
     zuruecksetzen, getLines: () => invLines, onChange: zeilen => { invLines = zeilen; calcInvTotals(); renderInvLines(); },
   });
-  calcInvTotals();
+  calcInvTotals(); zeigeRechnungsziel({ sb: supabase, patientId: invPatientId, rezeptId: invPrescriptionId || invVerordnungId || verordnungAuswahl().prescriptionId, typ: invPatientInsuranceType, sektor: getSector(), oeffneAkte: async (id) => { const { data } = await supabase.from('leads').select('*').eq('id', id).maybeSingle(); if (data) await openLeadModal(data); } });
 }
 
 function calcInvTotals() {
@@ -12632,7 +12632,7 @@ async function init() {
     if (await import('./module/design-entscheidung.js?v=20261225nd2').then(m => m.setzeDesign({ wunsch: window.__pxDesignWunsch, vorschau: DESIGN_VORSCHAU, apiBase: API, token: async () => (await supabase.auth.getSession()).data.session?.access_token, aktuell: async () => (await supabase.auth.getSession()).data.session?.user?.id })).catch(() => 'alt') === 'neu') {
       const ansichtKontext = { uid: () => currentSession?.user?.id, rolle: () => currentProfile?.role, scope: () => [currentSession?.user?.id, currentProfile?.role, getOwnerId(), currentBusiness?.id].join(':') };
       startansicht = (await import('./module/startseite-ansicht.js?v=20261231k3')).montiereStartansicht({ ...ansichtKontext, sektor: getSector, darfNotizen: () => hasModuleAccess('notes'), api: () => API, springe: switchPanel, akte: id => window.openPatientDetail?.(id), neuLaden: loadTodayBookings, anfragenLaden: () => loadAnfragen('pending'), behandler: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), hb: { supabase, ownerId: () => getOwnerId(), businessId: () => currentBusiness?.id ?? null, patientsGemeinsam: () => dataSharing.patients === true } });
-      try { (await import('./module/shell-ansicht.js?v=20261231e')).montiereShellansicht({ ...ansichtKontext, kalender: { tag: () => toISODate(dayViewDate), monat: () => new Date(monthViewYear, monthViewMonth, 1), ansicht: () => calendarView, geheZu: (iso, ansicht) => { dayViewDate = new Date(`${iso}T12:00:00`); monthViewYear = dayViewDate.getFullYear(); monthViewMonth = dayViewDate.getMonth(); if (ansicht) setCalendarView(ansicht); else renderCalendarView(); }, personen: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), person: () => calEmpFilter, waehlePerson: (id) => { calEmpFilter = id; renderCalEmpChips(); renderCalendarView(); } }, verlassenErlaubt: async () => (activePanel !== 'team' || await verlassenErlaubt(showConfirmModal)) && await bereichVerlassenErlaubt(activePanel, showConfirmModal) && await fussbefundVerlassenErlaubt(), name: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', suche: { ensureLeadsCache, patientMatchesQuery, displayNameWithBirth, oeffnePatient: id => window.openPatientDetail?.(id), dokumente: { kontext: () => ({ supabase, rolle: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), businessId: currentBusiness?.id ?? null, patientsGemeinsam: dataSharing.patients === true, financeGemeinsam: dataSharing.finance === true }), ladeRechnungen: loadRechnungen, oeffneRechnung: id => { switchPanel('rechnungen'); return openInvView(id); }, oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); const ok = oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API }); if (!ok) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); return ok; } } } }); } catch (e) { console.error('[init] shell', e); }
+      try { (await import('./module/shell-ansicht.js?v=20261231ak2')).montiereShellansicht({ ...ansichtKontext, kalender: { tag: () => toISODate(dayViewDate), monat: () => new Date(monthViewYear, monthViewMonth, 1), ansicht: () => calendarView, geheZu: (iso, ansicht) => { dayViewDate = new Date(`${iso}T12:00:00`); monthViewYear = dayViewDate.getFullYear(); monthViewMonth = dayViewDate.getMonth(); if (ansicht) setCalendarView(ansicht); else renderCalendarView(); }, personen: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), person: () => calEmpFilter, waehlePerson: (id) => { calEmpFilter = id; renderCalEmpChips(); renderCalendarView(); } }, verlassenErlaubt: async () => (activePanel !== 'team' || await verlassenErlaubt(showConfirmModal)) && await bereichVerlassenErlaubt(activePanel, showConfirmModal) && await fussbefundVerlassenErlaubt(), name: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', suche: { ensureLeadsCache, patientMatchesQuery, displayNameWithBirth, oeffnePatient: id => window.openPatientDetail?.(id), dokumente: { kontext: () => ({ supabase, rolle: currentProfile?.role, uid: currentSession?.user?.id, ownerId: getOwnerId(), businessId: currentBusiness?.id ?? null, patientsGemeinsam: dataSharing.patients === true, financeGemeinsam: dataSharing.finance === true }), ladeRechnungen: loadRechnungen, oeffneRechnung: id => { switchPanel('rechnungen'); return openInvView(id); }, oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); const ok = oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API }); if (!ok) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); return ok; } } } }); } catch (e) { console.error('[init] shell', e); }
     } else { startansicht = (await import('./module/tageszentrale-ansicht.js?v=20261231e')).montiereTageszentrale({ supabase, api: () => API, getOwnerId, getUserId: () => currentSession?.user?.id || null, istOwner: () => currentProfile?.role === 'owner', getName: () => [currentProfile?.owner_first_name, currentProfile?.owner_last_name].filter(Boolean).join(' ') || currentProfile?.business_name || '', getTeam: () => teamMembers.map(m => ({ id: m.id, name: anzeigeName(m) })), bizScope, showToast, oeffneTerminNeu: (s) => prefillBookingModal(s || null), oeffneTerminAktion: (b) => openBookingActionModal(b), oeffnePatient: (id) => window.openPatientDetail?.(id), oeffnePatientNeu: () => openLeadModal(null), oeffneRezeptNeu: () => openRezeptModal(null, null), oeffneVerordnung: (quelle, id) => { switchPanel('verordnungen'); if (!oeffneVerordnungAusSuche({ supabase, escapeHtml, quelle, id, rolle: currentProfile?.role, apiBase: API })) showToast('Die offene Verordnung hat ungespeicherte Änderungen. Bitte erst speichern oder verwerfen.', 'info'); }, oeffneAnfrage: async (id) => { await switchPanel('anfragen'); if (id) setTimeout(() => zeigeAnfrage(id), 220); }, oeffneWarteliste: async (id) => { await switchPanel('warteliste'); if (id) setTimeout(() => window.openWlEntry?.(id), 180); }, oeffneUeberblickFristen: () => { fokussiereUeberblickBereich('deadlines', { fristTab: 'alle' }); }, wechslePanel: switchPanel, oeffneKalenderTag: async (tagIso) => { dayViewDate = new Date(`${tagIso}T12:00:00`); await switchPanel('calendar'); setCalendarView('day'); /* await: switchPanel setzt sonst danach 'week' (Live-Test 23.11.) */ } }); }
     await renderOverview(); loadUeberblick().catch(() => {});
     try { await renderGapsForDate(scheduleDate); dbg('[init] gapsForDate ok'); } catch (e) { console.error('[init] renderGapsForDate error', e); }

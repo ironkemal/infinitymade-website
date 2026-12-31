@@ -38,16 +38,31 @@ export function createDatevRouter({ supabase }) {
       }
 
       // Seitenweise (PostgREST endet still nach 1000 Zeilen); ein Lesefehler wirft: nie eine Teildatei.
-      const [belege, gkv] = await Promise.all([
+      const [gebucht, gezahlt, gkv] = await Promise.all([
         alleSeiten((a, z) => supabase.from('belegliste')
           .select('id, beleg_nr, type, zahlart, amount_eur, created_at, invoice_id, prescription_id, storno_von')
           .eq('owner_id', tenantId).gte('created_at', von.von).lt('created_at', bis.bisExklusiv)
           .order('beleg_nr', { ascending: true }).range(a, z)),
+        alleSeiten((a, z) => supabase.from('rechnung_zahlungen').select('id, beleg_id, zahlungsdatum')
+          .eq('owner_id', tenantId).gte('zahlungsdatum', from).lte('zahlungsdatum', to)
+          .order('id', { ascending: true }).range(a, z)),
         alleSeiten((a, z) => supabase.from('abrechnung_zahlung')
           .select('art, betrag_eur, datum, einzel_rechnungsnummer, business_id, abrechnung:abrechnung_id (rechnungsnummer)')
           .eq('owner_id', tenantId).gte('datum', from).lte('datum', to)
           .order('id', { ascending: true }).range(a, z)),
       ]);
+
+      // Zufluss zählt am Zahlungstag, nicht am Tag der Eingabe (§ 11 EStG): eine Überweisung vom 29.12., gebucht am 04.01.,
+      // gehört in den Dezember. Belege ohne Rechnungszahlung behalten ihren Buchungstag.
+      const zahltag = new Map(gezahlt.filter(z => z.beleg_id).map(z => [z.beleg_id, z.zahlungsdatum]));
+      const vorhanden = new Set(gebucht.map(b => b.id));
+      for (const z of await inBloecken([...vorhanden], (teil, a, b) => supabase.from('rechnung_zahlungen').select('id, beleg_id, zahlungsdatum')
+        .eq('owner_id', tenantId).in('beleg_id', teil).order('id', { ascending: true }).range(a, b))) zahltag.set(z.beleg_id, z.zahlungsdatum);
+      const nachgebucht = await inBloecken([...zahltag.keys()].filter(id => !vorhanden.has(id)), (teil, a, z) => supabase.from('belegliste')
+        .select('id, beleg_nr, type, zahlart, amount_eur, created_at, invoice_id, prescription_id, storno_von')
+        .eq('owner_id', tenantId).in('id', teil).order('id', { ascending: true }).range(a, z));
+      const belege = [...gebucht, ...nachgebucht].map(b => ({ ...b, zahlungsdatum: zahltag.get(b.id) || null }))
+        .filter(b => !b.zahlungsdatum || (b.zahlungsdatum >= from && b.zahlungsdatum <= to));
 
       // Storno-Originale können vor dem Zeitraum liegen — einzeln nachladen.
       const originalIds = [...new Set(belege.filter(b => b.storno_von).map(b => b.storno_von))];

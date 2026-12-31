@@ -6,7 +6,7 @@
  * enthalten → sie wird nirgends gespeichert, geloggt oder an den Support weitergereicht.
  * Der Helfer drückt nie selbst: Der Rahmen lässt Klicks durch, die Person bedient den echten Knopf.
  */
-import { HILFE_THEMEN, sucheHilfe } from './hilfe-themen.js?v=20261231h1';
+import { HILFE_THEMEN, sucheHilfe } from './hilfe-themen.js?v=20261231ak2';
 
 /** @typedef {import('./hilfe-themen.js').HilfeThema} HilfeThema */
 

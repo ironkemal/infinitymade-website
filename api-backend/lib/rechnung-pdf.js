@@ -21,6 +21,7 @@ import { heilmittelText } from '../billing/codes/fachbereich.js';
  *   netto_einzelpreis?: unknown,
  *   quantity?: unknown,
  *   ust_satz?: unknown,
+ *   leistungsdatum?: string | null,
  *   leistungsdaten?: string[] | null,
  * }} RechnungLineItemInput
  *
@@ -102,6 +103,7 @@ import { heilmittelText } from '../billing/codes/fachbereich.js';
  *
  * @typedef {{
  *   invoice_number?: string | null,
+ *   storno_von?: string | null,
  *   issued_at?: string | null,
  *   faellig_am?: string | null,
  *   status?: string | null,
@@ -166,7 +168,9 @@ export function zeilenZusammenfassen(lines) {
       groups.set(key, entry);
     }
     entry.quantity += parseFloat(String(l.quantity ?? '')) || 1;
-    if (l.leistungsdaten?.length) entry.leistungsdaten = [...new Set([...(entry.leistungsdaten || []), ...l.leistungsdaten])].sort();
+    // Podologie führt einen Tag je Zeile (`leistungsdatum`), die übrigen Bereiche eine Liste.
+    const tage = l.leistungsdaten?.length ? l.leistungsdaten : l.leistungsdatum ? [l.leistungsdatum] : [];
+    if (tage.length) entry.leistungsdaten = [...new Set([...(entry.leistungsdaten || []), ...tage])].sort();
   }
   return [...groups.values()];
 }
@@ -246,12 +250,12 @@ export function empfaengerZeilen(inv, patient) {
 }
 
 /**
- * @param {{inv: RechnungPdfInput, patient?: RechnungPatientInput | null, rx?: RechnungRxInput | null, profil?: RechnungProfilInput}} daten
+ * @param {{inv: RechnungPdfInput, original?: { invoice_number?: string | null, issued_at?: string | null } | null, patient?: RechnungPatientInput | null, rx?: RechnungRxInput | null, profil?: RechnungProfilInput}} daten
  * @param {{passwort?:string|null}} [opt]
  * @returns {Promise<Buffer>}
  */
-export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, profil = {} }, { passwort = null } = {}) {
-  const inv = druckfassung(original);
+export function erzeugeRechnungPdf({ inv: roh, original = null, patient = null, rx = null, profil = {} }, { passwort = null } = {}) {
+  const inv = druckfassung(roh);
   const dritter = inv.empfaenger_snapshot?.art === 'dritter' ? inv.empfaenger_snapshot : null;
   const opts = { size: 'A4', margins: { top: 56, bottom: 56, left: 62, right: 62 }, info: { Title: 'Rechnung' } };
   if (passwort) {
@@ -282,10 +286,12 @@ export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, p
   for (const z of empfaengerZeilen(inv, patient)) doc.text(z || ' ');
   doc.moveDown(1);
 
-  doc.font('Helvetica-Bold').fontSize(15).text('Rechnung');
+  doc.font('Helvetica-Bold').fontSize(15).text(inv.storno_von ? 'Stornorechnung' : 'Rechnung');
   doc.font('Helvetica').fontSize(10).moveDown(0.3);
   /** @param {string} k @param {unknown} v */
   const kv = (k, v) => { if (t(v)) doc.font('Helvetica-Bold').text(`${k}: `, { continued: true }).font('Helvetica').text(String(v)); };
+  // Aus der Originalrechnung, nicht aus dem Freitext: der entfällt bei Firmen (§ 31 Abs. 5 UStDV).
+  if (inv.storno_von && original?.invoice_number) kv('Storno zu Rechnung Nr.', `${original.invoice_number}${original.issued_at ? ` vom ${datumDE(original.issued_at)}` : ''}`);
   kv('Rechnungsnummer', inv.invoice_number);
   kv('Rechnungsdatum', datumDE(inv.issued_at || inv.created_at));
   const von = inv.leistung_von, bis = inv.leistung_bis;
@@ -302,6 +308,7 @@ export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, p
   // Positionen
   const zeigePreise = !(Number(inv.kassenzuzahlung || 0) > 0);
   const zeilen = zeilenZusammenfassen(inv.line_items);
+  const mehrereTage = new Set(zeilen.flatMap((z) => z.leistungsdaten || [])).size > 1;
   doc.moveDown(1);
   const sp = zeigePreise ? [links, links + 24, links + breite - 190, links + breite - 120, links + breite - 60]
     : [links, links + 24, links + breite - 60];
@@ -319,7 +326,7 @@ export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, p
     const titel = `${heilmittelText(l.title)}${Number(l.ust_satz) > 0 ? ` (${l.ust_satz} % USt)` : ''}`;
     const textBreite = (zeigePreise ? sp[2] : sp[2]) - sp[1] - 8;
     doc.text(String(i + 1), sp[0], y).text(titel, sp[1], y, { width: textBreite });
-    if ((l.leistungsdaten?.length || 0) > 1) {
+    if (l.leistungsdaten?.length && mehrereTage) {
       doc.fontSize(8).text(`am ${l.leistungsdaten?.map(datumDE).join(', ')}`, sp[1], doc.y, { width: textBreite }).fontSize(9);
     }
     const yEnde = doc.y;
@@ -376,9 +383,9 @@ export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, p
 
 /**
  * Dateiname ohne Patientennamen — er wandert durch Postfächer.
- * @param {{ invoice_number?: string | null }} inv
+ * @param {{ invoice_number?: string | null, storno_von?: string | null }} inv
  */
 export function rechnungDateiname(inv) {
   const nr = t(inv.invoice_number).replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 40);
-  return `Rechnung${nr ? '_' + nr : ''}.pdf`;
+  return `${inv.storno_von ? 'Stornorechnung' : 'Rechnung'}${nr ? '_' + nr : ''}.pdf`;
 }

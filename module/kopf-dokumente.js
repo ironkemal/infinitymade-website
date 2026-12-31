@@ -10,6 +10,7 @@
  * Öffner nur nach erneuter Prüfung. Mitarbeiterin: keine Quelle, kein Read.
  */
 import { ladeHandlungsbedarfScope } from './startseite-handlungsbedarf-karte.js?v=20261231e';
+import { dritterName } from './rechnungsempfaenger.js?v=20261231ak2';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 // PostgREST liefert ohne Bereich höchstens 1000 Zeilen; loadRechnungen setzt kein limit.
@@ -41,7 +42,7 @@ export function dokumentLabel(art, row) {
     const name = [row.vorname, row.nachname].filter(Boolean).join(' ') || 'ohne Patient';
     return [row.nummerText || 'Verordnung ohne Nummer', name, datumDe(row.datum)].filter(Boolean).join(' · ');
   }
-  return [row.invoice_number || 'Rechnung ohne Nummer', row.patient_name || 'ohne Patient', datumDe(row.issued_at || row.created_at)].filter(Boolean).join(' · ');
+  return [row.invoice_number || 'Rechnung ohne Nummer', row.patient_name || 'ohne Patient', dritterName(row) && `an ${dritterName(row)}`, datumDe(row.issued_at || row.created_at)].filter(Boolean).join(' · ');
 }
 
 /**

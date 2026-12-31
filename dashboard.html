@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261231kim4" />
+  <link rel="stylesheet" href="dashboard.css?v=20261231ak2" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261228sh1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
@@ -1124,7 +1124,8 @@
                   <div class="invoice-print-biz-meta" id="invvBizMeta"></div>
                 </div>
                 <div class="invoice-print-meta">
-                  <div class="invoice-print-doctype">Rechnung</div>
+                  <div class="invoice-print-doctype" id="invvDoctype">Rechnung</div>
+                  <div id="invvStornoZu" hidden></div>
                   <div class="invoice-print-entwurf" id="invvEntwurfHinweis" hidden>ENTWURF – keine Rechnung</div>
                   <div><strong>Nr.:</strong> <span id="invvNumber">—</span></div>
                   <div><strong>Datum:</strong> <span id="invvDate">—</span></div>
@@ -1208,7 +1209,7 @@
               <button class="btn-primary" id="invvFinalizeBtn" type="button" hidden title="Rechnung GoBD-konform festschreiben (ermöglicht E-Mail-Versand und Zahlung)">✓ Abschließen</button>
               <button class="btn-ghost" id="invvPaymentsBtn" type="button" hidden title="Zahlungseingänge anzeigen, erfassen, erstatten oder stornieren">Zahlungen</button>
               <button class="btn-ghost" id="invvStornoBtn" type="button" hidden style="color:var(--danger,#dc2626);" title="GoBD-Gegenbeleg erstellen und Rechnung stornieren (erst bei Zahlungssaldo 0)">Stornieren</button>
-              <button class="btn-ghost" id="invvCopyDraftBtn" type="button" hidden title="Empfänger und Positionen als neuen, bearbeitbaren Entwurf übernehmen">Als neuen Entwurf kopieren</button>
+              <button class="btn-ghost" id="invvCopyDraftBtn" type="button" hidden title="Positionen als neuen Entwurf übernehmen. Der Empfänger kommt aus der Patientenakte.">Als neuen Entwurf kopieren</button>
               <button class="btn-ghost" id="invvMailBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Per E-Mail senden</button>
               <button class="btn-ghost" id="invvEditBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Bearbeiten</button>
               <button class="btn-ghost" id="invvDmrzBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> DMRZ XML</button>
@@ -1241,6 +1242,7 @@
                 <small id="invZahlerHinweis" role="status"></small>
               </div>
               <div id="invPatientInfo" style="margin-top:8px;color:var(--text-muted);font-size:13px;"></div>
+              <div id="invEmpfaenger" class="rechnung-an" hidden></div>
               <div class="form-group" style="margin-top:12px;" id="invVordWrap" hidden>
                 <label class="form-label">Verordnung wählen</label>
                 <div id="invVordList"></div>
@@ -6009,7 +6011,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261231k4"></script>
+  <script type="module" src="dashboard.js?v=20261231ak2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

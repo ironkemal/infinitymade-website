@@ -79,7 +79,7 @@ import { statusBadgeGross, bereichBadge, BITTE_PRUEFEN_FARBE, oeffneStatusDialog
 import { pruefeVerordnung, zaehleBefunde, voAusGespeicherterVerordnung } from './verordnung-pruefung.js?v=20261231e';
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261231e';
 import { ladeFolgeTermin } from './verordnung-fristen-laden.js?v=20261231e';
-import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261231e';
+import { PHYSIO_ABGESCHLOSSEN, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261231ak2';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
 import { zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261231e';
@@ -103,7 +103,7 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
 import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261231e';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261231k3';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261231ak2';
 import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261231k3';
 import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261231k3';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';

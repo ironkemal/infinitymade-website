@@ -89,6 +89,7 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
   // (`podoloji`, 16.08.2026 — die Tabelle soll auf A5 passen).
   const daten = [...new Set(lines.map(l => l.leistungsdatum).filter(Boolean))];
   const zeigeDatum = daten.length > 1;
+  const mehrereTage = new Set(lines.flatMap(l => l.leistungsdaten || (l.leistungsdatum ? [l.leistungsdatum] : []))).size > 1;
   const datumDE = iso => { try { return datumDe(iso); } catch { return iso; } };
 
   const body = document.getElementById('invvLineBody');
@@ -98,7 +99,7 @@ export function fuelleBelegPositionen(inv, { formatEur, escapeHtml, aggregateInv
       <td>${i + 1}</td>
       <td>${escapeHtml(heilmittelText(l.title))}${
         Number(l.ust_satz) > 0 ? ` <span style="font-size:11px;">(${l.ust_satz} % USt)</span>` : ''
-      }${Array.isArray(l.leistungsdaten) && l.leistungsdaten.length > 1 ? `<div style="font-size:11px;">am ${l.leistungsdaten.map(x => escapeHtml(datumDE(x))).join(', ')}</div>` : ''}</td>
+      }${Array.isArray(l.leistungsdaten) && l.leistungsdaten.length && mehrereTage ? `<div style="font-size:11px;">am ${l.leistungsdaten.map(x => escapeHtml(datumDE(x))).join(', ')}</div>` : ''}</td>
       ${zeigeDatum ? `<td class="num">${l.leistungsdatum ? datumDE(l.leistungsdatum) : '—'}</td>` : ''}
       <td class="num">${l.quantity || 1}×</td>
       ${zeigePreise ? `<td class="num">${formatEur(l.netto_einzelpreis ?? l.unit_price ?? 0)}${l.netto_einzelpreis == null ? '' : ' netto'}</td>

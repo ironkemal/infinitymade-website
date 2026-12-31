@@ -262,8 +262,9 @@ test('Schritt 8: Storno nur bei Saldo 0, § 14c-Hinweis + Pflichtgrund, Als neue
     // 1. Bezahlte Rechnung: Storno verweist auf „Erst Zahlungen stornieren oder erstatten“, kein Server-Storno
     await openInvView('inv-paid');
     assert.equal(nodes.get('invvCopyDraftBtn').hidden, false);
-    nodes.get('invvCopyDraftBtn').onclick();
-    assert.deepEqual(kopiert, ['inv-paid']);
+    await nodes.get('invvCopyDraftBtn').onclick();
+    assert.match(bestaetigt.pop().message, /zwei Rechnungen für dieselbe Leistung/);
+    assert.deepEqual(kopiert, [], 'noch gültige Rechnung nur nach Rückfrage kopieren');
     await nodes.get('invvStornoBtn').onclick();
     assert.match(bestaetigt[0].message, /Erst Zahlungen stornieren oder erstatten/);
     assert.equal(fetchCalls.length, 0);
@@ -277,6 +278,8 @@ test('Schritt 8: Storno nur bei Saldo 0, § 14c-Hinweis + Pflichtgrund, Als neue
     assert.equal(fetchCalls.length, 1);
     assert.equal(fetchCalls[0].url, 'https://api.invalid/api/billing/rechnungen/inv-open/storno');
     assert.deepEqual(fetchCalls[0].body, { grund: 'Falscher Empfänger' });
+
+    assert.match(bestaetigt.pop().title, /Neue Rechnung vorbereiten/, 'nach dem Storno den nächsten Schritt anbieten');
 
     // 3. Altentwurf ohne sitzung_ids: Hinweis im Abschluss-Dialog, kein Kopieren-Knopf
     await openInvView('inv-draft');

@@ -141,7 +141,7 @@ async function rechnungFuer(req, res, auth) {
 
   const { data: inv, error } = await supabase
     .from('invoices')
-    .select('id, owner_id, business_id, total_patient, status, payment_status, invoice_number, patient_name, prescription_id, verordnung_id, invoice_type, storno_von')
+    .select('id, owner_id, business_id, total_patient, status, payment_status, invoice_number, patient_name, empfaenger_snapshot, prescription_id, verordnung_id, invoice_type, storno_von')
     .eq('id', req.params.id)
     .eq('owner_id', auth.tenantId)
     .maybeSingle();

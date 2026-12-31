@@ -158,3 +158,17 @@ test('unbekannte Empfängerart fällt nie still auf den Patienten zurück', asyn
   assert.match(a.text, /Empfänger kann nicht angezeigt werden/); assert.doesNotMatch(a.text, /Privatweg/);
   assert.throws(() => server.empfaengerZeilen(inv, AKTE));
 });
+
+test('Leistungsempfänger bleibt bei einer Firma immer der Patient, auch mit Kostenübernahme (ST-06)', () => {
+  assert.ok(snapVon({ ...FIRMA, rechnung_an_kostenuebernahme_am: '2027-01-02' }).bezug.includes('Leistungsempfänger: Erika Beispiel'));
+});
+
+test('Stornobeleg an eine Firma nennt die Originalrechnung, aber nicht den Grund', async () => {
+  const inv = { storno_von: 'o1', invoice_number: 'INV-2027-0002', issued_at: '2027-01-10', invoice_type: 'privat', notes: 'Storno zu INV-2027-0001 — Diagnose falsch',
+    line_items: [{ title: 'Krankengymnastik', quantity: 1, unit_price: -30 }], total_patient: -30, empfaenger_snapshot: snapVon(FIRMA) };
+  const buf = await server.erzeugeRechnungPdf({ inv, original: { invoice_number: 'INV-2027-0001', issued_at: '2027-01-05' } });
+  const doc = await getDocument({ data: new Uint8Array(buf) }).promise;
+  const text = (await (await doc.getPage(1)).getTextContent()).items.map((i) => i.str).join(' ');
+  assert.match(text, /Stornorechnung/); assert.match(text, /INV-2027-0001 vom 05\.01\.2027/);
+  assert.doesNotMatch(text, /Diagnose|Krankengymnastik/);
+});

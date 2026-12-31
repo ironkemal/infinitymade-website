@@ -169,6 +169,7 @@ export async function oeffneRechnungZurVerordnung({ rxId, leadId }, deps = {}) {
     supabase,
     switchPanel,
     openInvEditor,
+    oeffneRechnung,
     rechnungAusVerordnung,
     podVerordnungVorhanden,
     ladePodVerordnung,
@@ -179,7 +180,8 @@ export async function oeffneRechnungZurVerordnung({ rxId, leadId }, deps = {}) {
   const vorhandeneId = await sucheRechnungZurVerordnung(supabase, rxId);
   if (vorhandeneId) {
     if (switchPanel) switchPanel('rechnungen');
-    if (openInvEditor) await openInvEditor(vorhandeneId);
+    if (oeffneRechnung) await oeffneRechnung(vorhandeneId, openInvEditor);
+    else if (openInvEditor) await openInvEditor(vorhandeneId);
     return 'vorhanden';
   }
 

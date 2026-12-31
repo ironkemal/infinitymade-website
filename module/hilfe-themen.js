@@ -91,6 +91,15 @@ export const HILFE_THEMEN = [
     ],
   },
   {
+    id: 'rechnung-an-andere', titel: 'Rechnung an Eltern, Angehörige oder eine Firma', panel: 'rechnungen',
+    worte: 'rechnungsempfänger abweichend andere person eltern mutter vater betreuer angehörige ehepartner firma arbeitgeber adresse',
+    schritte: [
+      { text: 'Tippen Sie auf „Neue Rechnung“ und wählen Sie den Patienten.', ziel: '#invNewBtn' },
+      { text: 'Bei Privat- und Selbstzahlerrechnungen steht darunter „Rechnung geht an“. Tippen Sie auf den Knopf daneben und tragen Sie Name und Anschrift ein.' },
+      { text: 'Für eine Firma brauchen Sie die Unterschrift der Patientin bzw. des Patienten. Das Blatt drucken Sie im selben Fenster.' },
+    ],
+  },
+  {
     id: 'abwesenheit', titel: 'Urlaub oder Krankheit eintragen', panel: 'calendar',
     worte: 'urlaub krank krankheit abwesend abwesenheit frei fehlt mitarbeiter',
     schritte: [

@@ -54,6 +54,7 @@ import {
 } from './buchungskonten.js?v=20260909';
 import { frageZahlungsstatus } from './rechnung-zahlung.js?v=20261231e';
 import { alsISODatum } from './datum.js?v=20261001a';
+import { dritterName } from './rechnungsempfaenger.js?v=20261231ak2';
 
 /**
  * Modulweiter Zustand für Rechnungen mit unbestätigter Buchungslage (K4 Finanzsicherheit).
@@ -335,12 +336,12 @@ export async function zahlungsartNachRechnungAbfragen({
 /**
  * F13 (14.12.2026): Kopf des Zahlungsdialogs. Ein Entwurf hat noch keine Nummer — dann kein führender
  * „· “, und ein Hinweis, dass die Buchung ihn abschließt (Teilzahlung auf Entwurf: abschließen + buchen).
- * @param {{ invoice_number?: string|null, patient_name?: string|null, status?: string|null } | null | undefined} rechnung
+ * @param {{ invoice_number?: string|null, patient_name?: string|null, status?: string|null, empfaenger_snapshot?: any } | null | undefined} rechnung
  */
 export function kopfZeilen(rechnung) {
   const entwurf = rechnung?.status === 'draft' || !rechnung?.invoice_number;
   return {
-    unterzeile: [rechnung?.invoice_number || (entwurf ? 'Entwurf' : ''), rechnung?.patient_name].filter(Boolean).join(' · '),
+    unterzeile: [rechnung?.invoice_number || (entwurf ? 'Entwurf' : ''), rechnung?.patient_name, dritterName(rechnung) && `an ${dritterName(rechnung)}`].filter(Boolean).join(' · '),
     entwurfHinweis: entwurf ? 'Die Buchung schließt den Entwurf ab: Die Rechnung erhält ihre Rechnungsnummer und ist danach nicht mehr änderbar.' : '',
   };
 }

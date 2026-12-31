@@ -121,7 +121,8 @@ export async function renderDatevSettings(deps) {
       Für den Export an Ihren Steuerberater (DATEV-Buchungsstapel). Berater- und Mandantennummer
       erhalten Sie von Ihrem Steuerberater. Die Konten sind <strong>Vorschläge</strong>
       (steuerfreie Heilbehandlung) — bitte mit dem Steuerberater abstimmen; leere Felder nutzen den Vorschlag.
-      Exportiert werden die Geldeingänge (Zahlungsjournal und Kassenzahlungen), nicht die offenen Rechnungen.
+      Exportiert werden die Geldeingänge (Zahlungsjournal und Kassenzahlungen), nicht die offenen Rechnungen. Es zählt der Tag des
+      Zahlungseingangs. Buchen Sie eine Zahlung nachträglich mit früherem Datum, exportieren Sie den früheren Zeitraum bitte erneut.
     </p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;">
       ${feld('beraternummer', 'Beraternummer', d.beraternummer, 'z. B. 1234567', 'inputmode="numeric" maxlength="7"')}

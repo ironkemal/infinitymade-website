@@ -42,7 +42,7 @@ import { istInternerBlocker } from './kalender-blocker-regel.js?v=20261228bi1';
 import { oeffneTagesplanDruckDialog } from './tagesplan-druck.js?v=20261229ort';
 import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
-import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
+import { ladeOffenePosten } from './offene-posten.js?v=20261231ak2';
 import { on } from './signal.js?v=20260813';
 import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231k3';
 import { dokuOffenKarteHtml } from './doku-offen.js?v=20261231k3';

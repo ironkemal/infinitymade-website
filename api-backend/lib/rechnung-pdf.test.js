@@ -88,3 +88,12 @@ test('zeilenZusammenfassen: Behandlungstage bleiben je Position erhalten', () =>
   assert.deepEqual([zeile.quantity, zeile.leistungsdaten], [3, ['2026-12-15', '2026-12-22']]);
   assert.equal('leistungsdaten' in zeilenZusammenfassen([{ title: 'KG', unit_price: 1 }])[0], false);
 });
+
+test('zeilenZusammenfassen: ein Tag je Zeile (Podologie) geht nicht verloren', () => {
+  const [zeile] = zeilenZusammenfassen(['2026-12-22', '2026-12-15'].map((leistungsdatum) => ({ title: 'Podologische Behandlung', unit_price: 40, quantity: 1, leistungsdatum })));
+  assert.deepEqual([zeile.quantity, zeile.leistungsdaten], [2, ['2026-12-15', '2026-12-22']]);
+});
+
+test('rechnungDateiname: Stornobeleg heißt nicht Rechnung', () => {
+  assert.equal(rechnungDateiname({ invoice_number: 'R-9', storno_von: 'x' }), 'Stornorechnung_R-9.pdf');
+});

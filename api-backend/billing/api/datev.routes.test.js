@@ -209,3 +209,21 @@ for (const [tabelle, von] of /** @type {Array<[string, number]>} */ ([['beleglis
     assert.ok(!Buffer.isBuffer(body) && typeof body === 'object', 'keine CSV');
   });
 }
+
+test('DATEV-Export: Zahlungstag zählt, nicht der Tag der Eingabe (§ 11 EStG)', async () => {
+  const d = /** @type {any} */ (daten(undefined));
+  d.abrechnung_zahlung = [];
+  d.belegliste = [
+    { id: 'b1', owner_id: T, beleg_nr: 1, type: 'rechnung', zahlart: 'ueberweisung', amount_eur: 80, created_at: '2026-05-04T08:00:00.000Z', invoice_id: 'i2' },
+    { id: 'b2', owner_id: T, beleg_nr: 2, type: 'rechnung', zahlart: 'ueberweisung', amount_eur: 70, created_at: '2026-04-02T08:00:00.000Z', invoice_id: 'i2' },
+    { id: 'b3', owner_id: T, beleg_nr: 3, type: 'barverkauf', zahlart: 'bar', amount_eur: 5, created_at: '2026-04-04T08:00:00.000Z' },
+  ];
+  d.rechnung_zahlungen = [
+    { id: 'z1', owner_id: T, beleg_id: 'b1', zahlungsdatum: '2026-04-29' },
+    { id: 'z2', owner_id: T, beleg_id: 'b2', zahlungsdatum: '2026-03-30' },
+  ];
+  const { status, body } = await export_(fakeSupabase(d));
+  assert.equal(status, 200);
+  // Im April: die im Mai gebuchte Aprilzahlung und der Verkauf, nicht die Märzzahlung.
+  assert.deepEqual(buchungsZeilen(body).map((/** @type {string[]} */ f) => [f[0], f[9]]), [['5,00', '0404'], ['80,00', '2904']]);
+});

@@ -12,7 +12,7 @@ import { chipsHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 
 /**
  * @typedef {{ art: 'rechnung'|'ausfall'|'zuzahlung', id: string, bezeichnung: string, nummer: string|null, patient_id: string|null, patient: string,
- *   datum: string|null, tage: number|null, gesamt: number, bezahlt: number, betrag: number, nachkassieren?: boolean }} Posten
+ *   datum: string|null, tage: number|null, gesamt: number, bezahlt: number, betrag: number, nachkassieren?: boolean, empfaenger?: string, kosten_dritter?: boolean }} Posten
  * @typedef {{ anzahl: number, summe: number }} Summe
  * @typedef {{ posten: Posten[], summen: { gesamt: Summe, rechnung: Summe, ausfall: Summe, zuzahlung: Summe }, ungeklaert: number,
  *   zuzahlung_extern: boolean, nur_eigene_standorte: boolean, mehrere_standorte: boolean }} OffeneDaten
@@ -80,7 +80,7 @@ function zeileHtml(p, istInhaber) {
   const teil = p.bezahlt > 0 ? `<div style="font-size:11px;color:var(--text-muted);">${esc(fmtEur(p.bezahlt))} von ${esc(fmtEur(p.gesamt))} bezahlt</div>` : '';
   const darf = p.art !== 'ausfall' || istInhaber;
   return `<tr>
-    <td>${esc(p.patient)}</td>
+    <td>${esc(p.patient)}${p.empfaenger ? `<div style="font-size:11px;color:var(--text-muted);">an ${esc(p.empfaenger)}${p.kosten_dritter ? '. Kosten übernommen, bitte dort nachfragen' : ''}</div>` : ''}</td>
     <td>${esc(p.bezeichnung)}${p.nummer ? `<div style="font-size:11px;color:var(--text-muted);">${esc(p.nummer)}</div>` : ''}</td>
     <td style="white-space:nowrap;">${esc(alterText(p.tage))}<div style="font-size:11px;color:var(--text-muted);">seit ${esc(datumDe(p.datum, '—'))}</div></td>
     <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;"><strong>${esc(fmtEur(p.betrag))}</strong>${teil}</td>
