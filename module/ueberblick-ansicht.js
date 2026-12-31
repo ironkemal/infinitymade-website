@@ -44,8 +44,8 @@ import { alsBerlinDatum, berlinTagesgrenzen } from './berlin-datum.js';
 import { fmtEur } from './geld.js?v=20260909';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
 import { on } from './signal.js?v=20260813';
-import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231e';
-import { dokuOffenKarteHtml } from './doku-offen.js?v=20261231e';
+import { DOKU_OFFEN_TAGE, ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231k';
+import { dokuOffenKarteHtml } from './doku-offen.js?v=20261231k';
 
 const escStandard = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

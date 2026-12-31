@@ -73,7 +73,7 @@ import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
          frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261231e';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261231e';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261231k2';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231e';
 import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261231e';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
@@ -90,8 +90,8 @@ import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } f
 import { waehle } from './abrechnung-verlauf.js?v=20261231e';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231e';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261231e';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231k';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261231k';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.

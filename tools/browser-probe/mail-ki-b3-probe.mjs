@@ -69,7 +69,7 @@ const PROBE_HTML = `<!doctype html>
     <textarea id="probeText" class="form-input" rows="5">Hallo, ich bin Erika Musterfrau von Praxisbeispiel, bitte Termin bestätigen.</textarea>
   </div>
   <script type="module">
-    import { mountMailKi } from '/module/mail-ki.js?v=20261228m3';
+    import { mountMailKi } from '/module/mail-ki.js?v=20261231k2';
     window.__inputEvents = 0;
     const textEl = document.getElementById('probeText');
     const betreffEl = document.getElementById('probeBetreff');

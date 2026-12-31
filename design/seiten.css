@@ -345,8 +345,8 @@
    Ein Tag = eine Karte an der Linie. Das Datum führt, die Art steht als Pille, die Knöpfe treten zurück:
    Gelesen wird hier zwischen zwei Patienten, korrigiert selten. */
 @media screen {
-  [data-design="neu"] #pdDokuHost .doku-gruppe { position: relative; margin: 0; padding: 0 0 20px 24px; }
-  [data-design="neu"] #pdDokuHost .doku-gruppe::before { content: ''; position: absolute; left: 5px; top: 10px; bottom: -10px; width: 2px; background: var(--border); }
+  [data-design="neu"] #pdDokuHost .doku-gruppe { position: relative; margin: 0; padding: 0 0 20px 24px; border-left: 0; }
+  [data-design="neu"] #pdDokuHost .doku-gruppe::before { content: ''; position: absolute; left: 5px; top: 10px; bottom: -10px; width: 2px; height: auto; border: 0; border-radius: 0; background: var(--border); }
   [data-design="neu"] #pdDokuHost .doku-gruppe:last-of-type::before { bottom: 20px; }
   [data-design="neu"] #pdDokuHost .doku-gruppe::after { content: ''; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border: 2px solid var(--border-strong); border-radius: 50%; background: var(--bg-card-solid); }
   [data-design="neu"] #pdDokuHost .doku-gruppe.ist-heute::after { border-color: var(--primary); background: var(--primary); }
@@ -361,12 +361,14 @@
     border-radius: 0;
     border-bottom-width: 0;
   }
-  [data-design="neu"] #pdDokuHost h4 + .doku-eintrag { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
+  [data-design="neu"] #pdDokuHost :is(h4, .doku-punkt-kopf) + .doku-eintrag { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
   [data-design="neu"] #pdDokuHost .doku-eintrag:last-child { border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); border-bottom-width: 1px; }
   [data-design="neu"] #pdDokuHost .doku-eintrag > * { grid-column: 1 / -1; justify-self: start; }
   [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-zeile { grid-column: 1; align-items: center; min-height: 32px; }
-  [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-aktionen { grid-area: 1 / 2; margin: 0; gap: 4px; }
-  [data-design="neu"] #pdDokuHost .doku-aktionen .btn-sm { min-height: 32px; padding: 0 10px !important; border-color: transparent; background: none; font-size: 13px !important; font-weight: 500; color: var(--text-muted); } /* gegen dashboard.css .btn-sm !important */
+  [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-fuss { justify-self: stretch; }
+  [data-design="neu"] #pdDokuHost .doku-punkt-kopf { margin-bottom: 8px; }
+  [data-design="neu"] #pdDokuHost .doku-punkt-kopf h4 { margin: 0; }
+  [data-design="neu"] #pdDokuHost :is(.doku-aktionen, .doku-punkt-kopf) .btn-sm { min-height: 32px; padding: 0 10px !important; border-color: transparent; background: none; font-size: 13px !important; font-weight: 500; color: var(--text-muted); } /* gegen dashboard.css .btn-sm !important */
   [data-design="neu"] #pdDokuHost .doku-text { max-width: 72ch; }
 
   [data-design="neu"] .doku-kat { padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-hover); font-weight: 500; line-height: 16px; }
@@ -381,7 +383,7 @@
   [data-design="neu"] #pdDokuHost .doku-gruppe { padding-left: 20px; }
   [data-design="neu"] #pdDokuHost .doku-eintrag { padding: 12px; }
   [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-zeile { grid-column: 1 / -1; }
-  [data-design="neu"] #pdDokuHost .doku-eintrag > .doku-aktionen { grid-area: auto; grid-column: 1 / -1; margin: 6px 0 0 -10px; }
+  [data-design="neu"] #pdDokuHost .doku-fuss .doku-aktionen { margin-left: -10px; }
 }
 /* Drücken spürbar, ohne Bewegung bei „Bewegung reduzieren“. */
 @media screen and (prefers-reduced-motion: no-preference) {

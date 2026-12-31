@@ -386,10 +386,10 @@ async function speichern() {
     await fenster(page, { bereich, sektor, booking: 'b-9' });
     assert.equal(await page.locator(`${F} :is(textarea, input)`).count(), 1, `${bereich}/${sektor}`);
     assert.match(await page.locator(F).innerText(), /Dokumentation \(optional\)/);
-    if (bereich === 'physio') { await feld(page, 'letzter').getByRole('button').click(); assert.match(await feld(page, 'text').inputValue(), /^Maßnahmen: [^]*\nWirkung: /, 'übernimmt weiter den ganzen Text'); await feld(page, 'text').fill(''); }
+    if (bereich === 'physio') { await feld(page, 'letzter').getByRole('button').click(); assert.match(await feld(page, 'text').inputValue(), /^Maßnahmen: (?![^]*Wirkung: )/, 'die Wirkung von damals gilt nicht für heute'); await feld(page, 'text').fill(''); }
     await page.keyboard.press('Escape'); await weg();
   }
-  ok('Fall 31, 32, 33: Physio, Ergo und Podologie behalten ein Feld und übernehmen den ganzen Text');
+  ok('Fall 31, 32, 33: Physio, Ergo und Podologie behalten ein Feld und übernehmen den Text ohne die Wirkung von damals');
   await zu(app, 'Speichern', /Failed to load resource|40[39]|503|ERR_TIMED_OUT/);
 
   const box = await seite({}, { vorher: "window.__modus = 'fehlt';" });

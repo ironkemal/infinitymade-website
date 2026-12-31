@@ -1050,3 +1050,11 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Personen: gesetzliche Vertretung bis zum 18. Geburtstag und Betreuung/Vollmacht mit eingesehenem Nachweis ohne Einwilligung, mit Diagnose. Alle anderen nur mit dokumentierter Zustimmung und ohne Diagnose.
 - Die Einwilligung gilt für genau einen Namen mit Anschrift. Nach Widerruf sind Abschluss, Druck, PDF und E-Mail gesperrt, neue Rechnungen gehen an den Patienten.
 - Durchgesetzt in der Datenbank (0211), geprüft auch vor Druck und Versand. Grundlage: § 203 StGB, Art. 5, 7, 9, 14 DSGVO, § 43c SGB V. Offene Fragen: AF-31, ST-06.
+
+## 2026-12-31 — Behandlung mitschneiden, umschreiben und kürzen (legal-de)
+- Frei für echte Praxen: Ablauf je Termin, Abschnitte (Maßnahmen, Ziel …) und das eigene Diktat **nach** der Behandlung auf der Box.
+- **Gesperrt:** Aufnahme während der Behandlung. Mit der Stimme des Patienten braucht es die Einwilligung aller Anwesenden (§ 201 StGB, Art. 9 DSGVO) und eine eigene DSFA. Die Grenze von 3 Minuten und der Satz „keine Gespräche mit Patienten aufnehmen“ bleiben.
+- **Veto:** Umschrift oder Notiz echter Patienten an Azure (SaaS und Box). Zulässig nur im Testkonto mit erfundenen Patienten. Es gilt weiter die Sperre vom 27.12.2026.
+- Rohtext ist ein Entwurf: nicht dauerhaft speichern, nicht protokollieren.
+- Die KI darf nur kürzen, was gesagt wurde; kein Ziel, kein Befund und keine Diagnose dazu.
+- Offene Fragen: AF-32.

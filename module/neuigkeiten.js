@@ -28,6 +28,13 @@ export const NEUIGKEITEN_KATEGORIEN = Object.freeze({
 /** Neueste Einträge stehen oben (ID wird zum Merken des Lesestands genutzt). @type {readonly Neuigkeit[]} */
 export const NEUIGKEITEN = Object.freeze([
   Object.freeze({
+    id: '2026-12-31-dokumentation-ablauf',
+    datum: '2026-12-31',
+    kategorie: 'dokumentation',
+    titel: 'Dokumentation von der Aufnahme bis heute in einem Zug',
+    text: 'In Physiotherapie, Ergotherapie und Logopädie steht oben die Aufnahme, darunter jeder Termin. Beim Schreiben setzen Sie mit einem Tippen Abschnitte wie Maßnahmen, Reaktion oder Ziel. Schneller geht es mit „M:“ am Zeilenanfang.',
+  }),
+  Object.freeze({
     id: '2026-12-31-hilfe-wie-geht-das',
     datum: '2026-12-31',
     kategorie: 'praxis',

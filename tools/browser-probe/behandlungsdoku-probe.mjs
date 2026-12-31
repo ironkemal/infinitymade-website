@@ -89,13 +89,14 @@ async function ganzerWeg({ breite, theme }) {
   const host = page.locator('#pdDokuHost');
   await host.getByText('Alte Notiz <b>LWS</b>').waitFor();
   assert.equal(await page.locator('.pd-tab[data-tab="notes"]').innerText(), 'Dokumentation');
-  assert.match(await host.innerText(), /19\.10\.2026 · KG · Einheit 2 von 6[\s\S]*früher erfasst, ohne Verfasser/);
+  assert.match(await host.innerText(), /19\.10\.2026 Montag · KG · Einheit 2 von 6[\s\S]*früher erfasst, ohne Verfasser/);
   assert.equal(await page.locator('#pdNotesContent').isVisible(), false, 'Sammeltext zugeklappt');
   assert.equal(await page.locator('#pdNotesAlt > summary').innerText(), 'Allgemeine Notizen');
 
   // Neuer Eintrag: erst Netzfehler (Text bleibt), dann ein Anhang, der im ersten Anlauf scheitert
   await host.getByRole('button', { name: '+ Eintrag' }).click();
   await page.locator(`${F} [data-text]`).fill('MT LWS, danach 20° mehr Flexion');
+  await page.locator(`${F} .doku-kategorie > summary`).click();
   await page.locator(`${F} label.doku-chip`, { hasText: 'Befund' }).click();
   await page.locator(`${F} [data-wichtig]`).check();
   await page.locator(`${F} [data-datei]`).setInputFiles([{ name: 'bild.gif', mimeType: 'image/gif', buffer: Buffer.from('x') }, { name: 'knie.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('synthetisch') }]);
@@ -121,17 +122,32 @@ async function ganzerWeg({ breite, theme }) {
 
   // Zweiter Eintrag, Esc fragt nach
   await host.getByRole('button', { name: '+ Eintrag' }).click();
-  await page.locator(`${F} [data-text]`).fill('Zweiter Eintrag');
+  // Abschnitte: Knopf setzt die Überschrift, „Z:“ am Zeilenanfang wird ausgeschrieben
+  await page.locator(`${F} .doku-kuerzel`, { hasText: 'Maßnahmen' }).click();
+  await page.keyboard.type('Treppe mit Handlauf');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Z:sicherer Gang');
+  assert.equal(await page.locator(`${F} [data-text]`).inputValue(), 'Maßnahmen: Treppe mit Handlauf\nZiel: sicherer Gang');
+  await passtInsBild(page, `${F} .modal`, `${name} Abschnitte`);
+  await bild(page, `${name}-1b-abschnitte`);
+  await page.locator(`${F} [data-text]`).fill('Maßnahmen: Zweiter Eintrag\nZiel: sicherer Gang');
   await page.keyboard.press('Escape');
   await page.locator('#confirmModal').getByText('Eingaben verwerfen?').waitFor();
   await page.locator('#confirmModalCancel').click();
-  assert.equal(await page.locator(`${F} [data-text]`).inputValue(), 'Zweiter Eintrag');
+  assert.equal(await page.locator(`${F} [data-text]`).inputValue(), 'Maßnahmen: Zweiter Eintrag\nZiel: sicherer Gang');
   await page.locator(`${F} [data-termin]`).selectOption('');
   await page.locator(`${F} [data-datum]`).fill('2026-10-20');
   await page.locator(`${F} [data-speichern]`).click();
   await host.getByText('nachgetragen am 23.10.2026').waitFor();
   assert.equal(await page.locator('#patientDetailModal').isVisible(), true, 'Esc schließt nicht die Akte darunter');
-  assert.deepEqual(await host.locator('.doku-gruppe h4').evaluateAll((h) => h.map((x) => x.textContent.slice(0, 10))), ['23.10.2026', '20.10.2026', '19.10.2026']);
+  // Leere Termine stehen dazwischen; geprüft wird die Reihenfolge der dokumentierten.
+  const tage = () => host.locator('.doku-gruppe:not(.ist-leer) h4').evaluateAll((h) => h.map((x) => x.textContent.slice(0, 10)));
+  assert.deepEqual(await tage(), ['19.10.2026', '20.10.2026', '23.10.2026'], 'von der Aufnahme an abwärts');
+  await host.getByRole('button', { name: 'Neueste zuerst' }).click();
+  assert.deepEqual(await tage(), ['23.10.2026', '20.10.2026', '19.10.2026']);
+  await host.getByRole('button', { name: 'Älteste zuerst' }).click();
+  assert.equal(await host.locator('.doku-aufnahme h4').innerText(), 'Aufnahme');
+  assert.deepEqual(await host.locator('.doku-abschnitt-name').evaluateAll((n) => n.map((x) => x.firstChild.textContent)), ['Maßnahmen', 'Ziel']);
 
   // Filter, Suche
   await host.locator('.doku-chip', { hasText: 'Befund' }).click();
@@ -301,6 +317,8 @@ async function diktat({ breite, lokal }) {
       await page.waitForFunction((f) => /** @type {any} */ (document.getElementById(f)).value === 'Diktierter Befund', id);
       // KI-Vorschau liegt über dem Fenster; Esc schließt nur sie.
       await page.locator(`${F} .notiz-ki button`).first().click();
+      // Einmal je Seite: Bestätigung, dass nur erfundene Patienten erfasst sind.
+      if (id === 'dokuEintragText') await page.locator(`${F} .notiz-ki`).getByRole('button', { name: 'Ja, nur erfundene Patienten' }).click();
       await page.locator('#kiVorschauConfirmBtn').click({ trial: true });
       await page.keyboard.press('Escape');
       await page.locator('#kiVorschauModal').waitFor({ state: 'hidden' });

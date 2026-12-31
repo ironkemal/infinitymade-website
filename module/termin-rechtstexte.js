@@ -12,7 +12,7 @@
 
 import { httpsUrl } from './branding.js?v=20261214c1';
 import { renderTerminDatenschutz } from './einwilligung-texte.js?v=20261229er1';
-import { rechtslinksFuerKutu } from './ueber.js?v=20261123sp1';
+import { rechtslinksFuerKutu } from './ueber.js?v=20261231k2';
 
 export const ANKER = '#datenschutzhinweise';
 export const NICHT_EINGERICHTET = 'Die Online-Terminvereinbarung dieser Praxis ist noch nicht eingerichtet. Bitte vereinbaren Sie Ihren Termin telefonisch oder direkt in der Praxis.';

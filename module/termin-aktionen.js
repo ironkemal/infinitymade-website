@@ -36,7 +36,7 @@ export const BK_PANEL_OFFSET = '456px';
 
 import { altsystemSumme, erbrachteTermine, gesamtMenge, istErgoVerordnung, verfallenText } from './sitzung-abgleich.js?v=20261231e';
 import { RX_FELDER, RX_JOIN } from './termin-laden.js?v=20261229e8b';
-import { fuelleMuster13 } from './verordnung-maske.js?v=20261231e';
+import { fuelleMuster13 } from './verordnung-maske.js?v=20261231k2';
 import { parseNameMitGeburt } from './termin-patient-bezug.js?v=20261228rv1';
 import { zeigeBezugAmTermin } from './bezugspersonen.js?v=20261229bez';
 import { besuchsort } from './lead-felder.js?v=20261229ort';

@@ -121,11 +121,11 @@ import { ladeWagnerRozet } from './podo-wagner.js?v=20261209f1';
 import { therapiezeitFehler, therapiezeitFuerSpeichern, positionAusTherapiezeit, therapiezeitWert } from './podo-therapiezeit-regel.js?v=20261001z';
 import { konsistenzHinweis } from './anamnese-formulare.js?v=20261229e4b';
 import { schuetzeBereich, bereichVerlassenErlaubt } from './bereich-verlassen.js?v=20261229e13';
-import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261231kim2';
+import { mountFussbefund, fussbefundVerlassenErlaubt } from './fussbefund.js?v=20261231k2';
 import { on } from './signal.js?v=20260813';
 import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { oeffneFolgetermin } from './termin-folge.js?v=20261231e';
-import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261231k2';
 import { bausteinKnopfHtml, verdrahteTextbausteine, hatOffenePlatzhalter, PLATZHALTER_HINWEIS } from './textbausteine.js?v=20261209f2';
 
 /** Wer darf als behandelnde Person eingetragen werden? (O-33: Empfang nie; Behandler:in automatisch sie selbst) */

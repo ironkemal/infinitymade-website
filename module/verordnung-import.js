@@ -34,7 +34,7 @@ import { massnahmeAusLeitsymptomatik } from './podo-behandlungsposition-regel.js
 import { regelsatzLaden } from './verordnung-regelsatz-cache.js?v=20261231e';
 import { pruefeVerordnung } from './verordnung-pruefung.js?v=20261231e';
 import { verordnungFuerBackend } from './verordnung-an-backend.js?v=20261229e13';
-import { sendeAnServer } from './verordnung-maske.js?v=20261231e';
+import { sendeAnServer } from './verordnung-maske.js?v=20261231k2';
 import { gleicheSitzungenAb } from './sitzung-abgleich.js?v=20261231e';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSuchwort } from './ergo-logo-gkv-katalog.js?v=20261228m3';

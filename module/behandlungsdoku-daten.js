@@ -14,6 +14,7 @@
 import { terminZielToplam } from './sitzung-abgleich.js?v=20261231e';
 import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261231e';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { berichtTeil, kategorienImText } from './doku-abschnitte.js?v=20261231k';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261227st5';
 
 /** Wert in der Datenbank → Beschriftung, in Anzeigereihenfolge. */
@@ -29,7 +30,7 @@ export const KATEGORIEN = Object.freeze({
 /** Was in den Therapiebericht darf. Absprachen, Besonderheiten und Eigenübungen erscheinen nicht im Arztbericht, gehören aber zur Akte. */
 const BERICHT_KATEGORIEN = ['behandlung', 'befund', 'ziel'];
 /** @param {Eintrag} e */
-export const darfInBericht = (e) => !e.storno && BERICHT_KATEGORIEN.includes(e.kategorie);
+export const darfInBericht = (e) => !e.storno && BERICHT_KATEGORIEN.includes(e.kategorie) && !!berichtTeil(e.text).trim();
 
 export const MAX_TEXT = 8000;
 export const DOKU_OFFEN_TAGE = 90;
@@ -165,7 +166,7 @@ export function gruppiere({ eintraege, sitzungen = [], termine = [] }) {
  */
 export function filtere(gruppen, { filter = 'alle', suche = '', von = '', bis = '' } = {}) {
   const wort = suche.trim().toLocaleLowerCase('de');
-  const passt = (/** @type {Eintrag} */ e) => (filter === 'alle' || (filter === 'wichtig' ? e.wichtig && !e.storno : filter === 'anhang' ? e.anhaenge.length > 0 : e.kategorie === filter))
+  const passt = (/** @type {Eintrag} */ e) => (filter === 'alle' || (filter === 'wichtig' ? e.wichtig && !e.storno : filter === 'anhang' ? e.anhaenge.length > 0 : e.kategorie === filter || (!e.storno && kategorienImText(e.text).has(filter))))
     && (!wort || e.text.toLocaleLowerCase('de').includes(wort));
   return gruppen.filter((g) => (!von && !bis) || (g.datum && (!von || g.datum >= von) && (!bis || g.datum <= bis)))
     .map((g) => ({ ...g, eintraege: g.eintraege.filter(passt) })).filter((g) => g.eintraege.length);
@@ -174,7 +175,7 @@ export function filtere(gruppen, { filter = 'alle', suche = '', von = '', bis = 
 /** Zeilen „09.11.2026: Text“ für den Therapiebericht, älteste zuerst. @param {Gruppe[]} gruppen */
 export function berichtText(gruppen) {
   return [...gruppen].reverse().flatMap((g) => g.eintraege.filter(darfInBericht)
-    .map((e) => [g.datum.split('-').reverse().join('.'), e.kategorie === 'behandlung' ? '' : KATEGORIEN[/** @type {keyof typeof KATEGORIEN} */ (e.kategorie)], e.text.trim().replace(/\s*\n\s*/g, ' ')]
+    .map((e) => [g.datum.split('-').reverse().join('.'), e.kategorie === 'behandlung' ? '' : KATEGORIEN[/** @type {keyof typeof KATEGORIEN} */ (e.kategorie)], berichtTeil(e.text).trim().replace(/\s*\n\s*/g, ' ')]
       .filter(Boolean).join(': '))).join('\n');
 }
 
@@ -211,6 +212,21 @@ export async function ladeBerichtDoku(sb, rxId) {
     return { fehler: false, namen: doku?.namen || {},
       gruppen: [...gruppen, ...(ohneDatum.length ? [{ schluessel: 'ohne-datum', datum: '', beginn: null, titel: 'Ohne Datum', bookingId: null, eintraege: ohneDatum }] : [])] };
   } catch { return unbekannt; }
+}
+
+/**
+ * Zeitleiste mit allen vergangenen Terminen: Was noch keinen Eintrag hat, steht als leere Gruppe an seinem Platz.
+ * Abgesagte Termine fehlen schon in `termine`; „nicht erschienen“ ist gekennzeichnet und gilt nicht als offen.
+ * @param {{ gruppen: Gruppe[], termine: any[], sitzungen: any[] }} daten
+ * @returns {Array<Gruppe & { ausfall?: boolean }>} neueste zuerst
+ */
+export function mitLeerenTerminen({ gruppen, termine, sitzungen }) {
+  const da = new Set(gruppen.map((g) => g.bookingId).filter(Boolean));
+  const leere = termine.filter((t) => t.start_time && !da.has(t.id)).map((t) => ({
+    schluessel: t.id, bookingId: t.id, datum: alsBerlinDatum(t.start_time), beginn: t.start_time, eintraege: [], ausfall: t.status === 'no_show',
+    titel: terminTitel(sitzungen.filter((s) => s.booking_id === t.id)) || t.services?.title || 'Termin',
+  }));
+  return [...gruppen, ...leere].sort((a, b) => b.datum.localeCompare(a.datum) || String(b.beginn || '').localeCompare(String(a.beginn || '')));
 }
 
 /** Für die Terminkarte: erst Wichtiges, dann die zwei neuesten. @param {Gruppe[]} gruppen */

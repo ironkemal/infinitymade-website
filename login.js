@@ -1,7 +1,7 @@
 import { createClient } from './vendor/supabase-js.js?v=20260813';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, IST_KUTU, API_BASE } from './supabase-config.js';
 import { minPasswortLaenge, MIN_MITARBEITER } from './module/passwort-regel.js';
-import { rechtslinksFuerKutu } from './module/ueber.js?v=20261123sp1';
+import { rechtslinksFuerKutu } from './module/ueber.js?v=20261231k2';
 import { einrichtungHinweisZeigen } from './module/einrichtung-hinweis.js?v=20261022';
 import { fehlertextAus } from './module/api-sitzung.js?v=20261118s1';
 import { istZugangsfehler } from './module/anmelde-fehler.js?v=20261207ban1';

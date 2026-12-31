@@ -5,7 +5,7 @@
  * jede Änderung markiert → ausdrückliches Übernehmen. Gespeichert wird nie automatisch.
  * Wird nur geladen, wenn der Server `capabilities.notizKorrektur` meldet (Testkonten, ki-notiz-freigabe.js).
  */
-import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261228m3';
+import { requestKiTask, createKiSourceGuard } from './ki-client.js?v=20261231k2';
 
 export const NOTIZ_KI_HINWEIS = 'Korrigiert Rechtschreibung, Grammatik und Satzbau. Der Text wird dafür maskiert an Microsoft Azure (EU) übermittelt. Diagnosen und Beschwerden bleiben lesbar.';
 // Die Aufgabe ist überall nur für Tests frei (S-109). Der Hinweis steht deshalb immer da, die Bestätigung kommt vor dem ersten Lauf.

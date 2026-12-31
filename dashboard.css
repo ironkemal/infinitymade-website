@@ -6856,6 +6856,39 @@ textarea {
 .doku-chip[aria-pressed="true"], .doku-chip:has(input:checked) { border-color: var(--primary); color: var(--primary); font-weight: 600; }
 .doku-chip input { accent-color: var(--primary); margin: 0; }
 .doku-gruppe { margin-bottom: 18px; }
+/* Ablauf (31.12.2026): Aufnahme oben, darunter ein Block je Termin; die Linie links verbindet sie. */
+.doku-aufnahme { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card-solid); }
+.doku-aufnahme h4 { margin: 0 0 8px; font-size: 14px; color: var(--text-main); }
+.doku-aufnahme dl { margin: 0; }
+.doku-aufnahme dl > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; padding: 3px 0; }
+.doku-aufnahme dt { font-size: 13px; color: var(--text-muted); }
+.doku-aufnahme dd { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-main); overflow-wrap: anywhere; }
+.doku-aufnahme p { margin: 6px 0 0; }
+[data-doku-liste] .doku-gruppe { position: relative; margin: 0; padding: 0 0 18px 22px; border-left: 2px solid var(--border); margin-left: 6px; }
+[data-doku-liste] .doku-gruppe::before { content: ''; position: absolute; left: -7px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
+[data-doku-liste] .doku-gruppe.ist-leer::before, [data-doku-liste] .doku-gruppe.ist-befund::before { background: var(--bg-card-solid); border: 2px solid var(--border); box-sizing: border-box; }
+.doku-luecke > summary { min-height: 32px; display: flex; align-items: center; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.doku-luecke .doku-gruppe { padding-bottom: 4px !important; border-left: 0 !important; margin-left: 0 !important; }
+.doku-punkt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 32px; }
+.doku-punkt-kopf h4 { flex: 1 1 200px; min-width: 0; }
+.doku-wochentag { font-weight: 400; color: var(--text-muted); }
+.doku-abschnitt { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; margin-top: 8px; }
+.doku-abschnitt:first-child { margin-top: 0; }
+.doku-abschnitt .doku-text { margin: 0; }
+.doku-abschnitt-name { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.doku-plakette { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; background: var(--primary-dim); color: var(--text-main); font-size: 12px; font-weight: 700; }
+.doku-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.doku-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
+.doku-fuss .doku-aktionen { margin-top: 0; }
+.doku-leiste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.doku-kuerzel { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); color: var(--text-main); font: inherit; font-size: 13px; cursor: pointer; }
+.doku-kuerzel:hover { border-color: var(--primary); }
+.doku-leiste-mehr { flex: 1 1 100%; }
+.doku-leiste-mehr > summary, .doku-kategorie > summary { padding: 8px 0; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.doku-leiste-mehr > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.doku-leiste-hilfe { margin: 0 0 4px; }
+.doku-kategorie { margin-bottom: 8px; }
+@media (max-width: 520px) { .doku-aufnahme dl > div { grid-template-columns: minmax(0, 1fr); } }
 .doku-gruppe h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-main); }
 .doku-eintrag { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card-solid); }
 .doku-eintrag.ist-wichtig { border-color: var(--warning); background: var(--warning-dim); }

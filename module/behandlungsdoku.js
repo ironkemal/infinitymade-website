@@ -14,13 +14,15 @@
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
-  KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261231e';
+  KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, mitLeerenTerminen, speichereEintrag, stornoAbfrage,
+} from './behandlungsdoku-daten.js?v=20261231k';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { verdrahteNotizDiktat } from './diktat.js?v=20261227nk2';
+import { alsVorlage, kategorienImText, leisteHtml, textHtml, verdrahteAbschnitte } from './doku-abschnitte.js?v=20261231k';
+import { aufnahmeHtml, ladeAufnahme } from './doku-aufnahme.js?v=20261231k';
+import { verdrahteNotizDiktat } from './diktat.js?v=20261231k2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229e13';
-import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261228m3';
+import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261231k2';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 import { analyseHtml, ladeAnalyseStand, leseAnalyse } from './ergo-analyse.js?v=20261231e';
@@ -30,7 +32,7 @@ import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verd
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */
 /**
  * @typedef {{ supabase: any, getOwnerId: () => string, userId: () => string|null, getBusinessId: () => string|null,
- *   showToast: (text: string, art?: string) => void, frage: any, frageGrund: any, darf: () => boolean, sektor?: () => string }} Ctx
+ *   showToast: (text: string, art?: string) => void, frage: any, frageGrund: any, darf: () => boolean, sektor?: () => string, profil?: () => any }} Ctx
  */
 
 const GRUPPEN_JE_SEITE = 30;
@@ -42,6 +44,7 @@ const LEER = 'Noch nichts dokumentiert. Einträge entstehen beim Abschließen ei
 const tag = (/** @type {string|null|undefined} */ datum) => String(datum || '').split('-').reverse().join('.');
 const tagVon = (/** @type {string|null} */ iso) => tag(iso ? alsBerlinDatum(iso) : '');
 const uhr = (/** @type {string} */ iso) => new Date(iso).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+const wochentag = (/** @type {string} */ datum) => (datum ? new Date(`${datum}T12:00:00Z`).toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'long' }) : '');
 const katName = (/** @type {string} */ k) => /** @type {Record<string, string>} */ (KATEGORIEN)[k] || k;
 
 /* ── Zeichnen ─────────────────────────────────────────────────────────────── */
@@ -61,6 +64,7 @@ export function eintragHtml(e, { namen, datum, aendern = false, knapp = false, z
     if (e.geaendertAm) meta.push(`korrigiert am ${tagVon(e.geaendertAm)}${e.geaendertVon !== e.verfasser ? ` von ${wer(e.geaendertVon)}` : ''}`);
   }
   const id = escapeHtml(e.eintragId);
+  const kopf = knapp || e.kategorie !== 'behandlung' || e.wichtig || !!zusatz;
   const anhaenge = knapp ? (e.anhaenge.length ? `<span class="doku-meta">${e.anhaenge.length === 1 ? '1 Anhang' : `${e.anhaenge.length} Anhänge`}</span>` : '')
     : e.anhaenge.map((d) => `<button type="button" class="btn-ghost btn-sm doku-anhang" data-doku="anhang" data-id="${escapeHtml(d.id)}">${d.mime_type === 'application/pdf' ? 'PDF' : 'Foto'}: ${escapeHtml(d.dateiname)}</button>`).join('');
   const frueher = !knapp && e.fassungen.length
@@ -68,10 +72,10 @@ export function eintragHtml(e, { namen, datum, aendern = false, knapp = false, z
         <div class="doku-fassung"><span class="doku-meta">${tagVon(f.am)}, ${uhr(f.am)} Uhr · ${wer(f.von)} · ${escapeHtml(katName(f.kategorie))}</span><p class="doku-text">${escapeHtml(f.text)}</p></div>`).join('')}</details>` : '';
   const knoepfe = aendern ? `<span class="doku-aktionen"><button type="button" class="btn-ghost btn-sm" data-doku="korrigieren" data-id="${id}">Korrigieren</button><button type="button" class="btn-ghost btn-sm" data-doku="stornieren" data-id="${id}">Stornieren</button></span>` : '';
   return `<article class="doku-eintrag${e.wichtig && !e.storno ? ' ist-wichtig' : ''}${e.storno ? ' ist-storniert' : ''}">
-    <div class="doku-zeile"><span class="doku-kat">${escapeHtml(katName(e.kategorie))}</span>${e.wichtig ? '<span class="doku-kat doku-kat-wichtig">Wichtig</span>' : ''}${zusatz ? `<span class="doku-meta">${escapeHtml(zusatz)}</span>` : ''}${knapp ? `<span class="doku-meta">${tag(datum) || 'ohne Datum'}</span>` : ''}<span class="doku-meta">${meta.join(' · ')}</span></div>
-    <p class="doku-text">${escapeHtml(e.text)}</p>
+    ${kopf ? `<div class="doku-zeile">${knapp || e.kategorie !== 'behandlung' ? `<span class="doku-kat">${escapeHtml(katName(e.kategorie))}</span>` : ''}${e.wichtig ? '<span class="doku-kat doku-kat-wichtig">Wichtig</span>' : ''}${zusatz ? `<span class="doku-meta">${escapeHtml(zusatz)}</span>` : ''}${knapp ? `<span class="doku-meta">${tag(datum) || 'ohne Datum'}</span><span class="doku-meta">${meta.join(' · ')}</span>` : ''}</div>` : ''}
+    ${knapp ? `<p class="doku-text">${escapeHtml(e.text)}</p>` : textHtml(e.text)}
     ${e.storno ? `<p class="doku-meta doku-storno">storniert am ${tagVon(e.storno.am)} von ${wer(e.storno.von)} · Grund: ${escapeHtml(e.storno.grund)}</p>` : ''}
-    ${anhaenge}${frueher}${knoepfe}</article>`;
+    ${anhaenge}${frueher}${knapp ? '' : `<div class="doku-fuss"><span class="doku-meta">${meta.join(' · ')}</span>${knoepfe}</div>`}</article>`;
 }
 
 /** Filterknöpfe: nur, was es bei diesem Patienten auch gibt. @param {Gruppe[]} gruppen */
@@ -79,7 +83,7 @@ export function filterAuswahl(gruppen) {
   const alle = gruppen.flatMap((g) => g.eintraege);
   const wahl = [
     ...(alle.some((e) => e.wichtig && !e.storno) ? [['wichtig', 'Wichtig']] : []),
-    ...Object.entries(KATEGORIEN).filter(([k]) => alle.some((e) => e.kategorie === k)),
+    ...Object.entries(KATEGORIEN).filter(([k]) => alle.some((e) => e.kategorie === k || kategorienImText(e.text).has(k))),
     ...(alle.some((e) => e.anhaenge.length) ? [['anhang', 'Mit Anhang']] : []),
   ];
   return wahl.length > 1 ? [['alle', 'Alle'], ...wahl] : [];
@@ -87,20 +91,64 @@ export function filterAuswahl(gruppen) {
 
 /* ── Zeitleiste in der Akte ───────────────────────────────────────────────── */
 
-/** @type {{ leadId: string|null, daten: Awaited<ReturnType<typeof ladeDoku>>|null, filter: string, suche: string, grenze: number, lauf: number }} */
-const akte = { leadId: null, daten: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE, lauf: 0 };
+/** @type {{ leadId: string|null, daten: Awaited<ReturnType<typeof ladeDoku>>|null, aufnahme: Awaited<ReturnType<typeof ladeAufnahme>>|null, filter: string, suche: string, grenze: number, lauf: number }} */
+const akte = { leadId: null, daten: null, aufnahme: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE, lauf: 0 };
+
+/** Von der Aufnahme an abwärts lesen (Vorgabe) oder das Neueste zuerst. Gilt bis zum Neuladen: Dieses Modul legt nichts im Browser ab. */
+let neuesteZuerst = false;
+
+/** @typedef {Gruppe & { ausfall?: boolean, befund?: string }} Punkt */
+
+/** Kopf eines Termins. @param {Punkt} g @param {string} heute @param {string} rechts */
+const punktKopf = (g, heute, rechts = '') => `<div class="doku-punkt-kopf"><h4><span class="doku-tag">${tag(g.datum)}</span><span class="doku-wochentag"> ${wochentag(g.datum)}${g.datum === heute ? ', heute' : ''}</span><span class="doku-titel"> · ${escapeHtml(g.titel)}</span></h4>${rechts}</div>`;
+
+/**
+ * Ablauf als HTML. Mehrere Termine ohne Eintrag hintereinander werden eine Zeile, damit Lücken nicht den Verlauf zudecken.
+ * @param {Punkt[]} punkte
+ * @param {{ namen: Record<string, string>, wer: { userId: string|null, ownerId: string|null }, heute: string }} o
+ */
+export function ablaufHtml(punkte, { namen, wer, heute }) {
+  const dazu = (/** @type {Punkt} */ g, /** @type {string} */ text, klasse = '') => (g.bookingId ? `<button type="button" class="btn-ghost btn-sm ${klasse}" data-doku="neu" data-id="${escapeHtml(g.bookingId)}" aria-label="${text} zum ${tag(g.datum)}">${text}</button>` : '');
+  const leer = (/** @type {Punkt} */ g) => `<section class="doku-gruppe ist-leer">${punktKopf(g, heute, g.ausfall ? '<span class="doku-meta">Nicht erschienen</span>' : `<span class="doku-meta">Noch nicht dokumentiert</span>${dazu(g, 'Nachtragen')}`)}</section>`;
+  const offen = (/** @type {Punkt|undefined} */ g) => !!g && !g.eintraege.length && !g.befund && !g.ausfall;
+  const teile = [];
+  for (let i = 0; i < punkte.length; i++) {
+    const g = punkte[i];
+    if (g.befund) {
+      teile.push(`<section class="doku-gruppe ist-befund">${punktKopf(g, heute, '<button type="button" class="btn-ghost btn-sm" data-doku="reiter" data-id="befund">Öffnen</button>')}<p class="doku-text">${escapeHtml(g.befund)}</p></section>`);
+    } else if (g.eintraege.length) {
+      teile.push(`<section class="doku-gruppe${g.datum === heute ? ' ist-heute' : ''}">${punktKopf(g, heute, dazu(g, '+ Ergänzen', 'doku-ergaenzen'))}
+        ${g.eintraege.map((e) => eintragHtml(e, { namen, datum: g.datum, aendern: darfAendern(e, wer) })).join('')}</section>`);
+    } else {
+      let bis = i;
+      while (offen(g) && offen(punkte[bis + 1])) bis++;
+      const reihe = punkte.slice(i, bis + 1);
+      teile.push(reihe.length > 3 ? `<details class="doku-gruppe ist-leer doku-luecke"><summary>${reihe.length} Termine ohne Dokumentation</summary>${reihe.map(leer).join('')}</details>` : reihe.map(leer).join(''));
+      i = bis;
+    }
+  }
+  return teile.join('');
+}
 
 /** @param {HTMLElement} host @param {Ctx} ctx */
 function zeichneListe(host, ctx) {
   const liste = host.querySelector('[data-doku-liste]');
   const { daten } = akte;
   if (!liste || !daten) return;
-  const treffer = filtere(daten.gruppen, akte);
-  const wer = { userId: ctx.userId(), ownerId: ctx.getOwnerId() }, heute = heuteBerlin();
-  liste.innerHTML = treffer.length
-    ? treffer.slice(0, akte.grenze).map((g) => `<section class="doku-gruppe${g.datum === heute ? ' ist-heute' : ''}"><h4><span class="doku-tag">${tag(g.datum)}${g.datum === heute ? ', heute' : ''}</span><span class="doku-titel"> · ${escapeHtml(g.titel)}</span></h4>
-        ${g.eintraege.map((e) => eintragHtml(e, { namen: daten.namen, datum: g.datum, aendern: darfAendern(e, wer) })).join('')}</section>`).join('')
-      + (treffer.length > akte.grenze ? '<button type="button" class="btn-ghost doku-mehr" data-doku="mehr">Ältere Einträge anzeigen</button>' : '')
+  // Beim Suchen und Filtern zählen nur Einträge; sonst gehören auch leere Termine und spätere Befunde in den Ablauf.
+  const alles = akte.filter === 'alle' && !akte.suche.trim();
+  /** @type {Punkt[]} */
+  const punkte = !alles ? filtere(daten.gruppen, akte) : [...mitLeerenTerminen(daten),
+    ...(akte.aufnahme?.punkte || []).map((p) => ({ schluessel: `befund:${p.datum}:${p.titel}`, datum: p.datum, beginn: null, titel: p.titel, bookingId: null, eintraege: [], befund: p.text }))]
+    .sort((a, b) => b.datum.localeCompare(a.datum) || String(b.beginn || '').localeCompare(String(a.beginn || '')));
+  const wer = { userId: ctx.userId(), ownerId: ctx.getOwnerId() }, neu = neuesteZuerst;
+  const sichtbar = punkte.slice(0, akte.grenze);
+  if (!neu) sichtbar.reverse();
+  const mehr = punkte.length > akte.grenze ? '<button type="button" class="btn-ghost doku-mehr" data-doku="mehr">Ältere Einträge anzeigen</button>' : '';
+  const html = ablaufHtml(sichtbar, { namen: daten.namen, wer, heute: heuteBerlin() });
+  const kopf = host.querySelector('[data-doku-aufnahme]');
+  if (kopf) kopf.innerHTML = alles ? aufnahmeHtml(akte.aufnahme) : '';
+  liste.innerHTML = punkte.length ? (neu ? html + mehr : mehr + html)
     : `<div class="pd-empty">${daten.gruppen.length ? 'Kein Eintrag passt zu Filter oder Suche.' : fb(LEER)}</div>`;
   host.querySelectorAll('[data-doku="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.id === akte.filter)));
 }
@@ -113,9 +161,10 @@ function zeichneAkte(host, ctx) {
   if (!wahl.some(([k]) => k === akte.filter)) akte.filter = 'alle';
   host.innerHTML = `
     <div class="doku-kopf"><button type="button" class="btn-primary" data-doku="neu">+ Eintrag</button>
-      ${daten.gruppen.length ? `<input type="search" class="form-input" data-doku-suche placeholder="In der Dokumentation suchen" aria-label="In der Dokumentation suchen" value="${escapeHtml(akte.suche)}">` : ''}</div>
+      ${daten.gruppen.length ? `<input type="search" class="form-input" data-doku-suche placeholder="In der Dokumentation suchen" aria-label="In der Dokumentation suchen" value="${escapeHtml(akte.suche)}">` : ''}<button type="button" class="btn-ghost" data-doku="reihenfolge">${neuesteZuerst ? 'Älteste zuerst' : 'Neueste zuerst'}</button></div>
     ${wahl.length ? `<div class="doku-filter" role="group" aria-label="Einträge filtern">${wahl.map(([k, l]) => `<button type="button" class="doku-chip" data-doku="filter" data-id="${k}">${escapeHtml(l)}</button>`).join('')}</div>` : ''}
     ${daten.anhangFehler ? '<p class="doku-meta">Fotos und PDFs konnten nicht geladen werden.</p>' : ''}
+    <div data-doku-aufnahme></div>
     <div data-doku-liste></div>`;
   zeichneListe(host, ctx);
 }
@@ -133,11 +182,14 @@ function stelleAltnotizen(zeitleiste) {
 async function ladeAkte(ctx, leadId) {
   const host = document.getElementById('pdDokuHost');
   if (!host || !leadId) return;
-  if (akte.leadId !== leadId) Object.assign(akte, { leadId, daten: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE });
+  if (akte.leadId !== leadId) Object.assign(akte, { leadId, daten: null, aufnahme: null, filter: 'alle', suche: '', grenze: GRUPPEN_JE_SEITE });
   const lauf = ++akte.lauf;
   host.hidden = false;
   if (!akte.daten) host.innerHTML = '<div class="pd-loading"><div class="spinner-sm"></div></div>';
-  const daten = await ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId });
+  const [daten, aufnahme] = await Promise.all([
+    ladeDoku(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId }),
+    ladeAufnahme(ctx.supabase, { ownerId: ctx.getOwnerId(), leadId, sektor: ctx.sektor?.(), profil: ctx.profil?.() }),
+  ]);
   if (lauf !== akte.lauf) return;   // inzwischen ein anderer Patient
   stelleAltnotizen(daten.verfuegbar);
   if (!daten.verfuegbar) { host.hidden = true; host.innerHTML = ''; return; }
@@ -147,6 +199,7 @@ async function ladeAkte(ctx, leadId) {
     return;
   }
   akte.daten = daten;
+  akte.aufnahme = aufnahme;
   zeichneAkte(host, ctx);
 }
 
@@ -185,9 +238,11 @@ export function verdrahteBehandlungsdoku(ctx) {
     if (doku === 'laden') return lade();
     if (doku === 'mehr') { akte.grenze += GRUPPEN_JE_SEITE; return zeichneListe(host, ctx); }
     if (doku === 'filter') { akte.filter = id; akte.grenze = GRUPPEN_JE_SEITE; return zeichneListe(host, ctx); }
+    if (doku === 'reiter') { /** @type {HTMLElement|null} */ (document.querySelector(`.pd-tab[data-tab="${CSS.escape(id)}"]`))?.click(); return; }
+    if (doku === 'reihenfolge') { neuesteZuerst = !neuesteZuerst; zeichneAkte(host, ctx); /** @type {HTMLElement|null} */ (host.querySelector('[data-doku="reihenfolge"]'))?.focus(); return; }
     const leadId = akte.leadId, termine = akte.daten?.termine || [];
     if (!leadId) return;
-    if (doku === 'neu') return oeffneEintrag(ctx, { leadId, termine, bookingId: laufenderTermin(termine), nachher: lade });
+    if (doku === 'neu') return oeffneEintrag(ctx, { leadId, termine, bookingId: id || laufenderTermin(termine), nachher: lade });
     if (doku === 'anhang') {
       const anhang = akte.daten?.gruppen.flatMap((g) => g.eintraege).flatMap((x) => x.anhaenge).find((d) => d.id === id);
       return anhang && zeigeAnhang(ctx, anhang);
@@ -318,8 +373,9 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
     inhalt: `${basis ? '<p class="doku-meta">Die bisherige Fassung bleibt erhalten und ist weiter einsehbar.</p>' : `
         <div class="doku-felder"><label>Termin<select class="form-input" data-termin>${termine.map((t) => `<option value="${escapeHtml(t.id)}"${t.id === bookingId ? ' selected' : ''}>${escapeHtml(terminText(t))}</option>`).join('')}<option value=""${bookingId ? '' : ' selected'}>Ohne Termin</option></select></label>
         <label data-datumfeld>Datum<input type="date" class="form-input" data-datum max="${heute}" value="${heute}"></label></div>`}
-      <fieldset class="doku-filter"><legend>Kategorie</legend>${Object.entries(KATEGORIEN).map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuKategorie" value="${k}"${k === start.kategorie ? ' checked' : ''}>${l}</label>`).join('')}</fieldset>
-      <div class="doku-textfeld"><label for="dokuEintragText">Eintrag</label><textarea id="dokuEintragText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?">${escapeHtml(start.text)}</textarea></div>
+      <div class="doku-textfeld"><label for="dokuEintragText">Eintrag</label>${leisteHtml()}<textarea id="dokuEintragText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?">${escapeHtml(start.text)}</textarea></div>
+      <details class="doku-kategorie"${start.kategorie === 'behandlung' ? '' : ' open'}><summary>Ganzer Eintrag als Befund, Absprache … ablegen</summary>
+        <fieldset class="doku-filter"><legend>Kategorie</legend>${Object.entries(KATEGORIEN).map(([k, l]) => `<label class="doku-chip"><input type="radio" name="dokuKategorie" value="${k}"${k === start.kategorie ? ' checked' : ''}>${l}</label>`).join('')}</fieldset></details>
       <label class="doku-haken"><input type="checkbox" data-wichtig${start.wichtig ? ' checked' : ''}> Als wichtig markieren</label>
       <label class="doku-datei">Foto oder PDF anhängen<input type="file" data-datei multiple accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"></label>
       <ul class="doku-dateien" data-dateien></ul>`,
@@ -334,6 +390,7 @@ export function oeffneEintrag(ctx, { leadId, termine, bookingId = null, basis = 
   const zeigeDateien = () => {
     feld('[data-dateien]').innerHTML = dateien.map((d, i) => `<li>${escapeHtml(d.name)} (${formatiereGroesse(d.size)}) <button type="button" class="btn-ghost btn-sm" data-weg="${i}">Entfernen</button></li>`).join('');
   };
+  verdrahteAbschnitte(feld('[data-text]'), ov);
   verdrahteNotizDiktat('dokuEintragText', () => String(leadId || ''));
   zeigeDatum();
   feld('[data-termin]')?.addEventListener('change', zeigeDatum);
@@ -497,7 +554,7 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
     <div data-letzter hidden></div>`;
 
   const formularInhalt = logoModus ? logoInhalt : ergoModus ? ergoInhalt
-    : `<div class="doku-textfeld"><label for="dokuAbschlussText">Dokumentation (optional)</label><textarea id="dokuAbschlussText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></div>
+    : `<div class="doku-textfeld"><label for="dokuAbschlussText">Dokumentation (optional)</label>${leisteHtml()}<textarea id="dokuAbschlussText" class="form-input" data-text rows="6" maxlength="${MAX_TEXT}" placeholder="Was wurde gemacht, wie hat der Patient reagiert?"></textarea></div>
         <div data-letzter hidden></div>`;
 
   return new Promise((fertig) => {
@@ -566,6 +623,7 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
       const fertige = zusatz.filter((z) => z.gespeichert).map((z) => `„${z.name}“`);
       return fertige.length ? ` Bereits gespeichert: ${fertige.join(' und ')}. Ändern geht danach in der Akte.` : '';
     };
+    if (mitNotiz && !strukturModus) verdrahteAbschnitte(feld, ov);
     if (mitNotiz && !strukturModus) verdrahteNotizDiktat('dokuAbschlussText', () => String(booking.id || ''));
     if (mitNotiz && ergoModus) verdrahteNotizDiktat('dokuErgoWirkung', () => String(booking.id || ''));
     knopf.addEventListener('click', async () => {
@@ -642,10 +700,10 @@ export async function schliesseSitzungAb(ctx, { booking, apiBase, findeLead }) {
       const letzter = letzterEintrag(daten.gruppen, booking.id);
       const platz = /** @type {HTMLElement|null} */ (ov.querySelector('[data-letzter]'));
       if (!letzter || !platz || !feld) return;
-      const uebernahme = strukturModus ? massnahmenAusNotiz(letzter.text) : letzter.text;
+      const uebernahme = strukturModus ? massnahmenAusNotiz(letzter.text) : alsVorlage(letzter.text);
       if (!uebernahme) return;
       platz.className = 'doku-letzter';
-      platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">${ergoModus ? 'Leistung übernehmen' : 'Letzten Eintrag übernehmen'}</button>`;
+      platz.innerHTML = `<span class="doku-meta">Letzter Eintrag vom ${tag(letzter.datum)}:</span><p class="doku-text">${escapeHtml(letzter.text)}</p><button type="button" class="btn-ghost btn-sm">${ergoModus ? 'Leistung übernehmen' : uebernahme === letzter.text || strukturModus ? 'Letzten Eintrag übernehmen' : 'Ohne Reaktion und Besonderheiten übernehmen'}</button>`;
       platz.hidden = false;
       /** @type {HTMLButtonElement} */ (platz.querySelector('button')).onclick = () => {
         const aktuell = feld.value.trim();

@@ -161,7 +161,7 @@ const ERLAUBT = {
   'module/kalender-blocker-regel.js': /^Teamsitzung( \/ Meeting)?$/,   // Besprechung im Team, keine Behandlung
   'module/kalender-mobil.js': /^Teamsitzung, Fahrtzeit, Verwaltung$/,   // ebenso
   'module/fernhilfe.js': /^Ich bitte um eine kurze Fernhilfe-Sitzung\.$/,   // Support-Sitzung, keine Behandlung
-  'module/neuigkeiten.js': /^(Teamsitzung, Fahrtzeit und Verwaltung|Wenn das lokale Praxura-Diktat|Zu planende Rezepte direkt im Kalender)/,   // Release-Notizen für alle Fachbereiche
+  'module/neuigkeiten.js': /^(Teamsitzung, Fahrtzeit und Verwaltung|Wenn das lokale Praxura-Diktat|In Physiotherapie, Ergotherapie und Logopädie steht oben|Zu planende Rezepte direkt im Kalender)/,   // Release-Notizen für alle Fachbereiche
   'module/rechnungsempfaenger.js': /^Physiotherapeutische Behandlung$|„Physiotherapeutische Behandlung“/,   // je Fachbereich eigener Name; Beispiel im festen Einwilligungstext
   'module/zurueck-navigation.js': /^Anatomiekarten$/,                    // Seite für Ergo nicht erreichbar
 };

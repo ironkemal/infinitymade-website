@@ -24,8 +24,9 @@ import { API_BASE } from '../supabase-config.js';
 import { mailtoLink } from './mail-entwurf.js?v=20261223ha2';
 import { einrichtenLinkHtml } from './mailversand.js?v=20261221b1';
 import { druckeFaxDeckblatt } from './fax-deckblatt.js?v=20261031a';
-import { eintragHtml } from './behandlungsdoku.js?v=20261231e';
-import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261231e';
+import { nichtImBericht } from './doku-abschnitte.js?v=20261231k';
+import { eintragHtml } from './behandlungsdoku.js?v=20261231k2';
+import { berichtText, darfInBericht, filtere, ladeBerichtDoku } from './behandlungsdoku-daten.js?v=20261231k';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 import { oeffneErgoBericht } from './ergo-bericht.js?v=20261229m5';
 
@@ -221,7 +222,7 @@ function verdrahteDokuSpalte(ov, { supabase, rxId, nurMitInhalt }) {
     einfuegen.disabled = !gruppen.some((g) => g.eintraege.some(darfInBericht));
     liste.innerHTML = fehler ? hinweis(fehler)
       : !treffer ? hinweis('Im gewählten Zeitraum gibt es keine Einträge.')
-        : gruppen.map((g) => g.eintraege.map((e) => eintragHtml(e, { namen: doku.namen, datum: g.datum, knapp: true, zusatz: darfInBericht(e) ? '' : 'wird nicht eingefügt' })).join('')).join('');
+        : gruppen.map((g) => g.eintraege.map((e) => eintragHtml(e, { namen: doku.namen, datum: g.datum, knapp: true, zusatz: !darfInBericht(e) ? 'wird nicht eingefügt' : nichtImBericht(e.text).length ? `ohne ${nichtImBericht(e.text).join(', ')}` : '' })).join('')).join('');
     liste.scrollTop = 0;
   };
   const lade = async () => {

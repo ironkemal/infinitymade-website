@@ -486,6 +486,17 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
   Vertretung weglassen.
 - **Ergebnis Anwalt:**
 
+### AF-32 — Diktat und Rohtext in der Behandlungsdokumentation
+- **Frage:** (a) Ist eine nur im Arbeitsspeicher verarbeitete Sprachaufnahme eine „Aufnahme“ nach § 201 StGB?
+  (b) Darf der Rohtext eines Diktats nach der Freigabe gelöscht werden, ohne gegen § 630f BGB zu verstoßen?
+  (c) Bleibt eine Kürzung, die nur Gesagtes zusammenfasst, außerhalb der MDR?
+- **Kontext:** LEGAL_DECISIONS 31.12.2026 „Behandlung mitschneiden“; `module/diktat.js`.
+- **Unsere Prognose:** (a) Ja, deshalb kein Mitschnitt von Patienten. (b) Ja, der Rohtext ist ein Entwurf, Dokumentation ist der freigegebene Text. (c) Ja, solange nichts bewertet oder ergänzt wird. Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Wie Prognose. Diktiert wird nur die eigene Stimme nach der Behandlung.
+- **Umsetzung:** Hinweis am Mikrofon 31.12.2026. Gesprächsaufnahme gesperrt.
+- **Falls Anwalt abweicht:** (b) Rohtext mit aufbewahren; (c) Kürzung abschalten.
+- **Ergebnis Anwalt:**
+
 ## Für Steuerberater
 
 ### ST-01 — Kleinunternehmer § 19 UStG und Steuer auf Auslandsleistungen

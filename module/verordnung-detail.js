@@ -91,7 +91,7 @@ import { renderBlankoHinweis } from './blanko-hinweis.js?v=20261231e';
 import { istErgoBlankoRx, ladeBlankoLeistungen, mountBlankoSteuerung } from './ergo-blanko-behandlung.js?v=20261231e';
 import { mountBlankoPlan } from './ergo-blanko-plan.js?v=20261231e';
 import { blankoGueltigBis } from './ergo-gueltigkeit.js?v=20261231e';
-import { frequenzAenderungHtml, verdrahteFrequenzAenderung } from './ergo-frequenz.js?v=20261231e';
+import { frequenzAenderungHtml, verdrahteFrequenzAenderung } from './ergo-frequenz.js?v=20261231k2';
 import { pausengrundHtml, verdrahtePausengrund } from './ergo-pausengrund.js?v=20261231e';
 import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261231e';
 import { emit } from './signal.js?v=20260813';
@@ -103,14 +103,14 @@ import { ausTopf } from './verordnung-topf.js?v=20260930c';
 // Muster-13-Maske selbst — dasselbe Formular wie „+ Neue Verordnung", nur
 // gefüllt und änderbar. Umzug und Riegel: module/verordnung-maske.js.
 import { serverHinweise, serverKlaerungen } from './verordnung-speichern-hinweise.js?v=20261231e';
-import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261231e';
-import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261231e';
-import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261231e';
+import { berechneMengeNeu, mengenKnopfHtml, mengeVeraltetHtml, mountKlaerung } from './verordnung-klaerung.js?v=20261231k2';
+import { maskeEinbetten, maskeHeimschicken } from './verordnung-maske.js?v=20261231k2';
+import { pruefeMaske } from './verordnung-pruefen-knopf.js?v=20261231k2';
 import { aktiveSitzungszeilen } from './sitzung-aktiv.js?v=20260914';
 import { bereichVon, erbrachteTermine, ergoSperre, istGedeckelt, mengenAngabe, ohneAltsystem, planbareSitzungen, restEinheitSatz, terminZielToplam, verfallenText, zeilenTermine } from './sitzung-abgleich.js?v=20261231e';
 import { kuerzelAusKatalog, formatMultiHeilmittelTitel } from './heilmittel-kuerzel.js?v=20261231e';
 // Therapiebericht erstellen/senden (22.10.2026) — eigener Block unter „Therapiebericht".
-import { mountTherapiebericht } from './therapiebericht.js?v=20261231e';
+import { mountTherapiebericht } from './therapiebericht.js?v=20261231k2';
 
 export { formatMultiHeilmittelTitel as multiHeilmittelTitel };
 

@@ -13,7 +13,7 @@ import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261231e';
 import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231e';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231e';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231k2';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261231e';
 import { emit } from './signal.js?v=20260813';
 

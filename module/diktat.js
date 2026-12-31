@@ -15,6 +15,8 @@ const DIKTAT_BUTTON_HINWEIS = 'Sprachdiktat starten (Ausnahme ohne Text-Vorschau
 
 export const DIKTAT_LOKAL_HINWEIS = 'Ihre Sprache wird auf dem Praxura-Server Ihrer Praxis in Text umgewandelt; die Aufnahme wird danach nicht aufbewahrt. Der Text kann Fehler enthalten – bitte vor dem Speichern prüfen. Bitte nur selbst diktieren, keine Gespräche mit Patienten aufnehmen.';
 const DIKTAT_LOKAL_MAIL_ZUSATZ = ' Nutzen Sie danach die E-Mail-KI, prüfen Sie in deren Vorschau Namen und Diagnosen.';
+/** Fremde Stimmen im Hintergrund wären eine Gesprächsaufnahme (§ 201 StGB). */
+const DIKTAT_LOKAL_NOTIZ_ZUSATZ = ' Bitte erst nach der Behandlung und außer Hörweite anderer Personen diktieren.';
 const DIKTAT_LOKAL_BUTTON_HINWEIS = 'Sprachdiktat starten (wird auf dem Praxura-Server Ihrer Praxis umgewandelt)';
 /** Feste Texte je Fehlercode des lokalen Wegs; alles andere bekommt die allgemeine Meldung. @type {Record<string, string>} */
 const LOKAL_FEHLER = {
@@ -131,7 +133,7 @@ export function attachDiktat(textarea, options = {}) {
   const diktatVerfuegbar = options.diktat_verfuegbar !== false;
   const lokal = options.diktat_lokal === true;
   const buttonHinweis = lokal ? DIKTAT_LOKAL_BUTTON_HINWEIS : DIKTAT_BUTTON_HINWEIS;
-  const hinweisText = lokal ? DIKTAT_LOKAL_HINWEIS + (options.mailFeld ? DIKTAT_LOKAL_MAIL_ZUSATZ : '') : DIKTAT_LEGAL_NOTICE;
+  const hinweisText = lokal ? DIKTAT_LOKAL_HINWEIS + (options.mailFeld ? DIKTAT_LOKAL_MAIL_ZUSATZ : options.notizFeld ? DIKTAT_LOKAL_NOTIZ_ZUSATZ : '') : DIKTAT_LEGAL_NOTICE;
   /** Wohin der Text gehört (z. B. Patient). Ändert sich das während des Diktats, wird der Text verworfen. */
   const zielSchluessel = typeof options.zielSchluessel === 'function' ? options.zielSchluessel : () => '';
   const getToken = options.getToken || (async () => null);
@@ -610,5 +612,5 @@ export function verdrahteNotizDiktat(id, zielSchluessel) {
   if (!feld || feld.tagName !== 'TEXTAREA') return;
   if (notizHaken) notizHaken(feld, zielSchluessel); else feld._notizKi?.dispose();
   if (lokalStand?.diktat_lokal !== true) { feld._diktatController?.dispose(); return; }
-  attachDiktat(feld, { ...lokalStand, diktat_verfuegbar: true, zielSchluessel });
+  attachDiktat(feld, { ...lokalStand, diktat_verfuegbar: true, notizFeld: true, zielSchluessel });
 }

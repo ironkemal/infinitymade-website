@@ -8,7 +8,7 @@
  */
 import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231e';
 import { istKassenVerordnung } from './ergo-gueltigkeit.js?v=20261231e';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231e';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231k2';
 
 const datumDe = (/** @type {string} */ tag) => tag.split('-').reverse().join('.');
 const heuteIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
