@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bereitschaftsFehler } from './verordnung-bereitschaft.js?v=20261231c';
+import { bereitschaftsFehler } from './verordnung-bereitschaft.js?v=20261231d';
 
 test('Chrome1911 schützt manuelle Bereitschaft bei fehlender Kasse und kritischen Prüfpunkten', async () => {
   assert.match(await bereitschaftsFehler(null, {}), /Karten-IK/);

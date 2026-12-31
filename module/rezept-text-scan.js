@@ -1,14 +1,14 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231c';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231d';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231c';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231c';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231c';
-import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231c';
-import { legeAnLinien } from './rezept-linien.js?v=20261231c';
-import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231c';
-import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231c';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231d';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231d';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231d';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231d';
+import { legeAnLinien } from './rezept-linien.js?v=20261231d';
+import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231d';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231d';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -246,6 +246,8 @@ export async function werteSeiteAus(lesungen, zusatz = [], kreuze = {}, erkannt 
   const bereich = jeDg && jeKreuz && jeDg !== jeKreuz ? undefined : jeDg || jeKreuz;
   if (bereich) rezept.therapiebereich = bereich;
   Object.assign(rezept, uebrige);
+  // Der Buchstabe hinter der Diagnosegruppe zählt, wo kein Kreuz gelesen wurde.
+  if (v.leitbuchstabe && !rezept.leitsymptomatik) rezept.leitsymptomatik = ['a', 'b', 'c', 'd'].map(b => (b === v.leitbuchstabe ? '1' : '0')).join('');
   if (v.zuzahlung) rezept.zuzahlung_befreit = v.zuzahlung === 'frei';
   // Text ohne Kreuz: „0000“, sonst sähe die Maske darin ein Kreuz bei „patientenindividuell“.
   if (v.pat_leitsymptomatik) { rezept.pat_leitsymptomatik = v.pat_leitsymptomatik; rezept.leitsymptomatik ??= '0000'; }
@@ -439,6 +441,12 @@ function belegt(funde) {
     && ['last_name', 'first_name', 'anschrift', 'icd10', 'diagnosegruppe', 'heilmittel', 'anzahl_einheiten', 'frequenz'].every(k => v[k]);
 }
 
+/** Fehlt etwas, das fast jede Verordnung hat? */
+function fehlt(funde) {
+  const v = vereinige(funde);
+  return ['krankenkasse_ik', 'versichertennummer', 'bsnr', 'lanr', 'ausstellungsdatum', 'last_name', 'first_name', 'geburtsdatum', 'anschrift', 'icd10', 'diagnosegruppe', 'heilmittel'].some(k => !v[k]);
+}
+
 /**
  * Zuerst liegt der Vordruck an seinen Linien, dann wird jedes Feld einzeln gelesen. Reichen die Linien allein nicht (Blattrand falsch
  * erkannt), zeigen die gelesenen Beschriftungen, wo ungefähr der Vordruck liegt, und die Linien besorgen den Rest.
@@ -458,6 +466,9 @@ async function liesNeu(canvas, signal, erkannt) {
   }
   erkannt?.();
   const { gelesen, funde } = stand ?? await lies();
+  // Fehlt eine Angabe, die fast jede Verordnung hat, lag ihre Zeile nicht im erwarteten Feld: Dann hilft die ganze Seite.
+  const sucht = !ganz && fehlt(funde);
+  if (sucht) ganz = await liesBild(bereite(canvas, { breite: 2100, kanal: 'grau', roh: true }), SUCHE, signal, ZONEN);
   const kreuze = gelesen.kreuze ? kreuzeAuswerten(gelesen.kreuze) : liesKreuze(canvas, linien);
   const { menge: _, ...ergebnis } = await werteSeiteAus(ganz ? [aufVorlage(ganz, linien)] : [], funde, kreuze, true);
   // Die Zahl der Behandlungen zählt nur, wenn das Feld selbst sie zeigt. Eine einzelne Ziffer auf der ganzen Seite ist zu oft falsch.
@@ -591,7 +602,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231c', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231d', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

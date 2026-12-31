@@ -6,7 +6,7 @@
  * die Blattecken. Eine Lupe zeigt beim Ziehen, was der Finger verdeckt; mit der Tastatur bewegen die Pfeiltasten eine Ecke.
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { flaeche, ordneEcken } from './blatt-erkennung.js?v=20261231c';
+import { flaeche, ordneEcken } from './blatt-erkennung.js?v=20261231d';
 
 /** @typedef {import('./blatt-erkennung.js').Punkt} Punkt @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 

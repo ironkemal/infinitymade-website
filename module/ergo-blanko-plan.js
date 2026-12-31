@@ -8,7 +8,7 @@
  */
 import { brandingAus } from './branding.js?v=20261214c1';
 import { datumDe } from './datum.js?v=20261001a';
-import { istBeratungCode, istErgoBlankoRx, istOhneZiCode, positionKurzname } from './ergo-blanko-behandlung.js?v=20261231c';
+import { istBeratungCode, istErgoBlankoRx, istOhneZiCode, positionKurzname } from './ergo-blanko-behandlung.js?v=20261231d';
 import { esc } from './start-aufgaben.js?v=20261225bt2';
 
 const euro = (/** @type {number} */ n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n);

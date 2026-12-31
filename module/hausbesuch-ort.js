@@ -7,7 +7,7 @@
  * sonst würde ein unbeteiligtes Speichern den Ort still festlegen.
  */
 
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261231c';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261231d';
 
 const OFFEN = 'offen';
 

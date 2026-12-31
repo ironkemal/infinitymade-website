@@ -11,7 +11,7 @@ import {
 } from './ergo-befund-katalog.js?v=20261230i1';
 import {
   leeresProblem, leeresZiel, leererTest, leererGelenkwert, alleUnauffaellig,
-} from './ergo-befund-logik.js?v=20261231c';
+} from './ergo-befund-logik.js?v=20261231d';
 
 const label = (liste, id) => liste.find((x) => x.id === id)?.label ?? String(id ?? '');
 const datumDe = (w) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(w || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(w || ''); };

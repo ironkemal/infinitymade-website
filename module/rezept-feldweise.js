@@ -14,11 +14,11 @@
  * @typedef {{ text: string, sicher: number, woerter: Wort[] }} Gelesen
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231c';
+import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231d';
 // @ts-ignore TS2307
-import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231c';
+import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231d';
 // @ts-ignore TS2307
-import { ohneLinien } from './rezept-vordruck.js?v=20261231c';
+import { ohneLinien } from './rezept-vordruck.js?v=20261231d';
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 
 export const BREITE = 1800;
@@ -453,7 +453,7 @@ function stehtFest(feld, { text, sicher }) {
 }
 
 /** @param {string} t */
-const DG_LESEFEHLER = (t) => { const m = t.match(/^([A-Z]{2})([SIlL|zZB])$/); return m ? m[1] + ({ S: '5', I: '1', l: '1', L: '1', '|': '1', z: '2', Z: '2', B: '3' }[m[2]] || '') : t; };
+const DG_LESEFEHLER = (t) => { const m = !DG.test(t) && t.match(/^([A-Z]{2})([SIlL|zZB])$/); return m ? m[1] + ({ S: '5', I: '1', l: '1', L: '1', '|': '1', z: '2', Z: '2', B: '3' }[m[2]] || '') : t; };
 /** Beschriftungen des Vordrucks. Auf Schwarzweißkopien lassen sie sich nicht über die Farbe entfernen. */
 const SCHILD = /des Versicherten|Kostentr[äa]ger|Krankenkasse bzw|Name, ?Vorname|Versicherten-?Nr|Betriebsst|^geb\.? ?am/iu;
 /** Der Rahmen links vom Text, als Buchstaben gelesen. */
@@ -520,7 +520,11 @@ export async function fundeAus({ zeilen, mengen, farbig, zuzahlung = {} }, ortZu
     const icd = alle('icd').map((z) => ({ kode: alsIcd(z.text.replace(/\s/g, '')), s: z.sicher })).filter((z) => z.kode);
     if (icd[0]) setze('icd10', icd[0].kode, icd[0].s);
     if (icd[1] && icd[1].kode !== icd[0].kode) setze('icd10_2', icd[1].kode, icd[1].s);
-    for (const z of alle('dg')) { const t = DG_LESEFEHLER(z.text.replace(/[^\p{L}\d|]/gu, '')); if (DG.test(t)) setze('diagnosegruppe', t, z.sicher); }
+    for (const z of alle('dg')) { const t = DG_LESEFEHLER(z.text.replace(/[^\p{L}\d|]/gu, '')); if (DG.test(t)) { setze('diagnosegruppe', t, z.sicher); continue; }
+      // Viele Praxisprogramme drucken die Leitsymptomatik gleich dahinter („WSa“) und kreuzen kein Kästchen an.
+      const mit = t.match(/^(.{2,3})([abc])$/i), gruppe = mit && DG_LESEFEHLER(mit[1].toUpperCase());
+      if (mit && gruppe && DG.test(gruppe)) { setze('diagnosegruppe', gruppe, z.sicher); setze('leitbuchstabe', mit[2].toLowerCase(), z.sicher); }
+    }
     // Freier Text: je Zeile die bessere der beiden Lesungen. Handschrift und Halbgelesenes bleibt weg.
     const leit = zeilen.filter((x) => x.feld === 'leit').map((x) => x.lesungen.reduce((p, q) => (q.sicher > p.sicher ? q : p))).filter((x) => /\p{L}{3}/u.test(x.text) && !/Leitsymptomatik|als Freitext|Ma(?:ß|ss|B)gabe des/i.test(x.text));
     if (leit.length && leit.every((x) => x.sicher >= 0.75)) setze('pat_leitsymptomatik', leit.map((x) => x.text.trim()).join('\n').replace(/(\p{Ll})-\n(?=\p{Ll})/gu, '$1').replace(/\n/g, ' '), Math.min(...leit.map((x) => x.sicher)));
@@ -551,7 +555,7 @@ const FACH = /^(?:Fach(?:arzt|ärztin|ärzte)|Arzt für|Ärztin für|Praktische[
  * @param {{ text: string, sicher: number }[]} zeilen von oben nach unten @returns {string}
  */
 export function arztAus(zeilen) {
-  const t = zeilen.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').replace(/(?<=\b(?:Dr|med|Prof)\.)(?=\p{L})/gu, ' ').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, '') }));
+  const t = zeilen.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').replace(/(?<=\b(?:Dr|med|Prof)\.)(?=\p{L})/gu, ' ').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, '') })).map((z) => (TITEL.test(z.text) ? { ...z, text: z.text.replace(/(?<=\p{Lu}\p{Ll}+) \p{Ll}{1,2}$/u, '') } : z));   // Rest der Unterschrift am Zeilenende
   const name = (/** @type {string} */ s) => { const rest = s.replace(/\b(?:Prof|PD|Priv|Doz|Dres|Dr|Dipl|med|dent|univ|Univ|habil|rer|nat|h|c)\b\.?-?/gu, ' ').replace(/[.\s]+$/, '').trim(); return /^\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|zu|\p{Lu}[\p{L}.'’-]*)){1,4}$/u.test(rest); };
   const mit = t.filter((z) => z.sicher >= 0.85 && TITEL.test(z.text) && !FACH.test(z.text) && !/versorgungszentrum|praxis|str\.|\d/i.test(z.text));
   if (mit.length > 1 || /\bDres\b/.test(t.map((z) => z.text).join(' '))) return '';

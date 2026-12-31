@@ -45,14 +45,14 @@
  * einmal je Kalenderjahr, Behandlungsbeginn-Frist).
  */
 
-import { sitzungsplan } from './sitzungsplan.js?v=20261231c';
+import { sitzungsplan } from './sitzungsplan.js?v=20261231d';
 import { ladeVorgeschichte } from './podo-vorgeschichte.js?v=20261021v';
 import { positionVon } from './podo-geplant.js?v=20261010zc';
 import { istVergeben, ladePodoTermine, bindeTermin, podoBelegung } from './verordnung-termine.js?v=20261102a';
-import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261231c';
+import { zeigeSitzungenArbeit, setzeSitzungenKopf } from './termin-panel.js?v=20261231d';
 import { zeigeSitzungsSeiten, verdrahteSitzungsUmschalter } from './sitzungen-ansicht.js?v=20261225bt3';
-import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261231c';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261231c';
+import { serienAnzahl, serienKnopfText } from './serien-termine.js?v=20261231d';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261231d';
 
 /** Klartext der Befundpositionen — dieselben Namen wie im Sitzungsplan. */
 const BEFUND_NAME = Object.freeze({

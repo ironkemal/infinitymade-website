@@ -13,7 +13,7 @@
  */
 
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { hatBeiblatt } from './ergo-beiblatt.js?v=20261231c';
+import { hatBeiblatt } from './ergo-beiblatt.js?v=20261231d';
 import { istKasse, istBg, rezeptartLabel } from './rezeptart.js?v=20261006a';
 import { bgFehltFuerRechnung, bgAusZeile } from './bg-angaben.js?v=20261229m5';
 

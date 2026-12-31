@@ -21,7 +21,7 @@
   const check=(name,pass,info)=>{results.push({name,pass:!!pass,...(pass ? {} : {info})});update();};
   let scanned;
   try {
-    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261231c');
+    const { scanneRezeptLokal } = await import('/module/rezept-barcode-scan.js?v=20261231d');
     for (const [file, succeeds] of [
       ['muster13.png',true], ['muster13-rotated.png',true],
       ['muster13.pdf',true], ['muster13-page2.pdf',true],
@@ -85,10 +85,10 @@
     const html=await (await fetch('/dashboard.html')).text();
     const doc=new DOMParser().parseFromString(html,'text/html');
     document.getElementById('mask-host').append(document.importNode(doc.getElementById('rezeptModal'),true));
-    const maske=await import('/module/verordnung-maske.js?v=20261231c');
-    const {uebernehmeRezeptInMaske}=await import('/module/rezept-in-maske.js?v=20261231c');
+    const maske=await import('/module/verordnung-maske.js?v=20261231d');
+    const {uebernehmeRezeptInMaske}=await import('/module/rezept-in-maske.js?v=20261231d');
     const confirm=await import('/module/rezept-barcode-bestaetigung.js?v=20261230bc1');
-    const beleg=await import('/module/rezept-beleg.js?v=20261231c');
+    const beleg=await import('/module/rezept-beleg.js?v=20261231d');
     const g=id=>document.getElementById(id);
     const {installiereModalEscape}=await import('/module/modal-escape.js?v=20261214b1');
     installiereModalEscape({closeModal:id=>{g(id).hidden=true;}});
@@ -157,7 +157,7 @@
     // Acquisition races use real dialog markup, but never open a physical camera.
     const scanModal=document.importNode(doc.getElementById('rezeptScanModal'),true);
     document.getElementById('mask-host').append(scanModal,document.importNode(doc.getElementById('rezeptScanBtn'),true));
-    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261231c');
+    const {initBarcodeDialog}=await import('/module/rezept-barcode-dialog.js?v=20261231d');
     initBarcodeDialog({sichtbar:()=>true,wahl:()=>{scanModal.hidden=false;},schliessen:()=>{scanModal.hidden=true;},
       verdrahten:()=>{},maske:async()=>{maske.maskeHeimschicken();g('rezeptModal').hidden=false;g('rzTherapieBereich').value='podo';},patienten:()=>[]});
     const oldCapture=navigator.mediaDevices.getUserMedia;
@@ -291,7 +291,7 @@
       await lade(await blatt([]));
       const leer=await fertig();
       check('Unlesbarer Text heißt unlesbar, nicht Unterschied',/nicht sicher lesbar/.test(leer) && !document.querySelector('[data-abgleich]') && g('rzIcd').value==='E11.74');
-      const abgleich=await import('/module/rezept-abgleich.js?v=20261231c');
+      const abgleich=await import('/module/rezept-abgleich.js?v=20261231d');
       const kasten=document.createElement('div');document.body.append(kasten);
       abgleich.zeichneAbgleich(kasten,[{feld:'heilmittel',name:'Heilmittel',stand:'ansehen',barcode:'<img src=x onerror="window.__xss=1">',papier:'<b>x</b>'}]);
       await new Promise(r=>setTimeout(r,50));
@@ -300,7 +300,7 @@
       // Kemal, 30.12.2026: ein schräges Handyfoto als Datei. Vorher „nichts gefunden“; Anschrift und IK blieben auf jedem Weg leer.
       {
         // Beschriftungen stehen, wo sie auf Muster 13 stehen: Der Leser richtet das Blatt an ihnen aus.
-        const {SCHILDER}=await import('/module/rezept-vordruck.js?v=20261231c');
+        const {SCHILDER}=await import('/module/rezept-vordruck.js?v=20261231d');
         const foto=async mitCode=>{
           const b=document.createElement('canvas');b.width=2480;b.height=3508;const x=b.getContext('2d');
           x.fillStyle='#fbeeea';x.fillRect(0,0,2480,3508);x.fillStyle='#222';
@@ -319,7 +319,7 @@
           y.translate(1500,2000);y.rotate(0.05);y.transform(1,0.02,0.03,1,0,0);y.drawImage(b,-1240,-1754);b.width=0;
           const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));c.width=0;return new File([blob],'handyfoto.jpg',{type:'image/jpeg'});
         };
-        const podo=await import('/module/verordnung-podo.js?v=20261231c');
+        const podo=await import('/module/verordnung-podo.js?v=20261231d');
         const leereDb={from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?r=>r({data:null,error:null}):()=>q});return q;}};
         podo.mountVerordnungPodo(leereDb,{getOwnerId:()=>'synthetisch',getProfile:()=>({id:'synthetisch',ik_number:'590000005'})});
         g('rezeptModal').hidden=true;await tick();
@@ -346,7 +346,7 @@
       }
       // Schließen während des Lesens beendet den Worker.
       // Der Leser bleibt nach dem letzten Bild kurz bereit; hier soll ein neuer starten.
-      (await import('/module/rezept-leser.js?v=20261231c')).beendeLeser();
+      (await import('/module/rezept-leser.js?v=20261231d')).beendeLeser();
       let beendet=0,gestartet=0;const W=window.Worker;
       window.Worker=class extends W{constructor(u,o){super(u,o);if(String(u).includes('/rezept-ocr/')){gestartet++;const t=this.terminate.bind(this);this.terminate=()=>{beendet++;t();};window.__ocrLaeuft=true;}}};
       try {

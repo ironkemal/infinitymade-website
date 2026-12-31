@@ -10,10 +10,10 @@
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231c';
-import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231c';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231c';
-import { montiereRand } from './blatt-rand.js?v=20261231c';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231d';
+import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231d';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231d';
+import { montiereRand } from './blatt-rand.js?v=20261231d';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 
@@ -371,5 +371,5 @@ export function oeffneVerordnungKamera(k) {
   $('#pxKamTitel').focus({ preventScroll: true });
   void starteKamera();
   // Den Leser schon starten, während noch fotografiert wird: Das spart nach dem Auslösen Sekunden.
-  void import('./rezept-leser.js?v=20261231c').then((m) => m.waermeLeser()).catch(() => {});
+  void import('./rezept-leser.js?v=20261231d').then((m) => m.waermeLeser()).catch(() => {});
 }

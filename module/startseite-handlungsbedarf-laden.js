@@ -1,7 +1,7 @@
 import { alsBerlinDatum } from './berlin-datum.js';
-import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261231c';
+import { beginnFrist } from './verordnung-gueltigkeit.js?v=20261231d';
 import { istBehandlungseinheit } from './verordnung-termine.js?v=20261102a';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261231c';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261231d';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BEREICHE = Object.freeze({ podo: 'podologie', physio: 'physiotherapie', ergo: 'ergotherapie', stimme: 'logopaedie' });

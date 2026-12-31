@@ -62,16 +62,16 @@
  * Betrag, den die gedruckte Quittung ausweist.
  */
 
-import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261231c';
+import { befreitAm, berechneZuzahlung, kalendertag, wirksameEinheiten, zuzahlungFuerPodoVerordnung, zuzahlungFuerRezept } from './zuzahlung-rechnen.js?v=20261231d';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
 import { anzeigeStatus, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN } from './extern-betrieb.js?v=20261214c1';
 import { verordnungStatusInfo } from './abrechnungsstatus.js?v=20261229e13';
 import { statusAusTopf } from './verordnung-topf.js?v=20260930c';
 import { preisAusService, offeneBehandlungen, zeilenAusBehandlungen } from './rechnung-bruecke.js?v=20261229m5';
-import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231c';
+import { istErgoVerordnung } from './sitzung-abgleich.js?v=20261231d';
 import { istErgoBg, istGkvLeistung } from './ergo-bg.js?v=20261229m5';
-import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261231c';
-import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261231c';
+import { ladeRechnungZurVerordnung } from './rechnung-zur-verordnung.js?v=20261231d';
+import { schienenBereichHtml, verdrahteSchienen } from './ergo-schiene.js?v=20261231d';
 
 const fmt = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 

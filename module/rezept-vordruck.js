@@ -11,7 +11,7 @@
  * @typedef {(x: number, y: number) => { x: number, y: number }} Abbildung Vorlage (0 bis 1) → Seite (0 bis 1)
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { abstand } from './rezept-felder.js?v=20261231c';
+import { abstand } from './rezept-felder.js?v=20261231d';
 
 /** Linker Rand und Zeilenmitte der Beschriftungen, als Anteil der Seite. @type {[string, string, number, number][]} */
 export const SCHILDER = [

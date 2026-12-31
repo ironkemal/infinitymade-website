@@ -2,11 +2,11 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231c';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231c';
-import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231c';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231d';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231d';
+import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231d';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
-import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231c';
+import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231d';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -217,7 +217,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   if(signal?.aborted) weiter(); else signal?.addEventListener('abort',weiter,{once:true});
   let textScan;
   const lesen=(async () => {
-    textScan=await import('./rezept-text-scan.js?v=20261231c');
+    textScan=await import('./rezept-text-scan.js?v=20261231d');
     return textScan.liesRezeptFoto(seite,festerRand ? seite : foto,nurText.signal,() => melde?.('felder'));
   })();
   const text={fertig:false,ergebnis:lesen.catch(() => null)};
@@ -380,7 +380,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261231c');
+        const textScan=await import('./rezept-text-scan.js?v=20261231d');
         let bisher=0;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);

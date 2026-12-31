@@ -75,3 +75,9 @@ test('Text ohne Kreuz bei der Leitsymptomatik, Zuzahlung nur wenn gelesen', asyn
   assert.equal((await lies({ zuzahlung: 'frei' })).zuzahlung_befreit, true); assert.equal((await lies({ zuzahlung: 'pflicht' })).zuzahlung_befreit, false);
   assert.equal('zuzahlung_befreit' in await lies({}), false);
 });
+
+test('Leitsymptomatik aus der Diagnosegruppe nur, wo kein Kreuz gelesen wurde', async () => {
+  const f = { diagnosegruppe: { wert: 'WS', sicher: 1 }, leitbuchstabe: { wert: 'b', sicher: 1 } };
+  assert.equal((await werteSeiteAus([], [f, f], {}, true)).parsed.rezept.leitsymptomatik, '0100');
+  assert.equal((await werteSeiteAus([], [f, f], { leitsymptomatik: '1000' }, true)).parsed.rezept.leitsymptomatik, '1000');
+});

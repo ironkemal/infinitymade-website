@@ -46,6 +46,7 @@ test('Arztname nur, wenn der Stempel genau einen nennt', () => {
   assert.equal(s('Dr. med. Eva Beispiel', 'Fachärztin für Orthopädie', 'Musterweg 1', '53721 Siegburg'), 'Dr. med. Eva Beispiel');
   assert.equal(s('Dr.med.Eva Beispiel', 'Tel. 02241 1'), 'Dr. med. Eva Beispiel');
   assert.equal(s('Eva Beispiel', 'Fachärztin für Innere Medizin'), 'Eva Beispiel');
+  assert.equal(s('Dr. Eva Beispiel u', 'Tel. 02241 1'), 'Dr. Eva Beispiel');
   assert.equal(s('Dr. med. Eva Beispiel', 'Dr. med. Max Muster'), '');
   assert.equal(s('Praxis am Markt', 'Facharzt für Chirurgie'), '');
   assert.equal(s('Vertragsarztstempel / Unterschrift des Arztes'), '');
@@ -147,4 +148,16 @@ test('Widersprechen sich zwei Lesungen des Namens, entscheidet die dritte', asyn
   assert.equal((await lies(zeilen)).last_name, 'Beispiel');
   // Ein Rest der Beschriftung hängt sich als Buchstabe an: Die saubere Lesung gilt.
   assert.equal((await lies(KOPF.map((x) => (x.y === 67 ? z('kopf', 67, 'Beispiel', 'Beispiela') : x)))).last_name, 'Beispiel');
+});
+
+test('Buchstabe hinter der Diagnosegruppe gehört zur Leitsymptomatik', async () => {
+  const lies = async (text) => (await fundeAus({ farbig: true, mengen: [], zeilen: [{ feld: 'dg', y: 312, x: 90, h: 9, lesungen: [{ text, sicher: 0.95 }, { text, sicher: 0.95 }] }] }, async () => ''))[0];
+  for (const [text, gruppe, buchstabe] of [['WSa', 'WS', 'a'], ['EX b', 'EX', 'b'], ['SO3c', 'SO3', 'c'], ['WS', 'WS', undefined], ['SAS', 'SAS', undefined], ['WS1', undefined, undefined]]) {
+    const f = await lies(text); assert.equal(f.diagnosegruppe?.wert, gruppe, text); assert.equal(f.leitbuchstabe?.wert, buchstabe, text);
+  }
+});
+
+test('Prüfzeichen steht auch im mehrzeiligen Feld nur einmal', async () => {
+  const { readFileSync } = await import('node:fs'), css = readFileSync(new URL('../design/formulare.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(input, select, textarea\)\[data-rz-marke\] \{\s*background-repeat: no-repeat/);
 });
