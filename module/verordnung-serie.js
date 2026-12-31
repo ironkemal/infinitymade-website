@@ -11,7 +11,7 @@ import { ladePodoTermine, ladeVerordnungsBehandlungen, podoBelegung } from './ve
 import { alsBerlinDatum } from './berlin-datum.js';
 import { rxGeschlossen } from './termin-verordnung.js?v=20261231e';
 import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
-import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261231k2';
+import { verteileOffeneSitzungen } from './termin-aktionen.js?v=20261231k3';
 
 const FELDER = `id, patient_id, heilmittel, heilmittel_items, heilmittel_position, anzahl_einheiten, status, abrechnung_status, extern_abgerechnet_am, frequenz, doppelbehandlung, hausbesuch, ${SPERR_FELDER}`;
 

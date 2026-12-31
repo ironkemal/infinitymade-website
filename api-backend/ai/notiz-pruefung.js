@@ -9,10 +9,10 @@
  */
 
 /** Dürfen ergänzt oder weggelassen werden. Bewusst ohne vor/nach/oder/war/wurde/er/sie: die ändern den Sinn. */
-const FUNKTIONSWOERTER = new Set(('der die das den dem des ein eine einer einem einen eines und ist sind hat haben es sich dass '
+export const FUNKTIONSWOERTER = new Set(('der die das den dem des ein eine einer einem einen eines und ist sind hat haben es sich dass '
   + 'im in am an auf bei beim mit zu zur zum von vom').split(' '));
 /** Dürfen nur weggelassen werden (gesprochene Füllwörter). */
-const FUELLWOERTER = new Set('aeh aehm aehh hm hmm also halt sozusagen'.split(' '));
+export const FUELLWOERTER = new Set('aeh aehm aehh hm hmm also halt sozusagen'.split(' '));
 
 const EINHEITEN = new Map(Object.entries({
   '%': '%', prozent: '%', '°': 'grad', grad: 'grad', mg: 'mg', g: 'g', kg: 'kg', ml: 'ml', l: 'l', mm: 'mm', cm: 'cm', m: 'm',
@@ -48,7 +48,7 @@ const MARKEN = [
 ];
 
 /** @param {string} s */
-const norm = (s) => s.normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
+export const norm = (s) => s.normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
   .normalize('NFD').replace(/\p{M}/gu, '');
 
 const RE_TEIL = /\p{L}\d{2}\.\d{1,2}|\d+(?:[.,:/]\d+)*|\p{L}+|%|°/gu;
@@ -105,7 +105,7 @@ function abstand(a, b) {
 }
 
 /** Nur Tippfehler oder Beugung? @param {string} a @param {string} b */
-function aehnlich(a, b) {
+export function aehnlich(a, b) {
   if (a === b) return true;
   if (a[0] !== b[0]) return false;
   const len = Math.max(a.length, b.length);

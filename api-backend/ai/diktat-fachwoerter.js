@@ -46,6 +46,9 @@ export function schluessel(s) {
 const LISTE = FACHWOERTER.map((wort) => ({ wort, key: schluessel(wort) }));
 const RICHTIG = new Set([...FACHWOERTER, ...UNANTASTBAR].map((w) => w.toLowerCase()));
 
+/** Steht das Wort genau so in der Liste? Für notiz-maske.js: Fachwörter sind keine verhörten Namen. @param {string} wort */
+export const istFachwort = (wort) => RICHTIG.has(wort.toLowerCase());
+
 /** Erlaubte Abweichung je Wortlänge; GRENZE = ab hier zählt der Abstand nicht mehr genau. */
 const TOLERANZ = 0.17;
 const GRENZE = 6;

@@ -190,7 +190,9 @@ export const VORSCHAU_PFLICHT_TASKS = new Set([
  *   text?: string,
  *   betreff?: string | null,
  *   anweisung?: string | null,
- *   aktion?: string
+ *   aktion?: string,
+ *   modus?: string,
+ *   bezug_id?: string
  * }} GatewayPayload
  */
 
@@ -298,6 +300,7 @@ function grundDerAblehnung(antwort, { violations, arten }) {
  * @param {(parsedOutput: Record<string, unknown>, meta: { maskMap: Record<string, string>, nonce: string }) => boolean | Promise<boolean>} [params.validateOutput]
  * @param {Record<string, unknown>} [params.chatOptions] additional chat options
  * @param {GatewayDependencies} [params.dependencies] test injection seams
+ * @param {(auth: GatewayAuth) => Promise<import('./pii-mask.js').PiiEntity[]>} [params.ladeEntitaeten] zusätzliche Schwärzungen, erst nach allen Sperren geladen; muss für denselben Text dasselbe liefern
  * @param {string[]} [params.vertrauteTexte] vertraute Vorlagen-/Systemtexte für die Namensprüfung
  * @returns {Promise<{ output: Record<string, unknown>, meta: { model?: string, deployment?: string, usage?: Record<string, unknown>, dry_run: boolean, latency_ms?: number } }>}
  */
@@ -309,6 +312,7 @@ export async function executeKiTask({
   validateOutput,
   chatOptions = {},
   dependencies = {},
+  ladeEntitaeten,
   vertrauteTexte = []
 }) {
   // 1. Auth context verification: require authenticated tenant & user
@@ -457,7 +461,7 @@ export async function executeKiTask({
   // 5. Structured entities extraction & local transforms
   const normalizedDictionary = [...new Set(dictionary)].sort();
   /** @type {import('./pii-mask.js').PiiEntity[]} */
-  const explicitEntities = [];
+  const explicitEntities = ladeEntitaeten ? await ladeEntitaeten(auth) : [];
 
   // Extract from contacts
   if (Array.isArray(payload.contacts)) {

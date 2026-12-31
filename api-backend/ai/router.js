@@ -299,7 +299,7 @@ export function createAiRouter({
       mailAssist: effectiveActive && mailReady && cfg.allowFreeText === true && mailAssistErlaubt,
       appointmentDraft: effectiveActive && mailReady && mailErlaubt,
       // Nur für freigegebene Testmandanten überhaupt sichtbar (ki-notiz-freigabe.js)
-      ...(notizKorrekturFreigegeben(tenantId) ? { notizKorrektur: effectiveActive && cfg.allowFreeText === true && aufgabeErlaubt(NOTIZ_TASK, sperre) } : {})
+      ...(notizKorrekturFreigegeben(tenantId) ? { notizKorrektur: effectiveActive && cfg.allowFreeText === true && aufgabeErlaubt(NOTIZ_TASK, sperre), notizGliedern: effectiveActive && cfg.allowFreeText === true && aufgabeErlaubt(NOTIZ_TASK, sperre) } : {})
     };
 
     const neuzustimmungErforderlich = !ownerActive && (decision.reason === 'INVALID_VERSION' || decision.reason === 'INVALID_INFO_VERSION');

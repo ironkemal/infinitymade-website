@@ -1,6 +1,6 @@
 /** Local authenticated KI client. Default off; server capabilities remain authoritative. */
 import { attachDiktatToMailInputs, setzeDiktatLokal, setzeNotizHaken } from './diktat.js?v=20261231k2';
-import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261229er1';
+import { zeigeKiVorschauDialog, schliesseKiVorschauDialog, zeigeKiVorschauErfolg } from './ki-vorschau-dialog.js?v=20261231k3';
 export { attachDiktatToMailInputs, zeigeKiVorschauDialog, schliesseKiVorschauDialog };
 export const CURRENT_EINWILLIGUNG_VERSION = '2026-12-13-v2';
 const TASKS = new Set(['b2c-draft', 'b2b-draft', 'appointment-confirm-draft', 'mail-assist', 'notiz-korrektur', 'series-rank', 'series_meta']);
@@ -46,7 +46,7 @@ export async function getKiConfig(deps = {}) {
       mailDraft:effective && data.capabilities?.freeText === true && data.capabilities?.mailDraft === true,
       mailAssist:effective && data.capabilities?.freeText === true && (data.capabilities?.mailAssist === true || data.capabilities?.mailDraft === true),
       appointmentDraft:effective && data.capabilities?.appointmentDraft === true,
-      ...(effective && data.capabilities?.freeText === true && data.capabilities?.notizKorrektur === true ? { notizKorrektur:true } : {})
+      ...(effective && data.capabilities?.freeText === true && data.capabilities?.notizKorrektur === true ? { notizKorrektur:true, ...(data.capabilities?.notizGliedern === true ? { notizGliedern:true } : {}) } : {})
     };
     const config = { ...offline(), mode,effective,operatorReady:data.operatorReady === true,ownerActive:data.ownerActive === true,
       neuzustimmungErforderlich:data.neuzustimmungErforderlich === true,
@@ -341,7 +341,7 @@ export async function refreshKiControls(deps = {}) {
     }
   }
   if (cfg.capabilities.notizKorrektur) {
-    try { const { haengeNotizKiAn } = await import('./notiz-ki.js?v=20261231k2'); setzeNotizHaken((feld, zielSchluessel) => haengeNotizKiAn(feld, { ...deps, zielSchluessel })); } catch { setzeNotizHaken(null); }
+    try { const { haengeNotizKiAn } = await import('./notiz-ki.js?v=20261231k3'); setzeNotizHaken((feld, zielSchluessel) => haengeNotizKiAn(feld, { ...deps, zielSchluessel, darfGliedern: cfg.capabilities.notizGliedern === true })); } catch { setzeNotizHaken(null); }
   } else setzeNotizHaken(null);
   const diktat = { ...deps, diktat_verfuegbar: cfg.diktat_verfuegbar, diktat_lokal: cfg.diktat_lokal };
   try { attachDiktatToMailInputs(diktat); setzeDiktatLokal(diktat); } catch {}

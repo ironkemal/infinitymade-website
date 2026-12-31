@@ -78,6 +78,7 @@ export function formatiereVorschauTextLesbar(text, gesamt = text) {
 
 const MAIL_ASSIST_VORSPANN = 'Bearbeite die folgenden Praxis-E-Mail-Daten gemäß der Systemanweisung:';
 const NOTIZ_VORSPANN = 'Korrigiere die folgende Notiz gemäß der Systemanweisung:';
+const GLIEDERN_VORSPANN = 'Kürze und gliedere die folgende Notiz gemäß der Systemanweisung:';
 const MAIL_ASSIST_AKTIONEN = ['schreiben', 'verbessern', 'kuerzen', 'zusammenfassen'];
 
 /**
@@ -90,6 +91,7 @@ export function leseVorschauFelder(content) {
   let roh = String(content ?? '').trim();
   if (roh.startsWith(MAIL_ASSIST_VORSPANN)) roh = roh.slice(MAIL_ASSIST_VORSPANN.length).trim();
   else if (roh.startsWith(NOTIZ_VORSPANN)) roh = roh.slice(NOTIZ_VORSPANN.length).trim();
+  else if (roh.startsWith(GLIEDERN_VORSPANN)) roh = roh.slice(GLIEDERN_VORSPANN.length).trim();
   /** @type {any} */
   let d;
   try { d = JSON.parse(roh); } catch { return null; }

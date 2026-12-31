@@ -277,15 +277,16 @@ async function diktat({ breite, lokal }) {
   const app = await oeffneDashboard(mikroBrowser, { basis: server.basis, theme: 'hell', design: 'neu', breite, hoehe: 900, fixtureAnpassen }), { page, kontext } = app;
   page.setDefaultTimeout(8000);
   Object.assign(app, { beobachtung: konsoleBeobachten(page, { erlaubt: [{ muster: /status of 409/, grund: 'Pflichtvorschau der Notiz-KI antwortet planmäßig mit 409' }] }) });
-  const toene = [];
+  const toene = [], kurz = [];
   await page.route('**/api/ai/**', async (route) => {
     const pfad = new URL(route.request().url()).pathname;
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (pfad.endsWith('/_config')) return json(200, { success: true, mode: 'direkt', active: true, operatorReady: true, ownerActive: true, mailReady: true, provider: 'azure', region: 'germanywestcentral',
-      diktat_verfuegbar: true, diktat_lokal: lokal, diktat_lokal_eingebaut: lokal, capabilities: { active: true, freeText: true, mailDraft: true, notizKorrektur: lokal } });
+      diktat_verfuegbar: true, diktat_lokal: lokal, diktat_lokal_eingebaut: lokal, capabilities: { active: true, freeText: true, mailDraft: true, notizKorrektur: lokal, notizGliedern: lokal } });
     if (pfad.endsWith('/transkribieren')) { toene.push(route.request().headers()['content-type']); return json(200, { text: 'Diktierter Befund' }); }
     if (pfad.endsWith('/notiz-korrektur')) {
-      const bis = Date.parse('2026-10-23T08:20:00Z');
+      const bis = Date.parse('2026-10-23T08:20:00Z'), b = route.request().postDataJSON();
+      if (b.modus && b.ki_vorschau?.kennung) { kurz.push(b.bezug_id); return json(200, { success: true, text: 'Maßnahmen: Treppensteigen, vier Stufen\nBeschwerden und Einschränkungen: links kein Schmerz', fehlt: ['Rechts Schmerz bei 90 Grad.'] }); }
       return json(409, { success: false, code: 'KI_VORSCHAU_ERFORDERLICH', error: 'x', vorschau: { kennung: `${'a'.repeat(64)}.${bis}.${'b'.repeat(32)}`, expiresAt: bis,
         nachrichten: [{ role: 'system', content: 'Regeln' }, { role: 'user', content: `Korrigiere die folgende Notiz gemäß der Systemanweisung:\n${JSON.stringify({ notiz: route.request().postDataJSON().text })}` }],
         schwaerzungen: [], anbieter: { name: 'Azure OpenAI', region: 'germanywestcentral', euRegion: true, modus: 'direkt' }, hinweis: 'Bitte schwärzen Sie alles, woran die Person erkennbar sein könnte.', abbruchHinweis: 'Bei Abbruch werden keine Daten übertragen.' } });
@@ -324,6 +325,25 @@ async function diktat({ breite, lokal }) {
       await page.locator('#kiVorschauModal').waitFor({ state: 'hidden' });
       assert.equal(await page.locator('#confirmModal').isVisible(), false, `${name}: Esc erreicht das Fenster darunter nicht`);
       assert.equal(await feld.inputValue(), 'Diktierter Befund');
+      // Kürzen: Entwurf neben dem Rohtext, Fehlendes benannt, Rohtext nach dem Übernehmen zum Nachlesen
+      const roh = 'Also hallo erst mal. Treppensteigen, vier Stufen. Links kein Schmerz. Rechts Schmerz bei 90 Grad.';
+      await feld.fill(roh);
+      await page.locator(`${F} .notiz-ki`).getByRole('button', { name: 'Kürzen und in Abschnitte ordnen' }).click();
+      await page.locator('#kiVorschauConfirmBtn').click();
+      const ki = page.locator(`${F} .notiz-ki`);
+      await ki.getByText('Nicht oder nur teilweise übernommen').waitFor();
+      assert.match(await ki.innerText(), /Rohtext \(Entwurf\)[\s\S]*Also hallo erst mal[\s\S]*Rechts Schmerz bei 90 Grad/);
+      assert.equal(await feld.inputValue(), roh, 'vor dem Übernehmen bleibt der Rohtext');
+      await passtInsBild(page, `${F} .modal`, `${name} Kürzen`);
+      await ki.getByRole('button', { name: 'Übernehmen', exact: true }).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1100);   // „Fertig“ der Vorschau blendet aus
+      await bild(page, `${name}-kuerzen-${id}`);
+      await ki.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+      assert.match(await feld.inputValue(), /^Maßnahmen: Treppensteigen, vier Stufen\n/);
+      await ki.getByText('Rohtext (Entwurf), wird nicht gespeichert').click();
+      assert.match(await ki.innerText(), /Also hallo erst mal/);
+      await ki.getByRole('button', { name: 'Rohtext zurückholen' }).click();
+      assert.equal(await feld.inputValue(), roh);
       await page.keyboard.press('Escape');
       await page.locator('#confirmModal').getByText('Eingaben verwerfen?').waitFor();
       await page.locator('#confirmModalOk').click();
@@ -332,6 +352,8 @@ async function diktat({ breite, lokal }) {
     await page.locator(F).waitFor({ state: 'detached' });
     if (id === 'dokuEintragText') await page.locator('#patientDetailModal :is(.modal-close, .px-local-back):visible').first().click();
   }
+  assert.equal(kurz.length, lokal ? 2 : 0);
+  assert.ok(kurz.every((k) => /^[0-9a-f-]{36}$/.test(k)));
   assert.deepEqual(toene, lokal ? ['audio/wav', 'audio/wav'] : []);
   ok(`${name}: ${lokal ? 'Mikrofon in beiden Fenstern, Speichern wartet auf das Diktat, Rückfrage, Esc nur für die KI-Vorschau' : 'kein Mikrofon in beiden Fenstern'}`);
   ohneFehler(app, name);

@@ -179,3 +179,35 @@ test('Prüfung: gesprochener Auftakt „Ja also“ darf entfallen, ein „ja“ 
   assert.equal(inhaltUnveraendert('Ja, Schmerzen rechts.', 'Schmerzen rechts.'), false);
   assert.equal(inhaltUnveraendert('Schmerzen rechts.', 'Ja, Schmerzen rechts.'), false);
 });
+
+test('Kürzen: verhörter Name bleibt hier, ungültige Punkte fallen weg, Rohangaben fehlen nicht still', nurLinux, async () => {
+  const LEAD = '44444444-4444-4444-8444-444444444444';
+  const text = 'Frau Bants hat heute Treppensteigen geübt, vier Stufen. Links kein Schmerz. Rechts Schmerz bei 90 Grad. Ihre Tochter Sabine war dabei.';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'praxura-notiz-'));
+  try {
+    const m = deps(dir);
+    const abfrage = { select: () => abfrage, eq: () => abfrage, maybeSingle: async () => ({ data: { id: LEAD, owner_id: T1, first_name: 'Erika', last_name: 'Banz' }, error: null }) };
+    const d = { ...m.d, supabase: { from: () => abfrage }, transport: async (/** @type {any} */ o) => {
+      m.gesendet.push(o.messages);
+      return { content: JSON.stringify({ punkte: [
+        { abschnitt: 'Beschwerden und Einschränkungen', text: 'Links kein Schmerz', saetze: [2] },
+        { abschnitt: 'Beschwerden und Einschränkungen', text: 'Rechts Schmerz', saetze: [3] },
+        { abschnitt: 'Maßnahmen', text: 'Treppensteigen geübt, vier Stufen', saetze: [1] }
+      ] }), model: 'gpt-5-mini', usage: {} };
+    } };
+    const p = { text, modus: 'gliedern', bezug_id: LEAD }, ctx = { auth: auth(T1), dependencies: /** @type {any} */ (d) };
+    /** @type {any} */ let v;
+    await assert.rejects(run(p, ctx), (/** @type {any} */ e) => { v = e.vorschau; return e.code === 'KI_VORSCHAU_ERFORDERLICH'; });
+    assert.equal(m.gesendet.length, 0);
+    const res = /** @type {any} */ (await run({ ...p, ki_vorschau: { kennung: v.kennung } }, ctx));
+    assert.equal(res.text, 'Maßnahmen: Treppensteigen geübt, vier Stufen\nBeschwerden und Einschränkungen: Links kein Schmerz');
+    assert.ok(res.fehlt.includes('Rechts Schmerz bei 90 Grad.'));
+    const raus = m.gesendet[0][1].content;
+    for (const geheim of ['Bants', 'Sabine', LEAD]) assert.ok(!raus.includes(geheim), geheim);
+    assert.ok(raus.includes('[2] Links kein Schmerz'));
+    // Ohne Freigabe wird der Patient gar nicht erst gelesen.
+    let gelesen = 0;
+    await assert.rejects(run(p, { auth: auth(T1), dependencies: /** @type {any} */ ({ ...d, env: {}, supabase: { from: () => { gelesen++; return abfrage; } } }) }), { code: 'AI_NICHT_FREIGESCHALTET' });
+    assert.equal(gelesen, 0);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

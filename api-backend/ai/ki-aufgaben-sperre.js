@@ -20,7 +20,7 @@ export const AUFGABEN_GRUPPEN = Object.freeze({
   serie: Object.freeze({ label: 'Serientermine vorschlagen', aufgaben: Object.freeze(['series-scheduler']) }),
   diktat: Object.freeze({ label: 'Sprachdiktat (Ausnahme ohne vorherige Text-Vorschau)', aufgaben: Object.freeze(['transkribieren']) }),
   rezept: Object.freeze({ label: 'Verordnung aufbereiten (KI)', aufgaben: Object.freeze(['rezept-normalize', 'rezept-ocr']) }),
-  notiz: Object.freeze({ label: 'Behandlungsnotizen sprachlich überarbeiten (mit Pflichtvorschau)', aufgaben: Object.freeze(['notiz-korrektur']) }),
+  notiz: Object.freeze({ label: 'Behandlungsnotizen überarbeiten und kürzen (mit Pflichtvorschau)', aufgaben: Object.freeze(['notiz-korrektur']) }),
 });
 
 /** @param {string} task @returns {string|null} */

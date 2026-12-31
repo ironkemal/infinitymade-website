@@ -22,7 +22,7 @@ export const TASK_LABELS = Object.freeze({
   'series-scheduler': 'Serientermine',
   'transkribieren': 'Sprachdiktat',
   'mail-assist': 'E-Mail-Assistent',
-  'notiz-korrektur': 'Behandlungsnotiz überarbeiten'
+  'notiz-korrektur': 'Behandlungsnotiz überarbeiten oder kürzen'
 });
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

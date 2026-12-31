@@ -682,7 +682,9 @@ export function validateTaskPayload(task, rawPayload, options = {}) {
       break;
 
     case 'notiz-korrektur':
-      checkUnknownKeys(payload, ['text', 'ki_vorschau']);
+      checkUnknownKeys(payload, ['text', 'modus', 'bezug_id', 'ki_vorschau']);
+      if (payload.modus !== undefined && payload.modus !== 'gliedern') throw createSchemaError('modus ist ungültig');
+      if ((payload.modus === 'gliedern') !== (typeof payload.bezug_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.bezug_id))) throw createSchemaError('bezug_id gehört genau zum Gliedern');
       if (!allowFreeText) throw createSchemaError('Freitext ist ohne Betreiber-Freigabe (AI_ALLOW_FREETEXT=1) gesperrt', 'KI_FREITEXT_GESPERRT', 403);
       if (typeof payload.text !== 'string' || !payload.text.trim()) throw createSchemaError('text muss ein nicht-leerer String sein');
       if (payload.text.length > 4000) throw createSchemaError('text überschreitet Maximallänge von 4000 Zeichen');

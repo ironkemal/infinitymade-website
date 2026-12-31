@@ -158,6 +158,7 @@ export function loeseKuerzelAuf(text, cursor) {
 /** @param {any} feld Textarea @param {any} wurzel  Element mit der Knopfleiste */
 export function verdrahteAbschnitte(feld, wurzel) {
   if (!feld || !wurzel) return;
+  feld._abschnitte = true;   // notiz-ki.js bietet nur hier „Kürzen“ an
   const setze = (/** @type {{ text: string, cursor: number }} */ r) => {
     if (r.text.length > (feld.maxLength > 0 ? feld.maxLength : Infinity)) return;
     const neu = r.text !== feld.value;

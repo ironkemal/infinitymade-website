@@ -1058,3 +1058,4 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Rohtext ist ein Entwurf: nicht dauerhaft speichern, nicht protokollieren.
 - Die KI darf nur kürzen, was gesagt wurde; kein Ziel, kein Befund und keine Diagnose dazu.
 - Offene Fragen: AF-32.
+- Umgesetzt 31.12.2026: Kürzen und Gliedern des eigenen Diktats in derselben gesperrten Aufgabe `notiz-korrektur`, nur mit erfundenen Patient*innen. Mitschnitt der ganzen Behandlung ist nicht gebaut.

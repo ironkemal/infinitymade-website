@@ -59,7 +59,7 @@ import { entlassMaskeAktualisieren, entlassNutzlastAusMaske } from './rezept-ent
 import { bgAusMaske, bgInMaske, bgHinweiseBeimSpeichern } from './bg-angaben.js?v=20261229m5';
 import { altsystemSumme } from './sitzung-abgleich.js?v=20261231e';
 import { verwerfeBeleg } from './rezept-beleg.js?v=20261231e';
-import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261231k2';
+import { entferneBelegeAusMaske, zeigeBelegeInMaske } from './verordnung-belege.js?v=20261231k3';
 import { initialisiereHeilmittelZeilen, fuelleHeilmittelZeilen, liesHeilmittelZeilenAusMaske, leereHeilmittelZeilen, aktualisiereAddBtnSichtbarkeit } from './heilmittel-zeilen-ui.js?v=20261231e';
 import { pruefeHeilmittelZeilen, pruefeItemsAenderung } from './heilmittel-zeilen.js?v=20261231e';
 
