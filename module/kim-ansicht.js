@@ -14,11 +14,20 @@ const BEISPIELE = {
       text: 'Guten Tag, die Behandlungsserie ist angelaufen. Nach dem Abschluss reichen wir den Therapiebericht nach.' },
   ],
 };
+const DEMO_BERICHT = Object.freeze({
+  partner: 'Hausarztpraxis Beispiel',
+  betreff: 'Therapiebericht · Beispiel',
+  zeit: 'Gerade eben · Demo',
+  text: 'Der Versand wurde simuliert. Hier können Sie den Beispielbericht erneut öffnen.',
+  bericht: true,
+});
 const montiert = new WeakSet();
 
 export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, oeffneEinstellungen }) {
   if (!panel) return;
   const einstellung = panel.querySelector('#kimEinstellungen');
+  const start = panel.querySelector('#kimBerichtStart');
+  start.hidden = istKutu;
   einstellung.hidden = !istOwner;
   void mountKimBetaEinstellungen(panel, { istKutu, istOwner, apiBase, getToken });
   if (montiert.has(panel)) return;
@@ -31,6 +40,8 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
   const partner = panel.querySelector('#kimDemoPartner');
   const zeit = panel.querySelector('#kimDemoZeit');
   const inhalt = panel.querySelector('#kimDemoInhalt');
+  const ausgang = [...BEISPIELE.ausgang];
+  const anlage = panel.querySelector('#kimDemoAnlage');
 
   function zeige(typ, nachricht, aktiv) {
     for (const knopf of liste.children) {
@@ -41,12 +52,13 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
     partner.textContent = (typ === 'eingang' ? 'Von ' : 'An ') + nachricht.partner;
     zeit.textContent = nachricht.zeit;
     inhalt.textContent = nachricht.text;
+    anlage.hidden = !nachricht.bericht;
   }
 
   function oeffneOrdner(aktiv) {
     const typ = aktiv.dataset.kimOrdner;
     for (const knopf of ordner) knopf.setAttribute('aria-pressed', String(knopf === aktiv));
-    const nachrichten = BEISPIELE[typ];
+    const nachrichten = typ === 'ausgang' ? ausgang : BEISPIELE.eingang;
     const knoepfe = nachrichten.map((nachricht) => {
       const knopf = panel.ownerDocument.createElement('button');
       knopf.type = 'button';
@@ -68,4 +80,23 @@ export function mountKimAnsicht(panel, { istKutu, istOwner, apiBase, getToken, o
 
   for (const knopf of ordner) knopf.addEventListener('click', () => oeffneOrdner(knopf));
   oeffneOrdner(ordner[0]);
+  if (istKutu) return;
+
+  const dialog = panel.querySelector('#kimBerichtDialog');
+  const status = panel.querySelector('#kimBerichtStatus');
+  const simulieren = panel.querySelector('#kimBerichtSimulieren');
+  panel.querySelector('#kimBerichtEmpfaenger').textContent = DEMO_BERICHT.partner;
+  panel.querySelector('#kimBerichtBetreff').textContent = DEMO_BERICHT.betreff;
+  start.addEventListener('click', () => dialog.showModal());
+  anlage.addEventListener('click', () => dialog.showModal());
+  simulieren.addEventListener('click', () => {
+    if (ausgang.includes(DEMO_BERICHT)) return;
+    ausgang.unshift(DEMO_BERICHT);
+    simulieren.disabled = true;
+    simulieren.textContent = 'Bereits simuliert';
+    dialog.close();
+    oeffneOrdner(panel.querySelector('[data-kim-ordner="ausgang"]'));
+    status.hidden = false;
+    status.textContent = 'Versand simuliert. Der Beispielbericht steht unter „Gesendet“.';
+  });
 }

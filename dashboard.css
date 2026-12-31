@@ -10234,3 +10234,64 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
   .kim-postfach { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .kim-liste { border-inline-end: 0; }
 }
+
+.kim-beta-badge {
+  --kim-beta-bg: #ddf9fd;
+  --kim-beta-border: #8cdeea;
+  --kim-beta-text: #075163;
+}
+
+[data-theme="dark"] .kim-beta-badge {
+  --kim-beta-bg: #103b48;
+  --kim-beta-border: #267286;
+  --kim-beta-text: #b6f4ff;
+}
+
+.kim-beta-badge,
+#sidebarNav .sidebar-item[data-panel="kim"] .nav-badge.kim-beta-badge {
+  border: 1px solid var(--kim-beta-border);
+  border-radius: 999px;
+  background: var(--kim-beta-bg);
+  color: var(--kim-beta-text);
+}
+
+.kim-titel-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kim-bericht-status {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.kim-bericht-dialog {
+  box-sizing: border-box;
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text-main);
+  background: var(--bg-card-solid);
+  box-shadow: 0 16px 70px rgb(0 0 0 / 24%);
+}
+.kim-bericht-dialog::backdrop { background: rgb(10 19 24 / 50%); }
+.kim-bericht-form { display: flex; flex-direction: column; max-height: calc(100dvh - 34px); }
+.kim-bericht-kopf,
+.kim-bericht-inhalt,
+.kim-bericht-aktionen { padding: 16px clamp(14px, 4vw, 22px); }
+.kim-bericht-kopf h3 { margin: 0 0 6px; font-size: 19px; }
+.kim-bericht-kopf p { margin: 0; color: var(--text-muted); font-size: 13px; }
+.kim-bericht-inhalt { overflow: auto; border-block: 1px solid var(--border); }
+.kim-bericht-daten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px 14px; margin: 0 0 14px; }
+.kim-bericht-inhalt dt { color: var(--text-muted); font-size: 12px; }
+.kim-bericht-inhalt dd { margin: 3px 0 0; line-height: 1.45; }
+.kim-bericht-vorschau { border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.kim-bericht-vorschau h4 { margin: 0; font-size: 14px; }
+.kim-bericht-vorschau dl { display: grid; gap: 10px; margin: 12px 0 0; font-size: 13px; }
+.kim-bericht-aktionen { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.kim-bericht-aktionen button { min-height: 40px; }

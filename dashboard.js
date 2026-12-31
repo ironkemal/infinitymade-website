@@ -1,4 +1,4 @@
-import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261227st5'; import { renderMeinProfil } from './module/mein-profil.js?v=20261124cx1'; import { tiHinweise } from './module/ti-format.js?v=20261223t1'; import { mountKimAnsicht } from './module/kim-ansicht.js?v=20261231kim2';
+import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261227st5'; import { renderMeinProfil } from './module/mein-profil.js?v=20261124cx1'; import { tiHinweise } from './module/ti-format.js?v=20261223t1'; import { mountKimAnsicht } from './module/kim-ansicht.js?v=20261231kim3';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261229e13';
 import { ladeBlankoAmpeln, renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261231b';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261230gp1';
@@ -420,7 +420,7 @@ const ICON = {
   settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   notes:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
   car:          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
-  doctors:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="M9 5h6"/><rect x="3" y="8" width="18" height="14" rx="2"/><path d="M9 14h6"/><path d="M12 11v6"/></svg>',
+  doctors:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3H4a1 1 0 0 0-1 1v4a5 5 0 0 0 10 0V4a1 1 0 0 0-1-1h-1M8 13v3a5 5 0 0 0 10 0v-2"/><circle cx="18" cy="12" r="2"/><path d="M5 2v2m6-2v2"/></svg>',
   bill_pro:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-4"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/><circle cx="12" cy="16" r="1"/></svg>',
   demo:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4V2h-4v2"/><path d="M16 8h2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8h2"/><path d="M6 8h12"/><path d="M9 12v4"/><path d="M15 12v4"/></svg>',
   warning:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
@@ -446,7 +446,7 @@ const PANEL_ICONS = {
   fussstatus: ICON.clipboard, belegliste: ICON.clipboard, mahnwesen: ICON.invoice,
   statistik: ICON.overview, b2b: ICON.b2b, b2c: ICON.mail,
   beispielmodus: ICON.demo, feedback: ICON.message, vorlagen: ICON.clipboard,
-  kim: ICON.message, settings: ICON.settings,
+  kim: ICON.mail, settings: ICON.settings,
 };
 const SECTOR_PANELS = Object.fromEntries(
   Object.entries(NAV_REGISTRY).map(([sector, items]) => [
@@ -680,8 +680,8 @@ async function renderSidebar() {
     btn.className = 'sidebar-item' + (item.id === activePanel ? ' active' : '');
     btn.dataset.panel = item.id;
     btn.type = 'button';
-    if (item.sidebarPosition) btn.setAttribute('aria-label', t(item.key));
-    const badgeHtml = item.id === 'anfragen' ? '<span id="anfragenNavBadge" class="nav-badge" style="display:none"></span>' : '';
+    if (item.sidebarPosition) btn.setAttribute('aria-label', t(item.key) + (item.id === 'kim' ? ' Beta' : ''));
+    const badgeHtml = item.id === 'anfragen' ? '<span id="anfragenNavBadge" class="nav-badge" style="display:none"></span>' : item.id === 'kim' ? '<span class="nav-badge kim-beta-badge" aria-hidden="true">Beta</span>' : '';
     btn.innerHTML = '<span class="icon">' + item.icon + '</span><span>' + t(item.key) + '</span>' + badgeHtml;
     btn.addEventListener('click', () => switchPanel(item.id));
     return btn;
