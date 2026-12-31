@@ -7753,3 +7753,18 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Neden depoda** | Vercel liefert app/admin direkt aus Git, ein Download beim Bauen (Muster `onprem/diktat/Dockerfile`) bräuchte dort einen zweiten Weg. Neu bewerten, sobald app/admin auf kobi liegen oder ein größeres Modell kommt. |
 | **Nachtrag 31.12.2026** | Lesen Feld für Feld (`module/rezept-linien.js`, `module/rezept-feldweise.js`) kommt ohne neue Dateien, Dienste oder Env aus. Programmstand (`STAND`) und Modellstand (`MODELLE`) sind getrennt: Ein neuer Leser lädt die 45 MB nicht noch einmal. |
 | **Durum** | `offen` — Auflagen 1 bis 3 im selben Commit erfüllt (Dateien liegen dafür in `modelle/rezept/`); Abschluss nach Update auf einer echten Box. |
+
+### O-305 — Praxura Fernhilfe: RustDesk-Vermittlung auf dem alten SaaS-VPS (Ön kontrol 31.12.2026) **TEST: GEÇER, KAYITLA · KUNDE: DUR**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Fernhilfe für Box-Kunden: Die Praxis startet die Sitzung selbst, Praxura sieht den Bildschirm und bedient Maus und Tastatur. Eigene Vermittlung (hbbs, hbbr) statt TeamViewer. |
+| **Nerede** | `hosting/fernhilfe/` → VPS `/opt/praxura-fernhilfe/` (byte-gleich, `tools/check-vps-drift.sh` sieht es nicht). Box-Code unverändert. |
+| **Tip** | Supportmodell + später ein Link; privater Schlüssel der Vermittlung nur auf dem VPS |
+| **Kutuda ne olur** | Nichts: kein Dienst, keine Adresse, kein Schlüssel in der Box. Ist die Vermittlung aus, fehlt nur die Fernhilfe. |
+| **Test (bis 14.01.2027)** | Nur eigene Geräte, keine Patientendaten. Gemessen 31.12.2026: 21115–21117 nur von einer Quell-IP erreichbar, vom Merkez-VPS aus zu; falscher und leerer Schlüssel bei hbbs und hbbr abgelehnt; 21114/21118/21119 zu; Wächter beendet den Test bei Platte ≥ 80 %, krankem Backend, fehlender Sperre oder Ablauf (Plattenfall ausgeführt). Sitzung zwischen zwei PCs noch nicht ausgeführt. |
+| **Vor dem ersten Kunden** | (1) Kemals ausdrückliche Ausnahme zu K10 und G1 samt Steuerung (O-208 und LEGAL_DECISIONS 20.10.2026 sagen „nur Ansicht"). (2) Eigener AVV Fernhilfe mit § 203, Klick durch den Inhaber, Freigabe und Protokoll je Sitzung. (3) guvenlik S-110: signierter Client, keine unverschlüsselte Sitzung, Rechte nicht übersteuerbar, Server-Fassung mit den Korrekturen. (4) Eigener kleiner Server oder schriftlich angenommenes Restrisiko. (5) Texte: `KURULUM.md` (Zugang, Schlüssel, Support), AGB § 8 Abs. 3 und § 10 Abs. 2, `module/fernhilfe.js`. |
+| **Weiter verboten** | Vermittlung auf dem Merkez-VPS; Dauerzugang; Vermittlung als Weg zur Box von außen (B-Tunnel, Konsey 04.10.2026); Kunden Windows-Schutz abschalten lassen. |
+| **Nebenbefund** | Das Diagnosepaket (`KURULUM.md`, `api-backend/server.js` „Bitte das Diagnose-Paket senden") gibt es nicht. Bauen (RELEASE-STANDARD §„Diagnosepaket erstellen") oder Text ändern. |
+| **Entscheidung Kemal 31.12.2026** | Der alte SaaS-VPS wird nicht abgeschaltet, sondern zweiter Server für kleine Dienste. |
+| **Durum** | `offen` |

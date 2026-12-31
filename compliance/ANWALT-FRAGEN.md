@@ -458,6 +458,17 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Falls Anwalt abweicht:** Ablage standardmäßig aus oder kürzere Frist; Abgleich entfernen.
 - **Ergebnis Anwalt:**
 
+### AF-30 — Fernhilfe mit Steuerung und eigener Vermittlung
+- **Frage:** (a) Ist ein selbst betriebener Vermittlungsserver, der Ende-zu-Ende-verschlüsselte Sitzungsdaten ohne
+  Speicherung durchleitet, ein Cloud-Computing-Dienst nach §§ 384 Nr. 5, 393 SGB V? (b) Genügt eine einmalige
+  Rahmen-AVV mit § 203-Klausel per Klick des Inhabers plus Freigabe je Sitzung?
+- **Kontext:** `onprem/REGISTER.md` O-305; Praxura bedient dabei Maus und Tastatur, die Praxis ist anwesend.
+- **Unsere Prognose:** (a) nein, Sicherheit: **mittel**; (b) ja, Sicherheit: **hoch**.
+- **Unsere Entscheidung:** Kein Kundeneinsatz, bis die Bedingungen in O-305 erfüllt sind; danach nach Prognose.
+- **Umsetzung:** nicht umgesetzt, nur interner Test ohne Patientendaten.
+- **Falls Anwalt abweicht:** (a) nur Direktverbindung ohne Relay oder TeamViewer; (b) unterschriebene PDF-Fassung.
+- **Ergebnis Anwalt:**
+
 ---
 
 ## Für Steuerberater
