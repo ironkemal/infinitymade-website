@@ -10124,3 +10124,113 @@ button.anam-rozet-ungeprueft:hover { color: var(--text-main); border-color: var(
 .pd-verstorben { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-hover); color: var(--text-main); font-size: 13px; line-height: 1.45; }
 .pd-verstorben b { font-size: 14px; }
 #leadModal .form-row[hidden], #leadModal .form-group[hidden] { display: none; }
+
+/* KIM-Vorschau in den Telematik-Einstellungen */
+.kim-beta {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card-solid);
+}
+
+.kim-beta [hidden],
+.kim-beta[hidden] { display: none; }
+
+.kim-beta-kopf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kim-beta-kopf h3 { margin: 0; font-size: 15px; color: var(--text-main); }
+.kim-beta-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kim-beta .form-hint { margin: 0; color: var(--text-muted); }
+.kim-beta-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.kim-beta-form .form-group { margin: 0; flex: 1 1 220px; min-width: 0; }
+.kim-beta-form .btn-secondary { min-height: 40px; }
+.kim-beta-ergebnisse {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  margin: 12px 0 0;
+}
+
+.kim-beta-ergebnisse > div {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.kim-beta-ergebnisse dt { font-size: 12px; color: var(--text-muted); }
+.kim-beta-ergebnisse dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--text-main); }
+
+/* KIM-Postfachvorschau */
+.kim-arbeitsbereich { width: min(100%, 1120px); margin-inline: auto; }
+.kim-titelzeile { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.kim-titel { display: flex; align-items: center; gap: 10px; }
+.kim-titel h2 { margin: 0; }
+.kim-titelzeile > div > p { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
+.kim-demo {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-card-solid);
+}
+.kim-ordner {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.kim-ordner button { min-height: 40px; }
+.kim-ordner button[aria-pressed="true"] { border-color: var(--text-muted); font-weight: 700; }
+.kim-postfach { display: grid; grid-template-columns: minmax(235px, 30%) minmax(0, 1fr); min-height: 330px; }
+.kim-liste { border-inline-end: 1px solid var(--border); }
+.kim-nachricht {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-bottom: 1px solid var(--border);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  color: var(--text-main);
+  background: transparent;
+  cursor: pointer;
+}
+.kim-nachricht:hover,
+.kim-nachricht[aria-current="true"] { background: var(--bg-input, var(--bg-card-solid)); }
+.kim-nachricht[aria-current="true"] { border-inline-start-color: var(--text-main); }
+.kim-nachricht:focus-visible { outline-offset: -3px; }
+.kim-nachricht-zeit, .kim-detail-meta { color: var(--text-muted); font-size: 12px; }
+.kim-detail { padding: clamp(16px, 3vw, 32px); overflow-wrap: anywhere; }
+.kim-detail h3 { margin: 0; font-size: 19px; color: var(--text-main); }
+.kim-detail-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 20px; }
+.kim-detail-text { max-width: 62ch; line-height: 1.65; color: var(--text-main); }
+@media (max-width: 680px) {
+  .kim-postfach { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .kim-liste { border-inline-end: 0; }
+}

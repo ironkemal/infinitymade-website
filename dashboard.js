@@ -1,4 +1,4 @@
-import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261227st5'; import { renderMeinProfil } from './module/mein-profil.js?v=20261124cx1'; import { tiHinweise } from './module/ti-format.js?v=20261223t1';
+import { emojisAus } from './module/ohne-emoji.js?v=20261123hw1'; import { verbindeMailSignaturen } from './module/mail-signatur-anbindung.js?v=20261127pf2'; import { ladePraxisLogoHoch, ladeProfilfotoHoch, entferneProfilfoto } from './module/praxis-logo-upload.js?v=20261127pf2'; import { standorteFuerNutzer } from './module/standort-zuordnung.js?v=20261123sz1'; import { einstellungenKategorienAufbauen, einstellungenZeigeAbschnitt } from './module/einstellungen-nav.js?v=20261227st5'; import { renderMeinProfil } from './module/mein-profil.js?v=20261124cx1'; import { tiHinweise } from './module/ti-format.js?v=20261223t1'; import { mountKimAnsicht } from './module/kim-ansicht.js?v=20261231kim2';
 import { oeffneLeistungsRaum, leistungsRaumPayload } from './module/leistungs-raum.js?v=20261229e13';
 import { ladeBlankoAmpeln, renderBlankoHinweis } from './module/blanko-hinweis.js?v=20261231b';
 import { planungVerdrahten, raumFelder, sondertagGesperrt, raumAktionsTermin, mountWidgetEinbettung, anstellungFuerUrlaub, zeigeAnstellungImInfo, urlaubsKennzahlen, arbeitstageImZeitraum, zeigeAnrufliste } from './module/planung-bruecke.js?v=20261230gp1';
@@ -21,7 +21,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE, IST_KUTU, DESIGN_VORSCHAU } 
 import { initLeadSuche } from './module/lead-suche.js?v=20261208b15';
 import { holeFahrzeitBeimSpeichern } from './module/hausbesuch-route.js?v=20261021r'; import './module/support-kontakt.js?v=20261228nf1'; import { composeMailEinbinden } from './module/mail-entwurf.js?v=20261223ha2'; // A2/A4 Sendeweg & Kopierdialog
 import { attachDiagnoseSearch, attachHeilmittelSearch } from './katalog-suche.js?v=20261228m3';
-import { NAV_REGISTRY, resolveSector, menueFuerFachbereich } from './nav-registry.js?v=20261228m3';
+import { NAV_REGISTRY, resolveSector, menueFuerFachbereich } from './nav-registry.js?v=20261231kim2';
 import { attachPatientSearch } from './patient-suche.js?v=20261214g7';
 import { verdrahteRezeptPatientenfeld, ladePatientenCache } from './module/rezept-patientenfeld.js?v=20261230bc1';
 import { heuteAktualisieren } from './module/termin-heute.js?v=20261228rv1';
@@ -53,12 +53,12 @@ import { empfaengerVorabPruefen, pruefeAntwort, renderOwnerCertExpiryBanner, ope
 import { renderPatientenliste, patientPasstZurSuche } from './module/patientenliste.js?v=20261231b'; import { pruefePatientPflicht, patientKontaktFehler, normalisiereTelefon } from './module/patient-pflichtfelder.js?v=20261225bt2'; import { dbg } from './module/debug-log.js?v=20261117f10'; import { ladeUeberblickAnsicht, fokussiereUeberblickBereich, wechsleUeberblickSegment } from './module/ueberblick-ansicht.js?v=20261231b'; import { aktivitaetZeileHtml } from './module/aktivitaet-zeile.js?v=20261119start1'; import { rezKpiAuswerten } from './module/ueberblick-listen.js?v=20261231b'; import { ladeOffeneVerordnungenPaginiert, ladeFristenDaten, RX_FRISTEN_SELECT_KPI } from './module/verordnung-fristen-laden.js?v=20261231b'; import { erstelleLaufWaechter, tagVerschiebenDatum } from './module/tageszentrale-logik.js?v=20261231b'; import { berechneRasterScrollTop, scrollRasterSichtbar, verdrahteRasterSlot } from './module/tageszentrale-raster.js?v=20261231b'; import { erstellePanelVerlauf } from './module/panel-verlauf.js?v=20261210team1'; import { mountZurueckNavigation } from './module/zurueck-navigation.js?v=20261226ss1'; import { oeffneAnfrageDokument } from './module/anfrage-dokument-ui.js?v=20261130an1';
 import { verdrahteIcdDg, icdMehrAlsEinKodeJeFeld } from './module/icd-dg-verdrahtung.js?v=20261231b';
 import { ladeStatusJePatient, oeffneStatusDialogFuer, verordnungStatusInfo } from './module/abrechnungsstatus.js?v=20261229e13';
-import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag, fussbefundVerlassenErlaubt } from './module/fussbefund.js?v=20261229e13';
+import { mountFussbefund, renderLegendeSettings, verdrahteFussbefundKnopf, oeffneFussbefundFuerTermin, oeffneFussbefundEintrag, fussbefundVerlassenErlaubt } from './module/fussbefund.js?v=20261231kim2';
 import { renderFussbefundArchiv } from './module/fussbefund-archiv.js?v=20261209f1';
 import { renderAusfallSettings } from './module/ausfall-einstellungen.js?v=20260906'; import { renderRechtslinksSettings } from './module/praxis-rechtslinks-einstellungen.js?v=20261220p3'; import { renderMitarbeiterAppSettings } from './module/mitarbeiter-app-einstellungen.js?v=20261221pa1'; import { mountTerminZeitauswahl } from './module/termin-zeitauswahl.js?v=20261220p3'; if (typeof document !== 'undefined') mountTerminZeitauswahl();
 import { initExternBetrieb, zuzahlungExtern, TEXT_ZUZAHLUNG_EXTERN, anzeigeStatus } from './module/extern-betrieb.js?v=20261214c1'; import { renderExternSettings } from './module/extern-abgerechnet.js?v=20261225sa5'; import { renderAbrechnungSettings, wireAbrechnungSettings } from './module/abrechnung-einstellungen.js?v=20261225nd2';
 import { renderPreisstufenSettings, stufenAusProfil, ladeLetztePreise } from './module/selbstzahler-stufen.js?v=20261010b';
-import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261231b'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, BEFUND_WAECHTER } from './module/physio-befund.js?v=20261231b';
+import { mountPodologieAbrechnung, setPodVorwahl, getPodVerordnung, ladePodVerordnung } from './module/podologie-abrechnung.js?v=20261231kim2'; import { renderZaaUploadResult, renderZaaFehlerTabelle, ladeZaaZeilen, verdrahteZaaBeheben } from './module/zaa-fehler.js?v=20261106'; import { verdrahtePhysioBefund, BEFUND_WAECHTER } from './module/physio-befund.js?v=20261231b';
 import { erstelleAkteRueckweg } from './module/akte-rueckweg.js?v=20261225sa4'; import { buendleAbrechnung } from './module/abrechnung-reiter.js?v=20261225mr1'; import { setzeAkteReiter, erstelleAkteOeffner } from './module/akte-podo.js?v=20261228m3'; import { montiereVorgeschichte } from './module/podo-vorgeschichte-form.js?v=20261021y'; import { verdrahteDokumente } from './module/patient-dokumente.js?v=20261228m3'; import { schliesseSitzungAb, verdrahteBehandlungsdoku, zeichneDokuKarte } from './module/behandlungsdoku.js?v=20261231b'; import { montiereAkteAktionen } from './module/akte-aktionen.js?v=20261227st5';
 import { oeffnePodoBehandlungen as oeffnePodoBehandlungenModul, terminIstPodo, terminStartenPodo } from './module/podo-behandlungen-oeffnen.js?v=20261214c1';
 import { fahrtZweckUndZiel, fahrtAnzeigeText } from './module/fahrtenbuch-regeln.js?v=20261210team1';
@@ -184,7 +184,7 @@ const T = {
     logout: 'Abmelden',
     nav_overview: 'Überblick', nav_ueberblick: 'Überblick', nav_calendar: 'Terminkalender', nav_kunden: 'Patienten',
     nav_services: 'Leistungen', nav_hours: 'Verfügbarkeit',
-    nav_team: 'Team', nav_b2b: 'Zuweiser', nav_b2c: 'Patientenpost', nav_rechnungen: 'Rechnungen', nav_feedback: 'Feedback & Support', nav_vorlagen: 'Vorlagen', nav_settings: 'Einstellungen', vorlagen_disclaimer: 'Beispieldarstellung — der tatsächliche Druck kann abweichen (Bankdaten, Logo, Steuerpflichtangaben werden aus Ihrem Profil ergänzt).',
+    nav_team: 'Team', nav_b2b: 'Zuweiser', nav_b2c: 'Patientenpost', nav_rechnungen: 'Rechnungen', nav_feedback: 'Feedback & Support', nav_vorlagen: 'Vorlagen', nav_kim: 'KIM', nav_settings: 'Einstellungen', vorlagen_disclaimer: 'Beispieldarstellung — der tatsächliche Druck kann abweichen (Bankdaten, Logo, Steuerpflichtangaben werden aus Ihrem Profil ergänzt).',
     overview_sub: 'Ihr heutiger Überblick',
     welcome_text: 'Willkommen',
     kpi_plan: 'Paket', kpi_status: 'Status', kpi_today_bookings: 'Heute', kpi_today_sub: 'Termine', kpi_support: 'Support',
@@ -446,7 +446,7 @@ const PANEL_ICONS = {
   fussstatus: ICON.clipboard, belegliste: ICON.clipboard, mahnwesen: ICON.invoice,
   statistik: ICON.overview, b2b: ICON.b2b, b2c: ICON.mail,
   beispielmodus: ICON.demo, feedback: ICON.message, vorlagen: ICON.clipboard,
-  settings: ICON.settings,
+  kim: ICON.message, settings: ICON.settings,
 };
 const SECTOR_PANELS = Object.fromEntries(
   Object.entries(NAV_REGISTRY).map(([sector, items]) => [
@@ -817,8 +817,8 @@ async function switchPanel(id) {
   if (id === 'team') loadTeam();
   if (id === 'b2b') { loadB2B(); checkB2bSetup(); }
   if (id === 'b2c') { loadB2C(); checkB2cSetup(); }
-  if (id === 'vorlagen') { loadVorlagenPanel(); }
-  if (id === 'settings') { loadSettings(); }
+  if (id === 'vorlagen') { loadVorlagenPanel(); } else if (id === 'kim') mountKimAnsicht(target, { istKutu: IST_KUTU, istOwner: currentProfile?.role === 'owner' && isPraxisSector(getSector()), apiBase: API, getToken: async () => (await supabase.auth.getSession())?.data?.session?.access_token || null, oeffneEinstellungen: () => gehZuEinstellung('settingsTiSection') });
+  if (id === 'settings') { await loadSettings(); }
   if (id === 'doctors') { mountArztPanel(); loadAerzte(); loadDoctors(); }
   if (id === 'notizen') { loadNotizen(); oeffneNotizenDokumentation(); }
   if (id === 'beispielmodus') loadBeispielmodus();
@@ -9776,10 +9776,7 @@ async function loadSettings() {
   // IK, Zertifikatsstatus und Betriebsart-Schalter: ausgelagert nach
   // module/abrechnung-einstellungen.js (Umzingelungsregel, 20.09.2026).
   renderAbrechnungSettings({ supabase, profile: () => currentProfile, ownerId: getOwnerId, userId: () => currentSession.user.id, sector: sec, isPraxisSector, showToast, showConfirmModal, loadForge, apiBase: API_BASE }); renderExternSettings({ supabase, profile: () => currentProfile, ownerId: getOwnerId, apiBase: API, showToast, showConfirmModal });
-  const tiSection = document.getElementById('settingsTiSection');
-  if (tiSection) {
-    tiSection.style.display = isPraxisSector(sec) ? '' : 'none';
-  }
+  document.getElementById('settingsTiSection').style.display = isPraxisSector(sec) ? '' : 'none';
 
 
   // Praxis-Branding (Madde 8)

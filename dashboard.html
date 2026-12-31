@@ -23,7 +23,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="dashboard.css?v=20261230sd2" />
+  <link rel="stylesheet" href="dashboard.css?v=20261231kim2" />
   <link rel="stylesheet" href="dashboard-feinschliff.css?v=20261228sh1" />
   <link rel="stylesheet" href="praxura-design.css?v=20261225bt3" />
   <link rel="stylesheet" href="design/shell.css?v=20261228sh1">
@@ -2289,6 +2289,61 @@
         </section>
 
         <!-- ===== PANEL 8: EINSTELLUNGEN ===== -->
+        <section class="panel" id="panel-kim" aria-labelledby="kimTitel">
+          <div class="kim-arbeitsbereich">
+            <div class="kim-titelzeile">
+              <div>
+                <div class="kim-titel">
+                  <h2 id="kimTitel">KIM</h2>
+                  <span class="kim-beta-badge">Beta</span>
+                </div>
+                <p>Postfach-Vorschau mit Beispieldaten. Der KIM-Versand und -Empfang sind in Vorbereitung.</p>
+              </div>
+              <button id="kimEinstellungen" class="btn-secondary" type="button" hidden>TI-Einstellungen</button>
+            </div>
+
+            <div class="kim-demo">
+              <div class="kim-ordner" role="group" aria-label="Postfachordner">
+                <button class="btn-secondary" type="button" data-kim-ordner="eingang" aria-pressed="true">Posteingang</button>
+                <button class="btn-secondary" type="button" data-kim-ordner="ausgang" aria-pressed="false">Gesendet</button>
+              </div>
+              <div class="kim-postfach">
+                <div id="kimDemoListe" class="kim-liste" role="group" aria-label="Beispielnachrichten"></div>
+                <article class="kim-detail" aria-labelledby="kimDemoBetreff">
+                  <h3 id="kimDemoBetreff"></h3>
+                  <div class="kim-detail-meta"><span id="kimDemoPartner"></span><span id="kimDemoZeit"></span></div>
+                  <p id="kimDemoInhalt" class="kim-detail-text"></p>
+                </article>
+              </div>
+            </div>
+
+            <section id="kimBeta" class="kim-beta" hidden aria-labelledby="kimBetaTitel">
+              <div class="kim-beta-kopf">
+                <h3 id="kimBetaTitel">Lokaler Verbindungstest</h3>
+              </div>
+              <div id="kimBetaPruefung" hidden>
+                <div id="kimBetaForm" class="kim-beta-form">
+                  <div class="form-group">
+                    <label for="kimBetaSzenario" class="form-label">Testszenario</label>
+                    <select id="kimBetaSzenario" class="form-input">
+                      <option value="normal">Normale Verbindung</option>
+                      <option value="anmeldung">Falsche Anmeldung</option>
+                      <option value="nicht_erreichbar">Server nicht erreichbar</option>
+                      <option value="zertifikat">Unbekanntes Zertifikat</option>
+                    </select>
+                  </div>
+                  <button id="kimBetaStart" class="btn-secondary" type="button">Verbindung testen</button>
+                </div>
+                <dl id="kimBetaErgebnisse" class="kim-beta-ergebnisse" hidden>
+                  <div><dt>SMTP · Versand</dt><dd id="kimBetaSmtp"></dd></div>
+                  <div><dt>POP3 · Empfang</dt><dd id="kimBetaPop"></dd></div>
+                </dl>
+              </div>
+              <p id="kimBetaStatus" class="form-hint" role="status">Die Verfügbarkeit des Tests wird geprüft …</p>
+            </section>
+          </div>
+        </section>
+
         <section class="panel" id="panel-settings">
           <div class="panel-header">
             <div>
@@ -5856,7 +5911,7 @@
     </div>
   </div>
 
-  <script type="module" src="dashboard.js?v=20261231b"></script>
+  <script type="module" src="dashboard.js?v=20261231kim2"></script>
   <script type="module">
     // Praxura-App: Weg zurück zur Praxis-Liste der App, neben „Abmelden" (21.12.2026).
     import { praxisWechselnEinhaengen } from './module/praxura-app-bruecke.js?v=20261221pa1';

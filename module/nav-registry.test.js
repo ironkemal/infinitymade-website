@@ -95,10 +95,11 @@ test('jeder Eintrag traegt eine Gruppe, die es auch gibt', () => {
   }
 });
 
-test('Überblick und Einstellungen sind in jedem Profil direkte Einträge', () => {
+test('Überblick steht oben, Vorlagen, KIM und Einstellungen stehen unten in dieser Reihenfolge', () => {
   for (const profil of PROFILE) {
     const direkt = NAV_REGISTRY[profil].filter(e => e.sidebarPosition).map(e => [e.id, e.sidebarPosition]);
-    assert.deepEqual(direkt, [['overview', 'top'], ['settings', 'bottom']], profil);
+    assert.deepEqual(direkt, [['overview', 'top'], ['vorlagen', 'bottom'], ['kim', 'bottom'], ['settings', 'bottom']], profil);
+    assert.deepEqual(eintrag(profil, 'kim').roles, ['owner', 'employee'], profil);
   }
 });
 

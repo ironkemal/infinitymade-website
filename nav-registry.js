@@ -18,7 +18,7 @@
 // jeder Aenderung brav hochgezaehlt — und von niemandem gelesen. Sie KONNTE
 // auch nichts bewirken: der Cache-Buster steht im Import-Pfad
 //
-//     import { NAV_REGISTRY } from './nav-registry.js?v=20261228m3';
+//     import { NAV_REGISTRY } from './nav-registry.js?v=20261231kim2';
 //
 // und ein Import-Pfad ist ein statischer String. Er kann unmoeglich eine
 // Konstante aus genau der Datei benutzen, die er erst laedt.
@@ -51,7 +51,8 @@ export const NAV_REGISTRY = {
     { id: 'b2b',           key: 'nav_b2b',           label: 'Zuweiser',        roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'b2c',           key: 'nav_b2c',           label: 'Patientenpost',   roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'feedback',      key: 'nav_feedback',      label: 'Feedback & Support', roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen' },
+    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen', sidebarPosition: 'bottom' },
+    { id: 'kim', key: 'nav_kim', label: 'KIM', roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' },
     { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   physiotherapy: [
@@ -76,10 +77,11 @@ export const NAV_REGISTRY = {
     { id: 'b2c',           key: 'nav_b2c',           label: 'Patientenpost',   roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'beispielmodus', key: 'nav_beispielmodus', label: 'Anatomiekarten',      roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'feedback',      key: 'nav_feedback',      label: 'Feedback & Support', roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen' },
     // Beta-2, 05.09.2026 (Ops #274): Ärzte war unter "Rezepte" — dort sollte
     // nur stehen, was man selbst konfiguriert, nicht die Ärzteverwaltung.
     { id: 'doctors',       key: 'nav_doctors',       label: 'Ärzte',           roles: ['owner', 'employee'], group: 'einstellungen' },
+    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen', sidebarPosition: 'bottom' },
+    { id: 'kim', key: 'nav_kim', label: 'KIM', roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' },
     { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   podologie: [
@@ -113,7 +115,8 @@ export const NAV_REGISTRY = {
     { id: 'b2c',               key: 'nav_b2c',               label: 'Patientenpost',        roles: ['owner', 'employee'], group: 'patienten' },
     { id: 'beispielmodus',     key: 'nav_beispielmodus',     label: 'Anatomiekarten',           roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'feedback',          key: 'nav_feedback',          label: 'Feedback & Support',      roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'vorlagen',          key: 'nav_vorlagen',          label: 'Vorlagen',             roles: ['owner'],             group: 'einstellungen' },
+    { id: 'vorlagen',          key: 'nav_vorlagen',          label: 'Vorlagen',             roles: ['owner'],             group: 'einstellungen', sidebarPosition: 'bottom' },
+    { id: 'kim', key: 'nav_kim', label: 'KIM', roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' },
     { id: 'settings',          key: 'nav_settings',          label: 'Einstellungen',        roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ],
   praxis: [
@@ -135,10 +138,11 @@ export const NAV_REGISTRY = {
     { id: 'b2b',           key: 'nav_b2b',           label: 'Zuweiser',        roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'b2c',           key: 'nav_b2c',           label: 'Patientenpost',   roles: ['owner', 'employee'], group: 'einstellungen' },
     { id: 'beispielmodus', key: 'nav_beispielmodus', label: 'Anatomiekarten',      roles: ['owner', 'employee'], group: 'einstellungen' },
-    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen' },
     // Beta-2, 05.09.2026 (Ops #274): Ärzte war unter "Rezepte" — dort sollte
     // nur stehen, was man selbst konfiguriert, nicht die Ärzteverwaltung.
     { id: 'doctors',       key: 'nav_doctors',       label: 'Ärzte',           roles: ['owner', 'employee'], group: 'einstellungen' },
+    { id: 'vorlagen',      key: 'nav_vorlagen',      label: 'Vorlagen',        roles: ['owner'],             group: 'einstellungen', sidebarPosition: 'bottom' },
+    { id: 'kim', key: 'nav_kim', label: 'KIM', roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' },
     { id: 'settings',      key: 'nav_settings',      label: 'Einstellungen',   roles: ['owner', 'employee'], group: 'einstellungen', sidebarPosition: 'bottom' }
   ]
 };
