@@ -2,11 +2,11 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231d';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231d';
-import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231d';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231e';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231e';
+import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231e';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
-import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231d';
+import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231e';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -177,7 +177,9 @@ async function leseBarcodeFelder(foto, seite, ecken, signal, ganzesFoto=false, t
     if(alles.size) return alles;
   }
   // Der langsame Leser im Hauptfaden (mehrere Sekunden am Telefon) lohnt nur, wenn auch der Text nichts hergab.
-  if(ganzesFoto || (await text?.ergebnis)?.parsed) return texte;
+  if(ganzesFoto) return texte;
+  const gelesen=await text?.ergebnis;
+  if(gelesen?.parsed || gelesen?.rueckseite) return texte;
   const lib=await zxing();
   for(const q of lagen) {
     const breit=Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y), tief=Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y);
@@ -217,15 +219,16 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   if(signal?.aborted) weiter(); else signal?.addEventListener('abort',weiter,{once:true});
   let textScan;
   const lesen=(async () => {
-    textScan=await import('./rezept-text-scan.js?v=20261231d');
+    textScan=await import('./rezept-text-scan.js?v=20261231e');
     return textScan.liesRezeptFoto(seite,festerRand ? seite : foto,nurText.signal,() => melde?.('felder'));
   })();
   const text={fertig:false,ergebnis:lesen.catch(() => null)};
-  void text.ergebnis.then(t => {text.fertig=!!t?.genuegt;});
+  void text.ergebnis.then(t => {text.fertig=!!(t?.genuegt || t?.rueckseite);});
   let ergebnis=null, bild=seite, gelesen=null;
   try {
     let texte=await leseBarcodeFelder(foto,seite,ecken,signal,false,text);
-    if(!texte.size && !(await text.ergebnis)?.parsed) texte=await leseLeinwand(seite,signal);
+    const vorab=texte.size ? null : await text.ergebnis;
+    if(!texte.size && !vorab?.parsed && !vorab?.rueckseite) texte=await leseLeinwand(seite,signal);
     if(texte.size>1) throw new Error(fb('Mehrere unterschiedliche Barcodes erkannt. Bitte nur ein Rezept fotografieren.'));
     abbrechen(signal);
     ergebnis=ausBarcode(texte);
@@ -233,7 +236,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
     if(!ergebnis) gelesen=await lesen;
   } finally { nurText.abort(); signal?.removeEventListener('abort',weiter); }
   if(!ergebnis) {
-    if(!gelesen.parsed) throw new Error(textScan.KEIN_REZEPTTEXT);
+    if(!gelesen.parsed) throw new Error(gelesen.rueckseite ? textScan.RUECKSEITE : textScan.KEIN_REZEPTTEXT);
     ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};bild=gelesen.bild;
   }
   try {
@@ -380,8 +383,8 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261231d');
-        let bisher=0;
+        const textScan=await import('./rezept-text-scan.js?v=20261231e');
+        let bisher=0, hinten=false;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
           const page=await doc.getPage(i).catch(pdfFehler);
@@ -395,7 +398,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
             await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise.catch(pdfFehler);
             await lesen(canvas,canvas,ganzesBild(canvas.width,canvas.height));
             if(auswertbar()) continue;
-            const gelesen=await textScan.liesRezeptFoto(canvas,canvas,signal), bild=gelesen.bild;
+            const gelesen=await textScan.liesRezeptFoto(canvas,canvas,signal), bild=gelesen.bild;hinten ||= !!gelesen.rueckseite;
             try {
               parsed=ergaenzt(parsed,gelesen.parsed);
               const n=gehalt(parsed);
@@ -409,7 +412,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
           } finally { canvas.width=canvas.height=0;page.cleanup(); }
         }
         if(auswertbar()) textErgebnis=null;
-        else if(!textErgebnis) throw new Error(textScan.KEIN_REZEPTTEXT);
+        else if(!textErgebnis) throw new Error(hinten ? textScan.RUECKSEITE : textScan.KEIN_REZEPTTEXT);
       }
     } finally { await stop(); }
   } else {

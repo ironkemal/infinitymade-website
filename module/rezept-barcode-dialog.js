@@ -1,10 +1,10 @@
-import { nurScanAus, scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261231d';
-import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261231d';
-import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261231d';
-import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261231d';
-import { arztnameZuLanr } from './arzt-register.js?v=20261231d';
+import { nurScanAus, scanneRezeptLokal, zaehleBarcode } from './rezept-barcode-scan.js?v=20261231e';
+import { uebernehmeNurScan, uebernehmeRezeptInMaske } from './rezept-in-maske.js?v=20261231e';
+import { anlegenFuerLead, setzeKameraWeg } from './verordnung-anlegen.js?v=20261231e';
+import { oeffneVerordnungKamera } from './verordnung-kamera.js?v=20261231e';
+import { arztnameZuLanr } from './arzt-register.js?v=20261231e';
 import { mobilJetzt } from './mobil-lage.js?v=20261225mo1';
-import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261231d';
+import { belegAusLeinwand, verwerfeBeleg } from './rezept-beleg.js?v=20261231e';
 import { entferneBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
 
 export function initBarcodeDialog(deps) {

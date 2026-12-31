@@ -31,7 +31,7 @@
  */
 
 import { parseIcdList, matchIcdToDg, soleIcdForDg, dgVorschlag, normDgCode, passendeUnterkodes } from '../icd-dg-match.js?v=20261001b';
-import { loadDgIcdRules, getDgIcdRules, dgOptionenSperren } from './diagnosegruppen-regeln.js?v=20261231d';
+import { loadDgIcdRules, getDgIcdRules, dgOptionenSperren } from './diagnosegruppen-regeln.js?v=20261231e';
 
 /**
  * Kodes aus einem ICD-Feld, auch leerzeichengetrennt („E11.74 L60.0").

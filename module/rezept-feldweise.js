@@ -14,11 +14,11 @@
  * @typedef {{ text: string, sicher: number, woerter: Wort[] }} Gelesen
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231d';
+import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231e';
 // @ts-ignore TS2307
-import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231d';
+import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231e';
 // @ts-ignore TS2307
-import { ohneLinien } from './rezept-vordruck.js?v=20261231d';
+import { ohneLinien } from './rezept-vordruck.js?v=20261231e';
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 
 export const BREITE = 1800;

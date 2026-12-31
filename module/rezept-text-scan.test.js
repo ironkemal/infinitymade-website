@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMuster13Text } from './rezept-text-scan.js';
-import { werteSeiteAus } from './rezept-text-scan.js';
+import { istRueckseite, werteSeiteAus } from './rezept-text-scan.js';
 
 const verordnung = `Heilmittelverordnung · Muster 13
 Podologische Therapie
@@ -80,4 +80,11 @@ test('Leitsymptomatik aus der Diagnosegruppe nur, wo kein Kreuz gelesen wurde', 
   const f = { diagnosegruppe: { wert: 'WS', sicher: 1 }, leitbuchstabe: { wert: 'b', sicher: 1 } };
   assert.equal((await werteSeiteAus([], [f, f], {}, true)).parsed.rezept.leitsymptomatik, '0100');
   assert.equal((await werteSeiteAus([], [f, f], { leitsymptomatik: '1000' }, true)).parsed.rezept.leitsymptomatik, '1000');
+});
+
+test('Rückseite wird erkannt, die Vorderseite nie dafür gehalten', () => {
+  assert.equal(istRueckseite('Empfangsbestätigung durch den Versicherten\nMaßnahmen\nRechnungsnummer\nMuster 13'), true);
+  assert.equal(istRueckseite('Krankenkasse bzw. Kostenträger\nDiagnosegruppe\nLeitsymptomatik\nBehandlungseinheiten'), false);
+  assert.equal(istRueckseite('Diagnosegruppe WS\nEmpfangsbestätigung\nRechnungsnummer'), false);
+  assert.equal(istRueckseite(''), false);
 });

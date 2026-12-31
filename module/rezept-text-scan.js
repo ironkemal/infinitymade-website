@@ -1,18 +1,19 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231d';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231e';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231d';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231d';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231d';
-import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231d';
-import { legeAnLinien } from './rezept-linien.js?v=20261231d';
-import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231d';
-import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231d';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231e';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231e';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231e';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231e';
+import { legeAnLinien } from './rezept-linien.js?v=20261231e';
+import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231e';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231e';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
 const OCR_NICHT_VERFUEGBAR = 'Lokale Texterkennung nicht verfügbar. Bitte ein PDF mit Textschicht wählen oder von Hand erfassen.';
+export const RUECKSEITE = 'Das ist die Rückseite der Verordnung. Bitte die Vorderseite mit Diagnose und Heilmittel fotografieren.';
 export const KEIN_REZEPTTEXT = 'Die Verordnung war nicht lesbar. Bitte das Papier flach hinlegen, bei gutem Licht das ganze Blatt bildfüllend und ohne Schatten aufnehmen. Fotos vom Bildschirm und Ausdrucke von Fotos sind oft zu unscharf: Haben Sie die Datei, wählen Sie bitte „Datei“.';
 
 // Auf Muster 13 druckt das Arztprogramm TT.MM.JJ. Ohne das zweistellige Jahr blieb jede echte Verordnung ohne Datum.
@@ -281,6 +282,12 @@ function vordruckWoerter(text) {
     .filter(w => woerter.includes(w)).length;
 }
 
+/** Die Rückseite von Muster 13: Unterschriften der Versicherten und Abrechnung, keine Verordnung. @param {string} text */
+export function istRueckseite(text) {
+  const t = text.toLowerCase().replace(/\s+/g, ' ');
+  return /empfangsbest/.test(t) && /rechnung/.test(t) && !/diagnosegruppe|leitsymptomatik|krankenkasse bzw|behandlungseinheiten/.test(t);
+}
+
 /** Aufbereitung je Lesung: Breite der Seite in Bildpunkten und Farbkanal (Rot blendet den rötlichen Vordruck aus). */
 const LESUNGEN = [{ breite: 1500, kanal: 'grau' }, { breite: 2100, kanal: 'rot' }];
 const NACHLESEN = [{ breite: 2100, kanal: 'grau' }, { breite: 1500, kanal: 'rot' }];
@@ -361,6 +368,7 @@ function gedreht(canvas, viertel) {
  */
 export async function liesRezeptFoto(seite, foto, signal, erkannt) {
   const zuerst = await liesRezeptSeite(seite, signal, erkannt);
+  if (zuerst.rueckseite) return { ...zuerst, bild: seite };
   // Kreuze zählen nicht mit: Sie sagen nichts darüber, ob der Text gut gelesen wurde.
   const zahl = p => { const f = { ...p?.rezept, ...p?.arzt, ...p?.patient }; return [...MEDIZIN, ...ARZT, ...PATIENT, 'heilmittel_position'].filter(k => f[k]).length; };
   if (zuerst.parsed && (WICHTIG.filter(k => zuerst.parsed.rezept[k]).length >= 2 || zahl(zuerst.parsed) >= 10)) return { ...zuerst, bild: seite };
@@ -462,7 +470,17 @@ async function liesNeu(canvas, signal, erkannt) {
     // Falsch zugeschnitten oder verrutscht: Dann liegen die Felder woanders, und es zählt die ganze Seite.
     if (!lage && vordruckWoerter(ganz.text) > 0) { ganz = await seite(); lage = legeVorlage(ganz); }
     if (lage) { const zweite = legeAnLinien(canvas, lage.bild); if (zweite.guete > linien.guete) { linien = zweite; stand = null; } }
-    if (linien.guete < SITZT || !(lage || linien.guete > 0.8)) return liesNachSchildern(canvas, ganz, lage, signal, erkannt);
+    if (!lage && istRueckseite(ganz.text)) return { kopf: { patient: {}, arzt: {} }, parsed: null, rueckseite: true };
+    if (linien.guete < SITZT || !(lage || linien.guete > 0.8)) {
+      // Blasse Linien, aber viele Beschriftungen am richtigen Ort: Feld für Feld versuchen. Ob es sitzt, zeigen die Prüfziffern.
+      let bester = 2;
+      for (const wo of (lage?.treffer ?? 0) >= 12 ? [...(linien.guete > 0.45 ? [linien] : []), { ...lage, guete: linien.guete }] : []) {
+        const vorher = linien; linien = wo; const versuch = await lies(), n = geprueft(versuch.funde);
+        if (n > bester) { bester = n; stand = versuch; } else linien = vorher;
+        if (bester >= 4) break;
+      }
+      if (bester < 3) return liesNachSchildern(canvas, ganz, lage, signal, erkannt);
+    }
   }
   erkannt?.();
   const { gelesen, funde } = stand ?? await lies();
@@ -602,7 +620,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231d', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231e', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

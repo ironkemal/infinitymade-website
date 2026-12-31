@@ -20,13 +20,13 @@ import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
 // @ts-ignore TS2307
 import { beiEntfernen, ergaenzeVomPapier, nimmBestaetigungZurueck } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
 
-import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231d';
+import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231e';
 // @ts-ignore TS2307
-import { ikAbweichung } from './rezept-ik.js?v=20261231d';
+import { ikAbweichung } from './rezept-ik.js?v=20261231e';
 // @ts-ignore TS2307
 import { ocrAlsPatientkopf } from './verordnung-aus-ocr.js?v=20261228m3';
 // @ts-ignore TS2307
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231d';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231e';
 
 /** Maskenfeld je verglichener Angabe. @type {Record<string, string>} */
 const FELD = { heilmittel: 'rzHm', einheiten: 'rzAnzahl', diagnosegruppe: 'rzDg', icd10: 'rzIcd', ausstellungsdatum: 'rzAusstDate', frequenz: 'rzFreq' };
@@ -191,7 +191,7 @@ function ueberschrift() {
  */
 async function liesText(blob, signal) {
   // @ts-ignore TS2307
-  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261231d');
+  const { liesRezeptSeite } = await import('./rezept-text-scan.js?v=20261231e');
   const bild = await createImageBitmap(blob);
   const canvas = document.createElement('canvas');
   try {

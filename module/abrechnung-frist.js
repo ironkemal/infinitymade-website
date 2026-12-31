@@ -6,7 +6,7 @@
 // Welches Bundesland für Feiertage zählt, sagen die Verträge nicht: gerechnet wird mit den bundesweiten.
 import { alsBerlinDatum } from './berlin-datum.js';
 import { BUNDESLAENDER, feiertage } from './feiertage.js';
-import { addiereTageIso, tageDifferenzIso } from './ueberblick-listen.js?v=20261231d';
+import { addiereTageIso, tageDifferenzIso } from './ueberblick-listen.js?v=20261231e';
 
 export const ZAHLUNGSFRIST_TAGE = 21;
 

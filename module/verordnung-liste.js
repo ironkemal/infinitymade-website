@@ -1,4 +1,4 @@
-import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261231d';
+import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261231e';
 /**
  * verordnung-liste.js — die Seite „Verordnungen" (geteilter Aufbau, 21.12.2026).
  *
@@ -15,16 +15,16 @@ import { ladeAktiveVerordnungen } from './verordnung-uebersicht.js?v=20261231d';
 import { zuschnittAufbereitet } from './standort-zuschnitt.js?v=20261209i1';
 import { oeffneStatusDialogFuer } from './abrechnungsstatus.js?v=20261229e13';
 import { leerHtml, fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231d';
-import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261231d';
-import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261231d';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
+import { zeigeVerordnungDetail, verwerfeVerordnungDetailLauf } from './verordnung-detail.js?v=20261231e';
+import { maskeHeimschicken, istVeraendert } from './verordnung-maske.js?v=20261231e';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
 import { on } from './signal.js?v=20260813';
 import { heuteBerlin } from './anfrage-slots.js?v=20261223kd1';
 import { verdrahteListe, zeigePerson, mehrMenue, hinweisHtml } from './geteilte-ansicht.js?v=20261223kd1';
 import { verdrahteStart, zeigeFilter, zeigeStart } from './start-ansicht.js?v=20261227st5';
 import { lageVon, lagenVon, zeileHtml, kurzHtml, mehrVon, suchtextVon, abrechnungsPanel, VERORDNUNG_LAGEN } from './verordnung-ansicht.js?v=20261229e13';
-import { planeOffeneTermine } from './verordnung-serie.js?v=20261231d';
+import { planeOffeneTermine } from './verordnung-serie.js?v=20261231e';
 
 /**
  * Die gewählte Verordnung; überlebt das Neuladen nach dem Speichern.

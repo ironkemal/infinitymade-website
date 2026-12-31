@@ -26,12 +26,12 @@ import { eintragHtml, esc, istSchmal, kachelnLadenHtml, knoepfeHtml, markiere, m
 import { verdrahteStart, zeigeFilter, zeigeStart, zurStartHtml } from './start-ansicht.js?v=20261227st5';
 import { MONATSTAG, TAG_KURZ, zeitenWahl, zeitText } from './freie-zeiten-wahl.js?v=20261223kd1';
 import { ladeOffenePosten } from './offene-posten.js?v=20261226ss1';
-import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261231d';
-import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231d';
+import { ladeAktiveVerordnungen, PODO_AKTIV } from './verordnung-uebersicht.js?v=20261231e';
+import { mitFehlerMelder } from './kopf-dokumente.js?v=20261231e';
 import { RESERVIERT_TEXT } from './termin-patient-bezug.js?v=20261228rv1';
 import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
-import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261231d';
+import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261231e';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
 import { istVerstorben, rufnamePasst, rufnameVon, verstorbenText } from './patient-stammdaten.js?v=20261230sd2';
 
