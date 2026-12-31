@@ -10,10 +10,11 @@
  * Diese Datei ist nur die Aufnahme. Gelesen wird in rezept-barcode-scan.js, übernommen in rezept-in-maske.js.
  * Bis zum Speichern der Verordnung bleibt das Foto im Arbeitsspeicher (Konsey 30.11.2026).
  */
-import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231e';
-import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231e';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231e';
-import { montiereRand } from './blatt-rand.js?v=20261231e';
+import { liesBlattfoto, scanneRezeptLokal, seiteAlsLeinwand } from './rezept-barcode-scan.js?v=20261231f';
+import { richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231f';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231f';
+import { montiereRand } from './blatt-rand.js?v=20261231f';
+import { SCAN_VERSION } from './scan-version.js?v=20261231f';
 
 /** @typedef {import('./blatt-erkennung.js').Ecken} Ecken */
 
@@ -108,7 +109,7 @@ export function oeffneVerordnungKamera(k) {
   dialog.innerHTML = `
     <div class="px-kam-kopf">
       <button type="button" class="px-kam-rund" data-kam="zu" aria-label="Schließen">${ICON.zu}</button>
-      <h2 id="pxKamTitel" tabindex="-1">Verordnung</h2>
+      <h2 id="pxKamTitel" tabindex="-1">Verordnung<small class="px-kam-version">Version ${SCAN_VERSION}</small></h2>
       <button type="button" class="px-kam-rund" data-kam="licht" aria-label="Licht" aria-pressed="false" hidden>${ICON.licht}</button>
     </div>
     <div class="px-kam-bild">
@@ -371,5 +372,5 @@ export function oeffneVerordnungKamera(k) {
   $('#pxKamTitel').focus({ preventScroll: true });
   void starteKamera();
   // Den Leser schon starten, während noch fotografiert wird: Das spart nach dem Auslösen Sekunden.
-  void import('./rezept-leser.js?v=20261231e').then((m) => m.waermeLeser()).catch(() => {});
+  void import('./rezept-leser.js?v=20261231f').then((m) => m.waermeLeser()).catch(() => {});
 }

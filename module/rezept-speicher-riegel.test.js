@@ -79,6 +79,7 @@ function dashboardFixture({confirmed=true,delayWarnings=false,onDoctor,showConfi
       return {quelle:'barcode',bestaetigt:true};
     },
     showToast:(text,kind)=>toasts.push({text,kind}),
+    arztKontaktFuer:()=>({}),aerzteCache:[],aerzteFehler:false,
     resolveArzt:async()=>{counts.doctor++;onDoctor?.(m);return {arzt_id:'synthetic-doctor'};},
     toastArztErgebnis:()=>{},nurIcdKode:value=>value,
     behandlungsbeginnFrist:()=> '2026-12-01',bgHinweiseAusMaske:()=>[],maskeIstKasse:()=>true,entwurfMeldung,

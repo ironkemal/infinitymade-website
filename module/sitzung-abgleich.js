@@ -55,8 +55,8 @@
  * Verordnung gleichzeitig, gewinnt der erste und der zweite läuft ins Leere,
  * statt dass ein Duplikat entsteht oder ein Fehler hochblubbert.
  */
-import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261231e';
-import { istKassenVerordnung, sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261231e';
+import { aufteilungGilt, zaehltZurHoechstmenge } from './katalog-regeln.js?v=20261231f';
+import { istKassenVerordnung, sperrKurz, teileErbrachte } from './ergo-gueltigkeit.js?v=20261231f';
 import { istErgo } from './fachbereich-begriffe.js?v=20261229e13';
 
 /**

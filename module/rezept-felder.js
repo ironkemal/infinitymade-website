@@ -19,7 +19,7 @@
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 import { pruefeKvnr } from './kvnr.js?v=20260814';
 // @ts-ignore TS2307
-import { kurzesDatum } from './rezept-personalienfeld.js?v=20261231e';
+import { kurzesDatum } from './rezept-personalienfeld.js?v=20261231f';
 
 /** Alle Diagnosegruppen des Heilmittelkatalogs. „DE“ für DF ist ein häufiger Lesefehler und darf nicht durchgehen. */
 export const DG = /^(?:WS|EX|CS|ZN|PN|AT|GE|LY|SO[1-5]|SB[1-3]|EN[1-4]|PS[1-4]|DF|NF|QF|UI[12]|ST[1-4]|SC|SP[1-6]|RE[12]|SF|SAS|CF)$/;

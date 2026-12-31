@@ -31,16 +31,18 @@
  * spaeter und mit Rueckfrage (module/verordnung-patient-abgleich.js).
  */
 
-import { merkeIkVomPapier } from './rezept-ik.js?v=20261231e';
+import { merkeArztKontakt } from './arztstempel.js?v=20261231f';
+import { SCAN_VERSION } from './scan-version.js?v=20261231f';
+import { merkeIkVomPapier } from './rezept-ik.js?v=20261231f';
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261231k3';
+import { fuelleMuster13, setzeScanHerkunft, setzePatientNeu } from './verordnung-maske.js?v=20261231f';
 import {
   ocrAlsVerordnung, ocrAlsPatientkopf, ocrAlsPatientensuche, patientAbgleichAusOcr,
 } from './verordnung-aus-ocr.js?v=20261228m3';
-import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261231e';
-import { starteAbgleich } from './rezept-abgleich.js?v=20261231e';
+import { belegVorgemerkt, merkeBeleg } from './rezept-beleg.js?v=20261231f';
+import { starteAbgleich } from './rezept-abgleich.js?v=20261231f';
 import { beiEntfernen, mountBarcodeBestaetigung } from './rezept-barcode-bestaetigung.js?v=20261230bc1';
-import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231e';
+import { entferneMarken, markenErklaerung, markiereFelder } from './rezept-feld-marken.js?v=20261231f';
 
 const g = (id) => document.getElementById(id);
 
@@ -110,6 +112,7 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
 
   void ergaenzeArztname(deps.arztname, lokalerScan ? parsed.arzt?.name : '');
 
+  merkeArztKontakt(lokalerScan ? parsed.arzt : null);
   // Erst hier, denn `oeffneMaske()` oben verwirft den Beleg der vorherigen Verordnung.
   if ('beleg' in payload) { merkeBeleg(payload.beleg); zeichneAblage(payload.beleg); } else zeichneAblage(undefined);
 
@@ -124,6 +127,7 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
     beiEntfernen(entferneMarken);
     markiereFelder(Object.fromEntries(TEXT_FELDER.map(id => [id, 'papier'])));
     wrap.querySelector('.rz-bb-werte')?.after(markenErklaerung(['papier']));
+    zeigeTechnik(wrap, payload.technik);
     return befund;
   }
 
@@ -168,6 +172,15 @@ export async function uebernehmeRezeptInMaske(payload, deps = {}) {
   }
 
   return befund;
+}
+
+/** Stand der Texterkennung und Kennzahlen der Lesung (nur Anzahlen, keine Angaben vom Rezept), für Rückmeldungen an uns. @param {HTMLElement} wrap @param {string} [technik] */
+function zeigeTechnik(wrap, technik = '') {
+  const p = document.createElement('p');
+  p.id = 'rzScanTechnik';
+  p.textContent = `Version ${SCAN_VERSION}${technik ? ` · ${technik}` : ''}`;
+  p.style.cssText = 'margin:8px 0 0;font-size:12px;line-height:17px;color:var(--text-muted);overflow-wrap:anywhere;';
+  wrap.append(p);
 }
 
 /**

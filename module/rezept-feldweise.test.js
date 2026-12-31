@@ -1,7 +1,7 @@
 // @ts-nocheck
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arztAus, BREITE, fundeAus, kreuzeIn, schriftOhneVordruck, woerterIn, zeilenIn, zuzahlungAus } from './rezept-feldweise.js';
+import { arztAus, arztzeileAus, BREITE, leitzeile, mitLuecken, ohneStrich, fundeAus, kreuzeIn, schriftOhneVordruck, woerterIn, zeilenIn, zuzahlungAus } from './rezept-feldweise.js';
 import { vereinige } from './rezept-felder.js';
 
 const orte = async (plz, ort) => ({ 53721: 'Siegburg', 73560: 'Böbingen an der Rems' })[plz] || '';
@@ -47,6 +47,8 @@ test('Arztname nur, wenn der Stempel genau einen nennt', () => {
   assert.equal(s('Dr.med.Eva Beispiel', 'Tel. 02241 1'), 'Dr. med. Eva Beispiel');
   assert.equal(s('Eva Beispiel', 'Fachärztin für Innere Medizin'), 'Eva Beispiel');
   assert.equal(s('Dr. Eva Beispiel u', 'Tel. 02241 1'), 'Dr. Eva Beispiel');
+  assert.equal(s('Dr. Eva Beispiel wlm', 'Musterweg 1'), 'Dr. Eva Beispiel', 'Rest der Unterschrift');
+  assert.equal(s('MVZ-MUSTER am Markt', 'Eva Beispiel', 'FA für Allgemeinmedizin'), 'Eva Beispiel');
   assert.equal(s('Dr. med. Eva Beispiel', 'Dr. med. Max Muster'), '');
   assert.equal(s('Praxis am Markt', 'Facharzt für Chirurgie'), '');
   assert.equal(s('Vertragsarztstempel / Unterschrift des Arztes'), '');
@@ -160,4 +162,29 @@ test('Buchstabe hinter der Diagnosegruppe gehört zur Leitsymptomatik', async ()
 test('Prüfzeichen steht auch im mehrzeiligen Feld nur einmal', async () => {
   const { readFileSync } = await import('node:fs'), css = readFileSync(new URL('../design/formulare.css', import.meta.url), 'utf8');
   assert.match(css, /:is\(input, select, textarea\)\[data-rz-marke\] \{\s*background-repeat: no-repeat/);
+});
+
+test('Arztzeile: mitgelesene Spaltenstriche und fehlende Lücken', async () => {
+  const L = '123456601';   // Prüfziffer an siebter Stelle stimmt
+  assert.deepEqual(arztzeileAus(`271234500 ${L} 30.12.26`, heute), { bsnr: '271234500', lanr: L });
+  assert.deepEqual(arztzeileAus(`271234500${L}30.12.26`, heute), { bsnr: '271234500', lanr: L });
+  assert.deepEqual(arztzeileAus(`271234500|1${L} 30.12.2026`, heute), { bsnr: '271234500', lanr: L });
+  assert.equal(arztzeileAus('271234500 123456701 30.12.26', heute), null, 'Prüfziffer falsch');
+  assert.equal(arztzeileAus(`27123450 ${L} 30.12.26`, heute), null, 'eine Ziffer fehlt');
+  assert.equal(ohneStrich('1271234500'), '271234500'); assert.equal(ohneStrich('1271234501'), '', 'Strich an beiden Enden möglich'); assert.equal(ohneStrich('2712345003'), '');
+  const f = await lies([z('bsnr', 195, '2712345001'), z('lanr', 195, `1${L}`), z('datum', 195, '30.12.26')]);
+  assert.equal(f.bsnr, '271234500'); assert.equal(f.lanr, L);
+  const g = await lies([{ ...z('arztzeile', 195, ''), lesungen: [{ text: '', sicher: 0 }, { text: `271234500${L}30.12.26`, sicher: 1 }] }]);
+  assert.equal(g.bsnr, '271234500'); assert.equal(g.lanr, L);
+});
+
+test('Leitsymptomatik: Wortlücken und erster Buchstabe aus der anderen Lesung', () => {
+  assert.equal(mitLuecken('Schmerzenbeim Gehen', 'Schmerzen beim Gehen'), 'Schmerzen beim Gehen');
+  assert.equal(mitLuecken('chmerzenbeimGehen', 'Schmerzcn beim Gehen'), 'chmerzen beim Gehen');
+  assert.equal(mitLuecken('Schmerzen mit', 'Schmerzen m it'), 'Schmerzen mit', 'einzelner Buchstabe ist kein Wort');
+  assert.equal(mitLuecken('Schmerzen beim Gehen', 'ganz anderer Text hier unten'), 'Schmerzen beim Gehen');
+  const l = (a, b, luecken) => leitzeile({ lesungen: [{ text: a, sicher: 0.98 }, { text: b, sicher: 0.9 }], luecken }).text;
+  assert.equal(l('chmerzenbeimGehen', 'chmerzenbeimGehen', 'chmerzen beim Gehen'), 'Schmerzen beim Gehen');
+  assert.equal(l('luskelverkürzung', 'Muskelverkürzung'), 'luskelverkürzung', 'kein verlorener, sondern ein falscher Buchstabe');
+  assert.equal(l('uskelverkürzung', 'Muskelverkürzung'), 'Muskelverkürzung');
 });

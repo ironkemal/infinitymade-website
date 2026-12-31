@@ -26,7 +26,7 @@
  */
 
 import { parseIcdList, matchIcdToDg, normDgCode } from '../icd-dg-match.js?v=20261001b';
-import { bereichSchluessel } from './verordnung-regeln.js?v=20261231e';
+import { bereichSchluessel } from './verordnung-regeln.js?v=20261231f';
 
 /** Wortgleiche Kopie aus dashboard.js — reiner Umzug, kein anderes Verhalten. */
 function escapeHtml(str) {

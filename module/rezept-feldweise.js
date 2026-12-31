@@ -14,11 +14,11 @@
  * @typedef {{ text: string, sicher: number, woerter: Wort[] }} Gelesen
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231e';
+import { EINHEITEN, STUECKE, weich, ziehGerade } from './rezept-linien.js?v=20261231f';
 // @ts-ignore TS2307
-import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231e';
+import { alsDatum, alsFrequenz, alsIcd, alsKvnr, DG, ikStimmt } from './rezept-felder.js?v=20261231f';
 // @ts-ignore TS2307
-import { ohneLinien } from './rezept-vordruck.js?v=20261231e';
+import { ohneLinien } from './rezept-vordruck.js?v=20261231f';
 import { isValidLanr } from './lanr-pruefung.js?v=20260929r';
 
 export const BREITE = 1800;
@@ -336,6 +336,15 @@ export function zuzahlungAus(k, b) {
   return aus;
 }
 
+/** Der Arztstempel steht frei und oft schräg: Seine Zeilen sucht der Leser selbst. @param {Uint8ClampedArray} daten ausgerichtetes Blatt @param {number} [b] */
+export function stempelBild(daten, b = BREITE) {
+  const sx = Math.round(px(386)), sy = Math.round(py(686)), sb = Math.round(222 * F), sh = Math.min(HOEHE - sy, Math.round(168 * F)), stempel = { pixels: new Uint8ClampedArray(4 * sb * sh), width: sb, height: sh };
+  for (let y = 0; y < sh; y++) stempel.pixels.set(daten.subarray(4 * ((sy + y) * b + sx), 4 * ((sy + y) * b + sx + sb)), 4 * y * sb);
+  return stempel;
+}
+/** Nur der Stempel, wenn der Vordruck an seinen Beschriftungen liegt. @param {HTMLCanvasElement} canvas @param {Pick<ReturnType<typeof import('./rezept-linien.js').legeAnLinien>, 'bild'>} lage */
+export function stempelVon(canvas, { bild }) { return stempelBild(ziehGerade(canvas, bild, BREITE).daten); }
+
 /**
  * @param {HTMLCanvasElement} canvas @param {Pick<ReturnType<typeof import('./rezept-linien.js').legeAnLinien>, 'bild'>} lage
  * @param {(bild: { pixels: ArrayBufferLike, width: number, height: number }, kaesten: (Kasten & { nur?: string })[]) => Promise<Wort[][]>} liesZeilen
@@ -404,10 +413,8 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
     const lang = 2 * schritt + breit; streifen.push({ cx: 60 + lang / 2, cy: y0 + gross / 2, b: lang + gross, h: gross * 1.6, w: 0, nur: ZIFFERN });
   }));
 
-  // Der Arztstempel steht frei und oft schräg: Seine Zeilen sucht der Leser selbst.
-  const sx = Math.round(px(386)), sy = Math.round(py(686)), sb = Math.round(222 * F), sh = Math.min(HOEHE - sy, Math.round(168 * F)), stempel = { pixels: new Uint8ClampedArray(4 * sb * sh), width: sb, height: sh };
-  for (let y = 0; y < sh; y++) stempel.pixels.set(daten.subarray(4 * ((sy + y) * b + sx), 4 * ((sy + y) * b + sx + sb)), 4 * y * sb);
-
+  // Vor dem Lesen kopieren: Der Leser übernimmt den Speicher des Bildes.
+  const stempel = stempelBild(daten, b);
   const alsGelesen = (/** @type {Wort[]} */ w) => ({ text: w.map((x) => x.text).join(' '), sicher: w.length ? w.reduce((s, x) => s + x.confidence * x.text.length, 0) / w.reduce((s, x) => s + x.text.length, 0) : 0, woerter: w });
   const eins = await liesZeilen({ pixels: frei.buffer, width: b, height: hoehe }, [...plan.map(({ z, nur }) => alsKasten(z, nur)), ...streifen]);
   const zeilenZahl = plan.length, steht = plan.map(({ feld }, i) => stehtFest(feld, alsGelesen(eins[i])));
@@ -424,6 +431,7 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
   const glatt = (/** @type {Wort[]} */ w) => w.map((x) => x.text).join('').replace(/[^\p{L}\d]/gu, '').toLowerCase(), leer = (/** @type {Wort[]} */ w) => !w.length || alsGelesen(w).sicher < 0.5;
   const strittig = farbig ? offen.filter((i) => i < zeilenZahl && ['kopf', 'geb', 'kvnr', 'bsnr', 'icd', 'dg', 'frequenz', 'heilmittel'].includes(plan[i].feld) && glatt(eins[i]) !== glatt(zwei[i]) && !(leer(eins[i]) && leer(zwei[i]))) : [];
   const geteilt = plan.slice(0, zeilenZahl).map(({ feld, z }, i) => ({ i, t: feld === 'leit' ? woerterIn(z) : [] })).filter(({ i, t }) => t.length > Math.max(eins[i].length, zwei[i].length) && t.length < 25);
+  /** @type {Map<number, string>} */ const luecken = new Map();
   if (strittig.length || geteilt.length) {
     const weich3 = new Uint8ClampedArray(4 * b * HOEHE).fill(255), sanft = 0.75 / Math.max(0.25, voll);
     for (let i = 0; i < k.length; i++) weich3[4 * i] = weich3[4 * i + 1] = weich3[4 * i + 2] = 255 * (1 - Math.min(0.85, k[i] * sanft));
@@ -431,16 +439,26 @@ export async function liesFeldweise(canvas, { bild }, liesZeilen) {
     strittig.forEach((i, n) => drei.set(i, dritte[n]));
     let ab = strittig.length;
     for (const { i, t } of geteilt) {
-      const w = t.map((_, n) => dritte[ab + n]).filter((x) => x.length).map((x) => ({ ...x[0], text: x.map((y) => y.text).join(' '), confidence: Math.min(...x.map((y) => y.confidence)) })); ab += t.length;
+      const w = zusammen(t.map((z, n) => ({ z, x: dritte[ab + n] })).filter(({ x }) => x.length).map(({ z, x }) => ({ z, w: { ...x[0], text: x.map((y) => y.text).join(' '), confidence: Math.min(...x.map((y) => y.confidence)) } }))); ab += t.length;
       // Es muss derselbe Text sein, nur mit den Lücken.
-      if ([eins[i], zwei[i]].some((x) => glatt(x) === glatt(w))) eins[i] = zwei[i] = w;
+      if ([eins[i], zwei[i]].some((x) => glatt(x) === glatt(w))) eins[i] = zwei[i] = w; else luecken.set(i, w.map((x) => x.text).join(' '));
     }
   }
   return {
     farbig, stempel, zuzahlung, kreuze: farbig ? kreuzeIn(k, b, druck) : null,
-    zeilen: plan.map(({ feld, z }, i) => ({ feld, y: einheit(z), x: z.l / F - 5.5, h: z.h / F, lesungen: [alsGelesen(i < zeilenZahl ? eins[i] : []), alsGelesen(zwei[i]), ...(drei.has(i) ? [alsGelesen(/** @type {Wort[]} */ (drei.get(i)))] : [])] })),
+    zeilen: plan.map(({ feld, z }, i) => ({ feld, y: einheit(z), x: z.l / F - 5.5, h: z.h / F, ...(luecken.has(i) ? { luecken: luecken.get(i) } : {}), lesungen: [alsGelesen(i < zeilenZahl ? eins[i] : []), alsGelesen(zwei[i]), ...(drei.has(i) ? [alsGelesen(/** @type {Wort[]} */ (drei.get(i)))] : [])] })),
     mengen: mengen.map((z, i) => ({ y: einheit(z), lesungen: [0, 1].map((j) => alsGelesen(eins[zeilenZahl + 2 * i + j])) })),
   };
+}
+
+/** Ein einzelner kleiner Buchstabe ist kein Wort („m it“): zurück an den näheren Nachbarn. @param {{ z: Zeile, w: Wort }[]} t @returns {Wort[]} */
+function zusammen(t) {
+  for (let i = 0; i < t.length; i++) {
+    if (!/^\p{Ll}$/u.test(t[i].w.text) || t.length < 2) continue;
+    const links = i ? t[i].z.l - t[i - 1].z.r : Infinity, rechts = i + 1 < t.length ? t[i + 1].z.l - t[i].z.r : Infinity, j = links < rechts ? i - 1 : i, a = t[j], c = t[j + 1];
+    t.splice(j, 2, { z: { ...a.z, r: c.z.r }, w: { ...a.w, text: a.w.text + c.w.text, confidence: Math.min(a.w.confidence, c.w.confidence) } }); i = Math.max(-1, j - 1);
+  }
+  return t.map(({ w }) => w);
 }
 
 /** Genügt eine Lesung? Ja, wo eine Prüfziffer sie bestätigt, und bei freiem Text in sauberer Schrift. @param {string} feld @param {Gelesen} l */
@@ -485,9 +503,10 @@ export async function fundeAus({ zeilen, mengen, farbig, zuzahlung = {} }, ortZu
     if (/^[135]\d{4,6}$/.test(st)) setze('versichertenstatus', st[0], Math.max(0.6, eine('status').sicher));
     const bs = eine('bsnr'), la = eine('lanr'), da = eine('datum');
     // Klebt ein Strich an einer Spalte, hilft die ganze Zeile, sofern dort die Lücken zu sehen sind.
-    const reihe = eine('arztzeile').text.match(/^\D*(\d{9})\D+(\d{9})\D+\d\d\.\d\d/);
-    if (!/^\d{9}$/.test(nur(bs.text)) && reihe) setze('bsnr', reihe[1], 0.8);
-    if (!/^\d{9}$/.test(nur(la.text)) && reihe && isValidLanr(reihe[2])) setze('lanr', reihe[2], 0.8);
+    // Nur der zweite Blick hat die ganze Zeile. Ihre Prüfziffer bestätigt sie, darum zählt sie in jeder Lesung.
+    const reihe = arztzeileAus(zeilen.find((z) => z.feld === 'arztzeile')?.lesungen[1]?.text || '', heute);
+    if (!/^\d{9}$/.test(nur(bs.text))) { if (reihe) setze('bsnr', reihe.bsnr, 0.8); else setze('bsnr', ohneStrich(nur(bs.text)), Math.min(0.6, bs.sicher)); }
+    if (!/^\d{9}$/.test(nur(la.text))) { const ohne = ohneStrich(nur(la.text), isValidLanr); if (reihe) setze('lanr', reihe.lanr, 0.8); else setze('lanr', ohne, Math.min(0.8, la.sicher)); }
     if (/^\d{9}$/.test(nur(bs.text))) setze('bsnr', nur(bs.text), bs.sicher);
     if (/^\d{9}$/.test(nur(la.text))) setze('lanr', nur(la.text), isValidLanr(nur(la.text)) ? Math.max(0.8, la.sicher) : Math.min(0.7, la.sicher));
     const aus = alsDatum(da.text.replace(/\s/g, ''), heute);
@@ -526,7 +545,7 @@ export async function fundeAus({ zeilen, mengen, farbig, zuzahlung = {} }, ortZu
       if (mit && gruppe && DG.test(gruppe)) { setze('diagnosegruppe', gruppe, z.sicher); setze('leitbuchstabe', mit[2].toLowerCase(), z.sicher); }
     }
     // Freier Text: je Zeile die bessere der beiden Lesungen. Handschrift und Halbgelesenes bleibt weg.
-    const leit = zeilen.filter((x) => x.feld === 'leit').map((x) => x.lesungen.reduce((p, q) => (q.sicher > p.sicher ? q : p))).filter((x) => /\p{L}{3}/u.test(x.text) && !/Leitsymptomatik|als Freitext|Ma(?:ß|ss|B)gabe des/i.test(x.text));
+    const leit = zeilen.filter((x) => x.feld === 'leit').map(leitzeile).filter((x) => /\p{L}{3}/u.test(x.text) && !/Leitsymptomatik|als Freitext|Ma(?:ß|ss|B)gabe des/i.test(x.text));
     if (leit.length && leit.every((x) => x.sicher >= 0.75)) setze('pat_leitsymptomatik', leit.map((x) => x.text.trim()).join('\n').replace(/(\p{Ll})-\n(?=\p{Ll})/gu, '$1').replace(/\n/g, ' '), Math.min(...leit.map((x) => x.sicher)));
     // Zuzahlungsfrei oder -pflichtig: Sind beide angekreuzt, gilt keines.
     if (!!zuzahlung.frei !== !!zuzahlung.pflicht) setze('zuzahlung', zuzahlung.frei ? 'frei' : 'pflicht', 1);
@@ -548,14 +567,68 @@ export async function fundeAus({ zeilen, mengen, farbig, zuzahlung = {} }, ortZu
   }));
 }
 
+/** Zehn Ziffern: Der Strich neben der Spalte wurde als 1 mitgelesen. Ohne ihn, falls eindeutig ist, an welchem Ende er steht. @param {string} t @param {(s: string) => boolean} [gilt] */
+export function ohneStrich(t, gilt = () => true) {
+  if (!/^\d{10}$/.test(t)) return '';
+  const wege = new Set([t[0] === '1' ? t.slice(1) : '', t[9] === '1' ? t.slice(0, 9) : ''].filter((s) => s && gilt(s)));
+  return wege.size === 1 ? [...wege][0] : '';
+}
+
+/**
+ * Betriebsstätten- und Arztnummer aus der ganzen Zeile, auch ohne Lücken dazwischen und mit mitgelesenen Spaltenstrichen. Es gilt nur,
+ * wenn die Prüfziffer der Arztnummer und das Datum aufgehen und genau eine Aufteilung passt. @param {string} text @param {Date} heute
+ */
+export function arztzeileAus(text, heute) {
+  const m = text.replace(/[^\d.]/g, '').match(/^(\d{18,21}?)(\d\d\.\d\d\.(?:\d{4}|\d\d))$/);
+  if (!m || !alsDatum(m[2], heute)?.genau) return null;
+  /** @type {Map<string, { bsnr: string, lanr: string }>} */ const wege = new Map();
+  for (const w of [/^(\d{9})(\d{9})$/, /^1(\d{9})(\d{9})$/, /^(\d{9})1(\d{9})$/, /^(\d{9})(\d{9})1$/, /^(\d{9})1(\d{9})1$/, /^1(\d{9})1(\d{9})$/, /^1(\d{9})1(\d{9})1$/]) { const t = m[1].match(w); if (t && isValidLanr(t[2])) wege.set(t[1] + t[2], { bsnr: t[1], lanr: t[2] }); }
+  return wege.size === 1 ? [...wege.values()][0] : null;
+}
+
+const GLATT = (/** @type {string} */ t) => t.replace(/[^\p{L}\d]/gu, '').toLowerCase();
+/**
+ * Fehlende Wortlücken aus einer zweiten Lesung einsetzen, auch wenn sich beide in einzelnen Buchstaben unterscheiden.
+ * @param {string} text @param {string} quelle @returns {string}
+ */
+export function mitLuecken(text, quelle) {
+  const a = [...text], w = quelle.trim().split(/\s+/), b = [...w.join('')];
+  if (w.length <= text.trim().split(/\s+/).length || w.some((x) => /^\p{Ll}$/u.test(x))) return text;
+  const t = a.map((c, i) => ({ c, i })).filter((x) => /\S/.test(x.c)), D = Array.from({ length: t.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i && j ? 0 : i + j)));
+  for (let i = 1; i <= t.length; i++) for (let j = 1; j <= b.length; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (t[i - 1].c.toLowerCase() === b[j - 1].toLowerCase() ? 0 : 1));
+  if (D[t.length][b.length] > Math.max(2, 0.12 * b.length)) return text;
+  const grenzen = new Set(); let summe = 0; for (const x of w.slice(0, -1)) { summe += [...x].length; grenzen.add(summe); }
+  const vor = new Set();
+  for (let i = t.length, j = b.length; i && j;) {
+    if (D[i][j] === D[i - 1][j - 1] + (t[i - 1].c.toLowerCase() === b[j - 1].toLowerCase() ? 0 : 1)) { i--; j--; if (grenzen.has(j) && i) vor.add(t[i].i); } else if (D[i][j] === D[i - 1][j] + 1) i--; else j--;
+  }
+  return a.map((c, i) => (vor.has(i) && a[i - 1] !== ' ' ? ` ${c}` : c)).join('');
+}
+
+/** Übliche Anfänge der Leitsymptomatik ohne ihr S. */
+const OHNE_S = /^(?=chmerz|chädig|törung|chwäch|chwell|chwindel|teifig|ensib|turz|pasti)/;
+/**
+ * Eine Zeile der Leitsymptomatik aus ihren Lesungen: die sicherste, mit den Wortlücken und dem ersten Buchstaben der anderen.
+ * @param {{ lesungen: { text: string, sicher: number }[], luecken?: string }} zeile
+ */
+export function leitzeile({ lesungen, luecken = '' }) {
+  const beste = lesungen.reduce((p, q) => (q.sicher > p.sicher ? q : p)); let text = beste.text.trim();
+  for (const q of [...lesungen.map((l) => l.text), luecken]) {
+    const andere = q.trim();
+    if (/^\p{Lu}/u.test(andere) && GLATT(andere).slice(1) === GLATT(text)) text = andere[0] + text;
+    text = mitLuecken(text, andere);
+  }
+  return { ...beste, text: text.replace(OHNE_S, 'S') };
+}
+
 const TITEL = /(?:\b(?:Prof|PD|Priv|Dres|Dr|Dipl)\b\.?|\b(?:med|dent|univ|habil|Univ)\b\.)/u;
-const FACH = /^(?:Fach(?:arzt|ärztin|ärzte)|Arzt für|Ärztin für|Praktische[rn]? (?:Arzt|Ärztin))/iu;
+const FACH = /^(?:Fach(?:arzt|ärztin|ärzte)|FA(?: für|\. )|Arzt für|Ärztin für|Praktische[rn]? (?:Arzt|Ärztin))/iu;
 /**
  * Name aus dem Arztstempel. Stehen mehrere Ärzte darauf, ist offen, wer verordnet hat: Dann kein Name.
  * @param {{ text: string, sicher: number }[]} zeilen von oben nach unten @returns {string}
  */
 export function arztAus(zeilen) {
-  const t = zeilen.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').replace(/(?<=\b(?:Dr|med|Prof)\.)(?=\p{L})/gu, ' ').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, '') })).map((z) => (TITEL.test(z.text) ? { ...z, text: z.text.replace(/(?<=\p{Lu}\p{Ll}+) \p{Ll}{1,2}$/u, '') } : z));   // Rest der Unterschrift am Zeilenende
+  const t = zeilen.map((z) => ({ ...z, text: z.text.replace(/\s+/g, ' ').replace(/(?<=\b(?:Dr|med|Prof)\.)(?=\p{L})/gu, ' ').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, '') })).map((z) => (TITEL.test(z.text) ? { ...z, text: z.text.replace(/(?<=\p{Lu}\p{Ll}+) (?!von|van|der|zu)\p{Ll}{1,3}$/u, '') } : z));   // Rest der Unterschrift am Zeilenende
   const name = (/** @type {string} */ s) => { const rest = s.replace(/\b(?:Prof|PD|Priv|Doz|Dres|Dr|Dipl|med|dent|univ|Univ|habil|rer|nat|h|c)\b\.?-?/gu, ' ').replace(/[.\s]+$/, '').trim(); return /^\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|zu|\p{Lu}[\p{L}.'’-]*)){1,4}$/u.test(rest); };
   const mit = t.filter((z) => z.sicher >= 0.85 && TITEL.test(z.text) && !FACH.test(z.text) && !/versorgungszentrum|praxis|str\.|\d/i.test(z.text));
   if (mit.length > 1 || /\bDres\b/.test(t.map((z) => z.text).join(' '))) return '';

@@ -1,14 +1,15 @@
 import { alsIsoDatum } from './verordnung-aus-ocr.js?v=20261228m3';
 import { podologiePositionFuerText } from './podologie-heilmittel-position.js';
-import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231e';
+import { BLANKO_TEXT, ergoHeilmittelFinden } from './ergo-heilmittel-finden.js?v=20261231f';
 import { ERGO_KATALOG } from './verordnung-regeln-ergo.js?v=20261228m3';
-import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231e';
-import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231e';
-import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231e';
-import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231e';
-import { legeAnLinien } from './rezept-linien.js?v=20261231e';
-import { arztAus, fundeAus, liesFeldweise } from './rezept-feldweise.js?v=20261231e';
-import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231e';
+import { ikAufPapier, kurzesDatum, liesPersonalienfeld, passenderOrt } from './rezept-personalienfeld.js?v=20261231f';
+import { ikStimmt, abstand, DG, felderAus, vereinige } from './rezept-felder.js?v=20261231f';
+import { alsSeite, aufVorlage, baueBogen, FELDER, flecken, legeVorlage } from './rezept-vordruck.js?v=20261231f';
+import { kreuzeAuswerten, liesKreuze } from './rezept-kreuze.js?v=20261231f';
+import { legeAnLinien } from './rezept-linien.js?v=20261231f';
+import { arztAus, fundeAus, liesFeldweise, stempelVon } from './rezept-feldweise.js?v=20261231f';
+import { liesBild, liesZeilen } from './rezept-leser.js?v=20261231f';
+import { stempelAus } from './arztstempel.js?v=20261231f';
 import { orteZu } from './plz.js?v=20260814';
 
 const MAX_OCR_PIXELS = 3_200_000;
@@ -495,11 +496,26 @@ async function liesNeu(canvas, signal, erkannt) {
     const zeile = gelesen.farbig || !ganz ? null : felderAus(aufVorlage(ganz, linien))._menge?.wert, p = zeile && linien.bild(0.8, zeile.y), q = zeile && linien.bild(0.955, zeile.y);
     if (!p || await liesMenge(canvas, { x: p.x, y: (p.y + q.y) / 2, bis: q.x }, signal) !== r.anzahl_einheiten) delete r.anzahl_einheiten;
   }
-  if (ergebnis.parsed) {
-    const { width, height, pixels } = gelesen.stempel, { woerter } = await liesBild({ pixels: pixels.buffer, width, height }, width, signal), name = arztAus(stempelZeilen(woerter));
-    if (name) ergebnis.parsed.arzt = { ...ergebnis.parsed.arzt, name };
-  }
-  return { ...ergebnis, genuegt: !!ergebnis.parsed && geprueft(funde) >= 3, ausgerichtet: Math.round(100 * linien.guete) };
+  const stempel = ergebnis.parsed ? await ergaenzeVomStempel(ergebnis.parsed, gelesen.stempel, signal) : '';
+  return { ...ergebnis, technik: `${technikAus(gelesen)} ${stempel} Linien ${Math.round(100 * linien.guete)}`, genuegt: !!ergebnis.parsed && geprueft(funde) >= 3, ausgerichtet: Math.round(100 * linien.guete) };
+}
+
+/**
+ * Name, fehlende Nummern und Kontakt aus dem Arztstempel. Was oben im Personalienfeld steht, geht vor. Gibt Kennzahlen ohne Inhalt zurück.
+ */
+async function ergaenzeVomStempel(parsed, { width, height, pixels }, signal) {
+  const { woerter } = await liesBild({ pixels: pixels.buffer, width, height }, width, signal), zeilen = stempelZeilen(woerter), name = arztAus(zeilen);
+  const { lanr, bsnr, ...kontakt } = await stempelAus(zeilen, passenderOrt(orteZu)), da = parsed.arzt || {};
+  const arzt = { ...(lanr ? { lanr } : {}), ...(bsnr && bsnr !== da.lanr ? { bsnr } : {}), ...da, ...(name ? { name } : {}), ...(Object.keys(kontakt).length ? { stempel: kontakt } : {}) };
+  if (Object.keys(arzt).length) parsed.arzt = arzt;
+  return `Stempel ${zeilen.length}/${name ? 'N' : '-'}${lanr ? 'L' : '-'}${bsnr ? 'B' : '-'}${kontakt.telefon ? 'T' : '-'}${kontakt.adresse ? 'A' : '-'}`;
+}
+
+/** Wie gut die Felder zu lesen waren, nur Anzahl Ziffern und Kreuze, nie der Inhalt: Damit lässt sich ein Fehlschlag ohne das Foto eingrenzen. */
+function technikAus({ zeilen, farbig, kreuze }) {
+  const ziffern = feld => zeilen.filter(z => z.feld === feld).map(z => z.lesungen.map(l => l.text.replace(/\D/g, '').length).join('/')).join('+') || '-';
+  const abc = kreuze ? ['a', 'b', 'c', 'd'].map(x => ({ true: '1', false: '0' })[String(kreuze.leit?.[x])] ?? '?').join('') : '-';
+  return `${farbig ? 'Farbe' : 'Grau'} B${ziffern('bsnr')} L${ziffern('lanr')} Z${ziffern('arztzeile')} D${ziffern('datum')} abc ${abc}`;
 }
 
 /** Wörter des Stempels zu Zeilen, von oben nach unten. */
@@ -528,7 +544,8 @@ async function liesNachSchildern(canvas, ganz, lage, signal, erkannt) {
       const p = lage.bild(0.8, zeile.y), q = lage.bild(0.955, zeile.y), n = await liesMenge(canvas, { x: p.x, y: (p.y + q.y) / 2, bis: q.x }, signal);
       if (n && zahlen.every(z => z === n)) r.anzahl_einheiten = n; else delete r.anzahl_einheiten;
     }
-    return { ...ergebnis, ausgerichtet: lage.treffer };
+    const stempel = ergebnis.parsed ? await ergaenzeVomStempel(ergebnis.parsed, stempelVon(canvas, lage), signal) : '';
+    return { ...ergebnis, technik: `Schilder ${lage.treffer} ${stempel}`, ausgerichtet: lage.treffer };
   } finally { bogen.width = bogen.height = 0; }
 }
 
@@ -620,7 +637,7 @@ async function leseText(canvas, signal, aufbereitung) {
   const { pixels, width, height } = bereite(canvas, aufbereitung);
   const wasm = wasmOriginal.slice(0);
   const model = modelOriginal.slice(0);
-  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231e', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../vendor/rezept-ocr/worker.js?v=20261231f', import.meta.url), { type: 'module' });
   const aufraeumen = new AbortController();
   let timeout;
   return new Promise((resolve, reject) => {

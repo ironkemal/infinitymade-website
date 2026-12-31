@@ -15,18 +15,18 @@
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
 import {
   KATEGORIEN, MAX_TEXT, WIRKUNG_OPTIONEN, darfAendern, dokuTabelleDa, ergoVerlaufStatus, filtere, formatiereErgoNotiz, formatiereLogoNotiz, heuteBerlin, kurzfassung, ladeDoku, leistungVorschlagFuerTermin, massnahmenAusNotiz, mitLeerenTerminen, speichereEintrag, stornoAbfrage,
-} from './behandlungsdoku-daten.js?v=20261231k3';
+} from './behandlungsdoku-daten.js?v=20261231f';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { alsVorlage, kategorienImText, leisteHtml, textHtml, verdrahteAbschnitte } from './doku-abschnitte.js?v=20261231k3';
-import { aufnahmeHtml, ladeAufnahme } from './doku-aufnahme.js?v=20261231k';
+import { aufnahmeHtml, ladeAufnahme } from './doku-aufnahme.js?v=20261231f';
 import { verdrahteNotizDiktat } from './diktat.js?v=20261231k2';
 import { fokusHinein } from './fokus-falle.js?v=20261225bt4';
 import { aendereMitGrund } from './loeschen-geprueft.js?v=20261229e13';
 import { escapeHtml, formatiereGroesse, ladeDateiHoch, oeffneDatei, pruefeDatei } from './patient-dokumente.js?v=20261231k3';
 import { emit } from './signal.js?v=20260813';
 import { darfVerwerfen } from './verwerfen-schutz.js?v=20261229e13';
-import { analyseHtml, ladeAnalyseStand, leseAnalyse } from './ergo-analyse.js?v=20261231e';
-import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verdrahteBlankoAbschluss } from './ergo-blanko-behandlung.js?v=20261231e';
+import { analyseHtml, ladeAnalyseStand, leseAnalyse } from './ergo-analyse.js?v=20261231f';
+import { baueBlankoAbschlussBlock, findeErgoBlankoRx, ladeBlankoLeistungen, verdrahteBlankoAbschluss } from './ergo-blanko-behandlung.js?v=20261231f';
 
 /** @typedef {import('./behandlungsdoku-daten.js').Eintrag} Eintrag */
 /** @typedef {import('./behandlungsdoku-daten.js').Gruppe} Gruppe */

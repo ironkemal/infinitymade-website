@@ -64,34 +64,34 @@ import { fehlerHtml } from './liste-werkzeug.js?v=20261225bt2';
 import { kasseExtern, ohneExternAbgerechnete } from './extern-betrieb.js?v=20261214c1';
 import { zeigeExternAbrechnung } from './extern-abgerechnet.js?v=20261225sa5';
 import { kasseAbrechnungsbereit } from './krankenkasse-suche.js?v=20261228m3';
-import { istErgoBlankoRx } from './ergo-blanko-behandlung.js?v=20261231e';
-import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261231e';
-import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261231e';
+import { istErgoBlankoRx } from './ergo-blanko-behandlung.js?v=20261231f';
+import { rechnungsfristZeile } from './rechnungsfrist.js?v=20261231f';
+import { altsystemLetzterTag } from './sitzung-abgleich.js?v=20261231f';
 import { alsBerlinDatum } from './berlin-datum.js';
 // Gleiche ?v-Zeichenfolge wie dashboard.js — sonst zweite Modulinstanz, `aktuell` spaltet sich.
 import { zeigeAbrechnungAnsicht } from './abrechnung-ansicht.js?v=20261223kd1';
 import { checkPrescriptionCompliance, istHarterRiegel, istBerichtOffen,
-         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261231e';
+         frageBerichtFreigabe } from './abrechnung-freigabe.js?v=20261231f';
 import { ladeBefreiungen } from './zuzahlung-befreiung.js?v=20261229e13';
-import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261231ak2';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231ak2';
-import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261231e';
+import { nichtAbrechenbarSaetze } from './verordnung-klaerung.js?v=20261231f';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231f';
+import { zuzahlungFuerRezept, zuzahlungFuerPodoVerordnung } from './zuzahlung-rechnen.js?v=20261231f';
 import { offeneEinheiten, vorausgewaehltPodo, frageOffeneEinheiten, gueltigBestaetigteIds, grundDaten } from './offene-einheiten.js?v=20261229e13';
 import { podoPositionsFinder } from './podologie-positionen.js?v=20261101u';
 import { zuVieleBehandlungenJeTag } from './podo-behandlungstag-regel.js?v=20261003a';
 import { datumDe } from './datum.js?v=20261001a';
-import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261231e';
-import { normalizeBereich } from './heilmittel-zeilen.js?v=20261231e';
+import { PAUSE_GRUND_TEXT } from './verordnung-gueltigkeit.js?v=20261231f';
+import { normalizeBereich } from './heilmittel-zeilen.js?v=20261231f';
 import { heilmittelText, positionText } from './heilmittel-anzeige.js?v=20261228m3';
 import { begleitzettelHinweisHtml, erzeugeBegleitzettel } from './begleitzettel-neu.js?v=20261228m3';
 import { standortZuschnitt } from './standort-zuschnitt.js?v=20261209i1';
 import { TOPF, PODO_SELECT, PODO_ARBEITSLISTE_OR, ausTopf, patientAnzeigename } from './verordnung-topf.js?v=20260930c';
 import { altBelegWarnung, betragRueckfrage, ladeAbsetzungSperren, sperreFuer } from './absetzung-klaeren.js?v=20261228m3';
-import { waehle } from './abrechnung-verlauf.js?v=20261231e';
+import { waehle } from './abrechnung-verlauf.js?v=20261231f';
 import { initDateieinheit, ladeDateieinheiten, dateieinheitBadge,
          auswahlHinweis } from './podologie-dateieinheit.js?v=20260907';
-import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231k3';
-import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261231k3';
+import { ladeOffeneDoku } from './behandlungsdoku-daten.js?v=20261231f';
+import { dokuOffenAbrechnungHinweis } from './doku-offen.js?v=20261231f';
 
 /**
  * Brutto und Zuzahlung der Physio-Zeilen vom Server — dieselbe Funktion, aus der der Beleg entsteht.

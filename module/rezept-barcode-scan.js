@@ -2,11 +2,11 @@
  * Only committed same-origin libraries are loaded. Files stay in the browser.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231e';
-import { belegAusLeinwand } from './rezept-beleg.js?v=20261231e';
-import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231e';
+import { parseMuster13Barcode } from './rezept-barcode.js?v=20261231f';
+import { belegAusLeinwand } from './rezept-beleg.js?v=20261231f';
+import { abbildung, richteGerade, sucheInQuelle } from './blatt-erkennung.js?v=20261231f';
 import { findeBarcodeFelder } from './barcode-feld.js?v=20261226rx1';
-import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231e';
+import { FRIST, liesBarcodeStark } from './barcode-stark.js?v=20261231f';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 12_000_000;
@@ -219,7 +219,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   if(signal?.aborted) weiter(); else signal?.addEventListener('abort',weiter,{once:true});
   let textScan;
   const lesen=(async () => {
-    textScan=await import('./rezept-text-scan.js?v=20261231e');
+    textScan=await import('./rezept-text-scan.js?v=20261231f');
     return textScan.liesRezeptFoto(seite,festerRand ? seite : foto,nurText.signal,() => melde?.('felder'));
   })();
   const text={fertig:false,ergebnis:lesen.catch(() => null)};
@@ -237,7 +237,7 @@ export async function liesBlattfoto(foto, seite, ecken, { signal, festerRand = f
   } finally { nurText.abort(); signal?.removeEventListener('abort',weiter); }
   if(!ergebnis) {
     if(!gelesen.parsed) throw new Error(gelesen.rueckseite ? textScan.RUECKSEITE : textScan.KEIN_REZEPTTEXT);
-    ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};bild=gelesen.bild;
+    ergebnis={parsed:gelesen.parsed,quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {}),...(gelesen.technik ? {technik:gelesen.technik} : {})};bild=gelesen.bild;
   }
   try {
     const beleg=await belegAusLeinwand(bild);
@@ -383,7 +383,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
         } finally { page.cleanup(); }
       }
       if(textFallback && !auswertbar()) {
-        const textScan=await import('./rezept-text-scan.js?v=20261231e');
+        const textScan=await import('./rezept-text-scan.js?v=20261231f');
         let bisher=0, hinten=false;
         for(let i=1;i<=doc.numPages;i++) {
           abbrechen(signal);
@@ -406,7 +406,7 @@ export async function scanneRezeptLokal(quelle, { signal, textFallback = false, 
               if(bisher>=2 && n>=2) throw new Error('Mehrere Verordnungen erkannt. Bitte je Datei eine Verordnung auswählen.');
               if(textErgebnis && n<=bisher) continue;
               bisher=n;
-              textErgebnis={parsed,dataUri:bild.toDataURL('image/jpeg',0.85),quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {})};
+              textErgebnis={parsed,dataUri:bild.toDataURL('image/jpeg',0.85),quelle:'lokaltext',...(gelesen.ik ? {ikPapier:gelesen.ik} : {}),...(gelesen.technik ? {technik:gelesen.technik} : {})};
               if(mitBeleg) beleg=await belegAusLeinwand(bild);
             } finally {if(bild!==canvas) bild.width=bild.height=0;}
           } finally { canvas.width=canvas.height=0;page.cleanup(); }

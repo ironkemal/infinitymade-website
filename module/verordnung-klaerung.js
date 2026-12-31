@@ -6,15 +6,15 @@
  * abrechenbar sind, rechnet immer der Server; der Knopf ändert nur den Status der Verordnung.
  */
 import { fb } from './fachbereich-begriffe.js?v=20261229e13';
-import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261231e';
-import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261231e';
-import { hausbesuchAnPraxis } from './ergo-hausbesuch-praxis.js?v=20261231e';
+import { regelnDerVerordnung } from './verordnung-gueltigkeit.js?v=20261231f';
+import { blankoGueltigBis, entlassEnde, FOLGE_BEGINN, gleicheBlankoDiagnose, gleicheDiagnose, istAusgestellt, istKassenVerordnung, sperrSatz, verordnungsfall } from './ergo-gueltigkeit.js?v=20261231f';
+import { hausbesuchAnPraxis } from './ergo-hausbesuch-praxis.js?v=20261231f';
 import { istErgoBg, bgVerordnungHinweise } from './ergo-bg.js?v=20261229m5';
 import { alsBerlinDatum } from './berlin-datum.js';
-import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261231e';
-import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231ak2';
-import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231k3';
-import { rxGeschlossen } from './termin-verordnung.js?v=20261231e';
+import { ergoSperre, istErgoVerordnung, SPERR_FELDER, gleicheSitzungenAb, mengeVeraltet, MENGEN_CODES, vorrangigeMengen } from './sitzung-abgleich.js?v=20261231f';
+import { ladeZuzahlungSoll } from './rezeptinfo-geld.js?v=20261231f';
+import { istVeraendert, sendeAnServer } from './verordnung-maske.js?v=20261231f';
+import { rxGeschlossen } from './termin-verordnung.js?v=20261231f';
 import { emit } from './signal.js?v=20260813';
 
 const deDatum = (/** @type {unknown} */ d) => new Date(String(d)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });

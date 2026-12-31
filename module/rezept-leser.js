@@ -10,10 +10,10 @@
  * @typedef {{ text: string, woerter: Wort[], width: number, height: number }} Lesung
  */
 // @ts-ignore TS2307: tsc löst Import mit ?v=-Query nicht auf
-import { alsZeilentext } from './rezept-zeilen.js?v=20261231e';
+import { alsZeilentext } from './rezept-zeilen.js?v=20261231f';
 
 /** Stand des Programms: worker.js und leser.js. */
-const STAND = '20261231e';
+const STAND = '20261231f';
 /** Stand der Modelle (45 MB). Sie dürfen ein Jahr im Zwischenspeicher liegen: Wer eine dieser Dateien ändert, ändert auch ihn. */
 const MODELLE = '20261230pp1';
 /** So lange bleibt der Leser nach dem letzten Bild im Speicher: Oft folgt gleich die nächste Verordnung. */

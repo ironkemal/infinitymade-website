@@ -425,6 +425,7 @@
   [data-design="neu"] .px-kam-strahl { display: none; position: absolute; left: 20px; right: 20px; top: 0; height: 2px; border-radius: 1px; background: var(--kam-ok); }
   [data-design="neu"] .px-kam[data-stufe="liest"] .px-kam-strahl { display: block; top: var(--kam-weit, 6%); opacity: 0.8; }
   [data-design="neu"] .px-kam-hinweis { flex: none; min-height: 24px; margin: 0; padding: 12px 24px 4px; font-size: 16px; line-height: 24px; text-align: center; text-wrap: balance; }
+  [data-design="neu"] .px-kam-version { display: block; font-size: 12px; line-height: 16px; font-weight: 400; opacity: 0.8; }
   [data-design="neu"] .px-kam-wahl { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 8px 20px 0; }
   [data-design="neu"] .px-kam-wahl:empty { display: none; }
   [data-design="neu"] .px-kam-knopf { min-height: 50px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--kam-flaeche); color: inherit; font: inherit; font-size: 16px; font-weight: 600; }

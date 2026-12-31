@@ -11,8 +11,8 @@
  */
 'use strict';
 
-import { terminZielToplam } from './sitzung-abgleich.js?v=20261231e';
-import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261231e';
+import { terminZielToplam } from './sitzung-abgleich.js?v=20261231f';
+import { ermittleSitzungKuerzel } from './heilmittel-kuerzel.js?v=20261231f';
 import { alsBerlinDatum } from './berlin-datum.js';
 import { berichtTeil, kategorienImText } from './doku-abschnitte.js?v=20261231k3';
 import { personName } from './fahrtenbuch-ansicht.js?v=20261227st5';
