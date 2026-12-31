@@ -438,6 +438,16 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         return res.status(403).json({ error: 'Für Rechnungen fehlt die Berechtigung „Abrechnung“. Bitte die Praxisinhaberin oder den Praxisinhaber fragen.', code: 'KEINE_BERECHTIGUNG' });
       }
       if (inv.status === 'draft') return res.status(409).json({ error: 'Entwürfe werden nicht versendet. Bitte die Rechnung zuerst abschließen.' });
+      // Abweichender Empfänger (0211): vor jedem PDF prüfen, ob er die Rechnung noch bekommen darf (Widerruf, 18. Geburtstag).
+      const dritter = inv.empfaenger_snapshot?.art === 'dritter' ? inv.empfaenger_snapshot : null;
+      if (dritter) {
+        const { data: fehler, error: pruefFehler } = await supabase.rpc('rechnung_dritter_fehler', { p_lead_id: inv.patient_id, p_snap: dritter, p_entwurf: false });
+        if (pruefFehler) throw pruefFehler;
+        if (fehler) return res.status(409).json({ error: 'Für diesen Rechnungsempfänger liegt keine gültige Einwilligung mehr vor. Die Rechnung wurde nicht erstellt.', code: 'EMPFAENGER_GESPERRT' });
+        if (aktion === 'mail' && an_email && an_email !== dritter.email && req.body?.an_bestaetigt !== true) {
+          return res.status(409).json({ error: 'Diese Adresse steht nicht in der Patientenakte. Bitte bestätigen, dass sie zum Rechnungsempfänger gehört.', code: 'ADRESSE_BESTAETIGEN' });
+        }
+      }
       const rezeptId = inv.prescription_id || inv.verordnung_id;
       const [patR, rxR, profR] = await Promise.all([
         inv.patient_id ? supabase.from('leads').select('first_name,last_name,title,geburtsdatum,street,plz,city,email')
@@ -454,7 +464,7 @@ export function createDokumentMailRouter({ supabase, transportFabrik = createSMT
         return res.json({ pdf_base64: pdf.toString('base64'), dateiname });
       }
 
-      const an = an_email || patR.data?.email || '';
+      const an = an_email || (dritter ? dritter.email : patR.data?.email) || '';
       const passwort = erzeugePasswort();
       const pdf = await erzeugeRechnungPdf(daten, { passwort });
       const praxis = (inv.aussteller_snapshot?.name) || profR.data?.business_name || '';

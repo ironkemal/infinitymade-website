@@ -703,6 +703,9 @@ async function kontoLoeschenIntern(supabase, { ownerId, ownerEmail, vorgangId, s
           google_url: null,
           notes: null,
           besondere_wuensche: null,
+          // Rechnungsempfänger (0211): Daten Dritter; ausgestellte Rechnungen tragen ihren eigenen Snapshot
+          rechnung_an_art: null, rechnung_an_beziehung: null, rechnung_an_name: null, rechnung_an_strasse: null, rechnung_an_plz: null,
+          rechnung_an_ort: null, rechnung_an_email: null, rechnung_an_nachweis_am: null, rechnung_an_kostenuebernahme_am: null,
           rufname: null,   // nur Ansprache; verstorben/verstorben_am bleiben beim Beleg (Aufbewahrung, Konsey 3a)
           metadata: {},
           categories: null,

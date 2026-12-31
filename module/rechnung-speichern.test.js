@@ -222,6 +222,7 @@ function createTestEnvironment(customMocks = {}) {
     renderInvLines() {},
     calcInvTotals() {},
     getOwnerId: () => 'owner-synthetic-uuid',
+    getSector: () => 'physiotherapy',
     steuerStatusVon, berechneSteuer,
     leistungszeitraum: () => ({ von: '2026-10-01', bis: '2026-10-04' }),
     // KHS M2: festgeschriebene Rechnungen schreiben nur noch erlaubte Spalten (module/rechnung-festschreibung.js)

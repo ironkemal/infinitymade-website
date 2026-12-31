@@ -42,7 +42,7 @@ import { datumDe } from './datum.js?v=20261001a';
 import { setzePersonenBild } from './personen-bild.js?v=20261225dk2';
 import { zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
-import { rufnameVon, zeigeVerstorbenHinweis } from './patient-stammdaten.js?v=20261230sd2';
+import { rufnameVon, zeigeVerstorbenHinweis } from './patient-stammdaten.js?v=20261231re1';
 
 const DE = (iso) => {
   if (!iso) return '—';

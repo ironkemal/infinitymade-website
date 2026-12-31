@@ -355,7 +355,7 @@ export const TABELLEN = [
     table: 'leads',
     kategorie: 'stamm_minimiert',
     export: { filter: 'owner_id' },
-    anmerkung: 'Patientenstamm; ohne Fremdbezug loeschen, sonst auf Minimalsatz reduzieren',
+    anmerkung: 'Patientenstamm; ohne Fremdbezug loeschen, sonst auf Minimalsatz reduzieren. rechnung_an_*: Kontaktdaten Dritter (0211), werden dabei geleert',
   },
 
   // ── Behalten ohne Personenbezug ─────────────────────────────────────────────

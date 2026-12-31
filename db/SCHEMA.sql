@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for enums, domains, composites, sequences, tables, constraints, and views.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
--- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads)
+-- LAST MIGRATION:     0211_leads_rechnungsempfaenger
+-- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads); 0211 live 31.12.2026 (leads, invoices)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       123
---   table_columns:       1782
+--   table_columns:       1791
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        210
---   functions:           232
---   triggers:            303
+--   functions:           234
+--   triggers:            304
 --   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -2517,7 +2517,16 @@ CREATE TABLE public.leads (
   behandlungsort text,
   rufname text,
   verstorben boolean DEFAULT false NOT NULL,
-  verstorben_am date
+  verstorben_am date,
+  rechnung_an_art text,
+  rechnung_an_beziehung text,
+  rechnung_an_name text,
+  rechnung_an_strasse text,
+  rechnung_an_plz text,
+  rechnung_an_ort text,
+  rechnung_an_email text,
+  rechnung_an_nachweis_am date,
+  rechnung_an_kostenuebernahme_am date
 );
 --   FK arzt_id -> aerzte(id)
 --   FK business_id -> businesses(id)
@@ -2541,6 +2550,10 @@ COMMENT ON COLUMN public.leads.behandlungsort IS 'Abweichender Ort (Heim, Kita, 
 COMMENT ON COLUMN public.leads.rufname IS 'Rufname zur Ansprache im Team. Nie in Abrechnung, Rechnung, Mahnung, Leistungsnachweis oder Therapiebericht: dort nur first_name/last_name.';
 COMMENT ON COLUMN public.leads.verstorben IS 'true: keine Erinnerung, keine Warteliste, keine Mahnung, keine Ausfallrechnung ab Sterbetag. Löst keine Löschung aus (§ 630f Abs. 3 BGB).';
 COMMENT ON COLUMN public.leads.verstorben_am IS 'Sterbetag, NULL = unbekannt. Nur zusammen mit verstorben = true.';
+COMMENT ON COLUMN public.leads.rechnung_an_art IS 'Abweichender Rechnungsempfänger: person | firma. NULL = Rechnung an den Patienten. Nur Privat-/Selbstzahlerrechnungen, nie Kasse, Zuzahlung, Ausfall oder BG.';
+COMMENT ON COLUMN public.leads.rechnung_an_beziehung IS 'Nur person: vertretung (Patient unter 18) | betreuung | bevollmaechtigt | andere. Angabe der Praxis.';
+COMMENT ON COLUMN public.leads.rechnung_an_nachweis_am IS 'Tag, an dem Betreuerausweis oder Vollmacht (umfasst Zahlungsangelegenheiten) eingesehen wurde.';
+COMMENT ON COLUMN public.leads.rechnung_an_kostenuebernahme_am IS 'Datum der schriftlichen Kostenübernahme. NULL = zahlungspflichtig bleibt der Patient. Gesetzt = keine Mahnung an den Patienten.';
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_arzt_id_fkey FOREIGN KEY (arzt_id) REFERENCES aerzte(id);
@@ -2568,6 +2581,18 @@ ALTER TABLE ONLY public.leads
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_podo_vorgeschichte_naegel_check CHECK (podo_vorgeschichte_naegel IS NULL OR jsonb_typeof(podo_vorgeschichte_naegel) = 'object'::text);
+
+ALTER TABLE ONLY public.leads
+  ADD CONSTRAINT leads_rechnung_an_text_check CHECK (rechnung_an_name = btrim(rechnung_an_name) AND char_length(rechnung_an_name) >= 1 AND char_length(rechnung_an_name) <= 120 AND rechnung_an_strasse = btrim(rechnung_an_strasse) AND char_length(rechnung_an_strasse) >= 1 AND char_length(rechnung_an_strasse) <= 90 AND rechnung_an_plz = btrim(rechnung_an_plz) AND char_length(rechnung_an_plz) >= 1 AND char_length(rechnung_an_plz) <= 12 AND rechnung_an_ort = btrim(rechnung_an_ort) AND char_length(rechnung_an_ort) >= 1 AND char_length(rechnung_an_ort) <= 60 AND char_length(rechnung_an_email) <= 200 AND rechnung_an_email ~ '^[^[:space:]@<>,;]+@[^[:space:]@<>,;]+$'::text);
+
+ALTER TABLE ONLY public.leads
+  ADD CONSTRAINT leads_rechnung_an_vollstaendig_check CHECK (
+CASE
+    WHEN rechnung_an_art IS NULL THEN num_nonnulls(rechnung_an_beziehung, rechnung_an_name, rechnung_an_strasse, rechnung_an_plz, rechnung_an_ort, rechnung_an_email, rechnung_an_nachweis_am, rechnung_an_kostenuebernahme_am) = 0
+    WHEN rechnung_an_art = 'person'::text THEN num_nonnulls(rechnung_an_name, rechnung_an_strasse, rechnung_an_plz, rechnung_an_ort) = 4 AND COALESCE(rechnung_an_beziehung = ANY (ARRAY['vertretung'::text, 'betreuung'::text, 'bevollmaechtigt'::text, 'andere'::text]), false) AND (rechnung_an_nachweis_am IS NULL OR (rechnung_an_beziehung = ANY (ARRAY['betreuung'::text, 'bevollmaechtigt'::text])))
+    WHEN rechnung_an_art = 'firma'::text THEN num_nonnulls(rechnung_an_name, rechnung_an_strasse, rechnung_an_plz, rechnung_an_ort) = 4 AND rechnung_an_beziehung IS NULL AND rechnung_an_nachweis_am IS NULL
+    ELSE false
+END);
 
 ALTER TABLE ONLY public.leads
   ADD CONSTRAINT leads_rufname_check CHECK (rufname IS NULL OR rufname = btrim(rufname) AND char_length(rufname) >= 1 AND char_length(rufname) <= 80);

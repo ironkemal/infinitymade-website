@@ -510,6 +510,7 @@ export function signaturePad(canvas, hinweis) {
 // Deshalb sind sie laut Konsey ausdrücklich v1-Umfang, nicht Backlog.
 
 const TYP_LABEL = {
+  schweigepflicht: 'Entbindung von der Schweigepflicht',
   behandlungsvertrag: 'Behandlungsvertrag + Ausfallregelung',
   datenschutz: 'Datenschutz-Einwilligung',
   selbstzahler: 'Selbstzahler-Vereinbarung',

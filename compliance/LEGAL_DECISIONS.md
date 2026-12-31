@@ -1042,3 +1042,11 @@ Melih hat am 08.12.2026 abends für alle offenen Punkte des Audits GO gegeben, o
 - Patienten mit Fassung v6: keine neue Unterschrift, ein Aushang genügt, und nur bei aktiver KI.
 - Website-Chatbot: läuft in der EU, nicht „Global“ (von Yavuz Kemal Demir bestätigt, am 30.12.2026 übermittelt; genaue Region nicht dokumentiert).
 - Offen: Klären, ob schon ein AVV mit der alten Angabe unterschrieben ist. Vor Azure-Diktat in einer echten Praxis die Patienteninformation ergänzen: „Nutzt die Praxis das Sprachdiktat, wird die Tonaufnahme unmaskiert an Microsoft übermittelt und in Schweden verarbeitet.“ (nicht bei lokalem Diktat). Niederlassung nach § 393 Abs. 2 SGB V prüfen.
+
+## 2026-12-31 — Rechnung an eine andere Person oder Firma (legal-de, bedingtes Ja)
+- Nur Privat- und Selbstzahlerrechnungen. Zuzahlung, Kasse, Ausfall und BG bleiben unverändert.
+- Zahlungspflichtig bleibt der Patient (§ 630a BGB), auch gemahnt wird nur er. Mit schriftlicher Kostenübernahme mahnt Praxura gar nicht.
+- Firma: nur mit unterschriebener Entbindung (`patient_consents`, `rechnung-dritte-firma-v1`). Auf der Rechnung stehen allgemeine Leistung, Monat, Anzahl und Betrag; keine Diagnose, kein Arzt, kein Geburtsdatum, keine Kasse, keine Behandlungstage, kein Freitext.
+- Personen: gesetzliche Vertretung bis zum 18. Geburtstag und Betreuung/Vollmacht mit eingesehenem Nachweis ohne Einwilligung, mit Diagnose. Alle anderen nur mit dokumentierter Zustimmung und ohne Diagnose.
+- Die Einwilligung gilt für genau einen Namen mit Anschrift. Nach Widerruf sind Abschluss, Druck, PDF und E-Mail gesperrt, neue Rechnungen gehen an den Patienten.
+- Durchgesetzt in der Datenbank (0211), geprüft auch vor Druck und Versand. Grundlage: § 203 StGB, Art. 5, 7, 9, 14 DSGVO, § 43c SGB V. Offene Fragen: AF-31, ST-06.

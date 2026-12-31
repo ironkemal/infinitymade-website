@@ -162,6 +162,7 @@ const ERLAUBT = {
   'module/kalender-mobil.js': /^Teamsitzung, Fahrtzeit, Verwaltung$/,   // ebenso
   'module/fernhilfe.js': /^Ich bitte um eine kurze Fernhilfe-Sitzung\.$/,   // Support-Sitzung, keine Behandlung
   'module/neuigkeiten.js': /^(Teamsitzung, Fahrtzeit und Verwaltung|Wenn das lokale Praxura-Diktat|Zu planende Rezepte direkt im Kalender)/,   // Release-Notizen für alle Fachbereiche
+  'module/rechnungsempfaenger.js': /^Physiotherapeutische Behandlung$|„Physiotherapeutische Behandlung“/,   // je Fachbereich eigener Name; Beispiel im festen Einwilligungstext
   'module/zurueck-navigation.js': /^Anatomiekarten$/,                    // Seite für Ergo nicht erreichbar
 };
 /** Reine Kennungen (Selektoren, IDs, Schlüssel) sind kein Text. */

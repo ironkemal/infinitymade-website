@@ -471,6 +471,21 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 
 ---
 
+### AF-31 — Rechnung an eine andere Person oder Firma
+- **Frage:** (a) Reicht für Rechnungen an eine Firma (z. B. Arbeitgeber) die unterschriebene Entbindung mit genauem
+  Empfänger und Datenumfang, trotz des Ungleichgewichts im Arbeitsverhältnis? (b) Genügt bei Angehörigen die mündliche,
+  von der Praxis mit Datum vermerkte Zustimmung? (c) Darf die Praxis nach einem Widerruf eine schon ausgestellte
+  Rechnung noch einmal an die Firma schicken? (d) Dürfen Eltern einsichtsfähiger Jugendlicher die Diagnose auf der
+  Rechnung sehen?
+- **Kontext:** LEGAL_DECISIONS 31.12.2026; Migration 0211; `module/rechnungsempfaenger.js`; § 203 StGB, Art. 7, 9 DSGVO.
+- **Unsere Prognose:** (a) ja, wenn freiwillig und ohne Diagnose, (b) ja, (c) nein, (d) ja, solange der Jugendliche nicht
+  widerspricht. Sicherheit: **mittel**, bei (c) **niedrig**.
+- **Unsere Entscheidung:** (a), (b) und (d) wie Prognose; (c) gesperrt.
+- **Umsetzung:** umgesetzt 31.12.2026.
+- **Falls Anwalt abweicht:** (a) Firma als Empfänger abschalten; (b) Unterschrift auch bei Personen; (d) Diagnose bei
+  Vertretung weglassen.
+- **Ergebnis Anwalt:**
+
 ## Für Steuerberater
 
 ### ST-01 — Kleinunternehmer § 19 UStG und Steuer auf Auslandsleistungen
@@ -542,6 +557,17 @@ von B) sind deshalb **nachrangig** und entfallen mit der Abschaltung.
 - **Unsere Entscheidung:** Erst mit dem ersten Vertrag einrichten.
 - **Umsetzung:** nicht umgesetzt.
 - **Falls Steuerberater abweicht:** nach Empfehlung.
+- **Ergebnis Steuerberater:**
+
+### ST-06 — Rechnung an eine Firma mit allgemeiner Leistungsbezeichnung
+- **Frage:** Genügen auf einer Rechnung an eine Firma „Physiotherapeutische Behandlung“, Behandlungsmonat und Anzahl als
+  Leistungsbeschreibung und Leistungszeitpunkt (§ 14 Abs. 4 Nr. 5, 6 UStG), wenn Tage und einzelne Heilmittel aus
+  Datenschutzgründen fehlen? Schuldner bleibt der Patient, er steht als Leistungsempfänger auf der Rechnung.
+- **Kontext:** LEGAL_DECISIONS 31.12.2026; `api-backend/lib/rechnung-pdf.js`.
+- **Unsere Prognose:** Ja, der Kalendermonat genügt (§ 31 Abs. 4 UStDV). Sicherheit: **mittel**.
+- **Unsere Entscheidung:** Wie Prognose.
+- **Umsetzung:** umgesetzt 31.12.2026.
+- **Falls Steuerberater abweicht:** Behandlungstage ergänzen, dafür neue Fassung des Einwilligungstextes.
 - **Ergebnis Steuerberater:**
 
 ---

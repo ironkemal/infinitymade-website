@@ -10,6 +10,9 @@
  */
 import { datumDe } from './datum.js?v=20261001a';
 import { alsBerlinDatum } from './berlin-datum.js';
+import { fuelleEmpfaenger, ladeEinwilligung, empfaengerFehler } from './rechnungsempfaenger.js?v=20261231re1';
+
+export { speichereEmpfaenger } from './rechnungsempfaenger.js?v=20261231re1';
 
 const berlinHeute = () => alsBerlinDatum(new Date()) || '';
 
@@ -57,8 +60,9 @@ export function pruefeZusatz(e, heute = berlinHeute()) {
   return { fehler, werte: { rufname, verstorben: e.verstorben, verstorben_am: am } };
 }
 
-/** Felder im Patientenfenster füllen. „Verstorben“ nur bei vorhandenen Patienten. @param {Person | null} [lead] */
-export function fuelleZusatz(lead) {
+/** Felder im Patientenfenster füllen. „Verstorben“ nur bei vorhandenen Patienten. @param {Person | null} [lead] @param {any} [sb] */
+export function fuelleZusatz(lead, sb) {
+  fuelleEmpfaenger(lead); if (sb) void ladeEinwilligung(sb, lead?.id);
   const ruf = feld('lead-rufname'), tot = feld('lead-verstorben'), am = feld('lead-verstorben-am'), zeile = document.getElementById('lead-verstorben-row'), datum = document.getElementById('lead-verstorben-am-feld');
   if (!ruf || !tot || !am || !datum) return;
   ruf.value = lead?.rufname || '';
@@ -71,10 +75,13 @@ export function fuelleZusatz(lead) {
 }
 
 /** Felder lesen und prüfen. @param {string} geburtsdatum */
-export const leseZusatz = (geburtsdatum) => pruefeZusatz({
-  rufname: feld('lead-rufname')?.value || '', verstorben: feld('lead-verstorben')?.checked === true,
-  verstorbenAm: feld('lead-verstorben-am')?.value || '', ungueltig: feld('lead-verstorben-am')?.validity?.badInput, geburtsdatum,
-});
+export const leseZusatz = (geburtsdatum) => {
+  const z = pruefeZusatz({
+    rufname: feld('lead-rufname')?.value || '', verstorben: feld('lead-verstorben')?.checked === true,
+    verstorbenAm: feld('lead-verstorben-am')?.value || '', ungueltig: feld('lead-verstorben-am')?.validity?.badInput, geburtsdatum,
+  });
+  return { ...z, fehler: z.fehler || empfaengerFehler(geburtsdatum) };
+};
 
 /** Beim Wählen im Termin- oder Wartelistenfenster warnen, nicht sperren. @param {Person} p @param {(text: string, art?: string) => void} melde */
 export function warneVerstorben(p, melde) {

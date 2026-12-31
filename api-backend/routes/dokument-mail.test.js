@@ -91,7 +91,7 @@ test('Rechnung per Mail: Inhaber ja; Mitarbeiter nur mit Modulrecht abrechnung d
 });
 
 
-/** @param {{ befundFehler?: boolean, env?: any, kutu?: boolean, sendMailImpl?: (...a: any[]) => Promise<any>, gmailImpl?: (...a: any[]) => Promise<any> }} [opts] */
+/** @param {{ befundFehler?: boolean, env?: any, kutu?: boolean, sendMailImpl?: (...a: any[]) => Promise<any>, gmailImpl?: (...a: any[]) => Promise<any>, inv?: any, rpc?: (name: string, a: any) => any }} [opts] */
 function berichtFixture(opts = {}) {
   const { befundFehler = false, env = {}, kutu = false, sendMailImpl = async () => ({}), gmailImpl } = opts;
   /** @type {any[]} */ const berichteInserts = [];
@@ -116,7 +116,7 @@ function berichtFixture(opts = {}) {
           if (t === 'profiles') return { data: { id: 'owner-1', business_name: 'Testpraxis', email: 'praxis@example.invalid', phone: '030 123', fax_mail_muster: null }, error: null };
           if (t === 'leads') return { data: { first_name: 'Erika', last_name: 'Muster', geburtsdatum: '1980-01-01', email: 'pat@example.invalid' }, error: null };
           if (t === 'aerzte') return { data: { arzt_name: 'Dr. Test', email: 'arzt@example.invalid', fax: '030 999999', telefon: '030 888888' }, error: null };
-          if (t === 'invoices') return { data: { id: RX, owner_id: 'owner-1', patient_id: 'lead-1', status: 'issued', invoice_number: 'RE-1', total_amount: 45 }, error: null };
+          if (t === 'invoices') return { data: { id: RX, owner_id: 'owner-1', patient_id: 'lead-1', status: 'issued', invoice_number: 'RE-1', total_amount: 45, ...opts.inv }, error: null };
           if (t === 'praxis_mailversand') return { data: null, error: null };
           return { data: null, error: null };
         },
@@ -124,7 +124,7 @@ function berichtFixture(opts = {}) {
       };
       return b;
     },
-    rpc: async (/** @type {string} */ name) => (name === 'get_gmail_token' ? { data: 'synthetic-token', error: null } : { data: null, error: null }),
+    rpc: async (/** @type {string} */ name, /** @type {any} */ a) => opts.rpc?.(name, a) || (name === 'get_gmail_token' ? { data: 'synthetic-token', error: null } : { data: null, error: null }),
   };
   const router = createDokumentMailRouter({
     supabase,
@@ -239,6 +239,36 @@ test('A2 Rechnung-Mail: mail_status gesetzt, SMTP-Timeout und Gmail AbortError (
   assert.equal(rGm.body.mail_status, 'unklar');
   assert.equal(rGm.body.mail_fehler_code, 'AbortError');
   assert.ok(rGm.body.passwort && rGm.body.pdf_base64);
+});
+
+test('Rechnung an Dritte (0211): nur mit Freigabe der Datenbank, an die eigene Adresse, Abweichung bestätigt', async () => {
+  const snap = { v: 1, art: 'dritter', typ: 'firma', name: 'Muster GmbH', strasse: 'Werkstr. 1', plzOrt: '53721 Siegburg', behandelt: 'Erika Muster', leistung: 'Podologische Behandlung', email: 'buchhaltung@example.invalid', bezug: [] };
+  /** @type {any} */ let antwort = { data: null, error: null };
+  /** @type {any[]} */ const gesendet = [];
+  /** @type {any[]} */ const geprueft = [];
+  const bau = (/** @type {any} */ mehr = {}) => berichtFixture({ env: { SMTP_HOST: '127.0.0.1' }, kutu: true, sendMailImpl: async (m) => { gesendet.push(m); return {}; },
+    inv: { invoice_type: 'privat', empfaenger_snapshot: { ...snap, ...mehr } }, rpc: (name, a) => (name === 'rechnung_dritter_fehler' ? (geprueft.push(a), antwort) : null) });
+  const mail = (/** @type {any} */ x = {}, /** @type {any} */ mehr = {}) => bau(mehr).post('/dokument/rechnung', { aktion: 'mail', invoice_id: RX, ...x });
+
+  assert.equal((await mail()).code, 200);
+  assert.equal(gesendet[0].to, 'buchhaltung@example.invalid');
+  assert.doesNotMatch(gesendet[0].subject + gesendet[0].text + gesendet[0].attachments[0].filename, /Erika|Muster|Podolog/);
+  assert.deepEqual([geprueft[0].p_lead_id, geprueft[0].p_entwurf, geprueft[0].p_snap.name], ['lead-1', false, 'Muster GmbH']);
+
+  assert.equal((await mail({ an_email: 'andere@example.invalid' })).body.code, 'ADRESSE_BESTAETIGEN');
+  assert.equal((await mail({ an_email: 'andere@example.invalid', an_bestaetigt: true })).body.empfaenger, 'andere@example.invalid');
+  // Ohne eigene Adresse nie an den Patienten ausweichen
+  assert.equal((await mail({}, { email: null })).body.code, 'KEINE_EMAIL');
+
+  const vorher = gesendet.length;
+  antwort = { data: 'EINWILLIGUNG_FEHLT', error: null };
+  for (const aktion of ['mail', 'vorschau']) {
+    const r = await mail({ aktion });
+    assert.equal(r.code, 409); assert.equal(r.body.code, 'EMPFAENGER_GESPERRT'); assert.equal(r.body.pdf_base64, undefined);
+  }
+  antwort = { data: null, error: { code: '57014' } };
+  assert.equal((await mail()).code, 500, 'Prüfung nicht möglich heißt nein');
+  assert.equal(gesendet.length, vorher);
 });
 
 test('Therapiebericht: Befund nicht ladbar → 503 mit klarer Meldung, kein Vermerk', async () => {

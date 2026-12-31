@@ -111,6 +111,8 @@ async function patientZuRechnung(tenantId, inv) {
     if (data?.last_name || data?.first_name) return data;
   }
   const e = inv.empfaenger_snapshot || {};
+  // Abweichender Empfänger (0211): Schuldner bleibt der Patient, die Mahnung geht nie an die Anschrift des Dritten.
+  if (e.art === 'dritter') return { first_name: '', last_name: e.behandelt || inv.patient_name || '', street: '', plz: '', city: '', geburtsdatum: null };
   return { first_name: '', last_name: e.name || inv.patient_name || '', street: e.strasse || '', plz: '', city: e.plzOrt || '', geburtsdatum: e.geburtsdatum || null };
 }
 

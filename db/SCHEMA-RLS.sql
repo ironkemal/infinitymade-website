@@ -3,20 +3,20 @@
 -- PURPOSE: Catalog definitions for RLS flags, policies, functions, procedures, triggers, indexes, and ACLs.
 --
 -- ENVIRONMENT:        saas
--- LAST MIGRATION:     0210_ergo_doppelbehandlung_abrunden
--- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads)
+-- LAST MIGRATION:     0211_leads_rechnungsempfaenger
+-- FORTGESCHRIEBEN:    0210 (29.12.2026, heilmittel_sitzungen); nachgeliefert 0198–0200 live 30.12.2026 (bookings, attendance, services, fahrten, leads); 0211 live 31.12.2026 (leads, invoices)
 -- EXPORTED AT:        2026-12-29
 -- ERZEUGT AM:         2026-12-29
 -- POSTGRESQL VERSION: 17.6
 --
 -- COUNTS SUMMARY (SCOPE: schema-zaehler.js):
 --   public_tables:       123
---   table_columns:       1782
+--   table_columns:       1791
 --   view_columns:        38
 --   matview_columns:     0
 --   rls_policies:        210
---   functions:           232
---   triggers:            303
+--   functions:           234
+--   triggers:            304
 --   indexes:             423
 --   auth_triggers:       1
 --   publication_tables:  2
@@ -5827,6 +5827,31 @@ $function$
 ALTER FUNCTION public.invoice_client_grenzen() OWNER TO postgres;
 COMMENT ON FUNCTION public.invoice_client_grenzen() IS '0184: Browser-Rollen legen keine Gegenbelege an und aendern storno_von nicht. Test: db/tests/0184_invoice_client_grenzen.test.sql.';
 
+CREATE OR REPLACE FUNCTION public.invoice_dritter_pruefen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE v_fehler text;
+BEGIN
+  IF coalesce(NEW.invoice_type, '') NOT IN ('privat', 'selbstzahler') THEN
+    RAISE EXCEPTION 'Diese Rechnungsart geht nicht an eine andere Person oder Firma. Bitte die Rechnung öffnen und erneut speichern.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  v_fehler := public.rechnung_dritter_fehler(NEW.patient_id, NEW.empfaenger_snapshot, true);
+  IF v_fehler = 'EMPFAENGER_GEAENDERT' THEN
+    RAISE EXCEPTION 'Der Rechnungsempfänger wurde in der Patientenakte geändert. Bitte die Rechnung öffnen und erneut speichern.'
+      USING ERRCODE = 'check_violation';
+  ELSIF v_fehler IS NOT NULL THEN
+    RAISE EXCEPTION 'Für diesen Rechnungsempfänger liegt keine gültige Einwilligung vor. Bitte in der Patientenakte erfassen oder die Rechnung erneut speichern und an die Patientin bzw. den Patienten ausstellen.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+;
+ALTER FUNCTION public.invoice_dritter_pruefen() OWNER TO postgres;
+
 CREATE OR REPLACE FUNCTION public.invoice_festschreibung()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -9521,6 +9546,51 @@ $function$
 ALTER FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_user_id uuid) OWNER TO postgres;
 COMMENT ON FUNCTION public.rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_user_id uuid) IS '0180 (#419 B-08/B-10): Entwurf -> sent atomar; Trigger set_invoice_nummer vergibt Nummer (E6) und Ausstellungsdatum und prueft die Snapshots. Nur service_role (Route POST /api/billing/rechnungen/:id/abschliessen).';
 
+CREATE OR REPLACE FUNCTION public.rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf boolean DEFAULT true)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  l public.leads;
+  v_heute date := (now() AT TIME ZONE 'Europe/Berlin')::date;
+  v_diagnose boolean := coalesce(p_snap->>'diagnose', 'false') = 'true';
+  v_bez text := p_snap->>'beziehung';
+BEGIN
+  IF p_snap->>'art' IS DISTINCT FROM 'dritter' THEN RETURN NULL; END IF;
+  SELECT * INTO l FROM public.leads WHERE id = p_lead_id;
+  IF NOT FOUND THEN RETURN 'PATIENT_FEHLT'; END IF;
+
+  IF p_entwurf AND (l.rechnung_an_art, l.rechnung_an_beziehung, l.rechnung_an_name, l.rechnung_an_strasse,
+        l.rechnung_an_plz || ' ' || l.rechnung_an_ort, l.rechnung_an_nachweis_am::text, l.rechnung_an_kostenuebernahme_am::text)
+      IS DISTINCT FROM (p_snap->>'typ', v_bez, p_snap->>'name', p_snap->>'strasse',
+        p_snap->>'plzOrt', p_snap->>'nachweis_am', p_snap->>'kostenuebernahme_am') THEN
+    RETURN 'EMPFAENGER_GEAENDERT';
+  END IF;
+
+  IF p_snap->>'typ' = 'person' THEN
+    IF v_bez = 'vertretung' AND l.geburtsdatum > (v_heute - interval '18 years')::date THEN RETURN NULL; END IF;
+    IF v_bez IN ('betreuung', 'bevollmaechtigt') AND p_snap->>'nachweis_am' IS NOT NULL THEN RETURN NULL; END IF;
+  END IF;
+
+  -- Die Einwilligung schließt die Diagnose ausdrücklich aus.
+  IF NOT v_diagnose AND EXISTS (SELECT 1 FROM public.patient_consents c
+      WHERE c.owner_id = l.owner_id AND c.patient_id = l.id AND c.consent_type = 'schweigepflicht' AND c.revoked_at IS NULL
+        AND c.text_version LIKE 'rechnung-dritte-' || (p_snap->>'typ') || '-%'
+        AND c.empfaenger = (p_snap->>'name') || ', ' || (p_snap->>'strasse') || ', ' || (p_snap->>'plzOrt')) THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN CASE WHEN v_bez = 'vertretung' AND l.geburtsdatum IS NOT NULL THEN 'VOLLJAEHRIG'
+              WHEN v_bez IN ('betreuung', 'bevollmaechtigt') THEN 'NACHWEIS_FEHLT'
+              ELSE 'EINWILLIGUNG_FEHLT' END;
+END;
+$function$
+;
+ALTER FUNCTION public.rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf boolean) OWNER TO postgres;
+COMMENT ON FUNCTION public.rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf boolean) IS 'Darf der abweichende Empfänger im Snapshot die Rechnung bekommen? NULL = ja. Aufrufer: Trigger beim Abschluss, Rechnungsansicht vor Druck, Server vor PDF/E-Mail.';
+
 CREATE OR REPLACE FUNCTION public.rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_created_by uuid, p_grund text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -12354,6 +12424,8 @@ CREATE TRIGGER nur_lesen_sperre BEFORE INSERT OR DELETE OR UPDATE ON invoices FO
 CREATE TRIGGER trg_a_invoices_mandant_fest BEFORE UPDATE OF owner_id ON invoices FOR EACH ROW EXECUTE FUNCTION invoices_mandant_fest();
 
 CREATE TRIGGER trg_invoice_client_grenzen BEFORE INSERT OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION invoice_client_grenzen();
+
+CREATE TRIGGER trg_invoice_dritter_pruefen BEFORE UPDATE ON invoices FOR EACH ROW WHEN ((new.empfaenger_snapshot ->> 'art'::text) = 'dritter'::text AND COALESCE(old.status, 'draft'::text) = 'draft'::text AND (new.status = ANY (ARRAY['sent'::text, 'paid'::text]))) EXECUTE FUNCTION invoice_dritter_pruefen();
 
 CREATE TRIGGER trg_invoice_festschreibung BEFORE DELETE OR UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION invoice_festschreibung();
 
@@ -16387,6 +16459,8 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=interval_dist(interval, interval) column=- grantee=supabase_admin privilege=EXECUTE grantor=supabase_admin grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_client_grenzen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_client_grenzen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_dritter_pruefen() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=invoice_dritter_pruefen() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_festschreibung() column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=invoice_zahlungsziel() column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
@@ -17131,6 +17205,9 @@ CREATE INDEX idx_zuzahlung_korrekturen_verordnung ON zuzahlung_korrekturen USING
 -- ACL: type=FUNCTION schema=public object=raum_ausstattung_gueltig(punkte text[]) column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_use column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_abschliessen(p_invoice_id uuid, p_owner_id uuid, p_use column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf column=- grantee=authenticated privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
+-- ACL: type=FUNCTION schema=public object=rechnung_dritter_fehler(p_lead_id uuid, p_snap jsonb, p_entwurf column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_creat column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_stornieren(p_invoice_id uuid, p_owner_id uuid, p_creat column=- grantee=service_role privilege=EXECUTE grantor=postgres grantable=NO
 -- ACL: type=FUNCTION schema=public object=rechnung_zahlung_buchen(p_invoice_id uuid, p_owner_id uuid, p_c column=- grantee=postgres privilege=EXECUTE grantor=postgres grantable=NO

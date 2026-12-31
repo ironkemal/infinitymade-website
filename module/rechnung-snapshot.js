@@ -12,6 +12,7 @@
  */
 import { ausstellerSnapshot } from './branding.js?v=20261214c1';
 import { empfaengerSnapshot } from './bg-angaben.js?v=20261229m5';
+import { dritterFuerEntwurf } from './rechnungsempfaenger.js?v=20261231re1';
 
 /** `leads`-Spalten, die der Empfängerblock druckt (gleiche Auswahl wie die Rechnungsansicht, ohne Telefon/E-Mail). */
 export const EMPFAENGER_PATIENT_SPALTEN = 'first_name,last_name,title,geburtsdatum,street,plz,city,versichertennummer,krankenkasse';
@@ -58,7 +59,11 @@ export async function rechnungSnapshotsGeprueft(supabase, q, { bestaetige } = {}
     await bestaetige?.({ title: 'Praxisanschrift fehlt', message: 'Bitte Straße und Hausnummer unter Einstellungen ergänzen. Eine Hausnummer allein ist keine vollständige Praxisanschrift.', confirmText: 'Verstanden', cancelText: 'Schließen', variant: 'warning' });
   }
   const { snap, grund } = await snapshotsMitGrund(supabase, q);
-  if (!grund) return snap;
+  if (!grund) {
+    // Abweichender Rechnungsempfänger (0211): nur Privat/Selbstzahler; ohne gültige Einwilligung fragt der Dialog.
+    const dritter = await dritterFuerEntwurf(supabase, q, bestaetige);
+    return dritter && (dritter.snap ? { ...snap, empfaenger_snapshot: dritter.snap } : snap);
+  }
   const ok = typeof bestaetige === 'function' && await bestaetige({
     title: 'Empfänger fehlt',
     message: grund + ' Ohne Empfängerangaben bleibt die Rechnung ein Entwurf: sie kann erst bezahlt oder ausgestellt werden, wenn Sie sie mit vollständigen Patientendaten erneut speichern.',

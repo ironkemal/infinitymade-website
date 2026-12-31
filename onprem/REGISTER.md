@@ -7769,3 +7769,15 @@ Migration 0153 wurde am 07.12.2026 in SaaS angewandt (Ledger `20261207195613`). 
 | **Nebenbefund** | Das Diagnosepaket (`KURULUM.md`, `api-backend/server.js` „Bitte das Diagnose-Paket senden") gibt es nicht. Bauen (RELEASE-STANDARD §„Diagnosepaket erstellen") oder Text ändern. |
 | **Entscheidung Kemal 31.12.2026** | Der alte SaaS-VPS wird nicht abgeschaltet, sondern zweiter Server für kleine Dienste. |
 | **Durum** | `offen` |
+
+### O-306 — Abweichender Rechnungsempfänger: Person oder Firma (0211, Ön kontrol 31.12.2026) **GEÇER, KAYITLA**
+
+| Alan | Değer |
+|---|---|
+| **Ne** | Hastada kapalı duran kutucuk; privat/selbstzahler faturası başka kişiye ya da şirkete gider. |
+| **Nerede** | `module/rechnungsempfaenger.js`, `module/rechnung-snapshot.js`, `module/rechnung-ansicht.js`, `api-backend/lib/rechnung-pdf.js`, `api-backend/routes/dokument-mail.js`, Mahnwesen; migration `0211` |
+| **Tip** | Şema (yalnız ekleme: 9 kolon, 2 fonksiyon, 1 trigger). Yeni env, dış çağrı, zamanlanmış iş yok. |
+| **Kutuda ne olur** | `migrate.js` 0211'i uygular. Kolonlar yoksa kutucuk görünmez ve yazılmaz, hasta kaydı çalışmaya devam eder. |
+| **Koşullar** | Alanlar hastanın ana kaydından ayrı okunur/yazılır; okuma hatası sessizce hastaya düşmez; tanınmayan alıcı türü hata verir. Hepsi testli. |
+| **Sürüm** | Migration içerir: bir sonraki sürüm MINOR. |
+| **Durum** | `uygulandı` (SaaS 31.12.2026); gerçek kutuda güncelleme denenmedi |

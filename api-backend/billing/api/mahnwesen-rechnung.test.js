@@ -86,6 +86,17 @@ test('Brief: fordert nur den Rest, nennt Betrag und Zahlung, keine Zuzahlung, ke
   for (const t of ['Offene Rechnung', '60,00', '100,00', '40,00', 'INV-2026-0007', 'Erika Testfrau', 'Neuweg 2', '16.1.2026', 'Verwendungszweck: INV-2026-0007</span>']) assert.ok(r.body.includes(t), t);
   assert.doesNotMatch(r.body, /Zuzahlung|IK-Nr|Inkasso|rechtliche Schritte|Kosten/);
 });
+test('Rechnung an Dritte (0211): Mahnung geht an den Patienten, nie an Name oder Anschrift des Dritten', async () => {
+  const inv = { ...RE, empfaenger_snapshot: { art: 'dritter', typ: 'firma', name: 'Muster GmbH', strasse: 'Werkstr. 1', plzOrt: '53721 Siegburg', behandelt: 'Erika Testfrau' } };
+  for (const patient of [PAT, null]) {
+    const r = await mahne({ inv, patient });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.includes('Erika Testfrau'));
+    assert.doesNotMatch(r.body, /Muster GmbH|Werkstr|Siegburg/);
+  }
+  const uebernommen = await mahne({ inv: { ...inv, empfaenger_snapshot: { ...inv.empfaenger_snapshot, kostenuebernahme_am: '2026-01-01' } } });
+  assert.notEqual(uebernommen.status, 200); assert.equal(uebernommen.inserts.length, 0);
+});
 test('Letzte Mahnung: gerichtliche Geltendmachung statt Inkassobüro', async () => {
   const r = await mahne({ mahnungen: [{ level: 1 }, { level: 2 }] }, 3);
   assert.equal(r.status, 200);

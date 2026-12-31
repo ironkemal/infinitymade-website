@@ -33,7 +33,7 @@ export function ergebnisText(antwort) {
     };
   }
   const gruende = {
-    KEINE_EMAIL: 'Für diesen Patienten ist keine E-Mail-Adresse hinterlegt.',
+    KEINE_EMAIL: 'Für diesen Empfänger ist keine E-Mail-Adresse hinterlegt.',
     VERSAND_NICHT_EINGERICHTET: 'Der E-Mail-Versand ist nicht eingerichtet (kein Postfach verbunden).',
     GMAIL_NICHT_VERBUNDEN: 'Gmail ist nicht verbunden.',
     gmail_reauth_required: 'Die Gmail-Verbindung ist abgelaufen – bitte neu verbinden.',
@@ -72,22 +72,31 @@ async function oeffnen() {
   if (!inv) return;
   const m = modal();
   const body = m.querySelector('#rmBody');
-  let email = '';
-  if (inv.patient_id) {
+  // Abweichender Empfänger (0211): nur dessen Adresse, nie ersatzweise die des Patienten.
+  const dritter = inv.empfaenger_snapshot?.art === 'dritter' ? inv.empfaenger_snapshot : null;
+  let email = dritter?.email || '';
+  if (!dritter && inv.patient_id) {
     const { data } = await d.supabase.from('leads').select('email').eq('id', inv.patient_id).maybeSingle();
     email = data?.email || '';
   }
   body.innerHTML = `
-    <label style="display:block;font-size:13px;margin-bottom:6px;">An (E-Mail des Patienten)</label>
+    <label style="display:block;font-size:13px;margin-bottom:6px;">An (${dritter ? `E-Mail von ${esc(dritter.name)}` : 'E-Mail des Patienten'})</label>
     <input type="email" id="rmAn" class="input" value="${esc(email)}" placeholder="name@beispiel.de" style="width:100%;">
     <p style="font-size:13px;color:var(--text-muted);margin-top:10px;line-height:1.5;">
       Die Rechnung geht als passwortgeschütztes PDF. Das Passwort sehen Sie nach dem Senden –
-      bitte teilen Sie es dem Patienten persönlich oder telefonisch mit, nicht per E-Mail.<br>
+      bitte teilen Sie es ${dritter ? 'dem Empfänger' : 'dem Patienten'} persönlich oder telefonisch mit, nicht per E-Mail.<br>
       Bei Versand über Gmail: ein Google-Workspace-Konto mit Auftragsverarbeitungsvertrag ist Pflicht der Praxis.</p>
+    <label id="rmBestaetigenFeld" style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:13px;" hidden>
+      <input type="checkbox" id="rmBestaetigen"> <span>Diese Adresse gehört zu ${esc(dritter?.name || '')}.</span></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
       <button class="btn-ghost" type="button" data-rm-schliessen>Abbrechen</button>
       <button class="btn-primary" type="button" id="rmSenden">Senden</button>
     </div>`;
+  // Andere Adresse als in der Akte: vor dem Senden bestätigen.
+  const feld = body.querySelector('#rmBestaetigenFeld');
+  const abweichend = () => { feld.style.display = dritter && body.querySelector('#rmAn').value.trim() !== email ? 'flex' : 'none'; };
+  body.querySelector('#rmAn').addEventListener('input', abweichend);
+  abweichend();
   m.hidden = false;
   body.querySelector('#rmSenden').addEventListener('click', () => senden(body));
 }
@@ -95,13 +104,14 @@ async function oeffnen() {
 async function senden(body) {
   const knopf = body.querySelector('#rmSenden');
   const an = body.querySelector('#rmAn').value.trim();
+  const an_bestaetigt = body.querySelector('#rmBestaetigen').checked;
   knopf.disabled = true; knopf.textContent = 'Wird gesendet…';
   let antwort;
   try {
     const res = await fetch(`${String(d.apiBasis).replace(/\/+$/, '')}/dokument/rechnung`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await d.token()) },
-      body: JSON.stringify({ aktion: 'mail', invoice_id: aktuelleRechnung.id, an_email: an }),
+      body: JSON.stringify({ aktion: 'mail', invoice_id: aktuelleRechnung.id, an_email: an, an_bestaetigt }),
     });
     antwort = await res.json().catch(() => ({}));
     if (!res.ok && !antwort.passwort) { d.showToast(antwort.error || 'Senden fehlgeschlagen.', 'error'); knopf.disabled = false; knopf.textContent = 'Senden'; return; }
@@ -136,5 +146,5 @@ export function merkeRechnungFuerMail(inv) {
   if (!knopf) return;
   const entwurf = !inv || inv.status === 'draft';
   knopf.disabled = entwurf;
-  knopf.title = entwurf ? 'Entwürfe werden nicht versendet – bitte zuerst abschließen.' : 'Rechnung als passwortgeschütztes PDF an den Patienten senden';
+  knopf.title = entwurf ? 'Entwürfe werden nicht versendet – bitte zuerst abschließen.' : 'Rechnung als passwortgeschütztes PDF per E-Mail senden';
 }

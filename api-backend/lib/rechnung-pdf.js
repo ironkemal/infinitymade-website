@@ -43,6 +43,9 @@ import { heilmittelText } from '../billing/codes/fachbereich.js';
  *   geburtsdatum?: string | null,
  *   krankenkasse?: string | null,
  *   versichertennummer?: string | null,
+ *   leistung?: string | null,
+ *   diagnose?: boolean | null,
+ *   hinweis?: string | null,
  * }} RechnungEmpfaengerSnapshot
  *
  * @typedef {{
@@ -194,6 +197,33 @@ function ausstellerAusProfil(p = {}) {
 }
 
 /**
+ * „März 2027“ oder „März 2027 – April 2027“. Spiegel: module/rechnungsempfaenger.js.
+ * @param {string | null | undefined} von @param {string | null | undefined} bis
+ */
+export function monate(von, bis) {
+  const m = (/** @type {unknown} */ iso) => {
+    const s = t(iso), d = s.length > 10 ? new Date(s) : new Date(`${s}T12:00:00Z`);
+    return s && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
+  };
+  const a = m(von), b = m(bis);
+  return !b || a === b ? a : `${a} – ${b}`;
+}
+
+/**
+ * Rechnung, wie der Empfänger sie sehen darf: Firma nur allgemeine Leistung, Anzahl, Betrag; kein Freitext (0211).
+ * Spiegel: module/rechnungsempfaenger.js.
+ * @param {RechnungPdfInput} inv
+ * @returns {RechnungPdfInput}
+ */
+export function druckfassung(inv) {
+  const emp = inv.empfaenger_snapshot, leistung = emp?.art === 'dritter' ? emp.leistung : null;
+  return leistung ? { ...inv, notes: null, line_items: (inv.line_items || []).map((z) => ({
+    title: leistung, unit_price: z.unit_price, quantity: z.quantity, ust_satz: z.ust_satz,
+    ...(z.netto_einzelpreis == null ? {} : { netto_einzelpreis: z.netto_einzelpreis }),
+  })) } : inv;
+}
+
+/**
  * Empfängerzeilen — Snapshot vor Akte (§ 147 Abs. 2 Nr. 1 AO).
  * @param {RechnungPdfInput} inv
  * @param {RechnungPatientInput | null | undefined} [patient]
@@ -201,6 +231,9 @@ function ausstellerAusProfil(p = {}) {
  */
 export function empfaengerZeilen(inv, patient) {
   const emp = inv.empfaenger_snapshot;
+  if (emp?.art === 'dritter') return [emp.name, emp.strasse, emp.plzOrt, '', ...(emp.bezug || [])].map((z) => z ?? '');
+  // Unbekannte Art: nie still auf den Patienten ausweichen.
+  if (emp?.art && !['bg', 'patient'].includes(emp.art)) throw new Error(`Unbekannte Empfängerart ${emp.art}`);
   if (emp?.art === 'bg') return [...(emp.empfaenger || []), '', ...(emp.bezug || [])].map((z) => z ?? '');
   if (emp?.art === 'patient' && emp.name) {
     return /** @type {string[]} */ ([emp.name, emp.strasse, emp.plzOrt, emp.geburtsdatum && `Geboren: ${datumDE(emp.geburtsdatum)}`,
@@ -217,7 +250,9 @@ export function empfaengerZeilen(inv, patient) {
  * @param {{passwort?:string|null}} [opt]
  * @returns {Promise<Buffer>}
  */
-export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {} }, { passwort = null } = {}) {
+export function erzeugeRechnungPdf({ inv: original, patient = null, rx = null, profil = {} }, { passwort = null } = {}) {
+  const inv = druckfassung(original);
+  const dritter = inv.empfaenger_snapshot?.art === 'dritter' ? inv.empfaenger_snapshot : null;
   const opts = { size: 'A4', margins: { top: 56, bottom: 56, left: 62, right: 62 }, info: { Title: 'Rechnung' } };
   if (passwort) {
     Object.assign(opts, {
@@ -254,14 +289,14 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
   kv('Rechnungsnummer', inv.invoice_number);
   kv('Rechnungsdatum', datumDE(inv.issued_at || inv.created_at));
   const von = inv.leistung_von, bis = inv.leistung_bis;
-  if (von) kv('Leistungszeitraum', !bis || von === bis ? datumDE(von) : `${datumDE(von)} – ${datumDE(bis)}`);
+  if (von) kv('Leistungszeitraum', dritter?.leistung ? monate(von, bis) : !bis || von === bis ? datumDE(von) : `${datumDE(von)} – ${datumDE(bis)}`);
 
   const istBg = inv.invoice_type === 'bg' || inv.empfaenger_snapshot?.art === 'bg';
-  if (rx) {
+  if (rx && !dritter?.leistung) {
     doc.moveDown(0.6);
     kv('Heilmittel', heilmittelText(rx.heilmittel));
-    if (rx.icd10 && !istBg) kv('ICD-10', `${rx.icd10}${rx.diagnosegruppe ? ' · Diagnosegruppe ' + rx.diagnosegruppe : ''}`);
-    if (rx.ausstellungsdatum) kv('Verordnung vom', datumDE(rx.ausstellungsdatum));
+    if (rx.icd10 && !istBg && (!dritter || dritter.diagnose === true)) kv('ICD-10', `${rx.icd10}${rx.diagnosegruppe ? ' · Diagnosegruppe ' + rx.diagnosegruppe : ''}`);
+    if (rx.ausstellungsdatum && !dritter) kv('Verordnung vom', datumDE(rx.ausstellungsdatum));
   }
 
   // Positionen
@@ -323,6 +358,7 @@ export function erzeugeRechnungPdf({ inv, patient = null, rx = null, profil = {}
   if (ziel) doc.moveDown(0.8).font('Helvetica').fontSize(9).text(ziel, links, doc.y, { width: breite });
 
   if (t(inv.notes)) { doc.moveDown(0.8).font('Helvetica').fontSize(9).text(t(inv.notes), links, doc.y, { width: breite }); }
+  if (t(dritter?.hinweis)) doc.moveDown(0.8).font('Helvetica').fontSize(8).text(t(dritter?.hinweis), links, doc.y, { width: breite }).fontSize(9);
   const hinweis = inv.steuerhinweis_text ?? profil.tax_exempt_note;
   if (t(hinweis)) doc.moveDown(0.6).fontSize(9).text(t(hinweis), links, doc.y, { width: breite });
 

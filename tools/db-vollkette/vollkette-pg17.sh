@@ -75,6 +75,7 @@ run_t 0199_mandantengrenze_schreibrechte.test.sql
 run_t 0200_patient_rufname_verstorben.test.sql
 run_t 0204_sitzungsfunktionen.test.sql
 run_t 0210_ergo_doppelbehandlung_abrunden.test.sql
+run_t 0211_leads_rechnungsempfaenger.test.sql
 run_t 0176_vertretung_azubi.test.sql
 run_t 0180_rechnung_abschluss.test.sql
 run_t 0181_kassenabrechnung_extern.test.sql

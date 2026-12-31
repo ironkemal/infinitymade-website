@@ -33,7 +33,7 @@ import { personenBild } from './personen-bild.js?v=20261225dk2';
 import { wertBlock, zeilenBlock } from './person-bloecke.js?v=20261225zt1';
 import { kurzfassung, ladeDoku } from './behandlungsdoku-daten.js?v=20261231e';
 import { bindeAbmeldeLoeschung, ladeZuletztPatienten, loeseZuletztAuf, merkeZuletztPatient } from './patient-zuletzt.js?v=20261226p1a';
-import { istVerstorben, rufnamePasst, rufnameVon, verstorbenText } from './patient-stammdaten.js?v=20261230sd2';
+import { istVerstorben, rufnamePasst, rufnameVon, verstorbenText } from './patient-stammdaten.js?v=20261231re1';
 
 /** @typedef {Record<string, any> & { id: string }} Patient */
 /** @typedef {{ status: 'laedt' | 'ok' | 'fehler', liste: any[] }} Verordnungen */

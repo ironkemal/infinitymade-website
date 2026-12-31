@@ -16,6 +16,10 @@ test('nie mahnbar: andere Belegart, Entwurf, bezahlt, Storno, Gegenbeleg, Altbel
     { status: 'cancelled' }, { payment_status: 'paid' }, { storno_von: 'x' }, { faellig_am: null }]) assert.ok(mahnHindernis(inv(x), JETZT), JSON.stringify(x));
   assert.ok(mahnHindernis(null, JETZT));
 });
+test('Rechnung an Dritte (0211): mit Kostenübernahme nicht mahnbar, sonst mahnt sie den Patienten', () => {
+  assert.match(String(mahnHindernis(inv({ empfaenger_snapshot: { art: 'dritter', kostenuebernahme_am: '2026-12-01' } }), JETZT)), /Rechnungsempfänger/);
+  assert.equal(mahnHindernis(inv({ empfaenger_snapshot: { art: 'dritter', kostenuebernahme_am: null } }), JETZT), null);
+});
 test('Rest: Teilzahlung, Rundung, negativer Saldo', () => {
   assert.deepEqual(rechnungsRest(inv(), 4010), { gesamt: 100, gezahlt: 40.1, rest: 59.9 });
   assert.equal(rechnungsRest(inv(), 10000).rest, 0);

@@ -32,7 +32,7 @@ import { setzeDmrzKnopf, dmrzKennungZeigen } from './rechnung-dmrz.js?v=20261231
 import { typKennzeichen } from './rechnung-summen.js?v=20261214f1';
 import { ladeStempelDataUrl } from './stempel.js?v=20261123sp1';
 import { belegDruckUrl } from './beleg-druck.js?v=20261231e';
-import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261207a5';
+import { mountRechnungMail, merkeRechnungFuerMail } from './rechnung-mail.js?v=20261231re1';
 import { schliesseRechnungAb, storniereRechnung, istAltentwurfOhneSitzungen } from './rechnung-zahlung.js?v=20261231e';
 
 /** Pflichthinweis im Storno-Dialog (Schritt 8, Selbstprüfung legal-de: § 14c UStG / GoBD). */
@@ -430,7 +430,8 @@ function knoepfeVerdrahten(tbody) {
   });
 }
 
-import { zeigeRechnungsPraxisHinweis } from './rechnung-snapshot.js?v=20261229m5';
+import { zeigeRechnungsPraxisHinweis } from './rechnung-snapshot.js?v=20261231re1';
+import { druckfassung, monate, pruefeDritten } from './rechnungsempfaenger.js?v=20261231re1';
 
 export async function openInvView(invoiceId) {
   if (!invoiceId) return;
@@ -535,10 +536,12 @@ export async function openInvView(invoiceId) {
     const bd = (bookingsRes.data || []).map(r => r.bookings?.start_time).filter(Boolean).sort();
     if (bd.length) { von = bd[0]; bis = bd[bd.length - 1]; }
   }
+  // Firma als Empfänger (0211): nur der Monat, keine Behandlungstage.
+  const firmaBeleg = inv.empfaenger_snapshot?.art === 'dritter' && !!inv.empfaenger_snapshot.leistung;
   document.getElementById('invvLeistungszeitraumRow').hidden = !von;
   if (von) {
     document.getElementById('invvLeistungszeitraum').textContent =
-      (!bis || fmt(von) === fmt(bis)) ? fmt(von) : `${fmt(von)} – ${fmt(bis)}`;
+      firmaBeleg ? monate(von, bis) : (!bis || fmt(von) === fmt(bis)) ? fmt(von) : `${fmt(von)} – ${fmt(bis)}`;
   }
 
   // Recipient (DIN 5008)
@@ -578,9 +581,10 @@ export async function openInvView(invoiceId) {
   // Empfänger wie beim Speichern eingefroren (0075) — hat Vorrang vor der Akte: nach Umzug, Namenskorrektur
   // oder DSGVO-Anonymisierung muss die ausgestellte Rechnung unverändert bleiben (§ 147 Abs. 2 Nr. 1 AO).
   const emp = inv.empfaenger_snapshot;
-  if (emp?.art === 'bg') {
+  const dritter = emp?.art === 'dritter' ? emp : null;
+  if (emp?.art === 'bg' || dritter) {
     patientLines.length = 0;
-    (emp.empfaenger || []).forEach((z, i) => patientLines.push(i === 0 ? `<strong>${escapeHtml(z)}</strong>` : escapeHtml(z)));
+    (dritter ? [emp.name, emp.strasse, emp.plzOrt] : emp.empfaenger || []).forEach((z, i) => patientLines.push(i === 0 ? `<strong>${escapeHtml(z)}</strong>` : escapeHtml(z)));
     (emp.bezug || []).forEach((z, i) => patientLines.push(i === 0 ? `<span style="display:block;margin-top:6px;">${escapeHtml(z)}</span>` : escapeHtml(z)));
   } else if (emp?.art === 'patient' && emp.name) {
     patientLines.length = 0;
@@ -590,10 +594,19 @@ export async function openInvView(invoiceId) {
     if (emp.geburtsdatum) patientLines.push('Geboren: ' + datumDe(emp.geburtsdatum));
     if (emp.krankenkasse) patientLines.push('Krankenkasse: ' + escapeHtml(emp.krankenkasse));
     if (emp.versichertennummer) patientLines.push('Versichertennr.: ' + escapeHtml(emp.versichertennummer));
+  } else if (emp?.art && emp.art !== 'patient') {
+    // Unbekannte Empfängerart (Beleg aus neuerer Version): nie still auf den Patienten ausweichen.
+    patientLines.length = 0;
+    patientLines.push('<strong style="color:var(--danger);">Empfänger kann nicht angezeigt werden. Bitte Praxura aktualisieren.</strong>');
   }
   document.getElementById('invvPatient').innerHTML = patientLines.join('<br>');
 
-  if (rx) {
+  // Dritte (0211): Firma ohne Verordnungsblock; Personen nur Heilmittel, Diagnose nur bei Vertretung/Betreuung/Vollmacht.
+  if (rx && dritter) {
+    document.getElementById('invvRxBlock').hidden = !!dritter.leistung;
+    document.getElementById('invvRx').innerHTML = dritter.leistung ? '' : `<div>Heilmittel: <strong>${escapeHtml(heilmittelText(rx.heilmittel) || '—')}</strong></div>`
+      + (rx.icd10 && dritter.diagnose === true ? `<div>ICD-10: ${escapeHtml(rx.icd10)}${rx.diagnosegruppe ? ' · Diagnosegruppe ' + escapeHtml(rx.diagnosegruppe) : ''}</div>` : '');
+  } else if (rx) {
     document.getElementById('invvRxBlock').hidden = false;
     document.getElementById('invvRx').innerHTML = [
       `<div>Heilmittel: <strong>${escapeHtml(heilmittelText(rx.heilmittel) || '—')}</strong></div>`,
@@ -610,11 +623,13 @@ export async function openInvView(invoiceId) {
 
   // Positionen + Summen: Kassenanteil bleibt vom Patientenbeleg fern.
   // Regel und Begründung in module/rechnung-druck.js.
-  d.fuelleBelegPositionen(inv, { formatEur: d.formatEur, escapeHtml, aggregateInvLines: d.aggregateInvLines });
+  const druck = druckfassung(inv);
+  d.fuelleBelegPositionen(druck, { formatEur: d.formatEur, escapeHtml, aggregateInvLines: d.aggregateInvLines });
 
-  if (inv.notes) {
+  const freitext = [druck.notes, dritter?.hinweis].filter(Boolean).join('\n\n');
+  document.getElementById('invvNotes').textContent = freitext;
+  if (freitext) {
     document.getElementById('invvNotesWrap').hidden = false;
-    document.getElementById('invvNotes').textContent = inv.notes;
   } else {
     document.getElementById('invvNotesWrap').hidden = true;
   }
@@ -657,6 +672,12 @@ export async function openInvView(invoiceId) {
   const taxEl = document.getElementById('invvFooterTax');
   taxEl.textContent = tax;
   if (taxEl.parentElement) taxEl.parentElement.style.display = tax ? '' : 'none';
+
+  // Ohne gültige Einwilligung kein Ausdruck an Dritte (0211); PDF und E-Mail prüft der Server selbst.
+  const druckBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('invvPrintBtn'));
+  const sperre = dritter ? await pruefeDritten(d.supabase, inv.patient_id, dritter, (inv.status || 'draft') === 'draft') : '';
+  if (druckBtn) { druckBtn.disabled = !!sperre; druckBtn.title = sperre; }
+  if (sperre) d.showToast(`${sperre} Diese Rechnung kann so nicht gedruckt oder versendet werden.`, 'error');
 
   setzeDmrzKnopf(document.getElementById('invvDmrzBtn'), inv);
   // F-01 / K-2 (#419, Konsey 13.12.2026): Entwürfe direkt abschließbar (draft -> sent);

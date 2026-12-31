@@ -84,7 +84,7 @@ import { verordnungenListeLaden, oeffneVerordnungAusSuche } from './module/veror
 import { zeigeVerordnungDetail, multiHeilmittelTitel } from './module/verordnung-detail.js?v=20261231e';
 import { downloadDmrzForInvoice, setzeDmrzKnopf } from './module/rechnung-dmrz.js?v=20261231e';
 import { renderKontenSettings } from './module/buchungskonten.js?v=20260909'; import { renderDatevSettings, verdrahteDatevExport } from './module/datev-einstellungen.js?v=20261209kst1'; import { renderTerminerinnerungSettings } from './module/terminerinnerung-einstellung.js?v=20261109'; import { renderMailversandSettings, aktualisiereVersandBadge, zeigeAdresseZuerst } from './module/mailversand.js?v=20261221b1';
-import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261231e'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261227ef2'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261225mr1'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261229m5'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261225bt2';
+import { mountRechnungsansicht, renderInvList, openInvView, closeInvView, zeigeRechnungsModus, zeigeInvLadefehler } from './module/rechnung-ansicht.js?v=20261231re1'; import { ladeAlleSeiten } from './module/alle-seiten.js?v=20261227ef2'; import { mountBrandingExtras } from './module/branding-ui.js?v=20261123sp1'; import { mountEinrichtungRing } from './module/einrichtung-ring.js?v=20261123sp1'; import { payloadFuerUpdate } from './module/rechnung-festschreibung.js?v=20261225mr1'; import { rechnungSnapshotsGeprueft, zeigeRechnungsPraxisHinweis } from './module/rechnung-snapshot.js?v=20261231re1'; import { brandingAus, BRANDING_SPALTEN, terminzettelPraxis as terminzettelPraxisAus } from './module/branding.js?v=20261214c1'; import { mountStartAufgaben } from './module/start-aufgaben.js?v=20261225bt2';
 import { starteZahlungseingang } from './module/rechnung-zahlungseingang.js?v=20261231e'; import { markiereZuBelegBezahlt } from './module/rechnung-zahlung.js?v=20261231e';
 import { korrekturAusPanel, KORREKTUR_KNOPF } from './module/zuzahlung-korrektur.js?v=20261231e';
 import { fuelleBelegPositionen } from './module/rechnung-druck.js?v=20261228m3';
@@ -162,7 +162,7 @@ import { letzterKmStand, startKmFehler, vorbelegeStartKm } from './module/fahrt-
 // von gleicheSitzungenAb() muss diese Bremse respektieren, sonst legt er
 // podologischen Verordnungen ein Sitzungsbuch an, das niemand pflegt.
 import { fuehrtSitzungsbuch } from './module/verordnung-topf.js?v=20260930c'; import { sitzungsWaechterInstallieren, apiFehlertext, MELDUNG_SITZUNG_BEENDET } from './module/api-sitzung.js?v=20261118s1';
-import { mountEinwilligung, openEinwilligungFlow, renderEinwilligungListe } from './module/patienten-einwilligung.js?v=20261228m3'; import { planSpalten, termineDesStandorts } from './module/standort-plan-laden.js?v=20261209sr1'; import { zeigeStandortHinweis, zeigeKalenderFehler } from './module/kalender-standort-hinweis.js?v=20261225bt2'; import { standortAbfrage, nachStandort } from './module/standort-regel.js?v=20261209sr1';
+import { mountEinwilligung, openEinwilligungFlow, renderEinwilligungListe } from './module/patienten-einwilligung.js?v=20261231re1'; import { planSpalten, termineDesStandorts } from './module/standort-plan-laden.js?v=20261209sr1'; import { zeigeStandortHinweis, zeigeKalenderFehler } from './module/kalender-standort-hinweis.js?v=20261225bt2'; import { standortAbfrage, nachStandort } from './module/standort-regel.js?v=20261209sr1';
 import { initArztRegister, wireArztFeld, renderArztRegister, mountArztPanel } from './module/arzt-register.js?v=20261231e';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY); sitzungsWaechterInstallieren({ auth: supabase.auth, apiBase: API_BASE, beiBeendet: () => { showToast(MELDUNG_SITZUNG_BEENDET, 'error'); supabase.auth.signOut({ scope: 'local' }).catch(() => {}).finally(() => setTimeout(() => { location.href = 'login.html'; }, 3000)); } }); // serverseitig beendete Sitzung → neu anmelden statt roher 401 (18.11.)
@@ -7295,7 +7295,7 @@ document.getElementById('leadAddBtn').addEventListener('click', () => openLeadMo
 async function openLeadModal(lead) {
   document.getElementById('lead-id').value = lead?.id || '';
   document.getElementById('lead-first-name').value = lead?.first_name || '';
-  document.getElementById('lead-last-name').value = lead?.last_name || ''; fuelleZusatz(lead);
+  document.getElementById('lead-last-name').value = lead?.last_name || '';
   document.getElementById('lead-phone').value = lead?.phone || '';
   document.getElementById('lead-handy').value = lead?.handy || '';
   document.getElementById('lead-geschlecht').value = normalisiereGeschlecht(lead?.geschlecht) || '';
@@ -7305,7 +7305,7 @@ async function openLeadModal(lead) {
   document.getElementById('leadModalTitle').textContent = lead ? t('lead_modal_edit') : t('lead_modal_new');
 
   const md = lead?.metadata || {};
-  document.getElementById('lead-geburtsdatum').value = leadGeburtsdatum(lead) || ''; const afEl = document.getElementById('lead-ausfallvereinbarung-am'); if (afEl) afEl.value = lead?.ausfallvereinbarung_am || '';
+  document.getElementById('lead-geburtsdatum').value = leadGeburtsdatum(lead) || ''; fuelleZusatz(lead, supabase); const afEl = document.getElementById('lead-ausfallvereinbarung-am'); if (afEl) afEl.value = lead?.ausfallvereinbarung_am || '';
 
   const sector = getSector();
   document.getElementById('lead-behandlungsort').value = lead?.behandlungsort || ''; document.getElementById('lead-behandlungsort-row').style.display = sector === 'ergotherapie' ? 'grid' : 'none';
@@ -7440,7 +7440,7 @@ document.querySelectorAll('input[name="lead_insurance_type"]').forEach(r => {
   });
 });
 
-import { fuelleZusatz, leseZusatz, namensZusatz, warneVerstorben } from './module/patient-stammdaten.js?v=20261230sd2'; import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261202p5';
+import { fuelleZusatz, leseZusatz, namensZusatz, speichereEmpfaenger, warneVerstorben } from './module/patient-stammdaten.js?v=20261231re1'; import { bestaetigePatientNeuanlage } from './module/patient-dublette.js?v=20261202p5';
 const leadSaveGuard = createPendingGuard(() => document.getElementById('leadSaveBtn'), e => showToast(e.message || t('err_generic'), 'error'));
 document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveGuard(async () => {
   const id = document.getElementById('lead-id').value;
@@ -7546,12 +7546,12 @@ document.getElementById('leadSaveBtn').addEventListener('click', () => leadSaveG
     ? await supabase.from('leads').update(payload).eq('id', id).select().single()
     : await supabase.from('leads').insert(payload).select().single();
   if (error) { showToast(t('err_generic'), 'error'); return; }
-  closeModal('leadModal');
+  const empfaengerProblem = await speichereEmpfaenger(supabase, savedLead, currentSession?.user?.id || null); closeModal('leadModal');
   // Wer schreibt, meldet — Patientensucher und Kassenreihenfolge ziehen selbst nach.
   verwerfeKassenCache();
   emit('leads:changed', { id: savedLead?.id, neu: !id });
   await loadLeads();
-  showToast(t('saved'));
+  if (empfaengerProblem) showToast(empfaengerProblem, 'error'); else showToast(t('saved'));
 
   if (window._returnToBkModal) {
     window._returnToBkModal = false;
@@ -11421,7 +11421,7 @@ async function saveInvoice() {
       const zuzFehler = await pruefeZuzahlungsBezug({ supabase, rezeptId, invoiceType: payload.invoice_type, betrag: kasse + eigenEur, apiBase: API });
       if (zuzFehler) { showToast(zuzFehler, 'error'); return; }
       if (!nochImEditor()) return;
-      const snaps = await rechnungSnapshotsGeprueft(supabase, { profil: praxis, patientId, rezeptId, invoiceType: payload.invoice_type }, { bestaetige: showConfirmModal });
+      const snaps = await rechnungSnapshotsGeprueft(supabase, { profil: praxis, patientId, rezeptId, invoiceType: payload.invoice_type, sektor: getSector() }, { bestaetige: showConfirmModal });
       if (!snaps) return;
       Object.assign(payload, snaps);
     }

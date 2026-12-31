@@ -21,6 +21,7 @@ const cent = (v) => Math.round((Number(v) || 0) * 100);
 export function mahnHindernis(inv, jetzt = new Date()) {
   if (!MAHNBARE_RECHNUNGSARTEN.includes(inv?.invoice_type)) return 'Diese Rechnungsart wird nicht über das Mahnwesen gemahnt.';
   if (inv.storno_von || inv.status !== 'sent' || inv.payment_status === 'paid') return 'Diese Rechnung ist nicht mehr offen.';
+  if (inv.empfaenger_snapshot?.art === 'dritter' && inv.empfaenger_snapshot.kostenuebernahme_am) return 'Die Kosten hat ein Dritter übernommen. Bitte klären Sie die offene Zahlung direkt mit dem Rechnungsempfänger.';
   if (!inv.faellig_am) return 'Zu dieser Rechnung ist kein Zahlungsziel gespeichert. Sie kann hier nicht gemahnt werden.';
   if (!ausfallIstFaellig(inv, jetzt)) return 'Diese Rechnung ist noch nicht überfällig.';
   return null;
