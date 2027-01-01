@@ -1,0 +1,43 @@
+{
+  "id": "20270101-kostentraeger-1",
+  "bekci": "kostentraeger",
+  "olusturma": "2027-01-01T14:02:43.216Z",
+  "durum": "acik",
+  "baslik": "Kostenträger: 65 anomali tespit edildi",
+  "satirlar": [
+    "• Kostenträger kapanan IK (52) eşiği (5) aştı: 101002970, 101003005, 101534564, 101534575, 101900443",
+    "• Yeni geçersiz abrechnender_kt_ik: 106801672 → 108001963 (hedef IK süresi dolmuş (2026-12-31 < 2027-01-01))",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 10 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 20 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 30 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 40 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 50 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 55 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 56 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 57 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 60 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 61 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 62 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 63 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı",
+    "• Çözülemeyen faturalayan KT (yeni): 101202961 Kod 65 (IKK gesund plus (Ost) -Hauptverwaltung-) açık 02/03 + 07/30 VKG bulunamadı"
+  ],
+  "dosyalar": [
+    "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0212_seed_kostentraeger_20270101.sql"
+  ],
+  "yamaSha256": null,
+  "oneri": null,
+  "ek": {
+    "iz": "7a3cc7cc1d85a020",
+    "dosya": "/home/runner/work/infinitymade-website/infinitymade-website/api-backend/db/migrations/0212_seed_kostentraeger_20270101.sql",
+    "uygulanabilir": true
+  },
+  "mesajId": null,
+  "hatirlatma": 0,
+  "sonHatirlatma": null,
+  "gecmis": [
+    {
+      "zaman": "2027-01-01T14:02:43.216Z",
+      "eylem": "olusturuldu"
+    }
+  ]
+}
